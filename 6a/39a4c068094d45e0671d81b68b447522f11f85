@@ -1,0 +1,2438 @@
+apps/web/tests/signup.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-338
+apps/web/src/components/teams/billing/plan/PlanActionButton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+packages/vitest-config/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+scripts/setup-checkout.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-74
+apps/web/src/hooks/useOverlayDialog.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-93
+apps/web/src/hooks/useOnboardingActivationCompletion.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-64
+apps/web/src/lib/posthog-runtime.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-236
+apps/api/tests/integration/session-sign-out.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-107
+.github/actions/ci-build/action.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/api/src/routes/health.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/src/components/ModalFormShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-64
+apps/api/src/routes/team-route-common.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/api/tests/unit/services/team-billing.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-62
+apps/web/src/app/(auth)/login/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+apps/api/src/lib/http-status.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-11
+apps/web/src/components/auth/AuthBadgeIcon.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-25
+apps/web/src/components/teams/TeamSettingsLayout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+apps/web/src/components/marketing/MarketingProseAnchor.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-25
+apps/web/tests/unit/plan-catalog.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-83
+apps/web/tests/unit/storage.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-109
+dx.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-132
+packages/shared/src/dtos/team-plan.dto.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-263
+apps/api/src/lib/magic-link-throttle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+packages/shared/tests/dtos/team-invite.dto.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/api/src/routes/teams-slug-available.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-35
+apps/web/src/components/teams/billing/plan/PlanPriceStack.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-54
+apps/web/tests/support/not-found.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+scripts/worktree.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-1294
+apps/web/src/lib/avatar.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/api/tests/unit/services/email.service.test.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 208-211,220-223,334-337,347-350,363-366,411-413
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-207,212-219,224-333,338-346,351-362,367-410,414-436
+apps/web/src/components/paddle/PaddleCheckoutFrame.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-75
+apps/api/src/routes/team-billing.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-98
+apps/web/src/components/teams/billing/countries.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/src/components/LogoTile.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+apps/web/tests/unit/connection-monitor.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-402
+apps/web/src/components/teams/billing/plan/TeamPlanSubscribed.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-230
+apps/web/src/components/teams/billing/plan/PlanChangeDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-157
+apps/web/src/components/account/AccountSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/api/tests/unit/middlewares/limiter.middleware.rate-limit.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-461
+apps/api/tests/unit/routes/team-plan.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-103
+apps/web/src/components/account/AvatarControl.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-135
+apps/web/src/components/teams/billing/BillingSkeleton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-16
+apps/web/src/hooks/useSetPassword.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/web/src/components/teams/TeamHomePage.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-15
+packages/shared/tests/utils/return-path.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-155
+apps/api/src/lib/team-suggestion.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-172
+apps/web/src/components/teams/OnboardingSetupSkeleton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-117
+apps/web/tests/login.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-311
+apps/api/tests/helpers/emulators/resend-seed.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-20
+apps/web/tests/unit/api-response.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-150
+apps/web/tests/unit/gtm.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-187
+apps/api/tests/integration/health.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/api/tests/unit/routes/auth-login-method.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-102
+apps/web/src/hooks/useInvitePreview.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/web/src/components/marketing/MarketingHeaderCopy.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-46
+apps/web/src/components/teams/billing/plan/PlanChangeControl.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-71
+apps/web/src/components/teams/billing/plan/PlanCheckoutList.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-67
+apps/api/src/routes/onboarding-team-suggestion.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+packages/auth/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/auth/tests/support/scratch-d1.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-111
+apps/api/tests/integration/posthog-signup-events.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-326
+apps/api/src/routes/invites-preview.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/api/tests/unit/routes/invites.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-78
+apps/state-worker/src/durable-objects/rate-limiter.do.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-167
+apps/web/src/components/changelog/ChangelogEntry.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-101
+apps/web/src/hooks/useMarkTeamSeen.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/web/src/hooks/useTeamDetailsForm.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-113
+apps/web/src/components/teams/TeamSettingsPage.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+CLAUDE.md
+  s_be1beb3e63c092::t_fe2bc3c88b8c77 11
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10,12-35
+apps/web/src/components/toast-styles.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-25
+apps/web/src/providers/ClientSessionGuard.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-136
+apps/api/src/services/account.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-107
+apps/web/tests/support/team-subscription.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-56
+apps/web/src/components/shell/SidebarNav.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-87
+apps/web/src/middlewares/team-membership.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+packages/emails/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-4
+packages/shared/tests/error-tracking/browser.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-97
+apps/web/src/hooks/useTeamPlan.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-54
+apps/web/src/components/consent/CookieConsentPopup.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-115
+apps/api/tests/unit/services/storage.service.endpoint.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-55
+packages/shared/tests/utils/profile-image.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/tests/unit/changelog.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-56
+apps/api/tests/unit/middlewares/limiter.middleware.client-ip.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-203
+apps/web/src/components/marketing/marketing-type.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-52
+packages/db/tests/storage-values-prisma.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-22
+apps/web/tests/unit/instrumentation-client.test.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 63-65
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-62,66-193
+apps/state-worker/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/src/app/not-found.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+.claude/skills/nextjs-pagespeed/SKILL.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+packages/shared/src/changelog/2026-12-22-initial-release.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/api/src/routes/teams-list.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/web/src/lib/team-exit-route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+apps/web/tests/web-servers.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-83
+apps/api/tests/integration/worker-crons.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-162
+apps/api/tests/integration/team-access-e2e.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-200
+apps/web/src/middlewares/with-team-slug.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/api/src/lib/request-timing.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-117
+apps/api/tests/unit/lib/magic-link-throttle.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+apps/api/tests/unit/routes/account-e2e.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-110
+apps/web/src/components/auth/AuthHeading.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21
+apps/web/src/components/legal/LegalDocument.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-55
+apps/web/src/hooks/useChangeTeamBillingInterval.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+apps/api/tests/integration/team-plan-webhooks.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-1103
+apps/api/tests/unit/middlewares/request-log.middleware.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-314
+packages/auth/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-6
+packages/emails/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-46
+packages/iac/environments/prod/backend.hcl
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-13
+packages/iac/environments/prod/terraform.tfvars.example
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+scripts/ci-test-select.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-463
+apps/api/src/middlewares/team.middleware.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-102
+apps/web/src/hooks/useRemoveMember.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+apps/web/src/components/combobox/ComboboxShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-119
+packages/shared/src/error-tracking/reporter.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-301
+apps/web/src/components/DeleteConfirmDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-75
+apps/web/src/hooks/useTeamPlanCheckout.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-50
+packages/iac/modules/zone-tls/variables.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/api/src/lib/payments/paddle-error.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/api/tests/unit/lib/error-reporting.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-234
+scripts/pr.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-179
+apps/api/src/services/health.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/src/components/consent/CookiePreferencesModal.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-141
+apps/api/tests/helpers/emulators/oauth.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-79
+apps/web/src/components/LoadErrorRetry.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+apps/web/src/hooks/useExitTeam.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-52
+apps/web/src/app/(app)/(account)/layout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-6
+apps/web/tests/unit/api-client.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-78
+apps/api/tests/integration/fresh-isolate-auth.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-102
+packages/iac/modules/r2-static-assets/variables.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-134
+apps/web/src/hooks/useCreateTeam.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/web/src/components/teams/members/RoleBadge.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-11
+apps/api/tests/unit/services/team-plan-billing.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-1525
+apps/api/src/services/team-plan.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-226
+apps/web/src/components/pricing/PricingPlanCard.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/web/src/hooks/useChangeMemberRole.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/tests/unit/storage-upload.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+apps/web/src/components/RowActionsMenu.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-80
+packages/rpc/src/index.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/src/components/teams/OnboardingStepLoader.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+packages/emails/src/index.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-297
+apps/api/src/routes/auth-login-method.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+apps/api/tests/unit/routes/webhooks-paddle.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/web/src/components/teams/billing/CountryCombobox.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-83
+packages/emails/src/templates/TeamInvite.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/api/src/lib/google-account-revoke.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+apps/web/src/components/teams/billing/plan/CurrentPlanSummary.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-108
+apps/state-worker/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/api/tests/integration/account.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-233
+packages/async-utils/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/web/src/components/layouts/SiteHeader.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-72
+apps/api/tests/unit/services/email.service-e2e-outbox.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-100
+apps/web/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/web/src/components/teams/billing/plan/PlanCard.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-72
+packages/auth/src/index.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-548
+apps/api/tests/integration/posthog-subscription-events.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-644
+apps/web/src/components/pricing/PricingPlansSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+apps/state-worker/wrangler.jsonc
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/tests/unit/consent.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-211
+apps/state-worker/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/api/tests/unit/middlewares/limiter.middleware.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-43
+apps/web/src/components/TruncatedLine.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/api/tests/integration/team-guards.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-129
+apps/web/tests/email-verification-gate.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-141
+.github/workflows/ci.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-270
+apps/web/tests/support/session-cache.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+packages/db/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-68
+packages/iac/environments/prod/main.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-154
+packages/rpc/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/tests/support/subject.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-186
+apps/web/src/components/teams/billing/plan/PlanCheckoutRow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-98
+apps/web/src/hooks/useSelectOnboardingPlan.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/api/src/lib/posthog.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-73
+apps/web/src/components/teams/billing/BillingAddressSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/api/tests/unit/lib/rate-limit-store.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-104
+apps/web/src/lib/api-client.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+packages/db/tests/node.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-124
+apps/web/src/components/teams/OnboardingTopBar.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-132
+apps/api/src/routes/account-password.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-52
+apps/web/src/components/teams/members/RevokeInviteDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+scripts/stage.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/web/src/components/teams/billing/plan/PlanChangeSummary.tsx
+  s_be1beb3e63c092::t_1c0e23aa73b111 3-7
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-2,8-36
+apps/api/tests/unit/bindings.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-171
+apps/web/src/hooks/useNowTick.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/api/src/lib/web/pinned-agent.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-167
+apps/web/src/components/marketing/marketing-plan-card.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-8
+apps/web/src/hooks/useChangeTeamPlan.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+packages/db/src/node.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-66
+apps/api/tests/integration/email-e2e.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-87
+packages/ui/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/api/src/constants/team-plan.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+apps/web/src/providers/ApiClientProvider.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+scripts/port-offset.sh
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-110
+apps/api/tests/unit/lib/web/pinned-agent.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-411
+apps/web/src/components/teams/billing/plan/plan-card-styles.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+apps/web/src/components/teams/ReactivateTeamBanner.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+apps/state-worker/src/durable-objects/claims.do.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-97
+apps/web/next.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-157
+apps/api/src/services/team-plan-billing.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-806
+apps/web/tests/unit/current-page-path.test.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 10-12
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9,13-22
+apps/web/src/components/teams/billing/plan/CancelSubscriptionAction.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-85
+apps/web/src/components/auth/ResendVerificationCaption.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-52
+apps/api/src/lib/payments/paddle-provider.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-555
+apps/web/src/app/(public)/pricing/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-22
+packages/emails/src/templates/PasswordReset.tsx
+  s_be1beb3e63c092::t_1c0e23aa73b111 20-21
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19,22-38
+apps/web/src/hooks/useInviteMember.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/api/src/lib/once.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-2
+apps/api/tests/helpers/team-access.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+apps/web/src/app/(auth)/account/approve-email/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-16
+apps/api/src/lib/error-reporting.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/api/src/routes/teams-create.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-65
+apps/web/src/components/shell/SidebarAccount.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-178
+packages/auth/tests/support/auth-harness.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-231
+apps/api/src/lib/error-handler.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-67
+apps/web/src/components/auth/AuthShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/tests/unit/site-url.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+packages/db/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/shared/tests/dtos/team-plan.dto.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-152
+packages/shared/src/validators/team.validator.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-95
+apps/api/tests/unit/wrangler-contract.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-120
+apps/api/tests/unit/services/team-roster.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-662
+apps/web/src/components/ListHint.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-97
+apps/api/tests/unit/lib/token-bucket-store.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-148
+apps/api/tests/unit/routes/team-invites.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-128
+apps/api/tests/integration/team-plan.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1,7-1730
+  s_be1beb3e63c092::t_1c0e23aa73b111 2-6
+apps/web/src/components/account/AccountSettingsPage.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-55
+apps/web/src/components/auth/EmailVerificationGate.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-127
+apps/web/tests/unit/avatar.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/tests/unit/plan-display.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-120
+apps/api/tests/integration/avatar.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-244
+apps/web/src/app/robots.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-13
+packages/db/src/repositories/team.repository.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-338
+apps/web/tests/unit/plan-checkout-rows.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-157
+packages/db/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/api/tests/integration/request-log.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-145
+apps/web/src/components/teams/TeamAccessChip.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+apps/web/src/components/hint-popup.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/src/components/HoverPrefetchLink.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-23
+apps/web/src/hooks/useRevokeInvite.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+packages/auth/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/src/lib/gtm.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-74
+apps/web/tests/support/attachments.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/tests/unit/plan-limit.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-234
+apps/api/src/routes/webhooks-paddle.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/src/hooks/useForgotPassword.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-95
+apps/api/src/middlewares/request-log.middleware.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-74
+.claude/agents/reviewer.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/src/components/EmptyState.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/web/src/app/(legal)/terms/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-23
+apps/web/tests/support/account.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/src/components/LogoLockup.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+apps/api/tests/unit/routes/email-e2e.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-167
+apps/api/src/routes/teams-mark-seen.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-35
+apps/web/src/components/layouts/MinimalPageShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/src/components/forms/LabeledNameField.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/src/components/teams/TeamGateEmptyState.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-18
+apps/api/tests/unit/services/avatar.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-927
+apps/web/src/components/teams/members/LeaveTeamButton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-62
+packages/iac/environments/dev/variables.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/web/src/app/(team)/[teamSlug]/layout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/api/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/api/tests/unit/lib/http-body.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+apps/web/src/components/teams/OnboardingStepShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-132
+apps/web/src/components/teams/billing/plan/PendingChangeNotice.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-46
+apps/web/src/hooks/useChangeEmail.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-71
+apps/web/src/hooks/useResendInvite.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-79
+apps/web/src/lib/storage-keys.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+.claude/skills/release-feature/SKILL.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+apps/web/tests/team-settings.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-395
+apps/api/src/routes/team-members-remove.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+packages/shared/src/constants/analytics.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-184
+packages/shared/src/constants/link-rel.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/shared/src/utils/link-rel.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+packages/shared/tests/error-tracking/stack.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-189
+apps/web/src/lib/api-response.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-94
+packages/async-utils/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/web/src/hooks/useOnboardingTeamSuggestion.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/api/tests/unit/lib/auth-google-revoke.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/state-worker/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/src/hooks/useTeamPlanMutation.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-46
+apps/api/src/routes/avatar.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-143
+apps/web/tests/unit/app-metadata.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+apps/web/src/components/plans/BillingIntervalToggle.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/api/src/routes/invites-accept.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+packages/storage-values/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/shared/tests/constants/team.constant.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-50
+apps/web/src/app/(auth)/signup/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/api/src/routes/team-members-update.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/src/lib/connection-monitor.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-319
+apps/web/src/components/teams/ActiveTeamView.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/web/worker.js
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/api/.env.example
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+packages/shared/src/validators/team-plan.validator.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/web/src/hooks/useLoginFlow.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-142
+apps/web/src/hooks/useLoginMethod.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/tests/unit/plan-cap-error-message.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-117
+apps/web/src/hooks/useResetPassword.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-66
+apps/web/tests/invite-accept.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-359
+apps/web/src/content/legal/terms.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+packages/iac/environments/dev/main.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+packages/rpc/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/shared/src/dtos/billing.dto.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-60
+apps/web/src/components/marketing/marketing-surface.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+apps/web/src/components/combobox/ComboboxOption.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/api/tests/integration/team-billing.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-297
+apps/web/src/components/teams/billing/BillingAddressCard.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/web/src/hooks/useSignupFlow.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-208
+apps/web/tests/account-settings.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-971
+apps/web/src/hooks/useConnectGoogle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-33
+apps/api/tests/unit/routes/team-members.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-105
+.github/workflows/e2e.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-147
+apps/api/tests/helpers/warm-database.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+apps/web/src/components/shell/AppShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-79
+apps/web/src/components/teams/billing/plan/CurrentPlanSummarySkeleton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/api/tests/unit/services/team-plan.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-530
+apps/web/src/components/teams/members/RosterInvitedRow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-112
+packages/iac/modules/cdn-response-headers/variables.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+apps/web/src/components/forms/AutosaveTextField.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+apps/web/tests/unit/reserved-team-slugs.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+packages/shared/src/constants/e2e.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+apps/web/src/hooks/useVisitorSession.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/web/src/components/pricing/PlanCardBody.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-82
+apps/web/tests/auth.setup.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-95
+apps/web/src/components/teams/SummaryList.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/api/src/lib/rate-limit-store.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/api/tests/unit/routes/avatar.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-213
+apps/web/src/components/dialog-width.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/web/src/components/layouts/site-nav.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-18
+apps/web/src/components/teams/billing/plan/PlanCardGrid.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-121
+apps/web/src/components/teams/members/team-permissions.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/web/tests/unit/tick-clock.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-78
+apps/web/tests/reset-password.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-56
+packages/async-utils/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+packages/db/wrangler.jsonc
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/api/src/index.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+apps/api/tests/unit/routes/teams.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-305
+.claude/agents/implementer.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/api/src/routes/team-invites-revoke.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+apps/api/tests/unit/lib/payments/paddle-provider.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-1069
+apps/web/tests/unit/teams-cache.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+packages/shared/tests/utils/analytics.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/api/src/env.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-116
+apps/api/src/routes/plans.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+packages/emails/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/api/tests/unit/routes/ready.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-47
+packages/iac/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21
+.claude/guidance/ui-craft.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-51
+apps/api/src/services/avatar.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-278
+apps/api/src/middlewares/limiter.middleware.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-261
+apps/web/src/components/layouts/SiteHeaderAuthButtons.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+scripts/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-11
+apps/web/src/components/account/AccountAvatar.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/src/hooks/useAcceptInvite.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-38
+lint-staged.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+packages/db/tests/repositories/team-invite.repository.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-149
+packages/db/tests/repositories/team.repository.test.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 70-75,140-144
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69,76-139,145-521
+apps/web/src/hooks/useTeamPaymentMethodLink.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/api/tests/unit/lib/team-suggestion.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-111
+apps/web/src/components/InfoPopover.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-39
+apps/api/src/services/paddle-webhook.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-174
+apps/web/src/components/auth/AuthErrorToast.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/src/lib/changelog.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+.claude/guidance/backend-rule.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-18
+apps/web/src/lib/return-path.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-8
+apps/api/src/routes/teams-delete.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-52
+apps/api/tests/unit/middlewares/session.middleware.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-180
+apps/api/tests/helpers/cloudflare-workers.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-171
+apps/web/src/app/(legal)/privacy/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+README.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-145
+apps/api/tests/unit/services/paddle-account.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-289
+apps/web/src/components/StatusDot.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+apps/web/tests/team-plan.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1,11-2121
+  s_be1beb3e63c092::t_1c0e23aa73b111 2-10
+packages/iac/environments/prod/variables.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-159
+packages/shared/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+packages/emails/src/templates/EmailChanged.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21,24-31
+  s_be1beb3e63c092::t_1c0e23aa73b111 22-23
+apps/api/src/services/team-subscription-sync.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-623
+apps/api/tests/unit/lib/error-handler.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-232
+apps/web/src/components/auth/AuthSwitchPrompt.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-22
+apps/web/src/components/marketing/marketing-layout.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-5
+apps/web/src/components/teams/OnboardingAddressStep.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/web/src/components/consent/CookieSettingsLink.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-20
+apps/web/src/components/teams/billing/plan/PlanStatusNotice.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-39
+apps/web/src/env/client.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-51
+apps/api/src/routes/teams-membership.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/api/src/services/team-roster.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-393
+apps/api/tests/integration/api-session-access.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-299
+apps/api/src/routes/teams-update.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-68
+apps/api/tests/unit/services/team.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-393
+apps/web/src/components/teams/billing/plan/PlanCheckoutDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/web/src/lib/plan-display.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 6-147
+  s_be1beb3e63c092::t_1c0e23aa73b111 1-5
+apps/web/tests/unit/error-reporting.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-284
+packages/vitest-config/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-35
+apps/api/tests/unit/lib/payments/paddle-price-catalog.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-630
+apps/web/src/components/teams/OnboardingTeamDetails.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/web/src/components/teams/CreateTeamFields.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/src/components/teams/billing/plan/PlanPaymentMethodControl.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/api/src/services/team-billing.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/api/tests/unit/routes/team-access-e2e.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-184
+apps/api/src/lib/auth.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-147
+apps/api/src/lib/e2e-outbox.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21
+apps/web/src/components/account/EmailChangedToast.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+packages/shared/tests/validators/billing.validator.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-62
+packages/db/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+apps/web/src/components/plans/PlanFeatureRows.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-20
+apps/web/src/components/teams/OnboardingSetupLoadError.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+packages/emails/src/templates/ChangeEmailVerification.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-38
+apps/web/tests/unit/backoff.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21
+packages/async-utils/tests/index.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-612
+packages/db/tests/helpers/scratch-d1.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-313
+apps/web/src/components/landing/LandingHero.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/web/src/components/teams/billing/plan/plan.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-675
+apps/api/src/lib/token-bucket-store.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-68
+packages/shared/src/dtos/team-invite.dto.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-153
+apps/web/src/components/teams/billing/plan/PlanNotice.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-73
+apps/web/src/lib/plan-limit.util.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-191
+apps/api/src/bindings.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-78
+apps/web/src/components/teams/billing/BillingAddressForm.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-225
+apps/api/src/routes/account-e2e.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/web/src/app/sitemap.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-23
+apps/web/src/lib/consent.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-271
+apps/web/src/lib/plan-catalog.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/api/src/routes/invite-token-e2e.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/api/tests/unit/routes/plans.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-39
+apps/web/src/components/teams/members/RosterList.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-88
+apps/api/src/routes/email-e2e.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+.claude/guidance/frontend-rule.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+apps/web/src/components/auth/AuthError.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-18
+apps/api/tests/unit/middlewares/limiter.middleware.key-generator.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-219
+apps/api/tests/integration/account-e2e.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-141
+apps/web/src/components/teams/OnboardingFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-73
+apps/web/src/hooks/useTeamBilling.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+packages/emails/src/templates/EmailVerification.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19,22-37
+  s_be1beb3e63c092::t_1c0e23aa73b111 20-21
+apps/web/src/components/invites/InviteShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+apps/web/src/components/teams/members/roster-styles.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+apps/api/tests/helpers/durable-objects.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-60
+apps/api/tests/unit/routes/account-password.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/web/tests/forgot-password.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-183
+apps/web/tests/support/e2e-env.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-43
+apps/web/src/content/legal/privacy.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-50
+apps/api/src/lib/auth-google-revoke.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-16
+apps/api/src/lib/context.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/web/src/components/teams/members/RosterActiveRow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-111
+apps/web/src/hooks/useConnectedAccounts.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/web/src/hooks/useSlugAvailability.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-85
+packages/db/tests/node-persist-path.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-63
+packages/shared/src/constants/index.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-78
+apps/web/src/hooks/useAuthRedirect.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-23
+apps/web/tests/unit/posthog-runtime.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-439
+apps/api/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/web/src/components/shell/AppSidebar.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-286
+packages/emails/src/BaseEmailLayout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-61
+apps/web/src/components/analytics/AnalyticsLoader.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-83
+apps/web/src/components/auth/ApproveEmailChangeFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-139
+apps/web/src/components/auth/AuthField.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-29
+apps/state-worker/tests/unit/durable-objects/rate-limiter.do.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-417
+apps/web/.env.example
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-15
+apps/web/src/components/shell/SidebarNavItem.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-128
+apps/web/src/components/shell/SidebarUpdateCards.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-111
+apps/web/src/components/teams/members/InviteMemberModal.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-134
+packages/eslint-config/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+.github/workflows/main.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-299
+apps/api/tests/integration/emulators/harness.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+apps/api/src/routes/account-google.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/api/tests/integration/teams.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-11,17-917
+  s_be1beb3e63c092::t_1c0e23aa73b111 12-16
+apps/web/tests/unit/analytics-cta.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-60
+apps/web/src/components/teams/billing/plan/PlanCardAction.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-84
+packages/db/src/d1-client.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-122
+packages/shared/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+apps/web/src/hooks/useResendVerification.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-75
+apps/web/src/components/marketing/marketing-prose.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-26
+apps/web/src/components/teams/billing/BillingAddressSubmit.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+apps/api/src/lib/change-email-throttle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/src/components/auth/BackButton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-22
+apps/web/src/components/teams/SlugAvailabilityHint.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+packages/db/scripts/create-migration.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/src/providers/ActiveTeamProvider.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/web/tests/support/mail-outbox.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1,7-48
+  s_be1beb3e63c092::t_1c0e23aa73b111 2-6
+apps/api/src/routes/ready.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/web/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/src/lib/react-query.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/api/tests/integration/onboarding-team-suggestion.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-63,68-145
+  s_be1beb3e63c092::t_1c0e23aa73b111 64-67
+turbo.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-86
+apps/web/src/components/auth/ResetPasswordFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-91
+apps/web/src/lib/team-switch.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-11
+apps/web/src/components/auth/SignupFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-236
+apps/web/src/components/auth/LoginLinkSentLinks.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+packages/iac/environments/dev/backend.hcl
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-13
+packages/async-utils/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-8
+apps/web/src/components/invites/InviteAcceptView.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-248
+apps/web/src/hooks/useAutosave.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-338
+apps/api/src/services/team.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-292
+apps/api/tests/unit/services/account.service.test.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 102-105,129-132,144-147,163-166
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-101,106-128,133-143,148-162,167-263
+packages/ui/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+packages/eslint-config/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-38
+packages/shared/tests/utils/link-rel.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-137
+.claude/guidance/infra-rule.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-18
+apps/web/tests/unit/analytics.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-259
+apps/api/tests/local-d1-global-setup.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-25
+apps/web/src/content/marketing-copy.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+.claude/settings.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-116
+.claude/guidance/feature-pipeline.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-86
+apps/web/src/components/forms/AutosaveStatus.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-56
+packages/shared/tests/constants/route.constant.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+apps/web/src/components/teams/members/ConfirmDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-61
+packages/ui/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/api/tests/unit/lib/request-timing.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-226
+apps/api/src/routes/paddle-checkout-route-common.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-43
+apps/api/tests/integration/team-plan-declined-charge.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3,8-292
+  s_be1beb3e63c092::t_1c0e23aa73b111 4-7
+apps/api/src/constants/magic-link.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-6
+apps/web/src/components/teams/members/invite-error-messages.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+apps/web/src/components/teams/members/RemoveMemberDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+apps/web/src/components/account/ChangePasswordForm.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-35
+apps/web/src/lib/teams-cache.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/api/src/routes/team-invites-resend.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1,7-56
+  s_be1beb3e63c092::t_1c0e23aa73b111 2-6
+apps/web/src/components/consent/CookiePreferencesHost.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+apps/api/tests/integration/emulators/r2.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-144
+apps/api/src/routes/ping.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-21
+apps/web/src/components/teams/billing/plan/TeamPlanNotices.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-97
+.claude/guidance/e2e-fixtures.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-32
+apps/web/src/hooks/useOnboardingSetupOutcome.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-93
+apps/web/src/components/teams/AccountShell.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-33
+apps/web/src/middlewares/resolve-last-team.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+packages/db/tests/repositories/billing-address.repository.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/src/components/consent/ConsentProvider.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-157
+apps/web/src/components/teams/OnboardingPaymentStep.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-142
+apps/web/src/components/layouts/AppBootSkeleton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-77
+apps/web/src/components/teams/OnboardingPlanStep.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-111
+apps/web/tests/team-members.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-635
+apps/web/src/components/teams/DeleteTeamDialog.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/src/components/pricing/PricingIntervalScope.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+apps/web/src/components/teams/onboarding-step-width.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/api/tests/helpers/emulators/context.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+apps/web/src/components/invites/InviteNotFound.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19
+apps/api/tests/unit/lib/context.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-220
+apps/web/src/components/teams/billing/plan/PlanEnterpriseRow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+packages/emails/src/templates/ChangeEmailConfirmation.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-20,23-40
+  s_be1beb3e63c092::t_1c0e23aa73b111 21-22
+packages/emails/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+apps/web/src/components/teams/TeamNameSlugForm.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-115
+.claude/guidance/shared-rule.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/src/components/teams/TeamDeleteSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-96
+apps/web/tests/unit/team-switch-href.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+packages/emails/src/templates/MagicLink.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-19,22-38
+  s_be1beb3e63c092::t_1c0e23aa73b111 20-21
+apps/api/src/constants/rate-limiter.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-16
+apps/api/tests/helpers/emulators/google-seed.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-57
+apps/web/src/proxy.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-97
+docker-compose.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/web/src/components/forms/FormSubmitRow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-41
+packages/emails/src/templates/PasswordChanged.tsx
+  s_be1beb3e63c092::t_1c0e23aa73b111 21-22
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-20,23-30
+apps/api/tests/unit/services/storage.service.signature.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-43
+apps/web/src/components/changelog/ChangelogMonthSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/web/src/components/shell/SidebarTeamSwitcher.tsx
+  s_be1beb3e63c092::t_1c0e23aa73b111 5-13
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-4,14-175
+apps/api/src/routes/teams-last.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/src/components/account/ChangeEmailModal.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-108
+apps/web/src/components/shell/sidebar-view.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-54
+apps/web/src/hooks/useCombobox.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-260
+apps/api/src/routes/team-plan.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-444
+apps/api/tests/unit/middlewares/team.middleware.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-191
+apps/api/tests/integration/emulators/google-sign-in.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-350
+apps/web/src/hooks/useDisconnectGoogle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-31
+apps/web/src/lib/analytics-cta.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+apps/web/src/lib/analytics.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-181
+apps/web/tests/onboarding.spec.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 1-5
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 6-968
+packages/emails/src/templates/PlanDowngradeDropped.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-42
+apps/web/src/components/teams/RestrictedTeamAccess.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-53
+packages/shared/src/dtos/team.dto.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-99
+apps/web/wrangler.jsonc
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+packages/storage-values/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+apps/web/src/lib/run-when-idle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+packages/storage-values/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-8
+apps/web/src/app/rx/[...path]/route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/web/src/components/teams/TeamGate.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-33
+packages/shared/tests/utils/posthog-proxy.util.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-447
+packages/shared/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+packages/shared/src/constants/email.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-8
+apps/api/tests/unit/services/team-subscription-sync.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-1303
+apps/web/src/components/teams/billing/plan/BillingIntervalControl.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-118
+apps/web/src/components/account/DisplayNameForm.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-30
+apps/web/src/lib/error-reporting.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-197
+apps/web/src/components/auth/GoogleAuthButton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-61
+apps/web/src/components/auth/LoginFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-132
+packages/auth/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/api/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-63
+apps/web/src/hooks/useOnboardingStepViewed.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/src/app/providers.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-135
+apps/web/src/hooks/useTeamRoster.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/web/tests/unit/auth-client.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-44
+apps/api/tests/unit/services/health.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/web/src/components/HumanDate.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-60
+packages/typescript-config/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/web/src/components/teams/members/RoleSelect.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/web/src/instrumentation.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-68
+apps/web/tests/login-link-sent.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-188
+packages/db/src/index.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 25-30
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24,31-45
+apps/web/src/components/DialogLayout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-144
+apps/web/src/components/MetaLine.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-85
+apps/api/tests/integration/team-invites.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-893
+apps/web/src/components/teams/billing/plan/TeamPlanSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-82
+packages/emails/tests/render.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-261
+apps/api/tests/unit/lib/auth.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-487
+apps/api/src/routes/team-invites-create.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-76
+apps/web/src/components/connection/OfflinePopup.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-250
+apps/web/tests/fixtures.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-134
+packages/shared/eslint.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3
+package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-76
+apps/web/src/app/(public)/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-25
+packages/vitest-config/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-9
+apps/web/tests/team-billing.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-427
+apps/web/src/components/account/EmailSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-40
+apps/web/tests/support/port-bases.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-7
+apps/web/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-6
+apps/web/tests/unit/instrumentation.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-196
+apps/web/src/hooks/useTeams.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-73
+apps/web/src/components/teams/billing/plan/TeamPlanCheckout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-158
+apps/web/src/components/combobox/ComboboxGroupedList.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-75
+packages/iac/environments/dev/outputs.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-66
+apps/web/tests/unit/team-exit-route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-51
+apps/api/src/routes/teams-leave.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+packages/auth/tests/create-auth.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-881
+apps/web/src/hooks/usePaddle.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-174
+apps/web/src/components/combobox/ComboboxPopup.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-120
+apps/web/src/components/teams/AccessLockedNotice.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/web/src/components/DialogCloseButton.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-13
+apps/web/src/components/teams/members/MembersPage.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+packages/iac/environments/prod/outputs.tf
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-59
+apps/api/tsconfig.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-10
+apps/web/src/hooks/useChangePassword.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-48
+packages/ui/vitest.config.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-12
+apps/api/tests/unit/services/storage.service.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-134
+apps/web/src/components/account/NewPasswordFields.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-66
+apps/api/tests/unit/routes/invite-token-e2e.route.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-146
+apps/api/tests/unit/lib/posthog.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-297
+packages/shared/src/constants/cdn.constant.ts
+  s_be1beb3e63c092::t_1c0e23aa73b111 1-4
+apps/web/src/components/account/AccountPageLayout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+.claude/skills/worktree/SKILL.md
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-17
+apps/web/tests/unit/update-profile-name.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-49
+apps/web/src/hooks/useTeamPlanActivationPending.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-139
+apps/web/tests/landing.spec.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+apps/web/src/app/layout.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-76
+apps/web/src/components/teams/OnboardingSetup.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-110
+apps/web/src/lib/brand.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-7
+apps/api/src/services/paddle-account.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-119
+apps/web/src/components/account/ConnectedAccountsSection.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-115
+apps/web/src/components/shell/useSidebarViewMotion.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-186
+packages/eslint-config/base.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-200
+apps/api/src/routes/team-access-e2e.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-86
+apps/api/wrangler.jsonc
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-69
+apps/web/src/components/teams/billing/billing-address-form-schema.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-77
+apps/web/src/hooks/useUpdateBillingAddress.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-36
+apps/web/src/instrumentation-client.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-14
+apps/api/src/lib/validation-hook.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-15
+apps/api/tests/integration/auth.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-448
+apps/web/src/hooks/useOnboardingFlow.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-92
+apps/web/src/components/auth/ForgotPasswordFlow.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-88
+apps/api/tests/unit/index.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-130
+apps/web/src/components/marketing/MarketingProseTable.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-24
+apps/api/src/lib/payments/paddle-price-catalog.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-206
+apps/api/tests/integration/emulators/resend.test.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-226
+apps/web/src/components/teams/billing/BillingPage.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-51
+apps/web/src/hooks/useUploadAvatar.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-37
+apps/web/src/app/(public)/changelog/page.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-28
+apps/web/src/components/teams/OnboardingActivatedStep.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-27
+apps/web/src/components/layouts/SiteFooter.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-58
+apps/web/src/components/teams/billing/plan/PlanCheckoutPanel.tsx
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-134
+packages/shared/src/constants/plan.constant.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-3,9-145
+  s_be1beb3e63c092::t_1c0e23aa73b111 4-8
+apps/web/src/hooks/useUpdateTeam.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-45
+apps/api/src/services/email.service.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-291
+apps/web/tests/support/teammate.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-139
+apps/api/src/routes/team-members-list.route.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-50
+packages/rpc/package.json
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-35
+apps/api/src/lib/claims.ts
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-34
+.github/actions/ci-setup/action.yml
+  s_be1beb3e63c092::t_ce6e17ff1bbdbd 1-23
+.claude/guidance/performance-rule.md
+  s_be1beb3e63c092::t_4d3e41b84f81c0 1-24
+.claude/guidance/stage.md
+  s_be1beb3e63c092::t_966aa4d6eb4589 1-23
+.claude/hooks/worktree-adopt.sh
+  s_be1beb3e63c092::t_f2ae6d73b2d9e0 1-36
+.claude/hooks/worktree-create.sh
+  s_be1beb3e63c092::t_d84109721671a2 1-25
+.claude/hooks/worktree-gc.sh
+  s_be1beb3e63c092::t_8091534ef3c61b 1-12
+.claude/hooks/worktree-remove.sh
+  s_be1beb3e63c092::t_5d30dad9bf927e 1-17
+.claude/skills/agent-browser/SKILL.md
+  s_be1beb3e63c092::t_681144cb45ea1b 1-20
+.claude/skills/commit-name/SKILL.md
+  s_be1beb3e63c092::t_0680afd6ee24c0 1-23
+.claude/skills/design-experiment/SKILL.md
+  s_be1beb3e63c092::t_a428409c5f6857 1-32
+.claude/skills/mint-login-link/SKILL.md
+  s_be1beb3e63c092::t_ffb2e5aad2a8b3 1-23
+.claude/skills/plan-feature/SKILL.md
+  s_be1beb3e63c092::t_79456d6216c4bc 1-88
+.claude/skills/prune-tests/SKILL.md
+  s_be1beb3e63c092::t_929c9b05574e73 1-59
+.claude/skills/quick-fix/SKILL.md
+  s_be1beb3e63c092::t_7b97afa388b328 1-61
+.claude/skills/react-doctor/SKILL.md
+  s_be1beb3e63c092::t_613b59a937b2c4 1-40
+.claude/skills/react-doctor/references/explain.md
+  s_be1beb3e63c092::t_d03100fd7260af 1-72
+.claude/skills/resolve-todos/SKILL.md
+  s_be1beb3e63c092::t_e9634c28caba1e 1-14
+.claude/skills/ship-feature/SKILL.md
+  s_be1beb3e63c092::t_414aed52bdb441 1-79
+.claude/skills/start-feature/SKILL.md
+  s_be1beb3e63c092::t_c8d9189615c885 1-44
+.claude/skills/start-followups/SKILL.md
+  s_be1beb3e63c092::t_7feb4d81759c3d 1-55
+.claude/skills/strip-comments/SKILL.md
+  s_be1beb3e63c092::t_7beec7f6bdfecf 1-63
+.claude/skills/update-factory/SKILL.md
+  s_be1beb3e63c092::t_a8484ce439caa8 1-23
+.claude/skills/update-rules/SKILL.md
+  s_be1beb3e63c092::t_7ec6db0819f2de 1-16
+.github/actions/playwright-browsers/action.yml
+  s_be1beb3e63c092::t_6e6a0d1740af01 1-37
+.github/actions/setup-bun/action.yml
+  s_be1beb3e63c092::t_8dbeefdd5a6118 1-45
+.github/workflows/ci-scope.yml
+  s_be1beb3e63c092::t_de89e121405f15 1-49
+.github/workflows/nightly.yml
+  s_be1beb3e63c092::t_7b7d72accc9874 1-99
+.github/workflows/react-doctor.yml
+  s_be1beb3e63c092::t_e3dacd1d17a5c5 1-29
+.github/workflows/security.yml
+  s_be1beb3e63c092::t_0d64c0e58b3330 1-27
+.gitignore
+  s_be1beb3e63c092::t_5ccd2100a6df14 1-78
+.husky/pre-commit
+  s_be1beb3e63c092::t_a4a360f01018c5 1
+.jscpd.json
+  s_be1beb3e63c092::t_e43d013a4b5b7d 1-24
+.node-version
+  s_be1beb3e63c092::t_9703c0249401d6 1
+.prettierignore
+  s_be1beb3e63c092::t_94cfa7867aa158 1-10
+.shellcheckrc
+  s_be1beb3e63c092::t_9ad934a2bb4639 1-2
+Dockerfile.dev
+  s_be1beb3e63c092::t_721008b15c6e0f 1-72
+apps/api/scripts/check-lazy-runtime.ts
+  s_be1beb3e63c092::t_d825b7e628db5b 1-96
+apps/api/src/app-type.ts
+  s_be1beb3e63c092::t_e0738444c40fb0 1
+apps/api/src/app.ts
+  s_be1beb3e63c092::t_2fa68f3da81af4 1-194
+apps/api/src/cloudflare.d.ts
+  s_be1beb3e63c092::t_a55e620eceb17b 1-10
+apps/api/src/constants/http-request.constant.ts
+  s_be1beb3e63c092::t_6ece0523e8108c 1-4
+apps/api/src/cron.ts
+  s_be1beb3e63c092::t_eed30c6d04a29d 1-53
+apps/api/src/lib/background.ts
+  s_be1beb3e63c092::t_1103d473e2fb17 1-14
+apps/api/src/lib/cors.ts
+  s_be1beb3e63c092::t_1292c7918cf920 1-5
+apps/api/src/lib/factory.ts
+  s_be1beb3e63c092::t_90e2b51ea1d8c8 1-12
+apps/api/src/lib/http-body.ts
+  s_be1beb3e63c092::t_86ba1caa9f313e 1-21
+apps/api/src/lib/idempotency.ts
+  s_be1beb3e63c092::t_acef1e38dc10c6 1-9
+apps/api/src/lib/read-capped-body.ts
+  s_be1beb3e63c092::t_14cd7d6257d17d 1-32
+apps/api/src/lib/web/ssrf.ts
+  s_be1beb3e63c092::t_9f04fce04d8829 1-296
+apps/api/src/middlewares/session.middleware.ts
+  s_be1beb3e63c092::t_6798222397cf94 1-40
+apps/api/src/routes/index.ts
+  s_be1beb3e63c092::t_fb36570bdc9031 1-65
+apps/api/src/routes/route-common.ts
+  s_be1beb3e63c092::t_0187bf8d05c0ec 1-8
+apps/api/src/services/index.ts
+  s_be1beb3e63c092::t_1c1d5572337b3c 1-38
+apps/api/src/services/storage.service.ts
+  s_be1beb3e63c092::t_377c7e31446063 1-122
+apps/api/tests/emulator-global-setup.ts
+  s_be1beb3e63c092::t_b216019b86b539 1-98
+apps/api/tests/emulator-setup.ts
+  s_be1beb3e63c092::t_32d72e6ffd4462 1-22
+apps/api/tests/env.ts
+  s_be1beb3e63c092::t_a39cbffba3b462 1-7
+apps/api/tests/helpers/console-lines.ts
+  s_be1beb3e63c092::t_bff5cc306e7a29 1-39
+apps/api/tests/helpers/durable-object-state.ts
+  s_be1beb3e63c092::t_c0f9955e023dd9 1-70
+apps/api/tests/helpers/emulators/aws-seed.ts
+  s_be1beb3e63c092::t_19b7d313e762b0 1-23
+apps/api/tests/helpers/emulators/common.ts
+  s_be1beb3e63c092::t_89f5758a43cc53 1-44
+apps/api/tests/helpers/emulators/fetch.ts
+  s_be1beb3e63c092::t_5008c858b06fe3 1-87
+apps/api/tests/helpers/fetch-routes.ts
+  s_be1beb3e63c092::t_543ca9bf226d30 1-43
+apps/api/tests/helpers/local-d1.ts
+  s_be1beb3e63c092::t_6addcc711d3be9 1-16
+apps/api/tests/helpers/outbound-guard.ts
+  s_be1beb3e63c092::t_fd968d23d097e9 1-46
+apps/api/tests/helpers/paddle-webhook.ts
+  s_be1beb3e63c092::t_4168e7f3b0c591 1-170
+apps/api/tests/helpers/posthog-ingest.ts
+  s_be1beb3e63c092::t_77283b02af158d 1-41
+apps/api/tests/helpers/session-client.ts
+  s_be1beb3e63c092::t_555235a6d15f20 1-54
+apps/api/tests/helpers/worker-runtime.ts
+  s_be1beb3e63c092::t_97b33aaf63a1df 1-38
+apps/api/tests/helpers/zod-sample.ts
+  s_be1beb3e63c092::t_3f63db2b50adcb 1-155
+apps/api/tests/integration-setup.ts
+  s_be1beb3e63c092::t_2fb8f98faea645 1-5
+apps/api/tests/local-d1-setup.ts
+  s_be1beb3e63c092::t_999d5e88369497 1-13
+apps/api/tests/setup.ts
+  s_be1beb3e63c092::t_10127396fa9dc5 1-13
+apps/api/tests/unit/cron.test.ts
+  s_be1beb3e63c092::t_ae3c0fc8d18b76 1-70
+apps/api/tests/unit/env.test.ts
+  s_be1beb3e63c092::t_62f6b31e24bde6 1-307
+apps/api/tests/unit/lib/background.test.ts
+  s_be1beb3e63c092::t_b99d193a8865f1 1-37
+apps/api/tests/unit/lib/change-email-throttle.test.ts
+  s_be1beb3e63c092::t_f75212e9c5c684 1-91
+apps/api/tests/unit/lib/claims.test.ts
+  s_be1beb3e63c092::t_65a7939b78f5cd 1-73
+apps/api/tests/unit/lib/cors.test.ts
+  s_be1beb3e63c092::t_30fd5d20f5e2f8 1-30
+apps/api/tests/unit/lib/e2e-outbox.test.ts
+  s_be1beb3e63c092::t_d7e4aad128a1f2 1-36
+apps/api/tests/unit/lib/idempotency.test.ts
+  s_be1beb3e63c092::t_2cd42fee8f0c53 1-17
+apps/api/tests/unit/lib/web/ssrf-cidr-differential.test.ts
+  s_be1beb3e63c092::t_7bbc3527adef9f 1-106
+apps/api/tests/unit/lib/web/ssrf.test.ts
+  s_be1beb3e63c092::t_431b06dbaf3788 1-418
+apps/api/tests/unit/outbound-guard.test.ts
+  s_be1beb3e63c092::t_59fcbc719fd98e 1-11
+apps/api/tests/unit/services/index.test.ts
+  s_be1beb3e63c092::t_6be8a275139a19 1-156
+apps/api/tests/unit/services/paddle-webhook.service.test.ts
+  s_be1beb3e63c092::t_fac60318b082ae 1-343
+apps/api/tsconfig.build.json
+  s_be1beb3e63c092::t_018894014b65c9 1-9
+apps/state-worker/src/cloudflare.d.ts
+  s_be1beb3e63c092::t_cfdc5fb1b63f7c 1-7
+apps/state-worker/src/index.ts
+  s_be1beb3e63c092::t_3be45ecc23eb80 1-8
+apps/state-worker/tests/helpers/cloudflare-workers.ts
+  s_be1beb3e63c092::t_007dbb27ee80ac 1-12
+apps/state-worker/tests/helpers/durable-object-state.ts
+  s_be1beb3e63c092::t_96bc1e052b9f77 1-70
+apps/state-worker/tests/unit/durable-objects/claims.do.test.ts
+  s_be1beb3e63c092::t_5864e240de5281 1-232
+apps/state-worker/tests/unit/index.test.ts
+  s_be1beb3e63c092::t_5031f92eb54a80 1-43
+apps/state-worker/tsconfig.build.json
+  s_be1beb3e63c092::t_6cadfcafe69a55 1-9
+apps/web/doctor.config.jsonc
+  s_be1beb3e63c092::t_4befb1eae60ad2 1-21
+apps/web/e2e-durations.json
+  s_be1beb3e63c092::t_c8b8c2a4db1c61 1-133
+apps/web/open-next.config.ts
+  s_be1beb3e63c092::t_3e2247dcc08b90 1-8
+apps/web/playwright.config.ts
+  s_be1beb3e63c092::t_8f35e1ed5ad135 1-36
+apps/web/public/.well-known/apple-developer-merchantid-domain-association
+  s_be1beb3e63c092::t_751a0074077e5f 1
+apps/web/public/_headers
+  s_be1beb3e63c092::t_cb37c18533c619 1-6
+apps/web/src/app/(app)/(account)/account/page.tsx
+  s_be1beb3e63c092::t_158e2f9f8a90f0 1-5
+apps/web/src/app/(app)/layout.tsx
+  s_be1beb3e63c092::t_f5b6889d8ec6d4 1-8
+apps/web/src/app/(app)/onboarding/page.tsx
+  s_be1beb3e63c092::t_787c75d5631eb6 1-11
+apps/web/src/app/(auth)/forgot-password/page.tsx
+  s_be1beb3e63c092::t_e69eeaccf1d3eb 1-5
+apps/web/src/app/(auth)/layout.tsx
+  s_be1beb3e63c092::t_cb2aa8c1984f66 1-5
+apps/web/src/app/(auth)/login-link-sent/page.tsx
+  s_be1beb3e63c092::t_03e880f46c7348 1-5
+apps/web/src/app/(auth)/reset-password/page.tsx
+  s_be1beb3e63c092::t_0b46c79df9a041 1-10
+apps/web/src/app/(legal)/layout.tsx
+  s_be1beb3e63c092::t_5ece52ece118d3 1-8
+apps/web/src/app/(public)/invite/[token]/page.tsx
+  s_be1beb3e63c092::t_a2ca3ad7dd81f3 1-9
+apps/web/src/app/(public)/layout.tsx
+  s_be1beb3e63c092::t_0e23c004fcffd8 1-3
+apps/web/src/app/(team)/[teamSlug]/page.tsx
+  s_be1beb3e63c092::t_e444988cff2db2 1-5
+apps/web/src/app/(team)/[teamSlug]/settings/billing/page.tsx
+  s_be1beb3e63c092::t_d6d72ef221ea2e 1-5
+apps/web/src/app/(team)/[teamSlug]/settings/members/page.tsx
+  s_be1beb3e63c092::t_92f11d74a356a8 1-5
+apps/web/src/app/(team)/[teamSlug]/settings/page.tsx
+  s_be1beb3e63c092::t_c11ded526a5b0d 1-5
+apps/web/src/app/api/consent-region/route.ts
+  s_be1beb3e63c092::t_9dd19a650069dd 1-16
+apps/web/src/app/api/health/route.ts
+  s_be1beb3e63c092::t_d020be3f43fd62 1-7
+apps/web/src/app/api/ready/route.ts
+  s_be1beb3e63c092::t_4874cbdaf7df28 1-7
+apps/web/src/app/dashboard/page.tsx
+  s_be1beb3e63c092::t_2589c90ec64779 1-6
+apps/web/src/app/global-error.tsx
+  s_be1beb3e63c092::t_2f49238967b005 1-28
+apps/web/src/app/globals.css
+  s_be1beb3e63c092::t_9f6d5c09089267 1-451
+apps/web/src/app/icon.svg
+  s_be1beb3e63c092::t_fd5692d879acb4 1-4
+apps/web/src/components/CopyrightYear.tsx
+  s_be1beb3e63c092::t_ef477115f345eb 1-16
+apps/web/src/components/OptionalChunkBoundary.tsx
+  s_be1beb3e63c092::t_8324645d27a9e6 1-32
+apps/web/src/components/account/PasswordFieldsSkeleton.tsx
+  s_be1beb3e63c092::t_bc8d29b415a4f9 1-21
+apps/web/src/components/account/PasswordSection.tsx
+  s_be1beb3e63c092::t_51a20c743e7dbd 1-38
+apps/web/src/components/account/ProfileSection.tsx
+  s_be1beb3e63c092::t_7b2ef1e3e4da27 1-19
+apps/web/src/components/account/SetPasswordForm.tsx
+  s_be1beb3e63c092::t_e84ad1946cf8e2 1-19
+apps/web/src/components/analytics/AnalyticsSessionSync.tsx
+  s_be1beb3e63c092::t_fdec5a4ba910e2 1-17
+apps/web/src/components/auth/AuthEmailField.tsx
+  s_be1beb3e63c092::t_b43de671e3f877 1-22
+apps/web/src/components/auth/AuthMotionProvider.tsx
+  s_be1beb3e63c092::t_2f5bec06d163de 1-16
+apps/web/src/components/auth/AuthStep.tsx
+  s_be1beb3e63c092::t_628805131eb65e 1-76
+apps/web/src/components/auth/LoginLinkSent.tsx
+  s_be1beb3e63c092::t_7c20a815f9ccbc 1-25
+apps/web/src/components/auth/LoginLinkSentSearchLinks.tsx
+  s_be1beb3e63c092::t_4737776dc7706d 1-10
+apps/web/src/components/auth/TurnstileWidget.tsx
+  s_be1beb3e63c092::t_4d470af2e9e6f7 1-29
+apps/web/src/components/auth/enter-advances.ts
+  s_be1beb3e63c092::t_45ef32ba885cd6 1-16
+apps/web/src/components/auth/input-modality.ts
+  s_be1beb3e63c092::t_169b78d274b913 1-44
+apps/web/src/components/combobox/ComboboxMatch.tsx
+  s_be1beb3e63c092::t_ba686d906743ce 1-25
+apps/web/src/components/connection/ConnectionMonitor.tsx
+  s_be1beb3e63c092::t_09fa893c43e490 1-10
+apps/web/src/components/consent/GtmScripts.tsx
+  s_be1beb3e63c092::t_48f38579841fe0 1-19
+apps/web/src/components/invites/AcceptInvitePage.tsx
+  s_be1beb3e63c092::t_1f6ef1e950353a 1-32
+apps/web/src/components/invites/InviteSkeleton.tsx
+  s_be1beb3e63c092::t_5a3a572e24e5d2 1-24
+apps/web/src/components/layouts/ApplicationLayout.tsx
+  s_be1beb3e63c092::t_970d9e4aa66cf2 1-20
+apps/web/src/components/layouts/AuthenticatedShell.tsx
+  s_be1beb3e63c092::t_422f239f06cbb7 1-15
+apps/web/src/components/layouts/SiteNavLinkItem.tsx
+  s_be1beb3e63c092::t_9c80c578d4b817 1-30
+apps/web/src/components/layouts/TeamScopedShell.tsx
+  s_be1beb3e63c092::t_1317ce333c5f4a 1-25
+apps/web/src/components/marketing/MarketingHeaderBand.tsx
+  s_be1beb3e63c092::t_772350384c0b7a 1-15
+apps/web/src/components/marketing/MarketingPageBlock.tsx
+  s_be1beb3e63c092::t_f27fd2431a7fdf 1-21
+apps/web/src/components/marketing/MarketingPageHeader.tsx
+  s_be1beb3e63c092::t_7ebd35eb851dad 1-32
+apps/web/src/components/pricing/PricingHeader.tsx
+  s_be1beb3e63c092::t_decd822e9ced5b 1-6
+apps/web/src/components/shell/useSidebarPopover.ts
+  s_be1beb3e63c092::t_7453b4bc08c690 1-57
+apps/web/src/components/teams/members/MembersSkeleton.tsx
+  s_be1beb3e63c092::t_0b3594c11ddaf7 1-22
+apps/web/src/components/teams/members/RosterEmptyState.tsx
+  s_be1beb3e63c092::t_fc608ed52b8cff 1-12
+apps/web/src/hooks/useAfterClientSettles.ts
+  s_be1beb3e63c092::t_d9bd61fb294033 1-49
+apps/web/src/hooks/useAfterDone.ts
+  s_be1beb3e63c092::t_1f7526a7150d79 1-54
+apps/web/src/hooks/useAfterPageData.ts
+  s_be1beb3e63c092::t_c3b0d56dea6bd3 1-8
+apps/web/src/hooks/useApproveEmailChange.ts
+  s_be1beb3e63c092::t_b4378dcf08cf9c 1-45
+apps/web/src/hooks/useBeforeDeadline.ts
+  s_be1beb3e63c092::t_550d00b8f693a7 1-24
+apps/web/src/hooks/useCancelPendingPlanChange.ts
+  s_be1beb3e63c092::t_c8cdb31771fd05 1-11
+apps/web/src/hooks/useCancelTeamPlan.ts
+  s_be1beb3e63c092::t_d1398353d6cf88 1-11
+apps/web/src/hooks/useChangelogDismissed.ts
+  s_be1beb3e63c092::t_6e72c73f5cf412 1-77
+apps/web/src/hooks/useClearClientSession.ts
+  s_be1beb3e63c092::t_ced7560efc22b2 1-25
+apps/web/src/hooks/useColorScheme.ts
+  s_be1beb3e63c092::t_0f57d7be40342b 1-33
+apps/web/src/hooks/useDebouncedValue.ts
+  s_be1beb3e63c092::t_65b77a9559954c 1-14
+apps/web/src/hooks/useDeleteTeam.ts
+  s_be1beb3e63c092::t_79e0a0809f4a90 1-18
+apps/web/src/hooks/useGlobalToggleHotkey.ts
+  s_be1beb3e63c092::t_ee09c075b3084c 1-50
+apps/web/src/hooks/useHotkeyLabel.ts
+  s_be1beb3e63c092::t_da1a51ffc76b73 1-39
+apps/web/src/hooks/useIsHydrated.ts
+  s_be1beb3e63c092::t_29d09c68062028 1-19
+apps/web/src/hooks/useLeaveTeam.ts
+  s_be1beb3e63c092::t_37e7f60a910b60 1-18
+apps/web/src/hooks/useRemoveAvatar.ts
+  s_be1beb3e63c092::t_67acce9fb684de 1-15
+apps/web/src/hooks/useSession.ts
+  s_be1beb3e63c092::t_a0220e171fbdb3 1-5
+apps/web/src/hooks/useSessionUser.ts
+  s_be1beb3e63c092::t_d82d52b02807aa 1-63
+apps/web/src/hooks/useSidebarCollapsed.ts
+  s_be1beb3e63c092::t_56dee0ec750760 1-118
+apps/web/src/hooks/useTruncatedText.ts
+  s_be1beb3e63c092::t_89382cac06c7e9 1-68
+apps/web/src/hooks/useTurnstile.ts
+  s_be1beb3e63c092::t_a76c745bd5d690 1-134
+apps/web/src/hooks/useTurnstileToken.ts
+  s_be1beb3e63c092::t_e8f44aa086091f 1-35
+apps/web/src/lib/app-metadata.ts
+  s_be1beb3e63c092::t_6ade67a1647f48 1-19
+apps/web/src/lib/async-labels.ts
+  s_be1beb3e63c092::t_7f385d6e8aa770 1-3
+apps/web/src/lib/auth-client.ts
+  s_be1beb3e63c092::t_fd81f3b1eabc24 1-27
+apps/web/src/lib/backoff.ts
+  s_be1beb3e63c092::t_37998ffc52e0a4 1-3
+apps/web/src/lib/current-page-path.ts
+  s_be1beb3e63c092::t_c238d0fa037352 1-3
+apps/web/src/lib/email-change-link-errors.ts
+  s_be1beb3e63c092::t_b4db6d0ac331a5 1-9
+apps/web/src/lib/forgot-password-email.ts
+  s_be1beb3e63c092::t_959554e020469b 1-16
+apps/web/src/lib/initials.ts
+  s_be1beb3e63c092::t_ddca253c6f42c4 1-17
+apps/web/src/lib/onboarding-return-team.ts
+  s_be1beb3e63c092::t_1d1121a167bf18 1-10
+apps/web/src/lib/onboarding-setup.ts
+  s_be1beb3e63c092::t_d79e3dad5969fd 1-51
+apps/web/src/lib/path-prefix.ts
+  s_be1beb3e63c092::t_2d827e8986cc07 1-3
+apps/web/src/lib/profile-name.ts
+  s_be1beb3e63c092::t_04c8560b4dd5fe 1-14
+apps/web/src/lib/remark-bare-url-quotes.ts
+  s_be1beb3e63c092::t_ec146611976423 1-57
+apps/web/src/lib/should-ignore-key.ts
+  s_be1beb3e63c092::t_bfe53530fbe106 1-13
+apps/web/src/lib/sidebar-collapsed.ts
+  s_be1beb3e63c092::t_472348ec6755b1 1-8
+apps/web/src/lib/site-url.ts
+  s_be1beb3e63c092::t_313b3f03404176 1-47
+apps/web/src/lib/stale-build-reload.ts
+  s_be1beb3e63c092::t_623fdf5b83c6f4 1-27
+apps/web/src/lib/storage-upload.ts
+  s_be1beb3e63c092::t_d51d7cc015303e 1-17
+apps/web/src/lib/storage.ts
+  s_be1beb3e63c092::t_d1c4280e4f32da 1-76
+apps/web/src/lib/tick-clock.ts
+  s_be1beb3e63c092::t_bf2a2ed1b695cc 1-47
+apps/web/src/lib/zod-config.ts
+  s_be1beb3e63c092::t_bb3f543983cb7c 1-5
+apps/web/src/providers/QueryProvider.tsx
+  s_be1beb3e63c092::t_4ee3dbd7226800 1-10
+apps/web/tests/ports.ts
+  s_be1beb3e63c092::t_bb32cad61478f0 1-57
+apps/web/tests/support/autosave.ts
+  s_be1beb3e63c092::t_06f7153710cb20 1-14
+apps/web/tests/support/consent.ts
+  s_be1beb3e63c092::t_7069c92bf6c074 1-21
+apps/web/tests/support/human-date.ts
+  s_be1beb3e63c092::t_2123f4cf1bfb56 1-8
+apps/web/tests/support/hydration.ts
+  s_be1beb3e63c092::t_3b8259ab5c75d2 1-21
+apps/web/tests/support/meta-line.ts
+  s_be1beb3e63c092::t_0821b3e9b9be29 1-11
+apps/web/tests/support/page-data.ts
+  s_be1beb3e63c092::t_e02a4b14d4be9c 1-31
+apps/web/tests/support/port-env.ts
+  s_be1beb3e63c092::t_acbb9c7fd9bf64 1-35
+apps/web/tests/support/react-hydration.ts
+  s_be1beb3e63c092::t_0eabd75636842f 1-14
+apps/web/tests/support/regexp.ts
+  s_be1beb3e63c092::t_3744618020283e 1-3
+apps/web/tests/support/row-menu.ts
+  s_be1beb3e63c092::t_48fea7e78f5bc9 1-88
+apps/web/tests/support/sidebar.ts
+  s_be1beb3e63c092::t_9a5ea97928bad7 1-51
+apps/web/tests/support/signup.ts
+  s_be1beb3e63c092::t_478e26daddecfc 1-35
+apps/web/tests/support/team.ts
+  s_be1beb3e63c092::t_a9170234ffcdbd 1-5
+apps/web/tests/support/tooltip.ts
+  s_be1beb3e63c092::t_d4556f13eda65f 1-21
+apps/web/tests/support/turnstile.ts
+  s_be1beb3e63c092::t_07c1258ffd810f 1-93
+apps/web/tests/support/unique.ts
+  s_be1beb3e63c092::t_56a059a14ea55e 1-7
+apps/web/tests/support/wrangler-dev.ts
+  s_be1beb3e63c092::t_27662013ef92c4 1-90
+apps/web/tests/unit/async-labels.test.ts
+  s_be1beb3e63c092::t_4f88313d8a555a 1-8
+apps/web/tests/unit/billing-address-form-schema.test.ts
+  s_be1beb3e63c092::t_86d015516c53e1 1-41
+apps/web/tests/unit/combobox-popup.test.ts
+  s_be1beb3e63c092::t_6cb2671a989ac8 1-103
+apps/web/tests/unit/email-change-link-errors.test.ts
+  s_be1beb3e63c092::t_a8c4418d7837d0 1-15
+apps/web/tests/unit/forgot-password-email.test.ts
+  s_be1beb3e63c092::t_d16ae212af0f45 1-54
+apps/web/tests/unit/initials.test.ts
+  s_be1beb3e63c092::t_d520af286e551e 1-16
+apps/web/tests/unit/onboarding-return-team.test.ts
+  s_be1beb3e63c092::t_4b40619e5a5824 1-36
+apps/web/tests/unit/onboarding-setup.test.ts
+  s_be1beb3e63c092::t_430e6bda4fb349 1-51
+apps/web/tests/unit/path-prefix.test.ts
+  s_be1beb3e63c092::t_b1ffc0f2888c9d 1-14
+apps/web/tests/unit/query-client-mutations.test.ts
+  s_be1beb3e63c092::t_929d94f778387a 1-48
+apps/web/tests/unit/remark-bare-url-quotes.test.ts
+  s_be1beb3e63c092::t_bacbe76c9d0928 1-116
+apps/web/tests/unit/return-path.test.ts
+  s_be1beb3e63c092::t_7c3d85c34d9114 1-21
+apps/web/tests/unit/run-when-idle.test.ts
+  s_be1beb3e63c092::t_61ff2db975595b 1-59
+apps/web/tests/unit/should-ignore-key.test.ts
+  s_be1beb3e63c092::t_ae0dd32b3f059b 1-36
+apps/web/tests/unit/sidebar-collapsed-script.test.ts
+  s_be1beb3e63c092::t_9e1a31f4eec304 1-57
+apps/web/tests/unit/stale-build-reload.test.ts
+  s_be1beb3e63c092::t_fc919ee452201d 1-80
+apps/web/tests/unit/storage-keys.test.ts
+  s_be1beb3e63c092::t_ac5e3d8a9d8182 1-9
+apps/web/tests/unit/zod-config.test.ts
+  s_be1beb3e63c092::t_5fe524e4795ad9 1-32
+apps/web/turbo.json
+  s_be1beb3e63c092::t_0f4f53c84059fd 1-10
+bun.lock
+  s_be1beb3e63c092::t_539ac9fce88d22 1-2774
+bunfig.toml
+  s_be1beb3e63c092::t_743350b54818a2 1-5
+packages/async-utils/src/index.ts
+  s_be1beb3e63c092::t_6da065c1e3e29d 1-214
+packages/async-utils/tsconfig.build.json
+  s_be1beb3e63c092::t_89dca83755f7bc 1-8
+packages/auth/src/hosted-avatar.ts
+  s_be1beb3e63c092::t_7421a9f216b64c 1-7
+packages/auth/tests/global-setup.ts
+  s_be1beb3e63c092::t_345eea4f5a759a 1-12
+packages/auth/tests/hosted-avatar.test.ts
+  s_be1beb3e63c092::t_b8ff5e4ef66bc6 1-45
+packages/auth/tsconfig.build.json
+  s_be1beb3e63c092::t_5f8506fafa0bc6 1-9
+packages/db/migrations/0001_init.sql
+  s_be1beb3e63c092::t_5d6f04ea368f96 1-226
+packages/db/prisma/prisma.config.ts
+  s_be1beb3e63c092::t_2368b0166b7e03 1-39
+packages/db/prisma/schema/account.prisma
+  s_be1beb3e63c092::t_a018af3e918742 1-21
+packages/db/prisma/schema/billing-address.prisma
+  s_be1beb3e63c092::t_877033e9a6896e 1-17
+packages/db/prisma/schema/paddle-address.prisma
+  s_be1beb3e63c092::t_96a0864a02eb5a 1-15
+packages/db/prisma/schema/schema.prisma
+  s_be1beb3e63c092::t_b0ed54ec876c44 1-9
+packages/db/prisma/schema/session.prisma
+  s_be1beb3e63c092::t_2a7b71a239b5d1 1-16
+packages/db/prisma/schema/team-invite.prisma
+  s_be1beb3e63c092::t_c31fdde2867bce 1-24
+packages/db/prisma/schema/team-member.prisma
+  s_be1beb3e63c092::t_cd170355f3b867 1-22
+packages/db/prisma/schema/team-subscription.prisma
+  s_be1beb3e63c092::t_3708e8e6a90380 1-48
+packages/db/prisma/schema/team.prisma
+  s_be1beb3e63c092::t_2d7b6faa97f863 1-23
+packages/db/prisma/schema/user.prisma
+  s_be1beb3e63c092::t_62f0eb85b22abc 1-24
+packages/db/prisma/schema/verification.prisma
+  s_be1beb3e63c092::t_852572c04e83ba 1-11
+packages/db/prisma/seed.ts
+  s_be1beb3e63c092::t_dca19f53134e68 1-81
+packages/db/scripts/dev-script-env.ts
+  s_be1beb3e63c092::t_04f0a2bf80beca 1-26
+packages/db/scripts/mint-login-link.ts
+  s_be1beb3e63c092::t_d26d8e02cfb704 1-141
+packages/db/scripts/parse-shape.ts
+  s_be1beb3e63c092::t_dab07f3d1c654f 1-15
+packages/db/scripts/upsert-user.ts
+  s_be1beb3e63c092::t_8f793d062eb527 1-276
+packages/db/src/constants.ts
+  s_be1beb3e63c092::t_9f9a0006b5f8e9 1-31
+packages/db/src/d1-columns.ts
+  s_be1beb3e63c092::t_d84d5c48d1a4dc 1-38
+packages/db/src/env.ts
+  s_be1beb3e63c092::t_d585f07719f5eb 1-66
+packages/db/src/parse-env.ts
+  s_be1beb3e63c092::t_00b62951c68909 1-12
+packages/db/src/repositories/account.repository.ts
+  s_be1beb3e63c092::t_f78a2c2771ea1d 1-53
+packages/db/src/repositories/billing-address.repository.ts
+  s_be1beb3e63c092::t_9981777d6ee6be 1-39
+packages/db/src/repositories/index.ts
+  s_be1beb3e63c092::t_72a6770b79255d 1-55
+packages/db/src/repositories/paddle-address.repository.ts
+  s_be1beb3e63c092::t_85a39219169b60 1-43
+packages/db/src/repositories/row-page.ts
+  s_be1beb3e63c092::t_65a1e72eca0b26 1-11
+packages/db/src/repositories/system.repository.ts
+  s_be1beb3e63c092::t_e663baf97f328b 1-23
+packages/db/src/repositories/team-invite.repository.ts
+  s_be1beb3e63c092::t_2116365020c902 1-210
+packages/db/src/repositories/team-member.repository.ts
+  s_be1beb3e63c092::t_7b5c828d415e33 1-168
+packages/db/src/repositories/team-subscription.repository.ts
+  s_be1beb3e63c092::t_f9ea2502c11d3a 1-160
+packages/db/src/repositories/user.repository.ts
+  s_be1beb3e63c092::t_02b1639c9d0030 1-82
+packages/db/src/seed/credential-account.ts
+  s_be1beb3e63c092::t_89c325a746f00c 1-31
+packages/db/src/seed/login-link.ts
+  s_be1beb3e63c092::t_6c8c0febf78e0e 1-28
+packages/db/src/seed/personal-team.ts
+  s_be1beb3e63c092::t_cd680bb53ade16 1-29
+packages/db/tests/constants.test.ts
+  s_be1beb3e63c092::t_b3defe70a6d83f 1-14
+packages/db/tests/d1-client.test.ts
+  s_be1beb3e63c092::t_48754e65b4c295 1-424
+packages/db/tests/d1-columns.test.ts
+  s_be1beb3e63c092::t_e531d34c1711c3 1-104
+packages/db/tests/env.test.ts
+  s_be1beb3e63c092::t_ef55178d610b6c 1-101
+packages/db/tests/fixtures/batch-tick.worker.ts
+  s_be1beb3e63c092::t_1722eda40470a1 1-82
+packages/db/tests/fixtures/batch-tick.wrangler.jsonc
+  s_be1beb3e63c092::t_b03c5687421e34 1-13
+packages/db/tests/global-setup.ts
+  s_be1beb3e63c092::t_1b756e2be27321 1-12
+packages/db/tests/helpers/d1-fixtures.ts
+  s_be1beb3e63c092::t_5bcb0b59930ecd 1-52
+packages/db/tests/helpers/query-plan.ts
+  s_be1beb3e63c092::t_ead1c6f07f69a3 1-33
+packages/db/tests/helpers/quietly.ts
+  s_be1beb3e63c092::t_e61e474fe0f5ec 1-11
+packages/db/tests/migrations/foreign-key-cascades.test.ts
+  s_be1beb3e63c092::t_96bc42d21e5542 1-209
+packages/db/tests/migrations/migration-lint.test.ts
+  s_be1beb3e63c092::t_bc46dd4e06f7e1 1-171
+packages/db/tests/migrations/schema-drift.test.ts
+  s_be1beb3e63c092::t_8bc5575e22cba7 1-135
+packages/db/tests/migrations/schema-graph.ts
+  s_be1beb3e63c092::t_09a97937117552 1-267
+packages/db/tests/parse-env.test.ts
+  s_be1beb3e63c092::t_ead4795ff717f0 1-30
+packages/db/tests/prisma/seed.test.ts
+  s_be1beb3e63c092::t_3dc5053ec67f47 1-148
+packages/db/tests/repositories/account.repository.test.ts
+  s_be1beb3e63c092::t_ea9a6966aa2880 1-152
+packages/db/tests/repositories/paddle-address.repository.test.ts
+  s_be1beb3e63c092::t_b5eaa19fbec0a1 1-28
+packages/db/tests/repositories/row-page.test.ts
+  s_be1beb3e63c092::t_81f698afb5dd18 1-25
+packages/db/tests/repositories/system.repository.test.ts
+  s_be1beb3e63c092::t_2246222297a00e 1-30
+packages/db/tests/repositories/team-member.repository.test.ts
+  s_be1beb3e63c092::t_e563fa11db9ab1 1-159
+packages/db/tests/repositories/team-subscription.repository.test.ts
+  s_be1beb3e63c092::t_c84dffcbcdb99c 1-174
+packages/db/tests/repositories/user.repository.test.ts
+  s_be1beb3e63c092::t_bb216ef82463bd 1-132
+packages/db/tests/seed/login-link.test.ts
+  s_be1beb3e63c092::t_fa7ed1e32df92f 1-86
+packages/db/tests/setup.ts
+  s_be1beb3e63c092::t_42dc6bff9e2bb0 1
+packages/db/tests/worker-batch-tick.test.ts
+  s_be1beb3e63c092::t_f8ea0173684db1 1-101
+packages/db/tsconfig.build.json
+  s_be1beb3e63c092::t_0c012386407e3b 1-10
+packages/emails/scripts/render.ts
+  s_be1beb3e63c092::t_8b911f5ae42262 1-115
+packages/emails/src/SecurityContactParagraph.tsx
+  s_be1beb3e63c092::t_1cde0e982064c5 1-16
+packages/emails/src/styles.ts
+  s_be1beb3e63c092::t_b5ba12922cfc3b 1-124
+packages/emails/tsconfig.build.json
+  s_be1beb3e63c092::t_6fac169f3cd142 1-10
+packages/eslint-config/eslint.config.ts
+  s_be1beb3e63c092::t_992f12a325b046 1-3
+packages/eslint-config/next.ts
+  s_be1beb3e63c092::t_ce95ffffeeda8d 1-6
+packages/eslint-config/node.ts
+  s_be1beb3e63c092::t_a7415788bee0ac 1-9
+packages/eslint-config/react.ts
+  s_be1beb3e63c092::t_8beb2d631d5774 1-9
+packages/iac/environments/dev/.terraform.lock.hcl
+  s_be1beb3e63c092::t_54b137af2a83de 1-43
+packages/iac/environments/dev/backend.tf
+  s_be1beb3e63c092::t_1a5bc1979ca32b 1-3
+packages/iac/environments/dev/providers.tf
+  s_be1beb3e63c092::t_21cde73b004583 1-21
+packages/iac/environments/dev/terraform.tfvars.example
+  s_be1beb3e63c092::t_e82798bda93c0e 1-4
+packages/iac/environments/dev/versions.tf
+  s_be1beb3e63c092::t_237c616369fe78 1-14
+packages/iac/environments/prod/.terraform.lock.hcl
+  s_be1beb3e63c092::t_f00098b6301413 1-87
+packages/iac/environments/prod/backend.tf
+  s_be1beb3e63c092::t_2ad86ed6d23bd8 1-3
+packages/iac/environments/prod/providers.tf
+  s_be1beb3e63c092::t_671c406bb0dfec 1-26
+packages/iac/environments/prod/versions.tf
+  s_be1beb3e63c092::t_80af2be2b2f86f 1-22
+packages/iac/modules/cdn-response-headers/main.tf
+  s_be1beb3e63c092::t_31c7dd2e0b2bb3 1-35
+packages/iac/modules/cdn-response-headers/outputs.tf
+  s_be1beb3e63c092::t_33b63563de0065 1-4
+packages/iac/modules/cdn-response-headers/versions.tf
+  s_be1beb3e63c092::t_1763c4f56b79e4 1-8
+packages/iac/modules/d1-database/main.tf
+  s_be1beb3e63c092::t_b5c4df54f6f600 1-9
+packages/iac/modules/d1-database/outputs.tf
+  s_be1beb3e63c092::t_19b11ce05172ff 1-9
+packages/iac/modules/d1-database/variables.tf
+  s_be1beb3e63c092::t_2dadbcfcab0533 1-20
+packages/iac/modules/d1-database/versions.tf
+  s_be1beb3e63c092::t_3588e625f28a1a 1-8
+packages/iac/modules/deploy-token/main.tf
+  s_be1beb3e63c092::t_0c671ba5acd3fc 1-38
+packages/iac/modules/deploy-token/outputs.tf
+  s_be1beb3e63c092::t_d955bf913104a6 1-5
+packages/iac/modules/deploy-token/variables.tf
+  s_be1beb3e63c092::t_35a6d349b74e96 1-19
+packages/iac/modules/deploy-token/versions.tf
+  s_be1beb3e63c092::t_97270f2340cfa7 1-8
+packages/iac/modules/github-actions/main.tf
+  s_be1beb3e63c092::t_94b8c0d8df9d45 1-15
+packages/iac/modules/github-actions/variables.tf
+  s_be1beb3e63c092::t_f3109c8e06e2a9 1-17
+packages/iac/modules/github-actions/versions.tf
+  s_be1beb3e63c092::t_bae5bcad2d49dc 1-8
+packages/iac/modules/r2-static-assets/main.tf
+  s_be1beb3e63c092::t_a1dbbfb10d4df6 1-98
+packages/iac/modules/r2-static-assets/outputs.tf
+  s_be1beb3e63c092::t_00b3fc7a91f76a 1-40
+packages/iac/modules/r2-static-assets/versions.tf
+  s_be1beb3e63c092::t_f698a9c05f6714 1-13
+packages/iac/modules/turnstile/main.tf
+  s_be1beb3e63c092::t_97138b2df785d1 1-10
+packages/iac/modules/turnstile/outputs.tf
+  s_be1beb3e63c092::t_b9dc358fdb0244 1-10
+packages/iac/modules/turnstile/variables.tf
+  s_be1beb3e63c092::t_236b6eb49ee55f 1-25
+packages/iac/modules/turnstile/versions.tf
+  s_be1beb3e63c092::t_eda2532ee4e5f4 1-8
+packages/iac/modules/worker-domains/main.tf
+  s_be1beb3e63c092::t_7ff275add139be 1-8
+packages/iac/modules/worker-domains/outputs.tf
+  s_be1beb3e63c092::t_8f63f3ae40229d 1-9
+packages/iac/modules/worker-domains/variables.tf
+  s_be1beb3e63c092::t_a728691ea280d2 1-22
+packages/iac/modules/worker-domains/versions.tf
+  s_be1beb3e63c092::t_8aa3c9ec7ba9e0 1-8
+packages/iac/modules/workers-kv/main.tf
+  s_be1beb3e63c092::t_01e5a46fd64080 1-10
+packages/iac/modules/workers-kv/outputs.tf
+  s_be1beb3e63c092::t_a0cdc6058ae75b 1-9
+packages/iac/modules/workers-kv/variables.tf
+  s_be1beb3e63c092::t_5f1bf53098e56f 1-14
+packages/iac/modules/workers-kv/versions.tf
+  s_be1beb3e63c092::t_b2a494029fe940 1-8
+packages/iac/modules/zone-tls/main.tf
+  s_be1beb3e63c092::t_035e8e40665073 1-12
+packages/iac/modules/zone-tls/versions.tf
+  s_be1beb3e63c092::t_7456cc5b8ad946 1-8
+packages/rpc/tsconfig.build.json
+  s_be1beb3e63c092::t_2f046fb7e080f0 1-9
+packages/shared/src/changelog/index.ts
+  s_be1beb3e63c092::t_0b14e94074b807 1-32
+packages/shared/src/constants/avatar.constant.ts
+  s_be1beb3e63c092::t_a004c9a099edfb 1-20
+packages/shared/src/constants/billing.constant.ts
+  s_be1beb3e63c092::t_1b5962e21668e0 1-240
+packages/shared/src/constants/brand.constant.ts
+  s_be1beb3e63c092::t_18e745eed4028e 1-2
+packages/shared/src/constants/error.constant.ts
+  s_be1beb3e63c092::t_0cbe5ea28f54f4 1-36
+packages/shared/src/constants/http-status.constant.ts
+  s_be1beb3e63c092::t_de18fe105598db 1-36
+packages/shared/src/constants/limits.constant.ts
+  s_be1beb3e63c092::t_bd5210a617a50e 1-5
+packages/shared/src/constants/link-detection.constant.ts
+  s_be1beb3e63c092::t_b89f982a1c8e5e 1-70
+packages/shared/src/constants/query-keys.constant.ts
+  s_be1beb3e63c092::t_0e18c9228f416d 1-17
+packages/shared/src/constants/route.constant.ts
+  s_be1beb3e63c092::t_94a8669eb3e756 1-50
+packages/shared/src/constants/sign-in.constant.ts
+  s_be1beb3e63c092::t_20e18f38637228 1-2
+packages/shared/src/constants/storage-keys.constant.ts
+  s_be1beb3e63c092::t_56af1e7daf37cf 1-16
+packages/shared/src/constants/success.constant.ts
+  s_be1beb3e63c092::t_1f0170eaad8be3 1-7
+packages/shared/src/constants/team.constant.ts
+  s_be1beb3e63c092::t_4aec38502b7119 1-65
+packages/shared/src/constants/time.constant.ts
+  s_be1beb3e63c092::t_a2e14d37f10d42 1-25
+packages/shared/src/dtos/auth.dto.ts
+  s_be1beb3e63c092::t_f68dc09baabf1f 1-44
+packages/shared/src/dtos/avatar.dto.ts
+  s_be1beb3e63c092::t_f43b2c708a3fd2 1-20
+packages/shared/src/dtos/error-response.dto.ts
+  s_be1beb3e63c092::t_f585bd132537a0 1-36
+packages/shared/src/dtos/health-response.dto.ts
+  s_be1beb3e63c092::t_9d9116cdf73ec8 1-14
+packages/shared/src/dtos/index.ts
+  s_be1beb3e63c092::t_a0cb1f163f6d0c 1-134
+packages/shared/src/dtos/onboarding.dto.ts
+  s_be1beb3e63c092::t_50844165c782e0 1-15
+packages/shared/src/dtos/success-response.dto.ts
+  s_be1beb3e63c092::t_a7ca288c94f138 1-17
+packages/shared/src/error-tracking/async-scope.ts
+  s_be1beb3e63c092::t_2bf637d523c206 1-23
+packages/shared/src/error-tracking/browser.ts
+  s_be1beb3e63c092::t_a29a7139153322 1-56
+packages/shared/src/error-tracking/index.ts
+  s_be1beb3e63c092::t_1c7b961e1aef92 1-10
+packages/shared/src/error-tracking/scope.ts
+  s_be1beb3e63c092::t_bc9f85d70512a0 1-72
+packages/shared/src/error-tracking/stack.ts
+  s_be1beb3e63c092::t_9c59d3e4091e8b 1-121
+packages/shared/src/utils/analytics.util.ts
+  s_be1beb3e63c092::t_69be8c496b774d 1-15
+packages/shared/src/utils/base64url.util.ts
+  s_be1beb3e63c092::t_8d1465c4c63960 1-10
+packages/shared/src/utils/bytes.util.ts
+  s_be1beb3e63c092::t_08312280e6c014 1-17
+packages/shared/src/utils/copy.util.ts
+  s_be1beb3e63c092::t_2a6ab7648dda3d 1-12
+packages/shared/src/utils/currency.util.ts
+  s_be1beb3e63c092::t_35b8d4ee1dc007 1-68
+packages/shared/src/utils/datetime.util.ts
+  s_be1beb3e63c092::t_5f189adec354ca 1-176
+packages/shared/src/utils/delay.util.ts
+  s_be1beb3e63c092::t_f519ef1d19d9bd 1-5
+packages/shared/src/utils/durable-object-rpc.util.ts
+  s_be1beb3e63c092::t_3f4e2826bc8fc6 1-75
+packages/shared/src/utils/fetch-failure.util.ts
+  s_be1beb3e63c092::t_1b77ce37f118d7 1-7
+packages/shared/src/utils/index.ts
+  s_be1beb3e63c092::t_4881c152f3d616 1-40
+packages/shared/src/utils/json-body.util.ts
+  s_be1beb3e63c092::t_bfbe0c50ef8520 1-17
+packages/shared/src/utils/link-detection.util.ts
+  s_be1beb3e63c092::t_6d1c62366f3041 1-43
+packages/shared/src/utils/onboarding.util.ts
+  s_be1beb3e63c092::t_e9b1f2008c9203 1-50
+packages/shared/src/utils/posthog-proxy.util.ts
+  s_be1beb3e63c092::t_8d3e2a82519dc0 1-163
+packages/shared/src/utils/profile-image.util.ts
+  s_be1beb3e63c092::t_fcf397c109a45f 1-17
+packages/shared/src/utils/record.util.ts
+  s_be1beb3e63c092::t_3ebbef4d0afa15 1-16
+packages/shared/src/utils/return-path.util.ts
+  s_be1beb3e63c092::t_fae9f0864c95c3 1-41
+packages/shared/src/validators/account.validator.ts
+  s_be1beb3e63c092::t_915430fdfab40d 1-99
+packages/shared/src/validators/billing.validator.ts
+  s_be1beb3e63c092::t_683ed8946e9318 1-48
+packages/shared/src/validators/filename.validator.ts
+  s_be1beb3e63c092::t_d905806831a0ce 1-11
+packages/shared/src/validators/index.ts
+  s_be1beb3e63c092::t_a38eb505ae89b9 1-62
+packages/shared/src/validators/safe-name.validator.ts
+  s_be1beb3e63c092::t_8efd5820e0e74c 1-8
+packages/shared/tests/changelog/index.test.ts
+  s_be1beb3e63c092::t_a54236b66c5fc6 1-150
+packages/shared/tests/constants/analytics.constant.test.ts
+  s_be1beb3e63c092::t_98417f16fa83ce 1-49
+packages/shared/tests/constants/e2e.constant.test.ts
+  s_be1beb3e63c092::t_c90629977cb89e 1-21
+packages/shared/tests/constants/link-detection.constant.test.ts
+  s_be1beb3e63c092::t_7afc9112a9019a 1-16
+packages/shared/tests/constants/plan.constant.test.ts
+  s_be1beb3e63c092::t_8443f4957fa1f6 1-147
+packages/shared/tests/constants/query-keys.constant.test.ts
+  s_be1beb3e63c092::t_2511f521d69d03 1-64
+packages/shared/tests/constants/storage-keys.constant.test.ts
+  s_be1beb3e63c092::t_c142a2f9c00841 1-81
+packages/shared/tests/error-tracking/reporter.test.ts
+  s_be1beb3e63c092::t_6029968f78b27b 1-606
+packages/shared/tests/error-tracking/scope.test.ts
+  s_be1beb3e63c092::t_052dbd37946a65 1-160
+packages/shared/tests/utils/base64url.util.test.ts
+  s_be1beb3e63c092::t_9e4813556055e1 1-15
+packages/shared/tests/utils/bytes.util.test.ts
+  s_be1beb3e63c092::t_17d8c665b5e747 1-40
+packages/shared/tests/utils/copy.util.test.ts
+  s_be1beb3e63c092::t_75bbfed51f4244 1-43
+packages/shared/tests/utils/currency.util.test.ts
+  s_be1beb3e63c092::t_ff413ed8e2834b 1-82
+packages/shared/tests/utils/datetime.util.test.ts
+  s_be1beb3e63c092::t_64be5ffa113fe4 1-338
+packages/shared/tests/utils/delay.util.test.ts
+  s_be1beb3e63c092::t_bf4e078535add8 1-35
+packages/shared/tests/utils/durable-object-rpc.util.test.ts
+  s_be1beb3e63c092::t_836392f7c20978 1-217
+packages/shared/tests/utils/fetch-failure.util.test.ts
+  s_be1beb3e63c092::t_845cb1e56e3227 1-26
+packages/shared/tests/utils/json-body.util.test.ts
+  s_be1beb3e63c092::t_54739596a008ae 1-56
+packages/shared/tests/utils/link-detection.util.test.ts
+  s_be1beb3e63c092::t_f706dfca37a55f 1-103
+packages/shared/tests/utils/onboarding.util.test.ts
+  s_be1beb3e63c092::t_c05d957a8d0677 1-97
+packages/shared/tests/validators/account.validator.test.ts
+  s_be1beb3e63c092::t_8b6764bdbc83fe 1-46
+packages/shared/tests/validators/safe-name.validator.test.ts
+  s_be1beb3e63c092::t_c25a919a54968f 1-49
+packages/shared/tests/validators/team.validator.test.ts
+  s_be1beb3e63c092::t_9cec4de75de897 1-123
+packages/shared/tests/validators/text-contract.ts
+  s_be1beb3e63c092::t_44a143d0a9672d 1-34
+packages/shared/tsconfig.build.json
+  s_be1beb3e63c092::t_583ab124edbdbd 1-9
+packages/storage-values/src/index.ts
+  s_be1beb3e63c092::t_584c4c1be8ded6 1-31
+packages/storage-values/tsconfig.build.json
+  s_be1beb3e63c092::t_f1c0713df28333 1-8
+packages/typescript-config/base.json
+  s_be1beb3e63c092::t_0efa004c92db6c 1-31
+packages/typescript-config/next.json
+  s_be1beb3e63c092::t_2f836c18af787d 1-19
+packages/typescript-config/node.json
+  s_be1beb3e63c092::t_cdb977abfe0276 1-13
+packages/typescript-config/react.json
+  s_be1beb3e63c092::t_60bd9c1120c877 1-12
+packages/ui/src/components/ActionHint.tsx
+  s_be1beb3e63c092::t_9e0148008a8b0e 1-87
+packages/ui/src/components/AsyncButton.tsx
+  s_be1beb3e63c092::t_50e7eb0a43d289 1-172
+packages/ui/src/components/Badge.tsx
+  s_be1beb3e63c092::t_677a98bb8be9ed 1-31
+packages/ui/src/components/Button.tsx
+  s_be1beb3e63c092::t_6d37296e845ced 1-164
+packages/ui/src/components/ButtonIcon.tsx
+  s_be1beb3e63c092::t_a1c4e83871271c 1-188
+packages/ui/src/components/Checkbox.tsx
+  s_be1beb3e63c092::t_0ed6ea192193c9 1-50
+packages/ui/src/components/Chip.tsx
+  s_be1beb3e63c092::t_f0ee7edd0f86f8 1-80
+packages/ui/src/components/ExitBackdrop.tsx
+  s_be1beb3e63c092::t_a420e7c6c5b84c 1-26
+packages/ui/src/components/Field.tsx
+  s_be1beb3e63c092::t_d5ebcff5352320 1-73
+packages/ui/src/components/GoogleLogo.tsx
+  s_be1beb3e63c092::t_ba48b7f1c984f1 1-18
+packages/ui/src/components/Heading.tsx
+  s_be1beb3e63c092::t_666df8c58c1869 1-27
+packages/ui/src/components/Input.tsx
+  s_be1beb3e63c092::t_5af3a75764dcb1 1-46
+packages/ui/src/components/LabeledField.tsx
+  s_be1beb3e63c092::t_6528e17426330e 1-45
+packages/ui/src/components/Link.tsx
+  s_be1beb3e63c092::t_8f57897dff3582 1-24
+packages/ui/src/components/Logo.tsx
+  s_be1beb3e63c092::t_e937ac8d442f59 1-11
+packages/ui/src/components/Menu.tsx
+  s_be1beb3e63c092::t_1e7f8fc7466beb 1-147
+packages/ui/src/components/Modal.tsx
+  s_be1beb3e63c092::t_1457c7e7f3b531 1-98
+packages/ui/src/components/MonoLabel.tsx
+  s_be1beb3e63c092::t_45279ac777b4b6 1-25
+packages/ui/src/components/PlainInput.tsx
+  s_be1beb3e63c092::t_1e34dd1569ceca 1-12
+packages/ui/src/components/Presence.tsx
+  s_be1beb3e63c092::t_2fcf9fb02fad30 1-36
+packages/ui/src/components/SegmentedControl.tsx
+  s_be1beb3e63c092::t_35a0d4e5721b4d 1-132
+packages/ui/src/components/Select.tsx
+  s_be1beb3e63c092::t_34bd8d90c4a6b7 1-188
+packages/ui/src/components/Switch.tsx
+  s_be1beb3e63c092::t_812f36fc4ee9aa 1-223
+packages/ui/src/components/Tabs.tsx
+  s_be1beb3e63c092::t_4d654d17483118 1-141
+packages/ui/src/components/Text.tsx
+  s_be1beb3e63c092::t_beca174d9a51b1 1-46
+packages/ui/src/components/Textarea.tsx
+  s_be1beb3e63c092::t_4c1f6f82ac0f35 1-56
+packages/ui/src/components/UiScope.tsx
+  s_be1beb3e63c092::t_7a63b718335e21 1-32
+packages/ui/src/components/button-styles.ts
+  s_be1beb3e63c092::t_365129d1b47c4a 1-199
+packages/ui/src/components/cap-trim.ts
+  s_be1beb3e63c092::t_113bed79b67d7e 1-34
+packages/ui/src/components/checkbox-styles.ts
+  s_be1beb3e63c092::t_366386dd88758a 1-32
+packages/ui/src/components/input-styles.ts
+  s_be1beb3e63c092::t_3673534c0f7885 1-25
+packages/ui/src/components/tabs-styles.ts
+  s_be1beb3e63c092::t_60d92b6f9f9089 1-29
+packages/ui/src/focus-trap.ts
+  s_be1beb3e63c092::t_9dee9cb28a39db 1-56
+packages/ui/src/hooks/useDismissable.ts
+  s_be1beb3e63c092::t_ac614e457924ce 1-75
+packages/ui/src/hooks/useDismissableOverlay.ts
+  s_be1beb3e63c092::t_ad1d349ca378f5 1-140
+packages/ui/src/hooks/useExitMotion.ts
+  s_be1beb3e63c092::t_118e8cabb528d1 1-79
+packages/ui/src/hooks/useSizeMorph.ts
+  s_be1beb3e63c092::t_ed519af752c8b9 1-81
+packages/ui/src/hooks/useSlidingIndicator.ts
+  s_be1beb3e63c092::t_eece6ae05a3640 1-139
+packages/ui/src/hooks/useSwap.ts
+  s_be1beb3e63c092::t_f81862c8d4577a 1-65
+packages/ui/src/index.ts
+  s_be1beb3e63c092::t_fe8c6950878c55 1-102
+packages/ui/src/motion.ts
+  s_be1beb3e63c092::t_8890c2a1fa6f0c 1-9
+packages/ui/src/overlay-stack.ts
+  s_be1beb3e63c092::t_c588cd8583c213 1-134
+packages/ui/src/ref.ts
+  s_be1beb3e63c092::t_1d409c06b7e3cd 1-12
+packages/ui/src/utils.ts
+  s_be1beb3e63c092::t_a8405f7d1557d2 1-48
+packages/ui/tests/Button.test.ts
+  s_be1beb3e63c092::t_f4079c96ceac40 1-98
+packages/ui/tests/Heading.test.ts
+  s_be1beb3e63c092::t_a3030f6b0316f9 1-45
+packages/ui/tests/Modal.test.ts
+  s_be1beb3e63c092::t_2ece368f932056 1-210
+packages/ui/tests/Presence.test.ts
+  s_be1beb3e63c092::t_e3af613bb882fd 1-94
+packages/ui/tests/Tabs.test.ts
+  s_be1beb3e63c092::t_8d23ed29119e3f 1-217
+packages/ui/tests/cap-trim.test.ts
+  s_be1beb3e63c092::t_43493e1a965551 1-93
+packages/ui/tests/focus-trap.test.ts
+  s_be1beb3e63c092::t_a21cd7ac83f48d 1-126
+packages/ui/tests/overlay-stack.test.ts
+  s_be1beb3e63c092::t_863edd8f95ac9d 1-218
+packages/ui/tests/ref.test.ts
+  s_be1beb3e63c092::t_b3657cff7c5e8e 1-28
+packages/ui/tests/useDismissable.test.ts
+  s_be1beb3e63c092::t_08f887d050b28a 1-137
+packages/ui/tests/useSizeMorph.test.ts
+  s_be1beb3e63c092::t_b745064d1d09fb 1-124
+packages/ui/tests/useSlidingIndicator.test.ts
+  s_be1beb3e63c092::t_4fd7b63a6f03fd 1-87
+packages/ui/tests/utils.test.ts
+  s_be1beb3e63c092::t_acd5d77e830710 1-84
+packages/ui/tsconfig.build.json
+  s_be1beb3e63c092::t_0df73e3ad23b73 1-9
+packages/vitest-config/env.ts
+  s_be1beb3e63c092::t_98878853a84646 1-19
+packages/vitest-config/index.ts
+  s_be1beb3e63c092::t_33c8210dab2567 1-51
+patches/@prisma__client@7.10.1.patch
+  s_be1beb3e63c092::t_fb14c6a16e4124 1-10
+prettier.config.ts
+  s_be1beb3e63c092::t_9892dfa1d7f4b9 1-18
+scripts/check-lockfile-sources.ts
+  s_be1beb3e63c092::t_45c1485c0e6899 1-60
+scripts/ci-reuse.sh
+  s_be1beb3e63c092::t_18d0559c786a2b 1-100
+scripts/ci-scope.sh
+  s_be1beb3e63c092::t_0564ef15378ed6 1-94
+scripts/commit-push.sh
+  s_be1beb3e63c092::t_0faff63c149b7f 1-41
+scripts/diff.sh
+  s_be1beb3e63c092::t_0630842d8c3179 1-53
+scripts/factory-name.sh
+  s_be1beb3e63c092::t_8f1fc1fb54c980 1-19
+scripts/free-slug.sh
+  s_be1beb3e63c092::t_3d4d166686e71f 1-49
+scripts/init-project.sh
+  s_be1beb3e63c092::t_5d6215af3cc3e7 1-192
+scripts/jscpd-filter.sh
+  s_be1beb3e63c092::t_002ac7b3060921 1-53
+scripts/patch-cloudflare-wrangler-configs.sh
+  s_be1beb3e63c092::t_ee2ec46bff44ca 1-31
+scripts/pre-commit-test.ts
+  s_be1beb3e63c092::t_a8b34ec142a848 1-120
+scripts/prune-turbo-cache.sh
+  s_be1beb3e63c092::t_c14149fc7916fb 1-39
+scripts/prune-web-incremental-cache.sh
+  s_be1beb3e63c092::t_51a386dfa216e3 1-41
+scripts/release-lock.sh
+  s_be1beb3e63c092::t_69482e47e01afe 1-75
+scripts/run-dir.sh
+  s_be1beb3e63c092::t_51e50e6eed76de 1-74
+scripts/state.sh
+  s_be1beb3e63c092::t_ff0536ef1d8afa 1-128
+scripts/strip-comments.ts
+  s_be1beb3e63c092::t_8692d76040e129 1-315
+scripts/strip-comments/css.ts
+  s_be1beb3e63c092::t_68819a90e79eb4 1-74
+scripts/strip-comments/dockerfile.ts
+  s_be1beb3e63c092::t_7d2c85406ff279 1-64
+scripts/strip-comments/edits.ts
+  s_be1beb3e63c092::t_01106c5b15898d 1-258
+scripts/strip-comments/ignore.ts
+  s_be1beb3e63c092::t_fdef1989606638 1-20
+scripts/strip-comments/prisma.ts
+  s_be1beb3e63c092::t_f2e10dd0c55871 1-41
+scripts/strip-comments/python.ts
+  s_be1beb3e63c092::t_a3ff7db4321348 1-116
+scripts/strip-comments/shell.ts
+  s_be1beb3e63c092::t_42086a166f75df 1-361
+scripts/strip-comments/terraform.ts
+  s_be1beb3e63c092::t_89b33d28bfe3ad 1-111
+scripts/strip-comments/typescript.ts
+  s_be1beb3e63c092::t_bcb58f0c1ac375 1-198
+scripts/strip-comments/yaml.ts
+  s_be1beb3e63c092::t_c7f8b90bd69871 1-100
+scripts/strip-debug.sh
+  s_be1beb3e63c092::t_8c6196cd7773d6 1-27
+scripts/sync-env.sh
+  s_be1beb3e63c092::t_0d69d1282dff8d 1-93
+scripts/sync-main.sh
+  s_be1beb3e63c092::t_e654c60e7f4f88 1-138
+scripts/tf-apply.sh
+  s_be1beb3e63c092::t_e34dfcf347282b 1-286
+scripts/wait-ci.sh
+  s_be1beb3e63c092::t_8702008018efa2 1-74
+scripts/wait-deploy.sh
+  s_be1beb3e63c092::t_77027d271b08b7 1-76
+tsconfig.json
+  s_be1beb3e63c092::t_bb3164754692d6 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6a39a4c068094d45e0671d81b68b447522f11f85",
+  "prompts": {},
+  "sessions": {
+    "s_be1beb3e63c092": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e19d6859-c7cc-4a13-a2db-923bf9abf1ba",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
