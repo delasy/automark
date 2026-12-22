@@ -1,0 +1,147 @@
+name: E2E
+run-name: ${{ github.event.pull_request.draft && format('[draft] {0}', github.event.pull_request.title) || '' }}
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_call:
+    inputs:
+      audited:
+        description: The caller's own dependency audit passed, so this run skips its security job.
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || github.event.action == 'labeled' && github.event.label.name != 'e2e' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+
+jobs:
+  security:
+    if: >-
+      (github.event_name != 'pull_request' ||
+      (github.event.pull_request.draft != true &&
+      contains(github.event.pull_request.labels.*.name, 'e2e') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'e2e'))) &&
+      !inputs.audited
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yml
+
+  build:
+    needs: security
+    if: "!cancelled() && (needs.security.result == 'success' || inputs.audited)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-setup
+
+      - name: Render API env file
+        run: |
+          grep -v '^TURNSTILE_SECRET_KEY=' apps/api/.env.example > apps/api/.env
+          cat >> apps/api/.env <<EOF
+          TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+          EOF
+
+      - name: Restore the Next.js incremental build cache
+        uses: actions/cache/restore@v6
+        with:
+          path: apps/web/.next/cache
+          key: ${{ runner.os }}-nextjs-ci-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-nextjs-ci-
+
+      - name: Build the api and state servers and web's workspace dependencies
+        run: bun run turbo run build --filter='@automark/web^...' --filter=@automark/api --filter=@automark/state-worker
+
+      - name: Build web without its type-check task, which checks and next build already cover
+        run: bun run turbo run build --filter=@automark/web --only
+
+      - name: Pack the build outputs for the shards
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          paths=(apps/*/dist packages/*/dist apps/web/.next)
+          tar --create --file "$RUNNER_TEMP/e2e-build.tar" --exclude=apps/web/.next/cache "${paths[@]}"
+          ls -l "$RUNNER_TEMP/e2e-build.tar"
+
+      - name: Upload the build for the shards
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}/e2e-build.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  e2e:
+    needs: build
+    if: "!cancelled() && needs.build.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_WORKERS: "2"
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-setup
+
+      - name: Render API env file
+        run: |
+          grep -v '^TURNSTILE_SECRET_KEY=' apps/api/.env.example > apps/api/.env
+          cat >> apps/api/.env <<EOF
+          TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+          EOF
+
+      - name: Download the build job's outputs
+        uses: actions/download-artifact@v8
+        with:
+          name: e2e-build
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build outputs into the checkout
+        run: tar --extract --file "$RUNNER_TEMP/e2e-build.tar"
+
+      - name: Apply migrations to the local D1 database
+        run: bun run --cwd packages/db db:migrate:dev
+
+      - name: Seed the local D1 database
+        run: bun run --cwd packages/db db:seed
+
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          system-deps: true
+
+      - name: Run e2e tests (shard ${{ matrix.shard }}/${{ strategy.job-total }})
+        run: bun run --cwd apps/web playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Upload Playwright diagnostics
+        if: ${{ failure() || cancelled() || hashFiles('apps/web/test-results/**/trace.zip') != '' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-diagnostics-${{ matrix.shard }}
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            ~/.config/.wrangler/logs
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 5

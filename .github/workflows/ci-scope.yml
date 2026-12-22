@@ -1,0 +1,49 @@
+name: CI scope
+
+on:
+  workflow_call:
+    outputs:
+      e2e:
+        value: ${{ jobs.classify.outputs.e2e }}
+      unit:
+        value: ${{ jobs.classify.outputs.unit }}
+      deploy:
+        value: ${{ jobs.classify.outputs.deploy }}
+      base:
+        value: ${{ jobs.classify.outputs.base }}
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      contents: read
+
+    outputs:
+      e2e: ${{ steps.scope.outputs.e2e }}
+      unit: ${{ steps.scope.outputs.unit }}
+      deploy: ${{ steps.scope.outputs.deploy }}
+      base: ${{ steps.scope.outputs.base }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Classify the changed paths
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            BASE_SHA=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow main.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty') || BASE_SHA=
+          fi
+          scope=$(bash scripts/ci-scope.sh --base "$BASE_SHA" --head "$HEAD_SHA")
+          printf '%s\n' "$scope" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && grep -qx 'deploy=false' <<<"$scope"; then
+            echo "Deploy skipped: only non-deploying paths changed since ${BASE_SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"
+          fi

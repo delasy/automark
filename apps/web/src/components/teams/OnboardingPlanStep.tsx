@@ -1,0 +1,111 @@
+"use client";
+
+import {
+  analyticsEvents,
+  type BillingInterval,
+  type SelfServeTeamPlanKey,
+} from "@automark/shared/constants";
+import type { TeamPlanDto } from "@automark/shared/dtos";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
+import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
+import { useSelectOnboardingPlan } from "../../hooks/useSelectOnboardingPlan";
+import { captureAnalyticsEvent } from "../../lib/analytics";
+import { BillingIntervalToggle } from "../plans/BillingIntervalToggle";
+import {
+  getPlanCheckoutOffer,
+  getPlanSelectionErrorMessage,
+  getPlanUsage,
+  planOfferCopy,
+} from "./billing/plan/plan.util";
+import { PlanCardGrid } from "./billing/plan/PlanCardGrid";
+import { PlanEnterpriseRow } from "./billing/plan/PlanEnterpriseRow";
+import { PlanNotice } from "./billing/plan/PlanNotice";
+import { OnboardingStepShell } from "./OnboardingStepShell";
+
+interface OnboardingPlanStepProps {
+  onBack: () => void;
+  onSelected: () => void;
+  plan: TeamPlanDto;
+  teamId: string;
+}
+
+export function OnboardingPlanStep({
+  onBack,
+  onSelected,
+  plan,
+  teamId,
+}: Readonly<OnboardingPlanStepProps>) {
+  const selectPlan = useSelectOnboardingPlan();
+  const [saving, setSaving] = useState<SelfServeTeamPlanKey | null>(null);
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>(
+    plan.onboardingBillingInterval ?? "month",
+  );
+  const readOnly = !plan.canManage;
+  const offer = getPlanCheckoutOffer(plan.trialEligible);
+  const offerCopy = planOfferCopy[offer];
+
+  useOnboardingStepViewed("plan", teamId);
+
+  const handleSelect = useCallback(
+    (selected: SelfServeTeamPlanKey) => {
+      setSaving(selected);
+      captureAnalyticsEvent(analyticsEvents.onboardingPlanSelected, {
+        plan: selected,
+        team_id: teamId,
+      });
+
+      selectPlan
+        .mutateAsync({ interval: billingInterval, plan: selected, teamId })
+        .then(() => {
+          onSelected();
+        })
+        .catch((err: unknown) => {
+          setSaving(null);
+          toast.error(getPlanSelectionErrorMessage(err));
+        });
+    },
+    [billingInterval, onSelected, selectPlan, teamId],
+  );
+
+  return (
+    <OnboardingStepShell
+      back={{ label: "Back to team details", onClick: onBack }}
+      card={false}
+      description={offerCopy.intro}
+      heading="Choose a plan"
+      width="xl"
+    >
+      {readOnly ? (
+        <PlanNotice tone="neutral">Only the team owner can choose the plan.</PlanNotice>
+      ) : null}
+
+      <div className="flex justify-center">
+        <BillingIntervalToggle
+          disabled={saving !== null}
+          onChange={setBillingInterval}
+          value={billingInterval}
+        />
+      </div>
+
+      <PlanCardGrid
+        actionEmphasis="recommended"
+        busyLabel="Saving…"
+        busyPlan={saving}
+        currentPlan={null}
+        disabled={readOnly || saving !== null}
+        interval={billingInterval}
+        mutedPriceSuffix
+        offer={offer}
+        onSelect={handleSelect}
+        prices={plan.prices}
+        selectedPlan={
+          plan.onboardingBillingInterval === billingInterval ? plan.onboardingPlan : null
+        }
+        selectionLabel={offerCopy.selectionLabel}
+        usage={getPlanUsage(plan)}
+      />
+      <PlanEnterpriseRow />
+    </OnboardingStepShell>
+  );
+}

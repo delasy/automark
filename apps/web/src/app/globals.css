@@ -1,0 +1,451 @@
+@import "tailwindcss";
+@source "../../../../packages/ui/src/**/*.{ts,tsx}";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --spacing-turnstile: 65px;
+  --spacing-turnstile-compact: 140px;
+  --container-turnstile: 300px;
+  --text-label: 0.6875rem;
+  --text-dense: 0.8125rem;
+  --text-code: 0.78125rem;
+  --text-card: 0.9375rem;
+  --text-ring: 2rem;
+  --tracking-label: 0.08em;
+  --tracking-display: -0.02em;
+  --tracking-title: -0.015em;
+  --tracking-snug: -0.01em;
+  --tracking-heading-tight: -0.06em;
+  --tracking-heading: -0.04em;
+  --text-heading-72: 4.5rem;
+  --text-heading-72--line-height: 4.5rem;
+  --text-heading-64: 4rem;
+  --text-heading-64--line-height: 4rem;
+  --text-heading-56: 3.5rem;
+  --text-heading-56--line-height: 3.5rem;
+  --text-heading-48: 3rem;
+  --text-heading-48--line-height: 3.5rem;
+  --text-heading-40: 2.5rem;
+  --text-heading-40--line-height: 3rem;
+  --text-heading-32: 2rem;
+  --text-heading-32--line-height: 2.5rem;
+  --text-heading-24: 1.5rem;
+  --text-heading-24--line-height: 2rem;
+  --text-heading-20: 1.25rem;
+  --text-heading-20--line-height: 1.625rem;
+  --color-bg: #ffffff;
+  --color-bg-elevated: #fafafa;
+  --color-bg-hover: #f5f5f5;
+  --color-fg: #000000;
+  --color-fg-muted: #666666;
+  --color-fg-subtle: #888888;
+  --color-fg-faint: #a3a3a3;
+  --color-border: #ededed;
+  --color-border-strong: #d4d4d4;
+  --color-accent: #19a337;
+  --color-accent-fg: #ffffff;
+  --color-danger: #c43d3d;
+  --color-warning: oklch(76.9% 0.188 70.08);
+  --color-success: #19a337;
+
+  --color-bg-press: #ebebeb;
+  --color-bg-popover: var(--color-bg);
+  --color-bg-popover-hover: var(--color-bg-hover);
+  --color-track: var(--color-bg-hover);
+  --color-control-off: var(--color-border-strong);
+  --color-fg-step: #2e2e2e;
+  --color-accent-hover: color-mix(in oklab, var(--color-accent), #000 13%);
+  --color-accent-ink: #13812b;
+  --color-accent-tint: color-mix(in oklab, var(--color-accent) 9%, var(--color-bg));
+  --color-accent-line: color-mix(in oklab, var(--color-accent) 42%, var(--color-bg));
+  --color-danger-hover: color-mix(in oklab, var(--color-danger), #000 13%);
+  --color-danger-ink: #b23333;
+  --color-danger-tint: color-mix(in oklab, var(--color-danger) 8%, var(--color-bg));
+  --color-danger-line: color-mix(in oklab, var(--color-danger) 42%, var(--color-bg));
+  --color-warning-ink: #8f5500;
+  --color-warning-tint: color-mix(in oklab, var(--color-warning) 14%, var(--color-bg));
+  --color-accent-tint-hover: color-mix(in oklab, var(--color-accent) 16%, var(--color-bg));
+  --color-danger-tint-hover: color-mix(in oklab, var(--color-danger) 16%, var(--color-bg));
+  --color-warning-tint-hover: color-mix(in oklab, var(--color-warning) 20%, var(--color-bg));
+  --color-warning-line: color-mix(in oklab, var(--color-warning) 45%, var(--color-bg));
+  --color-field-hover-line: color-mix(in oklab, var(--color-border-strong), var(--color-fg) 18%);
+  --color-checkbox-hover-line: color-mix(in oklab, var(--color-border-strong), var(--color-fg) 25%);
+
+  --color-bg-lifted: var(--color-bg);
+  --color-bg-dialog: var(--color-bg);
+  --color-bg-dialog-footer: var(--color-bg-elevated);
+  --color-dialog-line: var(--color-border);
+  --color-dialog-ring: var(--color-border-strong);
+  --color-bg-control: var(--color-bg-hover);
+  --color-bg-control-hover: var(--color-bg-press);
+  --color-popover-line: var(--color-border);
+  --color-segment: var(--color-bg);
+  --color-segment-line: var(--color-border-strong);
+  --color-skeleton: var(--color-bg-hover);
+  --color-skeleton-sheen: color-mix(in oklab, var(--color-bg) 70%, transparent);
+
+  --shadow-lift: var(--elevation-lift);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-modal: 0 0 0 1px var(--color-dialog-ring), 0 24px 48px -16px rgb(0 0 0 / 0.3);
+  --shadow-drawer: 0 0 0 1px var(--color-dialog-ring), -24px 0 48px -16px rgb(0 0 0 / 0.22);
+  --shadow-focus: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  --shadow-focus-danger: 0 0 0 3px color-mix(in oklab, var(--color-danger) 20%, transparent);
+  --shadow-control: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-segment: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.25);
+
+  --ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
+  --ease-arrival: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ease-quick: cubic-bezier(0.3, 0.75, 0.1, 1);
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: linear(
+    0,
+    0.22 6%,
+    0.6 15%,
+    0.86 24%,
+    0.99 33%,
+    1.04 42%,
+    1.035 52%,
+    1.01 66%,
+    0.998 82%,
+    1
+  );
+  --transition-press:
+    background-color 150ms var(--ease-quick), color 150ms var(--ease-quick),
+    box-shadow 150ms var(--ease-quick), opacity 150ms var(--ease-quick);
+
+  --radius-chip: 3px;
+  --radius-card: 10px;
+
+  --color-cta: #13812b;
+  --color-cta-fg: #ffffff;
+  --color-cta-hover: color-mix(in oklab, var(--color-cta), #000 13%);
+  --color-glass: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
+  --spacing-site-header: 4rem;
+  --spacing-anchor-offset: calc(var(--spacing-site-header) + 1.5rem);
+  --breakpoint-xs: 22.5rem;
+
+  --animate-consent-in: consent-in 0.18s var(--ease-arrival);
+  --animate-skeleton-sweep: skeleton-sweep 1.4s var(--ease-travel) infinite;
+  --animate-spinner: spinner 700ms linear infinite;
+  --animate-spinner-in: spinner 700ms linear infinite, fade-in 150ms 80ms both;
+  --animate-popover-in: popover-in 160ms var(--ease-quick);
+  --animate-popover-out: popover-out 110ms var(--ease-quick) forwards;
+  --animate-modal-in: modal-in 240ms var(--ease-arrival);
+  --animate-drawer-in: drawer-in 340ms var(--ease-travel);
+  --animate-backdrop-in: fade-in 200ms var(--ease-quick);
+  --animate-panel-in: panel-in 200ms var(--ease-arrival);
+  --animate-swap-in: swap-in 180ms var(--ease-quick) 40ms both;
+  --animate-swap-out: swap-out 120ms var(--ease-quick) forwards;
+
+  @keyframes skeleton-sweep {
+    60%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes spinner {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes popover-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--popover-from, -4px)) scale(0.97);
+    }
+  }
+
+  @keyframes popover-out {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @keyframes swap-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+
+  @keyframes swap-out {
+    to {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes consent-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+
+    --elevation-lift:
+      0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 16px -8px rgb(0 0 0 / 0.1);
+    --elevation-popover:
+      0 0 0 1px var(--color-border-strong), 0 12px 28px -10px rgb(0 0 0 / 0.2),
+      0 2px 6px -2px rgb(0 0 0 / 0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #000000;
+      --color-bg-elevated: #0a0a0a;
+      --color-bg-hover: #141414;
+      --color-fg: #fafafa;
+      --color-fg-muted: #9b9b9b;
+      --color-fg-subtle: #6e6e6e;
+      --color-fg-faint: #555555;
+      --color-border: #1a1a1a;
+      --color-border-strong: #2a2a2a;
+      --color-accent: #19a337;
+      --color-accent-fg: #000000;
+      --color-danger: #d36868;
+      --color-warning: oklch(76.9% 0.188 70.08);
+      --color-success: #19a337;
+
+      --color-bg-press: #1f1f1f;
+      --color-bg-popover: #141414;
+      --color-bg-popover-hover: #222222;
+      --color-track: #1c1c1c;
+      --color-control-off: #333333;
+      --color-fg-step: #d4d4d4;
+      --color-accent-hover: color-mix(in oklab, var(--color-accent), #fff 14%);
+      --color-accent-ink: #41c35c;
+      --color-accent-tint: color-mix(in oklab, var(--color-accent) 14%, #000);
+      --color-accent-line: color-mix(in oklab, var(--color-accent) 48%, #000);
+      --color-danger-hover: color-mix(in oklab, var(--color-danger), #fff 12%);
+      --color-danger-ink: #e48585;
+      --color-danger-tint: color-mix(in oklab, var(--color-danger) 14%, #000);
+      --color-danger-line: color-mix(in oklab, var(--color-danger) 48%, #000);
+      --color-warning-ink: #f2b54d;
+      --color-warning-tint: color-mix(in oklab, var(--color-warning) 16%, #000);
+      --color-accent-tint-hover: color-mix(in oklab, var(--color-accent) 22%, #000);
+      --color-danger-tint-hover: color-mix(in oklab, var(--color-danger) 22%, #000);
+      --color-warning-tint-hover: color-mix(in oklab, var(--color-warning) 24%, #000);
+      --color-warning-line: color-mix(in oklab, var(--color-warning) 48%, #000);
+
+      --color-bg-lifted: #151515;
+      --color-bg-dialog: #101010;
+      --color-bg-dialog-footer: #0c0c0c;
+      --color-dialog-line: #1f1f1f;
+      --color-dialog-ring: #262626;
+      --color-bg-control: #1c1c1c;
+      --color-bg-control-hover: #262626;
+      --color-popover-line: #262626;
+      --color-segment: #262626;
+      --color-segment-line: #303030;
+      --color-skeleton: #151515;
+      --color-skeleton-sheen: rgb(255 255 255 / 0.05);
+
+      --elevation-lift: 0 0 0 1px #1d1d1d, inset 0 1px 0 #1d1d1d;
+      --elevation-popover: 0 0 0 1px var(--color-border-strong), 0 16px 32px -12px rgb(0 0 0 / 0.8);
+
+      --color-cta: #19a337;
+      --color-cta-fg: #000000;
+      --color-cta-hover: color-mix(in oklab, var(--color-cta), #fff 14%);
+    }
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  :where(#main, #main *, #footer, #footer *) {
+    scroll-margin-top: var(--spacing-anchor-offset);
+  }
+
+  html[data-sort-dragging],
+  html[data-sort-dragging] * {
+    cursor: grabbing !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-skeleton);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(90deg, transparent, var(--color-skeleton-sheen), transparent);
+    transform: translateX(-100%);
+    animation: var(--animate-skeleton-sweep);
+    animation-delay: var(--skeleton-delay, 0ms);
+  }
+}
+
+@utility scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border-radius: 3px;
+  }
+}
+
+@utility overlay-ring {
+  @apply after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring;
+}
+
+@utility surface-transition {
+  @apply transition-[color,background-color,box-shadow];
+}
+
+[data-sonner-toaster] [data-sonner-toast] {
+  transition:
+    transform 340ms var(--ease-travel),
+    opacity 200ms var(--ease-quick),
+    height 340ms var(--ease-travel);
+}
+
+[data-sonner-toaster] [data-sonner-toast] > * {
+  transition:
+    opacity 200ms var(--ease-quick),
+    background-color 150ms var(--ease-quick),
+    color 150ms var(--ease-quick);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-y-position="top"][data-mounted="false"] {
+  --y: translateY(-12px);
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+  --y: translateY(-6px) scale(0.98);
+  transition:
+    transform 220ms var(--ease-quick),
+    opacity 160ms var(--ease-quick);
+}
+
+[data-sonner-toaster]
+  [data-sonner-toast][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="true"] {
+  --y: translateY(calc(var(--lift) * var(--offset) - 6px)) scale(0.98);
+  transition:
+    transform 220ms var(--ease-quick),
+    opacity 160ms var(--ease-quick);
+}
+
+[data-sonner-toaster][data-sonner-theme] [data-sonner-toast][data-styled] [data-close-button] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--color-fg-muted);
+  transition:
+    opacity 200ms var(--ease-quick),
+    background-color 150ms var(--ease-quick),
+    color 150ms var(--ease-quick);
+}
+
+[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled]
+  [data-close-button]:hover {
+  background: var(--color-bg-popover-hover);
+  color: var(--color-fg);
+}
+
+[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled]
+  [data-close-button]:active {
+  background: var(--color-bg-press);
+  color: var(--color-fg);
+}
+
+[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled]
+  [data-close-button]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+[data-sonner-toaster] [data-sonner-toast]:focus-visible {
+  box-shadow: var(--elevation-popover);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+
+  .animate-spinner,
+  .animate-spinner-in,
+  .skeleton::after,
+  .animate-popover-in,
+  .animate-modal-in,
+  .animate-drawer-in,
+  .animate-backdrop-in,
+  .animate-panel-in,
+  .animate-swap-in,
+  .animate-ping,
+  .animate-pulse,
+  .animate-spin {
+    animation: none;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "@automark/typescript-config/node.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "*.config.ts"]
+}

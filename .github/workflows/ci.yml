@@ -1,0 +1,270 @@
+name: CI
+run-name: ${{ github.event.pull_request.draft && format('[draft] {0}', github.event.pull_request.title) || '' }}
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      audited:
+        description: The caller's own dependency audit passed, so this run skips its security job.
+        type: boolean
+        default: false
+      full:
+        description: Run every workspace's full unit suite, with no PR test selection.
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
+  cancel-in-progress: true
+
+env:
+  NODE_ENV: test
+
+jobs:
+  changes:
+    if: github.event.pull_request.draft != true
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/ci-scope.yml
+
+  security:
+    if: github.event.pull_request.draft != true && !inputs.audited
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yml
+
+  build:
+    needs: security
+    if: >-
+      !cancelled() &&
+      (needs.security.result == 'success' || inputs.audited)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-build
+
+  checks:
+    needs: security
+    if: >-
+      !cancelled() &&
+      (needs.security.result == 'success' || inputs.audited)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-setup
+
+      - name: Format check
+        run: bun fmt --check --no-script
+
+      - name: Lint workflows and shell scripts
+        run: |
+          actionlint_version=$(sed -n 's/^ARG ACTIONLINT_VERSION=//p' Dockerfile.dev)
+          actionlint_sha256=$(sed -n 's/^ARG ACTIONLINT_SHA256_AMD64=//p' Dockerfile.dev)
+          curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${actionlint_version}/actionlint_${actionlint_version}_linux_amd64.tar.gz" \
+            -o "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "${actionlint_sha256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          shellcheck_version=$(sed -n 's/^ARG SHELLCHECK_VERSION=//p' Dockerfile.dev)
+          shellcheck_sha256=$(sed -n 's/^ARG SHELLCHECK_SHA256_AMD64=//p' Dockerfile.dev)
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${shellcheck_version}/shellcheck-v${shellcheck_version}.linux.x86_64.tar.gz" \
+            -o "$RUNNER_TEMP/shellcheck.tar.gz"
+          echo "${shellcheck_sha256}  $RUNNER_TEMP/shellcheck.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/shellcheck.tar.gz" -C "$RUNNER_TEMP" --strip-components=1 "shellcheck-v${shellcheck_version}/shellcheck"
+          # actionlint silently skips shellcheck when this isn't an executable, so fail here first.
+          "$RUNNER_TEMP/shellcheck" --version
+          "$RUNNER_TEMP/actionlint" -shellcheck="$RUNNER_TEMP/shellcheck" -pyflakes=
+          PATH="$RUNNER_TEMP:$PATH" bun run lint:sh
+
+      - name: Remove setup-node's ESLint problem matchers
+        run: |
+          echo "::remove-matcher owner=eslint-stylish::"
+          echo "::remove-matcher owner=eslint-compact::"
+
+      - name: Type-check & lint
+        run: bun run turbo run type-check lint --filter='!@automark/iac'
+
+      - name: Type-check scripts
+        run: bun run type-check:scripts
+
+      - name: Check the api Worker's startup graph
+        run: bun run --cwd apps/api check:lazy-runtime
+
+  test:
+    needs: [changes, security]
+    if: >-
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      (needs.security.result == 'success' || inputs.audited) &&
+      needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/ci-setup
+
+      - name: Select the tests this diff needs
+        id: select
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.base }}
+          FULL_RUN: ${{ inputs.full }}
+        run: |
+          # Vitest's --changed diffs base...HEAD with rename detection, which in this blob:none
+          # clone fetches blobs one at a time; the plan reads the same diff with --no-renames.
+          git config diff.renames false
+
+          if [ "$FULL_RUN" = true ]; then
+            bun scripts/ci-test-select.ts --full --output "$GITHUB_OUTPUT"
+          else
+            bun scripts/ci-test-select.ts --base "$BASE_SHA" --output "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build database dependencies
+        if: steps.select.outputs.d1 != 'false'
+        run: bun run turbo run build --filter=@automark/db
+
+      - name: Apply migrations to the local D1 database
+        if: steps.select.outputs.d1 != 'false'
+        run: bun run --cwd packages/db db:migrate:dev
+
+      - name: Render API env file
+        if: steps.select.outputs.d1 != 'false'
+        run: cp apps/api/.env.example apps/api/.env
+
+      - name: Seed the local D1 database
+        if: steps.select.outputs.d1 != 'false'
+        run: bun run --cwd packages/db db:seed
+
+      - name: Test
+        env:
+          BASE_SHA: ${{ steps.select.outputs.base }}
+          CHANGED_FILTERS: ${{ steps.select.outputs.changed_filters }}
+          FULL_FILTERS: ${{ steps.select.outputs.full_filters }}
+          MODE: ${{ steps.select.outputs.mode }}
+          NON_VITEST_FILTERS: ${{ steps.select.outputs.non_vitest_filters }}
+          OUT_OF_PROCESS_FILTERS: ${{ steps.select.outputs.out_of_process_filters }}
+          OUT_OF_PROCESS_TESTS: ${{ steps.select.outputs.out_of_process_tests }}
+          SOLO_CHANGED_FILTERS: ${{ steps.select.outputs.solo_changed_filters }}
+          SOLO_FULL_FILTERS: ${{ steps.select.outputs.solo_full_filters }}
+        run: |
+          # @automark/web's unit suite runs after the others, never beside them: batched, its cold
+          # module loading times out slow beforeAll hooks. In select mode, SOLO_SUITE in
+          # scripts/ci-test-select.ts splits it out into the SOLO_* filters below.
+          if [ "$MODE" != select ]; then
+            bun run turbo run test '--filter=!@automark/web' --concurrency=100% -- --retry=2 --includeTaskLocation
+            bun run turbo run test --filter=@automark/web
+            exit 0
+          fi
+
+          # Each list is space-separated words read into an array: --filter=@automark/<name>,
+          # or <workspace dir>:<test file> in OUT_OF_PROCESS_TESTS.
+          read -ra full_filters <<<"$FULL_FILTERS"
+          read -ra changed_filters <<<"$CHANGED_FILTERS"
+          read -ra out_of_process_filters <<<"$OUT_OF_PROCESS_FILTERS"
+          read -ra out_of_process_tests <<<"$OUT_OF_PROCESS_TESTS"
+          read -ra non_vitest_filters <<<"$NON_VITEST_FILTERS"
+          read -ra solo_full_filters <<<"$SOLO_FULL_FILTERS"
+          read -ra solo_changed_filters <<<"$SOLO_CHANGED_FILTERS"
+          if [ -n "$FULL_FILTERS$CHANGED_FILTERS$OUT_OF_PROCESS_FILTERS$SOLO_FULL_FILTERS$SOLO_CHANGED_FILTERS" ]; then
+            bun run turbo run test "${full_filters[@]}" "${changed_filters[@]}" "${out_of_process_filters[@]}" "${solo_full_filters[@]}" "${solo_changed_filters[@]}" --dry=json >"$RUNNER_TEMP/test-tasks.json"
+            prepare=$(jq -r '[.tasks[] | select(.task == "test") | .dependencies[]] | unique | join(" ")' "$RUNNER_TEMP/test-tasks.json")
+            read -ra prepare_tasks <<<"$prepare"
+            if [ -n "$prepare" ]; then
+              bun run turbo run "${prepare_tasks[@]}"
+            fi
+
+            full_suites=${#full_filters[@]}
+            changed_suites=${#changed_filters[@]}
+            # Each out-of-process test runs outside both batches, so it takes a slot of its own.
+            slots=$(($(nproc) - ${#out_of_process_tests[@]}))
+            changed_slots=$slots
+            if [ "$full_suites" -gt 0 ]; then
+              changed_slots=$((slots * changed_suites / (full_suites + changed_suites)))
+            fi
+            if [ "$changed_suites" -gt 0 ] && [ "$changed_slots" -lt 1 ]; then
+              changed_slots=1
+            fi
+            full_slots=$((slots - changed_slots))
+            if [ "$full_slots" -lt 1 ]; then
+              full_slots=1
+            fi
+
+            # Keeps a --changed run from running a test again beside its own run below.
+            excludes=()
+            for entry in "${out_of_process_tests[@]}"; do
+              excludes+=(--exclude "${entry#*:}")
+            done
+            pids=
+            if [ -n "$FULL_FILTERS" ]; then
+              bun run turbo run test "${full_filters[@]}" --only --concurrency="$full_slots" -- --retry=2 --includeTaskLocation &
+              pids="$pids $!"
+            fi
+            if [ -n "$CHANGED_FILTERS" ]; then
+              bun run turbo run test "${changed_filters[@]}" --only --concurrency="$changed_slots" -- --changed "$BASE_SHA" "${excludes[@]}" --retry=2 --includeTaskLocation &
+              pids="$pids $!"
+            fi
+            for entry in "${out_of_process_tests[@]}"; do
+              bun run --cwd "${entry%%:*}" vitest run "${entry#*:}" --retry=2 --includeTaskLocation &
+              pids="$pids $!"
+            done
+            # Waits for every batch, so a failing one never cuts another's log short.
+            failed=0
+            for pid in $pids; do
+              wait "$pid" || failed=1
+            done
+            if [ -n "$SOLO_FULL_FILTERS" ]; then
+              bun run turbo run test "${solo_full_filters[@]}" --only -- --retry=2 --includeTaskLocation || failed=1
+            fi
+            if [ -n "$SOLO_CHANGED_FILTERS" ]; then
+              bun run turbo run test "${solo_changed_filters[@]}" --only -- --changed "$BASE_SHA" "${excludes[@]}" --retry=2 --includeTaskLocation || failed=1
+            fi
+            if [ "$failed" -ne 0 ]; then
+              exit 1
+            fi
+          fi
+          if [ -n "$NON_VITEST_FILTERS" ]; then
+            bun run turbo run test "${non_vitest_filters[@]}"
+          fi
+
+  terraform:
+    needs: security
+    if: >-
+      !cancelled() &&
+      (needs.security.result == 'success' || inputs.audited)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the Terraform version the dev container pins
+        id: terraform-version
+        run: echo "version=$(sed -n 's/^ARG TERRAFORM_VERSION=//p' Dockerfile.dev)" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ steps.terraform-version.outputs.version }}
+
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive
+        working-directory: packages/iac
+
+      - name: terraform validate (dev)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+        working-directory: packages/iac/environments/dev
+
+      - name: terraform validate (prod)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+        working-directory: packages/iac/environments/prod

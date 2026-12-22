@@ -1,0 +1,141 @@
+import { routes } from "@automark/shared/constants";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { emailsSentTo } from "./support/mail-outbox";
+import { expectNotFoundPage } from "./support/not-found";
+import {
+  createSubjectTeam,
+  disposeSubjects,
+  openSubjectPage,
+  signUpSubject,
+  subjectTag,
+  type Subject,
+} from "./support/subject";
+import type { ActiveTeam } from "./support/team";
+
+const EMAIL_UNVERIFIED_PATH = "/api/e2e/users/me/email-unverified";
+const SESSION_CACHE_COOKIE = /session_data$/u;
+
+async function verificationLinks(apiRequest: APIRequestContext, to: string): Promise<string[]> {
+  return (await emailsSentTo(apiRequest, to)).flatMap((email) =>
+    email.kind === "email-verification" && email.url !== null ? [email.url] : [],
+  );
+}
+
+test.describe("Email verification gate (new account)", () => {
+  let subject: Subject;
+  let team: ActiveTeam;
+
+  test.beforeEach(async () => {
+    subject = await signUpSubject(subjectTag(), "Verify");
+    team = await createSubjectTeam(subject, subject.tag);
+
+    const unverified = await subject.apiRequest.post(EMAIL_UNVERIFIED_PATH);
+    expect(unverified.ok(), `unverifying the email failed: ${await unverified.text()}`).toBe(true);
+  });
+
+  test.afterEach(async () => {
+    await disposeSubjects([subject]);
+  });
+
+  test("an unverified account is blocked, resends the link, and opening it in another tab lands on the blocked page and unlocks the app in both", async ({
+    apiRequest,
+    browser,
+  }) => {
+    const { context, page } = await openSubjectPage(browser, subject);
+    const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
+    const teamHeading = (scope: Page) =>
+      scope.getByRole("heading", { name: `Welcome to ${team.name}`, exact: true });
+    const blockedPage = `${routes.teamHome(team.slug)}?tab=members`;
+
+    try {
+      await context.clearCookies({ name: SESSION_CACHE_COOKIE });
+
+      await test.step("the app is blocked behind the verification screen", async () => {
+        await page.goto(blockedPage);
+        await expect(gateHeading).toBeVisible();
+        await expect(page.getByText(subject.email)).toBeVisible();
+        await expect(teamHeading(page)).toHaveCount(0);
+      });
+
+      const sentBefore = (await verificationLinks(apiRequest, subject.email)).length;
+
+      await test.step("resend the verification email", async () => {
+        const resend = page.getByRole("button", { name: "resend verification email" });
+        await resend.click();
+        await expect(
+          page.getByRole("button", { name: /^resend available in \d+s$/u }),
+          "a sent email should start the resend cooldown",
+        ).toBeDisabled();
+      });
+
+      const verifyLink = await test.step("a new verification link is in the outbox", async () => {
+        await expect
+          .poll(async () => (await verificationLinks(apiRequest, subject.email)).length, {
+            message: "the resend should email a new verification link",
+          })
+          .toBeGreaterThan(sentBefore);
+
+        const [newest] = await verificationLinks(apiRequest, subject.email);
+        expect(newest, "the newest verification email should carry a link").toBeDefined();
+        return newest ?? "";
+      });
+
+      await test.step("open the link in another tab and land on the blocked page", async () => {
+        const linkTab = await context.newPage();
+        await linkTab.goto(verifyLink);
+        await expect(teamHeading(linkTab)).toBeVisible();
+        await expect(linkTab, "the link should return to the page it was sent from").toHaveURL(
+          (url) => `${url.pathname}${url.search}` === blockedPage,
+        );
+        await expect(
+          linkTab.getByRole("heading", { name: "verify your email", exact: true }),
+        ).toHaveCount(0);
+        await linkTab.close();
+      });
+
+      await test.step("coming back to the first tab shows the app instead of the block", async () => {
+        await page.bringToFront();
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(teamHeading(page)).toBeVisible();
+        await expect(gateHeading).toHaveCount(0);
+      });
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("an unverified account logs out from the verification screen to the login page, and its session is gone", async ({
+    browser,
+  }) => {
+    const { context, page } = await openSubjectPage(browser, subject);
+    const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
+    const loginHeading = page.getByRole("heading", {
+      name: "log in to your Automark account",
+      exact: true,
+    });
+
+    try {
+      await context.clearCookies({ name: SESSION_CACHE_COOKIE });
+
+      await test.step("the app is blocked behind the verification screen", async () => {
+        await page.goto(routes.teamHome(team.slug));
+        await expect(gateHeading).toBeVisible();
+      });
+
+      await test.step("log out", async () => {
+        await page.getByRole("button", { name: "log out", exact: true }).click();
+        await expect(page).toHaveURL((url) => url.pathname === routes.login);
+        await expect(loginHeading).toBeVisible();
+      });
+
+      await test.step("opening the team again finds no session: a signed-out visitor's not-found page, not the verification screen", async () => {
+        await page.goto(routes.teamHome(team.slug));
+        await expectNotFoundPage(page);
+        await expect(gateHeading).toHaveCount(0);
+      });
+    } finally {
+      await context.close();
+    }
+  });
+});

@@ -1,0 +1,299 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/ci-scope.yml
+
+  security:
+    name: Security
+    uses: ./.github/workflows/security.yml
+
+  reuse:
+    name: Reuse PR results
+    needs: [changes, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+
+      - name: Check whether the merged PR's CI and E2E already tested this tree
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT_E2E: ${{ needs.changes.outputs.e2e }}
+          WANT_UNIT: ${{ needs.changes.outputs.unit }}
+        run: |
+          set -euo pipefail
+
+          result=$(bash scripts/ci-reuse.sh --repo "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA" --event "$GITHUB_EVENT_NAME" --want-e2e "$WANT_E2E" --want-unit "$WANT_UNIT")
+          printf '%s\n' "$result" | tee -a "$GITHUB_OUTPUT"
+          printf '### Reuse PR results\n\n%s\n' "$(sed -n 's/^reason=//p' <<<"$result")" >> "$GITHUB_STEP_SUMMARY"
+
+  ci:
+    name: CI
+    needs: [changes, security, reuse]
+    if: >-
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      needs.security.result == 'success' &&
+      needs.reuse.outputs.reuse != 'true'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      audited: true
+
+  e2e:
+    name: E2E
+    needs: [changes, security, reuse]
+    if: >-
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      needs.security.result == 'success' &&
+      needs.changes.outputs.e2e == 'true' &&
+      needs.reuse.outputs.reuse != 'true'
+    uses: ./.github/workflows/e2e.yml
+    with:
+      audited: true
+
+  warm-caches:
+    name: Warm CI caches
+    needs: [security, reuse]
+    if: needs.reuse.outputs.reuse == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-build
+
+      - uses: ./.github/actions/playwright-browsers
+
+  deploy:
+    needs: [changes, security, reuse, ci, e2e]
+    if: >-
+      !cancelled() &&
+      needs.changes.outputs.deploy != 'false' &&
+      needs.security.result == 'success' &&
+      ((needs.ci.result == 'success' &&
+      (needs.e2e.result == 'success' || needs.e2e.result == 'skipped')) ||
+      (needs.reuse.result == 'success' &&
+      needs.reuse.outputs.reuse == 'true' &&
+      needs.ci.result == 'skipped' &&
+      needs.e2e.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WORKER_VAR_APP_URL: ${{ vars.WORKER_VAR_APP_URL }}
+      WORKER_VAR_BASE_URL: ${{ vars.WORKER_VAR_BASE_URL }}
+      WORKER_VAR_BETTER_AUTH_URL: ${{ vars.WORKER_VAR_BETTER_AUTH_URL }}
+      WORKER_VAR_CDN_URL: ${{ vars.WORKER_VAR_CDN_URL }}
+      WORKER_VAR_COOKIE_DOMAIN: ${{ vars.WORKER_VAR_COOKIE_DOMAIN }}
+      WORKER_VAR_CORS_ORIGIN: ${{ vars.WORKER_VAR_CORS_ORIGIN }}
+      WORKER_VAR_E2E: ${{ vars.WORKER_VAR_E2E }}
+      WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID }}
+      WORKER_VAR_NODE_ENV: ${{ vars.WORKER_VAR_NODE_ENV }}
+      WORKER_VAR_PADDLE_ENVIRONMENT: ${{ vars.WORKER_VAR_PADDLE_ENVIRONMENT }}
+      WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID: ${{ vars.WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID }}
+      WORKER_VAR_POSTHOG_KEY: ${{ vars.WORKER_VAR_POSTHOG_KEY }}
+      WORKER_VAR_R2_ACCOUNT_ID: ${{ vars.WORKER_VAR_R2_ACCOUNT_ID }}
+      WORKER_VAR_R2_PUBLIC_BUCKET: ${{ vars.WORKER_VAR_R2_PUBLIC_BUCKET }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the api worker's Terraform-published vars
+        run: |
+          set -euo pipefail
+
+          missing=()
+          while IFS= read -r name; do
+            case "$name" in
+              WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID | WORKER_VAR_POSTHOG_KEY) continue ;;
+            esac
+            if [ -z "${!name}" ]; then
+              missing+=("$name")
+            fi
+          done < <(compgen -e | grep '^WORKER_VAR_' | sort)
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::These repo variables are empty: ${missing[*]}; the production Terraform apply (packages/iac/environments/prod) publishes them" >&2
+            exit 1
+          fi
+
+      - name: Point Worker bindings at their real targets
+        env:
+          D1_DATABASE_ID: ${{ vars.CLOUDFLARE_D1_DATABASE_ID }}
+          KV_CACHE_ID: ${{ vars.CLOUDFLARE_KV_CACHE_ID }}
+        run: bash scripts/patch-cloudflare-wrangler-configs.sh
+
+      - uses: ./.github/actions/setup-bun
+
+      - name: Generate Prisma client
+        run: bun run --cwd packages/db db:generate
+
+      - name: Cache turbo outputs
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: ${{ runner.os }}-turbo-deploy-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-turbo-deploy-
+
+      - name: Cache Next.js incremental build cache
+        uses: actions/cache@v6
+        with:
+          path: apps/web/.next/cache
+          key: ${{ runner.os }}-nextjs-deploy-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-deploy-
+            ${{ runner.os }}-nextjs-
+
+      - name: Build the api and state workers and their workspace dependencies
+        run: bun run turbo run build --filter=@automark/api --filter=@automark/state-worker --summarize
+
+      - name: Build the web worker
+        run: bun run turbo run cf:build --filter=@automark/web --summarize
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_CDN_URL: ${{ vars.NEXT_PUBLIC_CDN_URL }}
+          NEXT_PUBLIC_PADDLE_CLIENT_TOKEN: ${{ vars.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN }}
+          NEXT_PUBLIC_PADDLE_ENVIRONMENT: ${{ vars.NEXT_PUBLIC_PADDLE_ENVIRONMENT }}
+          NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+          NEXT_PUBLIC_R2_ACCOUNT_ID: ${{ vars.NEXT_PUBLIC_R2_ACCOUNT_ID }}
+          NEXT_PUBLIC_R2_BUCKETS: ${{ vars.NEXT_PUBLIC_R2_BUCKETS }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+
+      - name: Keep browser source maps out of the deployed web assets
+        run: find apps/web/.open-next/assets -name '*.map' -type f -delete
+
+      - name: Prune turbo cache entries this run didn't use
+        continue-on-error: true
+        run: bash scripts/prune-turbo-cache.sh
+
+      - name: Populate the web worker's incremental cache
+        run: bun run --cwd apps/web opennextjs-cloudflare populateCache remote
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Deploy the state worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: bun
+          workingDirectory: apps/state-worker
+          command: deploy --tag ${{ github.sha }} --message deploy-${{ github.sha }}-run-${{ github.run_id }}
+
+      - name: Apply D1 migrations
+        run: bun run --cwd packages/db db:migrate:deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Materialize the Terraform-managed Worker secrets
+        id: api-secrets
+        env:
+          WORKER_SECRETS_JSON: ${{ secrets.WORKER_SECRETS_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          if [ -z "$WORKER_SECRETS_JSON" ]; then
+            echo "::error::The WORKER_SECRETS_JSON repo secret is empty; the production Terraform apply (packages/iac/environments/prod) publishes it" >&2
+            exit 1
+          fi
+
+          secrets_file="$RUNNER_TEMP/api-worker-secrets.json"
+          printf '%s' "$WORKER_SECRETS_JSON" > "$secrets_file"
+          echo "path=$secrets_file" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the api worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: bun
+          workingDirectory: apps/api
+          command: >-
+            deploy
+            --secrets-file ${{ steps.api-secrets.outputs.path }}
+            --var APP_ENV:production
+            --var APP_URL:${{ env.WORKER_VAR_APP_URL }}
+            --var BASE_URL:${{ env.WORKER_VAR_BASE_URL }}
+            --var BETTER_AUTH_URL:${{ env.WORKER_VAR_BETTER_AUTH_URL }}
+            --var CDN_URL:${{ env.WORKER_VAR_CDN_URL }}
+            --var COOKIE_DOMAIN:${{ env.WORKER_VAR_COOKIE_DOMAIN }}
+            --var CORS_ORIGIN:${{ env.WORKER_VAR_CORS_ORIGIN }}
+            --var E2E:${{ env.WORKER_VAR_E2E }}
+            --var GOOGLE_OAUTH_CLIENT_ID:${{ env.WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID }}
+            --var NODE_ENV:${{ env.WORKER_VAR_NODE_ENV }}
+            --var PADDLE_ENVIRONMENT:${{ env.WORKER_VAR_PADDLE_ENVIRONMENT }}
+            --var PADDLE_TEAM_PLAN_PRODUCT_ID:${{ env.WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID }}
+            --var POSTHOG_KEY:${{ env.WORKER_VAR_POSTHOG_KEY }}
+            --var R2_ACCOUNT_ID:${{ env.WORKER_VAR_R2_ACCOUNT_ID }}
+            --var R2_PUBLIC_BUCKET:${{ env.WORKER_VAR_R2_PUBLIC_BUCKET }}
+            --var RELEASE:${{ github.sha }}
+            --tag ${{ github.sha }}
+            --message "Deploy ${{ github.sha }} (run ${{ github.run_id }})"
+
+      - name: Deploy the web worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: bun
+          workingDirectory: apps/web
+          command: >-
+            deploy
+            --var NEXT_PUBLIC_POSTHOG_KEY:${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}
+            --tag ${{ github.sha }}
+            --message deploy-${{ github.sha }}-run-${{ github.run_id }}
+
+      - name: Smoke the public hostnames
+        env:
+          API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+        run: |
+          set -euo pipefail
+
+          for url in "$API_URL/api/ready" "$API_URL/api/auth/get-session" "$APP_URL/api/ready"; do
+            echo "GET $url"
+            curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "$url" > /dev/null
+          done
+
+      - name: Prune older builds from the web worker's incremental cache
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/prune-web-incremental-cache.sh remote

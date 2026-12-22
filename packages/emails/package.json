@@ -1,0 +1,46 @@
+{
+  "name": "@automark/emails",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "@automark/eslint-config": "workspace:*",
+    "@automark/shared": "workspace:*",
+    "@automark/typescript-config": "workspace:*",
+    "@automark/vitest-config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.13.0",
+    "fast-check": "^4.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-email": "^6.11.3",
+    "tsx": "^4.23.15",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "scripts": {
+    "build": "rm -rf dist src/generated *.tsbuildinfo && bun run codegen && tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo",
+    "codegen": "tsx scripts/render.ts",
+    "dev": "tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo --watch",
+    "lint": "bun lint --no-script",
+    "predev": "bun run codegen",
+    "pretest": "bun run codegen",
+    "pretype-check": "bun run codegen",
+    "test": "vitest run --coverage",
+    "type-check": "bun check --no-script"
+  }
+}

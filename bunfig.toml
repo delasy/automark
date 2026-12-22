@@ -1,0 +1,5 @@
+[install]
+linker = "isolated"
+globalStore = false
+# Bun counts this in seconds, so 86400 is 1 day; 1440, a day in minutes, would gate only 24 minutes.
+minimumReleaseAge = 86400

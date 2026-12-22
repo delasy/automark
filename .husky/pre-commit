@@ -1,0 +1,1 @@
+./dx.sh bun run lint-staged

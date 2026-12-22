@@ -1,1 +1,145 @@
-# automark
+# Automark
+
+A SaaS starter that runs entirely on Cloudflare:
+
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, auth screens, account settings, teams (switcher, general, members and invites, billing), and the changelog and legal pages.
+- `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), Prisma on D1, Paddle billing, Resend email, Turnstile, R2 avatars and PostHog error tracking.
+- `apps/state-worker`: a Worker that holds the Durable Objects.
+- `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.
+
+Bun workspaces and Turborepo tie it together. GitHub Actions runs CI on pull requests and deploys `main`.
+
+## Prerequisites
+
+- Docker Engine on Linux, or Docker Desktop 4.34 or later on macOS with **Settings → Resources → Network → Enable host networking** turned on. The dev container uses `network_mode: host`.
+- `git` and `jq`. `scripts/init-project.sh` also needs `perl`, which ships with git and macOS.
+
+Node, Bun, Terraform, actionlint, shellcheck and Playwright's Chromium come from the dev container, so you don't install them on the host.
+
+## First-time setup
+
+On a fresh clone of the template, rename it to your product once, from the host:
+
+```sh
+scripts/init-project.sh my-app "My App" my-app.com
+```
+
+This rewrites the placeholder slug, brand and domain everywhere and renames matching files. The slug becomes the package scope (`@my-app/*`) and the prefix of every resource. It also gives the project its own dev port base, derived from the slug, or the one you pass with `--port-base N`. It refuses to run twice. Review the change with `git diff`, then commit it after the install below has regenerated `bun.lock`.
+
+Then create the env files, install, set up the local database and start everything:
+
+```sh
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+./dx.sh bun install
+./dx.sh bun run --cwd apps/web playwright install chromium
+./dx.sh bun run turbo run build --filter=@automark/db
+./dx.sh bun run --cwd packages/db db:migrate:dev
+./dx.sh bun run --cwd packages/db db:seed
+./dx.sh bun run dev
+```
+
+The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
+
+Replace the placeholder brand assets before launch: `apps/web/src/app/icon.svg` and the favicon, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket.
+
+## Ports
+
+| Service                | Main checkout |
+| ---------------------- | ------------- |
+| web                    | 26440         |
+| api Worker             | 27440         |
+| state Worker           | 28440         |
+| api inspector          | 29440         |
+| state Worker inspector | 30440         |
+
+`DEV_PORT_BASE` in `scripts/port-offset.sh` sets the web port, and the other services follow at +1000 to +4000. Each worktree adds its own offset of 100 to 999 to every port. `./dx.sh printenv WEB_PORT API_PORT STATE_PORT` prints the current checkout's ports.
+
+## Running commands: `./dx.sh`
+
+`./dx.sh <command…>` runs a command inside this checkout's dev container, in your current directory. The first call builds the image from `Dockerfile.dev` and starts the container. The image is tagged with a hash of that file and shared by all checkouts.
+
+```sh
+./dx.sh bun run type-check
+./dx.sh bun run lint
+./dx.sh bun run --cwd apps/api test
+./dx.sh bun run test:e2e
+./dx.sh terraform -chdir=packages/iac/environments/dev init -backend=false
+```
+
+- The container runs as your UID with host networking, and the repo is mounted at the same path as on the host. It exists for reproducibility and resource caps. It is not a sandbox.
+- Each checkout gets its own Compose project: `automark-main` for the main checkout and `automark-<name>` for a worktree. The named volumes `automark-bun-cache`, `automark-pw-browsers` and `automark-tf-plugin-cache` are shared between checkouts.
+- `dx.sh` exports `WEB_PORT`, `API_PORT` and `STATE_PORT`, but it execs without a shell, so a `$VAR` in your arguments expands on the host. Pass literal values instead, for example `./dx.sh agent-browser open http://localhost:26440`.
+- Only a short, non-secret list of host variables reaches the container. Forward others per call with `DX_FORWARD=NAME1,NAME2 ./dx.sh …`. The host's `~/.aws` is mounted read-only for Terraform's R2 state backend.
+- `DX_NATIVE=1` runs the command on the host instead. That only works if the host has the container's toolchain installed.
+
+## Worktrees
+
+```sh
+path=$(scripts/worktree.sh create my-task)
+scripts/worktree.sh list
+scripts/worktree.sh remove my-task
+```
+
+A worktree lives in `.worktrees/<name>` on branch `worktree-<name>`. It gets its own ports, dev container and `.wrangler/state` database, so `./dx.sh bun run dev` runs beside other checkouts. Creating one copies the `.env` files from the main checkout, installs dependencies, builds the packages, and migrates and seeds the database. `remove` refuses dirty or unmerged work unless you pass `--force`.
+
+## CI and deploys
+
+- Pull requests run `.github/workflows/ci.yml`: type-check, lint, the unit tests the diff affects, and Terraform validation. They also run `e2e.yml` (Playwright, sharded) when the PR carries the `e2e` label. CI skips draft PRs. `scripts/ci-scope.sh` decides from the diff whether unit tests, e2e and the deploy need to run.
+- A push to `main` runs `main.yml`. Unless the push is docs- or tooling-only, it reuses or reruns CI and e2e, then:
+  1. points the Worker bindings at the real D1 database and KV namespace;
+  2. builds the Workers;
+  3. deploys the state Worker;
+  4. applies D1 migrations;
+  5. deploys the api Worker, then the web Worker, each tagged with the git SHA;
+  6. smoke-tests the public hostnames.
+- `security.yml` audits dependencies.
+
+Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). Terraform owns the account resources and publishes the GitHub Actions variables and secrets the deploy reads.
+
+## Production checklist
+
+1. **Cloudflare.** Add your domain as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
+2. **Terraform state.** Create an R2 bucket for state, `automark-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
+3. **Resend.** Verify `mail.automark.example`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
+4. **Paddle.** Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
+   - an API key;
+   - a client-side token;
+   - a notification destination for `https://api.automark.example/api/webhooks/paddle`, whose secret you keep.
+5. **Google OAuth.** Create a web client with the redirect URI `https://api.automark.example/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
+6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
+7. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
+8. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Then run:
+
+   ```sh
+   AWS_PROFILE=<profile> ./dx.sh bun run --cwd packages/iac plan:prod
+   AWS_PROFILE=<profile> ./dx.sh bun run --cwd packages/iac apply:prod
+   ```
+
+   `dx.sh` forwards `AWS_PROFILE` itself, so you don't need `DX_FORWARD` here. `terraform.tfvars`, state and plan files hold secrets. They are gitignored, so never commit or share them. The apply creates the following:
+   - D1, KV, the public R2 bucket and its CDN domain;
+   - Turnstile;
+   - the Worker custom domains, the zone TLS settings and the CDN response headers;
+   - a scoped deploy token;
+   - every Actions variable and secret listed below.
+
+   The dev environment (`plan:dev`, `apply:dev`, then `output:dev`) creates the dev bucket and Turnstile widget and prints their `.env` lines.
+
+9. **Deploy.** Merge to `main`.
+
+Prod Terraform publishes these GitHub Actions entries, and you don't set any of them by hand.
+
+**Secrets:**
+
+- `CLOUDFLARE_API_TOKEN`: the deploy token.
+- `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `BETTER_AUTH_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY`.
+
+**Variables:**
+
+- Cloudflare IDs: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_KV_CACHE_ID`.
+- Web build variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CDN_URL`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `NEXT_PUBLIC_PADDLE_ENVIRONMENT`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_R2_ACCOUNT_ID`, `NEXT_PUBLIC_R2_BUCKETS`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+- api Worker variables: `WORKER_VAR_APP_URL`, `WORKER_VAR_BASE_URL`, `WORKER_VAR_BETTER_AUTH_URL`, `WORKER_VAR_CDN_URL`, `WORKER_VAR_COOKIE_DOMAIN`, `WORKER_VAR_CORS_ORIGIN`, `WORKER_VAR_E2E`, `WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID`, `WORKER_VAR_NODE_ENV`, `WORKER_VAR_PADDLE_ENVIRONMENT`, `WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID`, `WORKER_VAR_R2_ACCOUNT_ID`, `WORKER_VAR_R2_PUBLIC_BUCKET`. `WORKER_VAR_POSTHOG_KEY` is published only when a PostHog token is set.
+
+## Working with agents
+
+`CLAUDE.md` is the entry point for coding agents. It covers the commands, where things live and the workflow. The rules each change must follow are in `.claude/guidance/*-rule.md`. The skills in `.claude/skills/` cover planning, building, reviewing and shipping a feature from a worktree to a merged PR.

@@ -1,0 +1,53 @@
+import { reportError, withErrorScope } from "./lib/error-reporting.js";
+import { teamPlanBillingService } from "./services/index.js";
+
+export const cronExpressions = {
+  everyFiveMinutes: "*/5 * * * *",
+} as const;
+
+interface CronJob {
+  name: string;
+  run: () => Promise<unknown>;
+}
+
+const cronJobs: Record<string, CronJob[]> = {
+  [cronExpressions.everyFiveMinutes]: [
+    {
+      name: "team-plan-pending-change",
+      run: () => teamPlanBillingService.applyDuePendingChanges(),
+    },
+  ],
+};
+
+export async function runCron(cron: string): Promise<void> {
+  const jobs = cronJobs[cron];
+
+  if (jobs === undefined) {
+    const error = new Error(`No cron jobs registered for "${cron}"`);
+    reportError(error, { extra: { cron } });
+    throw error;
+  }
+
+  const results = await Promise.allSettled(
+    jobs.map((job) =>
+      withErrorScope(async (scope) => {
+        scope.setUser(null);
+
+        try {
+          await job.run();
+        } catch (err) {
+          reportError(err, { extra: { cron, job: job.name } });
+          throw err;
+        }
+      }),
+    ),
+  );
+
+  const failures = results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : [],
+  );
+
+  if (failures.length > 0) {
+    throw new AggregateError(failures, `${failures.length} cron job(s) failed for "${cron}"`);
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@automark/iac",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Terraform IaC for Automark infrastructure",
+  "scripts": {
+    "apply:dev": "bun run init:dev >/dev/null && terraform -chdir=environments/dev apply",
+    "apply:prod": "bun run init:prod >/dev/null && terraform -chdir=environments/prod apply",
+    "destroy:dev": "terraform -chdir=environments/dev destroy",
+    "destroy:prod": "terraform -chdir=environments/prod destroy",
+    "format": "terraform fmt -recursive",
+    "format:check": "git ls-files -z -- '*.tf' '*.tfvars' '*.tftest.hcl' | xargs -0 -r terraform fmt -check",
+    "init:dev": "terraform -chdir=environments/dev init -backend-config=backend.hcl -reconfigure -input=false",
+    "init:prod": "terraform -chdir=environments/prod init -backend-config=backend.hcl -reconfigure -input=false",
+    "lint": "bun run format:check",
+    "output:dev": "bun run init:dev >/dev/null && terraform -chdir=environments/dev output -raw dotenv",
+    "plan:dev": "bun run init:dev >/dev/null && terraform -chdir=environments/dev plan",
+    "plan:prod": "bun run init:prod >/dev/null && terraform -chdir=environments/prod plan",
+    "type-check": "TF_DATA_DIR=.terraform-validate terraform -chdir=environments/dev init -backend=false -input=false >/dev/null && TF_DATA_DIR=.terraform-validate terraform -chdir=environments/dev validate && TF_DATA_DIR=.terraform-validate terraform -chdir=environments/prod init -backend=false -input=false >/dev/null && TF_DATA_DIR=.terraform-validate terraform -chdir=environments/prod validate"
+  }
+}

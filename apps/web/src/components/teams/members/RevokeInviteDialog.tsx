@@ -1,0 +1,49 @@
+"use client";
+
+import type { TeamRosterInvitedDto } from "@automark/shared/dtos";
+import { toast } from "sonner";
+import { useAfterDone } from "../../../hooks/useAfterDone";
+import { useRevokeInvite } from "../../../hooks/useRevokeInvite";
+import { getErrorMessage } from "../../../lib/api-response";
+import { failedLabel } from "../../../lib/async-labels";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
+
+interface RevokeInviteDialogProps {
+  invite: TeamRosterInvitedDto;
+  onClose: () => void;
+  teamId: string;
+}
+
+export function RevokeInviteDialog({ invite, onClose, teamId }: Readonly<RevokeInviteDialogProps>) {
+  const revokeInvite = useRevokeInvite();
+  const { afterDone } = useAfterDone(onClose);
+
+  const handleRevoke = async () => {
+    try {
+      await revokeInvite.mutateAsync({ teamId, inviteId: invite.id });
+      afterDone("Invite revoked");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to revoke invite", INVITE_ERROR_MESSAGES));
+    }
+  };
+
+  return (
+    <ConfirmDialog
+      confirmLabel="Revoke invite"
+      description={
+        <>
+          The invite link sent to <span className="font-mono text-fg">{invite.email}</span> stops
+          working.
+        </>
+      }
+      doneLabel="Revoked"
+      failedLabel={failedLabel("revoke")}
+      onClose={onClose}
+      onConfirm={() => void handleRevoke()}
+      pendingLabel="Revoking…"
+      status={revokeInvite.status}
+      title="Revoke this invite"
+    />
+  );
+}

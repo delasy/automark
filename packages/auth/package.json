@@ -1,0 +1,45 @@
+{
+  "name": "@automark/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@automark/shared": "workspace:*",
+    "better-auth": "1.7.27",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@automark/db": "workspace:*",
+    "@automark/eslint-config": "workspace:*",
+    "@automark/typescript-config": "workspace:*",
+    "@automark/vitest-config": "workspace:*",
+    "@cloudflare/workers-types": "^5.20261025.1",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.13.0",
+    "fast-check": "^4.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.160.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo",
+    "dev": "tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo --watch",
+    "lint": "bun lint --no-script",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "type-check": "bun check --no-script"
+  }
+}

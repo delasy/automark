@@ -1,0 +1,34 @@
+# Shared Rules
+
+- Your training data predates the installed Next.js, React, Tailwind, Base UI, Zod and Better Auth. Before using their APIs, check the installed version in `package.json` and read current docs: Next.js in `apps/web/node_modules/next/dist/docs/`; the others at tailwindcss.com, base-ui.com, zod.dev and better-auth.com/docs.
+- Import Zod as `import * as z from "zod"` (`import type * as z` for types only); lint rejects a named or default `z` import.
+- Never use `as never`, `as unknown as` casts, or non-null assertions (`!`); use precise types or narrow instead.
+- Never use `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` comments; fix the underlying issue.
+- Avoid inline TypeScript types; extract to named type aliases unless trivially single-use.
+- Declare an access modifier (public/private/protected) on every TypeScript class method, including constructors.
+- Don't create types-only files (e.g. `types.ts`); co-locate each type with the file using it most and re-export from there.
+- Never read `process.env` directly; import from the app's `env.ts` (`env/client.ts` or `env/server.ts` in web).
+- Parse unknown-shape values with a Zod schema's `safeParse`; never cast via `as { foo?: unknown }` or `as Record<string, unknown>`.
+- Use Zod's built-in validators instead of inline regexes with `.test()` when an equivalent Zod method exists.
+- Report caught errors to PostHog error tracking via the runtime's `reportError(err, { extra: { ... } })` (`reportMessage` for a message), but don't put the acting user's id in `extra`; that rides on the error scope's user, which holds the id only, never an email or name. Never pass secrets, tokens or request bodies to `console.*`, error messages or a report's `extra`.
+- Don't add scrubbing, masking or redaction for PostHog (error reports included) or logs (`beforeSend` scrubbers, `ph-mask`/`ph-no-capture` classes, SDK privacy options such as PostHog `session_recording` masks, secret-value lists) until the user asks.
+- Never discard a rejection with `.catch(() => <constant>)`, `.then(ok, () => <constant>)` or an empty handler: ignore only the failure you expect, through a named helper that documents it, and report or rethrow the rest. Lint rejects the pattern.
+- Never add empty, no-op or constant-returning functions (`() => true`) as placeholders or defaults, or a function that only renames one call; make the callback optional and skip the call, or import the original.
+- Before writing a helper, search for an exported one and import it. When a second file needs a private helper, move it to the lowest home all callers import: `@automark/shared/utils` (pure), `@automark/async-utils` (promises, abort), `apps/api/src/lib` (Worker-bound), web `src/lib` or `src/hooks`, or `@automark/ui`. Values the server and the browser must agree on go in `@automark/shared`.
+- Write durations of 1 s or more and composed durations with `time.*` from `@automark/shared/constants` (add a missing unit there), never a raw `1000` factor or divisor, a hand-multiplied `60 * 1000` or a per-file unit converter; sub-second UI timings stay literals, and db, which can't import it, keeps its own.
+- Use `httpStatus.NAME` from `@automark/shared/constants` even where lint can't see a status (helper arguments, tables); never a per-file status constant, except a domain alias of one (`TOKEN_ALREADY_INVALID_STATUS = httpStatus.BAD_REQUEST`). state-worker and db (it can't import `@automark/shared`) keep literals.
+- Log to the console only what is the sole trace of a failure or a documented signal; never repeat an error report, the Workers invocation log or an expected path (dedupe, redelivery). Call `console.*` inline; a `logXxx` helper needs several callers sharing its fields.
+- Prefer an existing SDK over hand-rolled code, except in Worker bundles (see `performance-rule.md`).
+- Change dependencies with `./dx.sh bun add <pkg>`; the commit hook and CI check every `bun.lock` source.
+- In one checkout, never run API integration tests alongside Playwright e2e, or a turbo type-check, build or test alongside another test run: they share `.wrangler/state` and package `dist/`. Run `./dx.sh bun install` in an exclusive window.
+- Run e2e only against the servers `apps/web/playwright.config.ts` boots, never `bun run dev`. `./dx.sh bun run --cwd apps/web playwright test <files>` runs on the last `next build` and package `dist/`, so run `./dx.sh bun run build` after editing.
+- Locally run only named e2e spec files, never the full suite (`test:e2e`, or Playwright with no files); CI runs it on PRs that `scripts/pr.sh` labels `e2e`.
+- Run tests non-interactively with `vitest run [file]`, never `test:watch`.
+- Type-check one package with `./dx.sh bun run turbo run type-check --filter=<pkg>`, not raw `bun run --cwd`; turbo builds workspace deps first.
+- Keep a check, CI step or script branch only while ordinary later changes can trip it (new routes, imports, API calls, deploys); one guarding a one-time event (a first deploy or apply, a bootstrap order, a migration) ships with its removal recorded as a PR follow-up. Add a check script or CI step only for a failure no build, type-check or existing test already catches.
+- Write repo scripts in TypeScript, never `.mjs` or `.js`; shell is fine for short glue unless the TypeScript version would take fewer lines, and for scripts that run on the host for its `gh` or git credentials, since `CLAUDE.md` bars host `node`.
+- Never write tests for any script, TypeScript included, in the repo-root `scripts/`, `.claude/hooks/` or a workspace's `scripts/` (no `scripts/tests/`, stubs, runners or CI steps): prove a change there with a real before/after run, plus `bash -n` for a shell script. A script that changes shared state (git history, GitHub, Terraform, uploads, locks, worktrees) runs only in a real dry mode such as `tf-apply.sh --plan-only`; with none, say it is unrun and why.
+- Never pass a failing test by skipping, sleeping, retrying or longer timeouts; fix its cause, or delete an unexplained flake, saying why in the PR.
+- Take expected values from the spec or contract, never the code's output; assert an observable result, never only mock calls, copy, constants or library behavior.
+- Test each behavior once per layer, at the cheapest layer that proves it reliably; close coverage gaps likewise or by deleting dead code, never filler.
+- Cover a round-trip, invariant, idempotency or equivalence with a `fast-check` property test, not a table of hand-picked examples.

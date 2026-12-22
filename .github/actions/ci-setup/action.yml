@@ -1,0 +1,23 @@
+name: CI setup
+description: >-
+  Install Node, Bun and every workspace, generate the Prisma client and render web's env file.
+  ci.yml's checks and test jobs and e2e.yml's build and e2e jobs start with it, and so does
+  ci-build. Check out the repository first.
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-bun
+
+    - name: Generate Prisma client
+      shell: bash
+      run: bun run --cwd packages/db db:generate
+
+    - name: Render web env file
+      shell: bash
+      run: |
+        grep -vE '^(NEXT_PUBLIC_API_URL=|NEXT_PUBLIC_PADDLE_CLIENT_TOKEN=)' apps/web/.env.example > apps/web/.env
+        cat >> apps/web/.env <<EOF
+        NEXT_PUBLIC_API_URL=http://localhost:27440
+        NEXT_PUBLIC_PADDLE_CLIENT_TOKEN=
+        EOF

@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
+import { resetCloudflareFakes } from "../helpers/cloudflare-workers.js";
+
+const { mockCaptureException, mockTeamPlanBillingService } = vi.hoisted(() => ({
+  mockCaptureException: vi.fn(),
+  mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
+}));
+
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportError: mockCaptureException,
+}));
+
+vi.mock("../../src/services/index.js", () => ({
+  teamPlanBillingService: mockTeamPlanBillingService,
+}));
+
+const { cronExpressions, runCron } = await import("../../src/cron.js");
+
+beforeEach(() => {
+  resetCloudflareFakes();
+  vi.clearAllMocks();
+});
+
+const WranglerTriggersSchema = z.object({
+  triggers: z.object({ crons: z.array(z.string()) }),
+});
+
+function wranglerCrons(): string[] {
+  const configPath = fileURLToPath(new URL("../../wrangler.jsonc", import.meta.url));
+  const parsed = ts.parseConfigFileTextToJson(configPath, readFileSync(configPath, "utf8"));
+
+  return WranglerTriggersSchema.parse(parsed.config).triggers.crons;
+}
+
+describe("runCron", () => {
+  it("has jobs for exactly the cron triggers wrangler.jsonc schedules", () => {
+    expect(wranglerCrons().toSorted()).toEqual(Object.values(cronExpressions).toSorted());
+  });
+
+  it("applies the due pending plan changes every five minutes", async () => {
+    await expect(runCron(cronExpressions.everyFiveMinutes)).resolves.toBeUndefined();
+
+    expect(mockTeamPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed job and rejects with every failure", async () => {
+    const err = new Error("pending change failed");
+    mockTeamPlanBillingService.applyDuePendingChanges.mockRejectedValueOnce(err);
+
+    await expect(runCron(cronExpressions.everyFiveMinutes)).rejects.toThrow(AggregateError);
+
+    expect(mockCaptureException).toHaveBeenCalledWith(err, {
+      extra: { cron: cronExpressions.everyFiveMinutes, job: "team-plan-pending-change" },
+    });
+  });
+
+  it("reports a trigger that no job is registered for", async () => {
+    await expect(runCron("13 4 * * *")).rejects.toThrow('No cron jobs registered for "13 4 * * *"');
+
+    expect(mockCaptureException).toHaveBeenCalledWith(expect.any(Error), {
+      extra: { cron: "13 4 * * *" },
+    });
+    expect(mockTeamPlanBillingService.applyDuePendingChanges).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,32 @@
+import { initialReleaseEntry } from "./2026-12-22-initial-release.js";
+
+export interface ChangelogItem {
+  id: string;
+  title: string;
+  description: string;
+  version: string;
+  date: string;
+  body: string;
+}
+
+export interface ChangelogCard {
+  id: string;
+  title: string;
+  description: string;
+}
+
+const MAX_CHANGELOG_CARDS = 3;
+
+export function compareChangelogItemsDesc(a: ChangelogItem, b: ChangelogItem): number {
+  return (
+    b.date.localeCompare(a.date) || b.version.localeCompare(a.version, "en", { numeric: true })
+  );
+}
+
+export const changelogItems: ChangelogItem[] = [initialReleaseEntry].sort(
+  compareChangelogItemsDesc,
+);
+
+export const changelogCards: ChangelogCard[] = changelogItems
+  .slice(0, MAX_CHANGELOG_CARDS)
+  .map(({ description, id, title }) => ({ id, title, description }));

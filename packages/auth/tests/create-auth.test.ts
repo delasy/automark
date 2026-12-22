@@ -1,0 +1,881 @@
+import { chunkBoundParameters } from "@automark/db";
+import { httpStatus } from "@automark/shared/constants";
+import fc from "fast-check";
+import { generateKeyPairSync, sign } from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
+import {
+  APP_ORIGIN,
+  approvalPageClick,
+  Browser,
+  COOKIE_DOMAIN,
+  createAuthHarness,
+  EMAIL_CHANGE_APPROVAL_PAGE,
+  EMAIL_CHANGED_URL,
+  HOSTED_AVATAR_URL_PREFIX,
+  PASSWORD,
+  passwordResetToken,
+  resetPassword,
+  uniqueEmail,
+  type AuthHarness,
+  type AuthHarnessOptions,
+} from "./support/auth-harness.js";
+import { openScratchDatabase, type ScratchDatabase } from "./support/scratch-d1.js";
+
+const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+const GOOGLE_KEY_ID = "test-google-key";
+const GOOGLE_SIGNING_KEYS = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const STALE_SESSION_EXPIRED_AT = new Date("2026-01-01T00:00:00.000Z");
+const FIND_MANY_DEFAULT_LIMIT = 100;
+const SESSION_COLUMNS = 8;
+const STALE_SESSION_ID_SORTING_FIRST = "0000-stale";
+
+const ErrorBodySchema = z.object({ code: z.string() });
+
+interface GoogleProfile {
+  sub: string;
+  email: string;
+  name: string;
+  picture: string;
+}
+
+interface SignedInUser {
+  browser: Browser;
+  email: string;
+}
+
+let database: ScratchDatabase;
+
+beforeAll(async () => {
+  database = await openScratchDatabase();
+});
+
+afterAll(async () => {
+  await database.dispose();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function harness(options: AuthHarnessOptions = { e2e: true }): AuthHarness {
+  return createAuthHarness(database.prisma, options);
+}
+
+async function signUp(
+  browser: Browser,
+  email: string,
+  extra: Record<string, string> = {},
+  headers: Record<string, string> = {},
+): Promise<Response> {
+  return browser.post(
+    "/sign-up/email",
+    { email, password: PASSWORD, name: "Test User", ...extra },
+    headers,
+  );
+}
+
+async function signedUpUser(auth: AuthHarness): Promise<string> {
+  const email = uniqueEmail("user");
+  const res = await signUp(new Browser(auth.auth), email);
+  expect(res.status).toBe(httpStatus.OK);
+  return email;
+}
+
+async function sessionCount(email: string): Promise<number> {
+  return database.prisma.session.count({ where: { user: { email } } });
+}
+
+async function errorCode(res: Response): Promise<string> {
+  return ErrorBodySchema.parse(await res.json()).code;
+}
+
+function googleIdToken(profile: GoogleProfile): string {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const claims = {
+    iss: "https://accounts.google.com",
+    aud: "google-client-id",
+    email_verified: true,
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    ...profile,
+  };
+
+  const signingInput = `${encode({ alg: "RS256", typ: "JWT", kid: GOOGLE_KEY_ID })}.${encode(claims)}`;
+  const signature = sign("sha256", Buffer.from(signingInput), GOOGLE_SIGNING_KEYS.privateKey);
+
+  return `${signingInput}.${signature.toString("base64url")}`;
+}
+
+function googleCerts(): object {
+  const jwk = GOOGLE_SIGNING_KEYS.publicKey.export({ format: "jwk" });
+  return { keys: [{ ...jwk, kid: GOOGLE_KEY_ID, alg: "RS256", use: "sig" }] };
+}
+
+function stubExternalServices(google: GoogleProfile | null, turnstileSuccess = true): void {
+  const realFetch = globalThis.fetch;
+
+  vi.stubGlobal("fetch", async (input: Request | string | URL, init?: RequestInit) => {
+    const url = input instanceof Request ? input.url : input.toString();
+
+    if (google !== null && url.startsWith(GOOGLE_TOKEN_URL)) {
+      return Response.json({
+        access_token: "google-access-token",
+        id_token: googleIdToken(google),
+        token_type: "Bearer",
+        expires_in: 3600,
+      });
+    }
+
+    if (url.startsWith(GOOGLE_CERTS_URL)) {
+      return Response.json(googleCerts());
+    }
+
+    if (url.startsWith(TURNSTILE_SITEVERIFY_URL)) {
+      return Response.json({ success: turnstileSuccess });
+    }
+
+    return realFetch(input, init);
+  });
+}
+
+async function googleSignIn(browser: Browser, requestSignUp: boolean): Promise<Response> {
+  const start = await browser.post("/sign-in/social", {
+    provider: "google",
+    callbackURL: `${APP_ORIGIN}/dashboard`,
+    errorCallbackURL: `${APP_ORIGIN}/login`,
+    requestSignUp,
+  });
+  expect(start.status).toBe(httpStatus.OK);
+
+  const { url } = z.object({ url: z.string() }).parse(await start.json());
+  const state = new URL(url).searchParams.get("state");
+  expect(state).not.toBeNull();
+
+  return browser.get(`/callback/google?code=google-code&state=${state ?? ""}`);
+}
+
+function redirectError(res: Response): string | null {
+  const location = res.headers.get("location");
+  return location === null ? null : new URL(location).searchParams.get("error");
+}
+
+describe("password sign-in", () => {
+  it("signs the user in with a session cookie scoped to the shared parent domain", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+
+    const res = await browser.post("/sign-in/email", { email, password: PASSWORD });
+
+    expect(res.status).toBe(httpStatus.OK);
+    const sessionCookie = res.headers.getSetCookie().find((it) => it.includes("session_token="));
+    expect(sessionCookie?.toLowerCase()).toContain(`domain=${COOKIE_DOMAIN}`);
+    expect(await browser.sessionEmail()).toBe(email);
+  });
+});
+
+describe("session user hook", () => {
+  const SignedInBodySchema = z.object({ user: z.object({ id: z.string() }) });
+
+  it("reports the id of the user a sign-in resolves", async () => {
+    const email = await signedUpUser(harness());
+    const auth = harness();
+
+    const res = await new Browser(auth.auth).post("/sign-in/email", { email, password: PASSWORD });
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(auth.outbox.sessionUsers).toEqual([SignedInBodySchema.parse(await res.json()).user.id]);
+  });
+
+  it("reports the id of the session's user on a signed-in request", async () => {
+    const email = await signedUpUser(harness());
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+    const signIn = await browser.post("/sign-in/email", { email, password: PASSWORD });
+    const userId = SignedInBodySchema.parse(await signIn.json()).user.id;
+    auth.outbox.sessionUsers.length = 0;
+
+    const res = await browser.get("/list-sessions");
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(auth.outbox.sessionUsers).toEqual([userId]);
+  });
+
+  it("reports no one for a refused sign-in or a request without a session", async () => {
+    const email = await signedUpUser(harness());
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+
+    const refused = await browser.post("/sign-in/email", { email, password: "wrong-password-1" });
+    const anonymous = await browser.get("/get-session");
+
+    expect(refused.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(anonymous.status).toBe(httpStatus.OK);
+    expect(auth.outbox.sessionUsers).toEqual([]);
+  });
+});
+
+describe("magic link", () => {
+  it("emails a link that signs the account owner in", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+
+    const res = await browser.post("/sign-in/magic-link", { email });
+
+    expect(res.status).toBe(httpStatus.OK);
+    const link = auth.outbox.magicLink.find((it) => it.to === email);
+    expect(link).toBeDefined();
+    await browser.get(link?.url ?? "");
+    expect(await browser.sessionEmail()).toBe(email);
+  });
+
+  it("never signs up an email that has no account", async () => {
+    const auth = harness();
+    const email = uniqueEmail("stranger");
+    const browser = new Browser(auth.auth);
+
+    await browser.post("/sign-in/magic-link", { email, callbackURL: `${APP_ORIGIN}/dashboard` });
+    const link = auth.outbox.magicLink.find((it) => it.to === email);
+    const res = await browser.get(link?.url ?? "");
+
+    expect(redirectError(res)).toBe("new_user_signup_disabled");
+    expect(await database.prisma.user.count({ where: { email } })).toBe(0);
+    expect(auth.outbox.signups.some((it) => it.email === email)).toBe(false);
+  });
+});
+
+describe("password change", () => {
+  it("emails the account owner a notice once the password changes", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+    await browser.post("/sign-in/email", { email, password: PASSWORD });
+
+    const res = await browser.post("/change-password", {
+      currentPassword: PASSWORD,
+      newPassword: "a-brand-new-password",
+    });
+
+    expect(res.status).toBe(httpStatus.OK);
+    await vi.waitFor(() => expect(auth.outbox.passwordChanged).toEqual([email]));
+    const relogin = await new Browser(auth.auth).post("/sign-in/email", {
+      email,
+      password: "a-brand-new-password",
+    });
+    expect(relogin.status).toBe(httpStatus.OK);
+  });
+
+  it("sends no notice when the current password is wrong and the password stays", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+    await browser.post("/sign-in/email", { email, password: PASSWORD });
+
+    const res = await browser.post("/change-password", {
+      currentPassword: "not-the-password",
+      newPassword: "a-brand-new-password",
+    });
+
+    expect(res.status).toBeGreaterThanOrEqual(httpStatus.BAD_REQUEST);
+    const relogin = await new Browser(auth.auth).post("/sign-in/email", {
+      email,
+      password: PASSWORD,
+    });
+    expect(relogin.status).toBe(httpStatus.OK);
+    expect(auth.outbox.passwordChanged).toEqual([]);
+  });
+
+  it("sends no change notice for other authenticated account updates", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+    await browser.post("/sign-in/email", { email, password: PASSWORD });
+
+    const res = await browser.post("/update-user", { name: "Renamed User" });
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(auth.outbox.passwordChanged).toEqual([]);
+  });
+});
+
+describe("profile picture update", () => {
+  async function signedInUser(auth: AuthHarness): Promise<SignedInUser> {
+    const email = await signedUpUser(auth);
+    const browser = new Browser(auth.auth);
+    await browser.post("/sign-in/email", { email, password: PASSWORD });
+    return { browser, email };
+  }
+
+  async function storedImage(email: string): Promise<string | null> {
+    return (await database.prisma.user.findUniqueOrThrow({ where: { email } })).image;
+  }
+
+  it("stores a picture hosted on the avatar CDN, refuses one on a lookalike host keeping the stored one, and clears it again with null", async () => {
+    const { browser, email } = await signedInUser(harness());
+    const hosted = `${HOSTED_AVATAR_URL_PREFIX}avatars/user/picture.png`;
+
+    const set = await browser.post("/update-user", { image: hosted });
+
+    expect(set.status).toBe(httpStatus.OK);
+    expect(await storedImage(email)).toBe(hosted);
+
+    const refused = await browser.post("/update-user", {
+      image: `${HOSTED_AVATAR_URL_PREFIX.slice(0, -1)}.evil.example/avatars/user/picture.png`,
+    });
+
+    expect(refused.status).toBe(httpStatus.BAD_REQUEST);
+    expect(await errorCode(refused)).toBe("INVALID_DATA");
+    expect(await storedImage(email)).toBe(hosted);
+
+    const cleared = await browser.post("/update-user", { image: null });
+
+    expect(cleared.status).toBe(httpStatus.OK);
+    expect(await storedImage(email)).toBeNull();
+  });
+});
+
+describe("email sign-up", () => {
+  it("in e2e mode verifies the email at once and reports an email signup", async () => {
+    const auth = harness();
+    const email = uniqueEmail("e2e");
+
+    const res = await signUp(new Browser(auth.auth), email);
+
+    expect(res.status).toBe(httpStatus.OK);
+    const user = await database.prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(user.emailVerified).toBe(true);
+    expect(auth.outbox.signups).toEqual([
+      { userId: user.id, email, name: "Test User", createdAt: user.createdAt, method: "email" },
+    ]);
+  });
+
+  it("reports no signup for an account the server creates outside any auth request", async () => {
+    const auth = harness();
+    const email = uniqueEmail("server");
+    const context = await auth.auth.$context;
+
+    const user = await context.internalAdapter.createUser(
+      { email, name: "Server User" },
+      { method: "admin" },
+    );
+
+    expect(user.email).toBe(email);
+    expect(auth.outbox.signups).toEqual([]);
+  });
+
+  it("outside e2e refuses a sign-up without a Turnstile token and creates nobody", async () => {
+    const auth = harness({ e2e: false });
+    const email = uniqueEmail("bot");
+
+    const res = await signUp(new Browser(auth.auth), email);
+
+    expect(res.status).toBeGreaterThanOrEqual(httpStatus.BAD_REQUEST);
+    expect(await database.prisma.user.count({ where: { email } })).toBe(0);
+    expect(auth.outbox.verification).toEqual([]);
+  });
+
+  it("outside e2e refuses a sign-up whose Turnstile token fails verification", async () => {
+    stubExternalServices(null, false);
+    const auth = harness({ e2e: false });
+    const email = uniqueEmail("bot");
+
+    const res = await signUp(
+      new Browser(auth.auth),
+      email,
+      {},
+      { "x-captcha-response": "bad-token" },
+    );
+
+    expect(res.status).toBe(httpStatus.FORBIDDEN);
+    expect(await database.prisma.user.count({ where: { email } })).toBe(0);
+  });
+
+  it("outside e2e keeps a captcha-verified sign-up unverified until its emailed link is followed", async () => {
+    stubExternalServices(null);
+    const auth = harness({ e2e: false });
+    const email = uniqueEmail("human");
+    const browser = new Browser(auth.auth);
+
+    const res = await signUp(browser, email, {}, { "x-captcha-response": "good-token" });
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(
+      false,
+    );
+    const link = auth.outbox.verification.find((it) => it.to === email);
+    await browser.get(link?.url ?? "");
+    expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(
+      true,
+    );
+  });
+
+  describe("verification link with a repeated parameter", () => {
+    const SIGNUP_RETURN_URL = `${APP_ORIGIN}/account?tab=new`;
+
+    async function signUpVerificationLink(auth: AuthHarness, email: string): Promise<URL> {
+      stubExternalServices(null);
+      const res = await signUp(
+        new Browser(auth.auth),
+        email,
+        { callbackURL: SIGNUP_RETURN_URL },
+        { "x-captcha-response": "good-token" },
+      );
+      expect(res.status).toBe(httpStatus.OK);
+
+      return new URL(auth.outbox.verification.find((it) => it.to === email)?.url ?? "");
+    }
+
+    async function emailVerified(email: string): Promise<boolean> {
+      return (await database.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified;
+    }
+
+    it("verifies the email and returns to the link's own callback when a second callback is appended", async () => {
+      const auth = harness({ e2e: false });
+      const email = uniqueEmail("human");
+      const link = await signUpVerificationLink(auth, email);
+      link.searchParams.append("callbackURL", `${APP_ORIGIN}/dashboard`);
+
+      const res = await new Browser(auth.auth).get(link.toString());
+
+      expect(res.headers.get("location")).toBe(SIGNUP_RETURN_URL);
+      expect(await emailVerified(email)).toBe(true);
+    });
+
+    it("returns to the link's callback with INVALID_TOKEN and leaves the email unverified when the token is repeated", async () => {
+      const auth = harness({ e2e: false });
+      const email = uniqueEmail("human");
+      const link = await signUpVerificationLink(auth, email);
+      link.searchParams.append("token", link.searchParams.get("token") ?? "");
+
+      const res = await new Browser(auth.auth).get(link.toString());
+
+      expect(redirectError(res)).toBe("INVALID_TOKEN");
+      expect(res.headers.get("location")?.startsWith(SIGNUP_RETURN_URL)).toBe(true);
+      expect(await emailVerified(email)).toBe(false);
+    });
+  });
+
+  it("re-hosts an http(s) avatar given at sign-up", async () => {
+    const auth = harness();
+    const email = uniqueEmail("avatar");
+    const imageUrl = "https://avatars.example.com/me.png";
+
+    await signUp(new Browser(auth.auth), email, { image: imageUrl });
+
+    const user = await database.prisma.user.findUniqueOrThrow({ where: { email } });
+    expect(auth.outbox.rehosted).toEqual([{ userId: user.id, imageUrl }]);
+  });
+
+  it("never fetches an avatar that is not a remote http(s) URL", async () => {
+    const auth = harness();
+    const context = await auth.auth.$context;
+    const notHttp = fc.oneof(
+      fc
+        .tuple(fc.constantFrom("file:", "data:", "javascript:", "ftp:", "blob:"), fc.webAuthority())
+        .map(([scheme, authority]) => `${scheme}//${authority}/avatar.png`),
+      fc.string({ minLength: 1 }).filter((it) => !/^\s*https?:/i.test(it)),
+    );
+
+    await fc.assert(
+      fc.asyncProperty(notHttp, async (image) => {
+        await context.internalAdapter.createUser(
+          { email: uniqueEmail("odd-avatar"), name: "Odd Avatar", image },
+          { method: "admin" },
+        );
+        expect(auth.outbox.rehosted).toEqual([]);
+      }),
+      { numRuns: 12 },
+    );
+  });
+});
+
+describe("email change", () => {
+  async function requestEmailChange(
+    auth: AuthHarness,
+    email: string,
+    newEmail: string,
+  ): Promise<Browser> {
+    const requester = new Browser(auth.auth);
+    await requester.post("/sign-in/email", { email, password: PASSWORD });
+
+    const res = await requester.post("/change-email", { newEmail });
+
+    expect(res.status).toBe(httpStatus.OK);
+    return requester;
+  }
+
+  function approvalLink(auth: AuthHarness, newEmail: string): string {
+    const confirmation = auth.outbox.changeEmailConfirmation.find((it) => it.newEmail === newEmail);
+    expect(confirmation).toBeDefined();
+
+    return confirmation?.url ?? "";
+  }
+
+  async function approvedVerificationUrl(auth: AuthHarness, newEmail: string): Promise<string> {
+    await new Browser(auth.auth).get(approvalPageClick(approvalLink(auth, newEmail)));
+    const verification = auth.outbox.changeEmailVerification.find((it) => it.to === newEmail);
+    expect(verification).toBeDefined();
+
+    return verification?.url ?? "";
+  }
+
+  it("asks only the current address of a verified account to approve, and changes nothing until it does", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+
+    await requestEmailChange(auth, email, newEmail);
+
+    expect(auth.outbox.changeEmailConfirmation).toEqual([
+      { to: email, newEmail, url: expect.any(String) },
+    ]);
+    expect(auth.outbox.changeEmailVerification).toEqual([]);
+    expect(auth.outbox.verification.filter((it) => it.to === newEmail)).toEqual([]);
+    expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(
+      true,
+    );
+    expect(await database.prisma.user.count({ where: { email: newEmail } })).toBe(0);
+  });
+
+  it("answers a verify-email request without a token with 400, not a server error", async () => {
+    const res = await new Browser(harness().auth).get("/verify-email");
+
+    expect(res.status).toBe(httpStatus.BAD_REQUEST);
+  });
+
+  it("emails the current address a link to the approval page carrying only the token", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const link = new URL(approvalLink(auth, newEmail));
+
+    expect(`${link.origin}${link.pathname}`).toBe(EMAIL_CHANGE_APPROVAL_PAGE);
+    expect([...link.searchParams.keys()]).toEqual(["token"]);
+  });
+
+  it("approves a change once, refusing every replay of the approval without emailing the new address again", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const approval = approvalPageClick(approvalLink(auth, newEmail));
+    const withCallback = new URL(approval);
+    withCallback.searchParams.set("callbackURL", EMAIL_CHANGE_APPROVAL_PAGE);
+    const toAnotherSite = new URL(approval);
+    toAnotherSite.searchParams.set("callbackURL", "https://attacker.example/");
+
+    const approved = await new Browser(auth.auth).get(approval);
+    const replay = await new Browser(auth.auth).get(approval);
+    const replayWithCallback = await new Browser(auth.auth).get(withCallback.toString());
+    const replayToAnotherSite = await new Browser(auth.auth).get(toAnotherSite.toString());
+
+    expect(approved.status).toBe(httpStatus.OK);
+    expect(replay.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await errorCode(replay)).toBe("INVALID_TOKEN");
+    expect(
+      new URL(replayWithCallback.headers.get("location") ?? APP_ORIGIN).searchParams.get("error"),
+    ).toBe("INVALID_TOKEN");
+    expect(replayToAnotherSite.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(replayToAnotherSite.headers.get("location")).toBeNull();
+    expect(auth.outbox.changeEmailVerification.filter((it) => it.to === newEmail)).toHaveLength(1);
+  });
+
+  it("keeps the approval usable after a browser signed in to another account is refused it", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const approval = approvalPageClick(approvalLink(auth, newEmail));
+    const otherAccount = new Browser(auth.auth);
+    expect((await signUp(otherAccount, uniqueEmail("other"))).status).toBe(httpStatus.OK);
+
+    const refused = await otherAccount.get(approval);
+
+    expect(refused.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await errorCode(refused)).toBe("INVALID_USER");
+    expect(auth.outbox.changeEmailVerification).toEqual([]);
+
+    await new Browser(auth.auth).get(approval);
+
+    expect(auth.outbox.changeEmailVerification.filter((it) => it.to === newEmail)).toHaveLength(1);
+  });
+
+  it("moves the email once the owner approves and the new address confirms, then notifies the old address and signs out every other session", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const otherDevice = new Browser(auth.auth);
+    await otherDevice.post("/sign-in/email", { email, password: PASSWORD });
+    const requester = await requestEmailChange(auth, email, newEmail);
+
+    await new Browser(auth.auth).get(approvalPageClick(approvalLink(auth, newEmail)));
+
+    expect(await database.prisma.user.count({ where: { email: newEmail } })).toBe(0);
+    expect(auth.outbox.emailChanged).toEqual([]);
+    const verification = auth.outbox.changeEmailVerification.find((it) => it.to === newEmail);
+    expect(verification).toBeDefined();
+    const newInbox = new Browser(auth.auth);
+
+    const confirmed = await newInbox.get(verification?.url ?? "");
+
+    expect(confirmed.headers.get("location")).toBe(EMAIL_CHANGED_URL);
+    const user = await database.prisma.user.findUniqueOrThrow({ where: { email: newEmail } });
+    expect(user.emailVerified).toBe(true);
+    expect(await database.prisma.user.count({ where: { email } })).toBe(0);
+    expect(auth.outbox.emailChanged).toEqual([{ to: email, newEmail }]);
+    expect(await requester.storedSessionEmail()).toBeNull();
+    expect(await otherDevice.storedSessionEmail()).toBeNull();
+  });
+
+  it("returns to the email-changed page, notifies the old address and signs out the other sessions though the link's callback was rewritten to report an error", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const requester = await requestEmailChange(auth, email, newEmail);
+    const link = new URL(await approvedVerificationUrl(auth, newEmail));
+    link.searchParams.set("callbackURL", "/?error=1");
+
+    const res = await new Browser(auth.auth).get(link.toString());
+
+    expect(res.headers.get("location")).toBe(EMAIL_CHANGED_URL);
+    expect(await database.prisma.user.count({ where: { email: newEmail } })).toBe(1);
+    expect(auth.outbox.emailChanged).toEqual([{ to: email, newEmail }]);
+    expect(await requester.storedSessionEmail()).toBeNull();
+  });
+
+  it("signs out the newest session of an account that has more sessions than a single read returns", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const { id: userId } = await database.prisma.user.findUniqueOrThrow({
+      where: { email },
+      select: { id: true },
+    });
+    const staleSessions = Array.from({ length: FIND_MANY_DEFAULT_LIMIT + 1 }, (_, index) => ({
+      id: `${STALE_SESSION_ID_SORTING_FIRST}-${userId}-${index}`,
+      token: `${STALE_SESSION_ID_SORTING_FIRST}-${userId}-${index}`,
+      userId,
+      expiresAt: STALE_SESSION_EXPIRED_AT,
+    }));
+    await Promise.all(
+      chunkBoundParameters(staleSessions, SESSION_COLUMNS).map((data) =>
+        database.prisma.session.createMany({ data }),
+      ),
+    );
+    await requestEmailChange(auth, email, newEmail);
+    const newest = new Browser(auth.auth);
+    await newest.post("/sign-in/email", { email, password: PASSWORD });
+
+    await new Browser(auth.auth).get(await approvedVerificationUrl(auth, newEmail));
+
+    expect(await newest.storedSessionEmail()).toBeNull();
+    expect(await sessionCount(newEmail)).toBe(0);
+  });
+
+  it("keeps the browser that confirms the new address signed in as it, and signs out the account's other sessions", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const otherDevice = new Browser(auth.auth);
+    await otherDevice.post("/sign-in/email", { email, password: PASSWORD });
+    const requester = await requestEmailChange(auth, email, newEmail);
+
+    const res = await requester.get(await approvedVerificationUrl(auth, newEmail));
+
+    expect(res.headers.get("location")).toBe(EMAIL_CHANGED_URL);
+    expect(await requester.storedSessionEmail()).toBe(newEmail);
+    expect(await otherDevice.storedSessionEmail()).toBeNull();
+    expect(await sessionCount(newEmail)).toBe(1);
+  });
+
+  it("moves the email to the email-changed page when the new-address link carries a second callback", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const link = new URL(await approvedVerificationUrl(auth, newEmail));
+    link.searchParams.append("callbackURL", "https://attacker.example/");
+
+    const res = await new Browser(auth.auth).get(link.toString());
+
+    expect(res.headers.get("location")).toBe(EMAIL_CHANGED_URL);
+    expect(await database.prisma.user.count({ where: { email: newEmail } })).toBe(1);
+    expect(auth.outbox.emailChanged).toEqual([{ to: email, newEmail }]);
+  });
+
+  it("sends a new-address link whose token is repeated to the email-changed page with INVALID_TOKEN, leaving the email in place", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const link = new URL(await approvedVerificationUrl(auth, newEmail));
+    link.searchParams.append("token", link.searchParams.get("token") ?? "");
+
+    const res = await new Browser(auth.auth).get(link.toString());
+
+    expect(redirectError(res)).toBe("INVALID_TOKEN");
+    expect(res.headers.get("location")?.startsWith(EMAIL_CHANGED_URL)).toBe(true);
+    expect(await database.prisma.user.count({ where: { email } })).toBe(1);
+    expect(auth.outbox.emailChanged).toEqual([]);
+  });
+
+  it("refuses an approval link with a repeated callback or token by redirecting with INVALID_TOKEN, and keeps the approval usable", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const approval = approvalPageClick(approvalLink(auth, newEmail));
+    const repeatedCallback = new URL(approval);
+    repeatedCallback.searchParams.append("callbackURL", EMAIL_CHANGE_APPROVAL_PAGE);
+    repeatedCallback.searchParams.append("callbackURL", EMAIL_CHANGE_APPROVAL_PAGE);
+    const repeatedToken = new URL(approval);
+    repeatedToken.searchParams.append("token", repeatedToken.searchParams.get("token") ?? "");
+
+    const refusals = [
+      await new Browser(auth.auth).get(repeatedCallback.toString()),
+      await new Browser(auth.auth).get(repeatedToken.toString()),
+    ];
+
+    expect(refusals.map(redirectError)).toEqual(["INVALID_TOKEN", "INVALID_TOKEN"]);
+    expect(auth.outbox.changeEmailVerification).toEqual([]);
+    expect((await new Browser(auth.auth).get(approval)).status).toBe(httpStatus.OK);
+    expect(auth.outbox.changeEmailVerification.filter((it) => it.to === newEmail)).toHaveLength(1);
+  });
+
+  it("still signs out the other sessions and notifies the old address when the link is opened without its callback", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const requester = await requestEmailChange(auth, email, newEmail);
+    const link = new URL(await approvedVerificationUrl(auth, newEmail));
+    link.searchParams.delete("callbackURL");
+
+    const res = await new Browser(auth.auth).get(link.toString());
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(auth.outbox.emailChanged).toEqual([{ to: email, newEmail }]);
+    expect(await requester.storedSessionEmail()).toBeNull();
+  });
+
+  it("leaves the sessions of whoever holds the new address alone when their browser opens the link, and notifies no one", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("taken");
+    await requestEmailChange(auth, email, newEmail);
+    const verificationUrl = await approvedVerificationUrl(auth, newEmail);
+    const holder = new Browser(auth.auth);
+    expect((await signUp(holder, newEmail)).status).toBe(httpStatus.OK);
+    const holderOtherDevice = new Browser(auth.auth);
+    await holderOtherDevice.post("/sign-in/email", { email: newEmail, password: PASSWORD });
+
+    const res = await holder.get(verificationUrl);
+
+    expect(new URL(res.headers.get("location") ?? APP_ORIGIN).searchParams.get("error")).toBe(
+      "INVALID_USER",
+    );
+    expect(await holder.storedSessionEmail()).toBe(newEmail);
+    expect(await holderOtherDevice.storedSessionEmail()).toBe(newEmail);
+    expect(auth.outbox.emailChanged).toEqual([]);
+    expect(await database.prisma.user.count({ where: { email } })).toBe(1);
+  });
+
+  it("voids every password reset link sent to the old address once the email moves", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const resetToken = await passwordResetToken(auth, email);
+    await requestEmailChange(auth, email, newEmail);
+    await new Browser(auth.auth).get(await approvedVerificationUrl(auth, newEmail));
+
+    const reset = await resetPassword(auth, resetToken);
+
+    expect(reset.status).toBe(httpStatus.BAD_REQUEST);
+    const login = await new Browser(auth.auth).post("/sign-in/email", {
+      email: newEmail,
+      password: PASSWORD,
+    });
+    expect(login.status).toBe(httpStatus.OK);
+  });
+});
+
+describe("Google sign-in", () => {
+  it("reports a requested Google sign-up as a google signup and re-hosts its avatar", async () => {
+    const profile: GoogleProfile = {
+      sub: "google-sub-new",
+      email: uniqueEmail("google"),
+      name: "Google User",
+      picture: "https://lh3.googleusercontent.com/a/photo.png",
+    };
+    stubExternalServices(profile);
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+
+    const res = await googleSignIn(browser, true);
+
+    expect(redirectError(res)).toBeNull();
+    const user = await database.prisma.user.findUniqueOrThrow({ where: { email: profile.email } });
+    expect(auth.outbox.signups.map((it) => ({ email: it.email, method: it.method }))).toEqual([
+      { email: profile.email, method: "google" },
+    ]);
+    expect(auth.outbox.rehosted).toEqual([{ userId: user.id, imageUrl: profile.picture }]);
+    expect(await browser.sessionEmail()).toBe(profile.email);
+  });
+
+  it("never creates an account from a Google sign-in that did not ask to sign up", async () => {
+    const profile: GoogleProfile = {
+      sub: "google-sub-implicit",
+      email: uniqueEmail("google-implicit"),
+      name: "Implicit User",
+      picture: "https://lh3.googleusercontent.com/a/other.png",
+    };
+    stubExternalServices(profile);
+    const auth = harness();
+
+    const res = await googleSignIn(new Browser(auth.auth), false);
+
+    expect(redirectError(res)).not.toBeNull();
+    expect(await database.prisma.user.count({ where: { email: profile.email } })).toBe(0);
+    expect(auth.outbox.signups).toEqual([]);
+    expect(auth.outbox.rehosted).toEqual([]);
+  });
+
+  it("creates an account from a verified Google ID token only once the sign-up is requested", async () => {
+    const profile: GoogleProfile = {
+      sub: "google-sub-id-token",
+      email: uniqueEmail("google-id-token"),
+      name: "Token User",
+      picture: "https://lh3.googleusercontent.com/a/token.png",
+    };
+    stubExternalServices(null);
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+    const body = { provider: "google", idToken: { token: googleIdToken(profile) } };
+
+    const implicit = await browser.post("/sign-in/social", body);
+
+    expect(implicit.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await database.prisma.user.count({ where: { email: profile.email } })).toBe(0);
+
+    const requested = await browser.post("/sign-in/social", { ...body, requestSignUp: true });
+
+    expect(requested.status).toBe(httpStatus.OK);
+    expect(await browser.sessionEmail()).toBe(profile.email);
+  });
+
+  it("offers no Google sign-in when Google OAuth is not configured", async () => {
+    stubExternalServices(null);
+    const auth = harness({ e2e: true, googleEnabled: false });
+
+    const res = await new Browser(auth.auth).post("/sign-in/social", {
+      provider: "google",
+      callbackURL: `${APP_ORIGIN}/dashboard`,
+    });
+
+    expect(res.status).toBe(httpStatus.NOT_FOUND);
+  });
+});

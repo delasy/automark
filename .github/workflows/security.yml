@@ -1,0 +1,27 @@
+name: Security
+
+on:
+  workflow_call:
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/actions
+            scripts
+
+      - uses: ./.github/actions/setup-bun
+        with:
+          dependencies: false
+
+      - name: Audit production dependencies
+        run: bun run audit:deps

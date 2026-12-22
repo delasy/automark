@@ -1,0 +1,78 @@
+# Repository-managed agent worktrees
+.worktrees/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+.next/
+.open-next/
+.swc/
+build/
+dist/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Feature-factory run state, QA screenshots and gallery (per worktree)
+.factory/
+
+# Agent scratch docs
+docs/*
+
+# Turbo
+.turbo/
+
+# Wrangler local state (per-checkout D1/KV/DO persistence)
+.wrangler/
+
+# Test artifacts
+.jscpd/
+coverage/
+playwright-report/
+test-results/
+.auth/
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Logs
+*.log
+
+# Core dumps
+core
+core.*
+
+# Terraform working dirs and state
+.terraform/
+.terraform-validate/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+*.tfplan.*
+
+# Secrets / local overrides
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# React Emails
+packages/emails/src/generated
+
+# Throwaway experiments
+experimental

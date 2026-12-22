@@ -1,0 +1,97 @@
+import { authQueryParams, httpStatus, routes } from "@automark/shared/constants";
+import { postSignInPath, withReturnPath } from "@automark/shared/utils";
+import { isPossibleTeamSlug } from "@automark/shared/validators";
+import { getSessionCookie } from "better-auth/cookies";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { hasPathPrefix } from "./lib/path-prefix";
+
+const NOT_FOUND_PATH = "/404/not-found";
+const REDIRECT_CACHE_CONTROL = "private, no-store";
+
+const guestPaths: ReadonlySet<string> = new Set([
+  routes.forgotPassword,
+  routes.login,
+  routes.loginLinkSent,
+  routes.resetPassword,
+  routes.signup,
+]);
+
+const publicPaths: ReadonlySet<string> = new Set([
+  routes.accountApproveEmail,
+  routes.changelog,
+  routes.home,
+  routes.pricing,
+  routes.privacy,
+  routes.terms,
+]);
+
+const publicPrefixes: ReadonlyArray<string> = ["/invite"];
+
+const authenticatedPrefixes: ReadonlyArray<string> = [
+  routes.account,
+  routes.dashboard,
+  routes.onboarding,
+];
+
+function isPublicPath(pathname: string): boolean {
+  return publicPaths.has(pathname) || hasPathPrefix(pathname, publicPrefixes);
+}
+
+function notFound(request: NextRequest): NextResponse {
+  return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+}
+
+function redirect(request: NextRequest, path: string): NextResponse {
+  const response = NextResponse.redirect(new URL(path, request.url), httpStatus.TEMPORARY_REDIRECT);
+  response.headers.set("Cache-Control", REDIRECT_CACHE_CONTROL);
+  return response;
+}
+
+function signInThenReturn(request: NextRequest, target: string): NextResponse {
+  return redirect(request, withReturnPath(routes.login, target));
+}
+
+function signedInLanding(request: NextRequest): NextResponse {
+  return redirect(
+    request,
+    postSignInPath(request.nextUrl.searchParams.get(authQueryParams.RETURN_PATH)),
+  );
+}
+
+export function proxy(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  const hasSession = getSessionCookie(request) !== null;
+
+  if (guestPaths.has(pathname)) {
+    return hasSession ? signedInLanding(request) : NextResponse.next();
+  }
+
+  if (isPublicPath(pathname)) {
+    return NextResponse.next();
+  }
+
+  if (hasPathPrefix(pathname, authenticatedPrefixes)) {
+    return hasSession
+      ? NextResponse.next()
+      : signInThenReturn(request, `${pathname}${request.nextUrl.search}`);
+  }
+
+  const [, teamSlug = ""] = pathname.split("/");
+  return hasSession && isPossibleTeamSlug(teamSlug) ? NextResponse.next() : notFound(request);
+}
+
+export const config = {
+  matcher: [
+    {
+      source:
+        "/((?!api/|_next/|rx(?:/|$)|.*\\.(?:css|ico|jpeg|jpg|js|json|map|png|svg|txt|webmanifest|webp|xml)$).*)",
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
+    {
+      source:
+        "/((?:account|dashboard|forgot-password|login|login-link-sent|onboarding|reset-password|signup)(?:/.*)?)",
+      has: [{ type: "header", key: "next-router-prefetch" }],
+    },
+  ],
+};

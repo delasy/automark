@@ -1,0 +1,23 @@
+model Team {
+  id                        String           @id @default(uuid())
+  name                      String
+  slug                      String
+  onboardingPlan            TeamPlan?
+  onboardingBillingInterval BillingInterval?
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+  deletedAt                 DateTime?
+  createdByUserId           String?          @ignore
+
+  billingAddress  BillingAddress?
+  invites         TeamInvite[]
+  lastForUsers    User[]            @relation("UserLastTeam")
+  members         TeamMember[]
+  paddleAddresses PaddleAddress[]
+  subscription    TeamSubscription?
+
+  @@unique([slug], where: { deletedAt: null }, map: "team_slug_active_key")
+
+  @@index([deletedAt])
+  @@map("team")
+}

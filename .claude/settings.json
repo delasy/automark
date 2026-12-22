@@ -1,0 +1,116 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./dx.sh bun run type-check)",
+      "Bash(./dx.sh bun run lint)",
+      "Bash(./dx.sh bun run format:check)",
+      "Bash(./dx.sh bun run build)",
+      "Bash(./dx.sh bun run check:duplication)",
+      "Bash(./dx.sh bun run turbo run type-check lint --filter=:*)",
+      "Bash(./dx.sh bun run turbo run type-check --filter=:*)",
+      "Bash(./dx.sh bun run turbo run type-check lint build --filter=@automark/web)",
+      "Bash(./dx.sh bun run turbo run cf:build --filter=@automark/web)",
+      "Bash(./dx.sh bun run --cwd apps/web playwright test:*)",
+      "Bash(./dx.sh bun run --cwd packages/db db:migrate:dev)",
+      "Bash(./dx.sh bun run --cwd packages/db db:generate)",
+      "Bash(./dx.sh bun run --cwd packages/db db:mint-login-link:*)",
+      "Bash(./dx.sh bun run --cwd packages/iac format)",
+      "Bash(./dx.sh bun run react-doctor:*)",
+      "Bash(./dx.sh bun run strip-comments:*)",
+      "Bash(./dx.sh shellcheck:*)",
+      "Bash(./dx.sh actionlint:*)",
+      "Bash(./dx.sh printenv WEB_PORT API_PORT STATE_PORT)",
+      "Bash(./dx.sh curl:*)",
+      "Bash(./dx.sh agent-browser:*)",
+      "Bash(./dx.sh pkill -INT -f:*)",
+      "Bash(./scripts/commit-push.sh:*)",
+      "Bash(./scripts/diff.sh:*)",
+      "Bash(./scripts/free-slug.sh:*)",
+      "Bash(./scripts/jscpd-filter.sh:*)",
+      "Bash(./scripts/pr.sh:*)",
+      "Bash(./scripts/release-lock.sh:*)",
+      "Bash(./scripts/run-dir.sh:*)",
+      "Bash(./scripts/stage.sh)",
+      "Bash(./scripts/state.sh:*)",
+      "Bash(./scripts/strip-debug.sh:*)",
+      "Bash(./scripts/sync-main.sh:*)",
+      "Bash(./scripts/wait-ci.sh:*)",
+      "Bash(./scripts/wait-deploy.sh:*)",
+      "Bash(./scripts/worktree.sh create:*)",
+      "Bash(./scripts/worktree.sh list)",
+      "Bash(./scripts/worktree.sh remove:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git grep:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git fetch origin main)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run list:*)",
+      "Bash(curl -sS -o /dev/null -w:*)",
+      "EnterWorktree",
+      "ExitWorktree"
+    ],
+    "deny": ["Artifact", "ArtifactComments", "ArtifactData", "mcp__claude_ai_Claude_Docs"]
+  },
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/worktree-create.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/worktree-remove.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "GCD=$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && MAIN=$(dirname \"$GCD\") && [ -x \"$MAIN/.claude/hooks/worktree-gc.sh\" ] && exec \"$MAIN/.claude/hooks/worktree-gc.sh\" || exit 0",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/worktree-adopt.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "GCD=$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && MAIN=$(dirname \"$GCD\") && [ -x \"$MAIN/.claude/hooks/worktree-gc.sh\" ] && exec \"$MAIN/.claude/hooks/worktree-gc.sh\" || exit 0",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

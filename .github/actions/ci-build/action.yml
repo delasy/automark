@@ -1,0 +1,41 @@
+name: CI build
+description: >-
+  Set up with ci-setup, then build every workspace and the web worker and save the turbo-ci- and
+  nextjs-ci- caches. Shared by ci.yml's build job and main.yml's warm-caches job, so both warm the
+  same caches. Check out the repository first.
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/ci-setup
+
+    - name: Cache turbo outputs
+      uses: actions/cache@v6
+      with:
+        path: .turbo/cache
+        key: ${{ runner.os }}-turbo-ci-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-turbo-ci-
+
+    - name: Cache Next.js incremental build cache
+      uses: actions/cache@v6
+      with:
+        path: apps/web/.next/cache
+        key: ${{ runner.os }}-nextjs-ci-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-nextjs-ci-
+
+    - name: Build every workspace except web, which cf:build builds
+      shell: bash
+      env:
+        NODE_ENV: test
+      run: bun run turbo run build --filter='!@automark/iac' --filter='!@automark/web' --summarize
+
+    - name: Build the web worker
+      shell: bash
+      env:
+        NODE_ENV: test
+      run: bun run turbo run cf:build --filter=@automark/web --summarize
+
+    - name: Prune turbo cache entries this run didn't use
+      continue-on-error: ${{ github.event_name != 'pull_request' }}
+      shell: bash
+      run: bash scripts/prune-turbo-cache.sh

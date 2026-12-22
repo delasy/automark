@@ -1,0 +1,35 @@
+{
+  "name": "@automark/vitest-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "imports": {
+    "#env": "./env.ts"
+  },
+  "files": [
+    "env.ts",
+    "index.ts"
+  ],
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@automark/eslint-config": "workspace:*",
+    "@automark/typescript-config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "eslint": "^10.13.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "peerDependencies": {
+    "vitest": "^4.1.12"
+  },
+  "scripts": {
+    "lint": "bun lint --no-script",
+    "type-check": "bun check --no-script"
+  }
+}

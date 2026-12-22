@@ -1,0 +1,10 @@
+.next/
+.open-next/
+.turbo/
+.wrangler/
+build/
+dist/
+out/
+coverage/
+node_modules/
+bun.lock

@@ -1,0 +1,69 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "automark-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "minify": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false },
+    "traces": { "enabled": false },
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "automark",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/db/migrations",
+    },
+  ],
+  "ratelimits": [
+    {
+      "name": "RATE_LIMIT_10_PER_10S",
+      "namespace_id": "1101",
+      "simple": { "limit": 10, "period": 10 },
+    },
+    {
+      "name": "RATE_LIMIT_50_PER_10S",
+      "namespace_id": "1102",
+      "simple": { "limit": 50, "period": 10 },
+    },
+    {
+      "name": "RATE_LIMIT_60_PER_10S",
+      "namespace_id": "1103",
+      "simple": { "limit": 60, "period": 10 },
+    },
+    {
+      "name": "RATE_LIMIT_120_PER_10S",
+      "namespace_id": "1104",
+      "simple": { "limit": 120, "period": 10 },
+    },
+    {
+      "name": "RATE_LIMIT_10_PER_60S",
+      "namespace_id": "1105",
+      "simple": { "limit": 10, "period": 60 },
+    },
+    {
+      "name": "RATE_LIMIT_30_PER_60S",
+      "namespace_id": "1106",
+      "simple": { "limit": 30, "period": 60 },
+    },
+    {
+      "name": "RATE_LIMIT_60_PER_60S",
+      "namespace_id": "1107",
+      "simple": { "limit": 60, "period": 60 },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "class_name": "ClaimsDO", "name": "CLAIMS", "script_name": "automark-state" },
+      { "class_name": "RateLimiterDO", "name": "RATE_LIMITER", "script_name": "automark-state" },
+    ],
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"],
+  },
+}

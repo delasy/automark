@@ -1,0 +1,31 @@
+# Frontend Rules
+
+- Navigate with the shared route constants (`routes` in `@automark/shared/constants`); add one for every new page and reserve its top-level segment in `reservedTeamSlugs`.
+- Fetch app data client-side through TanStack Query hooks. Server-side fetches are limited to `src/middlewares/` (session and team guards) and ISR-cached public loaders such as `src/lib/plan-catalog.ts`; never add another per-request server fetch to a public page.
+- Keep `experimental.turbopackFileSystemCacheForDev: false` in `apps/web/next.config.ts` until vercel/next.js#100251 is fixed; a restored Turbopack dev cache reloads pages forever.
+- Keep `src/proxy.ts` to cookie-presence redirects and the checks it already makes; never add another api call or membership check there, never trust a request header it sets unverified, and don't add `middleware.ts`.
+- Compose Tailwind classes with `cn` from `@automark/ui`. Outside JSX, always wrap class strings in `cn()`, even a lone string. Inside JSX, write a lone class string that fits on one line as a plain `className="..."`; use `cn()` for strings over 100 characters, split across lines. Keep single-use `cn()` calls inline; hoist a className binding only when it's reused.
+- Always wrap React component props types with `Readonly<...>`, and sort their properties alphabetically ascending.
+- Always use the `PageProps` and `LayoutProps` types when declaring Next.js page and layout props.
+- Render client-side currency with `formatCurrency` from `@automark/shared/utils`. In the signed-in app, render dates with `HumanDate` (or `formatCalendarDate` / `formatRelativeDate` from `@automark/shared/utils`), with the exact time from `formatExactDatetime` in its tooltip; use `formatDatetime` only for clock times and on public pages.
+- Replace matching Tailwind `h-X w-X` pairs with `size-X`.
+- Use bracket-less Tailwind variants for boolean attribute presence (`data-active:`, not `data-[active]:`); brackets only for value-based selectors like `data-[size=large]:`.
+- Prefer built-in Tailwind utilities over arbitrary custom values (`text-sm`, not `text-[11px]`).
+- Don't use IIFEs inside JSX to render markup; extract them into separate components.
+- Use ternaries over `&&` for conditional rendering to avoid falsy-leak bugs.
+- Put new non-React logic (utils, error mapping, formatting) in `apps/web/src/lib`, where every file has 100% unit coverage. Hooks never live there; put them in `apps/web/src/hooks`.
+- Wrap `useQuery` and `useMutation` calls in custom hooks; never call them directly in components.
+- TanStack Query keys come from the `queryKeys` factory in `@automark/shared/constants`.
+- Wrap typed Hono client (`hc<AppType>`) fetch calls with the `unwrapJson(response, fallback)` helper from `src/lib/api-response.ts`. Hooks never inline `!response.ok` JSON-error extraction.
+- Build store-slice types from the matching DTO via `Pick`/`Omit`/intersection.
+- Render skeleton loaders for a component's initial load, before the user interacts with it; for async work the user triggered, use an inline label or button pending state, not a skeleton.
+- When the server returns no data, render a dedicated `<...>EmptyState` component from its own file.
+- Use shared `Heading` and `Text` from `@automark/ui` for headings/paragraphs.
+- Use shared `Button`, `ButtonIcon`, `MenuItem` and `MenuPanel`, `ToggleChip`, `SegmentedControl`, `Switch`, `Checkbox`, `NavTabs`, `Chip` (with `onClick` when clickable), `Input` (`PlainInput` on a page that loads no base-ui), `Textarea` and `Select`, never a native `<button>`, `<input>`, `<select>` or `<textarea>` or a link restyled as a button. The one allowed native checkbox is the signup terms box in `SignupFlow.tsx`, because auth pages load no base-ui. When none fits, extend the shared component. `className` on `Button` and `ButtonIcon` is for layout only.
+- Use `@heroicons/react` for icons and UI affordances (toggles, arrows, indicators); never write inline `<svg>` or use text characters. Exception: brand and provider logos (`Logo.tsx`, `GoogleLogo.tsx` in `packages/ui/src/components/`) are inline SVG components.
+- Never call `setErrorUser` in components or hooks; `ClientSessionGuard` is the single reactive source of truth for the web error-report user (the user id on session, `null` when logged out; never an email).
+- Give every public page metadata via `...canonicalPageMetadata(routes.x)` spread; never hand-write `alternates.canonical` or partial `openGraph`.
+- Prefer native `<details>`/`<summary>` over client-side accordion components for simple disclosure UI on public pages.
+- Every animation must respect `prefers-reduced-motion`: `motion-safe:`/media queries in CSS, and a `matchMedia("(prefers-reduced-motion: reduce)")` guard before starting JS/canvas/rAF animation loops.
+- Give every `<img>`/`next/image` an `alt` (`alt=""` when decorative) and every canvas/WebGL visualization an accessible name (`role="img"` + `aria-label`) or a text fallback.
+- In e2e, drive real seams, never a faked api or socket, and assert no CSS, geometry, static copy or `apps/api` status codes beyond accessibility checks and geometry that locks in a reproduced clipping or overflow bug.

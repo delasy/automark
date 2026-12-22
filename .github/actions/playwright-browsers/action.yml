@@ -1,0 +1,37 @@
+name: Playwright browsers
+description: >-
+  Resolve web's Playwright version, restore or save ~/.cache/ms-playwright under
+  <os>-playwright-<version>, and install chromium on a miss. Shared by e2e.yml and main.yml's
+  warm-caches job, so warm-caches saves the cache e2e restores. Install dependencies first.
+
+inputs:
+  system-deps:
+    description: >-
+      "true" to also install chromium's system dependencies, on a cache hit or miss; "false" to
+      install only the browser on a miss.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: playwright-version
+      shell: bash
+      run: echo "version=$(bun run --cwd apps/web playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+
+    - name: Install Playwright browsers
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bun run --cwd apps/web playwright install ${{ inputs.system-deps == 'true' && '--with-deps' || '' }} chromium
+
+    - name: Install Playwright system dependencies
+      if: steps.playwright-cache.outputs.cache-hit == 'true' && inputs.system-deps == 'true'
+      shell: bash
+      run: bun run --cwd apps/web playwright install-deps chromium

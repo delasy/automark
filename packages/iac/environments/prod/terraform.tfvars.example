@@ -1,0 +1,17 @@
+cloudflare_api_token = "cf-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+github_token         = "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+cloudflare_account_id = "0123456789abcdef0123456789abcdef"
+cloudflare_zone_id    = "0123456789abcdef0123456789abcdef"
+github_repository     = "your-org/automark"
+
+google_oauth_client_id     = ""
+google_oauth_client_secret = ""
+
+paddle_api_key              = ""
+paddle_client_token         = ""
+paddle_environment          = "production"
+paddle_team_plan_product_id = ""
+paddle_webhook_secret       = ""
+posthog_key                 = ""
+resend_api_key              = ""

@@ -1,0 +1,38 @@
+import { paddleProvider } from "../lib/payments/paddle-provider.js";
+import { emailService } from "./email.service.js";
+import { PaddleAccountService } from "./paddle-account.service.js";
+import { PaddleWebhookService } from "./paddle-webhook.service.js";
+import { TeamBillingService } from "./team-billing.service.js";
+import { TeamPlanBillingService } from "./team-plan-billing.service.js";
+import { teamPlanService } from "./team-plan.service.js";
+import { TeamRosterService } from "./team-roster.service.js";
+import { TeamSubscriptionSyncService } from "./team-subscription-sync.service.js";
+import { TeamService } from "./team.service.js";
+
+export const teamBillingService = new TeamBillingService();
+export const teamService = new TeamService({ paddle: paddleProvider });
+const paddleAccountService = new PaddleAccountService(paddleProvider);
+
+const teamSubscriptionSyncService = new TeamSubscriptionSyncService({
+  paddle: paddleProvider,
+});
+
+export const teamPlanBillingService = new TeamPlanBillingService({
+  paddle: paddleProvider,
+  paddleAccount: paddleAccountService,
+  cancelTeamSubscription: (input) => teamSubscriptionSyncService.applyCancellation(input),
+  sendDowngradeDroppedEmail: (params) => emailService.sendPlanDowngradeDropped(params),
+});
+
+export const paddleWebhookService = new PaddleWebhookService({
+  verifyWebhook: (rawBody, secret, signature) =>
+    paddleProvider.verifyAndParseWebhook(rawBody, secret, signature),
+  applyTeamSubscription: (input) => teamSubscriptionSyncService.apply(input),
+  cancelTeamSubscription: (input) => teamSubscriptionSyncService.applyCancellation(input),
+});
+
+export const teamRosterService = new TeamRosterService({
+  sendInviteEmail: (params) => emailService.sendTeamInvite(params),
+});
+
+export { teamPlanService };

@@ -1,0 +1,57 @@
+{
+  "name": "@automark/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@heroicons/react": "^2.2.0",
+    "clsx": "^2.1.1",
+    "motion": "^14.6.0",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@automark/eslint-config": "workspace:*",
+    "@automark/typescript-config": "workspace:*",
+    "@automark/vitest-config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.13.0",
+    "fast-check": "^4.10.2",
+    "happy-dom": "^21.0.4",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "peerDependencies": {
+    "next": ">=15",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwindcss": "^4.0.0"
+  },
+  "scripts": {
+    "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo",
+    "dev": "tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo --watch",
+    "lint": "bun lint --no-script",
+    "test": "vitest run --coverage",
+    "type-check": "bun check --no-script"
+  }
+}

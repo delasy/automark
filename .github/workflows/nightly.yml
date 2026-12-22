@@ -1,0 +1,99 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      actions: read
+
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+
+    steps:
+      - name: Decide whether this run tests main's HEAD
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::notice::The nightly runs against main only, not $GITHUB_REF; nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq length)
+            if [ "$passed" != 0 ]; then
+              echo "::notice::main's HEAD ${GITHUB_SHA:0:7} already passed a nightly; nothing to do."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+  prune-assets:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete factory-assets branches whose last commit is older than the retention
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETENTION_DAYS: 90
+        run: |
+          set -euo pipefail
+
+          cutoff=$(date -u -d "-$RETENTION_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/factory-assets/" \
+            --jq '.[] | [.ref, .object.sha] | @tsv' |
+            while IFS=$'\t' read -r ref sha; do
+              committed=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$sha" --jq .committer.date)
+              if [[ "$committed" < "$cutoff" ]]; then
+                echo "Deleting ${ref#refs/heads/} (last commit $committed)"
+                gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/$ref" --silent
+              fi
+            done
+
+  security:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    uses: ./.github/workflows/security.yml
+
+  ci:
+    needs: [gate, security]
+    if: needs.gate.outputs.run == 'true'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      audited: true
+      full: true
+
+  e2e:
+    needs: [gate, security]
+    if: needs.gate.outputs.run == 'true'
+    uses: ./.github/workflows/e2e.yml
+    with:
+      audited: true

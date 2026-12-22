@@ -1,0 +1,72 @@
+FROM public.ecr.aws/docker/library/node:24.22.1-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c
+
+ARG AGENT_BROWSER_VERSION=0.33.1
+ARG TERRAFORM_VERSION=1.15.8
+ARG PLAYWRIGHT_VERSION=1.64.1
+ARG BUN_VERSION=1.4.5-canary.20261121.1
+
+ENV BUN_INSTALL_CACHE_DIR=/bun-cache \
+    PLAYWRIGHT_BROWSERS_PATH=/pw-browsers \
+    TF_PLUGIN_CACHE_DIR=/tf-plugin-cache
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates curl git jq openssl procps unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN ARCH=$(dpkg --print-architecture) \
+    && curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${ARCH}.zip" \
+       -o /tmp/terraform.zip \
+    && unzip -o /tmp/terraform.zip terraform -d /usr/local/bin \
+    && rm -f /tmp/terraform.zip \
+    && terraform version
+
+RUN npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium \
+    && rm -rf /root/.npm /var/lib/apt/lists/*
+
+RUN npm install -g --no-fund --no-audit "agent-browser@${AGENT_BROWSER_VERSION}" \
+    && rm -rf /root/.npm \
+    && agent-browser --version
+
+RUN npm install -g --no-fund --no-audit --allow-scripts=bun "bun@${BUN_VERSION}" \
+    && rm -rf /root/.npm \
+    && bun --revision \
+    && bunx --version
+
+RUN install -d -m 0777 /bun-cache /pw-browsers /tf-plugin-cache /tmp/.config
+
+ARG ACTIONLINT_VERSION=1.7.12
+ARG ACTIONLINT_SHA256_AMD64=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+ARG ACTIONLINT_SHA256_ARM64=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+RUN ARCH=$(dpkg --print-architecture) \
+    && case "$ARCH" in \
+         amd64) SHA256="$ACTIONLINT_SHA256_AMD64" ;; \
+         arm64) SHA256="$ACTIONLINT_SHA256_ARM64" ;; \
+         *) echo "actionlint: no pinned checksum for $ARCH" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${ARCH}.tar.gz" \
+       -o /tmp/actionlint.tar.gz \
+    && echo "${SHA256}  /tmp/actionlint.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint \
+    && rm -f /tmp/actionlint.tar.gz \
+    && actionlint --version
+
+ARG SHELLCHECK_VERSION=0.11.0
+ARG SHELLCHECK_SHA256_AMD64=b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+ARG SHELLCHECK_SHA256_ARM64=68a8133197a50beb8803f8d42f9908d1af1c5540d4bb05fdfca8c1fa47decefc
+RUN ARCH=$(dpkg --print-architecture) \
+    && case "$ARCH" in \
+         amd64) SHELLCHECK_ARCH=x86_64; SHA256="$SHELLCHECK_SHA256_AMD64" ;; \
+         arm64) SHELLCHECK_ARCH=aarch64; SHA256="$SHELLCHECK_SHA256_ARM64" ;; \
+         *) echo "shellcheck: no pinned checksum for $ARCH" >&2; exit 1 ;; \
+       esac \
+    && curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.${SHELLCHECK_ARCH}.tar.gz" \
+       -o /tmp/shellcheck.tar.gz \
+    && echo "${SHA256}  /tmp/shellcheck.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/shellcheck.tar.gz -C /usr/local/bin --strip-components=1 "shellcheck-v${SHELLCHECK_VERSION}/shellcheck" \
+    && rm -f /tmp/shellcheck.tar.gz \
+    && shellcheck --version
+
+ENV HOME=/tmp
+
+CMD ["sleep", "infinity"]

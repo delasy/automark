@@ -1,0 +1,45 @@
+name: Set up Bun
+description: >-
+  Set up Node from .node-version and the Bun the root package.json packageManager pins, check that
+  every bun.lock package comes from a workspace or the registry with a sha512 integrity, then
+  install every workspace from bun.lock unless dependencies is "false". Check out the repository
+  first, with the root files and scripts/ at least.
+
+inputs:
+  dependencies:
+    description: >-
+      "true" to run `bun install --frozen-lockfile` for every workspace; "false" to skip it and
+      stop once Node and Bun are on PATH and the lockfile check has passed.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+
+    - name: Install Bun
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        package_manager=$(jq -r '.packageManager // ""' package.json)
+        version=${package_manager#bun@}
+        if [ -z "$version" ] || [ "$version" = "$package_manager" ]; then
+          echo "::error file=package.json::packageManager is '$package_manager', not bun@<version>" >&2
+          exit 1
+        fi
+
+        npm install -g --no-fund --no-audit --allow-scripts=bun "bun@$version"
+        echo "BUN_INSTALL_CACHE_DIR=$RUNNER_TEMP/bun-cache" >> "$GITHUB_ENV"
+        bun --revision
+
+    - name: Check that every dependency comes from the registry with a sha512 integrity
+      shell: bash
+      run: bun scripts/check-lockfile-sources.ts
+
+    - name: Install dependencies
+      if: inputs.dependencies == 'true'
+      shell: bash
+      run: bun install --frozen-lockfile

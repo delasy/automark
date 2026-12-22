@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "react-doctor/query-mutation-missing-invalidation": "off",
+  },
+  "ignore": {
+    "overrides": [
+      {
+        "files": [".next/**"],
+        "rules": ["react-doctor/artifact-env-leak"],
+      },
+      {
+        "files": ["src/components/changelog/ChangelogEntry.tsx"],
+        "rules": ["react-doctor/nextjs-no-img-element"],
+      },
+      {
+        "files": ["src/env/client.ts", "src/hooks/usePaddle.ts"],
+        "rules": ["react-doctor/public-env-secret-name"],
+      },
+    ],
+  },
+}

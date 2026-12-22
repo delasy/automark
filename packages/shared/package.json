@@ -1,0 +1,69 @@
+{
+  "name": "@automark/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./changelog": {
+      "types": "./dist/changelog/index.d.ts",
+      "default": "./dist/changelog/index.js"
+    },
+    "./constants": {
+      "types": "./dist/constants/index.d.ts",
+      "default": "./dist/constants/index.js"
+    },
+    "./dtos": {
+      "types": "./dist/dtos/index.d.ts",
+      "default": "./dist/dtos/index.js"
+    },
+    "./error-tracking": {
+      "types": "./dist/error-tracking/index.d.ts",
+      "default": "./dist/error-tracking/index.js"
+    },
+    "./error-tracking/async": {
+      "types": "./dist/error-tracking/async-scope.d.ts",
+      "default": "./dist/error-tracking/async-scope.js"
+    },
+    "./time": {
+      "types": "./dist/constants/time.constant.d.ts",
+      "default": "./dist/constants/time.constant.js"
+    },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "default": "./dist/utils/index.js"
+    },
+    "./validators": {
+      "types": "./dist/validators/index.d.ts",
+      "default": "./dist/validators/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@automark/db": "workspace:*",
+    "@automark/storage-values": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@automark/eslint-config": "workspace:*",
+    "@automark/typescript-config": "workspace:*",
+    "@automark/vitest-config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.13.0",
+    "fast-check": "^4.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "scripts": {
+    "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo",
+    "dev": "tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo --watch",
+    "lint": "bun lint --no-script",
+    "test": "vitest run --coverage --passWithNoTests",
+    "test:watch": "vitest",
+    "type-check": "bun check --no-script"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@automark/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base": "./base.ts",
+    "./node": "./node.ts",
+    "./react": "./react.ts",
+    "./next": "./next.ts"
+  },
+  "files": [
+    "base.ts",
+    "node.ts",
+    "react.ts",
+    "next.ts"
+  ],
+  "dependencies": {
+    "@eslint/js": "^10.0.1",
+    "globals": "^17.13.0",
+    "typescript-eslint": "^8.72.0"
+  },
+  "devDependencies": {
+    "@automark/typescript-config": "workspace:*",
+    "@types/node": "^26.6.5",
+    "eslint": "^10.13.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.0.2"
+  },
+  "peerDependencies": {
+    "eslint": "^10.8.0",
+    "typescript": "^6.0.2"
+  },
+  "scripts": {
+    "lint": "bun lint --no-script",
+    "type-check": "bun check --no-script"
+  }
+}

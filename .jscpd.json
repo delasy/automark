@@ -1,0 +1,24 @@
+{
+  "format": ["typescript", "tsx"],
+  "ignore": [
+    "**/__tests__/**",
+    "**/*.d.ts",
+    "**/*.generated.ts",
+    "**/*.generated.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/fixtures/**",
+    "**/generated/**",
+    "**/migrations/**",
+    "**/tests/**"
+  ],
+  "minLines": 5,
+  "minTokens": 50,
+  "mode": "mild",
+  "output": ".jscpd",
+  "pattern": "**/*.{ts,tsx}",
+  "reporters": ["json"],
+  "silent": true
+}
