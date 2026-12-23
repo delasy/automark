@@ -18,6 +18,10 @@ Production: https://automark.example
 - Cloudflare bindings, Durable Objects, queues and crons: `apps/*/wrangler.jsonc`. Schema: `packages/db/prisma/schema/`.
 - Deploy steps and order: `.github/workflows/main.yml` (the `Deploy` workflow, on every push to `main`), which never runs Terraform. Agents apply production only through `scripts/tf-apply.sh`; `apply:prod` is the human path (`.claude/guidance/infra-rule.md`).
 
+## Architecture
+
+- `.claude/guidance/architecture.md` fixes the product's shared names, data model, contracts, build order and which feature owns which files. Read it before planning or building any product feature.
+
 ## Rules
 
 - Rules live in `.claude/guidance/*-rule.md`. Before editing, read `shared-rule.md` plus the rule file for each area you touch.
