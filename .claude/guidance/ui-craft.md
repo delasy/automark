@@ -6,7 +6,7 @@ Craft rules for product UI: the implementer builds to them, the reviewer checks 
 
 - The look lives in code: semantic color, font and radius tokens in `apps/web/src/app/globals.css` (`@theme`; dark follows `prefers-color-scheme`) and the shared components in `packages/ui/src/components/`. Use them; never invent a color, font, radius or shadow, and never redraw a shared control.
 - Green (`accent`) marks primary actions, success or live state and focus; green text and icons use `accent-ink`.
-- Never invent a logo: the product's is `Logo` in `@automark/ui`, another product's is its real logo or a plain wordmark.
+- Never invent a logo: the product's is `Logo` in `@huglead/ui`, another product's is its real logo or a plain wordmark.
 
 ## Restraint
 

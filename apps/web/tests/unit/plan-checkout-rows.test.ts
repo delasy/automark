@@ -6,12 +6,12 @@ import {
   type PlanUsage,
   selfServePlanKeys,
   type SelfServeTeamPlanKey,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import type {
   PlanIntervalPricesDto,
   SelfServePlanPricesDto,
   TeamPlanPriceDto,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

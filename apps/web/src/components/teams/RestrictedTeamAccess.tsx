@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { Link, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Link, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 import { AccessLockedNotice } from "./AccessLockedNotice";

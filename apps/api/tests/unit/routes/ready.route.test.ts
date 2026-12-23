@@ -1,6 +1,6 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { ErrorResponse } from "@automark/shared/dtos";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { ErrorResponse } from "@huglead/shared/dtos";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
 import type { ReadinessResult } from "../../../src/services/health.service.js";

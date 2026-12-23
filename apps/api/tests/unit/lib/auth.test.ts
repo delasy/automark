@@ -1,7 +1,7 @@
-import type { AuthConfig, UserCreatedParams } from "@automark/auth";
-import type { PrismaClient } from "@automark/db";
-import type { ServerAnalyticsEventName } from "@automark/shared/constants";
-import { ErrorScope } from "@automark/shared/error-tracking";
+import type { AuthConfig, UserCreatedParams } from "@huglead/auth";
+import type { PrismaClient } from "@huglead/db";
+import type { ServerAnalyticsEventName } from "@huglead/shared/constants";
+import { ErrorScope } from "@huglead/shared/error-tracking";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { derivedUuid } from "../../../src/lib/idempotency.js";
 import type { PosthogCapture, ResolvePosthogCapture } from "../../../src/lib/posthog.js";
@@ -63,14 +63,14 @@ const {
   };
 });
 
-vi.mock("@automark/auth", () => ({
+vi.mock("@huglead/auth", () => ({
   createAuth: (config: AuthConfig) => {
     configState.config = config;
     return mockCreateAuth(config);
   },
 }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   prisma: mockPrisma,
   repositories: { teamInvite: { hasUnexpiredPendingForEmail: mockHasUnexpiredPendingForEmail } },
 }));
@@ -84,11 +84,11 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
 
 const { mockEnv } = vi.hoisted(() => ({
   mockEnv: {
-    APP_URL: "https://automark.example",
-    BASE_URL: "https://api.automark.example",
+    APP_URL: "https://huglead.example",
+    BASE_URL: "https://api.huglead.example",
     BETTER_AUTH_SECRET: "secret",
-    CORS_ORIGIN: ["https://automark.example", "*"],
-    COOKIE_DOMAIN: ".automark.example",
+    CORS_ORIGIN: ["https://huglead.example", "*"],
+    COOKIE_DOMAIN: ".huglead.example",
     TURNSTILE_SECRET_KEY: "turnstile-secret",
     GOOGLE_OAUTH_CLIENT_ID: "google-login-client-id" as string | undefined,
     GOOGLE_OAUTH_CLIENT_SECRET: "google-login-client-secret",
@@ -161,13 +161,13 @@ describe("lib/auth", () => {
 
   it("delegates sendEmailVerification to the email service with the email and url", async () => {
     await getConfig().sendEmailVerification({
-      email: "alice@automark.com",
-      url: "https://api.automark.example/api/auth/verify-email?token=v",
+      email: "alice@huglead.com",
+      url: "https://api.huglead.example/api/auth/verify-email?token=v",
     });
 
     expect(mockSendEmailVerification).toHaveBeenCalledWith(
-      "alice@automark.com",
-      "https://api.automark.example/api/auth/verify-email?token=v",
+      "alice@huglead.com",
+      "https://api.huglead.example/api/auth/verify-email?token=v",
     );
   });
 
@@ -177,8 +177,8 @@ describe("lib/auth", () => {
 
     await expect(
       getConfig().sendEmailVerification({
-        email: "alice@automark.com",
-        url: "https://api.automark.example/api/auth/verify-email?token=v",
+        email: "alice@huglead.com",
+        url: "https://api.huglead.example/api/auth/verify-email?token=v",
       }),
     ).resolves.toBeUndefined();
 
@@ -191,13 +191,13 @@ describe("lib/auth", () => {
 
   it("delegates sendPasswordReset to the email service with the email and url", async () => {
     await getConfig().sendPasswordReset({
-      email: "alice@automark.com",
-      url: "https://automark.example/reset-password?token=r",
+      email: "alice@huglead.com",
+      url: "https://huglead.example/reset-password?token=r",
     });
 
     expect(mockSendPasswordReset).toHaveBeenCalledWith(
-      "alice@automark.com",
-      "https://automark.example/reset-password?token=r",
+      "alice@huglead.com",
+      "https://huglead.example/reset-password?token=r",
     );
   });
 
@@ -210,9 +210,9 @@ describe("lib/auth", () => {
     await expect(
       getConfig().sendChangeEmailConfirmation({
         userId: "u_1",
-        email: "alice@automark.com",
-        newEmail: "new@automark.com",
-        url: "https://api.automark.example/api/auth/verify-email?token=c",
+        email: "alice@huglead.com",
+        newEmail: "new@huglead.com",
+        url: "https://api.huglead.example/api/auth/verify-email?token=c",
       }),
     ).resolves.toBeUndefined();
     send.reject(error);
@@ -229,17 +229,17 @@ describe("lib/auth", () => {
 
     await getConfig().sendChangeEmailConfirmation({
       userId: "u_1",
-      email: "alice@automark.com",
-      newEmail: "new@automark.com",
-      url: "https://automark.example/account/approve-email-change?token=c",
+      email: "alice@huglead.com",
+      newEmail: "new@huglead.com",
+      url: "https://huglead.example/account/approve-email-change?token=c",
     });
     await settleBackgroundWork();
 
     expect(mockChangeEmailConfirmationTryAcquire).toHaveBeenCalledWith("u_1");
     expect(mockSendChangeEmailConfirmation).toHaveBeenCalledWith(
-      "alice@automark.com",
-      "new@automark.com",
-      "https://automark.example/account/approve-email-change?token=c",
+      "alice@huglead.com",
+      "new@huglead.com",
+      "https://huglead.example/account/approve-email-change?token=c",
     );
   });
 
@@ -249,9 +249,9 @@ describe("lib/auth", () => {
     await expect(
       getConfig().sendChangeEmailConfirmation({
         userId: "u_1",
-        email: "alice@automark.com",
-        newEmail: "new@automark.com",
-        url: "https://automark.example/account/approve-email-change?token=c",
+        email: "alice@huglead.com",
+        newEmail: "new@huglead.com",
+        url: "https://huglead.example/account/approve-email-change?token=c",
       }),
     ).resolves.toBeUndefined();
     await settleBackgroundWork();
@@ -264,7 +264,7 @@ describe("lib/auth", () => {
     mockSendEmailChanged.mockRejectedValueOnce(error);
 
     await expect(
-      getConfig().sendEmailChanged({ email: "alice@automark.com", newEmail: "new@automark.com" }),
+      getConfig().sendEmailChanged({ email: "alice@huglead.com", newEmail: "new@huglead.com" }),
     ).resolves.toBeUndefined();
     await settleBackgroundWork();
 
@@ -282,8 +282,8 @@ describe("lib/auth", () => {
     await expect(
       getConfig().sendChangeEmailVerification({
         userId: "u_1",
-        newEmail: "new@automark.com",
-        url: "https://api.automark.example/api/auth/verify-email?token=t",
+        newEmail: "new@huglead.com",
+        url: "https://api.huglead.example/api/auth/verify-email?token=t",
       }),
     ).resolves.toBeUndefined();
     send.reject(error);
@@ -295,9 +295,9 @@ describe("lib/auth", () => {
   });
 
   it("delegates sendPasswordChanged to the email service with the current email", async () => {
-    await getConfig().sendPasswordChanged({ email: "alice@automark.com" });
+    await getConfig().sendPasswordChanged({ email: "alice@huglead.com" });
 
-    expect(mockSendPasswordChanged).toHaveBeenCalledWith("alice@automark.com");
+    expect(mockSendPasswordChanged).toHaveBeenCalledWith("alice@huglead.com");
   });
 
   it("sends the magic link to the email service in the background once the send throttle allows it", async () => {
@@ -305,15 +305,15 @@ describe("lib/auth", () => {
     mockSendMagicLink.mockResolvedValueOnce(undefined);
 
     await getConfig().sendMagicLink({
-      email: "alice@automark.com",
-      url: "https://api.automark.example/api/auth/magic-link/verify?token=m",
+      email: "alice@huglead.com",
+      url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
     });
     await settleBackgroundWork();
 
-    expect(mockTryAcquire).toHaveBeenCalledWith("alice@automark.com");
+    expect(mockTryAcquire).toHaveBeenCalledWith("alice@huglead.com");
     expect(mockSendMagicLink).toHaveBeenCalledWith(
-      "alice@automark.com",
-      "https://api.automark.example/api/auth/magic-link/verify?token=m",
+      "alice@huglead.com",
+      "https://api.huglead.example/api/auth/magic-link/verify?token=m",
     );
   });
 
@@ -321,8 +321,8 @@ describe("lib/auth", () => {
     mockTryAcquire.mockResolvedValueOnce(false);
 
     await getConfig().sendMagicLink({
-      email: "alice@automark.com",
-      url: "https://api.automark.example/api/auth/magic-link/verify?token=m",
+      email: "alice@huglead.com",
+      url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
     });
     await settleBackgroundWork();
 
@@ -336,8 +336,8 @@ describe("lib/auth", () => {
 
     await expect(
       getConfig().sendMagicLink({
-        email: "alice@automark.com",
-        url: "https://api.automark.example/api/auth/magic-link/verify?token=m",
+        email: "alice@huglead.com",
+        url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
       }),
     ).resolves.toBeUndefined();
     await settleBackgroundWork();
@@ -385,7 +385,7 @@ describe("lib/auth rehostExternalAvatar", () => {
 describe("lib/auth onUserCreated", () => {
   const SIGNUP: UserCreatedParams = {
     userId: "u_new",
-    email: "new@automark.com",
+    email: "new@huglead.com",
     name: "New User",
     createdAt: TIMESTAMP,
     method: "email",
@@ -455,7 +455,7 @@ describe("lib/auth onUserCreated", () => {
     const capture = await resolveSignup();
 
     expect(capture?.properties).toMatchObject({
-      $set: { email: "new@automark.com", name: "New User" },
+      $set: { email: "new@huglead.com", name: "New User" },
     });
   });
 
@@ -464,7 +464,7 @@ describe("lib/auth onUserCreated", () => {
 
     const capture = await resolveSignup();
 
-    expect(mockHasUnexpiredPendingForEmail).toHaveBeenCalledWith("new@automark.com");
+    expect(mockHasUnexpiredPendingForEmail).toHaveBeenCalledWith("new@huglead.com");
     expect(capture?.properties).toMatchObject({ invited: true });
   });
 

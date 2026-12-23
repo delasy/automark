@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { httpStatus, time } from "@automark/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import Cookies from "js-cookie";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { clientEnv } from "../env/client";
 import {
   CONSENT_COOKIE_MAX_AGE_SECONDS,

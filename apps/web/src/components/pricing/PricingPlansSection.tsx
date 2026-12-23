@@ -1,4 +1,4 @@
-import { selfServePlanKeys } from "@automark/shared/constants";
+import { selfServePlanKeys } from "@huglead/shared/constants";
 import { getPlanCatalog } from "../../lib/plan-catalog";
 import { findCatalogPrices, recommendedPlan } from "../../lib/plan-display.util";
 import { MarketingPageBlock } from "../marketing/MarketingPageBlock";

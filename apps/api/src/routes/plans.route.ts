@@ -1,11 +1,11 @@
-import { httpStatus, time } from "@automark/shared/constants";
+import type { RouteHandler } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
 import {
   PlanCatalogResponseSchema,
   toPlanCatalogDto,
   type PlanCatalogDto,
-} from "@automark/shared/dtos";
-import type { RouteHandler } from "@hono/zod-openapi";
-import { createRoute } from "@hono/zod-openapi";
+} from "@huglead/shared/dtos";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";
 import type { AppEnv } from "../lib/factory.js";
 import { getSelfServePlanPrices } from "../lib/payments/paddle-price-catalog.js";

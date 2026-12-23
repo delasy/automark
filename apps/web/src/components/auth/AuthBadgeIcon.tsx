@@ -1,5 +1,5 @@
-import { cn } from "@automark/ui";
 import { CheckIcon, EnvelopeOpenIcon } from "@heroicons/react/24/outline";
+import { cn } from "@huglead/ui";
 
 type AuthBadgeKind = "check" | "mail-open";
 

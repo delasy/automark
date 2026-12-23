@@ -1,6 +1,6 @@
 "use client";
 
-import type { AvatarMediaType } from "@automark/shared/constants";
+import type { AvatarMediaType } from "@huglead/shared/constants";
 import { useMutation } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { putToStorage } from "../lib/storage-upload";

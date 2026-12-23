@@ -176,10 +176,10 @@ jobs:
             ${{ runner.os }}-nextjs-
 
       - name: Build the api and state workers and their workspace dependencies
-        run: bun run turbo run build --filter=@automark/api --filter=@automark/state-worker --summarize
+        run: bun run turbo run build --filter=@huglead/api --filter=@huglead/state-worker --summarize
 
       - name: Build the web worker
-        run: bun run turbo run cf:build --filter=@automark/web --summarize
+        run: bun run turbo run cf:build --filter=@huglead/web --summarize
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           NEXT_PUBLIC_APP_ENV: production

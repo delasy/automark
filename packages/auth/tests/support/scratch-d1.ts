@@ -1,5 +1,5 @@
-import { createPrismaClient, useD1Binding, type PrismaClient } from "@automark/db";
 import type { D1Database } from "@cloudflare/workers-types";
+import { createPrismaClient, useD1Binding, type PrismaClient } from "@huglead/db";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ const D1_DIR = "d1";
 const OBJECT_DIR = path.join(D1_DIR, "miniflare-D1DatabaseObject");
 
 const WRANGLER_CONFIG = {
-  name: "automark-auth-scratch-d1",
+  name: "huglead-auth-scratch-d1",
   compatibility_date: "2026-08-04",
   d1_databases: [{ binding: "DB", database_name: "scratch", database_id: "scratch" }],
 };
@@ -37,7 +37,7 @@ declare module "vitest" {
 }
 
 function migrationsDir(): string {
-  const dbEntry = createRequire(import.meta.url).resolve("@automark/db");
+  const dbEntry = createRequire(import.meta.url).resolve("@huglead/db");
   return path.join(path.dirname(dbEntry), "..", "migrations");
 }
 
@@ -57,7 +57,7 @@ function applyMigrations(file: string): void {
 }
 
 function scratchDir(): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "automark-auth-d1-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "huglead-auth-d1-"));
   writeFileSync(path.join(dir, "wrangler.jsonc"), JSON.stringify(WRANGLER_CONFIG));
   return dir;
 }

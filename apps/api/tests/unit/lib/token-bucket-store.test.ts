@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   durableObjectCalls,

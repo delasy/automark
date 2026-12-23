@@ -1,6 +1,6 @@
 "use client";
 
-import type { BillingAddressDto } from "@automark/shared/dtos";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
 import { useState } from "react";
 import { BillingAddressCard } from "./BillingAddressCard";
 import { BillingAddressForm } from "./BillingAddressForm";

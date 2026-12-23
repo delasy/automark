@@ -1,6 +1,6 @@
-import { authQueryParams, httpStatus, routes } from "@automark/shared/constants";
-import { postSignInPath, withReturnPath } from "@automark/shared/utils";
-import { isPossibleTeamSlug } from "@automark/shared/validators";
+import { authQueryParams, httpStatus, routes } from "@huglead/shared/constants";
+import { postSignInPath, withReturnPath } from "@huglead/shared/utils";
+import { isPossibleTeamSlug } from "@huglead/shared/validators";
 import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";

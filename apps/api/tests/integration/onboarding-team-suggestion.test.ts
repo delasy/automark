@@ -1,6 +1,6 @@
-import { httpStatus, isReservedTeamSlug, time } from "@automark/shared/constants";
-import type { TeamSuggestionResponse } from "@automark/shared/dtos";
-import { isPossibleTeamSlug } from "@automark/shared/validators";
+import { httpStatus, isReservedTeamSlug, time } from "@huglead/shared/constants";
+import type { TeamSuggestionResponse } from "@huglead/shared/dtos";
+import { isPossibleTeamSlug } from "@huglead/shared/validators";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const web = sessionClient(app, mockGetSession);
 
 const PROPERTY_TIMEOUT_MS = time.TWO_MINUTES;
@@ -60,10 +60,10 @@ describe("GET /api/onboarding/team-suggestion (integration)", () => {
     });
   });
 
-  it("suggests Automark and the first free of automark, automark-2 … for ada@automark.example", async () => {
+  it("suggests Huglead and the first free of huglead, huglead-2 … for ada@huglead.example", async () => {
     const candidates = [
-      "automark",
-      ...Array.from({ length: 98 }, (_, i) => `automark-${String(i + 2)}`),
+      "huglead",
+      ...Array.from({ length: 98 }, (_, i) => `huglead-${String(i + 2)}`),
     ];
     const taken = await prisma.team.findMany({
       where: { slug: { in: candidates }, deletedAt: null },
@@ -72,8 +72,8 @@ describe("GET /api/onboarding/team-suggestion (integration)", () => {
     const takenSet = new Set(taken.map((team) => team.slug));
     const expected = candidates.find((slug) => !isReservedTeamSlug(slug) && !takenSet.has(slug));
 
-    expect(await suggestionFor(`ada-${tag}@automark.example`)).toEqual({
-      name: "Automark",
+    expect(await suggestionFor(`ada-${tag}@huglead.example`)).toEqual({
+      name: "Huglead",
       slug: expected,
     });
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonStatus } from "@automark/ui";
+import type { ButtonStatus } from "@huglead/ui";
 import { DeleteConfirmDialog } from "../DeleteConfirmDialog";
 
 interface DeleteTeamDialogProps {

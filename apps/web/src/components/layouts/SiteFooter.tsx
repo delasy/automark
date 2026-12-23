@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { cn } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { cn } from "@huglead/ui";
 import { CookieSettingsLink } from "../consent/CookieSettingsLink";
 import { CopyrightYear } from "../CopyrightYear";
 import { HoverPrefetchLink } from "../HoverPrefetchLink";
@@ -33,7 +33,7 @@ export function SiteFooter() {
         )}
       >
         <span>
-          © <CopyrightYear /> Automark
+          © <CopyrightYear /> Huglead
         </span>
 
         <nav aria-label="Footer">

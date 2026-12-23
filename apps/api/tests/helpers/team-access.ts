@@ -1,4 +1,4 @@
-import type { TeamAccessProjection, TeamMembershipAccess, TeamWithViewerRole } from "@automark/db";
+import type { TeamAccessProjection, TeamMembershipAccess, TeamWithViewerRole } from "@huglead/db";
 import type { TeamPlanService } from "../../src/services/team-plan.service.js";
 
 export async function actualTeamPlanService(): Promise<TeamPlanService> {

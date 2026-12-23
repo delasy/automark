@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { MinimalPageShell } from "../../../components/layouts/MinimalPageShell";
 import { PricingHeader } from "../../../components/pricing/PricingHeader";

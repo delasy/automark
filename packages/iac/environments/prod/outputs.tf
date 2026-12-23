@@ -29,7 +29,7 @@ output "static_assets_bucket" {
 }
 
 output "cdn_url" {
-  description = "CDN_URL for the prod api (https://cdn.automark.example, no trailing slash). Also published in the api_worker_vars output."
+  description = "CDN_URL for the prod api (https://cdn.huglead.example, no trailing slash). Also published in the api_worker_vars output."
   value       = module.static_assets.cdn_url
 }
 
@@ -39,7 +39,7 @@ output "cdn_robots_url" {
 }
 
 output "cdn_response_headers_ruleset_id" {
-  description = "ID of the http_response_headers_transform entrypoint ruleset prod owns for the whole automark.example zone. Terraform owns every rule in that phase zone-wide, so read the phase back by this ID after an apply to confirm the rules that survived."
+  description = "ID of the http_response_headers_transform entrypoint ruleset prod owns for the whole huglead.example zone. Terraform owns every rule in that phase zone-wide, so read the phase back by this ID after an apply to confirm the rules that survived."
   value       = module.cdn_response_headers.ruleset_id
 }
 

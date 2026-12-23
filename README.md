@@ -1,4 +1,4 @@
-# Automark
+# Huglead
 
 A SaaS starter that runs entirely on Cloudflare:
 
@@ -33,7 +33,7 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ./dx.sh bun install
 ./dx.sh bun run --cwd apps/web playwright install chromium
-./dx.sh bun run turbo run build --filter=@automark/db
+./dx.sh bun run turbo run build --filter=@huglead/db
 ./dx.sh bun run --cwd packages/db db:migrate:dev
 ./dx.sh bun run --cwd packages/db db:seed
 ./dx.sh bun run dev
@@ -68,7 +68,7 @@ Replace the placeholder brand assets before launch: `apps/web/src/app/icon.svg` 
 ```
 
 - The container runs as your UID with host networking, and the repo is mounted at the same path as on the host. It exists for reproducibility and resource caps. It is not a sandbox.
-- Each checkout gets its own Compose project: `automark-main` for the main checkout and `automark-<name>` for a worktree. The named volumes `automark-bun-cache`, `automark-pw-browsers` and `automark-tf-plugin-cache` are shared between checkouts.
+- Each checkout gets its own Compose project: `huglead-main` for the main checkout and `huglead-<name>` for a worktree. The named volumes `huglead-bun-cache`, `huglead-pw-browsers` and `huglead-tf-plugin-cache` are shared between checkouts.
 - `dx.sh` exports `WEB_PORT`, `API_PORT` and `STATE_PORT`, but it execs without a shell, so a `$VAR` in your arguments expands on the host. Pass literal values instead, for example `./dx.sh agent-browser open http://localhost:26440`.
 - Only a short, non-secret list of host variables reaches the container. Forward others per call with `DX_FORWARD=NAME1,NAME2 ./dx.sh …`. The host's `~/.aws` is mounted read-only for Terraform's R2 state backend.
 - `DX_NATIVE=1` runs the command on the host instead. That only works if the host has the container's toolchain installed.
@@ -100,13 +100,13 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 ## Production checklist
 
 1. **Cloudflare.** Add your domain as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
-2. **Terraform state.** Create an R2 bucket for state, `automark-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
-3. **Resend.** Verify `mail.automark.example`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
+2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
+3. **Resend.** Verify `mail.huglead.example`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
 4. **Paddle.** Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
    - an API key;
    - a client-side token;
-   - a notification destination for `https://api.automark.example/api/webhooks/paddle`, whose secret you keep.
-5. **Google OAuth.** Create a web client with the redirect URI `https://api.automark.example/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
+   - a notification destination for `https://api.huglead.example/api/webhooks/paddle`, whose secret you keep.
+5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.example/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
 7. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
 8. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Then run:

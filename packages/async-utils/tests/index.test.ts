@@ -578,7 +578,7 @@ describe("timeoutSignal", () => {
 
   it("aborts with the caller's reason when the caller stops first", () => {
     const caller = new AbortController();
-    const stopped = new Error("Automark stopped this turn");
+    const stopped = new Error("Huglead stopped this turn");
     const signal = timeoutSignal(TIMEOUT_MS, caller.signal);
 
     expect(signal.aborted).toBe(false);

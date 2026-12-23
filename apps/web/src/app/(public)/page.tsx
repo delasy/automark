@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { LandingHero } from "../../components/landing/LandingHero";
 import { SITE_MAIN_ID } from "../../components/layouts/site-nav.constant";

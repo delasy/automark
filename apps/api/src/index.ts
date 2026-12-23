@@ -1,9 +1,9 @@
-import { useD1Binding } from "@automark/db";
 import type {
   ExecutionContext,
   ExportedHandler,
   ScheduledController,
 } from "@cloudflare/workers-types";
+import { useD1Binding } from "@huglead/db";
 import { bindings, type WorkerBindings } from "./bindings.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { once } from "./lib/once.js";

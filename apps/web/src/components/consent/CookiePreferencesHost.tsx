@@ -1,6 +1,6 @@
 "use client";
 
-import { Presence } from "@automark/ui";
+import { Presence } from "@huglead/ui";
 import type { ConsentChoices } from "../../lib/consent";
 import { CookiePreferencesModal } from "./CookiePreferencesModal";
 

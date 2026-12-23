@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const VIEWPORT_OFFSET_PX = 24;
 export const MOBILE_VIEWPORT_OFFSET_PX = 16;

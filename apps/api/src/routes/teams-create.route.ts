@@ -1,13 +1,13 @@
-import { e2e, httpStatus, time } from "@automark/shared/constants";
+import type { RouteHandler } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
+import { e2e, httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
   TeamResponseSchema,
   toTeamDto,
   type TeamDto,
-} from "@automark/shared/dtos";
-import { CreateTeamBodySchema, type CreateTeamBody } from "@automark/shared/validators";
-import type { RouteHandler } from "@hono/zod-openapi";
-import { createRoute } from "@hono/zod-openapi";
+} from "@huglead/shared/dtos";
+import { CreateTeamBodySchema, type CreateTeamBody } from "@huglead/shared/validators";
 import { env } from "../env.js";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";

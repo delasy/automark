@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import { useSearchParams } from "next/navigation";
 import { readOnboardingReturnTeam } from "../lib/onboarding-return-team";
 import { parseOnboardingFlowStep, type OnboardingFlowStep } from "../lib/onboarding-setup";

@@ -1,5 +1,5 @@
-import type { TeamRole } from "@automark/shared/dtos";
-import { Chip } from "@automark/ui";
+import type { TeamRole } from "@huglead/shared/dtos";
+import { Chip } from "@huglead/ui";
 import { ROLE_LABELS } from "./team-permissions";
 
 interface RoleBadgeProps {

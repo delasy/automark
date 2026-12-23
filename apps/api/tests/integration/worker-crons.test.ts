@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorker, runScheduled } from "../helpers/worker-runtime.js";
@@ -25,7 +25,7 @@ vi.mock("@paddle/paddle-node-sdk", async (importOriginal) => {
 });
 
 const worker = await loadWorker();
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const EVERY_FIVE_MINUTES = "*/5 * * * *";
 const LONG_AGO = new Date("2000-01-01T00:00:00.000Z");

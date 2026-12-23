@@ -46,7 +46,7 @@ LOCK_DIR="$OWNERSHIP_DIR/.lock"
 BASE_BRANCH=main
 BASE_REMOTE_REF="refs/remotes/origin/$BASE_BRANCH"
 LOCK_HELD=0
-LOCK_WAIT_SECONDS=${AUTOMARK_WT_LOCK_WAIT:-600}
+LOCK_WAIT_SECONDS=${HUGLEAD_WT_LOCK_WAIT:-600}
 ENV_FILES=(apps/api/.env apps/web/.env)
 
 # shellcheck source=scripts/port-offset.sh
@@ -352,7 +352,7 @@ load_ownership_record() {
   expected_path=$(worktree_path "$name")
   expected_branch=$(branch_name "$name")
   expected_resource=$(resource_name "$name")
-  expected_project="automark-$expected_resource"
+  expected_project="huglead-$expected_resource"
 
   case "$REC_STATUS" in ready | creating | failed | removing | collecting) ;; *) return 2 ;; esac
   [ "$REC_NAME" = "$name" ] || return 2
@@ -545,16 +545,16 @@ compose_down() {
 
   valid_name "$name" || return 1
   ! is_main_resource "$name" || return 1
-  [ "$project" = "automark-$(resource_name "$name")" ] || return 1
+  [ "$project" = "huglead-$(resource_name "$name")" ] || return 1
   command -v docker >/dev/null 2>&1 || return 1
   [ -f "$compose_file" ] || return 1
 
-  AUTOMARK_DEV_IMAGE=automark-dev:cleanup \
-  AUTOMARK_UID=$(id -u) \
-  AUTOMARK_GID=$(id -g) \
-  AUTOMARK_CHECKOUT_ROOT="$MAIN_ROOT" \
-  AUTOMARK_MAIN_ROOT="$MAIN_ROOT" \
-  AUTOMARK_AWS_DIR=/tmp \
+  HUGLEAD_DEV_IMAGE=huglead-dev:cleanup \
+  HUGLEAD_UID=$(id -u) \
+  HUGLEAD_GID=$(id -g) \
+  HUGLEAD_CHECKOUT_ROOT="$MAIN_ROOT" \
+  HUGLEAD_MAIN_ROOT="$MAIN_ROOT" \
+  HUGLEAD_AWS_DIR=/tmp \
     docker compose -p "$project" -f "$compose_file" down --remove-orphans \
       >/dev/null 2>&1
 }
@@ -563,7 +563,7 @@ cleanup_resources() {
   local name=$1 project=$2 compose_owned=$3 failed=0
 
   valid_name "$name" || return 1
-  [ "$project" = "automark-$(resource_name "$name")" ] || return 1
+  [ "$project" = "huglead-$(resource_name "$name")" ] || return 1
 
   if [ "$compose_owned" = "true" ] && is_main_resource "$name"; then
     warn "kept compose project $project: it belongs to the main checkout"
@@ -888,7 +888,7 @@ provision_worktree() {
   fi
 
   resource=$(resource_name "$name")
-  project="automark-$resource"
+  project="huglead-$resource"
 
   if [ "$resume" = "1" ]; then
     offset=$REC_PORT_OFFSET

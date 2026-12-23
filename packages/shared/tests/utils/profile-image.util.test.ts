@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { profileImageSrc } from "../../src/utils/profile-image.util.js";
 
-const CDN_ORIGINS = ["https://cdn.automark.example", "https://dev.cdn.automark.example"];
+const CDN_ORIGINS = ["https://cdn.huglead.example", "https://dev.cdn.huglead.example"];
 
 const cdnUrl = fc
   .tuple(fc.constantFrom(...CDN_ORIGINS), fc.webPath(), fc.webQueryParameters())
@@ -11,11 +11,11 @@ const cdnUrl = fc
 const lookalikeUrl = fc
   .tuple(
     fc.constantFrom(
-      "http://cdn.automark.example",
-      "https://cdn.automark.example:8443",
-      "https://cdn.automark.example.evil.example",
-      "https://evil-cdn.automark.example",
-      "https://evil.example/https://cdn.automark.example",
+      "http://cdn.huglead.example",
+      "https://cdn.huglead.example:8443",
+      "https://cdn.huglead.example.evil.example",
+      "https://evil-cdn.huglead.example",
+      "https://evil.example/https://cdn.huglead.example",
     ),
     fc.webPath(),
   )

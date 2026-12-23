@@ -16,7 +16,7 @@ const SCRATCH_START_TIMEOUT_MS = 120_000;
 const OBJECT_DIR = path.join(D1_DIR, "miniflare-D1DatabaseObject");
 
 const WRANGLER_CONFIG = {
-  name: "automark-scratch-d1",
+  name: "huglead-scratch-d1",
   compatibility_date: "2026-08-04",
   d1_databases: [{ binding: "DB", database_name: "scratch", database_id: "scratch" }],
 };
@@ -50,7 +50,7 @@ interface ScratchEnv {
 type ScratchProxy = PlatformProxy<ScratchEnv>;
 
 function scratchDir(): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "automark-scratch-d1-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "huglead-scratch-d1-"));
   writeFileSync(path.join(dir, "wrangler.jsonc"), JSON.stringify(WRANGLER_CONFIG));
   return dir;
 }

@@ -1,5 +1,5 @@
-import type * as Constants from "@automark/shared/constants";
-import type { PlanCatalogEntryDto } from "@automark/shared/dtos";
+import type * as Constants from "@huglead/shared/constants";
+import type { PlanCatalogEntryDto } from "@huglead/shared/dtos";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   enterpriseOfferSummary,
@@ -96,13 +96,13 @@ describe("plan prices", () => {
 
 describe("with a different plan configuration", () => {
   afterEach(() => {
-    vi.doUnmock("@automark/shared/constants");
+    vi.doUnmock("@huglead/shared/constants");
     vi.resetModules();
   });
 
   it("summarizes the enterprise offer without a self-serve member cap", async () => {
     vi.resetModules();
-    vi.doMock("@automark/shared/constants", async (importOriginal) => {
+    vi.doMock("@huglead/shared/constants", async (importOriginal) => {
       const actual = await importOriginal<typeof Constants>();
 
       return {

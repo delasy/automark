@@ -1,4 +1,4 @@
-import { cn, Logo } from "@automark/ui";
+import { cn, Logo } from "@huglead/ui";
 
 interface LogoTileProps {
   className?: string;

@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { cn, Link } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { cn, Link } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoLockup } from "../LogoLockup";
 import { AuthMotionProvider } from "./AuthMotionProvider";
@@ -12,7 +12,7 @@ export function AuthShell({ children }: Readonly<AuthShellProps>) {
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-bg text-fg">
       <Link
-        aria-label="Automark home"
+        aria-label="Huglead home"
         className="absolute top-6 left-6 z-20 flex items-center lg:top-8 lg:left-8"
         href={routes.home}
       >

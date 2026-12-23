@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { marketingContainerClassName } from "../marketing/marketing-layout.constant";
 import { SITE_MAIN_ID } from "./site-nav.constant";

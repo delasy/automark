@@ -6,7 +6,7 @@ const { mockEnv } = vi.hoisted(() => ({
     R2_ACCOUNT_ID: "acct123",
     R2_PUBLIC_ACCESS_KEY_ID: "public-access-key",
     R2_PUBLIC_SECRET_ACCESS_KEY: "public-secret-key",
-    R2_PUBLIC_BUCKET: "automark-static",
+    R2_PUBLIC_BUCKET: "huglead-static",
     R2_ENDPOINT: undefined as string | undefined,
     R2_FORCE_PATH_STYLE: false,
   },
@@ -37,7 +37,7 @@ describe("presigned URLs", () => {
     });
 
     expect(originAndPath(url)).toBe(
-      `https://automark-static.acct123.r2.cloudflarestorage.com/${AVATAR_KEY}`,
+      `https://huglead-static.acct123.r2.cloudflarestorage.com/${AVATAR_KEY}`,
     );
   });
 
@@ -50,6 +50,6 @@ describe("presigned URLs", () => {
       ttlSeconds: 600,
     });
 
-    expect(originAndPath(url)).toBe(`https://automark-static.s3.example.test/${AVATAR_KEY}`);
+    expect(originAndPath(url)).toBe(`https://huglead-static.s3.example.test/${AVATAR_KEY}`);
   });
 });

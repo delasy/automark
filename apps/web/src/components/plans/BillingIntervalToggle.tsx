@@ -1,7 +1,7 @@
 "use client";
 
-import { type BillingInterval, billingIntervals } from "@automark/shared/constants";
-import { Badge, cn, SegmentedControl, type SegmentedControlOption } from "@automark/ui";
+import { type BillingInterval, billingIntervals } from "@huglead/shared/constants";
+import { Badge, cn, SegmentedControl, type SegmentedControlOption } from "@huglead/ui";
 import { annualSavingsLabel, billingIntervalLabels } from "../../lib/plan-display.util";
 
 const INTERVAL_OPTIONS: readonly SegmentedControlOption<BillingInterval>[] = billingIntervals.map(

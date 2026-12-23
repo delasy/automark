@@ -1,9 +1,9 @@
-import type { BillingInterval, TeamPlan, TeamSubscriptionStatus } from "@automark/storage-values";
+import type { BillingInterval, TeamPlan, TeamSubscriptionStatus } from "@huglead/storage-values";
 import {
   BillingIntervalSchema,
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import * as z from "zod";
 import { errors } from "../constants/error.constant.js";
 import {
@@ -18,7 +18,7 @@ export {
   BillingIntervalSchema,
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 
 export type TeamPlanKeyDto = z.infer<typeof TeamPlanKeySchema>;
 
@@ -76,7 +76,7 @@ export const TeamPlanSchema = z.object({
     "The billing interval picked with onboardingPlan, or null.",
   ),
   accessState: TeamAccessStateSchema.describe(
-    "Whether the team can use Automark fully or is restricted until it subscribes.",
+    "Whether the team can use Huglead fully or is restricted until it subscribes.",
   ),
   status: TeamPlanStatusSchema.nullable().describe(
     "The subscription's status, or null without a subscription.",

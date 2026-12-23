@@ -1,7 +1,7 @@
 "use client";
 
-import type { ButtonProps, ButtonStatus } from "@automark/ui";
-import { ActionHint, Button, cn, Heading, Text } from "@automark/ui";
+import type { ButtonProps, ButtonStatus } from "@huglead/ui";
+import { ActionHint, Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface DialogHeaderProps {

@@ -1,8 +1,8 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
-import { SetPasswordBodySchema } from "@automark/shared/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { queryKeys } from "@huglead/shared/constants";
+import { SetPasswordBodySchema } from "@huglead/shared/validators";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

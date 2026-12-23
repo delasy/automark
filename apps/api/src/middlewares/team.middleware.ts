@@ -1,5 +1,5 @@
-import type { TeamAccessProjection } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
+import type { TeamAccessProjection } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { requireUser } from "../lib/context.js";

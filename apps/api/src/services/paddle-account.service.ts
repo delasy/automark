@@ -1,6 +1,6 @@
-import type { BillingAddress, User } from "@automark/db";
-import { repositories } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
+import type { BillingAddress, User } from "@huglead/db";
+import { repositories } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { HTTPException } from "hono/http-exception";
 import { toPaddleHttpError } from "../lib/payments/paddle-error.js";
 import {

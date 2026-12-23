@@ -1,4 +1,4 @@
-import { createClient, type RpcClient, type RpcFetch } from "@automark/rpc";
+import { createClient, type RpcClient, type RpcFetch } from "@huglead/rpc";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { clientEnv } from "../env/client";
 

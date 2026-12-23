@@ -1,4 +1,4 @@
-import { Text } from "@automark/ui";
+import { Text } from "@huglead/ui";
 import Link from "next/link";
 
 interface AuthSwitchPromptProps {

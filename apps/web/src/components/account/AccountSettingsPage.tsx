@@ -1,6 +1,6 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import { Suspense } from "react";
 import { useSession } from "../../hooks/useSession";
 import { emailChangeLinkErrorMessages } from "../../lib/email-change-link-errors";

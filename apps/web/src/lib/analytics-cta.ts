@@ -4,10 +4,10 @@ import {
   planKeys,
   type CtaClickedProperties,
   type TeamPlanKey,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import * as z from "zod";
 
-export type { CtaClickedProperties } from "@automark/shared/constants";
+export type { CtaClickedProperties } from "@huglead/shared/constants";
 
 export interface AnalyticsCtaAttributes {
   "data-analytics-cta": CtaClickedProperties["cta"];

@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { emailsSentTo } from "./support/mail-outbox";
@@ -111,7 +111,7 @@ test.describe("Email verification gate (new account)", () => {
     const { context, page } = await openSubjectPage(browser, subject);
     const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
     const loginHeading = page.getByRole("heading", {
-      name: "log in to your Automark account",
+      name: "log in to your Huglead account",
       exact: true,
     });
 

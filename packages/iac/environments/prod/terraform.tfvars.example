@@ -3,7 +3,7 @@ github_token         = "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 
 cloudflare_account_id = "0123456789abcdef0123456789abcdef"
 cloudflare_zone_id    = "0123456789abcdef0123456789abcdef"
-github_repository     = "your-org/automark"
+github_repository     = "your-org/huglead"
 
 google_oauth_client_id     = ""
 google_oauth_client_secret = ""

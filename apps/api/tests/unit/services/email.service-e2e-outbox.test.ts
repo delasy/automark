@@ -1,5 +1,5 @@
-import type { RenderedEmail } from "@automark/emails";
-import { httpStatus } from "@automark/shared/constants";
+import type { RenderedEmail } from "@huglead/emails";
+import { httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
 const fetchMock = vi.fn<typeof fetch>();
 
 vi.mock("../../../src/env.js", () => ({ env: h.mockEnv }));
-vi.mock("@automark/emails", () => ({
+vi.mock("@huglead/emails", () => ({
   renderChangeEmailConfirmationEmail: h.render,
   renderChangeEmailVerificationEmail: h.render,
   renderEmailChangedEmail: h.render,

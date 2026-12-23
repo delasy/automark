@@ -1,4 +1,4 @@
-import { callDurableObject, EmptyReplySchema } from "@automark/shared/utils";
+import { callDurableObject, EmptyReplySchema } from "@huglead/shared/utils";
 import * as z from "zod";
 import { bindings, durableObject } from "../bindings.js";
 import { rateLimiter } from "../constants/rate-limiter.constant.js";

@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 
 export function isRedirect(status: number): boolean {
   return (

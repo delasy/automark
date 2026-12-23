@@ -1,9 +1,9 @@
-# Automark
+# Huglead
 
 Repo facts the guidance in `.claude/` relies on. When guidance and the repo disagree, the repo wins.
 
 Stage: pre-launch (0 users)
-Production: https://automark.example
+Production: https://huglead.example
 
 ## Commands
 
@@ -13,7 +13,7 @@ Production: https://automark.example
 
 ## Discover, don't assume
 
-- Workspaces: root `package.json` `workspaces` (`apps/*`, `packages/*`), each named `@automark/<dir>`.
+- Workspaces: root `package.json` `workspaces` (`apps/*`, `packages/*`), each named `@huglead/<dir>`.
 - Versions: each workspace's `package.json` and `bun.lock`; container tools are the `ARG`s in `Dockerfile.dev`. The root `package.json` `version` is the product version.
 - Cloudflare bindings, Durable Objects, queues and crons: `apps/*/wrangler.jsonc`. Schema: `packages/db/prisma/schema/`.
 - Deploy steps and order: `.github/workflows/main.yml` (the `Deploy` workflow, on every push to `main`), which never runs Terraform. Agents apply production only through `scripts/tf-apply.sh`; `apply:prod` is the human path (`.claude/guidance/infra-rule.md`).

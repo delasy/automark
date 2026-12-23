@@ -1,9 +1,9 @@
 "use client";
 
-import type { SelfServeTeamPlanKey, TeamPlanKey } from "@automark/shared/constants";
-import { planRank } from "@automark/shared/constants";
-import { Button, cn } from "@automark/ui";
 import { ChatBubbleLeftRightIcon } from "@heroicons/react/24/outline";
+import type { SelfServeTeamPlanKey, TeamPlanKey } from "@huglead/shared/constants";
+import { planRank } from "@huglead/shared/constants";
+import { Button, cn } from "@huglead/ui";
 import { CONTACT_SALES_HREF } from "../../../../lib/plan-display.util";
 
 export type PlanCardActionEmphasis = "accent" | "quiet";

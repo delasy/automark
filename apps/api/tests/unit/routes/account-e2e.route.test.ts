@@ -1,6 +1,6 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
 import type { MiddlewareHandler } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../src/env.js", () => ({ env: h.mockEnv }));
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   repositories: {
     account: {
       linkWithoutTokens: h.mockLinkWithoutTokens,

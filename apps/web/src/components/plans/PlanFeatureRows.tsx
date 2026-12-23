@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import type { PlanFeatureRow } from "../../lib/plan-display.util";
 
 interface PlanFeatureRowsProps {

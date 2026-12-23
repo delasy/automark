@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revokeGoogleToken } from "../../../src/lib/auth-google-revoke.js";
 

@@ -1,4 +1,4 @@
-import { e2e, time } from "@automark/shared/constants";
+import { e2e, time } from "@huglead/shared/constants";
 import { availableParallelism } from "node:os";
 import * as z from "zod";
 

@@ -1,6 +1,6 @@
 import "./lib/zod-config";
 
-import { posthogConfig } from "@automark/shared/constants";
+import { posthogConfig } from "@huglead/shared/constants";
 import { clientEnv } from "./env/client";
 import { analyticsSessionId } from "./lib/analytics";
 import { installGlobalErrorHandlers, startErrorReporting } from "./lib/error-reporting";

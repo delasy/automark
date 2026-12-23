@@ -1,3 +1,3 @@
-import config from "@automark/eslint-config/node";
+import config from "@huglead/eslint-config/node";
 
 export default config;

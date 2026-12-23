@@ -1,6 +1,6 @@
 "use client";
 
-import { analyticsEvents, type TeamPlanKey } from "@automark/shared/constants";
+import { analyticsEvents, type TeamPlanKey } from "@huglead/shared/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { captureAnalyticsEvent } from "../lib/analytics";

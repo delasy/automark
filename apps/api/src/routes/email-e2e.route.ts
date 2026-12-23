@@ -1,7 +1,7 @@
-import { repositories } from "@automark/db";
-import { errors, httpStatus, time } from "@automark/shared/constants";
-import type { E2eEmailListResponse } from "@automark/shared/dtos";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { repositories } from "@huglead/db";
+import { errors, httpStatus, time } from "@huglead/shared/constants";
+import type { E2eEmailListResponse } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
 import { env } from "../env.js";

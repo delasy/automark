@@ -1,5 +1,5 @@
-import { time } from "@automark/shared/constants";
-import { delay } from "@automark/shared/utils";
+import { time } from "@huglead/shared/constants";
+import { delay } from "@huglead/shared/utils";
 import { createStore } from "zustand/vanilla";
 import { clientEnv } from "../env/client";
 import { withJitter } from "./backoff";

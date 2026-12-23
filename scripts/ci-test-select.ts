@@ -9,11 +9,11 @@ export { parseShape };
 export const ROOT = resolve(import.meta.dir, "..");
 const TURBO_ROOT = "$TURBO_ROOT$/";
 
-const IGNORED_DEPENDENCY = "@automark/eslint-config";
+const IGNORED_DEPENDENCY = "@huglead/eslint-config";
 
-const LOCAL_D1_SUITE = "@automark/api";
+const LOCAL_D1_SUITE = "@huglead/api";
 
-const SOLO_SUITE = "@automark/web";
+const SOLO_SUITE = "@huglead/web";
 
 const FULL_EVERYWHERE_PATHS = new Set(["bun.lock", "bunfig.toml", "package.json", "turbo.json"]);
 const FULL_EVERYWHERE_PREFIXES = [

@@ -1,7 +1,7 @@
 "use client";
 
-import { profileImageSrc } from "@automark/shared/utils";
-import { cn } from "@automark/ui";
+import { profileImageSrc } from "@huglead/shared/utils";
+import { cn } from "@huglead/ui";
 import Image from "next/image";
 import { initialsOf } from "../../lib/initials";
 

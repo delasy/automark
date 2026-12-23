@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { describe, expect, it, vi } from "vitest";
 import { discardBody } from "../../../src/lib/http-body.js";
 

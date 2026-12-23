@@ -1,8 +1,8 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { afterAll, describe, expect, it } from "vitest";
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 
 const [webOrigin = env.APP_URL] = env.CORS_ORIGIN;

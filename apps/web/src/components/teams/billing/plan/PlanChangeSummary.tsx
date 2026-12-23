@@ -1,12 +1,8 @@
 "use client";
 
-import type {
-  BillingInterval,
-  SelfServeTeamPlanKey,
-  TeamPlanKey,
-} from "@automark/shared/constants";
-import { planLabels } from "@automark/shared/constants";
-import type { TeamPlanPriceDto } from "@automark/shared/dtos";
+import type { BillingInterval, SelfServeTeamPlanKey, TeamPlanKey } from "@huglead/shared/constants";
+import { planLabels } from "@huglead/shared/constants";
+import type { TeamPlanPriceDto } from "@huglead/shared/dtos";
 import { formatPlanCyclePrice } from "../../../../lib/plan-display.util";
 import { SummaryList } from "../../SummaryList";
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { cn, Link } from "@automark/ui";
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
+import { cn, Link } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 type SidebarNavItemTone = "default" | "active" | "danger";

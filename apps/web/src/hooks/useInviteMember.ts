@@ -1,8 +1,8 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
-import type { TeamInviteDto } from "@automark/shared/dtos";
-import type { InviteMemberBody } from "@automark/shared/validators";
+import { queryKeys } from "@huglead/shared/constants";
+import type { TeamInviteDto } from "@huglead/shared/dtos";
+import type { InviteMemberBody } from "@huglead/shared/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

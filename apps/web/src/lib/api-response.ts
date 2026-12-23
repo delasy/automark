@@ -1,7 +1,7 @@
-import type { ClientResponse, SuccessStatusCode } from "@automark/rpc";
-import type { ErrorResponse } from "@automark/shared/dtos";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
-import { isBrowserFetchFailure, readJsonBodyOrNull, type JsonBody } from "@automark/shared/utils";
+import type { ClientResponse, SuccessStatusCode } from "@huglead/rpc";
+import type { ErrorResponse } from "@huglead/shared/dtos";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
+import { isBrowserFetchFailure, readJsonBodyOrNull, type JsonBody } from "@huglead/shared/utils";
 
 export const REQUEST_ID_HEADER = "X-Request-Id";
 

@@ -5,10 +5,10 @@ import type {
   PlanUsage,
   SelfServeTeamPlanKey,
   TeamPlanKey,
-} from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
-import type { ButtonStatus } from "@automark/ui";
-import { Modal } from "@automark/ui";
+} from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
+import type { ButtonStatus } from "@huglead/ui";
+import { Modal } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { DialogCloseButton } from "../../../DialogCloseButton";

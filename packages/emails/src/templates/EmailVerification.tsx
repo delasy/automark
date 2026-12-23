@@ -11,13 +11,13 @@ export function EmailVerification(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="confirm your email address for automark"
+      footerLinkLabel="huglead.example"
+      preview="confirm your email address for huglead"
     >
       <Text style={heading}>confirm your email</Text>
 
       <Text style={paragraph}>
-        welcome to automark. click the button below to confirm your email address and start using
+        welcome to huglead. click the button below to confirm your email address and start using
         your account.
       </Text>
 
@@ -28,7 +28,7 @@ export function EmailVerification(): React.ReactElement {
       </Text>
 
       <Text style={paragraph}>
-        if you didn&apos;t create an automark account, you can safely ignore this email.
+        if you didn&apos;t create a huglead account, you can safely ignore this email.
       </Text>
     </BaseEmailLayout>
   );

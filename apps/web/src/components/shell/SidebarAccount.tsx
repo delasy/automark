@@ -1,7 +1,5 @@
 "use client";
 
-import { emails, routes } from "@automark/shared/constants";
-import { ActionHint, Button, cn, MenuPanel, useDismissable } from "@automark/ui";
 import {
   ArrowRightStartOnRectangleIcon,
   ChevronUpDownIcon,
@@ -10,6 +8,8 @@ import {
   MegaphoneIcon,
   QuestionMarkCircleIcon,
 } from "@heroicons/react/24/outline";
+import { emails, routes } from "@huglead/shared/constants";
+import { ActionHint, Button, cn, MenuPanel, useDismissable } from "@huglead/ui";
 import { useCallback } from "react";
 import { useSessionViewer } from "../../hooks/useSessionUser";
 import { useTruncatedText } from "../../hooks/useTruncatedText";

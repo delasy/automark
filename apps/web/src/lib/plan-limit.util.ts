@@ -1,4 +1,4 @@
-import type { PlanCapResource, TeamPlanKey } from "@automark/shared/constants";
+import type { PlanCapResource, TeamPlanKey } from "@huglead/shared/constants";
 import {
   errors,
   nextPlanUp,
@@ -8,10 +8,10 @@ import {
   planLimits,
   queryKeys,
   routes,
-} from "@automark/shared/constants";
-import type { ScheduledPlanDowngradeDto, TeamRole } from "@automark/shared/dtos";
-import { PlanLimitReachedResponseSchema } from "@automark/shared/dtos";
-import { formatCalendarDate } from "@automark/shared/utils";
+} from "@huglead/shared/constants";
+import type { ScheduledPlanDowngradeDto, TeamRole } from "@huglead/shared/dtos";
+import { PlanLimitReachedResponseSchema } from "@huglead/shared/dtos";
+import { formatCalendarDate } from "@huglead/shared/utils";
 import type { QueryClient } from "@tanstack/react-query";
 import { canManageTeam } from "../components/teams/members/team-permissions";
 import { ApiError } from "./api-response";

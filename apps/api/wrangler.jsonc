@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "automark-api",
+  "name": "huglead-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-28",
   "compatibility_flags": ["nodejs_compat"],
@@ -15,7 +15,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "automark",
+      "database_name": "huglead",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "../../packages/db/migrations",
     },
@@ -59,8 +59,8 @@
   ],
   "durable_objects": {
     "bindings": [
-      { "class_name": "ClaimsDO", "name": "CLAIMS", "script_name": "automark-state" },
-      { "class_name": "RateLimiterDO", "name": "RATE_LIMITER", "script_name": "automark-state" },
+      { "class_name": "ClaimsDO", "name": "CLAIMS", "script_name": "huglead-state" },
+      { "class_name": "RateLimiterDO", "name": "RATE_LIMITER", "script_name": "huglead-state" },
     ],
   },
   "triggers": {

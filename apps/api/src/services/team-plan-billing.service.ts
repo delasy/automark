@@ -1,10 +1,10 @@
-import type { Prisma, TeamSubscription, TeamSubscriptionUpdate } from "@automark/db";
-import { repositories, runNonAtomicSequence } from "@automark/db";
+import type { Prisma, TeamSubscription, TeamSubscriptionUpdate } from "@huglead/db";
+import { repositories, runNonAtomicSequence } from "@huglead/db";
 import type {
   BillingInterval,
   PlanCapOverflow,
   SelfServeTeamPlanKey,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import {
   errors,
   findPlanCapOverflow,
@@ -13,8 +13,8 @@ import {
   planCapExceededErrors,
   planLimits,
   planRank,
-} from "@automark/shared/constants";
-import type { TeamPaymentMethodLinkDto, TeamPlanCheckoutResultDto } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import type { TeamPaymentMethodLinkDto, TeamPlanCheckoutResultDto } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";
 import { reportError } from "../lib/error-reporting.js";

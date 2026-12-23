@@ -1,6 +1,6 @@
 "use client";
 
-import { isTopmostOverlay, registerOverlay } from "@automark/ui";
+import { isTopmostOverlay, registerOverlay } from "@huglead/ui";
 import {
   useCallback,
   useEffect,

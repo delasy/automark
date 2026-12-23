@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ErrorMessage, Field, Input, Label } from "@automark/ui";
+import { Button, ErrorMessage, Field, Input, Label } from "@huglead/ui";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 
 interface PasswordFormValues extends FieldValues {

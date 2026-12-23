@@ -5,7 +5,7 @@ import { resolveLinkRel } from "../../src/utils/link-rel.util.js";
 const PARTNER_REL = "noopener";
 const EXTERNAL_REL = "nofollow noopener noreferrer";
 const PARTNER_DOMAINS = ["partner.example"] as const;
-const AUTOMARK_DOMAIN = "automark.example";
+const HUGLEAD_DOMAIN = "huglead.example";
 const FIRST_PARTY_REL = "noopener noreferrer";
 
 function isOnDomain(hostname: string, domain: string): boolean {
@@ -13,7 +13,7 @@ function isOnDomain(hostname: string, domain: string): boolean {
 }
 
 function isOwnedHost(hostname: string): boolean {
-  return [AUTOMARK_DOMAIN, ...PARTNER_DOMAINS].some((domain) => isOnDomain(hostname, domain));
+  return [HUGLEAD_DOMAIN, ...PARTNER_DOMAINS].some((domain) => isOnDomain(hostname, domain));
 }
 
 function withCasing(value: string, upper: boolean[]): string {
@@ -42,10 +42,10 @@ const hrefOnHost = (host: fc.Arbitrary<string>) =>
 const partnerHost = fc
   .tuple(subdomains, fc.constantFrom(...PARTNER_DOMAINS))
   .map(([sub, domain]) => `${sub}${domain}`);
-const automarkHost = subdomains.map((sub) => `${sub}${AUTOMARK_DOMAIN}`);
+const hugleadHost = subdomains.map((sub) => `${sub}${HUGLEAD_DOMAIN}`);
 const otherHost = fc.domain().filter((hostname) => !isOwnedHost(hostname));
 
-const ownedDomain = fc.constantFrom(AUTOMARK_DOMAIN, ...PARTNER_DOMAINS);
+const ownedDomain = fc.constantFrom(HUGLEAD_DOMAIN, ...PARTNER_DOMAINS);
 const lookalikeHost = fc.oneof(
   fc.tuple(ownedDomain, otherHost).map(([domain, other]) => `${domain}.${other}`),
   fc
@@ -82,7 +82,7 @@ describe("resolveLinkRel", () => {
     );
   });
 
-  it("gives a lookalike of an allowlisted or Automark domain nofollow", () => {
+  it("gives a lookalike of an allowlisted or Huglead domain nofollow", () => {
     fc.assert(
       fc.property(hrefOnHost(lookalikeHost), firstPartyRel, (href, ownRel) => {
         expect(resolveLinkRel(href, ownRel)).toBe(EXTERNAL_REL);
@@ -90,9 +90,9 @@ describe("resolveLinkRel", () => {
     );
   });
 
-  it("keeps the caller's own rel on automark.example and its subdomains, never adding nofollow", () => {
+  it("keeps the caller's own rel on huglead.example and its subdomains, never adding nofollow", () => {
     fc.assert(
-      fc.property(hrefOnHost(automarkHost), firstPartyRel, (href, ownRel) => {
+      fc.property(hrefOnHost(hugleadHost), firstPartyRel, (href, ownRel) => {
         expect(resolveLinkRel(href, ownRel)).toBe(ownRel);
       }),
     );

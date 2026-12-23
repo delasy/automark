@@ -1,4 +1,4 @@
-import type { BillingAddress } from "@automark/db";
+import type { BillingAddress } from "@huglead/db";
 import * as z from "zod";
 
 export const BillingAddressSchema = z.object({

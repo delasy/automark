@@ -1,7 +1,7 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
-import type { ChangeMemberRoleBody } from "@automark/shared/validators";
+import { queryKeys } from "@huglead/shared/constants";
+import type { ChangeMemberRoleBody } from "@huglead/shared/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

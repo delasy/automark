@@ -1,7 +1,7 @@
 "use client";
 
-import { ButtonIcon, cn, MenuPanel, prefersReducedMotion, useDismissable } from "@automark/ui";
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
+import { ButtonIcon, cn, MenuPanel, prefersReducedMotion, useDismissable } from "@huglead/ui";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ListHintTrigger, type ListHintHandle } from "./ListHint";
 

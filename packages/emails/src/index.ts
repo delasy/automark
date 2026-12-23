@@ -60,7 +60,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-export const changeEmailConfirmationSubject = "Approve your Automark email change";
+export const changeEmailConfirmationSubject = "Approve your Huglead email change";
 
 export interface RenderChangeEmailConfirmationParams {
   appUrl: string;
@@ -91,7 +91,7 @@ export function renderChangeEmailConfirmationEmail(
   };
 }
 
-export const emailChangedSubject = "Your Automark email was changed";
+export const emailChangedSubject = "Your Huglead email was changed";
 
 export interface RenderEmailChangedParams {
   appUrl: string;
@@ -117,7 +117,7 @@ export function renderEmailChangedEmail(params: RenderEmailChangedParams): Rende
   };
 }
 
-export const changeEmailVerificationSubject = "Confirm your new email for Automark";
+export const changeEmailVerificationSubject = "Confirm your new email for Huglead";
 
 export interface RenderChangeEmailVerificationParams {
   appUrl: string;
@@ -163,7 +163,7 @@ export function renderPasswordChangedEmail(params: RenderPasswordChangedParams):
   };
 }
 
-export const magicLinkSubject = "Your Automark login link";
+export const magicLinkSubject = "Your Huglead login link";
 
 export interface RenderMagicLinkParams {
   appUrl: string;
@@ -185,7 +185,7 @@ export function renderMagicLinkEmail(params: RenderMagicLinkParams): RenderedEma
   };
 }
 
-export const emailVerificationSubject = "Confirm your email for Automark";
+export const emailVerificationSubject = "Confirm your email for Huglead";
 
 export interface RenderEmailVerificationParams {
   appUrl: string;
@@ -207,7 +207,7 @@ export function renderEmailVerificationEmail(params: RenderEmailVerificationPara
   };
 }
 
-export const passwordResetSubject = "Reset your Automark password";
+export const passwordResetSubject = "Reset your Huglead password";
 
 export interface RenderPasswordResetParams {
   appUrl: string;
@@ -247,7 +247,7 @@ export function renderTeamInviteEmail(params: RenderTeamInviteParams): RenderedE
   ];
 
   return {
-    subject: `You've been invited to ${params.teamName} on Automark`,
+    subject: `You've been invited to ${params.teamName} on Huglead`,
     html: replaceTokens(teamInviteHtml, [
       ...replacements,
       [TOKENS.teamName, escapeHtml(params.teamName)],

@@ -1,5 +1,5 @@
-import { httpStatus, routes } from "@automark/shared/constants";
-import { TeamInviteResponseSchema, TeamResponseSchema } from "@automark/shared/dtos";
+import { httpStatus, routes } from "@huglead/shared/constants";
+import { TeamInviteResponseSchema, TeamResponseSchema } from "@huglead/shared/dtos";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { recordMainFrameUrls } from "./support/page-data";

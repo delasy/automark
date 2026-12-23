@@ -1,4 +1,4 @@
 export const cdnOrigins = [
-  "https://cdn.automark.example",
-  "https://dev.cdn.automark.example",
+  "https://cdn.huglead.example",
+  "https://dev.cdn.huglead.example",
 ] as const;

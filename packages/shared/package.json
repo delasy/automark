@@ -1,5 +1,5 @@
 {
-  "name": "@automark/shared",
+  "name": "@huglead/shared",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -42,14 +42,14 @@
     "dist"
   ],
   "dependencies": {
-    "@automark/db": "workspace:*",
-    "@automark/storage-values": "workspace:*",
+    "@huglead/db": "workspace:*",
+    "@huglead/storage-values": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@automark/eslint-config": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
-    "@automark/vitest-config": "workspace:*",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
+    "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.13.0",

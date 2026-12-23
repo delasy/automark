@@ -5,8 +5,8 @@ import {
   formatExactDatetime,
   formatRelativeDate,
   formatRelativeTimeShort,
-} from "@automark/shared/utils";
-import { ActionHint } from "@automark/ui";
+} from "@huglead/shared/utils";
+import { ActionHint } from "@huglead/ui";
 import { useFormatNow } from "../hooks/useNowTick";
 
 export type HumanDateFormat = "calendar" | "past" | "relative" | "short";

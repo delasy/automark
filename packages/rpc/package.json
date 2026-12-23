@@ -1,5 +1,5 @@
 {
-  "name": "@automark/rpc",
+  "name": "@huglead/rpc",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,12 +15,12 @@
     "dist"
   ],
   "dependencies": {
-    "@automark/api": "workspace:*",
+    "@huglead/api": "workspace:*",
     "hono": "^4.13.14"
   },
   "devDependencies": {
-    "@automark/eslint-config": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
     "@types/node": "^26.6.5",
     "eslint": "^10.13.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

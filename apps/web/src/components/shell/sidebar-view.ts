@@ -1,4 +1,3 @@
-import { routes } from "@automark/shared/constants";
 import {
   Cog6ToothIcon,
   CreditCardIcon,
@@ -6,6 +5,7 @@ import {
   UserCircleIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
 import type { ComponentType } from "react";
 import { hasPathPrefix } from "../../lib/path-prefix";
 

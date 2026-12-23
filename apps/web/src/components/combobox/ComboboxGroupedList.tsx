@@ -1,6 +1,6 @@
 "use client";
 
-import { MonoLabel } from "@automark/ui";
+import { MonoLabel } from "@huglead/ui";
 import { useId, type ReactNode } from "react";
 
 export interface ComboboxGroup {

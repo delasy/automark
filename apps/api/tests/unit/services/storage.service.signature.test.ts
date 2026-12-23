@@ -6,7 +6,7 @@ const { mockEnv } = vi.hoisted(() => ({
     R2_ACCOUNT_ID: "acct123",
     R2_PUBLIC_ACCESS_KEY_ID: "public-access-key",
     R2_PUBLIC_SECRET_ACCESS_KEY: "public-secret-key",
-    R2_PUBLIC_BUCKET: "automark-static",
+    R2_PUBLIC_BUCKET: "huglead-static",
   },
 }));
 

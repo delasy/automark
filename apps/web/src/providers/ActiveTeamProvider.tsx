@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamDto, TeamRole } from "@automark/shared/dtos";
+import type { TeamDto, TeamRole } from "@huglead/shared/dtos";
 import { createContext, use, type ReactNode } from "react";
 
 const ActiveTeamContext = createContext<TeamDto | null>(null);

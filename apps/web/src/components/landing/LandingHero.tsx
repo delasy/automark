@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { Button, cn, Heading, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Button, cn, Heading, Text } from "@huglead/ui";
 import { LANDING_COPY, LOGIN_CTA_LABEL, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import {

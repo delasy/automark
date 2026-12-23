@@ -3,7 +3,7 @@ import {
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
   TeamRoleSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import { BillingInterval, TeamPlan, TeamRole, TeamSubscriptionStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import type { ZodEnum } from "zod";

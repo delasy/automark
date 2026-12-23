@@ -1,6 +1,6 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { ErrorResponse } from "@automark/shared/dtos";
-import { toErrorResponseDto, toPlanLimitReachedResponseDto } from "@automark/shared/dtos";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { ErrorResponse } from "@huglead/shared/dtos";
+import { toErrorResponseDto, toPlanLimitReachedResponseDto } from "@huglead/shared/dtos";
 import type { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";

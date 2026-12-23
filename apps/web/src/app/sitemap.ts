@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { MetadataRoute } from "next";
 import { siteUrl } from "../lib/site-url";
 

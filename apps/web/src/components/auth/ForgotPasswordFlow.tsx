@@ -1,8 +1,8 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
-import { Button, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
+import { Button, Text } from "@huglead/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForgotPassword } from "../../hooks/useForgotPassword";

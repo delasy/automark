@@ -1,6 +1,6 @@
 "use client";
 
-import { Text } from "@automark/ui";
+import { Text } from "@huglead/ui";
 import { useEffect, useState } from "react";
 import { useColorScheme } from "../../hooks/useColorScheme";
 import {

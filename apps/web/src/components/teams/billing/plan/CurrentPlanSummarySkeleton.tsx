@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import { PLAN_CARD_CLASS } from "./plan-card-styles";
 
 const PLAN_ACTION_WIDTHS = [cn("w-24"), cn("w-44")];

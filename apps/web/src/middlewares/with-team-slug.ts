@@ -1,4 +1,4 @@
-import { isPossibleTeamSlug } from "@automark/shared/validators";
+import { isPossibleTeamSlug } from "@huglead/shared/validators";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { lookUpTeamMembership } from "./team-membership";

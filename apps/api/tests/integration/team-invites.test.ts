@@ -1,4 +1,4 @@
-import { e2e, errors, httpStatus, time } from "@automark/shared/constants";
+import { e2e, errors, httpStatus, time } from "@huglead/shared/constants";
 import {
   INVITE_RESEND_THROTTLE_MS,
   InviteTokenResponseSchema,
@@ -8,8 +8,8 @@ import {
   type TeamInvitePreviewResponse,
   type TeamInviteResponse,
   type TeamRosterResponse,
-} from "@automark/shared/dtos";
-import type { ChangeMemberRoleBody, InviteMemberBody } from "@automark/shared/validators";
+} from "@huglead/shared/dtos";
+import type { ChangeMemberRoleBody, InviteMemberBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,7 +25,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const ownerEmail = `inv-owner-${randomUUID()}@example.com`;
 const adminEmail = `inv-admin-${randomUUID()}@example.com`;

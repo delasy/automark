@@ -1,12 +1,12 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import { describe, expect, it, vi } from "vitest";
 import { canonicalPageMetadata, siteBaseUrl, siteUrl } from "../../src/lib/site-url";
 
 vi.mock("../../src/env/client", () => ({
-  clientEnv: { NEXT_PUBLIC_APP_URL: "https://automark.example//" },
+  clientEnv: { NEXT_PUBLIC_APP_URL: "https://huglead.example//" },
 }));
 
-const BASE = "https://automark.example";
+const BASE = "https://huglead.example";
 
 describe("siteUrl", () => {
   it("drops the app URL's trailing slashes and joins a path onto it", () => {

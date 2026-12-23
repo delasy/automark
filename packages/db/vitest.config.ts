@@ -1,4 +1,4 @@
-import { testMaxWorkers } from "@automark/vitest-config";
+import { testMaxWorkers } from "@huglead/vitest-config";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({

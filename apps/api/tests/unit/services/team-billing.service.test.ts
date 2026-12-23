@@ -1,4 +1,4 @@
-import { errors, httpStatus } from "@automark/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockRepositories } = vi.hoisted(() => ({
@@ -13,14 +13,14 @@ const { mockRepositories } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   repositories: mockRepositories,
 }));
 
 const { TeamBillingService } = await import("../../../src/services/team-billing.service.js");
 
 const addressInput = {
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   line2: null,

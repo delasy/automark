@@ -1,7 +1,7 @@
 "use client";
 
-import type { AssignableTeamRole } from "@automark/shared/dtos";
-import { cn, Select, touchTarget } from "@automark/ui";
+import type { AssignableTeamRole } from "@huglead/shared/dtos";
+import { cn, Select, touchTarget } from "@huglead/ui";
 import { ASSIGNABLE_ROLE_OPTIONS } from "./team-permissions";
 
 interface RoleSelectProps {

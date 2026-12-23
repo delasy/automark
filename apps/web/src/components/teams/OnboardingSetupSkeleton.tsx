@@ -1,5 +1,5 @@
-import { selfServePlanKeys } from "@automark/shared/constants";
-import { cn } from "@automark/ui";
+import { selfServePlanKeys } from "@huglead/shared/constants";
+import { cn } from "@huglead/ui";
 import type { OnboardingSetupStep } from "../../lib/onboarding-setup";
 import { LogoTile } from "../LogoTile";
 import { stepWidths, type OnboardingStepWidth } from "./onboarding-step-width";

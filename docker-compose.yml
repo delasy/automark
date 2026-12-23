@@ -1,28 +1,28 @@
 services:
   dev:
-    image: ${AUTOMARK_DEV_IMAGE:?run through ./dx.sh}
-    user: "${AUTOMARK_UID:?run through ./dx.sh}:${AUTOMARK_GID:?run through ./dx.sh}"
+    image: ${HUGLEAD_DEV_IMAGE:?run through ./dx.sh}
+    user: "${HUGLEAD_UID:?run through ./dx.sh}:${HUGLEAD_GID:?run through ./dx.sh}"
     network_mode: host
     init: true
     cpus: 8
     mem_limit: 16g
     ulimits:
       core: 0
-    working_dir: ${AUTOMARK_CHECKOUT_ROOT:?run through ./dx.sh}
+    working_dir: ${HUGLEAD_CHECKOUT_ROOT:?run through ./dx.sh}
     environment:
       AWS_CONFIG_FILE: /aws-config/config
       AWS_SHARED_CREDENTIALS_FILE: /aws-config/credentials
     volumes:
-      - ${AUTOMARK_AWS_DIR:?run through ./dx.sh}:/aws-config:ro
-      - ${AUTOMARK_MAIN_ROOT:?run through ./dx.sh}:${AUTOMARK_MAIN_ROOT:?run through ./dx.sh}
-      - automark-bun-cache:/bun-cache
-      - automark-pw-browsers:/pw-browsers
-      - automark-tf-plugin-cache:/tf-plugin-cache
+      - ${HUGLEAD_AWS_DIR:?run through ./dx.sh}:/aws-config:ro
+      - ${HUGLEAD_MAIN_ROOT:?run through ./dx.sh}:${HUGLEAD_MAIN_ROOT:?run through ./dx.sh}
+      - huglead-bun-cache:/bun-cache
+      - huglead-pw-browsers:/pw-browsers
+      - huglead-tf-plugin-cache:/tf-plugin-cache
 
 volumes:
-  automark-bun-cache:
+  huglead-bun-cache:
     external: true
-  automark-pw-browsers:
+  huglead-pw-browsers:
     external: true
-  automark-tf-plugin-cache:
+  huglead-tf-plugin-cache:
     external: true

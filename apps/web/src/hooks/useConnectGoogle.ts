@@ -1,6 +1,6 @@
 "use client";
 
-import { GOOGLE_PROVIDER_ID, routes } from "@automark/shared/constants";
+import { GOOGLE_PROVIDER_ID, routes } from "@huglead/shared/constants";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { linkSocial } from "../lib/auth-client";

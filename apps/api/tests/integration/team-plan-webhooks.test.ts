@@ -1,5 +1,5 @@
-import type { TeamSubscription } from "@automark/db";
-import { httpStatus } from "@automark/shared/constants";
+import type { TeamSubscription } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -163,7 +163,7 @@ function paddleSubscription(id: string, status: string) {
 const priceQueries: unknown[] = [];
 
 const { app } = await import("../../src/app.js");
-const { prisma, repositories } = await import("@automark/db");
+const { prisma, repositories } = await import("@huglead/db");
 const errorReporting = await import("../../src/lib/error-reporting.js");
 
 const ownerEmail = `tp-owner-${randomUUID()}@example.com`;

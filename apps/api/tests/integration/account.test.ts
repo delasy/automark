@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import type { LoginMethodResponse, SuccessResponse } from "@automark/shared/dtos";
-import type { LoginMethodBody, SetPasswordBody } from "@automark/shared/validators";
+import { httpStatus } from "@huglead/shared/constants";
+import type { LoginMethodResponse, SuccessResponse } from "@huglead/shared/dtos";
+import type { LoginMethodBody, SetPasswordBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,7 +25,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 const fetchMock = vi.fn<typeof fetch>();
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 
 const passwordEmail = `account-pw-${randomUUID()}@example.com`;

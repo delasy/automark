@@ -1,7 +1,12 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
+import {
+  ArrowRightStartOnRectangleIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+} from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import {
   ActionHint,
   Button,
@@ -11,12 +16,7 @@ import {
   MonoLabel,
   Text,
   useDismissable,
-} from "@automark/ui";
-import {
-  ArrowRightStartOnRectangleIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-} from "@heroicons/react/24/outline";
+} from "@huglead/ui";
 import { useCallback, useId, useRef, useState } from "react";
 import { useSession } from "../../hooks/useSession";
 import { useSessionViewer } from "../../hooks/useSessionUser";
@@ -67,8 +67,8 @@ export function OnboardingTopBar({ activeTeamId, returnTeamId }: Readonly<Onboar
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 px-5 sm:px-8">
-      <ActionHint className="shrink-0" hint="Automark home">
-        <Link aria-label="Automark home" className="flex items-center" href={routes.home}>
+      <ActionHint className="shrink-0" hint="Huglead home">
+        <Link aria-label="Huglead home" className="flex items-center" href={routes.home}>
           <LogoLockup />
         </Link>
       </ActionHint>

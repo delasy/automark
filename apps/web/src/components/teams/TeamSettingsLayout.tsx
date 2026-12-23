@@ -1,4 +1,4 @@
-import { cn, Heading } from "@automark/ui";
+import { cn, Heading } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface TeamSettingsLayoutProps {

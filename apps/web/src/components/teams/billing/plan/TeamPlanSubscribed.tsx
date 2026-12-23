@@ -5,10 +5,10 @@ import type {
   PlanUsage,
   SelfServeTeamPlanKey,
   TeamPlanKey,
-} from "@automark/shared/constants";
-import { isSelfServePlan, planLabels, planRank } from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
-import { Link } from "@automark/ui";
+} from "@huglead/shared/constants";
+import { isSelfServePlan, planLabels, planRank } from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { Link } from "@huglead/ui";
 import { toast } from "sonner";
 import { useCancelPendingPlanChange } from "../../../../hooks/useCancelPendingPlanChange";
 import { useChangeTeamBillingInterval } from "../../../../hooks/useChangeTeamBillingInterval";

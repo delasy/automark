@@ -2,7 +2,7 @@ import {
   BillingIntervalSchema,
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import * as z from "zod";
 import { selfServePlanKeys } from "../constants/plan.constant.js";
 

@@ -1,7 +1,7 @@
 "use client";
 
-import type { LoginMethod } from "@automark/shared/dtos";
-import type { LoginMethodBody } from "@automark/shared/validators";
+import type { LoginMethod } from "@huglead/shared/dtos";
+import type { LoginMethodBody } from "@huglead/shared/validators";
 import { useMutation } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

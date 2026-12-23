@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import type { LoginMethodBody } from "@automark/shared/validators";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { httpStatus } from "@huglead/shared/constants";
+import type { LoginMethodBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
@@ -60,11 +60,11 @@ describe("POST /api/login-method", () => {
     const deps = makeDeps();
     deps.accountService.resolveLoginMethod.mockResolvedValueOnce("password");
 
-    const res = await post(makeApp(deps), { email: "  Alice@Automark.com  " });
+    const res = await post(makeApp(deps), { email: "  Alice@Huglead.com  " });
 
     expect(res.status).toBe(httpStatus.OK);
     expect(deps.accountService.resolveLoginMethod).toHaveBeenCalledWith(
-      "alice@automark.com",
+      "alice@huglead.com",
       expect.any(Headers),
       undefined,
     );
@@ -76,13 +76,13 @@ describe("POST /api/login-method", () => {
     deps.accountService.resolveLoginMethod.mockResolvedValueOnce("magic_link_sent");
 
     const res = await post(makeApp(deps), {
-      email: "alice@automark.com",
+      email: "alice@huglead.com",
       returnPath: "/account?email-changed=1",
     } satisfies LoginMethodBody);
 
     expect(res.status).toBe(httpStatus.OK);
     expect(deps.accountService.resolveLoginMethod).toHaveBeenCalledWith(
-      "alice@automark.com",
+      "alice@huglead.com",
       expect.any(Headers),
       "/account?email-changed=1",
     );
@@ -92,7 +92,7 @@ describe("POST /api/login-method", () => {
     const deps = makeDeps();
 
     const res = await post(makeApp(deps), {
-      email: "alice@automark.com",
+      email: "alice@huglead.com",
       returnPath: "//evil.example/account",
     } satisfies LoginMethodBody);
 

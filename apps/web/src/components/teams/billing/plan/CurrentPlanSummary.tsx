@@ -1,8 +1,8 @@
 "use client";
 
-import { planLabels, planLimits, time } from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
-import { Chip } from "@automark/ui";
+import { planLabels, planLimits, time } from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { Chip } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useNowTick } from "../../../../hooks/useNowTick";
 import { formatMemberCount, planStatusLabels } from "../../../../lib/plan-display.util";

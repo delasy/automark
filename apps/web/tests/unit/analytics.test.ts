@@ -1,4 +1,4 @@
-import { analyticsEvents } from "@automark/shared/constants";
+import { analyticsEvents } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnalyticsLanding, AnalyticsRuntime } from "../../src/lib/analytics";
 
@@ -35,7 +35,7 @@ function fakeRuntime(): AnalyticsRuntime {
 }
 
 function stubPage(pathname: string): void {
-  vi.stubGlobal("window", { location: { href: `https://automark.example${pathname}`, pathname } });
+  vi.stubGlobal("window", { location: { href: `https://huglead.example${pathname}`, pathname } });
   vi.stubGlobal("document", { referrer: "https://search.example/" });
 }
 
@@ -88,7 +88,7 @@ describe("analytics loading", () => {
     await loaded(analytics, runtime);
 
     expect(runtime.capture).toHaveBeenCalledWith(analyticsEvents.ctaClicked, CTA, {
-      currentUrl: "https://automark.example/",
+      currentUrl: "https://huglead.example/",
       timestamp: expect.any(Date),
     });
     expect(runtime.identify).toHaveBeenCalledWith(USER);
@@ -124,7 +124,7 @@ describe("analytics loading", () => {
   });
 
   it("captures nothing off the signup funnel", async () => {
-    stubPage("/automark/settings");
+    stubPage("/huglead/settings");
     const analytics = await loadModule();
     const runtime = fakeRuntime();
     await loaded(analytics, runtime);
@@ -146,7 +146,7 @@ describe("analytics loading", () => {
     expect(mocks.start).toHaveBeenCalledOnce();
     expect(mocks.start.mock.calls[0]?.[0]).toMatchObject({
       key: "phc_test",
-      landing: { referrer: "https://search.example/", url: "https://automark.example/" },
+      landing: { referrer: "https://search.example/", url: "https://huglead.example/" },
     });
   });
 

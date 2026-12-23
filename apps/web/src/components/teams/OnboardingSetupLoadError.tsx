@@ -1,4 +1,4 @@
-import { Text } from "@automark/ui";
+import { Text } from "@huglead/ui";
 import { LoadErrorRetry } from "../LoadErrorRetry";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 

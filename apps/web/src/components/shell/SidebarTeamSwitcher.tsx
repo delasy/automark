@@ -1,7 +1,8 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
+import { CheckIcon, ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import {
   ActionHint,
   Button,
@@ -10,8 +11,7 @@ import {
   MenuItem,
   MenuPanel,
   useDismissable,
-} from "@automark/ui";
-import { CheckIcon, ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
+} from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { useTeams } from "../../hooks/useTeams";

@@ -1,7 +1,7 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
-import { prefersReducedMotion } from "@automark/ui";
+import { time } from "@huglead/shared/constants";
+import { prefersReducedMotion } from "@huglead/ui";
 import {
   createRef,
   useEffect,

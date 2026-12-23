@@ -1,5 +1,5 @@
 locals {
-  name        = "automark-prod"
+  name        = "huglead-prod"
   api_url     = "https://${var.api_hostname}"
   app_url     = "https://${var.web_hostname}"
   cdn_url     = "https://${var.cdn_hostname}"

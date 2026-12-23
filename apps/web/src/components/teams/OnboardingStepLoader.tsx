@@ -1,7 +1,7 @@
 "use client";
 
-import { Text } from "@automark/ui";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import { Text } from "@huglead/ui";
 
 interface OnboardingStepLoaderProps {
   label: string;

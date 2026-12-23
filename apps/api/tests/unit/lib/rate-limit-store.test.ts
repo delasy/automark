@@ -1,4 +1,4 @@
-import { storageKeys } from "@automark/shared/constants";
+import { storageKeys } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as z from "zod";
 import { DurableObjectRateLimitStore } from "../../../src/lib/rate-limit-store.js";

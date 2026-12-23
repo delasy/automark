@@ -5,7 +5,7 @@ import type {
   PlanUsage,
   SelfServeTeamPlanKey,
   TeamPlanKey,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import {
   emails,
   errors,
@@ -15,8 +15,8 @@ import {
   planLabels,
   planLimits,
   planRank,
-} from "@automark/shared/constants";
-import type { SelfServePlanPricesDto, TeamPlanDto, TeamPlanPriceDto } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto, TeamPlanDto, TeamPlanPriceDto } from "@huglead/shared/dtos";
 import { ApiError, getErrorMessage } from "../../../../lib/api-response";
 import { failedLabel } from "../../../../lib/async-labels";
 import {

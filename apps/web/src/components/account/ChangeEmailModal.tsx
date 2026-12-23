@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, cn, ErrorMessage, Field, Heading, Input, Label, Modal, Text } from "@automark/ui";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { Button, cn, ErrorMessage, Field, Heading, Input, Label, Modal, Text } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../hooks/useAfterDone";
 import { useChangeEmail } from "../../hooks/useChangeEmail";

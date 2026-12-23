@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { queryKeys } from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

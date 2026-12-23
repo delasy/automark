@@ -1,9 +1,9 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
-import { Button, cn } from "@automark/ui";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
+import { Button, cn } from "@huglead/ui";
 import Link from "next/link";
 import { useSignupFlow } from "../../hooks/useSignupFlow";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
@@ -56,7 +56,7 @@ export function SignupFlow() {
         <div className="flex flex-col gap-6">
           <AuthHeading
             subtitle="start with Google or your work email."
-            title="create your Automark account"
+            title="create your Huglead account"
           />
           <div className="flex flex-col gap-2">
             <GoogleAuthButton

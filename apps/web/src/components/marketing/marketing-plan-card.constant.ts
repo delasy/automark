@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import { marketingSurfaceClassName } from "./marketing-surface.constant";
 
 export const marketingPlanCardClassName = cn(

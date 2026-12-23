@@ -1,4 +1,4 @@
-import { cn, Heading, Text } from "@automark/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface AccountPageLayoutProps {

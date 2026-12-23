@@ -3,7 +3,7 @@ import {
   type ServerAnalyticsEventName,
   type ServerAnalyticsEventProperties,
   time,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import { env } from "../env.js";
 import { runInBackground } from "./background.js";
 

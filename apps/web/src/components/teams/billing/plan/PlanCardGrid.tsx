@@ -5,9 +5,9 @@ import type {
   PlanUsage,
   SelfServeTeamPlanKey,
   TeamPlanKey,
-} from "@automark/shared/constants";
-import { selfServePlanKeys } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import { selfServePlanKeys } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { recommendedPlan } from "../../../../lib/plan-display.util";
 import { PlanCard } from "./PlanCard";
 import { PlanCardAction, type PlanCardActionEmphasis } from "./PlanCardAction";

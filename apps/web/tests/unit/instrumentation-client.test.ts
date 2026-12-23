@@ -1,5 +1,5 @@
-import { createClient } from "@automark/rpc";
-import { httpStatus, time } from "@automark/shared/constants";
+import { createClient } from "@huglead/rpc";
+import { httpStatus, time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -10,10 +10,10 @@ interface PosthogSession {
 }
 
 const { analytics, clock, page, sendReport } = vi.hoisted(() => {
-  vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.automark.test");
+  vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.huglead.test");
   vi.stubEnv("NEXT_PUBLIC_APP_ENV", "production");
-  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://automark.test");
-  vi.stubEnv("NEXT_PUBLIC_CDN_URL", "https://cdn.automark.test");
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://huglead.test");
+  vi.stubEnv("NEXT_PUBLIC_CDN_URL", "https://cdn.huglead.test");
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "turnstile-site-key");
 
@@ -60,7 +60,7 @@ const reportSchema = z.object({
 type Report = z.infer<typeof reportSchema>;
 
 async function failedCall(response: Response): Promise<unknown> {
-  const client = createClient("https://api.automark.test", {
+  const client = createClient("https://api.huglead.test", {
     fetch: () => Promise.resolve(response),
   });
 

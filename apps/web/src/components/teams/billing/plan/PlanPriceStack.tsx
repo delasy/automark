@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingInterval, TeamPlanKey } from "@automark/shared/constants";
-import type { TeamPlanPriceDto } from "@automark/shared/dtos";
-import { cn } from "@automark/ui";
+import type { BillingInterval, TeamPlanKey } from "@huglead/shared/constants";
+import type { TeamPlanPriceDto } from "@huglead/shared/dtos";
+import { cn } from "@huglead/ui";
 import {
   formatPlanCyclePrice,
   formatPlanCyclePriceUnit,

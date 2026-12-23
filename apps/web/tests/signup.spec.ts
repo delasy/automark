@@ -1,5 +1,5 @@
-import { e2e, httpStatus, routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
+import { e2e, httpStatus, routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
@@ -34,7 +34,7 @@ const SIGN_UP_EMAIL_PATH = "/api/auth/sign-up/email";
 const CAPTCHA_HEADER = "x-captcha-response";
 
 const loginHeading = (page: Page) =>
-  page.getByRole("heading", { name: "log in to your Automark account" });
+  page.getByRole("heading", { name: "log in to your Huglead account" });
 
 const EMAIL_UNVERIFIED_URL = `${apiBaseUrl}/api/e2e/users/me/email-unverified`;
 const SESSION_CACHE_COOKIE = /session_data$/u;
@@ -126,7 +126,7 @@ test.describe("Signup page (guest)", () => {
     await test.step("open signup and choose email", async () => {
       await page.goto(routes.signup);
       await expect(
-        page.getByRole("heading", { name: "create your Automark account", exact: true }),
+        page.getByRole("heading", { name: "create your Huglead account", exact: true }),
       ).toBeVisible();
       await page.getByRole("button", { name: "sign up with email", exact: true }).click();
       await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();

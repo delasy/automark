@@ -1,4 +1,4 @@
-import type { BillingInterval, TeamPlanKey } from "@automark/shared/constants";
+import type { BillingInterval, TeamPlanKey } from "@huglead/shared/constants";
 import {
   e2e,
   emails,
@@ -7,13 +7,13 @@ import {
   planLimits,
   routes,
   time,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import {
   TeamPlanResponseSchema,
   type BillingAddressDto,
   type TeamPlanDto,
   type TeamResponse,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import type {
   APIRequestContext,
   BrowserContext,

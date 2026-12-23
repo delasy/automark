@@ -1,10 +1,10 @@
-import type { PrismaClient } from "@automark/db";
+import type { PrismaClient } from "@huglead/db";
 import {
   GOOGLE_PROVIDER_ID,
   time,
   type ErrorCode,
   type SignupMethod,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import {
   BASE_ERROR_CODES,
   betterAuth,

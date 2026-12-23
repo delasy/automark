@@ -1,8 +1,8 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";

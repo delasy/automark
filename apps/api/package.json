@@ -1,5 +1,5 @@
 {
-  "name": "@automark/api",
+  "name": "@huglead/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -14,14 +14,14 @@
     "dist"
   ],
   "dependencies": {
-    "@automark/async-utils": "workspace:*",
-    "@automark/auth": "workspace:*",
-    "@automark/db": "workspace:*",
-    "@automark/emails": "workspace:*",
-    "@automark/shared": "workspace:*",
     "@aws-sdk/client-s3": "^3.1156.0",
     "@aws-sdk/s3-request-presigner": "^3.1156.0",
     "@hono/zod-openapi": "~1.5.3",
+    "@huglead/async-utils": "workspace:*",
+    "@huglead/auth": "workspace:*",
+    "@huglead/db": "workspace:*",
+    "@huglead/emails": "workspace:*",
+    "@huglead/shared": "workspace:*",
     "@paddle/paddle-node-sdk": "^3.10.0",
     "better-auth": "1.7.27",
     "hono": "^4.13.14",
@@ -29,11 +29,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@automark/eslint-config": "workspace:*",
-    "@automark/state-worker": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
-    "@automark/vitest-config": "workspace:*",
     "@cloudflare/workers-types": "^5.20261025.1",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/state-worker": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
+    "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "dotenv": "^18.0.9",

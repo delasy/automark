@@ -3,9 +3,9 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "automark",
+      "name": "huglead",
       "devDependencies": {
-        "@automark/typescript-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
         "@types/bun": "^1.4.5",
         "husky": "^9.1.7",
         "jscpd": "5.4.2",
@@ -23,17 +23,17 @@
       },
     },
     "apps/api": {
-      "name": "@automark/api",
+      "name": "@huglead/api",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/async-utils": "workspace:*",
-        "@automark/auth": "workspace:*",
-        "@automark/db": "workspace:*",
-        "@automark/emails": "workspace:*",
-        "@automark/shared": "workspace:*",
         "@aws-sdk/client-s3": "^3.1156.0",
         "@aws-sdk/s3-request-presigner": "^3.1156.0",
         "@hono/zod-openapi": "~1.5.3",
+        "@huglead/async-utils": "workspace:*",
+        "@huglead/auth": "workspace:*",
+        "@huglead/db": "workspace:*",
+        "@huglead/emails": "workspace:*",
+        "@huglead/shared": "workspace:*",
         "@paddle/paddle-node-sdk": "^3.10.0",
         "better-auth": "1.7.27",
         "hono": "^4.13.14",
@@ -41,11 +41,11 @@
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/state-worker": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
         "@cloudflare/workers-types": "^5.20261025.1",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/state-worker": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "dotenv": "^18.0.9",
@@ -61,17 +61,17 @@
       },
     },
     "apps/state-worker": {
-      "name": "@automark/state-worker",
+      "name": "@huglead/state-worker",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/shared": "workspace:*",
+        "@huglead/shared": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
         "@cloudflare/workers-types": "^5.20261025.1",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "eslint": "^10.13.0",
@@ -84,15 +84,15 @@
       },
     },
     "apps/web": {
-      "name": "@automark/web",
+      "name": "@huglead/web",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/rpc": "workspace:*",
-        "@automark/shared": "workspace:*",
-        "@automark/ui": "workspace:*",
         "@base-ui/react": "^1.9.0",
         "@heroicons/react": "^2.2.0",
         "@hookform/resolvers": "^6.0.0",
+        "@huglead/rpc": "workspace:*",
+        "@huglead/shared": "workspace:*",
+        "@huglead/ui": "workspace:*",
         "@paddle/paddle-js": "^1.6.5",
         "@tanstack/react-query": "^5.104.5",
         "better-auth": "1.7.27",
@@ -112,12 +112,12 @@
         "zustand": "^5.0.16",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/shared": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/ui": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
         "@cloudflare/workers-types": "^5.20261025.1",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/shared": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/ui": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@opennextjs/cloudflare": "^1.20.13",
         "@playwright/test": "^1.64.1",
         "@tailwindcss/postcss": "^4.3.3",
@@ -142,12 +142,12 @@
       },
     },
     "packages/async-utils": {
-      "name": "@automark/async-utils",
+      "name": "@huglead/async-utils",
       "version": "0.0.0",
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "eslint": "^10.13.0",
@@ -157,19 +157,19 @@
       },
     },
     "packages/auth": {
-      "name": "@automark/auth",
+      "name": "@huglead/auth",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/shared": "workspace:*",
+        "@huglead/shared": "workspace:*",
         "better-auth": "1.7.27",
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/db": "workspace:*",
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
         "@cloudflare/workers-types": "^5.20261025.1",
+        "@huglead/db": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "eslint": "^10.13.0",
@@ -181,20 +181,20 @@
       },
     },
     "packages/db": {
-      "name": "@automark/db",
+      "name": "@huglead/db",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/async-utils": "workspace:*",
-        "@automark/storage-values": "workspace:*",
+        "@huglead/async-utils": "workspace:*",
+        "@huglead/storage-values": "workspace:*",
         "@prisma/adapter-d1": "7.10.1",
         "@prisma/client": "7.10.1",
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
         "@cloudflare/workers-types": "^5.20261025.1",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "better-auth": "1.7.27",
@@ -210,13 +210,13 @@
       },
     },
     "packages/emails": {
-      "name": "@automark/emails",
+      "name": "@huglead/emails",
       "version": "0.0.0",
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/shared": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/shared": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -232,7 +232,7 @@
       },
     },
     "packages/eslint-config": {
-      "name": "@automark/eslint-config",
+      "name": "@huglead/eslint-config",
       "version": "0.0.0",
       "dependencies": {
         "@eslint/js": "^10.0.1",
@@ -240,7 +240,7 @@
         "typescript-eslint": "^8.72.0",
       },
       "devDependencies": {
-        "@automark/typescript-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
         "@types/node": "^26.6.5",
         "eslint": "^10.13.0",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
@@ -252,19 +252,19 @@
       },
     },
     "packages/iac": {
-      "name": "@automark/iac",
+      "name": "@huglead/iac",
       "version": "0.0.0",
     },
     "packages/rpc": {
-      "name": "@automark/rpc",
+      "name": "@huglead/rpc",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/api": "workspace:*",
+        "@huglead/api": "workspace:*",
         "hono": "^4.13.14",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
         "@types/node": "^26.6.5",
         "eslint": "^10.13.0",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
@@ -272,17 +272,17 @@
       },
     },
     "packages/shared": {
-      "name": "@automark/shared",
+      "name": "@huglead/shared",
       "version": "0.0.0",
       "dependencies": {
-        "@automark/db": "workspace:*",
-        "@automark/storage-values": "workspace:*",
+        "@huglead/db": "workspace:*",
+        "@huglead/storage-values": "workspace:*",
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@vitest/coverage-v8": "^4.1.12",
         "eslint": "^10.13.0",
@@ -293,14 +293,14 @@
       },
     },
     "packages/storage-values": {
-      "name": "@automark/storage-values",
+      "name": "@huglead/storage-values",
       "version": "0.0.0",
       "dependencies": {
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
         "@types/node": "^26.6.5",
         "eslint": "^10.13.0",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
@@ -308,11 +308,11 @@
       },
     },
     "packages/typescript-config": {
-      "name": "@automark/typescript-config",
+      "name": "@huglead/typescript-config",
       "version": "0.0.0",
     },
     "packages/ui": {
-      "name": "@automark/ui",
+      "name": "@huglead/ui",
       "version": "0.0.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
@@ -322,9 +322,9 @@
         "tailwind-merge": "^3.7.0",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
-        "@automark/vitest-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
+        "@huglead/vitest-config": "workspace:*",
         "@types/node": "^26.6.5",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -347,14 +347,14 @@
       },
     },
     "packages/vitest-config": {
-      "name": "@automark/vitest-config",
+      "name": "@huglead/vitest-config",
       "version": "0.0.0",
       "dependencies": {
         "zod": "^4.6.7",
       },
       "devDependencies": {
-        "@automark/eslint-config": "workspace:*",
-        "@automark/typescript-config": "workspace:*",
+        "@huglead/eslint-config": "workspace:*",
+        "@huglead/typescript-config": "workspace:*",
         "@types/node": "^26.6.5",
         "eslint": "^10.13.0",
         "typescript": "npm:@typescript/typescript6@^6.0.2",
@@ -421,36 +421,6 @@
     },
   },
   "packages": {
-    "@automark/api": ["@automark/api@workspace:apps/api"],
-
-    "@automark/async-utils": ["@automark/async-utils@workspace:packages/async-utils"],
-
-    "@automark/auth": ["@automark/auth@workspace:packages/auth"],
-
-    "@automark/db": ["@automark/db@workspace:packages/db"],
-
-    "@automark/emails": ["@automark/emails@workspace:packages/emails"],
-
-    "@automark/eslint-config": ["@automark/eslint-config@workspace:packages/eslint-config"],
-
-    "@automark/iac": ["@automark/iac@workspace:packages/iac"],
-
-    "@automark/rpc": ["@automark/rpc@workspace:packages/rpc"],
-
-    "@automark/shared": ["@automark/shared@workspace:packages/shared"],
-
-    "@automark/state-worker": ["@automark/state-worker@workspace:apps/state-worker"],
-
-    "@automark/storage-values": ["@automark/storage-values@workspace:packages/storage-values"],
-
-    "@automark/typescript-config": ["@automark/typescript-config@workspace:packages/typescript-config"],
-
-    "@automark/ui": ["@automark/ui@workspace:packages/ui"],
-
-    "@automark/vitest-config": ["@automark/vitest-config@workspace:packages/vitest-config"],
-
-    "@automark/web": ["@automark/web@workspace:apps/web"],
-
     "@alloc/quick-lru": ["@alloc/quick-lru@5.3.0", "", {}, "sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA=="],
 
     "@ast-grep/napi": ["@ast-grep/napi@0.45.3", "", { "optionalDependencies": { "@ast-grep/napi-darwin-arm64": "0.45.3", "@ast-grep/napi-darwin-x64": "0.45.3", "@ast-grep/napi-linux-arm64-gnu": "0.45.3", "@ast-grep/napi-linux-arm64-musl": "0.45.3", "@ast-grep/napi-linux-x64-gnu": "0.45.3", "@ast-grep/napi-linux-x64-musl": "0.45.3", "@ast-grep/napi-win32-arm64-msvc": "0.45.3", "@ast-grep/napi-win32-ia32-msvc": "0.45.3", "@ast-grep/napi-win32-x64-msvc": "0.45.3" } }, "sha512-bjJsUt0g3UCwbn9bjv7MnoR15rszSm79yPCXn4DWWK0NuYUUqBU/srtNMR4WnpfR7TnfBRdYFoqSNx0pGCNWJg=="],
@@ -752,6 +722,36 @@
     "@hono/zod-validator": ["@hono/zod-validator@0.9.1", "", { "peerDependencies": { "hono": ">=4.11.2", "zod": ">=4.6.6 <5" } }, "sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw=="],
 
     "@hookform/resolvers": ["@hookform/resolvers@6.0.0", "", { "dependencies": { "@standard-schema/utils": "0.3.0" }, "peerDependencies": { "@sinclair/typebox": ">=0.25.24", "@standard-schema/spec": "^1.0.0", "@typeschema/main": ">=0.13.7", "@vinejs/vine": "^2.0.0 || ^3.0.0 || ^4.0.0", "ajv": "^8.12.0", "ajv-errors": "^3.0.0", "ajv-formats": "^2.1.1", "arktype": "^2.0.0", "ata-validator": "^1.23.0", "class-transformer": ">=0.4.0", "class-validator": ">=0.12.0", "computed-types": "^1.0.0", "effect": "^4.0.0", "fluentvalidation-ts": "^3.0.0", "fp-ts": "^2.7.0", "io-ts": "^2.0.0", "joi": "^17.0.0 || ^18.0.0", "nope-validator": ">=0.12.0", "react-hook-form": "^7.55.0", "superstruct": ">=0.12.0", "typanion": "^3.3.2", "valibot": ">=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc", "vest": ">=6.0.0", "yup": "^1.0.0", "zod": ">=4.6.6 <5" }, "optionalPeers": ["@sinclair/typebox", "@standard-schema/spec", "@typeschema/main", "@vinejs/vine", "ajv", "ajv-errors", "ajv-formats", "arktype", "ata-validator", "class-transformer", "class-validator", "computed-types", "effect", "fluentvalidation-ts", "fp-ts", "io-ts", "joi", "nope-validator", "superstruct", "typanion", "valibot", "vest", "yup", "zod"] }, "sha512-6iBzQnB+YwAveVc8HUi6QYLITn5X+xNKRMFIcNXHZlvp2aTI7yWbj4n/JodXxirMCcBc4VCjb2aYAJh4x07mVw=="],
+
+    "@huglead/api": ["@huglead/api@workspace:apps/api"],
+
+    "@huglead/async-utils": ["@huglead/async-utils@workspace:packages/async-utils"],
+
+    "@huglead/auth": ["@huglead/auth@workspace:packages/auth"],
+
+    "@huglead/db": ["@huglead/db@workspace:packages/db"],
+
+    "@huglead/emails": ["@huglead/emails@workspace:packages/emails"],
+
+    "@huglead/eslint-config": ["@huglead/eslint-config@workspace:packages/eslint-config"],
+
+    "@huglead/iac": ["@huglead/iac@workspace:packages/iac"],
+
+    "@huglead/rpc": ["@huglead/rpc@workspace:packages/rpc"],
+
+    "@huglead/shared": ["@huglead/shared@workspace:packages/shared"],
+
+    "@huglead/state-worker": ["@huglead/state-worker@workspace:apps/state-worker"],
+
+    "@huglead/storage-values": ["@huglead/storage-values@workspace:packages/storage-values"],
+
+    "@huglead/typescript-config": ["@huglead/typescript-config@workspace:packages/typescript-config"],
+
+    "@huglead/ui": ["@huglead/ui@workspace:packages/ui"],
+
+    "@huglead/vitest-config": ["@huglead/vitest-config@workspace:packages/vitest-config"],
+
+    "@huglead/web": ["@huglead/web@workspace:apps/web"],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
@@ -2555,8 +2555,6 @@
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
-    "@automark/web/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
-
     "@aws-crypto/sha1-browser/@smithy/util-utf8": ["@smithy/util-utf8@2.3.0", "", { "dependencies": { "@smithy/util-buffer-from": "2.2.0", "tslib": "2.8.1" } }, "sha512-R8Rdn8Hy72KKcebgLiv8jQcQkXoLMOGGv5uI1/k0l+snqkOzQ1R0ChUBCxWMlBsFMekWjq0wRudIweFs7sKT5A=="],
 
     "@aws-crypto/sha256-browser/@smithy/util-utf8": ["@smithy/util-utf8@2.3.0", "", { "dependencies": { "@smithy/util-buffer-from": "2.2.0", "tslib": "2.8.1" } }, "sha512-R8Rdn8Hy72KKcebgLiv8jQcQkXoLMOGGv5uI1/k0l+snqkOzQ1R0ChUBCxWMlBsFMekWjq0wRudIweFs7sKT5A=="],
@@ -2590,6 +2588,8 @@
     "@eslint-community/eslint-utils/eslint-visitor-keys": ["eslint-visitor-keys@3.4.3", "", {}, "sha512-wpc+LXeiyiisxPlEkUzU6svyS1frIO3Mgxj1fdy7Pm8Ygzguax2N3Fa/D/ag1WqbOprdI+uY6wMUl8/a2G+iag=="],
 
     "@hookform/resolvers/ajv": ["ajv@8.20.0", "", { "dependencies": { "fast-deep-equal": "3.1.3", "fast-uri": "3.1.9", "json-schema-traverse": "1.0.0", "require-from-string": "2.0.2" } }, "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA=="],
+
+    "@huglead/web/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
     "@img/sharp-wasm32/@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "2.8.1" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
 

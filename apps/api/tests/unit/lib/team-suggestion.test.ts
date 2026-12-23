@@ -1,5 +1,5 @@
-import { isReservedTeamSlug, team } from "@automark/shared/constants";
-import { isPossibleTeamSlug, slugifyTeamName } from "@automark/shared/validators";
+import { isReservedTeamSlug, team } from "@huglead/shared/constants";
+import { isPossibleTeamSlug, slugifyTeamName } from "@huglead/shared/validators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { suggestTeamName, teamSlugCandidates } from "../../../src/lib/team-suggestion.js";
@@ -38,10 +38,10 @@ const domainLabel = fc.stringMatching(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).filter((labe
 
 describe("suggestTeamName", () => {
   it.each([
-    ["ada@automark.example", "Automark"],
-    ["x@mail.automark-labs.co.uk", "Automark Labs"],
-    ["x@ops.automark.com.au", "Automark"],
-    ["Ada@AUTOMARK.AI", "Automark"],
+    ["ada@huglead.example", "Huglead"],
+    ["x@mail.huglead-labs.co.uk", "Huglead Labs"],
+    ["x@ops.huglead.com.au", "Huglead"],
+    ["Ada@HUGLEAD.AI", "Huglead"],
     ["x@north--star.io", "North Star"],
     ["x@globex.co", "Globex"],
   ])("names the team after the registrable domain of %s", (email, name) => {
@@ -63,11 +63,11 @@ describe("suggestTeamName", () => {
 
 describe("teamSlugCandidates", () => {
   it("tries the name's slug, then -2 through -99, in order", () => {
-    const candidates = teamSlugCandidates("Automark Labs");
+    const candidates = teamSlugCandidates("Huglead Labs");
 
     expect(candidates).toHaveLength(99);
-    expect(candidates.slice(0, 3)).toEqual(["automark-labs", "automark-labs-2", "automark-labs-3"]);
-    expect(candidates.at(-1)).toBe("automark-labs-99");
+    expect(candidates.slice(0, 3)).toEqual(["huglead-labs", "huglead-labs-2", "huglead-labs-3"]);
+    expect(candidates.at(-1)).toBe("huglead-labs-99");
   });
 
   it("skips a reserved base and starts at -2", () => {

@@ -1,6 +1,6 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { BillingAddressResponse, BillingResponse, ErrorResponse } from "@automark/shared/dtos";
-import type { UpdateBillingAddressBody } from "@automark/shared/validators";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { BillingAddressResponse, BillingResponse, ErrorResponse } from "@huglead/shared/dtos";
+import type { UpdateBillingAddressBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,7 +42,7 @@ vi.mock("@paddle/paddle-node-sdk", async (importOriginal) => {
 });
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const ownerEmail = `bill-owner-${randomUUID()}@example.com`;
 const adminEmail = `bill-admin-${randomUUID()}@example.com`;
@@ -183,7 +183,7 @@ describe("PUT /api/teams/:teamId/billing/address (integration)", () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 
     const body: UpdateBillingAddressBody = {
-      name: "Automark Inc",
+      name: "Huglead Inc",
       country: "us",
       line1: "1 Market St",
       line2: "Suite 5",
@@ -199,7 +199,7 @@ describe("PUT /api/teams/:teamId/billing/address (integration)", () => {
 
     expect(res.status).toBe(httpStatus.OK);
     const json = (await res.json()) as BillingAddressResponse;
-    expect(json.data.name).toBe("Automark Inc");
+    expect(json.data.name).toBe("Huglead Inc");
     expect(json.data.country).toBe("US");
     expect(json.data.line2).toBe("Suite 5");
 
@@ -264,7 +264,7 @@ describe("PUT /api/teams/:teamId/billing/address (integration)", () => {
 
     const body: UpdateBillingAddressBody = {
       ...dummyAddress,
-      name: "<Automark Inc>",
+      name: "<Huglead Inc>",
       line2: null,
       state: null,
     };

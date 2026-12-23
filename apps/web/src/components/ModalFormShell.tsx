@@ -1,7 +1,7 @@
 "use client";
 
-import type { ButtonStatus } from "@automark/ui";
-import { Modal } from "@automark/ui";
+import type { ButtonStatus } from "@huglead/ui";
+import { Modal } from "@huglead/ui";
 import type { ReactNode, SubmitEventHandler } from "react";
 import { useId } from "react";
 import { DialogActions, DialogBody, DialogHeader } from "./DialogLayout";

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "automark-state",
+  "name": "huglead-state",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-28",
   "minify": true,

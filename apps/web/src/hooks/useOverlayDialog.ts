@@ -7,7 +7,7 @@ import {
   registerOverlay,
   trapTab,
   useUiScope,
-} from "@automark/ui";
+} from "@huglead/ui";
 import { useEffect, type RefObject } from "react";
 
 export interface UseOverlayDialogOptions {

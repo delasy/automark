@@ -930,7 +930,7 @@ describe("PaddleProvider.verifyAndParseWebhook", () => {
 describe("PaddleProvider error mapping", () => {
   it("throws unconfigured when no API key is set", async () => {
     await expect(
-      new PaddleProvider(undefined, "sandbox").createCustomer("x@y.test", "Automark"),
+      new PaddleProvider(undefined, "sandbox").createCustomer("x@y.test", "Huglead"),
     ).rejects.toMatchObject({ name: "PaddleProviderError", kind: "unconfigured" });
     expect(mockClient.customers.create).not.toHaveBeenCalled();
   });
@@ -940,7 +940,7 @@ describe("PaddleProvider error mapping", () => {
       makeApiError({ code: "too_many_requests", retryAfter: 30 }),
     );
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "rate_limited",
     });
   });
@@ -950,7 +950,7 @@ describe("PaddleProvider error mapping", () => {
       makeApiError({ type: "service", code: "internal_error" }),
     );
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "unavailable",
     });
   });
@@ -960,7 +960,7 @@ describe("PaddleProvider error mapping", () => {
       makeApiError({ type: "request", code: "bad_request" }),
     );
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "failed",
     });
   });
@@ -970,7 +970,7 @@ describe("PaddleProvider error mapping", () => {
     timeout.name = "TimeoutError";
     mockClient.customers.create.mockRejectedValueOnce(timeout);
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "timeout",
       message: "timed out",
     });
@@ -979,7 +979,7 @@ describe("PaddleProvider error mapping", () => {
   it("maps a generic network Error to unavailable carrying the message", async () => {
     mockClient.customers.create.mockRejectedValueOnce(new Error("connection reset"));
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "unavailable",
       message: "connection reset",
     });
@@ -988,7 +988,7 @@ describe("PaddleProvider error mapping", () => {
   it("maps a non-Error rejection to a generic unavailable error", async () => {
     mockClient.customers.create.mockRejectedValueOnce("string failure");
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toMatchObject({
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toMatchObject({
       kind: "unavailable",
       message: "request failed",
     });
@@ -998,7 +998,7 @@ describe("PaddleProvider error mapping", () => {
     const original = new PaddleProviderError("rate_limited", "too many");
     mockClient.customers.create.mockRejectedValueOnce(original);
 
-    await expect(makeProvider().createCustomer("x@y.test", "Automark")).rejects.toBe(original);
+    await expect(makeProvider().createCustomer("x@y.test", "Huglead")).rejects.toBe(original);
   });
 });
 

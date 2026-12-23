@@ -1,5 +1,5 @@
-import type { ChangelogItem } from "@automark/shared/changelog";
-import { cn, Heading } from "@automark/ui";
+import type { ChangelogItem } from "@huglead/shared/changelog";
+import { cn, Heading } from "@huglead/ui";
 import { MarketingPageBlock } from "../marketing/MarketingPageBlock";
 import { marketingEyebrowClassName } from "../marketing/marketing-type.constant";
 import { ChangelogEntry } from "./ChangelogEntry";

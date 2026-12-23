@@ -31,7 +31,7 @@ if (!parsed.success) {
 
 const before = new Set(listMigrations());
 
-run("wrangler", ["d1", "migrations", "create", "automark", parsed.data]);
+run("wrangler", ["d1", "migrations", "create", "huglead", parsed.data]);
 
 const created = listMigrations().find((file) => !before.has(file));
 

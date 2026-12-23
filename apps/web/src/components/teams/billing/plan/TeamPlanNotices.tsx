@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamPlanDto } from "@automark/shared/dtos";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
 import { CurrentPlanSummary } from "./CurrentPlanSummary";
 import { PlanNotice } from "./PlanNotice";
 import { billingAddressRequiredMessage, type PlanCheckoutOffer } from "./plan.util";

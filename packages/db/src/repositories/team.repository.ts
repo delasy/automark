@@ -1,10 +1,10 @@
-import type { BillingInterval, TeamPlan } from "@automark/storage-values";
+import type { BillingInterval, TeamPlan } from "@huglead/storage-values";
 import {
   BillingIntervalSchema,
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
   TeamRoleSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import type { Team as TeamRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";

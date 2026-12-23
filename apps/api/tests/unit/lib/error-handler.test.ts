@@ -1,5 +1,5 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { ErrorResponse } from "@automark/shared/dtos";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { ErrorResponse } from "@huglead/shared/dtos";
 import fc from "fast-check";
 import type { Handler } from "hono";
 import { Hono } from "hono";

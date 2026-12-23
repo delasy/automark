@@ -1,4 +1,4 @@
-import { billingCountryCodes } from "@automark/shared/constants";
+import { billingCountryCodes } from "@huglead/shared/constants";
 import {
   ApiError,
   Environment,

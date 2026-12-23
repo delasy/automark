@@ -1,9 +1,9 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { planCapResources, planLabels, planLimits } from "@automark/shared/constants";
-import type { TeamPlanPriceDto } from "@automark/shared/dtos";
-import { Chip, cn, Text } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { planCapResources, planLabels, planLimits } from "@huglead/shared/constants";
+import type { TeamPlanPriceDto } from "@huglead/shared/dtos";
+import { Chip, cn, Text } from "@huglead/ui";
 import {
   formatPlanCyclePrice,
   priceUnavailableLabel,

@@ -1,4 +1,4 @@
-import { Heading, Text } from "@automark/ui";
+import { Heading, Text } from "@huglead/ui";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 type EmptyStateIcon = ComponentType<SVGProps<SVGSVGElement>>;

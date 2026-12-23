@@ -5,11 +5,11 @@ import type {
   TeamInviteSendFields,
   TeamInviteWithInviter,
   TeamMember,
-} from "@automark/db";
-import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@automark/db";
-import { errors, httpStatus, isPlanLimitReached, time } from "@automark/shared/constants";
-import type { AssignableTeamRole } from "@automark/shared/dtos";
-import { INVITE_RESEND_THROTTLE_MS, isInviteExpired } from "@automark/shared/dtos";
+} from "@huglead/db";
+import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@huglead/db";
+import { errors, httpStatus, isPlanLimitReached, time } from "@huglead/shared/constants";
+import type { AssignableTeamRole } from "@huglead/shared/dtos";
+import { INVITE_RESEND_THROTTLE_MS, isInviteExpired } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { randomBytes, randomUUID } from "node:crypto";
 import { reportError } from "../lib/error-reporting.js";

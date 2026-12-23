@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Presence, Text } from "@automark/ui";
 import { UserPlusIcon } from "@heroicons/react/24/outline";
+import { Button, Presence, Text } from "@huglead/ui";
 import { useState } from "react";
 import { useSession } from "../../../hooks/useSession";
 import { useTeamRoster } from "../../../hooks/useTeamRoster";

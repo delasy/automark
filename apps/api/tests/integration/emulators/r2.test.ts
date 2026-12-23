@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import type { AvatarMutationResponse, AvatarPresignResponse } from "@automark/shared/dtos";
-import type { AvatarConfirmBody, AvatarPresignBody } from "@automark/shared/validators";
+import { httpStatus } from "@huglead/shared/constants";
+import type { AvatarMutationResponse, AvatarPresignResponse } from "@huglead/shared/dtos";
+import type { AvatarConfirmBody, AvatarPresignBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { emulators } from "../../helpers/emulators/context.js";
@@ -17,7 +17,7 @@ vi.mock("../../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../../src/env.js");
 const { storageService } = await import("../../../src/services/storage.service.js");
 

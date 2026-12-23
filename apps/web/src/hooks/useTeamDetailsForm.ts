@@ -1,8 +1,8 @@
 "use client";
 
-import type { TeamDto, TeamSuggestionDto } from "@automark/shared/dtos";
-import { CreateTeamBodySchema, slugifyTeamName } from "@automark/shared/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { TeamDto, TeamSuggestionDto } from "@huglead/shared/dtos";
+import { CreateTeamBodySchema, slugifyTeamName } from "@huglead/shared/validators";
 import { useCallback, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";

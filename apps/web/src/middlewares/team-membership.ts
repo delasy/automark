@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { createServerApiClient } from "../lib/api-client";
 import { ApiError, unwrapJson } from "../lib/api-response";
 import { reportError } from "../lib/error-reporting";

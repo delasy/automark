@@ -2,7 +2,7 @@ import {
   callDurableObject,
   EmptyReplySchema,
   type DurableObjectFetchStub,
-} from "@automark/shared/utils";
+} from "@huglead/shared/utils";
 import * as z from "zod";
 import { bindings, durableObject } from "../bindings.js";
 

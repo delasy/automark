@@ -1,7 +1,7 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
-import type { SeedTeamSubscriptionE2eBody } from "@automark/shared/validators";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
+import type { SeedTeamSubscriptionE2eBody } from "@huglead/shared/validators";
 import type { MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../src/env.js", () => ({ env: h.mockEnv }));
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   repositories: {
     teamSubscription: {
       deleteByTeamId: h.mockDeleteSubscription,

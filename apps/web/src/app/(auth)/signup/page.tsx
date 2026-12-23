@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthErrorToast } from "../../../components/auth/AuthErrorToast";
@@ -6,8 +6,8 @@ import { SignupFlow } from "../../../components/auth/SignupFlow";
 import { canonicalPageMetadata } from "../../../lib/site-url";
 
 export const metadata: Metadata = {
-  title: "create your account · automark",
-  description: "create your automark account and set up your first team.",
+  title: "create your account · huglead",
+  description: "create your huglead account and set up your first team.",
   ...canonicalPageMetadata(routes.signup),
 };
 

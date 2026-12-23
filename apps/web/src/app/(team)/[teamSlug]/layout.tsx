@@ -1,4 +1,4 @@
-import { changelogCards } from "@automark/shared/changelog";
+import { changelogCards } from "@huglead/shared/changelog";
 import { TeamScopedShell } from "../../../components/layouts/TeamScopedShell";
 import { AppShell } from "../../../components/shell/AppShell";
 import { RestrictedTeamAccessGuard } from "../../../components/teams/RestrictedTeamAccess";

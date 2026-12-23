@@ -1,4 +1,4 @@
-import { brandSlogan } from "@automark/shared/constants";
+import { brandSlogan } from "@huglead/shared/constants";
 import type { ReactNode } from "react";
 import { Body, Container, Head, Hr, Html, Img, Link, Preview, Section, Text } from "react-email";
 import {
@@ -33,14 +33,14 @@ export function BaseEmailLayout(props: BaseEmailLayoutProps): React.ReactElement
         <Container style={container}>
           <Section style={brandRow}>
             <Img
-              alt="Automark"
+              alt="Huglead"
               height="40"
               src={`${CDN_URL_TOKEN}/email/logo.png?v=20261120`}
               style={logoMark}
               width="40"
             />
 
-            <span style={wordmark}>automark</span>
+            <span style={wordmark}>huglead</span>
           </Section>
 
           {props.children}

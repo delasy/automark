@@ -1,8 +1,8 @@
 "use client";
 
-import type { TeamRosterInvitedDto } from "@automark/shared/dtos";
-import { Chip, cn, MenuItem, MonoLabel, Text } from "@automark/ui";
 import { EnvelopeIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import type { TeamRosterInvitedDto } from "@huglead/shared/dtos";
+import { Chip, cn, MenuItem, MonoLabel, Text } from "@huglead/ui";
 import { toast } from "sonner";
 import { useBeforeDeadline } from "../../../hooks/useBeforeDeadline";
 import { useResendInvite } from "../../../hooks/useResendInvite";

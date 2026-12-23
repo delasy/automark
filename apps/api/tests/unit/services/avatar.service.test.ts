@@ -1,5 +1,5 @@
-import { avatarLimits, httpStatus } from "@automark/shared/constants";
-import type { AvatarPresignBody } from "@automark/shared/validators";
+import { avatarLimits, httpStatus } from "@huglead/shared/constants";
+import type { AvatarPresignBody } from "@huglead/shared/validators";
 import type { LookupAddress } from "node:dns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep, type DeepMockProxy } from "vitest-mock-extended";
@@ -33,7 +33,7 @@ const mockFetch = mockAgent.fetch;
 
 vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
 
-vi.mock("@automark/db", () => ({ repositories: mockRepositories }));
+vi.mock("@huglead/db", () => ({ repositories: mockRepositories }));
 
 vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../src/lib/error-reporting.js")>()),

@@ -1,8 +1,8 @@
 "use client";
 
-import type { AssignableTeamRole, TeamRosterActiveDto } from "@automark/shared/dtos";
-import { cn, MenuItem, MonoLabel } from "@automark/ui";
 import { UserMinusIcon } from "@heroicons/react/24/outline";
+import type { AssignableTeamRole, TeamRosterActiveDto } from "@huglead/shared/dtos";
+import { cn, MenuItem, MonoLabel } from "@huglead/ui";
 import { toast } from "sonner";
 import { useChangeMemberRole } from "../../../hooks/useChangeMemberRole";
 import { getErrorMessage } from "../../../lib/api-response";

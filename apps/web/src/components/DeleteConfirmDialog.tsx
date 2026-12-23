@@ -1,7 +1,7 @@
 "use client";
 
-import type { ButtonStatus } from "@automark/ui";
-import { Field, Input, Label, Modal } from "@automark/ui";
+import type { ButtonStatus } from "@huglead/ui";
+import { Field, Input, Label, Modal } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { failedLabel } from "../lib/async-labels";

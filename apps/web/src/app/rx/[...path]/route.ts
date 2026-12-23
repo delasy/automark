@@ -1,5 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
-import { forwardToPosthog } from "@automark/shared/utils";
+import { httpStatus } from "@huglead/shared/constants";
+import { forwardToPosthog } from "@huglead/shared/utils";
 import { clientEnv } from "../../../env/client";
 
 export const runtime = "nodejs";

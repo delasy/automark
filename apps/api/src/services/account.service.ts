@@ -1,13 +1,13 @@
-import { prisma } from "@automark/db";
+import { prisma } from "@huglead/db";
 import {
   CREDENTIAL_PROVIDER_ID,
   errors,
   GOOGLE_PROVIDER_ID,
   httpStatus,
   routes,
-} from "@automark/shared/constants";
-import type { LoginMethod } from "@automark/shared/dtos";
-import { postSignInPath, withReturnPath } from "@automark/shared/utils";
+} from "@huglead/shared/constants";
+import type { LoginMethod } from "@huglead/shared/dtos";
+import { postSignInPath, withReturnPath } from "@huglead/shared/utils";
 import { HTTPException } from "hono/http-exception";
 import { magicLink } from "../constants/magic-link.constant.js";
 import { env } from "../env.js";

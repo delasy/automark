@@ -1,4 +1,3 @@
-import type { DurableObjectFetchStub } from "@automark/shared/utils";
 import type {
   D1Database,
   DurableObjectNamespace,
@@ -6,6 +5,7 @@ import type {
   RateLimit,
   AbortSignal as WorkerAbortSignal,
 } from "@cloudflare/workers-types";
+import type { DurableObjectFetchStub } from "@huglead/shared/utils";
 import { env as workerEnv } from "cloudflare:workers";
 import * as z from "zod";
 import { timeStage, type DurableObjectCallStage } from "./lib/request-timing.js";

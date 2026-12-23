@@ -1,7 +1,7 @@
 "use client";
 
-import type { TeamDto } from "@automark/shared/dtos";
-import { cn, useSlidingIndicator } from "@automark/ui";
+import type { TeamDto } from "@huglead/shared/dtos";
+import { cn, useSlidingIndicator } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { canManageTeam } from "../teams/members/team-permissions";

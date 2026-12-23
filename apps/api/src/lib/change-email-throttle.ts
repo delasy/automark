@@ -1,4 +1,4 @@
-import { storageKeys } from "@automark/shared/constants";
+import { storageKeys } from "@huglead/shared/constants";
 import { changeEmailSend } from "../constants/rate-limiter.constant.js";
 import { env } from "../env.js";
 import { type TokenBucketKeyBuilder, TokenBucketStore } from "./token-bucket-store.js";

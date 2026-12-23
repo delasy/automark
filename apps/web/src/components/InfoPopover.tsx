@@ -1,8 +1,8 @@
 "use client";
 
-import { ButtonIcon, cn } from "@automark/ui";
 import { Popover } from "@base-ui/react/popover";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
+import { ButtonIcon, cn } from "@huglead/ui";
 
 interface InfoPopoverProps {
   children: string;

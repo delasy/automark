@@ -1,11 +1,11 @@
-import { planKeys, type billingIntervals } from "@automark/storage-values";
+import { planKeys, type billingIntervals } from "@huglead/storage-values";
 import { errors, type ErrorCode } from "./error.constant.js";
 
 export {
   accessibleSubscriptionStatuses,
   billingIntervals,
   planKeys,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 
 export type TeamPlanKey = (typeof planKeys)[number];
 

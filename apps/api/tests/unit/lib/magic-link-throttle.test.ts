@@ -1,4 +1,4 @@
-import { storageKeys } from "@automark/shared/constants";
+import { storageKeys } from "@huglead/shared/constants";
 import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -18,7 +18,7 @@ vi.mock("../../../src/env.js", () => ({ env: envState }));
 
 const { MagicLinkSendThrottle } = await import("../../../src/lib/magic-link-throttle.js");
 
-const EMAIL = "alice@automark.com";
+const EMAIL = "alice@huglead.com";
 const EMAIL_KEY = storageKeys.magicLinkSend(createHash("sha256").update(EMAIL).digest("hex"));
 
 beforeEach(() => {

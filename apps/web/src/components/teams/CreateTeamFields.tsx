@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorMessage, Field, Input, MonoLabel } from "@automark/ui";
+import { ErrorMessage, Field, Input, MonoLabel } from "@huglead/ui";
 import { useController } from "react-hook-form";
 import { isSlugRejected, normalizeSlug } from "../../hooks/useSlugAvailability";
 import type { TeamDetailsFormController } from "../../hooks/useTeamDetailsForm";
@@ -32,7 +32,7 @@ export function CreateTeamFields({ controller }: Readonly<CreateTeamFieldsProps>
           autoFocus
           id="team-name"
           onChange={(event) => handleNameChange(event.target.value)}
-          placeholder="Automark"
+          placeholder="Huglead"
           value={nameField.value}
         />
         {nameError !== undefined ? <ErrorMessage match>{nameError.message}</ErrorMessage> : null}
@@ -47,7 +47,7 @@ export function CreateTeamFields({ controller }: Readonly<CreateTeamFieldsProps>
           className="font-mono"
           id="team-slug"
           onChange={(event) => handleSlugChange(event.target.value)}
-          placeholder="automark"
+          placeholder="huglead"
           value={slugField.value}
         />
         <SlugAvailabilityHint slug={normalizeSlug(slugField.value)} status={slugStatus} />

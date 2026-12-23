@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import { redirect, useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";

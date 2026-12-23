@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { httpStatus } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";

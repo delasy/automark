@@ -6,8 +6,8 @@ import {
   magicLinkSubject,
   passwordChangedSubject,
   passwordResetSubject,
-} from "@automark/emails";
-import { emails, routes } from "@automark/shared/constants";
+} from "@huglead/emails";
+import { emails, routes } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -25,8 +25,8 @@ const { EmailService } = await import("../../../src/services/email.service.js");
 
 const { resend } = emulators();
 
-const SENDER = `Automark <${emails.helloSender}>`;
-const OUTSIDER = "outsider@automark-emulated.test";
+const SENDER = `Huglead <${emails.helloSender}>`;
+const OUTSIDER = "outsider@huglead-emulated.test";
 
 const EmailListSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 const DeliveredEmailSchema = z.object({
@@ -120,7 +120,7 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
 
   it("sendChangeEmailConfirmation delivers the approval link and names the new address", async () => {
     const link = uniqueLink("auth");
-    const newEmail = `new-${randomUUID().slice(0, 8)}@automark-emulated.test`;
+    const newEmail = `new-${randomUUID().slice(0, 8)}@huglead-emulated.test`;
 
     const email = await deliveredBy(() =>
       emailService.sendChangeEmailConfirmation(resend.recipient, newEmail, link),
@@ -136,7 +136,7 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
   });
 
   it("sendEmailChanged delivers the notice naming the new address and the support address", async () => {
-    const newEmail = `new-${randomUUID().slice(0, 8)}@automark-emulated.test`;
+    const newEmail = `new-${randomUUID().slice(0, 8)}@huglead-emulated.test`;
 
     const email = await deliveredBy(() =>
       emailService.sendEmailChanged(resend.recipient, newEmail),
@@ -168,7 +168,7 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
       from: SENDER,
       to: [resend.recipient],
       reply_to: [emails.support],
-      subject: "You've been invited to Emulated Builders on Automark",
+      subject: "You've been invited to Emulated Builders on Huglead",
     });
     expectBodiesToCarry(email, [`${env.APP_URL}/invite/${token}`, "Ada Emulated"]);
   });

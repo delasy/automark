@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { analyticsCtaLocations, analyticsCtas, planKeys } from "@automark/shared/constants";
+import { analyticsCtaLocations, analyticsCtas, planKeys } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {

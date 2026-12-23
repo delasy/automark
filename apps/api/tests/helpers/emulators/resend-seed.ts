@@ -2,7 +2,7 @@ import { createEmulator } from "emulate";
 import { loopbackOrigin, type SeededEmulator } from "./common.js";
 import type { ResendEmulatorContext } from "./context.js";
 
-const RECIPIENT = "member@automark-emulated.test";
+const RECIPIENT = "member@huglead-emulated.test";
 
 export async function startResendEmulator(): Promise<SeededEmulator<ResendEmulatorContext>> {
   const allowlist = [RECIPIENT];

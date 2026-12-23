@@ -1,4 +1,4 @@
-import { changelogCards } from "@automark/shared/changelog";
+import { changelogCards } from "@huglead/shared/changelog";
 import { AccountShell } from "../../../components/teams/AccountShell";
 
 export default function AccountLayout({ children }: LayoutProps<"/">) {

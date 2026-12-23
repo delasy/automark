@@ -1,6 +1,6 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
-import { E2eEmailListResponseSchema, ErrorResponseSchema } from "@automark/shared/dtos";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { E2eEmailListResponseSchema, ErrorResponseSchema } from "@huglead/shared/dtos";
 import type { MiddlewareHandler } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";

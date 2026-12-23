@@ -1,7 +1,7 @@
 "use client";
 
-import { analyticsEvents } from "@automark/shared/constants";
-import { isAnalyticsFunnelPath } from "@automark/shared/utils";
+import { analyticsEvents } from "@huglead/shared/constants";
+import { isAnalyticsFunnelPath } from "@huglead/shared/utils";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";

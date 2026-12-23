@@ -19,8 +19,8 @@ const cdnUrl = "https://cdn.example";
 const downgradeDropped: RenderPlanDowngradeDroppedParams = {
   appUrl,
   cdnUrl,
-  billingUrl: "https://app.example/teams/automark/billing",
-  teamName: "Automark Rocketry",
+  billingUrl: "https://app.example/teams/huglead/billing",
+  teamName: "Huglead Rocketry",
   plan: "Solo",
   currentPlan: "Team",
   date: "August 1, 2026",
@@ -234,9 +234,9 @@ describe("email renderers", () => {
         );
 
         expect(textParagraphs.at(-2)).toBe(FOOTER_LINE);
-        expect(textParagraphs.at(-1)).toMatch(/^automark\.example \S+$/);
+        expect(textParagraphs.at(-1)).toMatch(/^huglead\.example \S+$/);
         expect(occurrences(benign.html, FOOTER_LINE)).toBe(1);
-        expect(htmlAfterFooter).toMatch(/^<\/p><p[^>]*><a [^>]*>automark\.example<\/a><\/p>/);
+        expect(htmlAfterFooter).toMatch(/^<\/p><p[^>]*><a [^>]*>huglead\.example<\/a><\/p>/);
       }),
     );
   });
@@ -247,7 +247,7 @@ describe("renderPlanDowngradeDroppedEmail", () => {
     const { text } = renderPlanDowngradeDroppedEmail(downgradeDropped);
 
     expect(text).toContain(
-      "on August 1, 2026, team Automark Rocketry had more members than Solo includes, so it stays " +
+      "on August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
         "on Team at the Team price.",
     );
   });
@@ -255,7 +255,7 @@ describe("renderPlanDowngradeDroppedEmail", () => {
   it("links the Billing page to schedule the downgrade again", () => {
     const email = renderPlanDowngradeDroppedEmail(downgradeDropped);
 
-    expect(email.html).toContain('href="https://app.example/teams/automark/billing"');
+    expect(email.html).toContain('href="https://app.example/teams/huglead/billing"');
     expect(email.text).toContain("fit the team within Solo's limits and schedule it again");
   });
 });

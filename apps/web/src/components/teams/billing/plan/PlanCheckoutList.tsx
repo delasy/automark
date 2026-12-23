@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingInterval, PlanUsage, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
-import { cn } from "@automark/ui";
+import type { BillingInterval, PlanUsage, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
+import { cn } from "@huglead/ui";
 import { PlanCheckoutRow } from "./PlanCheckoutRow";
 import { getPlanCheckoutRows } from "./plan.util";
 

@@ -1,4 +1,4 @@
-import { cdnOrigins } from "@automark/shared/constants";
+import { cdnOrigins } from "@huglead/shared/constants";
 import type { NextConfig } from "next";
 import path from "node:path";
 
@@ -114,11 +114,11 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@automark/ui", "@automark/shared"],
+  transpilePackages: ["@huglead/ui", "@huglead/shared"],
   poweredByHeader: false,
   productionBrowserSourceMaps: true,
   agentRules: false,
-  allowedDevOrigins: ["automark.localhost", "*.automark.localhost", ...devTunnelOrigins()],
+  allowedDevOrigins: ["huglead.localhost", "*.huglead.localhost", ...devTunnelOrigins()],
   experimental: {
     optimizePackageImports: ["@heroicons/react/16/solid", "@heroicons/react/24/outline"],
     staleTimes: { static: 1800 },

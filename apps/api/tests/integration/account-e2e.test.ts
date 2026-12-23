@@ -3,8 +3,8 @@ import {
   e2e,
   GOOGLE_PROVIDER_ID,
   httpStatus,
-} from "@automark/shared/constants";
-import { SuccessResponseSchema } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import { SuccessResponseSchema } from "@huglead/shared/dtos";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const GOOGLE_ACCOUNT_PATH = "/api/e2e/users/me/google-account";
 const PASSWORD_PATH = "/api/e2e/users/me/password";

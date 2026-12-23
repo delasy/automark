@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, GoogleLogo, MenuItem, Text } from "@automark/ui";
 import { LinkSlashIcon } from "@heroicons/react/24/outline";
+import { Button, GoogleLogo, MenuItem, Text } from "@huglead/ui";
 import { useConnectedAccounts } from "../../hooks/useConnectedAccounts";
 import { useConnectGoogle } from "../../hooks/useConnectGoogle";
 import { useDisconnectGoogle } from "../../hooks/useDisconnectGoogle";

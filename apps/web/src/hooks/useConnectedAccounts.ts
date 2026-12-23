@@ -5,7 +5,7 @@ import {
   GOOGLE_PROVIDER_ID,
   queryKeys,
   time,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import { useQuery } from "@tanstack/react-query";
 import { listAccounts } from "../lib/auth-client";
 

@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const PLAN_CARD_CLASS = cn(
   "@container flex flex-col divide-y divide-border",

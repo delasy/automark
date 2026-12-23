@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const HINT_POPUP_CLASS = cn(
   "max-w-80 rounded-md bg-fg px-2 py-1.5 text-xs/4 text-bg",

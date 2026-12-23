@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient, TeamCapAccessProjection } from "@automark/db";
-import { errors, httpStatus, planLimits } from "@automark/shared/constants";
+import type { Prisma, PrismaClient, TeamCapAccessProjection } from "@huglead/db";
+import { errors, httpStatus, planLimits } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   SendInviteEmailParams,
@@ -87,7 +87,7 @@ const { mockRunSequential, mockReportError } = vi.hoisted(() => ({
 
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   runNonAtomicSequence: mockRunSequential,
   prisma: mockPrisma,
   Prisma: {

@@ -52,7 +52,7 @@ beforeEach(() => {
   getPlatformProxy.mockResolvedValue({ env: { DB: localDatabase }, dispose });
 });
 
-describe("@automark/db/node", () => {
+describe("@huglead/db/node", () => {
   it("registers a D1 source on import, so a Node entry point only has to import it", async () => {
     await loadNode();
 

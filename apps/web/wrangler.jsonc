@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "automark-web",
+  "name": "huglead-web",
   "main": "worker.js",
   "compatibility_date": "2026-08-04",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -20,8 +20,8 @@
     },
   ],
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "automark-web" },
-    { "binding": "API", "service": "automark-api" },
+    { "binding": "WORKER_SELF_REFERENCE", "service": "huglead-web" },
+    { "binding": "API", "service": "huglead-api" },
   ],
   "durable_objects": {
     "bindings": [{ "class_name": "DOQueueHandler", "name": "NEXT_CACHE_DO_QUEUE" }],

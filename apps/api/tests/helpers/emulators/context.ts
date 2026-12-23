@@ -1,8 +1,8 @@
 import { inject } from "vitest";
 import { vitestPoolId } from "../../env.js";
 
-export const EMULATED_GOOGLE_CLIENT_ID = "automark-emulated-google-client";
-export const EMULATED_GOOGLE_CLIENT_SECRET = "automark-emulated-google-secret";
+export const EMULATED_GOOGLE_CLIENT_ID = "huglead-emulated-google-client";
+export const EMULATED_GOOGLE_CLIENT_SECRET = "huglead-emulated-google-secret";
 
 export interface GoogleSeededUser {
   email: string;

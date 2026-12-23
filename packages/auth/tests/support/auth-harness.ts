@@ -1,16 +1,16 @@
-import type { PrismaClient } from "@automark/db";
-import { accountQueryParams, routes, time } from "@automark/shared/constants";
+import type { PrismaClient } from "@huglead/db";
+import { accountQueryParams, routes, time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { createAuth, type Auth, type UserCreatedParams } from "../../src/index.js";
 
 const SessionSchema = z.object({ user: z.object({ email: z.string() }) }).nullable();
 
-export const API_ORIGIN = "http://api.automark.test";
-export const APP_ORIGIN = "http://app.automark.test";
+export const API_ORIGIN = "http://api.huglead.test";
+export const APP_ORIGIN = "http://app.huglead.test";
 export const EMAIL_CHANGE_APPROVAL_PAGE = `${APP_ORIGIN}/account/approve-email`;
 export const EMAIL_CHANGED_URL = `${APP_ORIGIN}${routes.account}?${accountQueryParams.EMAIL_CHANGED}=${accountQueryParams.EMAIL_CHANGED_VALUE}`;
-export const COOKIE_DOMAIN = "automark.test";
-export const HOSTED_AVATAR_URL_PREFIX = "https://cdn.automark.test/";
+export const COOKIE_DOMAIN = "huglead.test";
+export const HOSTED_AVATAR_URL_PREFIX = "https://cdn.huglead.test/";
 export const PASSWORD = "correct-horse-battery";
 const MAGIC_LINK_EXPIRES_IN_SECONDS = time.FIVE_MINUTES / time.ONE_SECOND;
 

@@ -1,4 +1,4 @@
-import { avatarLimits } from "@automark/shared/constants";
+import { avatarLimits } from "@huglead/shared/constants";
 import { describe, expect, it } from "vitest";
 import { isAvatarValidationError, validateAvatarFile } from "../../src/lib/avatar.util";
 

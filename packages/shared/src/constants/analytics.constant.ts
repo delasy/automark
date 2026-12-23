@@ -1,4 +1,4 @@
-import type { TeamSubscriptionStatus } from "@automark/storage-values";
+import type { TeamSubscriptionStatus } from "@huglead/storage-values";
 import type { BillingInterval, TeamPlanKey } from "./plan.constant.js";
 import type { OnboardingStep, SignupStep } from "./route.constant.js";
 

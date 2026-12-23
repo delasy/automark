@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 
 export const rateLimiter = {
   WINDOW_MS: time.ONE_MINUTE,

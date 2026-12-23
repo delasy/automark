@@ -1,4 +1,4 @@
-import { analyticsEvents, type OnboardingStep } from "@automark/shared/constants";
+import { analyticsEvents, type OnboardingStep } from "@huglead/shared/constants";
 import { useEffect } from "react";
 import { captureAnalyticsEvent } from "../lib/analytics";
 

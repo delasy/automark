@@ -1,4 +1,4 @@
-import { AUTOMARK_LINK_DOMAIN, partnerLinkDomains } from "../constants/link-rel.constant.js";
+import { HUGLEAD_LINK_DOMAIN, partnerLinkDomains } from "../constants/link-rel.constant.js";
 
 const PARTNER_REL = "noopener";
 const EXTERNAL_REL = "nofollow noopener noreferrer";
@@ -39,7 +39,7 @@ export function resolveLinkRel(href: string, firstPartyRel?: string): string | u
   }
 
   const hostname = resolved.hostname.toLowerCase();
-  if (isOnDomain(hostname, AUTOMARK_LINK_DOMAIN)) {
+  if (isOnDomain(hostname, HUGLEAD_LINK_DOMAIN)) {
     return firstPartyRel;
   }
   if (partnerLinkDomains.some((domain) => isOnDomain(hostname, domain))) {

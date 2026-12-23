@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChangelogCard } from "@automark/shared/changelog";
-import { routes } from "@automark/shared/constants";
+import type { ChangelogCard } from "@huglead/shared/changelog";
+import { routes } from "@huglead/shared/constants";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { useLandingTeam } from "../../hooks/useTeams";

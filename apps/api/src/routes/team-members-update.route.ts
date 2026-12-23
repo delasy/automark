@@ -1,12 +1,12 @@
-import { httpStatus, time } from "@automark/shared/constants";
+import type { RouteHandler } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
   SuccessResponseSchema,
   toSuccessResponseDto,
-} from "@automark/shared/dtos";
-import { ChangeMemberRoleBodySchema } from "@automark/shared/validators";
-import type { RouteHandler } from "@hono/zod-openapi";
-import { createRoute } from "@hono/zod-openapi";
+} from "@huglead/shared/dtos";
+import { ChangeMemberRoleBodySchema } from "@huglead/shared/validators";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireTeamAdmin } from "../middlewares/team.middleware.js";

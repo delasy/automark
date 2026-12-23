@@ -1,7 +1,7 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
-import { usePresence } from "@automark/ui";
+import { time } from "@huglead/shared/constants";
+import { usePresence } from "@huglead/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type * as z from "zod";

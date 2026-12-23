@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import type { PlaywrightTestConfig } from "@playwright/test";
 import {
   apiBaseUrl,
@@ -12,7 +12,7 @@ import {
 
 type WebServers = NonNullable<PlaywrightTestConfig["webServer"]>;
 
-export const e2eCdnUrl = "https://dev.cdn.automark.example";
+export const e2eCdnUrl = "https://dev.cdn.huglead.example";
 
 const apiVars: Readonly<Record<string, string>> = {
   APP_URL: webOrigin,

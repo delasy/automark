@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamPaymentMethodLinkDto } from "@automark/shared/dtos";
+import type { TeamPaymentMethodLinkDto } from "@huglead/shared/dtos";
 import { useMutation } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

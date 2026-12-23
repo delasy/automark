@@ -1,5 +1,5 @@
-import type { AnalyticsEventName, AnalyticsEventProperties } from "@automark/shared/constants";
-import { isAnalyticsFunnelPath } from "@automark/shared/utils";
+import type { AnalyticsEventName, AnalyticsEventProperties } from "@huglead/shared/constants";
+import { isAnalyticsFunnelPath } from "@huglead/shared/utils";
 import { clientEnv } from "../env/client";
 
 export interface AnalyticsUser {

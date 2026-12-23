@@ -1,4 +1,4 @@
-import { isPossibleTeamSlug } from "@automark/shared/validators";
+import { isPossibleTeamSlug } from "@huglead/shared/validators";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

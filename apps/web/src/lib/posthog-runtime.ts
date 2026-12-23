@@ -1,5 +1,5 @@
-import { posthogConfig } from "@automark/shared/constants";
-import { isAnalyticsFunnelPath } from "@automark/shared/utils";
+import { posthogConfig } from "@huglead/shared/constants";
+import { isAnalyticsFunnelPath } from "@huglead/shared/utils";
 import posthog, { type CaptureResult } from "posthog-js";
 import type { AnalyticsLanding, AnalyticsRuntime, AnalyticsUser } from "./analytics";
 import { isAnalyticsConsentGranted, subscribeConsentUpdates } from "./consent";

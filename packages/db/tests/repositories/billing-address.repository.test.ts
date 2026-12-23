@@ -7,7 +7,7 @@ const d1 = useScratchPrisma();
 const addresses = (): BillingAddressRepository => new BillingAddressRepository(d1.client);
 
 const ADDRESS = {
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   line2: "Suite 400",

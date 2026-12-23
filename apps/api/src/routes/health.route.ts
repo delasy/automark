@@ -1,7 +1,7 @@
-import { httpStatus, time } from "@automark/shared/constants";
-import { HealthResponseSchema, toHealthResponseDto } from "@automark/shared/dtos";
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { HealthResponseSchema, toHealthResponseDto } from "@huglead/shared/dtos";
 import type { AppEnv } from "../lib/factory.js";
 import { ipLimiter } from "../middlewares/limiter.middleware.js";
 import { HealthService } from "../services/health.service.js";

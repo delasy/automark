@@ -27,13 +27,13 @@ runs:
       shell: bash
       env:
         NODE_ENV: test
-      run: bun run turbo run build --filter='!@automark/iac' --filter='!@automark/web' --summarize
+      run: bun run turbo run build --filter='!@huglead/iac' --filter='!@huglead/web' --summarize
 
     - name: Build the web worker
       shell: bash
       env:
         NODE_ENV: test
-      run: bun run turbo run cf:build --filter=@automark/web --summarize
+      run: bun run turbo run cf:build --filter=@huglead/web --summarize
 
     - name: Prune turbo cache entries this run didn't use
       continue-on-error: ${{ github.event_name != 'pull_request' }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Presence, Text } from "@automark/ui";
+import { Button, Presence, Text } from "@huglead/ui";
 import { useState } from "react";
 import { StatusDot, type StatusDisplay } from "../StatusDot";
 import { AccountSection } from "./AccountSection";

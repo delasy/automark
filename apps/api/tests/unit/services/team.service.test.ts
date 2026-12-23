@@ -1,5 +1,5 @@
-import type { Prisma, Team, TeamSubscription, User } from "@automark/db";
-import { errors, httpStatus, limits } from "@automark/shared/constants";
+import type { Prisma, Team, TeamSubscription, User } from "@huglead/db";
+import { errors, httpStatus, limits } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { TeamServiceDeps } from "../../../src/services/team.service.js";
@@ -46,7 +46,7 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
 
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   runNonAtomicSequence: mockRunSequential,
   repositories: mockRepositories,
   TeamRole: { owner: "owner", admin: "admin", member: "member" },

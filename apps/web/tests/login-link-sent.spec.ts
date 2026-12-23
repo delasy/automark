@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { LoginMethodResponseSchema } from "@automark/shared/dtos";
+import { routes } from "@huglead/shared/constants";
+import { LoginMethodResponseSchema } from "@huglead/shared/dtos";
 import type { Page } from "@playwright/test";
 import * as z from "zod";
 import { expect, test } from "./fixtures";
@@ -13,7 +13,7 @@ import {
 } from "./support/subject";
 import type { ActiveTeam } from "./support/team";
 
-const LOGIN_HEADING = "log in to your Automark account";
+const LOGIN_HEADING = "log in to your Huglead account";
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
 const PASSWORD_PROVIDER_ID = "credential";

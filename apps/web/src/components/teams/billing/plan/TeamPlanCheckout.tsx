@@ -4,9 +4,9 @@ import {
   type BillingInterval,
   type SelfServeTeamPlanKey,
   selfServePlanKeys,
-} from "@automark/shared/constants";
-import type { BillingDto, TeamPlanDto } from "@automark/shared/dtos";
-import { Presence, Text } from "@automark/ui";
+} from "@huglead/shared/constants";
+import type { BillingDto, TeamPlanDto } from "@huglead/shared/dtos";
+import { Presence, Text } from "@huglead/ui";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../../../hooks/useTeamPlanCheckout";

@@ -1,4 +1,4 @@
-import { changelogItems } from "@automark/shared/changelog";
+import { changelogItems } from "@huglead/shared/changelog";
 import type { ChangelogMonthGroup } from "../components/changelog/ChangelogMonthSection";
 
 const monthFormatter = new Intl.DateTimeFormat("en-US", {

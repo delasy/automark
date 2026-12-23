@@ -1,9 +1,9 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
-import { Button } from "@automark/ui";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
+import { Button } from "@huglead/ui";
 import { useLoginFlow } from "../../hooks/useLoginFlow";
 import { stashForgotPasswordEmail } from "../../lib/forgot-password-email";
 import { AuthEmailField } from "./AuthEmailField";
@@ -45,7 +45,7 @@ export function LoginFlow() {
         <div className="flex flex-col gap-6">
           <AuthHeading
             subtitle="continue with Google or your work email."
-            title="log in to your Automark account"
+            title="log in to your Huglead account"
           />
           <div className="flex flex-col gap-2">
             <GoogleAuthButton errorCallbackPath={routes.login} label="continue with Google" />

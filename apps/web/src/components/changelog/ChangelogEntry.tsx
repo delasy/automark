@@ -1,6 +1,6 @@
-import type { ChangelogItem } from "@automark/shared/changelog";
-import { formatDatetime } from "@automark/shared/utils";
-import { cn, Heading } from "@automark/ui";
+import type { ChangelogItem } from "@huglead/shared/changelog";
+import { formatDatetime } from "@huglead/shared/utils";
+import { cn, Heading } from "@huglead/ui";
 import Image from "next/image";
 import type { ComponentPropsWithoutRef } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";

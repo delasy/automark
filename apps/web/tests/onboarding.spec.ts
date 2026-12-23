@@ -2,8 +2,8 @@ import type {
   BillingInterval,
   OnboardingStep,
   SelfServeTeamPlanKey,
-} from "@automark/shared/constants";
-import { e2e, httpStatus, planLimits, routes, time } from "@automark/shared/constants";
+} from "@huglead/shared/constants";
+import { e2e, httpStatus, planLimits, routes, time } from "@huglead/shared/constants";
 import {
   BillingResponseSchema,
   TeamListResponseSchema,
@@ -12,7 +12,7 @@ import {
   type BillingAddressDto,
   type TeamDto,
   type TeamPlanDto,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Locator, Page, Request } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { recordMainFrameUrls } from "./support/page-data";
@@ -54,7 +54,7 @@ const PLAN_STEP_DESCRIPTION =
 const USED_TRIAL_PLAN_STEP_DESCRIPTION =
   "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose is " +
   "billed today.";
-const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Automark.";
+const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Huglead.";
 const CHECKOUT_UNAVAILABLE = "Checkout isn't available right now. Try again in a few minutes.";
 
 const RENEWS: Readonly<Record<BillingInterval, string>> = {
@@ -698,9 +698,9 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     const submit = teamDetailsSubmit(page);
 
     await test.step("type a team name, and the slug follows it and reads as free", async () => {
-      await nameInput.fill(`${SLUG_PREFIX} Automark ${Date.now()}`);
+      await nameInput.fill(`${SLUG_PREFIX} Huglead ${Date.now()}`);
 
-      await expect(slugInput).toHaveValue(new RegExp(`^${SLUG_PREFIX}-automark-\\d+$`, "u"));
+      await expect(slugInput).toHaveValue(new RegExp(`^${SLUG_PREFIX}-huglead-\\d+$`, "u"));
       await expect(submit, "a free slug opens Continue").toBeEnabled();
       await expect(slugInput).not.toHaveAttribute("aria-invalid", "true");
     });
@@ -756,7 +756,7 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     const nameInput = page.getByLabel("Team name");
     const submit = teamDetailsSubmit(page);
 
-    await nameInput.fill("Automark <script>");
+    await nameInput.fill("Huglead <script>");
     await expect(page.getByText("Cannot contain < or > characters")).toBeVisible();
 
     await nameInput.fill("Get rich at evil.com");

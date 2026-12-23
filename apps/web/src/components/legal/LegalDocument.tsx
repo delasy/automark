@@ -1,4 +1,4 @@
-import { cn, Heading, Text } from "@automark/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";

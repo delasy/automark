@@ -1,4 +1,4 @@
-import type { TeamInviteWithInviter } from "@automark/db";
+import type { TeamInviteWithInviter } from "@huglead/db";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { INVITE_RESEND_THROTTLE_MS, toTeamInviteDto } from "../../src/dtos/team-invite.dto.js";

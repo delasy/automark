@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
-import { Button } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { Button } from "@huglead/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
@@ -17,7 +17,7 @@ import { PlanNotice } from "./billing/plan/PlanNotice";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
-const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Automark.";
+const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Huglead.";
 
 interface OnboardingPaymentStepProps {
   activationPending: boolean;

@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import type { Instrumentation } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -14,10 +14,10 @@ interface WorkerRequest {
 }
 
 const { worker } = vi.hoisted(() => {
-  vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.automark.test");
+  vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.huglead.test");
   vi.stubEnv("NEXT_PUBLIC_APP_ENV", "production");
-  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://automark.test");
-  vi.stubEnv("NEXT_PUBLIC_CDN_URL", "https://cdn.automark.test");
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://huglead.test");
+  vi.stubEnv("NEXT_PUBLIC_CDN_URL", "https://cdn.huglead.test");
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
   vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "turnstile-site-key");
 

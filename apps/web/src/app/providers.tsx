@@ -1,6 +1,5 @@
 "use client";
 
-import { cn, touchTarget } from "@automark/ui";
 import { Tooltip } from "@base-ui/react/tooltip";
 import {
   CheckCircleIcon,
@@ -9,6 +8,7 @@ import {
   InformationCircleIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { cn, touchTarget } from "@huglead/ui";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { Toaster, type ToasterProps } from "sonner";
 import { OfflinePopup } from "../components/connection/OfflinePopup";

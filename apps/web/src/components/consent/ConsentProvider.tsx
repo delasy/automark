@@ -1,6 +1,6 @@
 "use client";
 
-import { isBrowserFetchFailure } from "@automark/shared/utils";
+import { isBrowserFetchFailure } from "@huglead/shared/utils";
 import dynamic from "next/dynamic";
 import {
   createContext,

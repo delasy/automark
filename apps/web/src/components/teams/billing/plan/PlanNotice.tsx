@@ -1,11 +1,11 @@
 "use client";
 
-import { cn, Text } from "@automark/ui";
 import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
+import { cn, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 type PlanNoticeTone = "accent" | "danger" | "neutral" | "warning";

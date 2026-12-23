@@ -1,5 +1,5 @@
 {
-  "name": "@automark/async-utils",
+  "name": "@huglead/async-utils",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -16,9 +16,9 @@
     "dist"
   ],
   "devDependencies": {
-    "@automark/eslint-config": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
-    "@automark/vitest-config": "workspace:*",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
+    "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.13.0",

@@ -1,11 +1,11 @@
-import { repositories } from "@automark/db";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { repositories } from "@huglead/db";
 import {
   CREDENTIAL_PROVIDER_ID,
   GOOGLE_PROVIDER_ID,
   httpStatus,
   time,
-} from "@automark/shared/constants";
-import type { OpenAPIHono } from "@hono/zod-openapi";
+} from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { env } from "../env.js";
 import { requireE2eFixtureAccess, requireUser } from "../lib/context.js";

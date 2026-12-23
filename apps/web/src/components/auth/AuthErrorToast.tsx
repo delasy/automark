@@ -1,6 +1,6 @@
 "use client";
 
-import { withReturnPath } from "@automark/shared/utils";
+import { withReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";

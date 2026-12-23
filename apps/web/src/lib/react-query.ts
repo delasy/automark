@@ -1,6 +1,6 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { QueryClient, environmentManager } from "@tanstack/react-query";
 
 function makeClient(): QueryClient {

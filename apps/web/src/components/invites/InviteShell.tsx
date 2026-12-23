@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { cn, Link } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { cn, Link } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoLockup } from "../LogoLockup";
 
@@ -10,7 +10,7 @@ interface InviteShellProps {
 export function InviteShell({ children }: Readonly<InviteShellProps>) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6 py-16 text-fg">
-      <Link aria-label="Automark home" className="mb-8 flex items-center" href={routes.home}>
+      <Link aria-label="Huglead home" className="mb-8 flex items-center" href={routes.home}>
         <LogoLockup />
       </Link>
 

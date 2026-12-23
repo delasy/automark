@@ -1,8 +1,8 @@
 "use client";
 
-import { planLabels } from "@automark/shared/constants";
-import { Button, cn, Text } from "@automark/ui";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
+import { planLabels } from "@huglead/shared/constants";
+import { Button, cn, Text } from "@huglead/ui";
 import { CONTACT_SALES_HREF, enterpriseOfferSummary } from "../../../../lib/plan-display.util";
 
 export function PlanEnterpriseRow() {

@@ -12,13 +12,13 @@ export function ChangeEmailConfirmation(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="approve the email change on your automark account"
+      footerLinkLabel="huglead.example"
+      preview="approve the email change on your huglead account"
     >
       <Text style={heading}>approve your email change</Text>
 
       <Text style={paragraph}>
-        we received a request to move your automark account from this address to {NEW_EMAIL_TOKEN}.
+        we received a request to move your huglead account from this address to {NEW_EMAIL_TOKEN}.
         if that was you, click the button below to approve it. we&apos;ll then send a link to{" "}
         {NEW_EMAIL_TOKEN} to finish the change.
       </Text>

@@ -1,8 +1,8 @@
 "use client";
 
-import type { RpcClient } from "@automark/rpc";
-import { queryKeys } from "@automark/shared/constants";
-import type { TeamDto, TeamListResponse } from "@automark/shared/dtos";
+import type { RpcClient } from "@huglead/rpc";
+import { queryKeys } from "@huglead/shared/constants";
+import type { TeamDto, TeamListResponse } from "@huglead/shared/dtos";
 import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

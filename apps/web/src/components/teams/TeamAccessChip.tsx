@@ -1,5 +1,5 @@
-import type { TeamAccessStateDto } from "@automark/shared/dtos";
-import { Chip } from "@automark/ui";
+import type { TeamAccessStateDto } from "@huglead/shared/dtos";
+import { Chip } from "@huglead/ui";
 
 interface TeamAccessChipProps {
   accessState: TeamAccessStateDto;

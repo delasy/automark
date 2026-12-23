@@ -6,7 +6,7 @@ Multi-user Playwright fixtures for web e2e specs, signed in through Better Auth.
 
 - `apps/web/tests/fixtures.ts`: picks a pool user per worker (`testInfo.parallelIndex % TEST_USERS.length`) and its storage state; provides `testUser`, and a `signsOut` option (default `false`) whose teardown re-signs-in, so the restore happens even when the test fails part-way.
 - `apps/web/tests/auth.setup.ts`: signs up and signs in the pool users the run drives, sending an `Origin` header to pass Better Auth's CSRF check.
-- `packages/shared/src/constants/e2e.constant.ts`: `e2e.TEST_USERS` and the other e2e constants (user records from `@automark/db/constants`), plus `authStorageStatePath(idx)`.
+- `packages/shared/src/constants/e2e.constant.ts`: `e2e.TEST_USERS` and the other e2e constants (user records from `@huglead/db/constants`), plus `authStorageStatePath(idx)`.
 - `apps/web/playwright.config.ts`: the worker count and the web-server stack it boots (state Worker, api with `E2E=true`, then `next start`). Read it for current numbers.
 - The web ESLint config allows Playwright's `({}, use)` pattern in `tests/**`; never add `eslint-disable`.
 
@@ -17,7 +17,7 @@ Multi-user Playwright fixtures for web e2e specs, signed in through Better Auth.
 - Guest specs call `await context.clearCookies()` in `beforeEach`. Mutating specs reset state via the API in `beforeEach`.
 - Sign-out specs declare `test.use({ signsOut: true })` on a describe holding only the sign-out test.
 - The signup spec uses a unique email per run (`Date.now()` + `parallelIndex` + random suffix).
-- A spec that needs a second account (cross-account leakage, invites) signs up a throwaway account from a template constant such as `CROSS_ACCOUNT_TEST_USER` in `@automark/db/constants`; never drive another pool user, which another worker is signed in as.
+- A spec that needs a second account (cross-account leakage, invites) signs up a throwaway account from a template constant such as `CROSS_ACCOUNT_TEST_USER` in `@huglead/db/constants`; never drive another pool user, which another worker is signed in as.
 - Api routes, status codes included, get api integration tests, not e2e specs.
 - `getByRole({ name })` matches substrings; pass `exact: true` when the name could be contained in another element's.
 

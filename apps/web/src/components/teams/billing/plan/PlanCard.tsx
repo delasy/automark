@@ -1,9 +1,9 @@
 "use client";
 
-import type { BillingInterval, TeamPlanKey } from "@automark/shared/constants";
-import { planLabels } from "@automark/shared/constants";
-import type { TeamPlanPriceDto } from "@automark/shared/dtos";
-import { Chip, cn, Text } from "@automark/ui";
+import type { BillingInterval, TeamPlanKey } from "@huglead/shared/constants";
+import { planLabels } from "@huglead/shared/constants";
+import type { TeamPlanPriceDto } from "@huglead/shared/dtos";
+import { Chip, cn, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { planFeatureRows } from "../../../../lib/plan-display.util";
 import { PlanFeatureRows } from "../../../plans/PlanFeatureRows";

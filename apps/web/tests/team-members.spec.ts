@@ -1,9 +1,9 @@
-import { emails, httpStatus, routes, time } from "@automark/shared/constants";
+import { emails, httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   INVITE_RESEND_THROTTLE_MS,
   TeamInviteResponseSchema,
   type TeamResponse,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import * as z from "zod";
 import { planStatusLabels } from "../src/lib/plan-display.util";

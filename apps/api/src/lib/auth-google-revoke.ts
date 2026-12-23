@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 
 const GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const TOKEN_ALREADY_INVALID_STATUS = httpStatus.BAD_REQUEST;

@@ -1,4 +1,4 @@
-import { emails } from "@automark/shared/constants";
+import { emails } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
@@ -34,7 +34,7 @@ describe("host rewrite (integration, emulators)", () => {
       method: "POST",
       headers: { Authorization: "Bearer re_emulated", "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: `Automark <${emails.helloSender}>`,
+        from: `Huglead <${emails.helloSender}>`,
         to: [resend.recipient],
         subject,
         html: "<p>Harness</p>",

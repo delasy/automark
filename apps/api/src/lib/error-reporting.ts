@@ -5,8 +5,8 @@ import {
   type ErrorTags,
   type ReportOptions,
   createErrorReporter,
-} from "@automark/shared/error-tracking";
-import { createAsyncErrorScopes } from "@automark/shared/error-tracking/async";
+} from "@huglead/shared/error-tracking";
+import { createAsyncErrorScopes } from "@huglead/shared/error-tracking/async";
 import { waitUntil } from "cloudflare:workers";
 import { env } from "../env.js";
 

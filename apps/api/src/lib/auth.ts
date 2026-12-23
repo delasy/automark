@@ -5,9 +5,9 @@ import {
   type EmailChangedParams,
   type MagicLinkParams,
   type UserCreatedParams,
-} from "@automark/auth";
-import { prisma, repositories } from "@automark/db";
-import { accountQueryParams, routes, serverAnalyticsEvents } from "@automark/shared/constants";
+} from "@huglead/auth";
+import { prisma, repositories } from "@huglead/db";
+import { accountQueryParams, routes, serverAnalyticsEvents } from "@huglead/shared/constants";
 import { magicLink } from "../constants/magic-link.constant.js";
 import { env } from "../env.js";
 import { avatarService } from "../services/avatar.service.js";
@@ -144,4 +144,4 @@ export const auth = createAuth({
 
 runInBackground(auth.$context, { stage: "auth-init" });
 
-export type { Session } from "@automark/auth";
+export type { Session } from "@huglead/auth";

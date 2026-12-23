@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Text } from "@huglead/ui";
 import { redirect } from "next/navigation";
 import { useTeamBilling } from "../../../hooks/useTeamBilling";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";

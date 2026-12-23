@@ -1,4 +1,4 @@
-import { e2e } from "@automark/shared/constants";
+import { e2e } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type {

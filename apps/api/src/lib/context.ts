@@ -1,5 +1,5 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
-import { readJsonBodyOrNull } from "@automark/shared/utils";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";

@@ -1,5 +1,5 @@
-import { billing, httpStatus, routes } from "@automark/shared/constants";
-import { BillingResponseSchema, type TeamResponse } from "@automark/shared/dtos";
+import { billing, httpStatus, routes } from "@huglead/shared/constants";
+import { BillingResponseSchema, type TeamResponse } from "@huglead/shared/dtos";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { lapseTeamViaApi } from "./support/team-subscription";
@@ -344,7 +344,7 @@ test.describe("Team billing page (authenticated, owner)", () => {
       });
 
       await test.step("the owner puts angle brackets in the name", async () => {
-        await nameInput.fill("Automark <Inc>");
+        await nameInput.fill("Huglead <Inc>");
         await expect(
           page.getByText("Cannot contain < or > characters", { exact: true }),
         ).toBeVisible();
@@ -352,7 +352,7 @@ test.describe("Team billing page (authenticated, owner)", () => {
       });
 
       await test.step("the owner fixes the name", async () => {
-        await nameInput.fill("Automark Inc");
+        await nameInput.fill("Huglead Inc");
         await expect(page.getByText("Cannot contain links", { exact: true })).toBeHidden();
         await expect(
           page.getByText("Cannot contain < or > characters", { exact: true }),

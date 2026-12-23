@@ -1,8 +1,8 @@
 {
-  "name": "@automark/iac",
+  "name": "@huglead/iac",
   "version": "0.0.0",
   "private": true,
-  "description": "Terraform IaC for Automark infrastructure",
+  "description": "Terraform IaC for Huglead infrastructure",
   "scripts": {
     "apply:dev": "bun run init:dev >/dev/null && terraform -chdir=environments/dev apply",
     "apply:prod": "bun run init:prod >/dev/null && terraform -chdir=environments/prod apply",

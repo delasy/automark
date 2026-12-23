@@ -1,9 +1,9 @@
 "use client";
 
-import { httpStatus } from "@automark/shared/constants";
-import { ChangeEmailBodySchema } from "@automark/shared/validators";
-import type { ButtonStatus } from "@automark/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { httpStatus } from "@huglead/shared/constants";
+import { ChangeEmailBodySchema } from "@huglead/shared/validators";
+import type { ButtonStatus } from "@huglead/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";

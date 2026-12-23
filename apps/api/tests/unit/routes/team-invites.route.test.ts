@@ -1,7 +1,7 @@
-import type { TeamInviteWithInviter } from "@automark/db";
-import { httpStatus } from "@automark/shared/constants";
-import { INVITE_RESEND_THROTTLE_MS, type TeamInviteResponse } from "@automark/shared/dtos";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import type { TeamInviteWithInviter } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
+import { INVITE_RESEND_THROTTLE_MS, type TeamInviteResponse } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";

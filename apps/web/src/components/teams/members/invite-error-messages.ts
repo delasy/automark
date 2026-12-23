@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 
 export const INVITE_ERROR_MESSAGES: Readonly<Record<number, string>> = {
   [httpStatus.BAD_GATEWAY]: "The invite email couldn't be sent. Try again in a few minutes",

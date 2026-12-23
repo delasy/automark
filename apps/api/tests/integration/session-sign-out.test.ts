@@ -1,11 +1,11 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 
 const EMAIL = `session-sign-out-${randomUUID()}@example.com`;

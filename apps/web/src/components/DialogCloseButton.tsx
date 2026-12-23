@@ -1,4 +1,4 @@
-import { ActionHint, CloseButton } from "@automark/ui";
+import { ActionHint, CloseButton } from "@huglead/ui";
 
 interface DialogCloseButtonProps {
   onClick: () => void;

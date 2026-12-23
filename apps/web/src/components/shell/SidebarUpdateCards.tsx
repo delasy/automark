@@ -1,9 +1,9 @@
 "use client";
 
-import type { ChangelogCard } from "@automark/shared/changelog";
-import { routes } from "@automark/shared/constants";
-import { ActionHint, ButtonIcon, cn, Link } from "@automark/ui";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import type { ChangelogCard } from "@huglead/shared/changelog";
+import { routes } from "@huglead/shared/constants";
+import { ActionHint, ButtonIcon, cn, Link } from "@huglead/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useChangelogDismissed } from "../../hooks/useChangelogDismissed";
 

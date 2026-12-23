@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import { siteLinkFocusClassName } from "../layouts/site-nav.constant";
 
 export type MarketingHeadingStep = 20 | 24 | 32 | 40 | 48 | 56 | 64 | 72;
