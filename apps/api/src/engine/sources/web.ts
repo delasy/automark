@@ -2,20 +2,13 @@ import type { SignalKind, SignalQuery } from "@huglead/db";
 import * as z from "zod";
 import { collectUsage } from "../usage.js";
 import { contextDevClient } from "../vendors/context-dev.js";
-import { parseWebUrl } from "../web-url.js";
-import type { NewSignal, PollResult, SignalSourceModule } from "./adapter.js";
+import type { PollResult, SignalSourceModule } from "./adapter.js";
 import { contextDevPhrase } from "./context-dev-phrase.js";
-import { matchesPhrase } from "./phrase-match.js";
-
-interface WebPage {
-  url: string;
-  text: string;
-  postedAt: Date;
-}
+import { collectRun, startMonitor, stopMonitor } from "./web-monitor.js";
+import { EXCLUDED_DOMAINS, toSignal, VendorDateSchema } from "./web-page.js";
 
 const OPERATION = "web_search";
 const MAX_RESULTS = 20;
-const EXCLUDED_DOMAINS = ["reddit.com", "x.com", "twitter.com", "linkedin.com"];
 const NEWS_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>(["funding", "launch"]);
 
 const SearchAnswerSchema = z.object({
@@ -24,7 +17,7 @@ const SearchAnswerSchema = z.object({
       url: z.string(),
       title: z.string(),
       description: z.string(),
-      published_at: z.string().pipe(z.coerce.date()).nullable(),
+      published_at: VendorDateSchema.nullable(),
     }),
   ),
 });
@@ -35,39 +28,6 @@ function searchIndex(kind: SignalKind, since: Date) {
   return NEWS_KINDS.has(kind)
     ? { id: "news", date }
     : { id: "web", date, excludeDomains: EXCLUDED_DOMAINS };
-}
-
-function isExcluded({ hostname }: URL): boolean {
-  return EXCLUDED_DOMAINS.some((domain) => `.${hostname}`.endsWith(`.${domain}`));
-}
-
-function toSignal(
-  { postedAt, text, url }: WebPage,
-  kind: SignalKind,
-  phrase: string,
-): NewSignal | null {
-  const page = parseWebUrl(url);
-
-  if (page === null || isExcluded(page) || !matchesPhrase(phrase, text)) {
-    return null;
-  }
-
-  page.hash = "";
-
-  return {
-    externalId: page.href,
-    kind,
-    url,
-    authorName: null,
-    authorHandle: null,
-    authorProfileUrl: null,
-    authorHeadline: null,
-    companyName: null,
-    companyDomain: null,
-    text,
-    parentUrl: null,
-    postedAt,
-  };
 }
 
 async function poll({ cursor, kind, spec }: SignalQuery, since: Date): Promise<PollResult> {
@@ -94,4 +54,7 @@ async function poll({ cursor, kind, spec }: SignalQuery, since: Date): Promise<P
   };
 }
 
-export const webSource: SignalSourceModule = { adapter: { source: "web", poll } };
+export const webSource: SignalSourceModule = {
+  adapter: { source: "web", poll, collect: collectRun },
+  lifecycle: { start: startMonitor, stop: stopMonitor },
+};

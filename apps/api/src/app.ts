@@ -99,6 +99,7 @@ import {
   onboardingTeamSuggestionRoute,
 } from "./routes/onboarding-team-suggestion.route.js";
 import { registerTeamAccessE2eRoute } from "./routes/team-access-e2e.route.js";
+import { registerContextDevWebhookRoute } from "./routes/webhooks-context-dev.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
 import { accountService } from "./services/account.service.js";
 import { avatarService } from "./services/avatar.service.js";
@@ -134,6 +135,7 @@ baseApp.openapi(pingRoute, pingHandler);
 baseApp.use("/api/*", attachSession);
 
 registerPaddleWebhookRoute(baseApp, { paddleWebhookService });
+registerContextDevWebhookRoute(baseApp);
 registerInviteTokenE2eRoute(baseApp);
 registerEmailE2eRoutes(baseApp);
 registerAccountE2eRoutes(baseApp);

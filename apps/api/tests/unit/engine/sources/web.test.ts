@@ -1,8 +1,16 @@
+import { httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { webSource } from "../../../../src/engine/sources/web.js";
 import { answerFetch, installFetchRoutes } from "../../../helpers/fetch-routes.js";
 import { competitorQuery, signalQuery } from "../../../helpers/signal-query.js";
 import { SEARCH_URL, webResult } from "../../../helpers/web-answers.js";
+import {
+  refuseDeletion,
+  refuseList,
+  serveMonitor,
+  serveMonitors,
+  serveRun,
+} from "../../../helpers/web-monitors.js";
 
 vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
@@ -141,5 +149,111 @@ describe("the web source", () => {
       retryable: false,
     });
     expect(requests).toEqual([]);
+  });
+});
+
+describe("collecting a monitor's run", () => {
+  const DETECTED_AT = new Date("2026-12-24T09:00:12.000Z");
+  const monitored = signalQuery({
+    source: "web",
+    kind: "hiring",
+    spec: { type: "phrase", phrase: "hiring head of support" },
+    externalMonitorId: "mon/1",
+    cursor: "run_0",
+  });
+
+  function collect(query: typeof monitored, runId: string) {
+    return webSource.adapter.collect?.(query, runId);
+  }
+
+  it("reads the run by its encoded ids and drops the pages a search would drop", async () => {
+    const after = "Hiring a head of support";
+    const read = serveRun({
+      monitorId: "mon/1",
+      runId: "run/../1?",
+      credits: 2,
+      detectedAt: DETECTED_AT,
+      evidence: [
+        { url: "https://jobs.example/kept#apply", after },
+        { url: "https://old.reddit.com/r/jobs", after },
+        { after },
+      ],
+    });
+
+    await expect(collect(monitored, "run/../1?")).resolves.toMatchObject({
+      signals: [
+        {
+          externalId: "https://jobs.example/kept",
+          url: "https://jobs.example/kept#apply",
+          text: after,
+          postedAt: DETECTED_AT,
+        },
+      ],
+      cursor: "run/../1?",
+      usage: { provider: "context_dev", operation: "monitor_run", units: 2, costMicros: 4000 },
+    });
+    expect(read.toSorted()).toEqual([
+      "GET /changes/chg%2Frun%2F..%2F1%3F",
+      "GET /mon%2F1",
+      "GET /mon%2F1/runs/run%2F..%2F1%3F",
+    ]);
+  });
+
+  it("answers a run it already collected without a request or a cost", async () => {
+    await expect(collect(monitored, "run_0")).resolves.toEqual({
+      signals: [],
+      cursor: "run_0",
+      usage: { provider: "context_dev", operation: "monitor_run", units: 0, costMicros: 0 },
+    });
+  });
+
+  it("fails for good without a monitor, and for a run of another monitor", async () => {
+    await expect(collect({ ...monitored, externalMonitorId: null }, "run_1")).rejects.toMatchObject(
+      { name: "VendorError", retryable: false },
+    );
+
+    answerFetch("https://api.context.dev/v1/monitors/mon%2F1/runs/run_1", () =>
+      Response.json({ error_code: "NOT_FOUND" }, { status: httpStatus.NOT_FOUND }),
+    );
+    await expect(collect(monitored, "run_1")).rejects.toMatchObject({
+      name: "VendorError",
+      retryable: false,
+      code: "NOT_FOUND",
+    });
+  });
+});
+
+describe("stopping a query's monitors", () => {
+  it.each([
+    { failure: "the list fails", refuse: () => refuseList("query-1") },
+    { failure: "deleting a duplicate fails", refuse: () => refuseDeletion("mon_duplicate") },
+  ])("keeps the saved monitor when $failure", async ({ refuse }) => {
+    const service = serveMonitors("query-1");
+    serveMonitor(service, "mon_1");
+    serveMonitor(service, "mon_duplicate");
+    refuse();
+
+    await expect(
+      webSource.lifecycle?.stop(
+        signalQuery({
+          source: "web",
+          spec: { type: "phrase", phrase: "orbit" },
+          externalMonitorId: "mon_1",
+        }),
+      ),
+    ).rejects.toMatchObject({ name: "VendorError", status: httpStatus.SERVICE_UNAVAILABLE });
+
+    expect(service.left).toContain("mon_1");
+  });
+
+  it("finds them by the query's tag when no id was saved", async () => {
+    const service = serveMonitors("query-1");
+    serveMonitor(service, "mon_1");
+
+    await webSource.lifecycle?.stop(
+      signalQuery({ source: "web", spec: { type: "phrase", phrase: "orbit" } }),
+    );
+
+    expect([...service.left]).toEqual([]);
   });
 });

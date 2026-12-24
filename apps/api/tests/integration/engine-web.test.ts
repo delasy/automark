@@ -6,7 +6,9 @@ import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 import { SEARCH_URL, webResult } from "../helpers/web-answers.js";
 
 vi.hoisted(() => {
+  process.env.BASE_URL = "http://localhost:27440";
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
+  process.env.WEBHOOK_SECRET = "webhook-test-secret";
 });
 
 const { prisma } = await import("@huglead/db");
@@ -72,7 +74,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("searching the web on D1 (integration)", () => {
+describe("searching the web without a public address for webhooks, on D1 (integration)", () => {
   it("stores each matching page once and searches again a day later", async () => {
     const { product, query } = await subscribeTo("Orbit raises seed", "funding");
     const firstSearch = answerPages(
