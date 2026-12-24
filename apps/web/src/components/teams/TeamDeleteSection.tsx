@@ -15,7 +15,7 @@ import { DeleteTeamDialog } from "./DeleteTeamDialog";
 
 const DELETE_TEAM_NOTE = "Permanently removes the team for every member.";
 
-const LAST_TEAM_BLOCK = "Create another team first.";
+const LAST_TEAM_BLOCK = "You can't delete your only team.";
 
 interface TeamDeleteSectionProps {
   team: TeamDto;

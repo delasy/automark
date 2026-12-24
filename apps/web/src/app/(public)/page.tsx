@@ -1,9 +1,11 @@
 import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
+import { LandingClosing } from "../../components/landing/LandingClosing";
+import { LandingControl } from "../../components/landing/LandingControl";
+import { LandingExampleLead } from "../../components/landing/LandingExampleLead";
 import { LandingHero } from "../../components/landing/LandingHero";
-import { SITE_MAIN_ID } from "../../components/layouts/site-nav.constant";
-import { SiteFooter } from "../../components/layouts/SiteFooter";
-import { SiteHeader } from "../../components/layouts/SiteHeader";
+import { LandingSteps } from "../../components/landing/LandingSteps";
+import { MinimalPageShell } from "../../components/layouts/MinimalPageShell";
 import { canonicalPageMetadata } from "../../lib/site-url";
 
 export const metadata: Metadata = {
@@ -12,14 +14,14 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader currentPath={routes.home} />
-
-      <main className="flex w-full flex-1 flex-col outline-none" id={SITE_MAIN_ID} tabIndex={-1}>
-        <LandingHero />
-      </main>
-
-      <SiteFooter />
-    </div>
+    <MinimalPageShell className="max-w-250 pb-14 md:pb-18" currentPath={routes.home}>
+      <LandingHero />
+      <LandingExampleLead />
+      <LandingSteps />
+      <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
+        <LandingControl />
+        <LandingClosing />
+      </div>
+    </MinimalPageShell>
   );
 }

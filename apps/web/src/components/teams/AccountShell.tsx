@@ -2,6 +2,7 @@
 
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { useLandingTeam } from "../../hooks/useTeams";
@@ -22,7 +23,7 @@ export function AccountShell({ children, updateCards }: Readonly<AccountShellPro
   }
 
   if (activeTeam === null) {
-    redirect(routes.onboarding);
+    redirect(withReturnPath(routes.onboarding, routes.account));
   }
 
   return (

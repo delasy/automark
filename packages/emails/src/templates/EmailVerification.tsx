@@ -12,7 +12,7 @@ export function EmailVerification(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="Confirm your email address for Huglead."
     >
       <Text style={heading}>Confirm your email</Text>

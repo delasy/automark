@@ -21,7 +21,7 @@ vi.mock("../../src/env/client", () => ({ clientEnv: mocks.env }));
 vi.mock("../../src/lib/posthog-runtime", () => ({ startPosthogRuntime: mocks.start }));
 
 const USER = { email: "ada@example.com", id: "user-1", name: "Ada" };
-const CTA = { cta: "start_trial", location: "landing_hero" } as const;
+const CTA = { cta: "sign_up", location: "landing_hero" } as const;
 
 function fakeRuntime(): AnalyticsRuntime {
   return {
@@ -35,7 +35,7 @@ function fakeRuntime(): AnalyticsRuntime {
 }
 
 function stubPage(pathname: string): void {
-  vi.stubGlobal("window", { location: { href: `https://huglead.example${pathname}`, pathname } });
+  vi.stubGlobal("window", { location: { href: `https://huglead.com${pathname}`, pathname } });
   vi.stubGlobal("document", { referrer: "https://search.example/" });
 }
 
@@ -88,7 +88,7 @@ describe("analytics loading", () => {
     await loaded(analytics, runtime);
 
     expect(runtime.capture).toHaveBeenCalledWith(analyticsEvents.ctaClicked, CTA, {
-      currentUrl: "https://huglead.example/",
+      currentUrl: "https://huglead.com/",
       timestamp: expect.any(Date),
     });
     expect(runtime.identify).toHaveBeenCalledWith(USER);
@@ -146,7 +146,7 @@ describe("analytics loading", () => {
     expect(mocks.start).toHaveBeenCalledOnce();
     expect(mocks.start.mock.calls[0]?.[0]).toMatchObject({
       key: "phc_test",
-      landing: { referrer: "https://search.example/", url: "https://huglead.example/" },
+      landing: { referrer: "https://search.example/", url: "https://huglead.com/" },
     });
   });
 

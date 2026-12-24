@@ -2,7 +2,7 @@ import { analyticsEvents, type OnboardingStep } from "@huglead/shared/constants"
 import { useEffect } from "react";
 import { captureAnalyticsEvent } from "../lib/analytics";
 
-export function useOnboardingStepViewed(step: OnboardingStep, teamId: string | null): void {
+export function useOnboardingStepViewed(step: OnboardingStep, teamId: string): void {
   useEffect(() => {
     captureAnalyticsEvent(analyticsEvents.onboardingStepViewed, { step, team_id: teamId });
   }, [step, teamId]);

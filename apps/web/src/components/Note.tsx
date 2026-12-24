@@ -2,7 +2,7 @@ import { ExclamationTriangleIcon, InformationCircleIcon } from "@heroicons/react
 import { cn, Text } from "@huglead/ui";
 import type { ComponentType, ReactNode } from "react";
 
-export type NoteTone = "accent" | "danger" | "neutral" | "warning";
+type NoteTone = "accent" | "danger" | "neutral" | "warning";
 
 type NoteIcon = ComponentType<{ className?: string }>;
 

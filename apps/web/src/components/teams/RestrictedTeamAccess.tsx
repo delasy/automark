@@ -3,6 +3,7 @@
 import { routes } from "@huglead/shared/constants";
 import { Link, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
+import { useCanSwitchTeams } from "../../hooks/useTeams";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 import { AppPage } from "../shell/AppPage";
 import { AccessLockedNotice } from "./AccessLockedNotice";
@@ -26,8 +27,8 @@ export function RestrictedTeamAccessMessage() {
   return (
     <AppPage title="Home">
       <TeamAccessLockedMessage
-        heading="Team access restricted"
-        reason="Please contact the team owner."
+        heading="Access restricted"
+        reason="The subscription isn't active. Please contact the owner."
       />
     </AppPage>
   );
@@ -40,11 +41,14 @@ interface TeamAccessLockedMessageProps {
 
 function TeamAccessLockedMessage({ heading, reason }: Readonly<TeamAccessLockedMessageProps>) {
   const team = useActiveTeam();
+  const canSwitchTeams = useCanSwitchTeams();
 
   return (
     <AccessLockedNotice heading={heading} reason={reason}>
       <Text className="mt-3.5 mb-5 text-card/5.5 text-balance text-fg-muted">
-        You can choose another team from the switcher or continue to your{" "}
+        {canSwitchTeams
+          ? "You can choose another team from the switcher or continue to your "
+          : "You can continue to your "}
         <Link className="font-medium" href={routes.account}>
           Account
         </Link>

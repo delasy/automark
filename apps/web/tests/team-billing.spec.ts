@@ -5,8 +5,7 @@ import { expect, test } from "./fixtures";
 import { lapseTeamViaApi } from "./support/team-subscription";
 import { uniqueSlug } from "./support/unique";
 
-const ADDRESS_REQUIRED_NOTICE = "Add a billing address in the section below, then pick a plan.";
-const PLAN_SELECT_BUTTON = /^(?:Start 7-day trial|Subscribe)$/u;
+const ADDRESS_REQUIRED_NOTICE = "Add your billing address below to subscribe again.";
 const LONG_COUNTRY_NAME = "South Georgia & South Sandwich Islands";
 
 async function createTeam(
@@ -30,10 +29,10 @@ async function selectCountry(page: Page, name: string): Promise<void> {
   await page.getByRole("option", { name, exact: true }).click();
 }
 
-function planSection(page: Page): Locator {
+function subscriptionSection(page: Page): Locator {
   return page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Plan", exact: true, level: 5 }) })
+    .filter({ has: page.getByRole("heading", { name: "Subscription", exact: true, level: 5 }) })
     .filter({ hasNot: page.locator("section") });
 }
 
@@ -100,7 +99,7 @@ async function fillRequiredAddress(page: Page, name: string): Promise<void> {
 }
 
 test.describe("Team billing page (authenticated, owner)", () => {
-  test("shows the error state instead of the address form when billing fails to load", async ({
+  test("shows an error with Try again instead of the address form when billing fails to load, and recovers", async ({
     apiRequest,
     page,
   }) => {
@@ -123,20 +122,25 @@ test.describe("Team billing page (authenticated, owner)", () => {
       });
 
       await expect(
-        page.getByText(/We couldn't load billing for this team/u),
+        addressSection(page).getByText("We couldn't load your billing address.", { exact: true }),
         "a failed billing read should show the error state",
       ).toBeVisible();
       await expect(
         page.getByLabel("Address line 1"),
         "the address form should not render over a failed read",
       ).toHaveCount(0);
+
+      await test.step("the owner tries again once billing can be read", async () => {
+        await page.unroute(`**/api/teams/${teamId}/billing`);
+        await addressSection(page).getByRole("button", { name: "Try again", exact: true }).click();
+        await expect(page.getByLabel("Address line 1")).toHaveValue("");
+      });
     } finally {
-      await page.unroute(`**/api/teams/${teamId}/billing`);
       await deleteTeamIfPresent(apiRequest, teamId);
     }
   });
 
-  test("a team's first billing address saves into a read-only card that outlives a reload and clears the plan's address notice", async ({
+  test("a team's first billing address saves into a read-only card that outlives a reload and opens the way to subscribe", async ({
     apiRequest,
     page,
   }) => {
@@ -144,11 +148,10 @@ test.describe("Team billing page (authenticated, owner)", () => {
     const teamId = await createTeam(apiRequest, "Billing Save Team", slug);
     const section = addressSection(page);
     const saveButton = page.getByRole("button", { name: "Save address", exact: true });
-    const planButtons = planSection(page).getByRole("button", { name: PLAN_SELECT_BUTTON });
-    const teamPlanButton = planSection(page)
-      .getByRole("listitem")
-      .filter({ has: page.getByText("Team", { exact: true }) })
-      .getByRole("button", { name: PLAN_SELECT_BUTTON });
+    const subscribe = subscriptionSection(page).getByRole("button", {
+      name: "Subscribe",
+      exact: true,
+    });
     const countryTrigger = page.getByLabel("Country");
 
     try {
@@ -157,11 +160,10 @@ test.describe("Team billing page (authenticated, owner)", () => {
       await test.step("the owner opens billing for a canceled team with no address", async () => {
         await page.goto(routes.teamBilling(slug));
         await expect(
-          planSection(page).getByText(ADDRESS_REQUIRED_NOTICE, { exact: true }),
-          "the plan section should ask for an address first",
+          subscriptionSection(page).getByText(ADDRESS_REQUIRED_NOTICE, { exact: true }),
+          "the subscription section should ask for an address first",
         ).toBeVisible();
-        await expect(planButtons, "every self-serve plan should be offered").toHaveCount(3);
-        await expect(teamPlanButton, "no plan should be buyable before an address").toBeDisabled();
+        await expect(subscribe, "subscribing should wait for an address").toBeDisabled();
         await expect(
           page.getByLabel("Address line 1"),
           "a team with no address should get the form directly",
@@ -244,10 +246,10 @@ test.describe("Team billing page (authenticated, owner)", () => {
       });
 
       await expect(
-        planSection(page).getByText(ADDRESS_REQUIRED_NOTICE, { exact: true }),
+        subscriptionSection(page).getByText(ADDRESS_REQUIRED_NOTICE, { exact: true }),
         "the address notice should go once an address is saved",
       ).toBeHidden();
-      await expect(teamPlanButton, "a saved address should make the plan buyable").toBeEnabled();
+      await expect(subscribe, "a saved address should open the way to subscribe").toBeEnabled();
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
     }

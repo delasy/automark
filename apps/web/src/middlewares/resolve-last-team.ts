@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createServerApiClient } from "../lib/api-client";
 import { ApiError, unwrapJson } from "../lib/api-response";
 import { reportError } from "../lib/error-reporting";
+import { landingRoute } from "../lib/landing-route";
 
 async function fetchLastTeamRoute(apiClient: RpcClient): Promise<string> {
   try {
@@ -12,8 +13,7 @@ async function fetchLastTeamRoute(apiClient: RpcClient): Promise<string> {
       "Failed to resolve last team",
     );
 
-    const { team } = body.data;
-    return team === null ? routes.onboarding : routes.teamHome(team.slug);
+    return landingRoute(body.data.team);
   } catch (error) {
     if (
       error instanceof ApiError &&

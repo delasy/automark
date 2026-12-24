@@ -1,12 +1,10 @@
 import { CROSS_ACCOUNT_TEST_USER, ONBOARDING_TEST_USER, TEST_USERS } from "@huglead/db/constants";
-import { planPrices } from "./plan.constant.js";
 
 export const e2e = {
   AUTH_STORAGE_STATE_DIR: "./playwright/.auth",
   BASE_TEAM_SLUG_PREFIX: "e2e-base",
   CROSS_ACCOUNT_TEST_USER,
   ONBOARDING_TEST_USER,
-  PLAN_PRICES: planPrices,
   TEAM_FIXTURE_ACCESS_HEADER: "x-huglead-e2e-team-access",
   TEAM_FIXTURE_ACCESS_VALUE: "subscribed-team",
   TEST_USERS,

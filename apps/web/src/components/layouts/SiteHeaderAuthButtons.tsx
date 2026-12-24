@@ -11,7 +11,7 @@ export function SiteHeaderAuthButtons() {
       </Button>
       <Button
         href={routes.signup}
-        {...analyticsCtaAttributes({ cta: "start_trial", location: "landing_header" })}
+        {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_header" })}
       >
         {SIGNUP_CTA_LABEL}
       </Button>

@@ -43,6 +43,7 @@ interface UsePaddleResult {
   closeCheckout: () => void;
   isConfigured: boolean;
   isReady: boolean;
+  loadFailed: boolean;
   openCheckout: (options: OpenCheckoutOptions) => OpenCheckoutResult;
 }
 
@@ -103,6 +104,7 @@ export function usePaddle(): UsePaddleResult {
   const token = clientEnv.NEXT_PUBLIC_PADDLE_CLIENT_TOKEN;
   const isConfigured = token !== undefined && token !== "";
   const [isReady, setIsReady] = useState(paddleInstance !== null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (token === undefined || token === "") {
@@ -112,8 +114,9 @@ export function usePaddle(): UsePaddleResult {
     let cancelled = false;
 
     void ensurePaddle(token).then((paddle) => {
-      if (!cancelled && paddle !== undefined) {
-        setIsReady(true);
+      if (!cancelled) {
+        setIsReady(paddle !== undefined);
+        setLoadFailed(paddle === undefined);
       }
     });
 
@@ -140,6 +143,7 @@ export function usePaddle(): UsePaddleResult {
       try {
         paddleInstance.Checkout.open({
           settings: {
+            allowLogout: false,
             displayMode: "inline",
             frameTarget: PADDLE_CHECKOUT_FRAME_CLASS,
             frameInitialHeight: 450,
@@ -170,5 +174,5 @@ export function usePaddle(): UsePaddleResult {
     }
   }, []);
 
-  return { closeCheckout, isConfigured, isReady, openCheckout };
+  return { closeCheckout, isConfigured, isReady, loadFailed, openCheckout };
 }

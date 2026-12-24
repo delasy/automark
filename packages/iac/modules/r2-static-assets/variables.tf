@@ -5,7 +5,7 @@ variable "cloudflare_account_id" {
 
 variable "cloudflare_zone_id" {
   type        = string
-  description = "Cloudflare zone ID that owns the CDN hostname (the huglead.example zone). Used by the R2 custom-domain binding to manage the public DNS record."
+  description = "Cloudflare zone ID that owns the CDN hostname (the huglead.com zone). Used by the R2 custom-domain binding to manage the public DNS record."
 
   validation {
     condition     = can(regex("^[0-9a-f]{32}$", var.cloudflare_zone_id))
@@ -37,7 +37,7 @@ variable "location" {
 
 variable "cdn_hostname" {
   type        = string
-  description = "Public hostname served by this bucket (e.g. \"cdn.huglead.example\"). Bound to the bucket via cloudflare_r2_custom_domain, which enables public access and manages the DNS record. CDN_URL is https://<cdn_hostname> with no trailing slash."
+  description = "Public hostname served by this bucket (e.g. \"cdn.huglead.com\"). Bound to the bucket via cloudflare_r2_custom_domain, which enables public access and manages the DNS record. CDN_URL is https://<cdn_hostname> with no trailing slash."
 
   validation {
     condition     = can(regex("^[a-z0-9.-]+$", var.cdn_hostname)) && !can(regex("/", var.cdn_hostname))

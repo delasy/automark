@@ -10,12 +10,6 @@ export async function dismissTooltip(page: Page): Promise<void> {
   await expect(tooltip(page)).toHaveCount(0);
 }
 
-export async function expectHint(page: Page, trigger: Locator): Promise<void> {
-  await trigger.hover();
-  await expect(tooltip(page)).toBeVisible();
-  await dismissTooltip(page);
-}
-
 export async function expectTooltip(page: Page, hint: string): Promise<void> {
   await expect(tooltip(page)).toHaveText(hint);
 }

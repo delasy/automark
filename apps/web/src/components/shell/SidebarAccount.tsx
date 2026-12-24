@@ -20,8 +20,6 @@ const SUPPORT_HREF = `mailto:${emails.support}`;
 
 interface SidebarAccountProps {
   collapsed: boolean;
-  disabledReasonId: string;
-  disabledTeamActions: boolean;
   onNavigate: () => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
@@ -38,8 +36,6 @@ interface SidebarAccountTriggerProps {
 
 export function SidebarAccount({
   collapsed,
-  disabledReasonId,
-  disabledTeamActions,
   onNavigate,
   onOpenChange,
   open,
@@ -92,8 +88,6 @@ export function SidebarAccount({
         />
 
         <SidebarNavItem
-          disabled={disabledTeamActions}
-          disabledReasonId={disabledReasonId}
           external="sameTab"
           href={SUPPORT_HREF}
           icon={<QuestionMarkCircleIcon className="size-4.5 shrink-0" />}

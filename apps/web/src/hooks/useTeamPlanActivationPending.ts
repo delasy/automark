@@ -25,6 +25,7 @@ type Listener = () => void;
 
 export const ACTIVATION_POLL_TIMEOUT_MS = time.TWO_MINUTES;
 export const ACTIVATION_POLL_MAX_MS = time.TEN_SECONDS;
+export const ACTIVATION_PENDING_MAX_AGE_MS = time.ONE_DAY * 3;
 const IDLE_SNAPSHOT: ActivationPendingSnapshot = {
   isPending: false,
   pollPace: null,
@@ -56,7 +57,7 @@ function readPollUntil(teamId: string): number | null {
 
   const pollUntil = Number(raw);
 
-  if (!Number.isFinite(pollUntil) || pollUntil <= 0) {
+  if (!Number.isFinite(pollUntil) || Date.now() - pollUntil > ACTIVATION_PENDING_MAX_AGE_MS) {
     safeRemoveItem(key);
     return null;
   }

@@ -13,7 +13,6 @@ import {
   submitLoginForm,
   type Subject,
 } from "./support/subject";
-import type { ActiveTeam } from "./support/team";
 import {
   fakeTurnstileToken,
   installFakeTurnstile,
@@ -127,12 +126,11 @@ test.describe("Forgot password page (guest)", () => {
 
 test.describe("Password reset by email (guest)", () => {
   let subject: Subject;
-  let team: ActiveTeam;
 
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
     subject = await signUpSubject(subjectTag(), "Reset");
-    team = await createSubjectTeam(subject, subject.tag);
+    await createSubjectTeam(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -183,9 +181,7 @@ test.describe("Password reset by email (guest)", () => {
     await test.step("log in with the new password", async () => {
       await page.goto(routes.login);
       await submitLoginForm(page, subject.email, NEW_PASSWORD);
-      await expect(
-        page.getByRole("heading", { name: `Welcome to ${team.name}`, exact: true }),
-      ).toBeVisible();
+      await expect(page).toHaveURL((url) => url.pathname === routes.connect);
     });
   });
 

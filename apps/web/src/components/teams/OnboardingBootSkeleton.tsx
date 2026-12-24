@@ -8,7 +8,7 @@ export function OnboardingBootSkeleton() {
         <LogoLockup />
       </div>
 
-      <OnboardingSetupSkeleton step={null} />
+      <OnboardingSetupSkeleton />
     </div>
   );
 }

@@ -78,7 +78,7 @@ afterAll(async () => {
 describe("get_started (integration)", () => {
   it("asks for a website when the team has no product", async () => {
     await expect(getStarted.call(await paidTeam(), {})).resolves.toEqual({
-      plan: "team",
+      plan: "active",
       products: [],
       leads_ready: 0,
       next_step: expect.stringMatching(/website.*set_product/u),
@@ -117,7 +117,7 @@ describe("get_started (integration)", () => {
     await addLeads(team, products[0]?.id ?? "", leadStatuses);
 
     await expect(getStarted.call(team, {})).resolves.toEqual({
-      plan: "team",
+      plan: "active",
       products: products.map(({ id, name, status, url }) => ({
         product_id: id,
         name,
@@ -157,7 +157,7 @@ describe("manage_billing (integration)", () => {
     const team = await paidTeam();
 
     await expect(manageBilling.call(team, {})).resolves.toEqual({
-      plan: "team",
+      plan: "active",
       billing_url: `${env.APP_URL}/${TAG}-${team.teamId}/settings/billing`,
       next_step: expect.any(String),
     });

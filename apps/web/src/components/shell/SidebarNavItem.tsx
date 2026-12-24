@@ -8,8 +8,6 @@ type SidebarNavItemTone = "default" | "active" | "danger";
 type SidebarNavItemVariant = "nav" | "menu";
 
 interface SidebarNavItemBase {
-  disabled?: boolean;
-  disabledReasonId?: string;
   icon: ReactNode;
   label: string;
   tone?: SidebarNavItemTone;
@@ -32,7 +30,7 @@ export type SidebarNavItemProps = SidebarNavItemAsLink | SidebarNavItemAsButton;
 
 const variantStyles: Record<SidebarNavItemVariant, string> = {
   menu: cn("min-h-9 rounded-control-sm py-2 pointer-coarse:min-h-11"),
-  nav: cn("relative z-1 h-9 rounded-control font-medium pointer-coarse:h-11"),
+  nav: cn("h-9 rounded-control font-medium pointer-coarse:h-11"),
 };
 
 const toneStyles: Record<SidebarNavItemVariant, Record<SidebarNavItemTone, string>> = {
@@ -42,14 +40,14 @@ const toneStyles: Record<SidebarNavItemVariant, Record<SidebarNavItemTone, strin
     default: cn("text-fg hover:bg-bg-popover-hover"),
   },
   nav: {
-    active: cn("text-fg [&>svg:first-child]:text-accent"),
+    active: cn("bg-bg text-fg shadow-nav [&>svg:first-child]:text-accent"),
     danger: cn("text-danger hover:bg-danger-note [&>svg:first-child]:text-danger"),
     default: cn("text-sidebar-ink hover:bg-white/45 hover:text-fg"),
   },
 };
 
 export function SidebarNavItem(props: Readonly<SidebarNavItemProps>) {
-  const { disabled = false, icon, label, tone = "default", variant = "nav" } = props;
+  const { icon, label, tone = "default", variant = "nav" } = props;
 
   const className = cn(
     "flex items-center gap-2.5 px-2.5 text-sm/5 hover:no-underline",
@@ -69,19 +67,6 @@ export function SidebarNavItem(props: Readonly<SidebarNavItemProps>) {
       ) : null}
     </>
   );
-
-  if (disabled) {
-    return (
-      <span
-        aria-describedby={props.disabledReasonId}
-        aria-disabled="true"
-        className={cn(className, "cursor-not-allowed opacity-45 hover:bg-transparent")}
-        role={props.href === undefined ? "button" : "link"}
-      >
-        {content}
-      </span>
-    );
-  }
 
   if (props.href === undefined) {
     return (

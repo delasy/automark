@@ -1,22 +1,16 @@
 import { routes } from "@huglead/shared/constants";
 import { Button, cn, Heading, Text } from "@huglead/ui";
-import { LANDING_COPY, LOGIN_CTA_LABEL, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
+import { LANDING_COPY, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
-import { LandingPreview } from "./LandingPreview";
 
 export function LandingHero() {
   return (
-    <section
-      className={cn(
-        "flex flex-1 flex-col items-center overflow-clip px-5 pt-9 pb-14",
-        "sm:px-6 md:pt-14.5 lg:pb-0",
-      )}
-    >
+    <section className="flex flex-col items-center pt-9 pb-9 md:pt-14.5 md:pb-14">
       <Heading
         className={cn(
           marketingHeadingClassName(36, 66),
-          "max-w-190 text-center tracking-hero text-pretty",
+          "max-w-225 text-center tracking-hero text-balance lg:text-wrap",
         )}
         level={1}
       >
@@ -25,34 +19,32 @@ export function LandingHero() {
 
       <Text
         className={cn(
-          "mt-4 max-w-150 text-center text-lead-sm/6.25 text-pretty text-fg-soft",
-          "md:mt-5 md:text-lg/6.75",
+          "mt-4 max-w-165 text-center text-lead-sm/6.25 tracking-snug text-pretty text-fg-soft",
+          "md:mt-5 md:text-lg/6.75 lg:text-wrap",
         )}
       >
         {LANDING_COPY.intro}
       </Text>
 
-      <div className="mt-6 flex w-full justify-center gap-2.5 md:mt-7">
+      <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 md:mt-7">
         <Button
           className="max-sm:flex-1 sm:px-6"
           href={routes.signup}
           size="lg"
-          {...analyticsCtaAttributes({ cta: "start_trial", location: "landing_hero" })}
+          {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
         >
           {SIGNUP_CTA_LABEL}
         </Button>
         <Button
-          className="max-sm:flex-1 sm:px-6"
+          className="max-sm:flex-1 sm:px-5.5"
           color="neutral"
-          href={routes.login}
+          href={routes.connect}
           size="lg"
           variant="outline"
         >
-          {LOGIN_CTA_LABEL}
+          {LANDING_COPY.connectLabel}
         </Button>
       </div>
-
-      <LandingPreview />
     </section>
   );
 }

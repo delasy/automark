@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { type LegalHeading, legalHeadings } from "../../lib/legal-headings";
 import remarkBareUrlQuotes from "../../lib/remark-bare-url-quotes";
 import { siteLinkFocusClassName } from "../layouts/site-nav.constant";
+import { JumpNav } from "../marketing/JumpNav";
 import { marketingMarkdownClassName } from "../marketing/marketing-prose.constant";
 import { marketingSurfaceClassName } from "../marketing/marketing-surface.constant";
 import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
@@ -27,9 +28,10 @@ function markdownComponents(headings: readonly LegalHeading[]): Components {
 
     return (
       <Heading
-        className="mt-7 mb-3.5 text-lg/6 tracking-snug"
+        className="mt-7 mb-3.5 text-lg/6 tracking-snug outline-none"
         id={line === undefined ? undefined : idByLine.get(line)}
         level={2}
+        tabIndex={-1}
       >
         {children}
       </Heading>
@@ -45,7 +47,7 @@ interface LegalContentsProps {
 
 function LegalContents({ headings }: Readonly<LegalContentsProps>) {
   return (
-    <nav
+    <JumpNav
       aria-labelledby={CONTENTS_LABEL_ID}
       className="top-site-header self-start py-10 max-lg:hidden lg:sticky"
     >
@@ -68,7 +70,7 @@ function LegalContents({ headings }: Readonly<LegalContentsProps>) {
           </li>
         ))}
       </ul>
-    </nav>
+    </JumpNav>
   );
 }
 

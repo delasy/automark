@@ -46,7 +46,7 @@ export function BaseEmailLayout(props: BaseEmailLayoutProps): React.ReactElement
             <Img
               alt="Huglead"
               height="34"
-              src={`${CDN_URL_TOKEN}/email/logo.png?v=20261223`}
+              src={`${CDN_URL_TOKEN}/email/logo.png?v=20261224`}
               style={logo}
               width="114"
             />

@@ -1,4 +1,5 @@
 import { accountQueryParams, httpStatus, routes, time } from "@huglead/shared/constants";
+import { LastTeamResponseSchema } from "@huglead/shared/dtos";
 import type { Locator, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import {
@@ -23,7 +24,7 @@ import {
   rowActionsButton,
 } from "./support/row-menu";
 import { cacheSession, lapseSessionCache } from "./support/session-cache";
-import { accountSettingsNav, openAccountSettingsFromMenu } from "./support/sidebar";
+import { openAccountSettingsFromMenu } from "./support/sidebar";
 import {
   createSubjectTeam,
   disposeSubjects,
@@ -151,19 +152,22 @@ test.describe("Account settings page (authenticated)", () => {
   });
 
   test("Settings in the user menu opens one Account page with the identity, email, password and connected accounts sections and no section tabs", async ({
+    apiRequest,
     page,
     testUser,
   }) => {
+    const last = await apiRequest.get("/api/teams/last");
+    const slug = LastTeamResponseSchema.parse(await last.json()).data.team?.slug ?? "";
+
     await test.step("open Settings from the user menu", async () => {
-      await page.goto(routes.dashboard);
-      await expect(page.getByRole("heading", { name: /^Welcome to /u })).toBeVisible();
+      await page.goto(routes.teamHome(slug));
+      await expect(
+        page.getByRole("link", { name: "Connect your assistant", exact: true }),
+      ).toHaveAttribute("href", routes.connect);
 
       await openAccountSettingsFromMenu(page, testUser.email);
 
       await expect(page).toHaveURL((url) => url.pathname === routes.account);
-      await expect(
-        accountSettingsNav(page).getByRole("link", { name: "Account", exact: true }),
-      ).toHaveAttribute("aria-current", "page");
     });
 
     await test.step("find every section on the page, with no section tabs", async () => {

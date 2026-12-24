@@ -23,7 +23,6 @@ vi.mock("@huglead/emails", () => ({
   renderMagicLinkEmail: h.render,
   renderPasswordChangedEmail: h.render,
   renderPasswordResetEmail: h.render,
-  renderPlanDowngradeDroppedEmail: h.render,
   renderTeamInviteEmail: h.render,
 }));
 

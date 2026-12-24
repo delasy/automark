@@ -7,13 +7,13 @@ import type {
   TeamMember,
 } from "@huglead/db";
 import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@huglead/db";
-import { errors, httpStatus, isPlanLimitReached, time } from "@huglead/shared/constants";
+import { errors, httpStatus, time } from "@huglead/shared/constants";
 import type { AssignableTeamRole } from "@huglead/shared/dtos";
 import { INVITE_RESEND_THROTTLE_MS, isInviteExpired } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { randomBytes, randomUUID } from "node:crypto";
 import { reportError } from "../lib/error-reporting.js";
-import { PlanLimitReachedError, resolveHeldCap, teamPlanService } from "./team-plan.service.js";
+import { teamPlanService } from "./team-plan.service.js";
 
 const INVITE_TTL_MS = time.ONE_WEEK;
 const INVITE_TOKEN_BYTES = 32;
@@ -95,7 +95,7 @@ export class TeamRosterService {
         }
       }
 
-      await this.assertInviteWithinCap(teamId, email, tx);
+      await teamPlanService.assertTeamAccessible(teamId, tx);
 
       const existingInvite = await repositories.teamInvite.findPendingByTeamAndEmail(
         teamId,
@@ -229,18 +229,13 @@ export class TeamRosterService {
       }
 
       const role = invite.role === TeamRoleEnum.admin ? TeamRoleEnum.admin : TeamRoleEnum.member;
-      const capPlan = await teamPlanService.getCapPlan(invite.teamId, tx);
 
-      const membership = await repositories.teamMember.createWithinLimit(
+      await teamPlanService.assertTeamAccessible(invite.teamId, tx);
+      await repositories.teamMember.createWithinLimit(
         { id: randomUUID(), teamId: invite.teamId, userId, role },
-        resolveHeldCap(capPlan, "members").cap,
+        null,
         tx,
       );
-
-      if (membership === null) {
-        throw new HTTPException(httpStatus.CONFLICT, { message: errors.NO_FREE_SEAT });
-      }
-
       await repositories.teamInvite.update(invite.id, { acceptedAt: new Date() }, tx);
       await repositories.user.updateLastTeam(userId, invite.teamId, tx);
 
@@ -273,24 +268,6 @@ export class TeamRosterService {
 
   public async leave(teamId: string, userId: string): Promise<void> {
     await runNonAtomicSequence((tx) => this.removeMembershipAndRepoint(teamId, userId, tx));
-  }
-
-  private async assertInviteWithinCap(
-    teamId: string,
-    email: string,
-    tx: Prisma.TransactionClient,
-  ): Promise<void> {
-    const [capPlan, memberCount, inviteCount] = await Promise.all([
-      teamPlanService.getCapPlan(teamId, tx),
-      repositories.teamMember.countForTeam(teamId, tx),
-      repositories.teamInvite.countOtherUnexpiredPendingForTeam(teamId, email, tx),
-    ]);
-
-    const held = resolveHeldCap(capPlan, "members");
-
-    if (isPlanLimitReached(memberCount + inviteCount, held.cap)) {
-      throw new PlanLimitReachedError(capPlan.plan, held.heldBy);
-    }
   }
 
   private async loadPendingInvite(

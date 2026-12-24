@@ -1,8 +1,6 @@
 import type { TeamSubscription } from "@huglead/db";
 import { e2e, httpStatus, time } from "@huglead/shared/constants";
 import {
-  BillingIntervalSchema,
-  TeamPlanKeySchema,
   TeamPlanStatusSchema,
   type SuccessResponse,
   type TeamDto,
@@ -31,7 +29,6 @@ const ownerEmail = `e2e-seams-owner-${randomUUID()}@example.com`;
 const slugPrefix = `s${randomUUID().slice(0, 6)}`;
 const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
 const MONTH_DAYS = { min: 28, max: 31 };
-const YEAR_DAYS = { min: 365, max: 366 };
 
 let ownerId: string;
 
@@ -99,29 +96,25 @@ function periodDays(row: TeamSubscription): number {
 }
 
 function expectSeededRow(row: TeamSubscription, seed: SeedTeamSubscriptionE2eBody): void {
-  const interval = seed.interval ?? "month";
   const pendingCancel = seed.pendingCancel ?? false;
-  const span = interval === "year" ? YEAR_DAYS : MONTH_DAYS;
 
   expect(row).toMatchObject({
     status: seed.status,
-    plan: seed.plan,
-    billingInterval: interval,
+    plan: "team",
+    billingInterval: "month",
     pendingCancel,
     pendingEffectiveAt: pendingCancel ? row.currentPeriodEnd : null,
   });
-  expect(periodDays(row)).toBeGreaterThanOrEqual(span.min);
-  expect(periodDays(row)).toBeLessThanOrEqual(span.max);
+  expect(periodDays(row)).toBeGreaterThanOrEqual(MONTH_DAYS.min);
+  expect(periodDays(row)).toBeLessThanOrEqual(MONTH_DAYS.max);
 }
 
 const seedArbitrary: fc.Arbitrary<SeedTeamSubscriptionE2eBody> = fc.record(
   {
     status: fc.constantFrom(...TeamPlanStatusSchema.options),
-    plan: fc.constantFrom(...TeamPlanKeySchema.options),
-    interval: fc.constantFrom(...BillingIntervalSchema.options),
     pendingCancel: fc.boolean(),
   },
-  { requiredKeys: ["status", "plan"] },
+  { requiredKeys: ["status"] },
 );
 
 beforeAll(async () => {
@@ -160,7 +153,7 @@ describe("PUT /api/e2e/teams/:teamId/lapsed (integration)", () => {
   it("replaces a team's live subscription with a canceled one", async () => {
     const teamId = await createTeam();
     await prisma.teamSubscription.create({
-      data: { teamId, plan: "business", status: "active", paddleSubscriptionId: `sub_${teamId}` },
+      data: { teamId, plan: "team", status: "active", paddleSubscriptionId: `sub_${teamId}` },
     });
 
     const res = await lapse(teamId);
@@ -186,12 +179,7 @@ describe("PUT /api/e2e/teams/:teamId/subscription (integration)", () => {
         }),
         {
           numRuns: 20,
-          examples: [
-            [
-              { status: "active", plan: "team" },
-              { status: "paused", plan: "business", interval: "year", pendingCancel: true },
-            ],
-          ],
+          examples: [[{ status: "active" }, { status: "paused", pendingCancel: true }]],
         },
       );
     },

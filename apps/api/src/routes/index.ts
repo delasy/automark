@@ -19,7 +19,6 @@ export { healthHandler, healthRoute } from "./health.route.js";
 export { invitesAcceptHandler, invitesAcceptRoute } from "./invites-accept.route.js";
 export { invitesPreviewHandler, invitesPreviewRoute } from "./invites-preview.route.js";
 export { pingHandler, pingRoute } from "./ping.route.js";
-export { plansListHandler, plansListRoute } from "./plans.route.js";
 export { readyHandler, readyRoute } from "./ready.route.js";
 export {
   makeTeamBillingAddressUpdateHandler,
@@ -35,24 +34,19 @@ export { teamMembersRemoveHandler, teamMembersRemoveRoute } from "./team-members
 export { teamMembersUpdateHandler, teamMembersUpdateRoute } from "./team-members-update.route.js";
 export {
   makeTeamPlanCancelHandler,
-  makeTeamPlanChangeHandler,
   makeTeamPlanCheckoutHandler,
   makeTeamPlanGetHandler,
-  makeTeamPlanIntervalChangeHandler,
-  makeTeamPlanOnboardingSelectHandler,
   makeTeamPlanPaymentMethodHandler,
   makeTeamPlanPendingCancelHandler,
   teamPlanCancelRoute,
-  teamPlanChangeRoute,
   teamPlanCheckoutRoute,
   teamPlanGetRoute,
-  teamPlanIntervalChangeRoute,
-  teamPlanOnboardingSelectRoute,
   teamPlanPaymentMethodRoute,
   teamPlanPendingCancelRoute,
 } from "./team-plan.route.js";
 export { teamsCreateHandler, teamsCreateRoute } from "./teams-create.route.js";
 export { teamsDeleteHandler, teamsDeleteRoute } from "./teams-delete.route.js";
+export { teamsEnsureHandler, teamsEnsureRoute } from "./teams-ensure.route.js";
 export { teamsLastHandler, teamsLastRoute } from "./teams-last.route.js";
 export { teamsLeaveHandler, teamsLeaveRoute } from "./teams-leave.route.js";
 export { teamsListHandler, teamsListRoute } from "./teams-list.route.js";

@@ -1,28 +1,19 @@
 "use client";
 
-import { queryKeys, type TeamPlanKey } from "@huglead/shared/constants";
-import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { queryKeys } from "@huglead/shared/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSession } from "../../../../hooks/useSession";
 import { useTeamBilling } from "../../../../hooks/useTeamBilling";
 import { hasLiveSubscription, useTeamPlan } from "../../../../hooks/useTeamPlan";
 import { useTeamPlanActivationPending } from "../../../../hooks/useTeamPlanActivationPending";
-import { LoadErrorNote } from "../../../LoadErrorNote";
-import { CurrentPlanSummarySkeleton } from "./CurrentPlanSummarySkeleton";
-import { TeamPlanCheckout } from "./TeamPlanCheckout";
-import { TeamPlanSubscribed } from "./TeamPlanSubscribed";
+import { LoadErrorRetry } from "../../../LoadErrorRetry";
+import { getSubscriptionState } from "./plan.util";
+import { TeamPlanCard } from "./TeamPlanCard";
+import { TeamPlanCardSkeleton } from "./TeamPlanCardSkeleton";
 
 interface TeamPlanSectionProps {
   teamId: string;
-}
-
-function getSubscribedPlanKey(plan: TeamPlanDto | undefined): TeamPlanKey | null {
-  if (plan === undefined || plan.plan === null) {
-    return null;
-  }
-
-  return hasLiveSubscription(plan) ? plan.plan : null;
 }
 
 export function TeamPlanSection({ teamId }: Readonly<TeamPlanSectionProps>) {
@@ -40,40 +31,41 @@ export function TeamPlanSection({ teamId }: Readonly<TeamPlanSectionProps>) {
 
   const plan = useTeamPlan(teamId, { activationPollPace });
   const billing = useTeamBilling(teamId);
-  const subscribedPlanKey = getSubscribedPlanKey(plan.data);
+  const subscribed = plan.data !== undefined && hasLiveSubscription(plan.data);
 
   useEffect(() => {
-    if (!activationPending || subscribedPlanKey === null || userId === null) {
+    if (!activationPending || !subscribed || userId === null) {
       return;
     }
 
     clearActivationPending();
     void queryClient.invalidateQueries({ queryKey: queryKeys.teams(userId) });
-  }, [activationPending, clearActivationPending, queryClient, subscribedPlanKey, userId]);
+  }, [activationPending, clearActivationPending, queryClient, subscribed, userId]);
 
   if (plan.isPending || billing.isPending) {
-    return <CurrentPlanSummarySkeleton />;
+    return <TeamPlanCardSkeleton />;
   }
 
   if (plan.data === undefined) {
     return (
-      <LoadErrorNote>
-        We couldn&apos;t load the plan for this team. Try refreshing the page.
-      </LoadErrorNote>
+      <LoadErrorRetry
+        message="We couldn't load your subscription."
+        onRetry={() => void plan.refetch()}
+      />
     );
   }
 
-  if (subscribedPlanKey !== null) {
-    return <TeamPlanSubscribed plan={plan.data} planKey={subscribedPlanKey} teamId={teamId} />;
-  }
+  const state = getSubscriptionState(plan.data, activationPending);
+  const missingAddress = billing.data !== undefined && billing.data.address === null;
 
   return (
-    <TeamPlanCheckout
-      activationPending={activationPending}
+    <TeamPlanCard
       activationTimedOut={activationTimedOut}
-      billing={billing.data}
+      canManage={plan.data.canManage}
+      missingAddress={missingAddress}
       onActivationPending={startActivationPending}
-      plan={plan.data}
+      periodEnd={plan.data.currentPeriodEnd}
+      state={state}
       teamId={teamId}
     />
   );

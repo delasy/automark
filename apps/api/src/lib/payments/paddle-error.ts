@@ -4,10 +4,6 @@ import { reportError } from "../error-reporting.js";
 import { PaddleProviderError } from "./paddle-provider.js";
 
 export function toPaddleHttpError(err: unknown, phase: string): HTTPException {
-  if (err instanceof PaddleProviderError && err.kind === "payment_declined") {
-    return new HTTPException(httpStatus.PAYMENT_REQUIRED, { message: errors.PAYMENT_DECLINED });
-  }
-
   if (err instanceof PaddleProviderError) {
     reportError(err, { extra: { phase: `${phase}_paddle`, kind: err.kind } });
     return new HTTPException(httpStatus.BAD_GATEWAY, {

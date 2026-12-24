@@ -21,7 +21,6 @@ export const analyticsEvents = {
   ctaClicked: "cta_clicked",
   emailVerificationViewed: "email_verification_viewed",
   onboardingCompleted: "onboarding_completed",
-  onboardingPlanSelected: "onboarding_plan_selected",
   onboardingStepViewed: "onboarding_step_viewed",
   signupCompleted: "signup_completed",
   signupFailed: "signup_failed",
@@ -33,11 +32,13 @@ export type AnalyticsEventName = (typeof analyticsEvents)[keyof typeof analytics
 
 export type CheckoutAnalyticsEventName = Extract<AnalyticsEventName, `checkout_${string}`>;
 
-export const analyticsCtas = ["start_trial"] as const;
+export const analyticsCtas = ["sign_up"] as const;
 
 export type AnalyticsCta = (typeof analyticsCtas)[number];
 
 export const analyticsCtaLocations = [
+  "connect_page",
+  "landing_closing",
   "landing_header",
   "landing_hero",
   "pricing_plan_card",
@@ -66,7 +67,6 @@ type NoAnalyticsProperties = Readonly<Record<string, never>>;
 export interface CtaClickedProperties {
   cta: AnalyticsCta;
   location: AnalyticsCtaLocation;
-  plan?: TeamPlanKey;
 }
 
 interface SignupProperties {
@@ -91,7 +91,7 @@ interface SignupCompletedProperties extends SignupProperties {
 
 interface OnboardingStepViewedProperties {
   step: OnboardingStep;
-  team_id: string | null;
+  team_id: string;
 }
 
 interface OnboardingPlanProperties {
@@ -113,7 +113,6 @@ export interface AnalyticsEventProperties {
   [analyticsEvents.ctaClicked]: CtaClickedProperties;
   [analyticsEvents.emailVerificationViewed]: NoAnalyticsProperties;
   [analyticsEvents.onboardingCompleted]: OnboardingPlanProperties;
-  [analyticsEvents.onboardingPlanSelected]: OnboardingPlanProperties;
   [analyticsEvents.onboardingStepViewed]: OnboardingStepViewedProperties;
   [analyticsEvents.signupCompleted]: SignupCompletedProperties;
   [analyticsEvents.signupFailed]: SignupFailedProperties;
@@ -124,8 +123,6 @@ export interface AnalyticsEventProperties {
 export const serverAnalyticsEvents = {
   subscriptionCanceled: "subscription_canceled",
   subscriptionStarted: "subscription_started",
-  trialConverted: "trial_converted",
-  trialStarted: "trial_started",
   userSignedUp: "user_signed_up",
 } as const;
 
@@ -143,9 +140,9 @@ interface UserSignedUpProperties {
   $set: SignedUpPersonProperties;
 }
 
-interface PlanPersonProperties<S extends TeamSubscriptionStatus> {
+interface StartedPersonProperties {
   plan: TeamPlanKey;
-  subscription_status: S;
+  subscription_status: Extract<TeamSubscriptionStatus, "active">;
 }
 
 interface CanceledPersonProperties {
@@ -158,16 +155,8 @@ interface SubscriptionProperties {
   team_id: string;
 }
 
-interface TrialStartedProperties extends SubscriptionProperties {
-  $set: PlanPersonProperties<"trialing">;
-}
-
-interface TrialConvertedProperties extends SubscriptionProperties {
-  $set: PlanPersonProperties<"active">;
-}
-
 interface SubscriptionStartedProperties extends SubscriptionProperties {
-  $set: PlanPersonProperties<"active">;
+  $set: StartedPersonProperties;
 }
 
 interface SubscriptionCanceledProperties extends SubscriptionProperties {
@@ -178,7 +167,5 @@ interface SubscriptionCanceledProperties extends SubscriptionProperties {
 export interface ServerAnalyticsEventProperties {
   [serverAnalyticsEvents.subscriptionCanceled]: SubscriptionCanceledProperties;
   [serverAnalyticsEvents.subscriptionStarted]: SubscriptionStartedProperties;
-  [serverAnalyticsEvents.trialConverted]: TrialConvertedProperties;
-  [serverAnalyticsEvents.trialStarted]: TrialStartedProperties;
   [serverAnalyticsEvents.userSignedUp]: UserSignedUpProperties;
 }

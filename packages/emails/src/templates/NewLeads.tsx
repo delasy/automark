@@ -77,7 +77,7 @@ export function NewLeads(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="Who they are, and why now"
     >
       <Optional block="lead1">

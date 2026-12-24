@@ -12,7 +12,7 @@ export type ButtonVariant =
   | "elevated"
   | "inverse";
 export type ButtonColor = "primary" | "neutral" | "strong" | "danger";
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "card" | "dialog" | "strip" | "tile";
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "dialog" | "strip" | "tile";
 export type ButtonShape = "pill";
 
 const pillStyles = cn("rounded-full px-4");
@@ -22,10 +22,6 @@ const sizeStyles: Record<ButtonSize, string> = {
   sm: cn("h-8 rounded-control-sm px-3 text-label/5"),
   md: cn("h-9 rounded-control px-3.5 text-sm/5"),
   lg: cn("h-11 rounded-control-lg px-4.5 text-card/5 [&_[data-slot=icon]]:size-4.75"),
-  card: cn(
-    "h-9 rounded-control px-3.5 text-sm/5",
-    "md:h-11 md:rounded-control-lg md:px-4.5 md:text-card/5",
-  ),
   dialog: cn(
     "h-9 rounded-control px-3.5 text-sm/5",
     "max-sm:h-11 max-sm:rounded-control-lg max-sm:text-card/5",
@@ -45,7 +41,6 @@ const linkSizeStyles: Record<ButtonSize, string> = {
   sm: cn("text-label/5"),
   md: cn("text-sm"),
   lg: cn("text-sm"),
-  card: cn("text-sm"),
   dialog: cn("text-sm"),
   strip: cn("text-sm"),
   tile: cn("text-sm"),

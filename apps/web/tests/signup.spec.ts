@@ -89,6 +89,13 @@ test.describe("Signup page (guest)", () => {
     await page.route(/accounts\.google\.com/, (route) => route.abort());
     await page.goto(routes.signup);
 
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "terms" })).toHaveAttribute("href", routes.terms);
+    await expect(main.getByRole("link", { name: "privacy policy" })).toHaveAttribute(
+      "href",
+      routes.privacy,
+    );
+
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
     await page.getByRole("button", { name: "Sign up with Google" }).click();
 
@@ -105,7 +112,7 @@ test.describe("Signup page (guest)", () => {
     await expect(page, "the error param should be cleared from the address").toHaveURL(/\/signup$/);
   });
 
-  test("signs up through the three email steps, then hands off to team setup", async ({
+  test("signs up through the three email steps, then hands off to checkout", async ({
     page,
   }, testInfo) => {
     const email = uniqueEmail(testInfo.parallelIndex);
@@ -152,10 +159,12 @@ test.describe("Signup page (guest)", () => {
       await expect(page.getByText(email)).toBeVisible();
     });
 
-    await test.step("continue to team setup", async () => {
-      await page.getByRole("link", { name: "Continue to your team" }).click();
+    await test.step("continue to checkout", async () => {
+      await page.getByRole("link", { name: "Continue", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`${routes.onboarding}$`, "u"));
-      await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Billing address", exact: true }),
+      ).toBeVisible();
     });
   });
 
@@ -207,9 +216,11 @@ test.describe("Signup page (guest)", () => {
       await expect(page.getByRole("textbox", { name: EMAIL_FIELD_NAME })).toBeVisible();
     });
 
-    await test.step("open the resent link, and it continues to team setup", async () => {
+    await test.step("open the resent link, and it continues to checkout", async () => {
       await page.goto(await latestEmailLink(apiRequest, email, "email-verification"));
-      await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Billing address", exact: true }),
+      ).toBeVisible();
     });
   });
 
@@ -236,13 +247,13 @@ test.describe("Signup page (guest)", () => {
     });
 
     await test.step("the inbox screen's continue keeps the page", async () => {
-      await expect(page.getByRole("link", { name: "Continue to your team" })).toHaveAttribute(
+      await expect(page.getByRole("link", { name: "Continue", exact: true })).toHaveAttribute(
         "href",
         RETURN_PAGE,
       );
     });
 
-    await test.step("open the verification link, and it opens the page, where an account with no team sets one up first", async () => {
+    await test.step("open the verification link, and it opens the page, where an account that never paid goes to checkout first", async () => {
       const opened = await page.goto(
         await latestEmailLink(apiRequest, email, "email-verification"),
       );
@@ -252,7 +263,9 @@ test.describe("Signup page (guest)", () => {
         `${landed.origin}${landed.pathname}${landed.search}`,
         "the link should open the page",
       ).toBe(`${webOrigin}${RETURN_PAGE}`);
-      await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Billing address", exact: true }),
+      ).toBeVisible();
     });
   });
 

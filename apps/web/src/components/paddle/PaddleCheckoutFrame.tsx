@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@huglead/ui";
+import { Button, cn } from "@huglead/ui";
 import { useEffect, useState } from "react";
 import {
   PADDLE_CHECKOUT_FRAME_CLASS,
@@ -24,10 +24,16 @@ interface BlockedMessageState {
 
 function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageState>): string | null {
   if (failed) {
-    return "We couldn't load the checkout. Refresh the page and try again.";
+    return "We couldn't load the checkout. Nothing has been charged.";
   }
 
-  return isConfigured ? null : "Checkout isn't available right now. Try again in a few minutes.";
+  return isConfigured
+    ? null
+    : "Checkout isn't available right now. Nothing has been charged. Try again in a few minutes.";
+}
+
+function reloadPage(): void {
+  window.location.reload();
 }
 
 export function PaddleCheckoutFrame({
@@ -36,7 +42,7 @@ export function PaddleCheckoutFrame({
   onCompleted,
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
-  const { closeCheckout, isConfigured, isReady, openCheckout } = usePaddle();
+  const { closeCheckout, isConfigured, isReady, loadFailed, openCheckout } = usePaddle();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -59,10 +65,21 @@ export function PaddleCheckoutFrame({
     };
   }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, transactionId]);
 
-  const blockedMessage = getBlockedMessage({ failed, isConfigured });
+  const blockedMessage = getBlockedMessage({ failed: failed || loadFailed, isConfigured });
 
   if (blockedMessage !== null) {
-    return <Note tone="danger">{blockedMessage}</Note>;
+    return (
+      <Note
+        action={
+          <Button color="neutral" onClick={reloadPage} size="sm" variant="outline">
+            Try again
+          </Button>
+        }
+        tone="danger"
+      >
+        {blockedMessage}
+      </Note>
+    );
   }
 
   if (!isReady) {

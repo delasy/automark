@@ -1,38 +1,17 @@
 import type { TeamSubscription } from "@huglead/db";
-import type { BillingInterval, SelfServeTeamPlanKey, TeamPlanKey } from "@huglead/shared/constants";
-import { errors, httpStatus, planLimits, selfServePlanKeys } from "@huglead/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import type {
   ErrorResponse,
-  PlanCatalogResponse,
   SuccessResponse,
   TeamPaymentMethodLinkResponse,
   TeamPlanCheckoutResponse,
   TeamPlanResponse,
 } from "@huglead/shared/dtos";
-import type {
-  ChangeTeamBillingIntervalBody,
-  ChangeTeamPlanBody,
-  SelectOnboardingPlanBody,
-  TeamPlanCheckoutBody,
-} from "@huglead/shared/validators";
-import fc from "fast-check";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PLAN_PRODUCT_ID = "pro_plan_routes";
-const SOLO_PRICE_ID = "pri_plan_routes_solo";
-const SOLO_TRIAL_PRICE_ID = "pri_plan_routes_solo_trial";
-const TEAM_PRICE_ID = "pri_plan_routes_team";
-const TEAM_TRIAL_PRICE_ID = "pri_plan_routes_team_trial";
-const BUSINESS_PRICE_ID = "pri_plan_routes_business";
-const BUSINESS_TRIAL_PRICE_ID = "pri_plan_routes_business_trial";
-const SOLO_YEAR_PRICE_ID = "pri_plan_routes_solo_year";
-const SOLO_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_solo_year_trial";
-const TEAM_YEAR_PRICE_ID = "pri_plan_routes_team_year";
-const TEAM_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_team_year_trial";
-const BUSINESS_YEAR_PRICE_ID = "pri_plan_routes_business_year";
-const BUSINESS_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_business_year_trial";
-const LEGACY_STARTER_PRICE_ID = "pri_plan_routes_legacy_starter";
+const PLAN_PRICE_ID = "pri_plan_routes";
 
 const { mockReportError } = vi.hoisted(() => ({ mockReportError: vi.fn() }));
 
@@ -60,6 +39,7 @@ interface PaddleSdkMock {
   subscriptions: {
     cancel: ReturnType<typeof vi.fn>;
     get: ReturnType<typeof vi.fn>;
+    list: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
   };
   transactions: { create: ReturnType<typeof vi.fn> };
@@ -75,7 +55,7 @@ const { paddleSdk } = vi.hoisted(() => {
       addresses: { create: vi.fn(), update: vi.fn() },
       customerPortalSessions: { create: vi.fn() },
       prices: { list: vi.fn() },
-      subscriptions: { cancel: vi.fn(), get: vi.fn(), update: vi.fn() },
+      subscriptions: { cancel: vi.fn(), get: vi.fn(), list: vi.fn(), update: vi.fn() },
       transactions: { create: vi.fn() },
       webhooks: { unmarshal: vi.fn() },
     } satisfies PaddleSdkMock,
@@ -110,7 +90,6 @@ const slugPrefix = `p${randomUUID().slice(0, 6)}`;
 
 const PERIOD_START = new Date("2026-07-01T00:00:00.000Z");
 const PERIOD_END = new Date("2026-08-01T00:00:00.000Z");
-const ACTIVE_MEMBERS = 3;
 
 let ownerId: string;
 let adminId: string;
@@ -144,65 +123,30 @@ interface CatalogPrice {
   customData: unknown;
   unitPrice: { amount: string; currencyCode: string };
   billingCycle: CatalogPeriod | null;
-  trialPeriod: (CatalogPeriod & { requiresPaymentMethod: boolean }) | null;
+  trialPeriod: CatalogPeriod | null;
   quantity: { minimum: number; maximum: number };
+  unitPriceOverrides: readonly unknown[];
 }
 
-function monthlyPrice(id: string, lookupKey: string, amount: string): CatalogPrice {
-  return {
-    id,
-    customData: { lookup_key: lookupKey },
-    unitPrice: { amount, currencyCode: "USD" },
-    billingCycle: { interval: "month", frequency: 1 },
-    trialPeriod: null,
-    quantity: { minimum: 1, maximum: 1 },
-  };
-}
+const planPrice: CatalogPrice = {
+  id: PLAN_PRICE_ID,
+  customData: { lookup_key: "team_month" },
+  unitPrice: { amount: "10000", currencyCode: "USD" },
+  billingCycle: { interval: "month", frequency: 1 },
+  trialPeriod: null,
+  quantity: { minimum: 1, maximum: 1 },
+  unitPriceOverrides: [],
+};
 
-function trialPrice(id: string, lookupKey: string, amount: string): CatalogPrice {
-  return {
-    ...monthlyPrice(id, lookupKey, amount),
-    trialPeriod: { interval: "day", frequency: 7, requiresPaymentMethod: true },
-  };
-}
-
-function billedYearly(price: CatalogPrice): CatalogPrice {
-  return { ...price, billingCycle: { interval: "year", frequency: 1 } };
-}
-
-function catalogPrices(): CatalogPrice[] {
-  return [
-    monthlyPrice(SOLO_PRICE_ID, "solo_month", "2000"),
-    trialPrice(SOLO_TRIAL_PRICE_ID, "solo_month_trial", "2000"),
-    monthlyPrice(TEAM_PRICE_ID, "team_month", "9900"),
-    trialPrice(TEAM_TRIAL_PRICE_ID, "team_month_trial", "9900"),
-    monthlyPrice(BUSINESS_PRICE_ID, "business_month", "24900"),
-    trialPrice(BUSINESS_TRIAL_PRICE_ID, "business_month_trial", "24900"),
-    billedYearly(monthlyPrice(SOLO_YEAR_PRICE_ID, "solo_year", "20000")),
-    billedYearly(trialPrice(SOLO_YEAR_TRIAL_PRICE_ID, "solo_year_trial", "20000")),
-    billedYearly(monthlyPrice(TEAM_YEAR_PRICE_ID, "team_year", "99000")),
-    billedYearly(trialPrice(TEAM_YEAR_TRIAL_PRICE_ID, "team_year_trial", "99000")),
-    billedYearly(monthlyPrice(BUSINESS_YEAR_PRICE_ID, "business_year", "249000")),
-    billedYearly(trialPrice(BUSINESS_YEAR_TRIAL_PRICE_ID, "business_year_trial", "249000")),
-    {
-      ...trialPrice(LEGACY_STARTER_PRICE_ID, "starter_monthly", "9900"),
-      trialPeriod: { interval: "day", frequency: 14, requiresPaymentMethod: true },
-      quantity: { minimum: 1, maximum: 100 },
-    },
-  ];
-}
-
-function listPrices(): AsyncIterable<CatalogPrice> {
+function listing<T>(items: readonly T[]): AsyncIterable<T> {
   return {
     async *[Symbol.asyncIterator]() {
-      for (const price of catalogPrices()) {
-        yield price;
+      for (const item of items) {
+        yield item;
       }
     },
   };
 }
-
-const priceQueries: unknown[] = [];
 
 const BUYER_CUSTOMER_ID = "ctm_buyer";
 
@@ -212,6 +156,7 @@ interface PaddleSubscriptionPayload {
   status?: string;
   priceId?: string;
   scheduledChange?: { action: string; effectiveAt: string; resumeAt: string | null } | null;
+  customData?: unknown;
 }
 
 function paddleSubscription(payload: PaddleSubscriptionPayload = {}) {
@@ -219,33 +164,30 @@ function paddleSubscription(payload: PaddleSubscriptionPayload = {}) {
     id: payload.id ?? "sub_plan_routes",
     customerId: payload.customerId ?? BUYER_CUSTOMER_ID,
     status: payload.status ?? "active",
-    items: [{ quantity: 1, price: { id: payload.priceId ?? TEAM_PRICE_ID } }],
+    items: [{ quantity: 1, price: { id: payload.priceId ?? PLAN_PRICE_ID } }],
     currentBillingPeriod: {
       startsAt: PERIOD_START.toISOString(),
       endsAt: PERIOD_END.toISOString(),
     },
     scheduledChange: payload.scheduledChange ?? null,
+    customData: payload.customData ?? null,
   };
 }
 
-function paddleRequestError(code: string, detail: string) {
+function paddleServiceError() {
   return new PaddleApiError(
     {
-      type: "request_error",
-      code,
-      detail,
-      documentation_url: `https://developer.paddle.com/errors/subscriptions/${code}`,
+      type: "api_error",
+      code: "internal_error",
+      detail: "Paddle is down.",
+      documentation_url: "https://developer.paddle.com/errors/shared/internal_error",
     },
     null,
   );
 }
 
 interface SubscriptionRowOverrides {
-  plan?: TeamPlanKey;
-  billingInterval?: BillingInterval;
-  status?: "trialing" | "active" | "past_due" | "paused" | "canceled";
-  pendingPlan?: TeamPlanKey | null;
-  pendingBillingInterval?: BillingInterval | null;
+  status?: TeamSubscription["status"];
   pendingCancel?: boolean;
   pendingEffectiveAt?: Date | null;
 }
@@ -257,121 +199,26 @@ async function seedSubscription(
 
   return repositories.teamSubscription.create({
     teamId,
-    plan: overrides.plan ?? "team",
-    billingInterval: overrides.billingInterval ?? "month",
+    plan: "team",
+    billingInterval: "month",
     paddleSubscriptionId: "sub_plan_routes",
     status: overrides.status ?? "active",
     currentPeriodStart: PERIOD_START,
     currentPeriodEnd: PERIOD_END,
-    pendingPlan: overrides.pendingPlan ?? null,
-    pendingBillingInterval: overrides.pendingBillingInterval ?? null,
     pendingCancel: overrides.pendingCancel ?? false,
     pendingEffectiveAt: overrides.pendingEffectiveAt ?? null,
   });
-}
-
-async function setOwnerTrialUsedAt(trialUsedAt: Date | null): Promise<void> {
-  await prisma.user.update({ where: { id: ownerId }, data: { trialUsedAt } });
 }
 
 async function readSubscription(): Promise<TeamSubscription | null> {
   return repositories.teamSubscription.findByTeamId(teamId);
 }
 
-interface TeamShape {
-  members: number;
-}
-
-async function withShapedTeam(shape: TeamShape, run: (id: string) => Promise<void>): Promise<void> {
-  const memberIds = Array.from({ length: shape.members - 1 }, () => randomUUID());
-  await prisma.user.createMany({
-    data: memberIds.map((id) => ({
-      id,
-      email: `plan-shape-${id}@example.com`,
-      name: "Shape Member",
-      emailVerified: true,
-    })),
-  });
-
-  const team = await prisma.team.create({
-    data: {
-      name: "Plan Shape Team",
-      slug: `${slugPrefix}-shape-${randomUUID().slice(0, 8)}`,
-      billingAddress: { create: billingAddress },
-      members: {
-        create: [
-          { userId: ownerId, role: "owner" },
-          ...memberIds.map((userId) => ({ userId, role: "member" as const })),
-        ],
-      },
-    },
-  });
-  try {
-    await run(team.id);
-  } finally {
-    await prisma.team.delete({ where: { id: team.id } });
-    await prisma.user.deleteMany({ where: { id: { in: memberIds } } });
-  }
-}
-
-function capRefusal(plan: SelfServeTeamPlanKey, shape: TeamShape): string | null {
-  const caps = planLimits[plan];
-
-  if (caps.members !== null && shape.members > caps.members) {
-    return errors.PLAN_MEMBER_CAP_EXCEEDED;
-  }
-
-  return null;
-}
-
-function patchReq(body: Record<string, unknown>): RequestInit {
-  return {
-    method: "PATCH",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  };
-}
-
-function postJsonReq(body: Record<string, unknown>): RequestInit {
-  return {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  };
-}
-
-const checkoutBody: TeamPlanCheckoutBody = { plan: "team", interval: "month" };
-const soloCheckoutBody: TeamPlanCheckoutBody = { plan: "solo", interval: "month" };
-const annualCheckoutBody: TeamPlanCheckoutBody = { plan: "team", interval: "year" };
-const annualBusinessCheckoutBody: TeamPlanCheckoutBody = { plan: "business", interval: "year" };
-
-function putReq(body: Record<string, unknown>): RequestInit {
-  return {
-    method: "PUT",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  };
-}
-
-async function readOnboardingPlan(): Promise<string | null> {
-  const team = await prisma.team.findFirstOrThrow({
-    where: { id: teamId },
-    select: { onboardingPlan: true },
-  });
-
-  return team.onboardingPlan;
-}
-
-async function readOnboardingBillingInterval(): Promise<string | null> {
-  const team = await prisma.team.findFirstOrThrow({
-    where: { id: teamId },
-    select: { onboardingBillingInterval: true },
-  });
-
-  return team.onboardingBillingInterval;
-}
-
-const checkoutReq: RequestInit = postJsonReq(checkoutBody);
+const scheduledCancel = {
+  action: "cancel",
+  effectiveAt: PERIOD_END.toISOString(),
+  resumeAt: null,
+};
 
 const deleteReq: RequestInit = { method: "DELETE" };
 
@@ -454,20 +301,12 @@ beforeEach(async () => {
   mockGetSession.mockResolvedValue(null);
   vi.clearAllMocks();
 
-  paddleSdk.prices.list.mockImplementation((query: unknown) => {
-    priceQueries.push(query);
-    return listPrices();
-  });
+  paddleSdk.prices.list.mockImplementation(() => listing([planPrice]));
   paddleSdk.subscriptions.get.mockResolvedValue(paddleSubscription());
+  paddleSdk.subscriptions.list.mockImplementation(() => listing([]));
   paddleSdk.subscriptions.update.mockResolvedValue(paddleSubscription());
   paddleSdk.subscriptions.cancel.mockResolvedValue(
-    paddleSubscription({
-      scheduledChange: {
-        action: "cancel",
-        effectiveAt: PERIOD_END.toISOString(),
-        resumeAt: null,
-      },
-    }),
+    paddleSubscription({ scheduledChange: scheduledCancel }),
   );
   paddleSdk.customers.create.mockResolvedValue({ id: BUYER_CUSTOMER_ID, email: ownerEmail });
   paddleSdk.customers.get.mockResolvedValue({ id: BUYER_CUSTOMER_ID, email: ownerEmail });
@@ -488,192 +327,74 @@ beforeEach(async () => {
   });
 
   await prisma.teamSubscription.deleteMany({ where: { teamId } });
-  await setOwnerTrialUsedAt(null);
 });
 
-const livePrices = {
-  solo: { monthly: { amount: 20, currency: "USD" }, annual: { amount: 200, currency: "USD" } },
-  team: { monthly: { amount: 99, currency: "USD" }, annual: { amount: 990, currency: "USD" } },
-  business: {
-    monthly: { amount: 249, currency: "USD" },
-    annual: { amount: 2490, currency: "USD" },
-  },
-};
+describe("the retired plan routes (integration)", () => {
+  it.each([
+    { method: "GET", path: () => "/api/plans" },
+    { method: "PUT", path: () => `/api/teams/${teamId}/subscription/onboarding-plan` },
+    { method: "PATCH", path: () => `/api/teams/${teamId}/subscription/plan` },
+    { method: "PATCH", path: () => `/api/teams/${teamId}/subscription/interval` },
+  ])("answers 404 to the owner for $method $path", async ({ method, path }) => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    const before = await seedSubscription();
 
-describe("GET /api/plans (integration)", () => {
-  it("serves each plan's monthly and annual prices without a session, from the Paddle product", async () => {
-    const res = await app.request("/api/plans");
+    const res = await app.request(path(), { method });
 
-    expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as PlanCatalogResponse;
-    expect(json.data.plans).toEqual([
-      { plan: "solo", prices: livePrices.solo },
-      { plan: "team", prices: livePrices.team },
-      { plan: "business", prices: livePrices.business },
-      { plan: "enterprise", prices: { monthly: null, annual: null } },
-    ]);
-    expect(priceQueries).toContainEqual({
-      productId: [PLAN_PRODUCT_ID],
-      status: ["active"],
-      recurring: true,
-    });
-  });
-
-  it("lets shared caches hold the matrix for the same window the catalog is held for", async () => {
-    const res = await app.request("/api/plans");
-
-    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(res.status).toBe(httpStatus.NOT_FOUND);
+    expect(await readSubscription()).toEqual(before);
   });
 });
 
 describe("GET /api/teams/:teamId/subscription (integration)", () => {
-  it("reports a team without a subscription as restricted, with its members and no caps or seats", async () => {
+  it("reports a team without a subscription as restricted, with nothing else to say", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 
     const res = await app.request(`/api/teams/${teamId}/subscription`);
 
     expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPlanResponse;
-    expect(json.data).toMatchObject({
-      plan: null,
+    expect(((await res.json()) as TeamPlanResponse).data).toEqual({
       accessState: "restricted",
       status: null,
-      memberCount: ACTIVE_MEMBERS,
-      limits: null,
+      currentPeriodStart: null,
       currentPeriodEnd: null,
-      pendingChange: null,
+      cancelsAt: null,
       canManage: true,
     });
-    expect(json.data).not.toHaveProperty("seats");
   });
 
-  it("reports a Solo subscription with Solo's caps", async () => {
+  it("reports an active subscription with the date it renews", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "solo" });
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "solo",
-      status: "active",
-      limits: planLimits.solo,
-    });
-  });
-
-  it("returns the renewal date, both cycles' prices and pending change of a subscribed team", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      plan: "business",
-      pendingPlan: "team",
-      pendingEffectiveAt: PERIOD_END,
-    });
+    await seedSubscription();
 
     const res = await app.request(`/api/teams/${teamId}/subscription`);
 
     expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPlanResponse;
-    expect(json.data).toMatchObject({
-      plan: "business",
+    expect(((await res.json()) as TeamPlanResponse).data).toEqual({
+      accessState: "normal",
       status: "active",
-      billingInterval: "month",
-      memberCount: ACTIVE_MEMBERS,
-      limits: planLimits.business,
+      currentPeriodStart: PERIOD_START.toISOString(),
       currentPeriodEnd: PERIOD_END.toISOString(),
-      pendingChange: {
-        plan: "team",
-        interval: null,
-        cancel: false,
-        effectiveAt: PERIOD_END.toISOString(),
-      },
-    });
-    expect(json.data.pendingChange).not.toHaveProperty("seats");
-    expect(json.data.prices).toEqual(livePrices);
-  });
-
-  it("reports an annual subscription's cycle and its scheduled switch to monthly billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      billingInterval: "year",
-      pendingBillingInterval: "month",
-      pendingEffectiveAt: PERIOD_END,
-    });
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      billingInterval: "year",
-      pendingChange: {
-        plan: null,
-        interval: "month",
-        cancel: false,
-        effectiveAt: PERIOD_END.toISOString(),
-      },
+      cancelsAt: null,
+      canManage: true,
     });
   });
 
-  it("reports no billing cycle for a team without a subscription", async () => {
+  it.each([
+    { status: "trialing", accessState: "normal" },
+    { status: "past_due", accessState: "normal" },
+    { status: "paused", accessState: "restricted" },
+    { status: "canceled", accessState: "restricted" },
+  ] as const)("reads a $status subscription as $accessState access", async (expected) => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    await seedSubscription({ status: expected.status });
 
     const res = await app.request(`/api/teams/${teamId}/subscription`);
 
-    expect(((await res.json()) as TeamPlanResponse).data.billingInterval).toBeNull();
+    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject(expected);
   });
 
-  it("marks the trial available while the owner has never trialed", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(true);
-  });
-
-  it("marks the trial used once the owner has trialed on any team", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(false);
-  });
-
-  it("reads trial eligibility from the owner, not from the admin reading the plan", async () => {
-    mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
-    await seedSubscription();
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(false);
-  });
-
-  it("keeps the paid plan active while Paddle is dunning a past_due subscription", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "past_due" });
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      status: "past_due",
-    });
-  });
-
-  it("restricts the team once its subscription is canceled", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business", status: "canceled" });
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "business",
-      accessState: "restricted",
-      status: "canceled",
-      limits: null,
-    });
-  });
-
-  it("returns 402 TEAM_ACCESS_RESTRICTED to an admin while the team has no plan", async () => {
+  it("returns 402 TEAM_ACCESS_RESTRICTED to an admin while the team has no subscription", async () => {
     mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
 
     const res = await app.request(`/api/teams/${teamId}/subscription`);
@@ -682,7 +403,7 @@ describe("GET /api/teams/:teamId/subscription (integration)", () => {
     expect(((await res.json()) as ErrorResponse).message).toBe(errors.TEAM_ACCESS_RESTRICTED);
   });
 
-  it("lets an admin read the plan read-only", async () => {
+  it("lets an admin read the subscription read-only", async () => {
     mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
     await seedSubscription();
 
@@ -712,153 +433,152 @@ describe("GET /api/teams/:teamId/subscription (integration)", () => {
 });
 
 describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
-  it("bills the plan's 7-day trial price at quantity 1 and persists no row", async () => {
+  it.each([
+    { name: "a team that never subscribed", seed: null },
+    { name: "a team whose subscription ended", seed: { status: "canceled" } as const },
+  ])("opens a checkout on the plan's price at quantity 1 for $name", async ({ seed }) => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    const before = seed === null ? null : await seedSubscription(seed);
 
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
 
     expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPlanCheckoutResponse;
-    expect(json.data).toEqual({ transactionId: "txn_plan_1" });
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
+    expect(((await res.json()) as TeamPlanCheckoutResponse).data).toEqual({
+      transactionId: "txn_plan_1",
+    });
+    expect(paddleSdk.prices.list).toHaveBeenCalledWith({
+      productId: [PLAN_PRODUCT_ID],
+      status: ["active"],
+    });
+    expect(paddleSdk.transactions.create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         customerId: BUYER_CUSTOMER_ID,
         addressId: "add_owner",
         customData: { kind: "team_plan", teamId },
-        items: [{ priceId: TEAM_TRIAL_PRICE_ID, quantity: 1 }],
+        items: [{ priceId: PLAN_PRICE_ID, quantity: 1 }],
       }),
     );
+    expect(await readSubscription()).toEqual(before);
+  });
+
+  it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE and reports what differs when Paddle's price is not the plan's", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.prices.list.mockImplementation(() =>
+      listing([{ ...planPrice, unitPrice: { amount: "9900", currencyCode: "USD" } }]),
+    );
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+    expect(mockReportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Paddle price does not match the plan" }),
+      {
+        extra: {
+          phase: "team_plan_price_catalog",
+          paddlePriceId: PLAN_PRICE_ID,
+          mismatches: ["amount is 9900, not 10000"],
+        },
+      },
+    );
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE when Paddle cannot be reached", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.transactions.create.mockRejectedValue(paddleServiceError());
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
     expect(await readSubscription()).toBeNull();
   });
 
-  it("bills the annual 7-day trial price for an annual checkout", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/checkout`,
-      postJsonReq(annualCheckoutBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: TEAM_YEAR_TRIAL_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it("bills the standard price at once when the owner already used their trial", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: TEAM_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it("bills the annual standard price for an owner past their trial checking out annually", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/checkout`,
-      postJsonReq(annualBusinessCheckoutBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: BUSINESS_YEAR_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it("bills the standard price when the team resubscribes after a canceled trial", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "canceled" });
-    await setOwnerTrialUsedAt(new Date("2026-07-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: TEAM_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it.each([{ plan: "team" }, { plan: "team", interval: "week" }])(
-    "returns 400 for the checkout body %j",
-    async (body) => {
+  it.each(["trialing", "active", "past_due", "paused"] as const)(
+    "returns 409 CONFLICT when the team already has a subscription that is %s",
+    async (status) => {
       mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      await seedSubscription({ status });
 
-      const res = await app.request(
-        `/api/teams/${teamId}/subscription/checkout`,
-        postJsonReq(body),
-      );
+      const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
 
-      expect(res.status).toBe(httpStatus.BAD_REQUEST);
+      expect(res.status).toBe(httpStatus.CONFLICT);
+      expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
       expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
     },
   );
 
-  it("returns 409 PLAN_MEMBER_CAP_EXCEEDED for a plan with fewer members than the team", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+  it.each([
+    { paddleStatus: "active", name: "never subscribed", seed: null },
+    { paddleStatus: "past_due", name: "never subscribed", seed: null },
+    { paddleStatus: "paused", name: "never subscribed", seed: null },
+    { paddleStatus: "trialing", name: "never subscribed", seed: null },
+    { paddleStatus: "active", name: "has ended", seed: { status: "canceled" } as const },
+  ])(
+    "returns 409 SUBSCRIPTION_CONFIRMING while Paddle holds a subscription that is $paddleStatus and our record says the team $name",
+    async ({ paddleStatus, seed }) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      const before = seed === null ? null : await seedSubscription(seed);
+      paddleSdk.subscriptions.list.mockImplementation(() =>
+        listing([
+          paddleSubscription({
+            id: "sub_paid_unconfirmed",
+            status: paddleStatus,
+            customData: { kind: "team_plan", teamId },
+          }),
+        ]),
+      );
 
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/checkout`,
-      postJsonReq(soloCheckoutBody),
+      const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+      expect(res.status).toBe(httpStatus.CONFLICT);
+      expect(((await res.json()) as ErrorResponse).message).toBe(errors.SUBSCRIPTION_CONFIRMING);
+      expect(paddleSdk.subscriptions.list).toHaveBeenCalledWith({
+        customerId: [BUYER_CUSTOMER_ID],
+      });
+      expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+      expect(await readSubscription()).toEqual(before);
+    },
+  );
+
+  it("opens a checkout again once the team's subscription ended in Paddle too, whatever the customer's other teams pay for", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    await seedSubscription({ status: "canceled" });
+    paddleSdk.subscriptions.list.mockImplementation(() =>
+      listing([
+        paddleSubscription({ status: "canceled", customData: { kind: "team_plan", teamId } }),
+        paddleSubscription({
+          id: "sub_other_team",
+          customData: { kind: "team_plan", teamId: fallbackTeamId },
+        }),
+      ]),
     );
 
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(((await res.json()) as TeamPlanCheckoutResponse).data).toEqual({
+      transactionId: "txn_plan_1",
+    });
   });
 
-  it("checks out exactly the plans whose member cap the team fits", async () => {
+  it("returns 502 and opens no checkout when Paddle cannot say whether the team already pays", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.subscriptions.list.mockImplementation(() => ({
+      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(paddleServiceError()) }),
+    }));
 
-    await fc.assert(
-      fc.asyncProperty(
-        fc.constantFrom(...selfServePlanKeys),
-        fc.record({
-          members: fc.integer({ min: 1, max: (planLimits.business.members ?? 0) + 1 }),
-        }),
-        async (plan, shape) => {
-          paddleSdk.transactions.create.mockClear();
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
 
-          await withShapedTeam(shape, async (shapedTeamId) => {
-            const res = await app.request(
-              `/api/teams/${shapedTeamId}/subscription/checkout`,
-              postJsonReq({ plan, interval: "month" }),
-            );
-            const refusal = capRefusal(plan, shape);
-
-            if (refusal === null) {
-              expect(res.status).toBe(httpStatus.OK);
-              expect(paddleSdk.transactions.create).toHaveBeenCalledOnce();
-            } else {
-              expect(res.status).toBe(httpStatus.CONFLICT);
-              expect(((await res.json()) as ErrorResponse).message).toBe(refusal);
-              expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
-            }
-
-            expect(await prisma.teamSubscription.count({ where: { teamId: shapedTeamId } })).toBe(
-              0,
-            );
-          });
-        },
-      ),
-      { numRuns: 20 },
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+    expect(mockReportError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "PaddleProviderError" }),
+      expect.objectContaining({
+        extra: expect.objectContaining({ phase: "team_plan_subscription_lookup_paddle" }),
+      }),
     );
-  }, 60_000);
-
-  it("returns 409 CONFLICT when the team already has a live subscription", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
-
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
     expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
   });
 
@@ -867,7 +587,7 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
     await prisma.billingAddress.deleteMany({ where: { teamId } });
 
     try {
-      const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
+      const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
 
       expect(res.status).toBe(httpStatus.BAD_REQUEST);
       expect(((await res.json()) as ErrorResponse).message).toBe(errors.BILLING_ADDRESS_REQUIRED);
@@ -877,627 +597,90 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
     }
   });
 
-  it("returns 403 FORBIDDEN for an admin, since only the owner buys a plan", async () => {
+  it("returns 403 FORBIDDEN for an admin, since only the owner subscribes", async () => {
     mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
     await seedSubscription();
 
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
 
     expect(res.status).toBe(httpStatus.FORBIDDEN);
     expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
   });
-});
 
-describe("PUT /api/teams/:teamId/subscription/onboarding-plan (integration)", () => {
-  const selectBody: SelectOnboardingPlanBody = { plan: "business", interval: "month" };
-
-  beforeEach(async () => {
-    await prisma.team.update({
-      where: { id: teamId },
-      data: { onboardingPlan: null, onboardingBillingInterval: null },
-    });
-  });
-
-  it("stores the owner's pick and reports it back without touching Paddle", async () => {
+  it("returns 404 NOT_FOUND for a team that does not exist", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/onboarding-plan`,
-      putReq(selectBody),
-    );
+    const res = await app.request(`/api/teams/${randomUUID()}/subscription/checkout`, postReq);
 
-    expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPlanResponse;
-    expect(json.data.onboardingPlan).toBe("business");
-    expect(await readOnboardingPlan()).toBe("business");
+    expect(res.status).toBe(httpStatus.NOT_FOUND);
     expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
-    expect(await readSubscription()).toBeNull();
   });
-
-  it("stores the billing cycle picked with the plan and reports both back", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/onboarding-plan`,
-      putReq({ plan: "team", interval: "year" } satisfies SelectOnboardingPlanBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      onboardingPlan: "team",
-      onboardingBillingInterval: "year",
-    });
-    expect(await readOnboardingBillingInterval()).toBe("year");
-  });
-
-  it("returns 400 and stores nothing when the billing cycle is missing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/onboarding-plan`,
-      putReq({ plan: "team" }),
-    );
-
-    expect(res.status).toBe(httpStatus.BAD_REQUEST);
-    expect(await readOnboardingPlan()).toBeNull();
-    expect(await readOnboardingBillingInterval()).toBeNull();
-  });
-
-  it("returns 403 FORBIDDEN for an admin, since only the owner picks the plan", async () => {
-    mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
-    await seedSubscription();
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/onboarding-plan`,
-      putReq(selectBody),
-    );
-
-    expect(res.status).toBe(httpStatus.FORBIDDEN);
-    expect(await readOnboardingPlan()).toBeNull();
-  });
-
-  it("returns 409 CONFLICT once the team has a subscription, since Paddle owns the plan", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/onboarding-plan`,
-      putReq(selectBody),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
-    expect(await readOnboardingPlan()).toBeNull();
-  });
-
-  it("stops reporting the pick once a subscription exists, so resume never reads a stale plan", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await prisma.team.update({
-      where: { id: teamId },
-      data: { onboardingPlan: "solo", onboardingBillingInterval: "year" },
-    });
-    await seedSubscription();
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      onboardingPlan: null,
-      onboardingBillingInterval: null,
-    });
-  });
-});
-
-describe("PATCH /api/teams/:teamId/subscription/plan (integration)", () => {
-  it("applies an upgrade immediately to the standard price at quantity 1, prorated", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "business",
-      pendingChange: null,
-    });
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: BUSINESS_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "prorated_immediately",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "business" });
-  });
-
-  it("switches a trial at once to the target's trial price without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: BUSINESS_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "business", status: "trialing" });
-  });
-
-  it("schedules a downgrade the team fits for the period end and keeps the plan until then", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "team" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "business",
-      pendingChange: {
-        plan: "team",
-        cancel: false,
-        effectiveAt: PERIOD_END.toISOString(),
-      },
-    });
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({ plan: "business", pendingPlan: "team" });
-  });
-
-  it("returns 409 PLAN_MEMBER_CAP_EXCEEDED for a downgrade below the team's members", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "solo" }),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      pendingPlan: null,
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("refuses a trial-time switch to a plan the team's members outgrow", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "solo" }),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-
-  it("holds a trial downgrade's caps from before Paddle hears of it, and undoes it when members joined in between", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business", status: "trialing" });
-    const joinerIds = Array.from(
-      { length: (planLimits.team.members ?? 0) + 1 - ACTIVE_MEMBERS },
-      () => randomUUID(),
-    );
-    const plansDuringPaddle: (TeamPlanKey | undefined)[] = [];
-
-    paddleSdk.subscriptions.update.mockImplementationOnce(async () => {
-      plansDuringPaddle.push((await readSubscription())?.plan);
-      await prisma.user.createMany({
-        data: joinerIds.map((id) => ({
-          id,
-          email: `plan-joiner-${id}@example.com`,
-          name: "Joiner",
-        })),
-      });
-      await prisma.teamMember.createMany({
-        data: joinerIds.map((userId) => ({ teamId, userId, role: "member" as const })),
-      });
-
-      return paddleSubscription({ status: "trialing", priceId: TEAM_TRIAL_PRICE_ID });
-    });
-    paddleSdk.subscriptions.update.mockResolvedValueOnce(
-      paddleSubscription({ status: "trialing", priceId: BUSINESS_TRIAL_PRICE_ID }),
-    );
-
-    try {
-      const res = await app.request(
-        `/api/teams/${teamId}/subscription/plan`,
-        patchReq({ plan: "team" }),
-      );
-
-      expect(res.status).toBe(httpStatus.CONFLICT);
-      expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-      expect(plansDuringPaddle).toEqual(["team"]);
-      expect(paddleSdk.subscriptions.update).toHaveBeenLastCalledWith("sub_plan_routes", {
-        items: [{ priceId: BUSINESS_TRIAL_PRICE_ID, quantity: 1 }],
-        prorationBillingMode: "do_not_bill",
-      });
-      expect(await readSubscription()).toMatchObject({ plan: "business", status: "trialing" });
-    } finally {
-      await prisma.teamMember.deleteMany({ where: { userId: { in: joinerIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: joinerIds } } });
-    }
-  });
-
-  it("returns 409 PENDING_CHANGE_SCHEDULED while another change is already scheduled", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ pendingPlan: "solo", pendingEffectiveAt: PERIOD_END });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PENDING_CHANGE_SCHEDULED);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({ plan: "team", pendingPlan: "solo" });
-  });
-
-  it("returns 404 NOT_FOUND when the team has no subscription to change", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.NOT_FOUND);
-  });
-
-  it("returns 403 FORBIDDEN for an admin", async () => {
-    mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
-    await seedSubscription();
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.FORBIDDEN);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-});
-
-describe("PATCH /api/teams/:teamId/subscription/plan on an annual subscription (integration)", () => {
-  it("applies an upgrade at once to the target's annual standard price, prorated", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", billingInterval: "year" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: BUSINESS_YEAR_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "prorated_immediately",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "business", billingInterval: "year" });
-  });
-
-  it("schedules a downgrade without switching the billing cycle", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business", billingInterval: "year" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "team" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      billingInterval: "year",
-      pendingPlan: "team",
-      pendingBillingInterval: null,
-      pendingEffectiveAt: PERIOD_END,
-    });
-  });
-});
-
-describe("PATCH /api/teams/:teamId/subscription/interval (integration)", () => {
-  const toAnnualBody: ChangeTeamBillingIntervalBody = { interval: "year" };
-  const toMonthlyBody: ChangeTeamBillingIntervalBody = { interval: "month" };
-
-  it("switches a monthly trial to the annual trial price at once without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      billingInterval: "year",
-      status: "trialing",
-      pendingChange: null,
-    });
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: TEAM_YEAR_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "team", billingInterval: "year" });
-  });
-
-  it("switches an annual trial back to the monthly trial price at once without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "trialing", billingInterval: "year" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toMonthlyBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: TEAM_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({
-      billingInterval: "month",
-      pendingBillingInterval: null,
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("moves an active monthly subscription to the annual standard price at once, prorated", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: BUSINESS_YEAR_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "prorated_immediately",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "business", billingInterval: "year" });
-  });
-
-  it("schedules an active annual subscription's switch to monthly for the end of the paid year", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ billingInterval: "year" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toMonthlyBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      billingInterval: "year",
-      pendingChange: {
-        plan: null,
-        interval: "month",
-        cancel: false,
-        effectiveAt: PERIOD_END.toISOString(),
-      },
-    });
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({
-      plan: "team",
-      billingInterval: "year",
-      pendingPlan: null,
-      pendingBillingInterval: "month",
-      pendingCancel: false,
-      pendingEffectiveAt: PERIOD_END,
-    });
-  });
-
-  it.each([
-    { billingInterval: "month", interval: "month" },
-    { billingInterval: "year", interval: "year" },
-  ] as const)(
-    "returns 409 CONFLICT for a $interval switch on a subscription already billed that way",
-    async ({ billingInterval, interval }) => {
-      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-      await seedSubscription({ billingInterval });
-
-      const res = await app.request(
-        `/api/teams/${teamId}/subscription/interval`,
-        patchReq({ interval } satisfies ChangeTeamBillingIntervalBody),
-      );
-
-      expect(res.status).toBe(httpStatus.CONFLICT);
-      expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
-      expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    },
-  );
-
-  it("returns 409 PENDING_CHANGE_SCHEDULED while a downgrade is scheduled", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      plan: "business",
-      pendingPlan: "team",
-      pendingEffectiveAt: PERIOD_END,
-    });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PENDING_CHANGE_SCHEDULED);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({
-      billingInterval: "month",
-      pendingPlan: "team",
-    });
-  });
-
-  it("blocks a plan change while a switch to monthly billing is scheduled", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      billingInterval: "year",
-      pendingBillingInterval: "month",
-      pendingEffectiveAt: PERIOD_END,
-    });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PENDING_CHANGE_SCHEDULED);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-
-  it("returns 409 CONFLICT for a canceled subscription", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "canceled" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-
-  it("returns 400 for a billing cycle Paddle does not sell", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq({ interval: "week" }),
-    );
-
-    expect(res.status).toBe(httpStatus.BAD_REQUEST);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-
-  it("returns 404 NOT_FOUND when the team has no subscription to switch", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.NOT_FOUND);
-  });
-
-  it("returns 403 FORBIDDEN for an admin", async () => {
-    mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
-    await seedSubscription();
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.FORBIDDEN);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({ billingInterval: "month" });
-  });
-});
-
-describe("PATCH /api/teams/:teamId/subscription/{plan,interval} when Paddle rejects the change (integration)", () => {
-  const chargingChanges = [
-    { route: "plan", body: { plan: "business" } satisfies ChangeTeamPlanBody },
-    { route: "interval", body: { interval: "year" } satisfies ChangeTeamBillingIntervalBody },
-  ] as const;
-
-  it.each(chargingChanges)(
-    "returns 402 PAYMENT_DECLINED for a declined $route charge, leaving the row as it was and reporting nothing",
-    async ({ route, body }) => {
-      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-      const before = await seedSubscription({ plan: "team", billingInterval: "month" });
-      paddleSdk.subscriptions.update.mockRejectedValueOnce(
-        paddleRequestError("subscription_payment_declined", "Payment declined."),
-      );
-
-      const res = await app.request(`/api/teams/${teamId}/subscription/${route}`, patchReq(body));
-
-      expect(res.status).toBe(httpStatus.PAYMENT_REQUIRED);
-      expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_DECLINED);
-      expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith(
-        "sub_plan_routes",
-        expect.objectContaining({ prorationBillingMode: "prorated_immediately" }),
-      );
-      expect(mockReportError).not.toHaveBeenCalled();
-      expect(await readSubscription()).toEqual(before);
-    },
-  );
-
-  it.each(chargingChanges)(
-    "still returns a reported 502 PAYMENT_PROVIDER_UNAVAILABLE when Paddle fails the $route change otherwise",
-    async ({ route, body }) => {
-      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-      const before = await seedSubscription({ plan: "team", billingInterval: "month" });
-      paddleSdk.subscriptions.update.mockRejectedValueOnce(
-        paddleRequestError("subscription_locked_pending_changes", "Subscription is locked."),
-      );
-
-      const res = await app.request(`/api/teams/${teamId}/subscription/${route}`, patchReq(body));
-
-      expect(res.status).toBe(httpStatus.BAD_GATEWAY);
-      expect(((await res.json()) as ErrorResponse).message).toBe(
-        errors.PAYMENT_PROVIDER_UNAVAILABLE,
-      );
-      expect(mockReportError).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "PaddleProviderError", kind: "failed" }),
-        expect.objectContaining({ extra: { phase: "team_plan_change_paddle", kind: "failed" } }),
-      );
-      expect(await readSubscription()).toEqual(before);
-    },
-  );
 });
 
 describe("DELETE /api/teams/:teamId/subscription (integration)", () => {
-  it("schedules Paddle's cancel for the next period and mirrors its effective date", async () => {
+  it.each(["active", "trialing", "past_due"] as const)(
+    "schedules Paddle's cancel of a subscription that is %s for the period end and keeps access until then",
+    async (status) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      await seedSubscription({ status });
+      paddleSdk.subscriptions.cancel.mockResolvedValue(
+        paddleSubscription({ status, scheduledChange: scheduledCancel }),
+      );
+
+      const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
+
+      expect(res.status).toBe(httpStatus.OK);
+      expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
+        accessState: "normal",
+        cancelsAt: PERIOD_END.toISOString(),
+      });
+      expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledWith("sub_plan_routes", {
+        effectiveFrom: "next_billing_period",
+      });
+      expect(await readSubscription()).toMatchObject({
+        status,
+        pendingCancel: true,
+        pendingEffectiveAt: PERIOD_END,
+      });
+    },
+  );
+
+  it.each([
+    {
+      name: "a cancellation is already scheduled",
+      seed: { pendingCancel: true, pendingEffectiveAt: PERIOD_END },
+    },
+    { name: "the subscription is paused", seed: { status: "paused" } as const },
+    { name: "the subscription has ended", seed: { status: "canceled" } as const },
+  ])("returns 409 CONFLICT when $name", async ({ seed }) => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      pendingChange: { cancel: true, effectiveAt: PERIOD_END.toISOString() },
-    });
-    expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledWith("sub_plan_routes", {
-      effectiveFrom: "next_billing_period",
-    });
-    expect(await readSubscription()).toMatchObject({
-      status: "active",
-      pendingCancel: true,
-      pendingEffectiveAt: PERIOD_END,
-    });
-  });
-
-  it("returns 409 PENDING_CHANGE_SCHEDULED when a cancellation is already scheduled", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ pendingCancel: true, pendingEffectiveAt: PERIOD_END });
+    await seedSubscription(seed);
 
     const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
 
     expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PENDING_CHANGE_SCHEDULED);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
     expect(paddleSdk.subscriptions.cancel).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 and schedules nothing when Paddle refuses the cancellation", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    const before = await seedSubscription();
+    paddleSdk.subscriptions.cancel.mockRejectedValue(paddleServiceError());
+
+    const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+    expect(await readSubscription()).toEqual(before);
+  });
+
+  it("returns 404 NOT_FOUND when the team never subscribed", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+
+    const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
+
+    expect(res.status).toBe(httpStatus.NOT_FOUND);
   });
 
   it("returns 403 FORBIDDEN for an admin", async () => {
@@ -1512,14 +695,18 @@ describe("DELETE /api/teams/:teamId/subscription (integration)", () => {
 });
 
 describe("DELETE /api/teams/:teamId/subscription/pending (integration)", () => {
-  it("removes the scheduled cancel in Paddle and empties the pending slot", async () => {
+  it("removes the scheduled cancel in Paddle, so the subscription renews again", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     await seedSubscription({ pendingCancel: true, pendingEffectiveAt: PERIOD_END });
 
     const res = await app.request(`/api/teams/${teamId}/subscription/pending`, deleteReq);
 
     expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data.pendingChange).toBeNull();
+    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
+      accessState: "normal",
+      cancelsAt: null,
+      currentPeriodEnd: PERIOD_END.toISOString(),
+    });
     expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
       scheduledChange: null,
     });
@@ -1529,74 +716,18 @@ describe("DELETE /api/teams/:teamId/subscription/pending (integration)", () => {
     });
   });
 
-  it("clears an app-side pending downgrade, which Paddle never knew about", async () => {
+  it("returns 502 and keeps the cancellation scheduled when Paddle refuses to remove it", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      plan: "business",
-      pendingPlan: "team",
-      pendingEffectiveAt: PERIOD_END,
-    });
+    const before = await seedSubscription({ pendingCancel: true, pendingEffectiveAt: PERIOD_END });
+    paddleSdk.subscriptions.update.mockRejectedValue(paddleServiceError());
 
     const res = await app.request(`/api/teams/${teamId}/subscription/pending`, deleteReq);
 
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      pendingPlan: null,
-      pendingEffectiveAt: null,
-    });
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(await readSubscription()).toEqual(before);
   });
 
-  it("clears a scheduled switch to monthly billing, keeping the annual cycle", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({
-      billingInterval: "year",
-      pendingBillingInterval: "month",
-      pendingEffectiveAt: PERIOD_END,
-    });
-
-    const res = await app.request(`/api/teams/${teamId}/subscription/pending`, deleteReq);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      billingInterval: "year",
-      pendingChange: null,
-    });
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-    expect(await readSubscription()).toMatchObject({
-      billingInterval: "year",
-      pendingBillingInterval: null,
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("unblocks the other mutations once the pending change is cleared", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", pendingPlan: "solo", pendingEffectiveAt: PERIOD_END });
-
-    const blocked = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-    expect(blocked.status).toBe(httpStatus.CONFLICT);
-
-    const cleared = await app.request(`/api/teams/${teamId}/subscription/pending`, deleteReq);
-    expect(cleared.status).toBe(httpStatus.OK);
-
-    const retried = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(retried.status).toBe(httpStatus.OK);
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("returns 409 CONFLICT when nothing is pending", async () => {
+  it("returns 409 CONFLICT when no cancellation is scheduled", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     await seedSubscription();
 
@@ -1604,6 +735,7 @@ describe("DELETE /api/teams/:teamId/subscription/pending (integration)", () => {
 
     expect(res.status).toBe(httpStatus.CONFLICT);
     expect(((await res.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
+    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
   });
 
   it("returns 403 FORBIDDEN for an admin", async () => {
@@ -1618,20 +750,23 @@ describe("DELETE /api/teams/:teamId/subscription/pending (integration)", () => {
 });
 
 describe("POST /api/teams/:teamId/subscription/payment-method (integration)", () => {
-  it("links to the card behind the subscription for the customer being charged", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
+  it.each(["active", "trialing", "past_due"] as const)(
+    "links to the card behind a subscription that is %s for the customer being charged",
+    async (status) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      await seedSubscription({ status });
 
-    const res = await app.request(`/api/teams/${teamId}/subscription/payment-method`, postReq);
+      const res = await app.request(`/api/teams/${teamId}/subscription/payment-method`, postReq);
 
-    expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPaymentMethodLinkResponse;
-    expect(json.data.url).toBe("https://portal.example/sub/card");
-    expect(paddleSdk.subscriptions.get).toHaveBeenCalledWith("sub_plan_routes");
-    expect(paddleSdk.customerPortalSessions.create).toHaveBeenCalledWith(BUYER_CUSTOMER_ID, [
-      "sub_plan_routes",
-    ]);
-  });
+      expect(res.status).toBe(httpStatus.OK);
+      const json = (await res.json()) as TeamPaymentMethodLinkResponse;
+      expect(json.data.url).toBe("https://portal.example/sub/card");
+      expect(paddleSdk.subscriptions.get).toHaveBeenCalledWith("sub_plan_routes");
+      expect(paddleSdk.customerPortalSessions.create).toHaveBeenCalledWith(BUYER_CUSTOMER_ID, [
+        "sub_plan_routes",
+      ]);
+    },
+  );
 
   it("returns 404 for an owner who is not the Paddle customer being charged", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
@@ -1675,6 +810,17 @@ describe("POST /api/teams/:teamId/subscription/payment-method (integration)", ()
     expect(paddleSdk.customerPortalSessions.create).not.toHaveBeenCalled();
   });
 
+  it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE when Paddle refuses the link", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    await seedSubscription({ status: "past_due" });
+    paddleSdk.customerPortalSessions.create.mockRejectedValue(paddleServiceError());
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/payment-method`, postReq);
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+  });
+
   it("returns 403 FORBIDDEN for an admin, since a payment instrument is not an admin surface", async () => {
     mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
     await seedSubscription();
@@ -1696,7 +842,7 @@ describe("DELETE /api/teams/:teamId with a subscription (integration)", () => {
         members: { create: [{ userId: ownerId, role: "owner" }] },
         subscription: {
           create: {
-            plan: "business",
+            plan: "team",
             paddleSubscriptionId: "sub_plan_doomed",
             status: "active",
             currentPeriodStart: PERIOD_START,

@@ -20,9 +20,11 @@ const guestPaths: ReadonlySet<string> = new Set([
 const publicPaths: ReadonlySet<string> = new Set([
   routes.accountApproveEmail,
   routes.changelog,
+  routes.connect,
   routes.home,
   routes.pricing,
   routes.privacy,
+  routes.refunds,
   routes.terms,
 ]);
 

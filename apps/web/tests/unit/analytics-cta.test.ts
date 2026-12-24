@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { analyticsCtaLocations, analyticsCtas, planKeys } from "@huglead/shared/constants";
+import { analyticsCtaLocations, analyticsCtas } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -9,14 +9,10 @@ import {
   type CtaClickedProperties,
 } from "../../src/lib/analytics-cta";
 
-const ctaProperties = fc.record(
-  {
-    cta: fc.constantFrom(...analyticsCtas),
-    location: fc.constantFrom(...analyticsCtaLocations),
-    plan: fc.constantFrom(...planKeys),
-  },
-  { requiredKeys: ["cta", "location"] },
-);
+const ctaProperties = fc.record<CtaClickedProperties>({
+  cta: fc.constantFrom(...analyticsCtas),
+  location: fc.constantFrom(...analyticsCtaLocations),
+});
 
 function elementWith(attributes: Readonly<Record<string, string>>): HTMLElement {
   const element = document.createElement("a");
@@ -37,15 +33,6 @@ describe("analytics CTA attributes", () => {
         expect(element.matches(ANALYTICS_CTA_SELECTOR)).toBe(true);
         expect(readAnalyticsCta(element)).toEqual(properties);
       }),
-    );
-  });
-
-  it.each<CtaClickedProperties>([
-    { cta: analyticsCtas[0], location: analyticsCtaLocations[0] },
-    { cta: analyticsCtas[0], location: analyticsCtaLocations[0], plan: planKeys[0] },
-  ])("reads back %o", (properties) => {
-    expect(readAnalyticsCta(elementWith({ ...analyticsCtaAttributes(properties) }))).toEqual(
-      properties,
     );
   });
 

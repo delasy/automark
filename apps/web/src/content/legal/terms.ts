@@ -1,47 +1,70 @@
-import { emails } from "@huglead/shared/constants";
+import { emails, routes } from "@huglead/shared/constants";
+import { PLAN_MONTHLY_PRICE } from "../plan-price";
 
-export const TERMS_CONTENT = `These Terms of Service ("Terms") govern your access to and use of Huglead (the "Service"), operated by Huglead ("Huglead", "we", "us" or "our").
+export const TERMS_CONTENT = `These terms are an agreement between you and Huglead ("we", "us"). You accept them when you create an account or use the service.
 
-This is placeholder text. Replace it with terms reviewed for your product before you launch.
+## 1. What Huglead does
 
-## 1. Accounts
+Huglead finds public signs of buying interest, prepares leads and messages, and hands them to an AI assistant you connect.
 
-You must give accurate information when you create an account and keep your sign-in details secure. You are responsible for activity under your account.
+## 2. You send your own messages
 
-## 2. Teams
+Huglead does not send messages for you. You decide whom to write to. You are responsible for what you send, yourself or through your assistant, and for following the laws and platform rules that apply, including those on marketing messages.
 
-A team's owner and admins manage its members, roles and billing. Members act on the team's behalf within the role they hold.
+## 3. Your assistant
 
-## 3. Plans and billing
+Your assistant is a separate service with its own terms. What it does with leads is governed by your agreement with its provider.
 
-Paid plans are billed in advance, monthly or annually, through our payment processor. You can change or cancel a plan at any time from your team's billing settings; a cancellation takes effect at the end of the current billing period.
+## 4. Leads
 
-## 4. Acceptable use
+Leads come from public sources and may be wrong or out of date. We do not promise a number of leads or replies.
 
-You agree not to misuse the Service, including by breaking the law, infringing others' rights, interfering with the Service or attempting to access it without authorization.
+## 5. Acceptable use
 
-## 5. Your content
+You may not:
 
-You keep ownership of the content you put into the Service. You grant us the rights we need to host and process it to provide the Service.
+- send spam, harass or discriminate against people, or profile them unlawfully;
+- resell the data;
+- use Huglead in a way that breaks another service's rules;
+- try to break or overload the service.
 
-## 6. Termination
+## 6. Price and payment
 
-You can delete your account at any time. We may suspend or terminate access if you breach these Terms.
+Huglead costs ${PLAN_MONTHLY_PRICE}, charged in advance every month until you cancel. Tax may be added at checkout.
 
-## 7. Disclaimers and liability
+Paddle is the merchant of record. It sells you the subscription, takes the payment, handles tax and sends the invoice.
 
-The Service is provided "as is". To the extent the law allows, we disclaim implied warranties and are not liable for indirect or consequential damages.
+You can cancel in billing at any time. Cancelling takes effect at the end of the month you have paid for.
 
-## 8. Changes
+We announce a price change by email at least 30 days ahead.
 
-We may update these Terms. When we do, we change the "Last updated" date above.
+## 7. Refunds
 
-## 9. Contact
+The [refund policy](${routes.refunds}) says when you get your money back and how to ask.
 
-Questions about these Terms go to ${emails.legal}.
+## 8. Ending your account
+
+To close your account, email ${emails.support}. We may suspend an account that breaks these terms.
+
+## 9. Your content
+
+You keep your content. You let us store and process it to run the service for you.
+
+## 10. Liability
+
+The service is provided "as is". Our liability is limited as far as the law allows.
+
+## 11. Changes to these terms
+
+We announce changes by email and update the date at the top of this page.
+
+## 12. Contact
+
+Write to ${emails.legal}.
 `;
 
 export const TERMS_TITLE = "Huglead Terms of Service";
 export const TERMS_PAGE_TITLE = "Terms of Service · Huglead";
-export const TERMS_PAGE_DESCRIPTION = "The terms that govern your use of Huglead.";
-export const TERMS_LAST_UPDATED = "December 22, 2026";
+export const TERMS_PAGE_DESCRIPTION =
+  "What Huglead does, what it costs, how to cancel, and what you are responsible for.";
+export const TERMS_LAST_UPDATED = "December 24, 2026";

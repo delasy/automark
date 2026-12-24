@@ -2,6 +2,7 @@ import type { TeamSubscriptionStatus } from "@huglead/db";
 import * as z from "zod";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";
+import { TeamPlanCustomDataSchema } from "../lib/payments/team-plan-custom-data.js";
 import type { ApplyTeamSubscriptionInput } from "./team-subscription-sync.service.js";
 
 export interface PaddleVerifiedEvent {
@@ -20,11 +21,6 @@ export interface PaddleWebhookServiceDeps {
   applyTeamSubscription: (input: ApplyTeamSubscriptionInput) => Promise<void>;
   cancelTeamSubscription: (input: ApplyTeamSubscriptionInput) => Promise<void>;
 }
-
-const TeamPlanCustomDataSchema = z.object({
-  kind: z.literal("team_plan"),
-  teamId: z.uuid(),
-});
 
 const PaddleTimestampSchema = z.coerce.date();
 

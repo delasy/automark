@@ -32,8 +32,7 @@ export default function NotFound() {
           </span>
         }
       >
-        The address is wrong, or the page moved. Team pages are private, so they read as missing
-        until you sign in.
+        The address is wrong, or the page moved. Private pages read as missing until you sign in.
       </PageMessage>
     </MinimalPageShell>
   );

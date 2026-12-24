@@ -21,7 +21,6 @@ export const teamPlanBillingService = new TeamPlanBillingService({
   paddle: paddleProvider,
   paddleAccount: paddleAccountService,
   cancelTeamSubscription: (input) => teamSubscriptionSyncService.applyCancellation(input),
-  sendDowngradeDroppedEmail: (params) => emailService.sendPlanDowngradeDropped(params),
 });
 
 export const paddleWebhookService = new PaddleWebhookService({

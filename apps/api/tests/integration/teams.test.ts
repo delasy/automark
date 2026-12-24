@@ -60,9 +60,13 @@ let ownerId: string;
 let outsiderId: string;
 let homeTeamId: string;
 
-function liveSubscription(plan: "solo" | "team" = "team") {
+function liveSubscription() {
   return {
-    create: { plan, paddleSubscriptionId: `sub_${randomUUID()}`, status: "active" as const },
+    create: {
+      plan: "team" as const,
+      paddleSubscriptionId: `sub_${randomUUID()}`,
+      status: "active" as const,
+    },
   };
 }
 
@@ -490,13 +494,13 @@ describe("GET /api/teams/slug-available (integration)", () => {
 });
 
 describe("the team's access state on team reads (integration)", () => {
-  it("answers the same access state on every team read, paid or not", async () => {
+  it("answers the same access state on every team read, subscribed or not", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    const solo = await prisma.team.create({
+    const paid = await prisma.team.create({
       data: {
-        name: "Solo access",
-        slug: `${slugPrefix}-solo-access`,
-        subscription: liveSubscription("solo"),
+        name: "Paid access",
+        slug: `${slugPrefix}-paid-access`,
+        subscription: liveSubscription(),
         members: { create: { userId: ownerId, role: "owner" } },
       },
     });
@@ -533,13 +537,13 @@ describe("the team's access state on team reads (integration)", () => {
       expect(res.status).toBe(httpStatus.OK);
       return ((await res.json()) as LastTeamResponse).data.team;
     };
-    const soloPlan = { id: solo.id, accessState: "normal", onboardingRequired: false };
+    const paidPlan = { id: paid.id, accessState: "normal", onboardingRequired: false };
     const unpaidPlan = { id: unpaid.id, accessState: "restricted", onboardingRequired: true };
 
     try {
-      expect(await renamed(solo.id)).toMatchObject(soloPlan);
-      expect(await listed(solo.id)).toMatchObject(soloPlan);
-      expect(await landedOn(solo.id)).toMatchObject(soloPlan);
+      expect(await renamed(paid.id)).toMatchObject(paidPlan);
+      expect(await listed(paid.id)).toMatchObject(paidPlan);
+      expect(await landedOn(paid.id)).toMatchObject(paidPlan);
       expect(await renamed(unpaid.id)).toMatchObject(unpaidPlan);
       expect(await listed(unpaid.id)).toMatchObject(unpaidPlan);
       expect(await landedOn(unpaid.id)).toMatchObject(unpaidPlan);

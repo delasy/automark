@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("../../src/env/client", () => ({
-  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.huglead.example" },
+  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.huglead.com" },
 }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: () => ({ env: mocks.env }) }));
 
@@ -54,7 +54,7 @@ describe("createServerApiClient", () => {
 
     expect(publicFetch).not.toHaveBeenCalled();
     const request = requestOf(bindingFetch);
-    expect(request.url).toBe("https://api.huglead.example/api/teams");
+    expect(request.url).toBe("https://api.huglead.com/api/teams");
     expect(request.headers.get("cookie")).toBe("session=abc");
   });
 
@@ -63,7 +63,7 @@ describe("createServerApiClient", () => {
 
     await fetchTeams();
 
-    expect(requestOf(publicFetch).url).toBe("https://api.huglead.example/api/teams");
+    expect(requestOf(publicFetch).url).toBe("https://api.huglead.com/api/teams");
   });
 
   it("uses the public URL outside Workers, without a cookie when none is given", async () => {

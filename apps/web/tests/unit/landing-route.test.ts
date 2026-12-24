@@ -1,0 +1,23 @@
+import { routes } from "@huglead/shared/constants";
+import { describe, expect, it } from "vitest";
+import { landingRoute } from "../../src/lib/landing-route";
+
+const live = { accessState: "normal", onboardingRequired: false, slug: "acme" } as const;
+const unpaid = { ...live, accessState: "restricted", onboardingRequired: true } as const;
+const ended = { ...live, accessState: "restricted" } as const;
+
+describe("landingRoute", () => {
+  it("sends a person with no team or an unpaid one to checkout, whatever they came for", () => {
+    expect(landingRoute(null, routes.account)).toBe(routes.onboarding);
+    expect(landingRoute(unpaid, routes.account)).toBe(routes.onboarding);
+  });
+
+  it("sends an ended or paused subscription to its billing page", () => {
+    expect(landingRoute(ended, routes.account)).toBe(routes.teamBilling("acme"));
+  });
+
+  it("sends a live subscription to the return path, or to connect without one", () => {
+    expect(landingRoute(live, routes.account)).toBe(routes.account);
+    expect(landingRoute(live)).toBe(routes.connect);
+  });
+});

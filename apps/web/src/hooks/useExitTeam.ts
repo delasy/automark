@@ -1,12 +1,11 @@
 "use client";
 
-import { queryKeys } from "@huglead/shared/constants";
+import { queryKeys, routes } from "@huglead/shared/constants";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect } from "react";
-import { teamExitRoute } from "../lib/team-exit-route";
 import { useSession } from "./useSession";
-import { cachedTeams, updateCachedTeamList } from "./useTeams";
+import { updateCachedTeamList } from "./useTeams";
 
 function usePruneTeamOnUnmount(
   queryClient: QueryClient,
@@ -44,9 +43,5 @@ export function useExitTeam(
 
   usePruneTeamOnUnmount(queryClient, userId, teamId, pruneOnUnmount);
 
-  return useCallback(() => {
-    const teams = userId === null ? undefined : cachedTeams(queryClient, userId);
-
-    router.replace(teamExitRoute(teams, teamId));
-  }, [queryClient, router, teamId, userId]);
+  return useCallback(() => router.replace(routes.dashboard), [router]);
 }

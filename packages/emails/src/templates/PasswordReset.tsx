@@ -12,7 +12,7 @@ export function PasswordReset(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="Reset your Huglead password."
     >
       <Text style={heading}>Reset your password</Text>

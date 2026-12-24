@@ -19,7 +19,6 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 const { applyErrorHandler } = await import("../../../src/lib/error-handler.js");
-const { PlanLimitReachedError } = await import("../../../src/services/team-plan.service.js");
 const { env } = await import("../../../src/env.js");
 
 type NodeEnv = typeof env.NODE_ENV;
@@ -193,32 +192,6 @@ describe("applyErrorHandler", () => {
       details: [{ field: "", message: "Malformed JSON in request body" }],
     });
     expect(mockCaptureException).not.toHaveBeenCalled();
-  });
-
-  it("names the team's plan on a PLAN_LIMIT_REACHED refusal", async () => {
-    const res = await throwing(new PlanLimitReachedError("business")).request("/test");
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(await res.json()).toEqual({
-      success: false,
-      message: errors.PLAN_LIMIT_REACHED,
-      plan: "business",
-    });
-  });
-
-  it("names the scheduled downgrade whose smaller cap refused the change", async () => {
-    const res = await throwing(
-      new PlanLimitReachedError("business", {
-        plan: "team",
-        effectiveAt: new Date("2026-08-01T00:00:00.000Z"),
-      }),
-    ).request("/test");
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(await res.json()).toEqual({
-      success: false,
-      message: errors.PLAN_LIMIT_REACHED,
-      plan: "business",
-      scheduledDowngrade: { plan: "team", effectiveAt: "2026-08-01T00:00:00.000Z" },
-    });
   });
 
   it("falls back to INTERNAL_SERVER_ERROR when an HTTPException has an empty message", async () => {

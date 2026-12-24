@@ -10,7 +10,7 @@ variable "cloudflare_account_id" {
 
 variable "cloudflare_zone_id" {
   type        = string
-  description = "Cloudflare zone ID for the huglead.example apex domain."
+  description = "Cloudflare zone ID for the huglead.com apex domain."
 
   validation {
     condition     = can(regex("^[0-9a-f]{32}$", var.cloudflare_zone_id))
@@ -38,13 +38,13 @@ variable "github_repository" {
 variable "web_hostname" {
   type        = string
   description = "Public hostname for the web app. A worker custom domain binds it straight to the web worker; there is no origin server behind it."
-  default     = "huglead.example"
+  default     = "huglead.com"
 }
 
 variable "api_hostname" {
   type        = string
   description = "Public hostname for the API and its WebSocket upgrades. A worker custom domain binds it straight to the api worker."
-  default     = "api.huglead.example"
+  default     = "api.huglead.com"
 }
 
 variable "web_worker_name" {
@@ -61,12 +61,12 @@ variable "api_worker_name" {
 
 variable "cdn_hostname" {
   type        = string
-  description = "Public hostname for the static-asset CDN bucket. CDN_URL is \"https://<cdn_hostname>\". This value is also the cdn_domain of the cdn-response-headers module, so it defines the domain whose responses get X-Robots-Tag, X-Content-Type-Options and the sandboxing Content-Security-Policy for the whole zone — dev's bucket is covered only because dev.cdn.huglead.example is a subdomain of it. The validation below therefore pins this to the parent host rather than mirroring the rule's expression: any deeper value would serve prod correctly while narrowing cdn_domain until the other environments' hostnames fall outside the rule."
-  default     = "cdn.huglead.example"
+  description = "Public hostname for the static-asset CDN bucket. CDN_URL is \"https://<cdn_hostname>\". This value is also the cdn_domain of the cdn-response-headers module, so it defines the domain whose responses get X-Robots-Tag, X-Content-Type-Options and the sandboxing Content-Security-Policy for the whole zone — dev's bucket is covered only because dev.cdn.huglead.com is a subdomain of it. The validation below therefore pins this to the parent host rather than mirroring the rule's expression: any deeper value would serve prod correctly while narrowing cdn_domain until the other environments' hostnames fall outside the rule."
+  default     = "cdn.huglead.com"
 
   validation {
-    condition     = var.cdn_hostname == "cdn.huglead.example"
-    error_message = "cdn_hostname must be exactly \"cdn.huglead.example\", the parent host. It feeds the cdn-response-headers module as cdn_domain, and that ruleset is the huglead.example zone's single response-header entrypoint, so prod's value alone defines the coverage for every environment's CDN host in the shared zone: the rule matches that domain and its subdomains (http.host eq \"cdn.huglead.example\" or ends_with(http.host, \".cdn.huglead.example\")), and every other environment sits on a subdomain of it (dev is \"dev.cdn.huglead.example\") with no ruleset of its own. Pinning the parent is what guarantees they stay covered. A deeper host (\"foo.cdn.huglead.example\") would leave prod covered while dropping every sibling hostname out of the rule, and a host outside the domain (\"evilcdn.huglead.example\", \"assets.huglead.example\") would drop them all — each still planning and applying cleanly in BOTH environments while the buckets serve user-uploaded avatars with no X-Robots-Tag, no X-Content-Type-Options, and no sandboxing Content-Security-Policy. Moving the CDN to a different parent domain means moving every environment's hostname with it and updating this check and dev's together."
+    condition     = var.cdn_hostname == "cdn.huglead.com"
+    error_message = "cdn_hostname must be exactly \"cdn.huglead.com\", the parent host. It feeds the cdn-response-headers module as cdn_domain, and that ruleset is the huglead.com zone's single response-header entrypoint, so prod's value alone defines the coverage for every environment's CDN host in the shared zone: the rule matches that domain and its subdomains (http.host eq \"cdn.huglead.com\" or ends_with(http.host, \".cdn.huglead.com\")), and every other environment sits on a subdomain of it (dev is \"dev.cdn.huglead.com\") with no ruleset of its own. Pinning the parent is what guarantees they stay covered. A deeper host (\"foo.cdn.huglead.com\") would leave prod covered while dropping every sibling hostname out of the rule, and a host outside the domain (\"evilcdn.huglead.com\", \"assets.huglead.com\") would drop them all — each still planning and applying cleanly in BOTH environments while the buckets serve user-uploaded avatars with no X-Robots-Tag, no X-Content-Type-Options, and no sandboxing Content-Security-Policy. Moving the CDN to a different parent domain means moving every environment's hostname with it and updating this check and dev's together."
   }
 }
 
@@ -124,6 +124,41 @@ variable "resend_api_key" {
   default     = ""
 }
 
+variable "context_dev_api_key" {
+  type        = string
+  description = "Optional context.dev API key deployed as a Worker secret. Empty turns that source off."
+  sensitive   = true
+  default     = ""
+}
+
+variable "socialdata_api_key" {
+  type        = string
+  description = "Optional SocialData API key deployed as a Worker secret. Empty turns that source off."
+  sensitive   = true
+  default     = ""
+}
+
+variable "treg_token" {
+  type        = string
+  description = "Optional treg token deployed as a Worker secret. Empty turns that source off."
+  sensitive   = true
+  default     = ""
+}
+
+variable "openrouter_api_key" {
+  type        = string
+  description = "Optional OpenRouter API key deployed as a Worker secret. Empty turns that source off."
+  sensitive   = true
+  default     = ""
+}
+
+variable "apify_token" {
+  type        = string
+  description = "Optional Apify token deployed as a Worker secret. Empty turns that source off."
+  sensitive   = true
+  default     = ""
+}
+
 variable "posthog_key" {
   type        = string
   description = "PostHog project token (phc_...) for product analytics and error tracking in the browser and the api. Not a secret (it ships in the client bundle); published as the NEXT_PUBLIC_POSTHOG_KEY GitHub Actions variable for the OpenNext build and, when set, as WORKER_VAR_POSTHOG_KEY, which the deploy passes to the api Worker as POSTHOG_KEY. Empty keeps PostHog off everywhere."
@@ -154,6 +189,6 @@ variable "paddle_client_token" {
 
 variable "paddle_team_plan_product_id" {
   type        = string
-  description = "Paddle product id (pro_...) holding the twelve recurring flat team plan prices. The api maps active prices through the lookup_key in custom data: <plan>_<interval> for solo | team | business and month | year, each billed every 1 month or 1 year with no trial, plus a <plan>_<interval>_trial twin carrying a card-required 7-day trial; every price is quantity 1-1. A plan's cycle is offered only while both its prices are valid. Not a secret (a product identifier); published in the api_worker_vars output. Empty disables self-serve plan checkout and plan or cycle changes (they return 502), as does a missing price for the plan and cycle asked for."
+  description = "Paddle product id (pro_...) holding the one recurring price: 100 USD every 1 month, no trial, quantity 1-1, no country overrides, with lookup_key team_month in its custom data. The api reports any other price and treats it as missing. Not a secret (a product identifier); published in the api_worker_vars output. Empty or without that price, checkout returns 502."
   default     = ""
 }

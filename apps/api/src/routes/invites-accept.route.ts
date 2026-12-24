@@ -30,8 +30,7 @@ export const invitesAcceptRoute = createRoute({
     },
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Invite already accepted, or the team is at its plan's member cap (`NO_FREE_SEAT`)",
+      description: "Invite already accepted",
     },
     [httpStatus.GONE]: {
       content: { "application/json": { schema: ErrorResponseSchema } },

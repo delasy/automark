@@ -78,12 +78,6 @@ export type { ChipProps } from "./components/Chip.js";
 export { MenuItem, MenuPanel } from "./components/Menu.js";
 export type { MenuItemProps, MenuPanelProps, MenuPanelSide } from "./components/Menu.js";
 
-export { SegmentedControl } from "./components/SegmentedControl.js";
-export type {
-  SegmentedControlOption,
-  SegmentedControlProps,
-} from "./components/SegmentedControl.js";
-
 export { Switch } from "./components/Switch.js";
 export type { SwitchProps } from "./components/Switch.js";
 
@@ -94,8 +88,6 @@ export { Tabs, TabsList, TabsPanel, TabsTab } from "./components/Tabs.js";
 export type { TabsProps } from "./components/Tabs.js";
 
 export { useDismissable } from "./hooks/useDismissable.js";
-
-export { useSlidingIndicator } from "./hooks/useSlidingIndicator.js";
 
 export { focusEdge, trapTab } from "./focus-trap.js";
 

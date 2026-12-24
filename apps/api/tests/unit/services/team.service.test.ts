@@ -1,8 +1,14 @@
-import type { Prisma, Team, TeamSubscription, User } from "@huglead/db";
+import type { Prisma, Team, TeamSubscription, TeamWithViewerAccess, User } from "@huglead/db";
 import { errors, httpStatus, limits } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { TeamServiceDeps } from "../../../src/services/team.service.js";
+
+interface NewTeam {
+  id: string;
+  name: string;
+  slug: string;
+}
 
 const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await vi.hoisted(
   async () => {
@@ -15,13 +21,19 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
       mockRepositories: {
         team: {
           listForUser: vi.fn<(userId: string, tx?: unknown) => Promise<unknown[]>>(),
+          listWithAccessAndLastTeamForUser:
+            vi.fn<
+              (
+                userId: string,
+              ) => Promise<{ lastTeamId: string | null; teams: TeamWithViewerAccess[] }>
+            >(),
           findById: vi.fn<(id: string, tx?: unknown) => Promise<unknown>>(),
           countActiveBySlug:
             vi.fn<(slug: string, exclude: string | undefined, tx?: unknown) => Promise<number>>(),
           create: vi.fn<(data: unknown, tx?: unknown) => Promise<unknown>>(),
           createForOwnerWithinLimit:
             vi.fn<
-              (data: unknown, userId: string, limit: number, tx?: unknown) => Promise<unknown>
+              (data: NewTeam, userId: string, limit: number, tx?: unknown) => Promise<unknown>
             >(),
           update: vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<unknown>>(),
           softDelete: vi.fn<(id: string, tx?: unknown) => Promise<void>>(),
@@ -203,6 +215,55 @@ describe("TeamService.create", () => {
   });
 });
 
+describe("TeamService.ensureForUser", () => {
+  const ownedTeam: TeamWithViewerAccess = {
+    ...baseTeam,
+    members: [{ role: "owner" }],
+    subscription: null,
+  };
+  const noTeams = { lastTeamId: null, teams: [] };
+
+  it("tries another slug when the first one is taken", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce({ lastTeamId: "t_1", teams: [ownedTeam] });
+    mockRepositories.team.createForOwnerWithinLimit
+      .mockReset()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(baseTeam);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).resolves.toBe(ownedTeam);
+
+    const tried = mockRepositories.team.createForOwnerWithinLimit.mock.calls.map(([data]) => data);
+    expect(tried[0]).toEqual({
+      id: expect.any(String),
+      name: "Alice's team",
+      slug: expect.stringMatching(/^team-[0-9a-f]{8}$/),
+    });
+    expect(new Set(tried.map(({ slug }) => slug)).size).toBe(2);
+  });
+
+  it("returns the team a parallel call created first instead of adding one", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce({ lastTeamId: null, teams: [ownedTeam] });
+    mockRepositories.team.createForOwnerWithinLimit.mockReset().mockResolvedValueOnce(null);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).resolves.toBe(ownedTeam);
+
+    expect(mockRepositories.team.createForOwnerWithinLimit).toHaveBeenCalledTimes(1);
+    expect(mockRepositories.user.updateLastTeam).not.toHaveBeenCalled();
+  });
+
+  it("fails instead of retrying forever when every slug is taken", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser.mockResolvedValue(noTeams);
+    mockRepositories.team.createForOwnerWithinLimit.mockReset().mockResolvedValue(null);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).rejects.toThrow("No free slug");
+  });
+});
+
 describe("TeamService.update", () => {
   it("updates the name only when no slug is provided", async () => {
     mockRepositories.team.findById.mockResolvedValueOnce(baseTeam);
@@ -341,8 +402,6 @@ describe("TeamService.softDelete", () => {
     expect(paddle.cancelSubscriptionImmediately).toHaveBeenCalledWith("sub_1");
     expect(mockRepositories.teamSubscription.update).toHaveBeenCalledWith("ts_1", {
       status: "canceled",
-      pendingPlan: null,
-      pendingBillingInterval: null,
       pendingCancel: false,
       pendingEffectiveAt: null,
     });

@@ -5,10 +5,6 @@ function sidebar(page: Page): Locator {
   return page.getByRole("complementary");
 }
 
-export function accountSettingsNav(scope: Page | Locator): Locator {
-  return scope.getByRole("navigation", { name: "Account settings", exact: true });
-}
-
 export function generalHeading(page: Page): Locator {
   return page.getByRole("heading", { level: 1, name: "General", exact: true });
 }

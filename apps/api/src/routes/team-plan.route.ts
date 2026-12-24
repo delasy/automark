@@ -1,7 +1,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import type { SelfServePlanPricesDto, TeamPlanDto } from "@huglead/shared/dtos";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
 import {
   ErrorResponseSchema,
   TeamPaymentMethodLinkResponseSchema,
@@ -9,19 +9,6 @@ import {
   TeamPlanResponseSchema,
   toTeamPlanDto,
 } from "@huglead/shared/dtos";
-import type {
-  ChangeTeamBillingIntervalBody,
-  ChangeTeamPlanBody,
-  SelectOnboardingPlanBody,
-  TeamPlanCheckoutBody,
-} from "@huglead/shared/validators";
-import {
-  ChangeTeamBillingIntervalBodySchema,
-  ChangeTeamPlanBodySchema,
-  SelectOnboardingPlanBodySchema,
-  TeamPlanCheckoutBodySchema,
-} from "@huglead/shared/validators";
-import type { Context, Input } from "hono";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
@@ -30,24 +17,14 @@ import { requireTeamAdminOf, requireTeamOwner } from "../middlewares/team.middle
 import type { TeamPlanBillingService } from "../services/team-plan-billing.service.js";
 import type { TeamPlanService } from "../services/team-plan.service.js";
 import { isTeamOwner } from "../services/team.service.js";
-import {
-  makePaddleCheckoutHandler,
-  paddleCheckoutOkDescription,
-} from "./paddle-checkout-route-common.js";
 import { TeamIdParamsSchema, teamNotFoundResponse } from "./team-route-common.js";
 
 export interface TeamPlanRouteDeps {
-  teamPlanService: Pick<TeamPlanService, "getEntitlements" | "setOnboardingPlan">;
+  teamPlanService: Pick<TeamPlanService, "getPlanView">;
   teamPlanBillingService: Pick<
     TeamPlanBillingService,
-    | "cancel"
-    | "changeInterval"
-    | "changePlan"
-    | "clearPendingChange"
-    | "createCheckout"
-    | "getPaymentMethodLink"
+    "cancel" | "createCheckout" | "getPaymentMethodLink" | "undoCancel"
   >;
-  getPlanPrices: () => Promise<SelfServePlanPricesDto>;
 }
 
 const forbiddenResponse = {
@@ -65,13 +42,6 @@ const providerUnavailableResponse = {
   description: "Payment provider unavailable",
 } as const;
 
-const paymentDeclinedResponse = {
-  content: { "application/json": { schema: ErrorResponseSchema } },
-  description:
-    "The card on file declined the charge (`PAYMENT_DECLINED`). Nothing changed and nothing was " +
-    "charged; update the payment method, then try again.",
-} as const;
-
 const noSubscriptionResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description:
@@ -84,40 +54,7 @@ async function toPlanView(
   teamId: string,
   canManage: boolean,
 ): Promise<TeamPlanDto> {
-  const [entitlements, prices] = await Promise.all([
-    deps.teamPlanService.getEntitlements(teamId),
-    deps.getPlanPrices(),
-  ]);
-
-  return toTeamPlanDto(entitlements, canManage, prices);
-}
-
-async function toOwnerPlanView(deps: TeamPlanRouteDeps, teamId: string): Promise<TeamPlanDto> {
-  return toPlanView(deps, teamId, true);
-}
-
-interface TeamPlanMutationInput<TBody> extends Input {
-  in: { param: { teamId: string }; json: TBody };
-  out: { param: { teamId: string }; json: TBody };
-}
-
-function makeTeamPlanMutationHandler<TBody>(
-  deps: TeamPlanRouteDeps,
-  apply: (teamId: string, body: TBody) => Promise<void>,
-) {
-  return async (c: Context<AppEnv, string, TeamPlanMutationInput<TBody>>) => {
-    const { teamId } = c.req.valid("param");
-    const body = c.req.valid("json");
-
-    addRequestLineFields({ teamId });
-    await requireTeamOwner(c, teamId);
-
-    await apply(teamId, body);
-    return c.json(
-      { success: true as const, data: await toOwnerPlanView(deps, teamId) },
-      httpStatus.OK,
-    );
-  };
+  return toTeamPlanDto(await deps.teamPlanService.getPlanView(teamId), canManage);
 }
 
 export const teamPlanGetRoute = createRoute({
@@ -129,9 +66,8 @@ export const teamPlanGetRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanResponseSchema } },
       description:
-        "Team plan: plan, status, member count, resolved limits, billing cycle, current period " +
-        "end, pending changes, whether the owner can still start the 7-day trial, and monthly " +
-        "and annual prices. `canManage` is true only for the owner; admins read it read-only.",
+        "Access state, subscription status, current period and scheduled cancellation. " +
+        "`canManage` is true only for the owner; admins read it read-only.",
     },
     [httpStatus.FORBIDDEN]: forbiddenResponse,
     [httpStatus.NOT_FOUND]: teamNotFoundResponse,
@@ -164,31 +100,25 @@ export const teamPlanCheckoutRoute = createRoute({
   method: "post",
   path: "/api/teams/{teamId}/subscription/checkout",
   middleware: [userLimiter(time.ONE_SECOND * 10, 10, { failClosed: true })],
-  request: {
-    params: TeamIdParamsSchema,
-    body: {
-      content: { "application/json": { schema: TeamPlanCheckoutBodySchema } },
-      required: true,
-    },
-  },
+  request: { params: TeamIdParamsSchema },
   responses: {
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanCheckoutResponseSchema } },
       description:
-        `${paddleCheckoutOkDescription}. The transaction bills the plan on the chosen cycle: ` +
-        "with the 7-day trial while the owner has not used theirs, else at once.",
+        "Paddle transaction created; open the inline checkout with the returned id. It charges " +
+        "the first month at once.",
     },
     [httpStatus.BAD_REQUEST]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Unknown plan or interval, or team has no billing address",
+      description: "Team has no billing address (`BILLING_ADDRESS_REQUIRED`)",
     },
     [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
     [httpStatus.NOT_FOUND]: teamNotFoundResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
       description:
-        "Team already subscribed, or it has more members than the plan allows " +
-        "(`PLAN_MEMBER_CAP_EXCEEDED`)",
+        "Team already has a live subscription (`CONFLICT`), or Paddle holds one that has not " +
+        "reached the team's record yet (`SUBSCRIPTION_CONFIRMING`)",
     },
     [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
   },
@@ -197,135 +127,15 @@ export const teamPlanCheckoutRoute = createRoute({
 export function makeTeamPlanCheckoutHandler(
   deps: TeamPlanRouteDeps,
 ): RouteHandler<typeof teamPlanCheckoutRoute, AppEnv> {
-  return makePaddleCheckoutHandler({
-    guard: requireTeamOwner,
-    start: (teamId, body: TeamPlanCheckoutBody, buyer) =>
-      deps.teamPlanBillingService.createCheckout(
-        teamId,
-        { plan: body.plan, interval: body.interval },
-        buyer,
-      ),
-  });
-}
+  return async (c) => {
+    const { teamId } = c.req.valid("param");
+    addRequestLineFields({ teamId });
+    await requireTeamOwner(c, teamId);
+    const { id, email, name } = requireUser(c);
 
-export const teamPlanOnboardingSelectRoute = createRoute({
-  method: "put",
-  path: "/api/teams/{teamId}/subscription/onboarding-plan",
-  middleware: [userLimiter(time.ONE_SECOND * 10, 10, { failClosed: true })],
-  request: {
-    params: TeamIdParamsSchema,
-    body: {
-      content: { "application/json": { schema: SelectOnboardingPlanBodySchema } },
-      required: true,
-    },
-  },
-  responses: {
-    [httpStatus.OK]: {
-      content: { "application/json": { schema: TeamPlanResponseSchema } },
-      description:
-        "Plan and billing cycle picked during onboarding, stored on the team so an abandoned " +
-        "setup resumes on the billing-address step with both. Nothing is charged and no Paddle " +
-        "checkout is created here.",
-    },
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
-    [httpStatus.NOT_FOUND]: teamNotFoundResponse,
-    [httpStatus.CONFLICT]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Team already has a subscription, so its plan is owned by Paddle",
-    },
-  },
-});
-
-export function makeTeamPlanOnboardingSelectHandler(
-  deps: TeamPlanRouteDeps,
-): RouteHandler<typeof teamPlanOnboardingSelectRoute, AppEnv> {
-  return makeTeamPlanMutationHandler(deps, (teamId, body: SelectOnboardingPlanBody) =>
-    deps.teamPlanService.setOnboardingPlan(teamId, body.plan, body.interval),
-  );
-}
-
-export const teamPlanChangeRoute = createRoute({
-  method: "patch",
-  path: "/api/teams/{teamId}/subscription/plan",
-  middleware: [userLimiter(time.ONE_SECOND * 10, 10, { failClosed: true })],
-  request: {
-    params: TeamIdParamsSchema,
-    body: {
-      content: { "application/json": { schema: ChangeTeamPlanBodySchema } },
-      required: true,
-    },
-  },
-  responses: {
-    [httpStatus.OK]: {
-      content: { "application/json": { schema: TeamPlanResponseSchema } },
-      description:
-        "Plan changed on the current billing cycle. During a trial either direction applies " +
-        "immediately without billing and keeps the original trial end. After the trial an " +
-        "upgrade applies immediately (prorated) and a downgrade is scheduled for the end of the " +
-        "current billing cycle.",
-    },
-    [httpStatus.PAYMENT_REQUIRED]: paymentDeclinedResponse,
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
-    [httpStatus.NOT_FOUND]: noSubscriptionResponse,
-    [httpStatus.CONFLICT]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Team is already on that plan, the subscription is not self-serve, a downgrade or " +
-        "trial-time change targets a plan the team doesn't fit, a scheduled downgrade counting " +
-        "pending invites toward the member cap (`PLAN_MEMBER_CAP_EXCEEDED`), or a change is " +
-        "already scheduled (`PENDING_CHANGE_SCHEDULED`, clear it first)",
-    },
-    [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
-  },
-});
-
-export function makeTeamPlanChangeHandler(
-  deps: TeamPlanRouteDeps,
-): RouteHandler<typeof teamPlanChangeRoute, AppEnv> {
-  return makeTeamPlanMutationHandler(deps, (teamId, body: ChangeTeamPlanBody) =>
-    deps.teamPlanBillingService.changePlan(teamId, body.plan),
-  );
-}
-
-export const teamPlanIntervalChangeRoute = createRoute({
-  method: "patch",
-  path: "/api/teams/{teamId}/subscription/interval",
-  middleware: [userLimiter(time.ONE_SECOND * 10, 10, { failClosed: true })],
-  request: {
-    params: TeamIdParamsSchema,
-    body: {
-      content: { "application/json": { schema: ChangeTeamBillingIntervalBodySchema } },
-      required: true,
-    },
-  },
-  responses: {
-    [httpStatus.OK]: {
-      content: { "application/json": { schema: TeamPlanResponseSchema } },
-      description:
-        "Billing cycle switched on the current plan. During a trial either direction applies " +
-        "immediately without billing and keeps the original trial end. After the trial monthly " +
-        "to annual applies immediately and charges the annual price less credit for the unused " +
-        "month; annual to monthly is scheduled for the end of the paid year.",
-    },
-    [httpStatus.PAYMENT_REQUIRED]: paymentDeclinedResponse,
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
-    [httpStatus.NOT_FOUND]: noSubscriptionResponse,
-    [httpStatus.CONFLICT]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Team already bills on that cycle, the subscription is not self-serve, or a change is " +
-        "already scheduled (`PENDING_CHANGE_SCHEDULED`, clear it first)",
-    },
-    [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
-  },
-});
-
-export function makeTeamPlanIntervalChangeHandler(
-  deps: TeamPlanRouteDeps,
-): RouteHandler<typeof teamPlanIntervalChangeRoute, AppEnv> {
-  return makeTeamPlanMutationHandler(deps, (teamId, body: ChangeTeamBillingIntervalBody) =>
-    deps.teamPlanBillingService.changeInterval(teamId, body.interval),
-  );
+    const data = await deps.teamPlanBillingService.createCheckout(teamId, { id, email, name });
+    return c.json({ success: true as const, data }, httpStatus.OK);
+  };
 }
 
 export const teamPlanCancelRoute = createRoute({
@@ -337,16 +147,14 @@ export const teamPlanCancelRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanResponseSchema } },
       description:
-        "Cancellation scheduled with Paddle for the next billing period; the team keeps its " +
-        "plan until then.",
+        "Cancellation scheduled with Paddle for the end of the paid period; the team keeps " +
+        "access until then.",
     },
     [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
     [httpStatus.NOT_FOUND]: noSubscriptionResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Subscription is not self-serve, or a change is already scheduled " +
-        "(`PENDING_CHANGE_SCHEDULED`, clear it first)",
+      description: "Subscription is paused or canceled, or its cancellation is already scheduled",
     },
     [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
   },
@@ -362,7 +170,7 @@ export function makeTeamPlanCancelHandler(
 
     await deps.teamPlanBillingService.cancel(teamId);
     return c.json(
-      { success: true as const, data: await toOwnerPlanView(deps, teamId) },
+      { success: true as const, data: await toPlanView(deps, teamId, true) },
       httpStatus.OK,
     );
   };
@@ -376,16 +184,13 @@ export const teamPlanPendingCancelRoute = createRoute({
   responses: {
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanResponseSchema } },
-      description:
-        "Pending change cancelled: a scheduled cancellation is removed in Paddle, a pending " +
-        "downgrade or switch to monthly billing is dropped locally. This is the only way to " +
-        "unblock the other plan mutations while a change is scheduled.",
+      description: "Scheduled cancellation removed in Paddle; the subscription keeps renewing.",
     },
     [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
     [httpStatus.NOT_FOUND]: noSubscriptionResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Subscription is not self-serve or has nothing pending",
+      description: "Subscription is paused or canceled, or no cancellation is scheduled",
     },
     [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
   },
@@ -399,9 +204,9 @@ export function makeTeamPlanPendingCancelHandler(
     addRequestLineFields({ teamId });
     await requireTeamOwner(c, teamId);
 
-    await deps.teamPlanBillingService.clearPendingChange(teamId);
+    await deps.teamPlanBillingService.undoCancel(teamId);
     return c.json(
-      { success: true as const, data: await toOwnerPlanView(deps, teamId) },
+      { success: true as const, data: await toPlanView(deps, teamId, true) },
       httpStatus.OK,
     );
   };

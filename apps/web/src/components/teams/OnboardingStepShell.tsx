@@ -4,7 +4,6 @@ import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoTile } from "../LogoTile";
-import { stepWidths, type OnboardingStepWidth } from "./onboarding-step-width";
 
 export interface OnboardingStepBack {
   label: string;
@@ -12,12 +11,12 @@ export interface OnboardingStepBack {
 }
 
 interface OnboardingStepShellProps {
+  aside?: ReactNode;
   back?: OnboardingStepBack;
-  card?: boolean;
   children: ReactNode;
-  description: string;
+  description: ReactNode;
   heading: string;
-  width: OnboardingStepWidth;
+  narrow?: boolean;
 }
 
 export const stepPageClassName = cn(
@@ -25,23 +24,23 @@ export const stepPageClassName = cn(
   "pb-[calc(3rem+var(--consent-height,0px))] sm:pb-[calc(5rem+var(--consent-height,0px))]",
 );
 
-export const stepColumnClassName = cn("flex w-full min-w-0 flex-col items-center");
+export const stepColumnClassName = cn("flex w-full max-w-130 min-w-0 flex-col items-center");
 
 export const stepTileClassName = cn("mb-5 size-12 max-sm:hidden");
 
 export const stepCardClassName = cn("w-full rounded-feature bg-bg p-4.5 shadow-panel sm:p-7");
 
 export function OnboardingStepShell({
+  aside,
   back,
-  card = true,
   children,
   description,
   heading,
-  width,
+  narrow = false,
 }: Readonly<OnboardingStepShellProps>) {
   return (
     <div className={stepPageClassName}>
-      <div className={cn(stepColumnClassName, stepWidths[width])}>
+      <div className={cn(stepColumnClassName, aside === undefined ? null : "lg:max-w-215")}>
         <LogoTile className={stepTileClassName} />
 
         <Heading
@@ -62,7 +61,18 @@ export function OnboardingStepShell({
           {description}
         </Text>
 
-        <div className={cn(card ? stepCardClassName : "w-full")}>{children}</div>
+        {aside === undefined ? (
+          <div className={cn(stepCardClassName, narrow ? "max-w-115" : null)}>{children}</div>
+        ) : (
+          <div className="grid w-full gap-3.5 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
+            <div className="self-start rounded-feature bg-accent-wash p-4.5 ring ring-accent/14 sm:p-7">
+              {aside}
+            </div>
+            <div className={cn(stepCardClassName, "flex min-w-0 flex-col justify-center")}>
+              {children}
+            </div>
+          </div>
+        )}
 
         {back === undefined ? null : (
           <Button className="mt-3 sm:mt-4.5" color="neutral" onClick={back.onClick} variant="plain">

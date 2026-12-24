@@ -1,6 +1,4 @@
-export const onboardingSteps = ["details", "plan", "address", "payment"] as const;
-
-export type OnboardingStep = (typeof onboardingSteps)[number];
+export type OnboardingStep = "address" | "payment";
 
 export type SignupStep = "choice" | "email" | "profile" | "review" | "success";
 
@@ -8,6 +6,7 @@ export const routes = {
   account: "/account",
   accountApproveEmail: "/account/approve-email",
   changelog: "/changelog",
+  connect: "/connect",
   dashboard: "/dashboard",
   forgotPassword: "/forgot-password",
   home: "/",
@@ -17,18 +16,10 @@ export const routes = {
   oauthConsent: "/oauth/consent",
   oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
-  onboardingNewTeam: "/onboarding?new=1",
-  onboardingTeam: (teamId: string, step?: OnboardingStep) => {
-    const query = [`team=${encodeURIComponent(teamId)}`];
-
-    if (step !== undefined) {
-      query.push(`step=${step}`);
-    }
-
-    return `/onboarding?${query.join("&")}`;
-  },
+  onboardingTeam: (teamId: string) => `/onboarding?team=${encodeURIComponent(teamId)}`,
   pricing: "/pricing",
   privacy: "/privacy",
+  refunds: "/refunds",
   resetPassword: "/reset-password",
   robotsTxt: "/robots.txt",
   signup: "/signup",

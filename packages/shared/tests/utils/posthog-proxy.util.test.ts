@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { httpStatus } from "../../src/constants/http-status.constant.js";
 import { forwardToPosthog } from "../../src/utils/posthog-proxy.util.js";
 
-const ORIGIN = "https://huglead.example";
+const ORIGIN = "https://huglead.com";
 const POSTHOG_KEY = "phc_key";
 
 const OVERSIZED_BODY_BYTES = 8 * 1024 * 1024 + 1;
@@ -304,8 +304,8 @@ describe("forwardToPosthog", () => {
     });
 
     it("lets the upstream URL set Host instead of the site's host", async () => {
-      const request = eventRequest({ headers: { host: "huglead.example" } });
-      expect(request.headers.get("host")).toBe("huglead.example");
+      const request = eventRequest({ headers: { host: "huglead.com" } });
+      expect(request.headers.get("host")).toBe("huglead.com");
 
       await forward(request);
 

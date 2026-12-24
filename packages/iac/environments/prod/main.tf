@@ -12,6 +12,8 @@ locals {
     "CACHE" = "cache"
   }
 
+  queues = ["jobs", "jobs-dlq"]
+
   api_worker_vars = merge({
     APP_URL                     = local.app_url
     BASE_URL                    = local.api_url
@@ -29,18 +31,28 @@ locals {
   }, var.posthog_key == "" ? {} : { POSTHOG_KEY = var.posthog_key })
 
   api_worker_secrets = {
+    APIFY_TOKEN                 = var.apify_token
     BETTER_AUTH_SECRET          = random_bytes.better_auth_secret.base64
+    CONTEXT_DEV_API_KEY         = var.context_dev_api_key
     GOOGLE_OAUTH_CLIENT_SECRET  = var.google_oauth_client_secret
+    OPENROUTER_API_KEY          = var.openrouter_api_key
     PADDLE_API_KEY              = var.paddle_api_key
     PADDLE_WEBHOOK_SECRET       = var.paddle_webhook_secret
     R2_PUBLIC_ACCESS_KEY_ID     = module.static_assets.r2_access_key_id
     R2_PUBLIC_SECRET_ACCESS_KEY = module.static_assets.r2_secret_access_key
     RESEND_API_KEY              = var.resend_api_key
+    SOCIALDATA_API_KEY          = var.socialdata_api_key
+    TREG_TOKEN                  = var.treg_token
     TURNSTILE_SECRET_KEY        = module.turnstile.secret_key
+    WEBHOOK_SECRET              = random_bytes.webhook_secret.base64
   }
 }
 
 resource "random_bytes" "better_auth_secret" {
+  length = 32
+}
+
+resource "random_bytes" "webhook_secret" {
   length = 32
 }
 
@@ -104,6 +116,14 @@ module "kv" {
   cloudflare_account_id = var.cloudflare_account_id
   name_prefix           = local.name
   namespaces            = local.kv_namespaces
+}
+
+module "queues" {
+  source = "../../modules/queues"
+
+  cloudflare_account_id = var.cloudflare_account_id
+  name_prefix           = "huglead"
+  queues                = local.queues
 }
 
 module "deploy_token" {

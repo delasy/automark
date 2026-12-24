@@ -8,6 +8,7 @@ export interface SiteNavLink {
 
 export const SITE_PRIMARY_LINKS: ReadonlyArray<SiteNavLink> = [
   { href: routes.pricing, label: "Pricing" },
+  { href: routes.connect, label: "Connect" },
   { href: routes.changelog, label: "Changelog" },
 ];
 

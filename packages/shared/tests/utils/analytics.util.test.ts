@@ -7,8 +7,8 @@ describe("isAnalyticsFunnelPath", () => {
     expect(isAnalyticsFunnelPath(routes.home)).toBe(true);
   });
 
-  it("accepts the pricing and changelog pages and the pages under them", () => {
-    for (const root of [routes.changelog, routes.pricing]) {
+  it("accepts the pricing, connect and changelog pages and the pages under them", () => {
+    for (const root of [routes.changelog, routes.connect, routes.pricing]) {
       expect(isAnalyticsFunnelPath(root)).toBe(true);
       expect(isAnalyticsFunnelPath(`${root}/initial-release`)).toBe(true);
     }

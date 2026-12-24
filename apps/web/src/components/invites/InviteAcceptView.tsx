@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowPathIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
-import { errors, httpStatus, routes } from "@huglead/shared/constants";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { httpStatus, routes } from "@huglead/shared/constants";
 import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button, Text } from "@huglead/ui";
@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
-import { ApiError, getErrorMessage } from "../../lib/api-response";
+import { getErrorMessage } from "../../lib/api-response";
 import { signOut } from "../../lib/auth-client";
 import { AuthHeading } from "../auth/AuthHeading";
 import { LogoTile } from "../LogoTile";
@@ -28,6 +28,7 @@ interface InviteAcceptViewProps {
 }
 
 const ACCEPT_ERROR_MESSAGES: Readonly<Record<number, string>> = {
+  [httpStatus.PAYMENT_REQUIRED]: "This team has no active subscription. Ask its owner to renew it.",
   [httpStatus.FORBIDDEN]: "Log in with the invited email address to accept this invite.",
   [httpStatus.CONFLICT]: "This invite has already been accepted.",
   [httpStatus.GONE]: "This invite has expired. Ask for a new one.",
@@ -43,22 +44,13 @@ function buildAuthHref(base: string, token: string, email: string): string {
 export function InviteAcceptView({ invite, sessionUser, token }: Readonly<InviteAcceptViewProps>) {
   const router = useRouter();
   const acceptInvite = useAcceptInvite();
-  const [noFreeSeat, setNoFreeSeat] = useState(false);
 
   const handleAccept = async () => {
     try {
       const result = await acceptInvite.mutateAsync({ token });
-      setNoFreeSeat(false);
       toast.success(`You joined ${invite.teamName}`);
       router.replace(routes.teamHome(result.teamSlug));
     } catch (err) {
-      if (err instanceof ApiError && err.message === errors.NO_FREE_SEAT) {
-        setNoFreeSeat(true);
-        return;
-      }
-
-      setNoFreeSeat(false);
-
       toast.error(
         getErrorMessage(err, "Couldn't accept the invite. Try again.", ACCEPT_ERROR_MESSAGES),
       );
@@ -76,7 +68,6 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
       <InviteAction
         invite={invite}
         isPending={acceptInvite.isPending}
-        noFreeSeat={noFreeSeat}
         onAccept={handleAccept}
         sessionUser={sessionUser}
         token={token}
@@ -108,7 +99,6 @@ function InviteSummary({ invite }: Readonly<InviteSummaryProps>) {
 interface InviteActionProps {
   invite: TeamInvitePreviewDto;
   isPending: boolean;
-  noFreeSeat: boolean;
   onAccept: () => void;
   sessionUser: InviteSessionUser | null;
   token: string;
@@ -117,7 +107,6 @@ interface InviteActionProps {
 function InviteAction({
   invite,
   isPending,
-  noFreeSeat,
   onAccept,
   sessionUser,
   token,
@@ -128,12 +117,6 @@ function InviteAction({
 
   if (invite.expired) {
     return <ExpiredNotice />;
-  }
-
-  if (noFreeSeat) {
-    return (
-      <NoFreeSeatNotice isRetrying={isPending} onRetry={onAccept} teamName={invite.teamName} />
-    );
   }
 
   if (sessionUser === null) {
@@ -162,28 +145,6 @@ function ExpiredNotice() {
       </Text>
       <Button className="w-full" href={routes.home} size="lg" variant="outline">
         Go home
-      </Button>
-    </>
-  );
-}
-
-interface NoFreeSeatNoticeProps {
-  isRetrying: boolean;
-  onRetry: () => void;
-  teamName: string;
-}
-
-function NoFreeSeatNotice({ isRetrying, onRetry, teamName }: Readonly<NoFreeSeatNoticeProps>) {
-  return (
-    <>
-      <Note className="mb-4" tone="accent">
-        <b className="font-semibold">{teamName}</b> is at its plan&apos;s member limit, so you
-        haven&apos;t joined yet. Ask the team owner to upgrade the plan. Your invite is still valid,
-        so you can accept it once they do.
-      </Note>
-      <Button className="w-full" disabled={isRetrying} onClick={onRetry} size="lg">
-        <ArrowPathIcon />
-        {isRetrying ? "Trying…" : "Try again"}
       </Button>
     </>
   );

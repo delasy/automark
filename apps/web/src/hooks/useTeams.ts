@@ -61,6 +61,10 @@ export function useTeams() {
   return useUserTeams(useSessionUser()?.id ?? null);
 }
 
+export function useCanSwitchTeams(): boolean {
+  return (useTeams().data?.length ?? 0) > 1;
+}
+
 export function useLandingTeam() {
   const apiClient = useApiClient();
   const userId = useSessionUser()?.id ?? null;

@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient, TeamCapAccessProjection } from "@huglead/db";
-import { errors, httpStatus, planLimits } from "@huglead/shared/constants";
+import type { Prisma, PrismaClient } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   SendInviteEmailParams,
@@ -25,7 +25,6 @@ const { mockPrisma, mockTx, mockRepositories, PrismaClientKnownRequestError } = 
       PrismaClientKnownRequestError,
       mockRepositories: {
         teamMember: {
-          countForTeam: vi.fn<(teamId: string, tx?: unknown) => Promise<number>>(),
           findByTeamAndUser: vi.fn<(t: string, u: string, tx?: unknown) => Promise<unknown>>(),
           create: vi.fn<(data: unknown, tx?: unknown) => Promise<unknown>>(),
           createWithinLimit:
@@ -38,8 +37,6 @@ const { mockPrisma, mockTx, mockRepositories, PrismaClientKnownRequestError } = 
           findByIdWithInviterAndTeam: vi.fn<(id: string, tx?: unknown) => Promise<unknown>>(),
           findPendingByTeamAndEmail:
             vi.fn<(t: string, e: string, tx?: unknown) => Promise<unknown>>(),
-          countOtherUnexpiredPendingForTeam:
-            vi.fn<(teamId: string, exceptEmail: string, tx?: unknown) => Promise<number>>(),
           findByToken: vi.fn<(token: string, tx?: unknown) => Promise<unknown>>(),
           create: vi.fn<(data: unknown, tx?: unknown) => Promise<unknown>>(),
           claimResend:
@@ -62,8 +59,6 @@ const { mockPrisma, mockTx, mockRepositories, PrismaClientKnownRequestError } = 
         },
         team: {
           findById: vi.fn<(id: string, tx?: unknown) => Promise<unknown>>(),
-          findCapAccessById:
-            vi.fn<(id: string, tx?: unknown) => Promise<TeamCapAccessProjection | null>>(),
           listForUser: vi.fn<(userId: string, tx?: unknown) => Promise<unknown[]>>(),
         },
         teamSubscription: {
@@ -98,7 +93,6 @@ vi.mock("@huglead/db", () => ({
 }));
 
 const { TeamRosterService } = await import("../../../src/services/team-roster.service.js");
-const { PlanLimitReachedError } = await import("../../../src/services/team-plan.service.js");
 
 const NOW = new Date("2026-04-10T00:00:00.000Z");
 
@@ -115,21 +109,6 @@ const baseInvite = {
   expiresAt: new Date("2026-04-08T00:00:00.000Z"),
   acceptedAt: null,
 };
-
-function subscribedAccess(
-  subscription: TeamCapAccessProjection["subscription"],
-): TeamCapAccessProjection {
-  return { id: "t_1", subscription };
-}
-
-const teamPlanAccess = subscribedAccess({
-  plan: "team",
-  status: "active",
-  pendingPlan: null,
-  pendingEffectiveAt: null,
-});
-
-const restrictedAccess = subscribedAccess(null);
 
 const inviteWithInviterAndTeam = {
   ...baseInvite,
@@ -161,10 +140,10 @@ beforeEach(() => {
   mockRepositories.teamMember.createWithinLimit.mockReset().mockResolvedValue({ id: "tm_new" });
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  mockRepositories.team.findCapAccessById.mockReset().mockResolvedValue(teamPlanAccess);
-  mockRepositories.teamInvite.countOtherUnexpiredPendingForTeam.mockReset().mockResolvedValue(0);
+  mockRepositories.teamSubscription.findByTeamId
+    .mockReset()
+    .mockResolvedValue({ status: "active" });
   mockRepositories.team.findById.mockResolvedValue({ id: "t_1" });
-  mockRepositories.teamMember.countForTeam.mockResolvedValue(1);
   mockRunSequential.mockImplementation(async (cb) => {
     if (typeof cb === "function") {
       return cb(mockTx);
@@ -242,16 +221,31 @@ describe("TeamRosterService.invite", () => {
   });
 });
 
-describe("TeamRosterService.invite at the plan's member cap", () => {
-  it("reports an active member as such before looking at the cap", async () => {
+describe("TeamRosterService.invite without a live subscription", () => {
+  it("reports an active member as such before looking at the subscription", async () => {
     mockRepositories.user.findByEmail.mockResolvedValueOnce({ id: "u_existing" });
     mockRepositories.teamMember.findByTeamAndUser.mockResolvedValueOnce({ id: "tm_existing" });
-    mockRepositories.team.findCapAccessById.mockResolvedValueOnce(restrictedAccess);
+    mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce(null);
 
     const { service } = makeDeps();
     await expect(
       service.invite("t_1", "u_owner", "invitee@example.com", "member"),
     ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.MEMBER_ALREADY_EXISTS });
+  });
+
+  it("refuses the invite with 402 and emails nobody", async () => {
+    mockRepositories.user.findByEmail.mockResolvedValueOnce(null);
+    mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce({ status: "canceled" });
+
+    const { service, sendInviteEmail } = makeDeps();
+    await expect(
+      service.invite("t_1", "u_owner", "invitee@example.com", "member"),
+    ).rejects.toMatchObject({
+      status: httpStatus.PAYMENT_REQUIRED,
+      message: errors.TEAM_ACCESS_RESTRICTED,
+    });
+    expect(mockRepositories.teamInvite.create).not.toHaveBeenCalled();
+    expect(sendInviteEmail).not.toHaveBeenCalled();
   });
 });
 
@@ -378,7 +372,7 @@ describe("TeamRosterService.accept", () => {
 
     expect(mockRepositories.teamMember.createWithinLimit).toHaveBeenCalledWith(
       { id: expect.any(String), teamId: "t_1", userId: "u_2", role: "member" },
-      planLimits.team.members,
+      null,
       mockTx,
     );
     expect(mockRepositories.teamInvite.update).toHaveBeenCalledWith(
@@ -406,7 +400,7 @@ describe("TeamRosterService.accept", () => {
 
     expect(mockRepositories.teamMember.createWithinLimit).toHaveBeenCalledWith(
       { id: expect.any(String), teamId: "t_1", userId: "u_2", role: "admin" },
-      planLimits.team.members,
+      null,
       mockTx,
     );
   });
@@ -480,99 +474,21 @@ describe("TeamRosterService.accept", () => {
     });
   });
 
-  it("caps the membership at a scheduled downgrade's smaller member cap", async () => {
+  it("refuses to add a member with 402 while the team has no live subscription", async () => {
     mockRepositories.teamInvite.findByToken.mockResolvedValueOnce({
       ...invitePreview,
       expiresAt: new Date("2026-04-20T00:00:00.000Z"),
     });
     mockRepositories.team.findById.mockResolvedValueOnce({ id: "t_1", slug: "alpha" });
     mockRepositories.teamMember.findByTeamAndUser.mockResolvedValueOnce(null);
-    mockRepositories.team.findCapAccessById.mockResolvedValueOnce(
-      subscribedAccess({
-        plan: "business",
-        status: "active",
-        pendingPlan: "team",
-        pendingEffectiveAt: new Date("2026-05-01T00:00:00.000Z"),
-      }),
-    );
-    mockRepositories.teamInvite.update.mockResolvedValueOnce(baseInvite);
-    mockRepositories.user.updateLastTeam.mockResolvedValueOnce({ id: "u_2" });
+    mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce({ status: "paused" });
 
     const { service } = makeDeps();
-    await service.accept("tok_1", "u_2", "invitee@example.com");
-
-    expect(mockRepositories.teamMember.createWithinLimit).toHaveBeenCalledWith(
-      { id: expect.any(String), teamId: "t_1", userId: "u_2", role: "member" },
-      planLimits.team.members,
-      mockTx,
-    );
-  });
-});
-
-describe("TeamRosterService.invite under a scheduled downgrade", () => {
-  const DOWNGRADE_AT = new Date("2026-05-01T00:00:00.000Z");
-
-  function stubFreshInvite(): void {
-    mockRepositories.user.findByEmail.mockResolvedValueOnce(null);
-    mockRepositories.teamInvite.findPendingByTeamAndEmail.mockResolvedValueOnce(null);
-    mockRepositories.teamInvite.create.mockResolvedValueOnce(baseInvite);
-    mockRepositories.teamInvite.findByIdWithInviterAndTeam.mockResolvedValueOnce(
-      inviteWithInviterAndTeam,
-    );
-  }
-
-  function businessDowngradingTo(pendingPlan: "solo" | "team"): void {
-    mockRepositories.team.findCapAccessById.mockResolvedValueOnce(
-      subscribedAccess({
-        plan: "business",
-        status: "active",
-        pendingPlan,
-        pendingEffectiveAt: DOWNGRADE_AT,
-      }),
-    );
-  }
-
-  it("refuses an invite past the downgrade's smaller cap and names the downgrade", async () => {
-    stubFreshInvite();
-    businessDowngradingTo("team");
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(4);
-    mockRepositories.teamInvite.countOtherUnexpiredPendingForTeam.mockResolvedValueOnce(1);
-
-    const { service, sendInviteEmail } = makeDeps();
-    const refused = service.invite("t_1", "u_owner", "invitee@example.com", "member");
-
-    await expect(refused).rejects.toBeInstanceOf(PlanLimitReachedError);
-    await expect(refused).rejects.toMatchObject({
-      status: httpStatus.CONFLICT,
-      message: errors.PLAN_LIMIT_REACHED,
-      plan: "business",
-      scheduledDowngrade: { plan: "team", effectiveAt: DOWNGRADE_AT },
+    await expect(service.accept("tok_1", "u_2", "invitee@example.com")).rejects.toMatchObject({
+      status: httpStatus.PAYMENT_REQUIRED,
+      message: errors.TEAM_ACCESS_RESTRICTED,
     });
-    expect(mockRepositories.teamInvite.create).not.toHaveBeenCalled();
-    expect(sendInviteEmail).not.toHaveBeenCalled();
-  });
-
-  it("sends an invite that still fits the downgrade's smaller cap", async () => {
-    stubFreshInvite();
-    businessDowngradingTo("team");
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(3);
-    mockRepositories.teamInvite.countOtherUnexpiredPendingForTeam.mockResolvedValueOnce(1);
-
-    const { service, sendInviteEmail } = makeDeps();
-    await service.invite("t_1", "u_owner", "invitee@example.com", "member");
-
-    expect(mockRepositories.teamInvite.create).toHaveBeenCalledTimes(1);
-    expect(sendInviteEmail).toHaveBeenCalledTimes(1);
-  });
-
-  it("names no downgrade when the plan's own cap refuses", async () => {
-    stubFreshInvite();
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(5);
-
-    const { service } = makeDeps();
-    await expect(
-      service.invite("t_1", "u_owner", "invitee@example.com", "member"),
-    ).rejects.toMatchObject({ plan: "team", scheduledDowngrade: null });
+    expect(mockRepositories.teamMember.createWithinLimit).not.toHaveBeenCalled();
   });
 });
 

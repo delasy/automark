@@ -54,10 +54,10 @@ export async function updateTeam(
 ): Promise<TeamDto> {
   const { viewerRole } = await requireTeamAdminOf(teamId, userId);
   const team = await teamService.update(teamId, body);
-  const entitlements = await teamPlanService.getEntitlements(teamId);
-  const onboardingRequired = viewerRole === "owner" && entitlements.plan === null;
+  const { accessState, status } = await teamPlanService.getPlanView(teamId);
+  const onboardingRequired = viewerRole === "owner" && status === null;
 
-  return toTeamDto(team, viewerRole, entitlements.accessState, onboardingRequired);
+  return toTeamDto(team, viewerRole, accessState, onboardingRequired);
 }
 
 export const teamsUpdateHandler: RouteHandler<typeof teamsUpdateRoute, AppEnv> = async (c) => {

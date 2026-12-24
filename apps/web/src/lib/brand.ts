@@ -1,6 +1,6 @@
 export const brandName = "Huglead";
-export const brandHeadline = "The fastest way to run your team's work";
+export const brandHeadline = "Find people ready to buy, from inside your AI assistant";
 export const brandTitle = `${brandName} - ${brandHeadline}`;
 
 export const brandDescription =
-  "Huglead gives your team one shared workspace, with sign-in, members and billing ready from day one.";
+  "Huglead searches Reddit, X, LinkedIn and the news every day for people asking for what you sell, and hands your AI assistant each lead with a message.";

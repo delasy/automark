@@ -14,7 +14,7 @@ import {
 } from "./support/teammate";
 import { uniqueSlug } from "./support/unique";
 
-const ONLY_TEAM_BLOCK = "Create another team first.";
+const ONLY_TEAM_BLOCK = "You can't delete your only team.";
 
 async function createTeam(
   apiRequest: APIRequestContext,
@@ -44,19 +44,6 @@ async function deleteTeamIfPresent(apiRequest: APIRequestContext, teamId: string
   if ((await teamViaApi(apiRequest, teamId)) !== undefined) {
     await apiRequest.delete(`/api/teams/${teamId}`);
   }
-}
-
-async function newestSurvivingSlug(
-  apiRequest: APIRequestContext,
-  deletedTeamId: string,
-): Promise<string> {
-  const survivor = (await listTeams(apiRequest)).find((team) => team.id !== deletedTeamId);
-
-  if (survivor === undefined) {
-    throw new Error("newestSurvivingSlug: the signed-in user has no other team");
-  }
-
-  return survivor.slug;
 }
 
 function deleteTeamButton(page: Page): Locator {
@@ -280,7 +267,6 @@ test.describe("Team settings page (authenticated)", () => {
     const teamId = await createTeam(apiRequest, "Deletable Team", slug);
 
     try {
-      const survivingSlug = await newestSurvivingSlug(apiRequest, teamId);
       const confirmInput = page.getByLabel("Type the team name to confirm");
       const confirmButton = page.getByRole("button", { name: "Delete team" }).last();
 
@@ -299,10 +285,9 @@ test.describe("Team settings page (authenticated)", () => {
         await expect(page.getByText("Team deleted", { exact: true })).toBeVisible();
       });
 
-      await expect(page, "the owner should land on another team").toHaveURL(
-        new RegExp(`/${survivingSlug}$`, "u"),
+      await expect(page, "the owner should land where their other team leads").toHaveURL(
+        (url) => url.pathname === routes.connect,
       );
-      await expect(page.getByRole("heading", { name: /^Welcome to /u })).toBeVisible();
       expect(
         await teamViaApi(apiRequest, teamId),
         "the api should no longer list the deleted team",
@@ -312,7 +297,7 @@ test.describe("Team settings page (authenticated)", () => {
     }
   });
 
-  test("an owner's only team cannot be deleted, and the Delete team row says to create another team first", async ({
+  test("an owner's only team cannot be deleted, and the Delete team row says so", async ({
     browser,
   }) => {
     const soloRequest = await signUpThrowawayAccount();

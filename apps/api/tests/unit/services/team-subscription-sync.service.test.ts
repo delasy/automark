@@ -1,7 +1,6 @@
 import type { Prisma, PrismaClient, TeamMember, TeamSubscription } from "@huglead/db";
 import type { ServerAnalyticsEventName } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanSelection } from "../../../src/lib/payments/paddle-price-catalog.js";
 import type {
   PaddleSubscriptionSummary,
   PaddleTransactionSummary,
@@ -20,15 +19,9 @@ type CapturePosthogEvent = (
 const TEAM_ID = "22222222-2222-4222-8222-222222222222";
 const CUSTOMER_ID = "ctm_buyer";
 const TEAM_PRICE_ID = "pri_team";
-const BUSINESS_PRICE_ID = "pri_business";
 
-const selectionsByPriceId: ReadonlyMap<string, PlanSelection> = new Map<string, PlanSelection>([
-  [TEAM_PRICE_ID, { plan: "team", interval: "month" }],
-  [BUSINESS_PRICE_ID, { plan: "business", interval: "month" }],
-]);
-
-const { mockPrisma, mockTx, mockRepositories, mockReportError, mockGetPlanSelectionForPriceId } =
-  await vi.hoisted(async () => {
+const { mockPrisma, mockTx, mockRepositories, mockReportError, mockIsPlanPrice } = await vi.hoisted(
+  async () => {
     const { mockDeep } = await import("vitest-mock-extended");
 
     return {
@@ -36,10 +29,6 @@ const { mockPrisma, mockTx, mockRepositories, mockReportError, mockGetPlanSelect
       mockTx: mockDeep<Prisma.TransactionClient>(),
       mockRepositories: {
         team: { findById: vi.fn<(teamId: string, tx?: unknown) => Promise<unknown>>() },
-        user: {
-          markTrialUsed: vi.fn<(id: string, startedAt: Date, tx?: unknown) => Promise<boolean>>(),
-          usedTrialBefore: vi.fn<(id: string, startedAt: Date, tx?: unknown) => Promise<boolean>>(),
-        },
         teamMember: {
           findOwnerByPaddleCustomerId:
             vi.fn<(teamId: string, paddleCustomerId: string) => Promise<unknown>>(),
@@ -61,10 +50,10 @@ const { mockPrisma, mockTx, mockRepositories, mockReportError, mockGetPlanSelect
         },
       },
       mockReportError: vi.fn(),
-      mockGetPlanSelectionForPriceId:
-        vi.fn<(priceId: string) => Promise<PlanSelection | undefined>>(),
+      mockIsPlanPrice: vi.fn<(priceId: string) => Promise<boolean>>(),
     };
-  });
+  },
+);
 
 const {
   mockRunSequential,
@@ -87,7 +76,7 @@ vi.mock("@huglead/db", () => ({
 }));
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
 vi.mock("../../../src/lib/payments/paddle-price-catalog.js", () => ({
-  planPriceCatalog: { getPlanSelectionForPriceId: mockGetPlanSelectionForPriceId },
+  planPriceCatalog: { isPlanPrice: mockIsPlanPrice },
 }));
 vi.mock("../../../src/lib/posthog.js", () => ({ capturePosthogEvent: mockCapturePosthogEvent }));
 vi.mock("../../../src/lib/claims.js", () => ({
@@ -144,15 +133,6 @@ function input(overrides: Partial<ApplyTeamSubscriptionInput> = {}): ApplyTeamSu
   };
 }
 
-const ACTIVATED_SUMMARY: PaddleSubscriptionSummary = {
-  customerId: CUSTOMER_ID,
-  status: "active",
-  priceId: TEAM_PRICE_ID,
-  currentPeriodStart: OCCURRED_AT,
-  currentPeriodEnd: new Date("2026-08-05T10:00:00.000Z"),
-  scheduledChange: null,
-};
-
 const CANCELED_SUMMARY: PaddleSubscriptionSummary = {
   customerId: CUSTOMER_ID,
   status: "canceled",
@@ -171,8 +151,6 @@ const LIVE_SUMMARY: PaddleSubscriptionSummary = {
   scheduledChange: null,
 };
 
-const mockActivateSubscription =
-  vi.fn<TeamSubscriptionSyncDeps["paddle"]["activateSubscription"]>();
 const mockCancelSubscriptionImmediately =
   vi.fn<TeamSubscriptionSyncDeps["paddle"]["cancelSubscriptionImmediately"]>();
 const mockGetSubscription = vi.fn<TeamSubscriptionSyncDeps["paddle"]["getSubscription"]>();
@@ -183,7 +161,6 @@ const mockRefundTransaction = vi.fn<TeamSubscriptionSyncDeps["paddle"]["refundTr
 function makeService() {
   return new TeamSubscriptionSyncService({
     paddle: {
-      activateSubscription: mockActivateSubscription,
       cancelSubscriptionImmediately: mockCancelSubscriptionImmediately,
       getSubscription: mockGetSubscription,
       listPaidTransactions: mockListPaidTransactions,
@@ -202,8 +179,6 @@ function firstSyncData(overrides: Record<string, unknown> = {}) {
     currentPeriodStart: PERIOD_START,
     currentPeriodEnd: PERIOD_END,
     lastPaddleEventAt: OCCURRED_AT,
-    pendingPlan: null,
-    pendingBillingInterval: null,
     pendingCancel: false,
     pendingEffectiveAt: null,
     ...overrides,
@@ -244,9 +219,7 @@ function stubStoredSubscription(overrides: Partial<TeamSubscription> = {}): void
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetPlanSelectionForPriceId.mockImplementation((priceId) =>
-    Promise.resolve(selectionsByPriceId.get(priceId)),
-  );
+  mockIsPlanPrice.mockImplementation((priceId) => Promise.resolve(priceId === TEAM_PRICE_ID));
   mockRepositories.teamMember.findOwnerByPaddleCustomerId.mockResolvedValue(owner);
   mockRepositories.team.findById.mockResolvedValue({ id: TEAM_ID });
   mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValue(null);
@@ -254,9 +227,6 @@ beforeEach(() => {
   mockRepositories.teamSubscription.updateIfStatusAndEventNewer.mockResolvedValue(true);
   mockRunSequential.mockImplementation(async (callback) => callback(mockTx));
   mockClaimOnce.mockResolvedValue(true);
-  mockRepositories.user.markTrialUsed.mockResolvedValue(true);
-  mockRepositories.user.usedTrialBefore.mockResolvedValue(false);
-  mockActivateSubscription.mockResolvedValue(ACTIVATED_SUMMARY);
   mockCancelSubscriptionImmediately.mockResolvedValue(CANCELED_SUMMARY);
   mockGetSubscription.mockResolvedValue(LIVE_SUMMARY);
   mockListPaidTransactions.mockResolvedValue([]);
@@ -290,19 +260,21 @@ describe("TeamSubscriptionSyncService.apply on a new subscription", () => {
 
   it("fails the delivery when the subscription carries no price at all", async () => {
     await expect(makeService().apply(input({ priceId: null }))).rejects.toThrow(
-      "Paddle subscription price maps to no configured plan",
+      "Paddle subscription is on a price that does not match the plan",
     );
 
     expect(mockRepositories.teamSubscription.create).not.toHaveBeenCalled();
-    expect(mockGetPlanSelectionForPriceId).not.toHaveBeenCalled();
+    expect(mockIsPlanPrice).not.toHaveBeenCalled();
   });
 
-  it("drops a canceled snapshot whose price maps to no plan, since there is nothing to bill", async () => {
+  it("drops a canceled snapshot whose price does not match the plan, since there is nothing to bill", async () => {
     await makeService().apply(input({ status: "canceled", priceId: "pri_unknown" }));
 
     expect(mockRepositories.teamSubscription.create).not.toHaveBeenCalled();
     expect(mockGetSubscription).not.toHaveBeenCalled();
-    expect(reportedMessages()).toEqual(["Paddle subscription price maps to no configured plan"]);
+    expect(reportedMessages()).toEqual([
+      "Paddle subscription is on a price that does not match the plan",
+    ]);
   });
 
   it("leaves a late event for an older subscription stray when the team's canceled row is newer", async () => {
@@ -748,13 +720,12 @@ describe("TeamSubscriptionSyncService stray refunds that do not go through", () 
 });
 
 describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
-  it("syncs status, plan and the billing period from the snapshot, and never the seats", async () => {
+  it("syncs status and the billing period from the snapshot, and nothing else", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
     const nextEnd = new Date("2026-09-01T00:00:00.000Z");
 
     await makeService().apply(
       input({
-        priceId: BUSINESS_PRICE_ID,
         status: "past_due",
         currentPeriodStart: PERIOD_END,
         currentPeriodEnd: nextEnd,
@@ -768,21 +739,15 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       {
         status: "past_due",
         lastPaddleEventAt: OCCURRED_AT,
-        plan: "business",
-        billingInterval: "month",
         currentPeriodStart: PERIOD_END,
         currentPeriodEnd: nextEnd,
       },
     );
   });
 
-  it("mirrors a Paddle scheduled cancel and supersedes the app-side pending change", async () => {
+  it("mirrors a cancel scheduled in Paddle", async () => {
     const effectiveAt = new Date("2026-08-01T00:00:00.000Z");
-    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce({
-      ...existingRow,
-      pendingPlan: "solo",
-      pendingEffectiveAt: new Date("2026-08-01T00:00:00.000Z"),
-    });
+    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
 
     await makeService().apply(input({ cancelEffectiveAt: effectiveAt }));
 
@@ -790,32 +755,46 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       "ts_1",
       "active",
       OCCURRED_AT,
-      expect.objectContaining({
-        pendingPlan: null,
-        pendingBillingInterval: null,
-        pendingCancel: true,
-        pendingEffectiveAt: effectiveAt,
-      }),
+      expect.objectContaining({ pendingCancel: true, pendingEffectiveAt: effectiveAt }),
     );
   });
 
-  it("keeps the row's plan when the price no longer maps to a configured plan", async () => {
+  it("still syncs the status, and reports it, when the price does not match the plan", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
 
-    await makeService().apply(input({ priceId: "pri_unknown" }));
+    await makeService().apply(input({ priceId: "pri_unknown", status: "past_due" }));
 
-    const data = mockRepositories.teamSubscription.updateIfStatusAndEventNewer.mock.calls[0]?.[3];
-    expect(data).not.toHaveProperty("plan");
-    expect(data).not.toHaveProperty("billingInterval");
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Paddle subscription price maps to no configured plan" }),
-      expect.anything(),
+    expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).toHaveBeenCalledWith(
+      "ts_1",
+      "active",
+      OCCURRED_AT,
+      expect.objectContaining({ status: "past_due" }),
+    );
+    expect(reportedMessages()).toEqual([
+      "Paddle subscription is on a price that does not match the plan",
+    ]);
+  });
+
+  it("clears a scheduled cancel that was taken back in Paddle", async () => {
+    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce({
+      ...existingRow,
+      pendingCancel: true,
+      pendingEffectiveAt: PERIOD_END,
+    });
+
+    await makeService().apply(input());
+
+    expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).toHaveBeenCalledWith(
+      "ts_1",
+      "active",
+      OCCURRED_AT,
+      expect.objectContaining({ pendingCancel: false, pendingEffectiveAt: null }),
     );
   });
 
   it("throws when the price catalog is unreadable, rather than writing a partial snapshot", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
-    mockGetPlanSelectionForPriceId.mockRejectedValue(new Error("paddle down"));
+    mockIsPlanPrice.mockRejectedValue(new Error("paddle down"));
 
     await expect(makeService().apply(input())).rejects.toThrow("paddle down");
     expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).not.toHaveBeenCalled();
@@ -830,7 +809,7 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       "ts_1",
       "active",
       OCCURRED_AT,
-      { status: "active", plan: "team", billingInterval: "month", lastPaddleEventAt: OCCURRED_AT },
+      { status: "active", lastPaddleEventAt: OCCURRED_AT },
     );
   });
 
@@ -865,201 +844,7 @@ describe("TeamSubscriptionSyncService.applyCancellation", () => {
   });
 });
 
-describe("TeamSubscriptionSyncService records the owner's one trial", () => {
-  it("marks the trial at the event's time when a trialing delivery carries no period", async () => {
-    await makeService().apply(
-      input({ status: "trialing", currentPeriodStart: null, currentPeriodEnd: null }),
-    );
-
-    expect(mockRepositories.user.markTrialUsed).toHaveBeenCalledExactlyOnceWith("u_1", OCCURRED_AT);
-  });
-
-  it("marks the trial used before the row is written, so a failed write retries it", async () => {
-    await makeService().apply(input({ status: "trialing" }));
-
-    const [markOrder] = mockRepositories.user.markTrialUsed.mock.invocationCallOrder;
-    const [createOrder] = mockRepositories.teamSubscription.create.mock.invocationCallOrder;
-    expect(markOrder).toBeLessThan(createOrder ?? 0);
-  });
-
-  it("uses up the owner's one trial even when the trialing price maps to no plan", async () => {
-    await expect(
-      makeService().apply(input({ status: "trialing", priceId: "pri_unknown" })),
-    ).rejects.toThrow();
-
-    expect(mockRepositories.user.markTrialUsed).toHaveBeenCalledOnce();
-  });
-
-  it("ends no stray repeat trial as a repeat, only as a stray", async () => {
-    mockRepositories.user.markTrialUsed.mockResolvedValueOnce(false);
-    mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce(existingRow);
-    mockGetSubscription.mockResolvedValueOnce({ ...LIVE_SUMMARY, status: "trialing" });
-
-    await makeService().apply(input({ status: "trialing", paddleSubscriptionId: "sub_2" }));
-
-    expect(mockActivateSubscription).not.toHaveBeenCalled();
-    expect(mockClaimOnce).not.toHaveBeenCalledWith("paddle:trial-end:sub_2", expect.any(Number));
-  });
-
-  it("leaves the owner's trial alone when the paying customer does not own the team", async () => {
-    mockRepositories.teamMember.findOwnerByPaddleCustomerId.mockResolvedValueOnce(null);
-    mockGetSubscription.mockResolvedValueOnce({ ...LIVE_SUMMARY, status: "trialing" });
-
-    await makeService().apply(input({ status: "trialing" }));
-
-    expect(mockRepositories.user.markTrialUsed).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { stored: "trialing", delivered: "active" },
-    { stored: "trialing", delivered: "past_due" },
-    { stored: "active", delivered: "trialing" },
-  ] as const)(
-    "checks nothing when a $stored row gets a $delivered update",
-    async ({ stored, delivered }) => {
-      stubStoredSubscription({ status: stored });
-
-      await makeService().apply(input({ status: delivered }));
-
-      expect(mockRepositories.user.markTrialUsed).not.toHaveBeenCalled();
-      expect(mockRepositories.user.usedTrialBefore).not.toHaveBeenCalled();
-    },
-  );
-});
-
-describe("TeamSubscriptionSyncService keeps an owner's own trial running through its updates", () => {
-  const TRIAL_UPDATED_AT = new Date("2026-07-21T00:00:00.000Z");
-
-  function trialUpdate(overrides: Partial<ApplyTeamSubscriptionInput> = {}) {
-    return input({ status: "trialing", occurredAt: TRIAL_UPDATED_AT, ...overrides });
-  }
-
-  it("takes the stored trial start when the update carries no period", async () => {
-    stubStoredSubscription({ status: "trialing" });
-
-    await makeService().apply(trialUpdate({ currentPeriodStart: null, currentPeriodEnd: null }));
-
-    expect(mockRepositories.user.usedTrialBefore).toHaveBeenCalledExactlyOnceWith(
-      "u_1",
-      PERIOD_START,
-    );
-  });
-
-  it("ends nothing when neither the update nor the row knows when the trial started", async () => {
-    stubStoredSubscription({ status: "trialing", currentPeriodStart: null });
-
-    await makeService().apply(trialUpdate({ currentPeriodStart: null, currentPeriodEnd: null }));
-
-    expect(mockRepositories.teamMember.findOwnerByPaddleCustomerId).not.toHaveBeenCalled();
-    expect(mockRepositories.user.usedTrialBefore).not.toHaveBeenCalled();
-    expect(mockActivateSubscription).not.toHaveBeenCalled();
-  });
-});
-
-describe("TeamSubscriptionSyncService ends a trial its owner already used", () => {
-  function earlierTrialUsed(): void {
-    mockRepositories.user.markTrialUsed.mockResolvedValueOnce(false);
-  }
-
-  it("ends the trial only after the row is written, outside the write sequence", async () => {
-    earlierTrialUsed();
-    mockRunSequential.mockImplementationOnce(async (callback) => {
-      const outcome = await callback(mockTx);
-      expect(mockActivateSubscription).not.toHaveBeenCalled();
-      return outcome;
-    });
-
-    await makeService().apply(input({ status: "trialing" }));
-
-    expect(mockActivateSubscription).toHaveBeenCalledOnce();
-  });
-
-  it("lets one of the subscription's side-by-side deliveries end the trial", async () => {
-    earlierTrialUsed();
-    mockClaimOnce.mockResolvedValueOnce(false);
-
-    await makeService().apply(input({ status: "trialing", paddleSubscriptionId: "sub_repeat" }));
-
-    expect(mockClaimOnce).toHaveBeenCalledExactlyOnceWith(
-      "paddle:trial-end:sub_repeat",
-      ONE_DAY_MS,
-    );
-    expect(mockActivateSubscription).not.toHaveBeenCalled();
-    expect(mockReportError).not.toHaveBeenCalled();
-  });
-
-  it("cancels the trial at once when Paddle cannot bill it now, and reports why", async () => {
-    earlierTrialUsed();
-    const declined = new Error("subscription_payment_declined");
-    mockActivateSubscription.mockRejectedValueOnce(declined);
-
-    await expect(
-      makeService().apply(input({ status: "trialing", paddleSubscriptionId: "sub_repeat" })),
-    ).resolves.toBeUndefined();
-
-    expect(mockCancelSubscriptionImmediately).toHaveBeenCalledExactlyOnceWith("sub_repeat");
-    expect(mockReportError).toHaveBeenCalledWith(declined, {
-      extra: {
-        phase: "paddle_repeat_trial_end",
-        paddleSubscriptionId: "sub_repeat",
-        teamId: TEAM_ID,
-      },
-    });
-    expect(mockReleaseClaim).not.toHaveBeenCalled();
-  });
-
-  it("cancels nothing once Paddle bills the trial now", async () => {
-    earlierTrialUsed();
-
-    await makeService().apply(input({ status: "trialing" }));
-
-    expect(mockActivateSubscription).toHaveBeenCalledOnce();
-    expect(mockCancelSubscriptionImmediately).not.toHaveBeenCalled();
-  });
-
-  it("fails the delivery, ending nothing, when the claim cannot be taken", async () => {
-    earlierTrialUsed();
-    const claimFailure = new Error("claims unavailable");
-    mockClaimOnce.mockRejectedValueOnce(claimFailure);
-
-    await expect(makeService().apply(input({ status: "trialing" }))).rejects.toBe(claimFailure);
-
-    expect(mockActivateSubscription).not.toHaveBeenCalled();
-    expect(mockCancelSubscriptionImmediately).not.toHaveBeenCalled();
-  });
-
-  it("still reports trial_started when ending the repeat trial fails the delivery", async () => {
-    earlierTrialUsed();
-    mockClaimOnce.mockRejectedValueOnce(new Error("claims unavailable"));
-
-    await expect(makeService().apply(input({ status: "trialing" }))).rejects.toThrow();
-
-    expect(capturedEvents()).toEqual(["trial_started"]);
-  });
-
-  it("checks a recorded trial against the owner of the team its row belongs to", async () => {
-    stubStoredSubscription({ status: "trialing", teamId: OTHER_TEAM_ID });
-
-    await makeService().apply(input({ status: "trialing" }));
-
-    expect(mockRepositories.teamMember.findOwnerByPaddleCustomerId).toHaveBeenCalledWith(
-      OTHER_TEAM_ID,
-      CUSTOMER_ID,
-    );
-  });
-
-  it("ends nothing on a recorded trial whose paying customer no longer owns the team", async () => {
-    stubStoredSubscription({ status: "trialing" });
-    mockRepositories.teamMember.findOwnerByPaddleCustomerId.mockResolvedValueOnce(null);
-
-    await makeService().apply(input({ status: "trialing" }));
-
-    expect(mockRepositories.user.usedTrialBefore).not.toHaveBeenCalled();
-    expect(mockActivateSubscription).not.toHaveBeenCalled();
-  });
-});
-
-describe("TeamSubscriptionSyncService PostHog trial_started", () => {
+describe("TeamSubscriptionSyncService PostHog subscription_started", () => {
   it("reports only after the subscription is written, never inside the write sequence", async () => {
     mockRunSequential.mockImplementationOnce(async (callback) => {
       const outcome = await callback(mockTx);
@@ -1067,7 +852,7 @@ describe("TeamSubscriptionSyncService PostHog trial_started", () => {
       return outcome;
     });
 
-    await makeService().apply(input({ status: "trialing" }));
+    await makeService().apply(input());
 
     const [upsertOrder] = mockRepositories.teamSubscription.create.mock.invocationCallOrder;
     const [captureOrder] = mockCapturePosthogEvent.mock.invocationCallOrder;
@@ -1077,14 +862,19 @@ describe("TeamSubscriptionSyncService PostHog trial_started", () => {
   it("reports nothing when the team already has a live subscription", async () => {
     mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce(existingRow);
 
-    await makeService().apply(input({ status: "trialing", paddleSubscriptionId: "sub_2" }));
+    await makeService().apply(input({ paddleSubscriptionId: "sub_2" }));
 
     expect(mockCapturePosthogEvent).not.toHaveBeenCalled();
   });
-});
 
-describe("TeamSubscriptionSyncService PostHog subscription_started", () => {
-  it("reports subscription_started when a canceled team re-subscribes at once", async () => {
+  it("reports nothing for a new subscription that is not active yet", async () => {
+    await makeService().apply(input({ status: "trialing" }));
+
+    expect(mockRepositories.teamSubscription.create).toHaveBeenCalledOnce();
+    expect(mockCapturePosthogEvent).not.toHaveBeenCalled();
+  });
+
+  it("reports subscription_started when a canceled team re-subscribes", async () => {
     mockRepositories.teamSubscription.findByTeamId.mockResolvedValueOnce({
       ...existingRow,
       status: "canceled",
@@ -1094,15 +884,14 @@ describe("TeamSubscriptionSyncService PostHog subscription_started", () => {
 
     expect(capturedEvents()).toEqual(["subscription_started"]);
   });
-});
 
-describe("TeamSubscriptionSyncService PostHog trial_converted", () => {
-  it("reports for the team the stored subscription belongs to", async () => {
+  it("reports a stored trialing subscription's first active event, for the team its row belongs to", async () => {
     stubStoredSubscription({ status: "trialing", teamId: OTHER_TEAM_ID });
 
     await makeService().apply(input({ status: "active" }));
     const capture = await resolveCapture();
 
+    expect(capturedEvents()).toEqual(["subscription_started"]);
     expect(capture?.properties).toMatchObject({ team_id: OTHER_TEAM_ID });
     expect(mockRepositories.teamMember.findOwnerByPaddleCustomerId).toHaveBeenCalledWith(
       OTHER_TEAM_ID,
@@ -1110,7 +899,7 @@ describe("TeamSubscriptionSyncService PostHog trial_converted", () => {
     );
   });
 
-  it("reports nothing when the active snapshot's price maps to no plan", async () => {
+  it("reports nothing when the active snapshot's price does not match the plan", async () => {
     stubStoredSubscription({ status: "trialing" });
 
     await makeService().apply(input({ status: "active", priceId: "pri_unknown" }));
@@ -1133,23 +922,6 @@ describe("TeamSubscriptionSyncService PostHog trial_converted", () => {
 
     await makeService().apply(input({ status: "active" }));
 
-    expect(mockCapturePosthogEvent).not.toHaveBeenCalled();
-  });
-
-  it("does not count a trial whose first charge failed side by side as converted", async () => {
-    stubStoredSubscription({ status: "trialing" });
-    mockRepositories.teamSubscription.updateIfStatusAndEventNewer.mockResolvedValueOnce(false);
-    stubStoredSubscription({
-      status: "past_due",
-      lastPaddleEventAt: new Date("2026-07-04T00:00:00.000Z"),
-    });
-
-    await makeService().apply(input({ status: "active" }));
-
-    expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer.mock.calls).toEqual([
-      ["ts_1", "trialing", OCCURRED_AT, expect.objectContaining({ status: "active" })],
-      ["ts_1", "past_due", OCCURRED_AT, expect.objectContaining({ status: "active" })],
-    ]);
     expect(mockCapturePosthogEvent).not.toHaveBeenCalled();
   });
 
@@ -1225,11 +997,11 @@ describe("TeamSubscriptionSyncService PostHog subscription_canceled", () => {
 
 describe("TeamSubscriptionSyncService PostHog transition resolver", () => {
   it("claims the transition once per event and Paddle subscription, for a day", async () => {
-    await makeService().apply(input({ status: "trialing" }));
+    await makeService().apply(input());
     await resolveCapture();
 
     expect(mockClaimOnce).toHaveBeenCalledExactlyOnceWith(
-      "posthog:trial_started:sub_1",
+      "posthog:subscription_started:sub_1",
       ONE_DAY_MS,
     );
   });

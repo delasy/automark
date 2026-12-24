@@ -1,26 +1,15 @@
 "use client";
 
-import { ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { routes } from "@huglead/shared/constants";
+import { ChevronUpDownIcon } from "@heroicons/react/24/outline";
 import type { TeamDto } from "@huglead/shared/dtos";
-import {
-  ActionHint,
-  Button,
-  ButtonIcon,
-  cn,
-  MenuItem,
-  MenuPanel,
-  useDismissable,
-} from "@huglead/ui";
+import { ActionHint, Button, cn, MenuItem, MenuPanel, useDismissable } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { useTeams } from "../../hooks/useTeams";
 import { useTruncatedText } from "../../hooks/useTruncatedText";
-import { stashOnboardingReturnTeam } from "../../lib/onboarding-return-team";
 import { teamSwitchHref } from "../../lib/team-switch";
 import { LogoTile } from "../LogoTile";
 import { TeamAccessChip } from "../teams/TeamAccessChip";
-import { SidebarNavItem } from "./SidebarNavItem";
 
 interface SidebarTeamSwitcherProps {
   activeTeam: TeamDto;
@@ -37,40 +26,24 @@ interface TeamSwitcherRowProps {
   team: TeamDto;
 }
 
-const PLUS_ICON = <PlusIcon className="size-4.5 flex-shrink-0" />;
-
 function TeamSwitcherRow({ active, href, onNavigate, team }: Readonly<TeamSwitcherRowProps>) {
   const { ref, truncated } = useTruncatedText<HTMLAnchorElement>(team.name);
 
   return (
     <ActionHint className="flex flex-col" hint={truncated ? team.name : null}>
-      <div className="relative flex flex-col">
-        <MenuItem
-          aria-current={active ? "true" : undefined}
-          className="gap-2 pr-9"
-          href={href}
-          onClick={onNavigate}
-          ref={ref}
-          selected={active}
-        >
-          <span className="min-w-0 flex-1 truncate" data-truncates="">
-            {team.name}
-          </span>
-          <TeamAccessChip accessState={team.accessState} />
-        </MenuItem>
-
-        <span className="absolute top-1/2 right-1 flex -translate-y-1/2">
-          <ButtonIcon
-            aria-label={`Team settings for ${team.name}`}
-            href={routes.teamSettings(team.slug)}
-            onClick={onNavigate}
-            size="sm"
-            variant="row"
-          >
-            <Cog6ToothIcon aria-hidden="true" className="size-4" />
-          </ButtonIcon>
+      <MenuItem
+        aria-current={active ? "true" : undefined}
+        className="gap-2"
+        href={href}
+        onClick={onNavigate}
+        ref={ref}
+        selected={active}
+      >
+        <span className="min-w-0 flex-1 truncate" data-truncates="">
+          {team.name}
         </span>
-      </div>
+        <TeamAccessChip accessState={team.accessState} />
+      </MenuItem>
     </ActionHint>
   );
 }
@@ -90,11 +63,6 @@ export function SidebarTeamSwitcher({
     open,
     useCallback(() => onOpenChange(false), [onOpenChange]),
   );
-
-  const handleCreateTeam = useCallback(() => {
-    stashOnboardingReturnTeam(activeTeam.id);
-    onNavigate();
-  }, [activeTeam.id, onNavigate]);
 
   return (
     <div className="relative shrink-0" onClick={(event) => event.stopPropagation()}>
@@ -140,15 +108,6 @@ export function SidebarTeamSwitcher({
             team={team}
           />
         ))}
-
-        <div className="my-1 h-px shrink-0 bg-border" />
-        <SidebarNavItem
-          href={routes.onboardingNewTeam}
-          icon={PLUS_ICON}
-          label="Create team"
-          onClick={handleCreateTeam}
-          variant="menu"
-        />
       </MenuPanel>
     </div>
   );

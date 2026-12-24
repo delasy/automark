@@ -15,7 +15,6 @@ import { makeCorsOriginCheck } from "./lib/cors.js";
 import { applyErrorHandler } from "./lib/error-handler.js";
 import { factory, type AppEnv } from "./lib/factory.js";
 import { once } from "./lib/once.js";
-import { getPlanPricesOrE2eFixture } from "./lib/payments/paddle-price-catalog.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
 import { authLimiter, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
 import { requireMcpToken } from "./middlewares/mcp-token.middleware.js";
@@ -46,17 +45,12 @@ import {
   makeTeamBillingAddressUpdateHandler,
   makeTeamBillingGetHandler,
   makeTeamPlanCancelHandler,
-  makeTeamPlanChangeHandler,
   makeTeamPlanCheckoutHandler,
   makeTeamPlanGetHandler,
-  makeTeamPlanIntervalChangeHandler,
-  makeTeamPlanOnboardingSelectHandler,
   makeTeamPlanPaymentMethodHandler,
   makeTeamPlanPendingCancelHandler,
   pingHandler,
   pingRoute,
-  plansListHandler,
-  plansListRoute,
   readyHandler,
   readyRoute,
   teamBillingAddressUpdateRoute,
@@ -74,17 +68,16 @@ import {
   teamMembersUpdateHandler,
   teamMembersUpdateRoute,
   teamPlanCancelRoute,
-  teamPlanChangeRoute,
   teamPlanCheckoutRoute,
   teamPlanGetRoute,
-  teamPlanIntervalChangeRoute,
-  teamPlanOnboardingSelectRoute,
   teamPlanPaymentMethodRoute,
   teamPlanPendingCancelRoute,
   teamsCreateHandler,
   teamsCreateRoute,
   teamsDeleteHandler,
   teamsDeleteRoute,
+  teamsEnsureHandler,
+  teamsEnsureRoute,
   teamsLastHandler,
   teamsLastRoute,
   teamsLeaveHandler,
@@ -101,10 +94,6 @@ import {
   teamsUpdateRoute,
 } from "./routes/index.js";
 import { registerInviteTokenE2eRoute } from "./routes/invite-token-e2e.route.js";
-import {
-  onboardingTeamSuggestionHandler,
-  onboardingTeamSuggestionRoute,
-} from "./routes/onboarding-team-suggestion.route.js";
 import { registerTeamAccessE2eRoute } from "./routes/team-access-e2e.route.js";
 import { registerContextDevWebhookRoute } from "./routes/webhooks-context-dev.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
@@ -207,11 +196,7 @@ registerTeamAccessE2eRoute(baseApp);
 const accountDeps = { accountService };
 const avatarDeps = { avatarService };
 const teamBillingDeps = { teamBillingService };
-const teamPlanDeps = {
-  teamPlanService,
-  teamPlanBillingService,
-  getPlanPrices: getPlanPricesOrE2eFixture,
-};
+const teamPlanDeps = { teamPlanService, teamPlanBillingService };
 
 export const app = baseApp
   .openapi(healthRoute, healthHandler)
@@ -227,6 +212,7 @@ export const app = baseApp
   .openapi(teamsSlugAvailableRoute, teamsSlugAvailableHandler)
   .openapi(teamsMembershipRoute, teamsMembershipHandler)
   .openapi(teamsCreateRoute, teamsCreateHandler)
+  .openapi(teamsEnsureRoute, teamsEnsureHandler)
   .openapi(teamsUpdateRoute, teamsUpdateHandler)
   .openapi(teamsDeleteRoute, teamsDeleteHandler)
   .openapi(teamsLeaveRoute, teamsLeaveHandler)
@@ -241,16 +227,11 @@ export const app = baseApp
   .openapi(teamBillingAddressUpdateRoute, makeTeamBillingAddressUpdateHandler(teamBillingDeps))
   .openapi(teamPlanGetRoute, makeTeamPlanGetHandler(teamPlanDeps))
   .openapi(teamPlanCheckoutRoute, makeTeamPlanCheckoutHandler(teamPlanDeps))
-  .openapi(teamPlanOnboardingSelectRoute, makeTeamPlanOnboardingSelectHandler(teamPlanDeps))
-  .openapi(teamPlanChangeRoute, makeTeamPlanChangeHandler(teamPlanDeps))
-  .openapi(teamPlanIntervalChangeRoute, makeTeamPlanIntervalChangeHandler(teamPlanDeps))
   .openapi(teamPlanCancelRoute, makeTeamPlanCancelHandler(teamPlanDeps))
   .openapi(teamPlanPendingCancelRoute, makeTeamPlanPendingCancelHandler(teamPlanDeps))
   .openapi(teamPlanPaymentMethodRoute, makeTeamPlanPaymentMethodHandler(teamPlanDeps))
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
-  .openapi(invitesAcceptRoute, invitesAcceptHandler)
-  .openapi(plansListRoute, plansListHandler)
-  .openapi(onboardingTeamSuggestionRoute, onboardingTeamSuggestionHandler);
+  .openapi(invitesAcceptRoute, invitesAcceptHandler);
 
 app.get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /\n"));
 

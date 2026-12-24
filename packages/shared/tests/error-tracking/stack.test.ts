@@ -19,7 +19,7 @@ const frameInput = fc.record({
 });
 
 function url(file: string): string {
-  return `https://app.huglead.example/_next/static/chunks/${file}.js`;
+  return `https://app.huglead.com/_next/static/chunks/${file}.js`;
 }
 
 function v8Line({ fn, file, lineno, colno }: FrameInput): string {
@@ -59,8 +59,8 @@ describe("parseStackFrames", () => {
 
   it("names an anonymous V8 or Gecko frame ?", () => {
     const stack = [
-      "    at https://app.huglead.example/a.js:1:2",
-      "@https://app.huglead.example/b.js:3:4",
+      "    at https://app.huglead.com/a.js:1:2",
+      "@https://app.huglead.com/b.js:3:4",
     ].join("\n");
 
     expect(parseStackFrames(stack).map((frame) => frame.function)).toEqual(["?", "?"]);
@@ -85,7 +85,7 @@ describe("parseStackFrames", () => {
   it("skips lines that aren't frames", () => {
     const stack = [
       "Error: boom",
-      "    at mine (https://app.huglead.example/a.js:1:2)",
+      "    at mine (https://app.huglead.com/a.js:1:2)",
       "    at <anonymous>",
       "    at Array.map (native)",
       "",
@@ -94,7 +94,7 @@ describe("parseStackFrames", () => {
 
     expect(parseStackFrames(stack)).toEqual([
       {
-        filename: "https://app.huglead.example/a.js",
+        filename: "https://app.huglead.com/a.js",
         function: "mine",
         lineno: 1,
         colno: 2,
@@ -106,7 +106,7 @@ describe("parseStackFrames", () => {
   it("reads only the first 60 lines of a stack", () => {
     const lines = Array.from(
       { length: 70 },
-      (_, index) => `    at fn${index + 1} (https://app.huglead.example/f${index + 1}.js:1:1)`,
+      (_, index) => `    at fn${index + 1} (https://app.huglead.com/f${index + 1}.js:1:1)`,
     );
 
     const frames = parseStackFrames(lines.join("\n"));
@@ -127,17 +127,17 @@ describe("toExceptionFrames", () => {
   });
 
   function injectedStack(filename: string): string {
-    return `Error\n    at ${filename}:1:1\n    at loader (https://app.huglead.example/loader.js:9:9)`;
+    return `Error\n    at ${filename}:1:1\n    at loader (https://app.huglead.com/loader.js:9:9)`;
   }
 
   const appFrame = {
-    filename: "https://app.huglead.example/app.js",
+    filename: "https://app.huglead.com/app.js",
     function: "render",
     lineno: 4,
     colno: 2,
     in_app: true,
   };
-  const vendorFrame = { ...appFrame, filename: "https://app.huglead.example/vendor.js" };
+  const vendorFrame = { ...appFrame, filename: "https://app.huglead.com/vendor.js" };
 
   it("adds the platform and no chunk id without a chunk registry", () => {
     expect(toExceptionFrames([appFrame], "web:javascript")).toEqual([

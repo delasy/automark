@@ -32,9 +32,7 @@ const COUNTRY_ERROR_ID = "billing-address-country-error";
 interface BillingAddressFormProps {
   address: BillingAddressDto | null;
   autoFocus?: boolean;
-  initialValues?: BillingAddressFormValues;
   onCancel?: () => void;
-  onChange?: (values: BillingAddressFormValues) => void;
   onSaved?: (address: BillingAddressDto) => void;
   teamId: string;
   variant?: BillingAddressFormVariant;
@@ -43,19 +41,14 @@ interface BillingAddressFormProps {
 export function BillingAddressForm({
   address,
   autoFocus = false,
-  initialValues,
   onCancel,
-  onChange,
   onSaved,
   teamId,
   variant = "save",
 }: Readonly<BillingAddressFormProps>) {
   const updateAddress = useUpdateBillingAddress();
 
-  const defaultValues = useMemo(
-    () => initialValues ?? toBillingAddressFormValues(address),
-    [address, initialValues],
-  );
+  const defaultValues = useMemo(() => toBillingAddressFormValues(address), [address]);
 
   const form = useForm<BillingAddressFormValues>({
     resolver: zodResolver(BillingAddressFormSchema),
@@ -78,17 +71,6 @@ export function BillingAddressForm({
       form.setFocus("name");
     }
   }, [autoFocus, form]);
-
-  useEffect(() => {
-    if (onChange === undefined) {
-      return undefined;
-    }
-
-    return form.subscribe({
-      formState: { values: true },
-      callback: ({ values }) => onChange(values),
-    });
-  }, [form, onChange]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {

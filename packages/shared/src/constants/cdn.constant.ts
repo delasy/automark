@@ -1,4 +1,1 @@
-export const cdnOrigins = [
-  "https://cdn.huglead.example",
-  "https://dev.cdn.huglead.example",
-] as const;
+export const cdnOrigins = ["https://cdn.huglead.com", "https://dev.cdn.huglead.com"] as const;

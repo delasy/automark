@@ -1,75 +1,85 @@
 "use client";
 
-import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
-import { redirect, useRouter } from "next/navigation";
+import { redirect } from "next/navigation";
 import { lazy, Suspense, useCallback, useRef } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";
-import { toSetupStep, type OnboardingSetupStep } from "../../lib/onboarding-setup";
+import { useTeamPlanActivationPending } from "../../hooks/useTeamPlanActivationPending";
+import { landingRoute } from "../../lib/landing-route";
+import { OnboardingErrorStep } from "./OnboardingErrorStep";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
-import { OnboardingTeamDetails } from "./OnboardingTeamDetails";
 import { OnboardingTopBar } from "./OnboardingTopBar";
 
 const OnboardingSetup = lazy(() =>
   import("./OnboardingSetup").then((module) => ({ default: module.OnboardingSetup })),
 );
 
-export function OnboardingFlow() {
-  const router = useRouter();
+interface OnboardingCheckoutProps {
+  onRetryLoad: () => void;
+  returnPath: string;
+  team: TeamDto;
+}
+
+function OnboardingCheckout({ onRetryLoad, returnPath, team }: Readonly<OnboardingCheckoutProps>) {
+  const { isPending: activationPending } = useTeamPlanActivationPending(team.id);
+  const finishingActivation = activationPending && team.accessState === "normal";
+
+  if (!team.onboardingRequired && !finishingActivation) {
+    redirect(landingRoute(team, returnPath));
+  }
+
+  return (
+    <Suspense fallback={<OnboardingSetupSkeleton />}>
+      <OnboardingSetup key={team.id} onRetryLoad={onRetryLoad} team={team} />
+    </Suspense>
+  );
+}
+
+interface OnboardingContentProps {
+  onRetryLoad: () => void;
+}
+
+function OnboardingContent({ onRetryLoad }: Readonly<OnboardingContentProps>) {
   const flow = useOnboardingFlow();
-  const { selectedTeam } = flow;
+
+  switch (flow.status) {
+    case "failed":
+      return (
+        <OnboardingErrorStep
+          description="Nothing has been charged. Check your connection and try again."
+          heading="We couldn't prepare your account"
+          onRetry={() => {
+            onRetryLoad();
+            flow.onRetry();
+          }}
+        />
+      );
+    case "pending":
+      return <OnboardingSetupSkeleton />;
+    case "ready":
+      return (
+        <OnboardingCheckout
+          onRetryLoad={onRetryLoad}
+          returnPath={flow.returnPath}
+          team={flow.team}
+        />
+      );
+  }
+}
+
+export function OnboardingFlow() {
   const contentRef = useRef<HTMLDivElement>(null);
-
-  const handleSaved = useCallback(
-    (team: TeamDto) => {
-      router.replace(routes.onboardingTeam(team.id, "plan"));
-    },
-    [router],
-  );
-
-  const handleBackToDetails = useCallback(() => {
-    if (selectedTeam !== undefined) {
-      router.replace(routes.onboardingTeam(selectedTeam.id, "details"));
-    }
-  }, [router, selectedTeam]);
-
-  const handleStepChange = useCallback(
-    (next: OnboardingSetupStep) => {
-      if (selectedTeam !== undefined) {
-        router.replace(routes.onboardingTeam(selectedTeam.id, next));
-      }
-    },
-    [router, selectedTeam],
-  );
 
   const handleRetryLoad = useCallback(() => {
     contentRef.current?.focus();
   }, []);
 
-  if (flow.status === "redirect") {
-    redirect(flow.to);
-  }
-
   return (
     <div className="flex min-h-dvh shrink-0 flex-col">
-      <OnboardingTopBar activeTeamId={selectedTeam?.id ?? null} returnTeamId={flow.returnTeamId} />
+      <OnboardingTopBar />
 
       <div className="flex flex-1 flex-col outline-none" ref={contentRef} tabIndex={-1}>
-        {flow.status === "pending" ? (
-          <OnboardingSetupSkeleton step={toSetupStep(flow.step)} />
-        ) : selectedTeam === undefined || flow.step === "details" ? (
-          <OnboardingTeamDetails onSaved={handleSaved} team={selectedTeam} />
-        ) : (
-          <Suspense fallback={<OnboardingSetupSkeleton step={toSetupStep(flow.step)} />}>
-            <OnboardingSetup
-              onBackToDetails={handleBackToDetails}
-              onRetryLoad={handleRetryLoad}
-              onStepChange={handleStepChange}
-              requestedStep={toSetupStep(flow.step)}
-              team={selectedTeam}
-            />
-          </Suspense>
-        )}
+        <OnboardingContent onRetryLoad={handleRetryLoad} />
       </div>
     </div>
   );

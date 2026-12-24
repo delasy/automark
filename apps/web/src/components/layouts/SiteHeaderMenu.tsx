@@ -1,14 +1,16 @@
 "use client";
 
 import { Bars3Icon } from "@heroicons/react/24/outline";
-import { routes } from "@huglead/shared/constants";
 import { ButtonIcon, MenuItem, MenuPanel, useDismissable } from "@huglead/ui";
 import { usePathname } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
-import { LOGIN_CTA_LABEL } from "../../content/marketing-copy";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 import { SITE_PRIMARY_LINKS } from "./site-nav.constant";
 
-export function SiteHeaderMenu() {
+interface SiteHeaderMenuProps {
+  children: ReactNode;
+}
+
+export function SiteHeaderMenu({ children }: Readonly<SiteHeaderMenuProps>) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openPath, setOpenPath] = useState(pathname);
@@ -57,10 +59,7 @@ export function SiteHeaderMenu() {
             {link.label}
           </MenuItem>
         ))}
-        <span aria-hidden="true" className="my-1 h-px shrink-0 bg-border" />
-        <MenuItem href={routes.login} onClick={close}>
-          {LOGIN_CTA_LABEL}
-        </MenuItem>
+        {children}
       </MenuPanel>
     </div>
   );

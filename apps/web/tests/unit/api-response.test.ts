@@ -17,7 +17,7 @@ const message = fc
 
 function answeredBy(response: Response) {
   return () =>
-    createClient("https://api.huglead.example", {
+    createClient("https://api.huglead.com", {
       fetch: () => Promise.resolve(response),
     }).api.teams.$get();
 }

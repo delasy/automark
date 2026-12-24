@@ -6,7 +6,7 @@ import { useTeamBilling } from "../../../hooks/useTeamBilling";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";
 import { AccountSection } from "../../account/AccountSection";
 import { SectionPanel } from "../../account/SectionPanel";
-import { LoadErrorNote } from "../../LoadErrorNote";
+import { LoadErrorRetry } from "../../LoadErrorRetry";
 import { AppPage } from "../../shell/AppPage";
 import { canManageTeam } from "../members/team-permissions";
 import { BillingAddressSection } from "./BillingAddressSection";
@@ -16,7 +16,7 @@ import { TeamPlanSection } from "./plan/TeamPlanSection";
 export function BillingPage() {
   const team = useActiveTeam();
   const canManage = canManageTeam(team.viewerRole);
-  const { data, isPending, isError } = useTeamBilling(team.id);
+  const { data, isError, isPending, refetch } = useTeamBilling(team.id);
   const loadFailed = data === undefined && isError;
 
   if (!canManage) {
@@ -26,21 +26,18 @@ export function BillingPage() {
   return (
     <AppPage title="Billing">
       <SectionPanel>
-        <AccountSection
-          description="Plans renew monthly or annually at a flat team price."
-          title="Plan"
-          wide
-        >
+        <AccountSection description="One plan with everything included." title="Subscription" wide>
           <TeamPlanSection teamId={team.id} />
         </AccountSection>
 
-        <AccountSection description="Shown on your team's invoices." title="Billing address" wide>
+        <AccountSection description="Shown on your invoices." title="Billing address" wide>
           {isPending ? <BillingSkeleton /> : null}
 
           {loadFailed ? (
-            <LoadErrorNote>
-              We couldn&apos;t load billing for this team. Try refreshing the page.
-            </LoadErrorNote>
+            <LoadErrorRetry
+              message="We couldn't load your billing address."
+              onRetry={() => void refetch()}
+            />
           ) : null}
 
           {data !== undefined ? (

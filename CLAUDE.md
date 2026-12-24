@@ -3,7 +3,7 @@
 Repo facts the guidance in `.claude/` relies on. When guidance and the repo disagree, the repo wins.
 
 Stage: pre-launch (0 users)
-Production: https://huglead.example
+Production: https://huglead.com
 
 ## Commands
 

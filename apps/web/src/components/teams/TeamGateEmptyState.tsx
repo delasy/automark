@@ -13,13 +13,13 @@ export function TeamGateEmptyState() {
       >
         <LogoTile className="size-12" />
         <Heading className="mt-5 text-heading-24" level={1}>
-          Team not available
+          Page not available
         </Heading>
         <Text className="mt-2 mb-5.5 text-card/5.75 text-pretty text-fg-muted">
-          This team is not one of yours, or it is no longer reachable with your account.
+          Your account can&apos;t open this page.
         </Text>
         <Link className="text-card/5 font-medium" href={routes.dashboard}>
-          Go to your dashboard
+          Continue to Huglead
         </Link>
       </div>
     </main>

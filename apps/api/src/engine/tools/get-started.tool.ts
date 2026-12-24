@@ -41,14 +41,14 @@ export const getStarted = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: false,
   handler: async ({ teamId }) => {
-    const [{ plan }, products, leads] = await Promise.all([
-      teamPlanService.getCapPlan(teamId),
+    const [products, leads] = await Promise.all([
       repositories.product.listByTeamId(teamId),
       repositories.lead.countByStatus(teamId),
+      teamPlanService.assertTeamAccessible(teamId),
     ]);
 
     return {
-      plan,
+      plan: "active",
       products: products.map(({ id, name, url, status }) => ({
         product_id: id,
         name,

@@ -13,7 +13,7 @@ export function LoadErrorRetry({ message, onRetry }: Readonly<LoadErrorRetryProp
     <LoadErrorNote
       action={
         <Button color="neutral" onClick={onRetry} size="sm" variant="outline">
-          Retry
+          Try again
         </Button>
       }
     >

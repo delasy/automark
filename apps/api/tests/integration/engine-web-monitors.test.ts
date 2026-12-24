@@ -15,7 +15,7 @@ import {
 } from "../helpers/web-monitors.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => {
-  process.env.BASE_URL = "https://api.huglead.example";
+  process.env.BASE_URL = "https://api.huglead.com";
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
   process.env.WEBHOOK_SECRET = "webhook-test-secret";
 
@@ -102,7 +102,7 @@ describe("starting a web monitor on D1 (integration)", () => {
         change_detection: { type: "exact" },
         schedule: { type: "interval", frequency: 1440, unit: "minutes" },
         webhook: {
-          url: `https://api.huglead.example/api/webhooks/context-dev/${query.id}?token=${contextDevToken(query.id)}`,
+          url: `https://api.huglead.com/api/webhooks/context-dev/${query.id}?token=${contextDevToken(query.id)}`,
           events: ["run.completed"],
           retry: {},
         },

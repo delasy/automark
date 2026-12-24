@@ -35,10 +35,12 @@
   --text-page: 1.5625rem;
   --text-page--line-height: 1.875rem;
   --text-page--letter-spacing: var(--tracking-heading);
+  --text-heading-72: 4.5rem;
+  --text-heading-72--line-height: 4.5rem;
   --text-heading-66: 4.125rem;
   --text-heading-66--line-height: 4.3125rem;
-  --text-heading-52: 3.25rem;
-  --text-heading-52--line-height: 3.4375rem;
+  --text-heading-54: 3.375rem;
+  --text-heading-54--line-height: 3.5625rem;
   --text-heading-46: 2.875rem;
   --text-heading-46--line-height: 3.0625rem;
   --text-heading-44: 2.75rem;
@@ -47,10 +49,10 @@
   --text-heading-42--line-height: 2.8125rem;
   --text-heading-40: 2.5rem;
   --text-heading-40--line-height: 2.625rem;
-  --text-heading-38: 2.375rem;
-  --text-heading-38--line-height: 2.625rem;
   --text-heading-36: 2.25rem;
   --text-heading-36--line-height: 2.5rem;
+  --text-heading-34: 2.125rem;
+  --text-heading-34--line-height: 2.5625rem;
   --text-heading-28: 1.75rem;
   --text-heading-28--line-height: 2.125rem;
   --text-heading-26: 1.625rem;
@@ -100,11 +102,9 @@
   --color-accent-tint: #e2ecff;
   --color-accent-tint-hover: #d3e1ff;
   --color-accent-wash: #eaf1ff;
-  --color-accent-line: rgb(22 86 240 / 0.32);
-  --color-accent-lift: #2b67f4;
-  --color-accent-shade: rgb(10 40 130 / 0.35);
   --color-banner-start: #0f47cf;
-  --color-banner-end: #5b92ff;
+  --color-banner-end: #4a85ff;
+  --color-banner-glow: #5b92ff;
   --color-success: #0f7a4d;
   --color-success-dot: #12965e;
   --color-success-tint: #dcf5e6;
@@ -122,16 +122,12 @@
   --color-danger-line: rgb(194 40 63 / 0.28);
 
   --color-sidebar-ink: #2c3d5a;
-  --color-sidebar-label: #43577a;
   --color-sidebar-icon: #4a5f82;
   --color-sidebar-muted: #40536f;
 
   --color-control-off: #cbd5e6;
   --color-control-line: #b9c6dc;
-  --color-control-dashed: #9db4dd;
   --color-control-locked: #9db9f7;
-  --color-track: rgb(28 60 122 / 0.08);
-  --color-segment: #ffffff;
   --color-backdrop: rgb(14 28 51 / 0.42);
   --color-skeleton: rgb(28 60 122 / 0.06);
   --color-skeleton-sheen: rgb(255 255 255 / 0.7);
@@ -146,11 +142,8 @@
   --shadow-solid: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(11 44 122 / 0.3);
   --shadow-solid-danger: inset 0 1px 0 rgb(255 255 255 / 0.2);
   --shadow-control: 0 0 0 1px rgb(28 60 122 / 0.13), 0 1px 2px rgb(28 60 122 / 0.08);
-  --shadow-segment: 0 1px 2px rgb(28 60 122 / 0.18);
   --shadow-nav: 0 1px 2px rgb(28 60 122 / 0.14);
   --shadow-thumb: 0 1px 2px rgb(14 28 51 / 0.3);
-  --shadow-selected: 0 0 0 2px var(--color-accent), 0 20px 40px -20px rgb(22 86 240 / 0.45);
-  --shadow-feature: 0 24px 48px -16px rgb(22 86 240 / 0.5);
   --shadow-window:
     0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 8px rgb(255 255 255 / 0.34),
     0 40px 90px -20px rgb(18 65 159 / 0.42);
@@ -189,6 +182,7 @@
   --radius-feature: 18px;
   --radius-auth: 20px;
   --radius-auth-phone: 18px;
+  --radius-window: 26px;
 
   --spacing-site-header: 4.5rem;
   --spacing-anchor-offset: calc(var(--spacing-site-header) + 1.5rem);
@@ -347,14 +341,6 @@
     background: var(--color-border-strong);
     border-radius: 3px;
   }
-}
-
-@utility overlay-ring {
-  @apply after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring;
-}
-
-@utility surface-transition {
-  @apply transition-[color,background-color,box-shadow];
 }
 
 [data-sonner-toaster] [data-sonner-toast] {

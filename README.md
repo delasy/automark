@@ -1,8 +1,8 @@
 # Huglead
 
-A SaaS starter that runs entirely on Cloudflare:
+Huglead finds people who show buying intent in public and hands them to your own AI assistant. It runs entirely on Cloudflare:
 
-- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, auth screens, account settings, teams (switcher, general, members and invites, billing), and the changelog and legal pages.
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
 - `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), an MCP server at `/mcp` that AI assistants sign in to with OAuth, Prisma on D1, Paddle billing, Resend email, Turnstile, R2 avatars and PostHog error tracking.
 - `apps/state-worker`: a Worker that holds the Durable Objects.
 - `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.
@@ -40,6 +40,8 @@ cp apps/web/.env.example apps/web/.env
 ```
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
+
+The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packages/ui/src/components/`: `apps/web/src/app/icon.svg` and `favicon.ico`, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket. The CDN caches those two for good, so when you replace one, also change its `?v=` in `packages/emails/src/BaseEmailLayout.tsx` or `apps/web/src/lib/site-url.ts`. The share image repeats the landing page's heading.
 
 ## Ports
 
@@ -97,17 +99,24 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 
 ## Production checklist
 
-1. **Cloudflare.** Add your domain as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
+1. **Cloudflare.** Add `huglead.com` as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
 2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
-3. **Resend.** Verify `mail.huglead.example`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
-4. **Paddle.** Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
+3. **Resend.** Verify `mail.huglead.com`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
+4. **Paddle.** Work in a Paddle sandbox account first. Create one product with one recurring price: 100 USD every month, no trial, quantity 1 to 1, no country overrides, and `custom_data.lookup_key` set to `team_month`. Checkout answers 502 for any other price; see `apps/api/src/lib/payments/paddle-price-catalog.ts`. Approve your domain, then create:
    - an API key;
    - a client-side token;
-   - a notification destination for `https://api.huglead.example/api/webhooks/paddle`, whose secret you keep.
-5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.example/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
+   - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.
+
+   Use the sandbox (`paddle_environment = "sandbox"`) only for a first test deploy, with the vendor keys left empty. It accepts Paddle's test cards and sign-ups are open from the first deploy, so anyone can get full access without paying. To go live:
+   - repeat this step in the live Paddle account, and put its values and `paddle_environment = "production"` in `terraform.tfvars`;
+   - apply and deploy again;
+   - right after that deploy, before anyone has paid, run `DELETE FROM team_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
+
+5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
-7. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
-8. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Then run:
+7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
+8. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
+9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. The example's `paddle_environment` is `production`. For a first test deploy, set it to `sandbox` and leave the vendor keys empty (step 4). Then run:
 
    ```sh
    AWS_PROFILE=<profile> ./dx.sh bun run --cwd packages/iac plan:prod
@@ -116,21 +125,24 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 
    `dx.sh` forwards `AWS_PROFILE` itself, so you don't need `DX_FORWARD` here. `terraform.tfvars`, state and plan files hold secrets. They are gitignored, so never commit or share them. The apply creates the following:
    - D1, KV, the public R2 bucket and its CDN domain;
+   - the `huglead-jobs` queue and its dead-letter queue, `huglead-jobs-dlq`;
    - Turnstile;
    - the Worker custom domains, the zone TLS settings and the CDN response headers;
    - a scoped deploy token;
    - every Actions variable and secret listed below.
 
-   The dev environment (`plan:dev`, `apply:dev`, then `output:dev`) creates the dev bucket and Turnstile widget and prints their `.env` lines.
+   The dev environment (`plan:dev`, `apply:dev`, then `output:dev`) creates the dev bucket, Turnstile widget, D1, KV and queues, and prints the `.env` lines for the bucket and the widget.
 
-9. **Deploy.** Merge to `main`.
+10. **Deploy.** Merge to `main`, or run the `Deploy` workflow by hand.
+
+    The custom domains for the web and api Workers need those Workers to exist, so the first apply may stop at `module.worker_domains`. The rest of the apply still goes through. In that case, deploy once: the deploy creates the Workers, then fails its smoke test because the hostnames don't answer yet. Run `apply:prod` again to attach the domains, then deploy again to see the smoke test pass.
 
 Prod Terraform publishes these GitHub Actions entries, and you don't set any of them by hand.
 
 **Secrets:**
 
 - `CLOUDFLARE_API_TOKEN`: the deploy token.
-- `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `BETTER_AUTH_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY`.
+- `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `APIFY_TOKEN`, `BETTER_AUTH_SECRET`, `CONTEXT_DEV_API_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, `SOCIALDATA_API_KEY`, `TREG_TOKEN`, `TURNSTILE_SECRET_KEY` and `WEBHOOK_SECRET`. Terraform generates `BETTER_AUTH_SECRET` and `WEBHOOK_SECRET`. An optional key you left empty is published as an empty string.
 
 **Variables:**
 

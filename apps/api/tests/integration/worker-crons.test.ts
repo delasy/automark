@@ -3,7 +3,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadWorker, runScheduled } from "../helpers/worker-runtime.js";
 
-const { mockReportError } = vi.hoisted(() => ({ mockReportError: vi.fn() }));
+const { mockGetPaddleSubscription, mockReportError } = vi.hoisted(() => ({
+  mockGetPaddleSubscription: vi.fn<(id: string) => Promise<unknown>>(),
+  mockReportError: vi.fn(),
+}));
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
@@ -19,7 +22,11 @@ vi.mock("@paddle/paddle-node-sdk", async (importOriginal) => {
     ...(await importOriginal<typeof import("@paddle/paddle-node-sdk")>()),
     Paddle: class {
       public prices = { list: offline };
-      public subscriptions = { cancel: offline, get: offline, update: offline };
+      public subscriptions = {
+        cancel: offline,
+        get: mockGetPaddleSubscription,
+        update: offline,
+      };
     },
   };
 });
@@ -45,21 +52,12 @@ async function seedUser(email: string): Promise<string> {
   return user.id;
 }
 
-async function seedTeam(
-  name: string,
-  owner: string,
-  members: readonly string[] = [],
-): Promise<string> {
+async function seedTeam(name: string, owner: string): Promise<string> {
   const team = await prisma.team.create({
     data: {
       name,
       slug: `worker-crons-${randomUUID().slice(0, 12)}`,
-      members: {
-        create: [
-          { userId: owner, role: "owner" },
-          ...members.map((userId) => ({ userId, role: "member" as const })),
-        ],
-      },
+      members: { create: [{ userId: owner, role: "owner" }] },
     },
   });
   teamIds.push(team.id);
@@ -80,67 +78,46 @@ afterAll(async () => {
 
 beforeEach(() => {
   mockReportError.mockClear();
+  mockGetPaddleSubscription.mockReset();
+  mockGetPaddleSubscription.mockRejectedValue(new Error("Paddle is out of reach"));
 });
 
 describe("Worker five-minute cron on D1 (integration)", () => {
-  it("clears a due pending plan change the canceled subscription can no longer take", async () => {
+  it("ends access on the date the subscription was cancelled for, even when the webhook got lost", async () => {
+    const paddleSubscriptionId = `sub_worker_${randomUUID()}`;
     const subscription = await prisma.teamSubscription.create({
       data: {
-        teamId: await seedTeam("Worker Crons Canceled", ownerId),
+        teamId: await seedTeam("Worker Crons Cancelled", ownerId),
         plan: "team",
-        paddleSubscriptionId: `sub_worker_${randomUUID()}`,
-        status: "canceled",
-        pendingPlan: "solo",
-        pendingEffectiveAt: LONG_AGO,
-      },
-    });
-
-    await runScheduled(worker, EVERY_FIVE_MINUTES);
-
-    expect(
-      await prisma.teamSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
-    ).toMatchObject({
-      plan: "team",
-      status: "canceled",
-      pendingPlan: null,
-      pendingBillingInterval: null,
-      pendingCancel: false,
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("drops a due downgrade the team outgrew and reports it", async () => {
-    const memberId = await seedUser(`worker-crons-member-${tag}@example.com`);
-    const outgrownTeamId = await seedTeam("Worker Crons Outgrown", ownerId, [memberId]);
-    const subscription = await prisma.teamSubscription.create({
-      data: {
-        teamId: outgrownTeamId,
-        plan: "team",
-        paddleSubscriptionId: `sub_worker_${randomUUID()}`,
+        paddleSubscriptionId,
         status: "active",
-        pendingPlan: "solo",
+        pendingCancel: true,
         pendingEffectiveAt: LONG_AGO,
       },
     });
+    mockGetPaddleSubscription.mockImplementation(async (id) => {
+      if (id !== paddleSubscriptionId) {
+        throw new Error("Paddle is out of reach");
+      }
+
+      return {
+        id,
+        customerId: "ctm_worker_crons",
+        status: "canceled",
+        items: [],
+        currentBillingPeriod: null,
+        scheduledChange: null,
+      };
+    });
+
     await runScheduled(worker, EVERY_FIVE_MINUTES);
 
     expect(
       await prisma.teamSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
-    ).toMatchObject({ plan: "team", pendingPlan: null, pendingEffectiveAt: null });
-    expect(mockReportError).toHaveBeenCalledWith(
-      new Error("Scheduled downgrade dropped: the team does not fit the plan"),
-      {
-        extra: expect.objectContaining({
-          phase: "team_plan_pending_drop",
-          teamId: outgrownTeamId,
-          plan: "solo",
-          currentPlan: "team",
-        }),
-      },
-    );
+    ).toMatchObject({ status: "canceled", pendingCancel: false, pendingEffectiveAt: null });
   });
 
-  it("keeps a cancellation the lookahead found until it takes effect", async () => {
+  it("keeps access until a scheduled cancellation takes effect", async () => {
     const effectiveAt = new Date(Date.now() + 30 * time.ONE_MINUTE);
     const subscription = await prisma.teamSubscription.create({
       data: {

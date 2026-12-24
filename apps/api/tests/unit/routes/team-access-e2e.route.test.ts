@@ -41,7 +41,7 @@ const { registerTeamAccessE2eRoute } = await import("../../../src/routes/team-ac
 
 const TEAM_ID = "22222222-2222-4222-8222-222222222222";
 const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
-const PAST_DUE_SEED: SeedTeamSubscriptionE2eBody = { status: "past_due", plan: "team" };
+const PAST_DUE_SEED: SeedTeamSubscriptionE2eBody = { status: "past_due" };
 
 const owner: NonNullable<AppEnv["Variables"]["user"]> = {
   id: "u_owner",
@@ -157,8 +157,8 @@ describe("PUT /api/e2e/teams/:teamId/subscription body", () => {
 
   it.each([
     ["no body", undefined],
-    ["a missing plan", { status: "past_due" }],
-    ["a status no subscription has", { status: "unpaid", plan: "team" }],
+    ["a missing status", { pendingCancel: true }],
+    ["a status no subscription has", { status: "unpaid" }],
   ])("answers 400 and seeds nothing for %s", async (_label, body) => {
     await expectError(await makeApp().request(path, put(body)), 400, errors.INVALID_DATA);
     expectNothingWritten();

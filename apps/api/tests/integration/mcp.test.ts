@@ -360,7 +360,7 @@ describe("an assistant at the MCP address (integration)", () => {
       });
       expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining([...TOOL_NAMES]));
       await expect(session.answer("get_started")).resolves.toMatchObject({
-        plan: "team",
+        plan: "active",
         products: [],
         leads_ready: 0,
       });
@@ -630,9 +630,9 @@ describe("the paywall at the MCP address (integration)", () => {
     await pay(teamId);
 
     await expect(session.answer("probe_team")).resolves.toMatchObject({ team_id: teamId });
-    await expect(session.answer("get_started")).resolves.toMatchObject({ plan: "team" });
+    await expect(session.answer("get_started")).resolves.toMatchObject({ plan: "active" });
     await expect(session.answer("manage_billing")).resolves.toMatchObject({
-      plan: "team",
+      plan: "active",
       billing_url: `${env.APP_URL}${routes.teamBilling(`${TEAM_SLUG_PREFIX}${teamId}`)}`,
     });
   });

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 interface AccountSectionProps {
   children: ReactNode;
-  description: string;
+  description?: string;
   title: string;
   wide?: boolean;
 }
@@ -25,7 +25,7 @@ export function AccountSection({
         <Subheading className="text-base/5.5 font-semibold sm:text-prose/5.5" level={5}>
           {title}
         </Subheading>
-        <Text className="text-fg-muted">{description}</Text>
+        {description === undefined ? null : <Text className="text-fg-muted">{description}</Text>}
       </div>
 
       <div className={cn("flex min-w-0 flex-col gap-4", wide ? "max-w-180" : "max-w-140")}>

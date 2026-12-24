@@ -6,7 +6,6 @@ export const storageKeys = {
     `paddle:orphan-cancel:${paddleSubscriptionId}`,
   paddleOrphanRefund: (paddleTransactionId: string) =>
     `paddle:orphan-refund:${paddleTransactionId}`,
-  paddleTrialEnd: (paddleSubscriptionId: string) => `paddle:trial-end:${paddleSubscriptionId}`,
   posthogSubscriptionEvent: (event: string, paddleSubscriptionId: string) =>
     `posthog:${event}:${paddleSubscriptionId}`,
   rateLimitKeyDelimiter: "\u001f",

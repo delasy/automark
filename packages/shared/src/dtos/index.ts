@@ -31,8 +31,6 @@ export { ErrorResponseSchema, toErrorResponseDto } from "./error-response.dto.js
 export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
-export { TeamSuggestionResponseSchema, TeamSuggestionSchema } from "./onboarding.dto.js";
-export type { TeamSuggestionDto, TeamSuggestionResponse } from "./onboarding.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";
 export {
@@ -62,51 +60,24 @@ export type {
   TeamRosterResponse,
 } from "./team-invite.dto.js";
 export {
-  BillingIntervalSchema,
-  PlanCatalogEntrySchema,
-  PlanCatalogResponseSchema,
-  PlanCatalogSchema,
-  PlanIntervalPricesSchema,
-  PlanLimitReachedResponseSchema,
-  ScheduledPlanDowngradeSchema,
-  SelfServePlanPricesSchema,
   TeamAccessStateSchema,
   TeamPaymentMethodLinkResponseSchema,
   TeamPaymentMethodLinkSchema,
   TeamPlanCheckoutResponseSchema,
   TeamPlanCheckoutResultSchema,
-  TeamPlanKeySchema,
-  TeamPlanLimitsSchema,
-  TeamPlanPendingChangeSchema,
-  TeamPlanPriceSchema,
   TeamPlanResponseSchema,
   TeamPlanSchema,
   TeamPlanStatusSchema,
-  toPlanCatalogDto,
-  toPlanLimitReachedResponseDto,
   toTeamPlanDto,
 } from "./team-plan.dto.js";
 export type {
-  PlanCatalogDto,
-  PlanCatalogEntryDto,
-  PlanCatalogResponse,
-  PlanIntervalPricesDto,
-  PlanLimitReachedResponse,
-  ScheduledPlanDowngradeDto,
-  ScheduledPlanDowngradeInput,
-  SelfServePlanPricesDto,
   TeamAccessStateDto,
   TeamPaymentMethodLinkDto,
   TeamPaymentMethodLinkResponse,
   TeamPlanCheckoutResponse,
   TeamPlanCheckoutResultDto,
   TeamPlanDto,
-  TeamPlanKeyDto,
-  TeamPlanPendingChangeDto,
-  TeamPlanPendingChangeInput,
-  TeamPlanPriceDto,
   TeamPlanResponse,
-  TeamPlanStatusDto,
   TeamPlanViewInput,
 } from "./team-plan.dto.js";
 export {

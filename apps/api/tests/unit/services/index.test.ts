@@ -12,7 +12,6 @@ const { captured, mockEmailService, mockPaddleProvider, mockSync } = vi.hoisted(
   },
   mockEmailService: {
     sendTeamInvite: vi.fn<(params: unknown) => Promise<void>>(),
-    sendPlanDowngradeDropped: vi.fn<(params: unknown) => Promise<void>>(),
   },
   mockPaddleProvider: {
     verifyAndParseWebhook:
@@ -95,21 +94,6 @@ describe("teamPlanBillingService wiring", () => {
     );
 
     expect(mockSync.applyCancellation).toHaveBeenCalledExactlyOnceWith(subscriptionInput);
-  });
-
-  it("sends a dropped downgrade's notice through the email service", async () => {
-    const params = {
-      toEmail: "owner@example.com",
-      teamName: "Alpha",
-      teamSlug: "alpha",
-      plan: "team" as const,
-      currentPlan: "business" as const,
-      effectiveAt: new Date("2026-08-01T00:00:00.000Z"),
-    };
-
-    await depsOf(captured.billing, "TeamPlanBillingService").sendDowngradeDroppedEmail(params);
-
-    expect(mockEmailService.sendPlanDowngradeDropped).toHaveBeenCalledExactlyOnceWith(params);
   });
 });
 

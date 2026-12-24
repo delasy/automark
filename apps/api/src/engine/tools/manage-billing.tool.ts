@@ -2,14 +2,13 @@ import { routes } from "@huglead/shared/constants";
 import * as z from "zod";
 import { env } from "../../env.js";
 import { teamPlanService, teamService } from "../../services/index.js";
-import { effectivePlanOf } from "../../services/team-plan.service.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
 export const manageBilling = defineTool({
   name: "manage_billing",
   title: "Manage billing",
   description:
-    "Gives the link where the founder pays for Huglead, or sees and changes their plan. It only answers with the link; it never changes a plan.",
+    "Gives the link where the founder pays for Huglead, updates their card or cancels. It only answers with the link; it never changes the subscription.",
   input: z.object({}),
   hints: { readOnly: true, destructive: false },
   requiresPlan: false,
@@ -24,9 +23,9 @@ export const manageBilling = defineTool({
     teamPlanService.assertAccessible(access);
 
     return {
-      plan: effectivePlanOf(access),
+      plan: "active",
       billing_url: `${env.APP_URL}${routes.teamBilling(team.slug)}`,
-      next_step: "Give the founder this billing link. They see and change the plan there.",
+      next_step: "Give the founder this billing link. They update their card or cancel there.",
     };
   },
 });

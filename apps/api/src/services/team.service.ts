@@ -10,15 +10,15 @@ import type {
 } from "@huglead/db";
 import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@huglead/db";
 import { errors, httpStatus, isReservedTeamSlug, limits } from "@huglead/shared/constants";
-import type { SlugUnavailableReason, TeamSuggestionDto } from "@huglead/shared/dtos";
+import type { SlugUnavailableReason } from "@huglead/shared/dtos";
 import { teamSlugSchema } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";
+import { defaultTeamName } from "../lib/default-team-name.js";
 import { reportError } from "../lib/error-reporting.js";
 import type { PaddleProvider } from "../lib/payments/paddle-provider.js";
 import { timeStage } from "../lib/request-timing.js";
-import { suggestTeamName, teamSlugCandidates } from "../lib/team-suggestion.js";
 
 export interface TeamWithMembership {
   team: TeamWithViewerRole;
@@ -56,6 +56,8 @@ async function runTeamCleanupStep(
     reportError(err, { extra: { op, teamId } });
   }
 }
+
+const ENSURE_TEAM_ATTEMPTS = 5;
 
 const FIXTURE_SUBSCRIPTION_PLAN: TeamPlan = "team";
 
@@ -160,6 +162,36 @@ export class TeamService {
     });
   }
 
+  public async ensureForUser(userId: string, accountName: string): Promise<TeamWithViewerAccess> {
+    const existing = await this.resolveLandingTeamWithAccess(userId);
+
+    if (existing !== null) {
+      return existing;
+    }
+
+    const name = defaultTeamName(accountName);
+
+    for (let attempt = 0; attempt < ENSURE_TEAM_ATTEMPTS; attempt += 1) {
+      const created = await repositories.team.createForOwnerWithinLimit(
+        { id: randomUUID(), name, slug: `team-${randomUUID().slice(0, 8)}` },
+        userId,
+        1,
+      );
+
+      if (created !== null) {
+        await repositories.user.updateLastTeam(userId, created.id);
+      }
+
+      const team = await this.resolveLandingTeamWithAccess(userId);
+
+      if (team !== null) {
+        return team;
+      }
+    }
+
+    throw new Error("No free slug found for the user's first team");
+  }
+
   public async update(teamId: string, update: { name?: string; slug?: string }): Promise<Team> {
     const normalizedSlug =
       update.slug === undefined ? undefined : this.requireWritableSlug(update.slug);
@@ -220,20 +252,6 @@ export class TeamService {
     });
 
     await this.cancelSubscriptionNow(subscription);
-  }
-
-  public async suggestForEmail(email: string): Promise<TeamSuggestionDto> {
-    const name = suggestTeamName(email);
-    const candidates = name === null ? [] : teamSlugCandidates(name);
-
-    if (name === null || candidates.length === 0) {
-      return { name: "", slug: "" };
-    }
-
-    const taken = new Set(await repositories.team.listActiveSlugsIn(candidates));
-    const slug = candidates.find((candidate) => !taken.has(candidate));
-
-    return slug === undefined ? { name: "", slug: "" } : { name, slug };
   }
 
   private async cancelSubscriptionNow(subscription: TeamSubscription | null): Promise<void> {

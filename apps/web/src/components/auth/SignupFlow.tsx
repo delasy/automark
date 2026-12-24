@@ -3,7 +3,7 @@
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
-import { Button, Link } from "@huglead/ui";
+import { Button, Link, Text } from "@huglead/ui";
 import { useSignupFlow } from "../../hooks/useSignupFlow";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthEmailField } from "./AuthEmailField";
@@ -76,6 +76,18 @@ export function SignupFlow() {
             Sign up with email
           </Button>
         </div>
+
+        <Text className="mt-4 text-label/5 text-fg-muted">
+          By signing up, you accept our{" "}
+          <Link className="font-medium" href={routes.terms}>
+            terms
+          </Link>{" "}
+          and{" "}
+          <Link className="font-medium" href={routes.privacy}>
+            privacy policy
+          </Link>
+          .
+        </Text>
 
         {logInPrompt}
       </AuthStep>
@@ -219,7 +231,7 @@ export function SignupFlow() {
       />
 
       <Button className="w-full" color="neutral" href={redirectTo} size="lg" variant="outline">
-        Continue to your team
+        Continue
       </Button>
       <ResendVerificationCaption resendVerification={resendVerification} />
     </AuthStep>
