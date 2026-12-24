@@ -1,0 +1,31 @@
+apps/api/src/engine/jobs/run-query.job.ts
+  s_6e495c8c920885::t_b615dc373e1b45 57
+apps/api/src/engine/sources/adapter.ts
+  s_6e495c8c920885::t_b615dc373e1b45 23
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_6e495c8c920885::t_b615dc373e1b45 324-341
+packages/db/src/repositories/signal-query.repository.ts
+  s_6e495c8c920885::t_b615dc373e1b45 40,270,277
+apps/api/tests/integration/engine-x-source.test.ts
+  s_6e495c8c920885::t_498ada5f94b1d6 4,11-12,78-84,106,176,200-232
+  s_6e495c8c920885::t_b615dc373e1b45 181-185
+  s_6e495c8c920885::t_fc3919610e232b 233
+apps/api/src/engine/sources/x.ts
+  s_6e495c8c920885::t_b615dc373e1b45 23,76,93,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77d9ed7c3c566d4b02f04b62a83d8f3cc87bcf2b",
+  "prompts": {},
+  "sessions": {
+    "s_6e495c8c920885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ccd88e4-2826-4be1-b39d-5e31559dc8f5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
