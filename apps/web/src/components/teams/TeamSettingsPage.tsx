@@ -14,7 +14,7 @@ export function TeamSettingsPage() {
   const canManage = canManageTeam(team.viewerRole);
 
   return (
-    <AppPage title="General">
+    <AppPage capped title="General">
       <SectionPanel>
         {canManage ? (
           <AccountSection
