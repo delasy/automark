@@ -12,6 +12,12 @@ export const draftingConstants = {
   subjectMaxLength: 100,
   channelReasonMaxLength: 140,
   copiedWordsInARow: 8,
+  templateMaxLength: { reply: 1000, direct: 1000, email: 2000 },
+  instructionsMaxLength: 1000,
+  templateWriteTries: 3,
+  previewCandidates: 25,
+  previewTimeoutMs: 15 * time.ONE_SECOND,
+  previewJobDelaySeconds: time.ONE_MINUTE / time.ONE_SECOND,
 } as const;
 
 export const templatePlaceholders = {

@@ -5,6 +5,8 @@ type ToolLoader = () => Promise<Tool>;
 export const toolLoaders: ReadonlyArray<ToolLoader> = [
   async () => (await import("./list-leads.tool.js")).listLeadsTool,
   async () => (await import("./get-lead.tool.js")).getLeadTool,
+  async () => (await import("./get-templates.tool.js")).getTemplatesTool,
+  async () => (await import("./update-template.tool.js")).updateTemplateTool,
 ];
 
 export async function loadTools(loaders: ReadonlyArray<ToolLoader> = toolLoaders): Promise<Tool[]> {

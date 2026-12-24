@@ -1,29 +1,19 @@
 import { time } from "@huglead/shared/constants";
 import { claimOnce, releaseClaim } from "../../lib/claims.js";
-import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { reportMessage } from "../../lib/error-reporting.js";
 import { draftingConstants } from "../drafting/constants.js";
 import { hasNewerTemplate, prepareDraft, saveDraft } from "../drafting/draft.js";
 import { writeMessages } from "../drafting/write-messages.js";
+import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
 import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
-import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import type { VendorError } from "../vendor-error.js";
-
-interface DraftIds {
-  leadId: string;
-  productId: string;
-}
 
 async function settleFailure(
   failure: VendorError,
   ids: DraftIds,
   nothingWritten: boolean,
 ): Promise<void> {
-  if (isMissingKey(failure)) {
-    await reportMissingKey("OPENROUTER_API_KEY");
-    return;
-  }
-
   const retryClaim = `engine:draft-retry:${ids.leadId}`;
   const canRetry = failure.retryable && nothingWritten;
 
@@ -31,7 +21,7 @@ async function settleFailure(
     throw failure;
   }
 
-  reportError(failure, { extra: { ...ids } });
+  await reportWriterFailure(failure, ids);
 
   if (canRetry) {
     await releaseClaim(retryClaim);

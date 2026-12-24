@@ -1,7 +1,7 @@
 import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
-import { defineTool, ToolError, type ToolResult } from "./define-tool.js";
+import { defineTool, type ToolResult } from "./define-tool.js";
 import {
   describeLead,
   describeMessages,
@@ -10,6 +10,7 @@ import {
   LEADS_IN_PREPARATION,
   topGradeOf,
 } from "./lead-answer.js";
+import { NO_PRODUCT, productNotFound } from "./product-answer.js";
 
 const EXCERPT_MAX_LENGTH = 500;
 
@@ -113,17 +114,11 @@ export const listLeadsTool = defineTool({
     ]);
 
     if (productId !== undefined && !products.some(({ id }) => id === productId)) {
-      throw new ToolError(
-        "not_found",
-        "There is no product with this product_id. Call get_product to see which products exist.",
-      );
+      throw productNotFound();
     }
 
     if (products.length === 0) {
-      return {
-        status: "no_product",
-        next_step: "Ask the founder for their product's website, and call set_product with it.",
-      };
+      return NO_PRODUCT;
     }
 
     const page = leads.slice(0, limit);

@@ -1,9 +1,7 @@
 import { httpStatus } from "@huglead/shared/constants";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
-import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import type { LeadSeed } from "../helpers/engine-leads.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { fails, serveWriter, writes } from "../helpers/lead-writer.js";
@@ -22,27 +20,17 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 const { prisma, repositories } = await import("@huglead/db");
-const { consumeEngineBatch } = await import("../../src/engine/consumer.js");
 const { prepareDraft } = await import("../../src/engine/drafting/draft.js");
 const { writeMessages } = await import("../../src/engine/drafting/write-messages.js");
 const { env } = await import("../../src/env.js");
 const { resetEngine, seedSubscriber } = await import("../helpers/engine-source.js");
-const { seedLead, seedTemplates, storedLead, TEMPLATES } =
+const { deliverDraft, seedLead, seedTemplates, storedLead, TEMPLATES, written } =
   await import("../helpers/engine-leads.js");
-
-type Outcome = ReturnType<typeof outcomes.get>;
 
 const REPLY = "Chasing invoices by hand gets old fast. Want the short version?";
 const DIRECT = "Hi Robin, late payers are a pain. Worth a look?";
 const EMAIL = "Hi Robin,\n\nlate payers cost you evenings. Want to see how?";
-const RETRY: Outcome = { retryAfterSeconds: 30 };
-
-async function deliver(leadId: string): Promise<Outcome> {
-  const id = randomUUID();
-  await consumeEngineBatch(batchOf(delivery(id, { type: "lead.draft", leadId })));
-
-  return outcomes.get(id);
-}
+const RETRY = { retryAfterSeconds: 30 };
 
 async function seedProduct() {
   const { id } = await seedSubscriber("acme");
@@ -62,10 +50,6 @@ async function seedWritableLead(seed?: LeadSeed) {
 
 async function eventsOf(leadId: string): Promise<string[]> {
   return (await repositories.leadEvent.listByLeadId(leadId)).map(({ type }) => type);
-}
-
-function written(text: string, subject: string | null = null, templateVersion = 1) {
-  return { subject, text, templateVersion };
 }
 
 beforeEach(async () => {
@@ -109,7 +93,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       ),
     );
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
@@ -172,7 +156,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     });
     const calls = serveWriter(writes([{ channel: "direct", text: DIRECT }]));
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
 
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
@@ -205,8 +189,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
       writes(copied),
     );
 
-    await deliver(lead.id);
-    await deliver(attacked.id);
+    await deliverDraft(lead.id);
+    await deliverDraft(attacked.id);
 
     expect(calls).toHaveLength(3);
     expect(calls[1]?.system).toBe(calls[0]?.system);
@@ -239,7 +223,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       ),
     );
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
 
     expect(calls).toHaveLength(2);
     expect(calls[1]?.input.channels).toEqual([
@@ -264,7 +248,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       writes([{ channel: "reply", text: "See evil.example" }]),
     );
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
 
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
@@ -282,7 +266,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     const cutOff = () => Response.json({ choices: [{ finish_reason: "length" }] });
     const calls = serveWriter(cutOff, cutOff);
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     expect(calls).toHaveLength(2);
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "ready", messages: {} });
@@ -302,12 +286,12 @@ describe("writing a lead's messages on D1 (integration)", () => {
       fails(httpStatus.SERVICE_UNAVAILABLE),
     );
 
-    await expect(deliver(lead.id)).resolves.toEqual({ retryAfterSeconds: 90 });
+    await expect(deliverDraft(lead.id)).resolves.toEqual({ retryAfterSeconds: 90 });
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "new", messages: {} });
     await expect(eventsOf(lead.id)).resolves.toEqual([]);
     mockReportError.mockClear();
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
       channel: null,
@@ -319,7 +303,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       { extra: { leadId: lead.id, productId: lead.productId } },
     );
 
-    await expect(deliver(lead.id)).resolves.toEqual(RETRY);
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
   });
 
   it("keeps an accepted message when the vendor goes down before the second try", async () => {
@@ -330,21 +314,21 @@ describe("writing a lead's messages on D1 (integration)", () => {
       fails(httpStatus.SERVICE_UNAVAILABLE),
     );
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
       messages: { direct: written(DIRECT) },
     });
     expect(mockReportError).toHaveBeenCalledOnce();
-    await expect(deliver(lead.id)).resolves.toEqual(RETRY);
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
   });
 
   it("does not retry a refused call", async () => {
     const lead = await seedWritableLead();
     const calls = serveWriter(fails(httpStatus.PAYMENT_REQUIRED));
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     expect(calls).toHaveLength(1);
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "ready", messages: {} });
@@ -360,7 +344,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     const calls = serveWriter();
 
     for (const { id } of leads) {
-      await expect(deliver(id)).resolves.toBe("acknowledged");
+      await expect(deliverDraft(id)).resolves.toBe("acknowledged");
       await expect(storedLead(id)).resolves.toMatchObject({ status: "ready", messages: {} });
     }
 
@@ -375,8 +359,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
     const lead = await seedLead(await seedProduct());
     const calls = serveWriter();
 
-    await deliver(lead.id);
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
+    await deliverDraft(lead.id);
 
     expect(calls).toEqual([]);
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "ready", messages: {} });
@@ -395,10 +379,10 @@ describe("writing a lead's messages on D1 (integration)", () => {
       ]),
     );
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
     const first = await storedLead(lead.id);
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     expect(calls).toHaveLength(1);
     await expect(storedLead(lead.id)).resolves.toEqual(first);
@@ -417,8 +401,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
         ])();
       });
 
-      await deliver(lead.id);
-      await deliver(lead.id);
+      await deliverDraft(lead.id);
+      await deliverDraft(lead.id);
 
       expect(calls).toHaveLength(1);
       await expect(storedLead(lead.id)).resolves.toMatchObject({ status, messages: {} });
@@ -436,8 +420,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
       ])();
     });
 
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
-    await expect(deliver(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
 
     await expect(repositories.lead.findById(lead.id)).resolves.toBeNull();
     expect(mockReportError).not.toHaveBeenCalled();
@@ -460,7 +444,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     });
     const calls = serveWriter(writes([{ channel: "reply", text: REPLY }]));
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
 
     expect(calls[0]?.input.channels).toMatchObject([{ channel: "reply" }]);
     await expect(storedLead(lead.id)).resolves.toMatchObject({
@@ -478,7 +462,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     const lead = await seedWritableLead({ lead: { status: "ready", channel: "reply", messages } });
     serveWriter(writes([]), writes([]));
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
 
     await expect(storedLead(lead.id)).resolves.toEqual(lead);
   });
@@ -500,10 +484,10 @@ describe("writing a lead's messages on D1 (integration)", () => {
       return answer();
     }, answer);
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
     expect(sentJobs).toEqual([job]);
 
-    await deliver(lead.id);
+    await deliverDraft(lead.id);
     expect(sentJobs).toEqual([job]);
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       messages: { reply: written(REPLY, null, 2), direct: written(DIRECT) },
@@ -522,7 +506,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       .spyOn(repositories.lead, "updateIfStatus")
       .mockRejectedValueOnce(new Error("D1 is unavailable"));
 
-    await expect(deliver(lead.id)).resolves.toEqual(RETRY);
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
     save.mockRestore();
 
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "new", messages: {} });

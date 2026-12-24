@@ -9,6 +9,8 @@ import {
   type SignalGrade,
 } from "@huglead/db";
 import { randomUUID } from "node:crypto";
+import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import { batchOf, delivery, outcomes } from "./engine-batch.js";
 import { newSignal, type Subscriber } from "./engine-source.js";
 
 export const TEMPLATES: Record<MessageChannel, Record<"instructions" | "text", string>> = {
@@ -82,6 +84,21 @@ export async function seedLead(
   }
 
   return storedLead(id);
+}
+
+export function written(
+  text: string,
+  subject: string | null = null,
+  templateVersion = 1,
+): NonNullable<Lead["messages"][MessageChannel]> {
+  return { subject, text, templateVersion };
+}
+
+export async function deliverDraft(leadId: string): Promise<ReturnType<typeof outcomes.get>> {
+  const id = randomUUID();
+  await consumeEngineBatch(batchOf(delivery(id, { type: "lead.draft", leadId })));
+
+  return outcomes.get(id);
 }
 
 export async function storedLead(id: string): Promise<LeadWithContext> {
