@@ -1,0 +1,64 @@
+apps/api/src/engine/jobs/run-query.job.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 5-6,55,60
+apps/api/src/engine/report-failure.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 1-9
+packages/db/src/repositories/live-subscriber.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 1-13,15-25
+  s_7b0325c0a7ad15::t_61c5881051037a 14
+packages/db/src/repositories/signal-grade.repository.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 5,103
+apps/api/tests/integration/engine-pace.test.ts
+  s_7b0325c0a7ad15::t_ee966de623f36a 1-121
+apps/api/src/engine/pace.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 22-26
+  s_7b0325c0a7ad15::t_f4332aef584634 1-21,27-42
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_7b0325c0a7ad15::t_3b08cb8d0f2753 297,313
+  s_7b0325c0a7ad15::t_61c5881051037a 10,158-159,162,165-169,182-183,186,190,197,199,201,290-296,298-312,314-328
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 28-47
+packages/db/tests/repositories/live-subscriber.test.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 1-51,53-66,69-87
+  s_7b0325c0a7ad15::t_ee966de623f36a 52,67-68
+apps/api/tests/integration/engine-lapsed-teams.test.ts
+  s_7b0325c0a7ad15::t_ee966de623f36a 1-77,79-89
+  s_7b0325c0a7ad15::t_33b09a1bb6ab96 78
+apps/api/tests/helpers/engine-source.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 68-77
+apps/api/tests/integration/engine-spend-alarm.test.ts
+  s_7b0325c0a7ad15::t_ee966de623f36a 1-145
+apps/api/tests/unit/engine/pace.test.ts
+  s_7b0325c0a7ad15::t_ee966de623f36a 1-103
+apps/api/src/engine/dispatcher.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 8,10,18-22,28,50-54,58,118,124
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 4-11,57,65-68,74
+apps/api/src/engine/spend-alarm.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 1-37
+apps/api/src/engine/constants.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 9-10
+packages/db/src/repositories/provider-usage.repository.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 4-7,24-34
+  s_7b0325c0a7ad15::t_d4bafab8878045 35
+packages/db/src/repositories/signal-query.repository.ts
+  s_7b0325c0a7ad15::t_f4332aef584634 6,60-63,263-264,275-290
+packages/db/tests/helpers/d1-fixtures.ts
+  s_7b0325c0a7ad15::t_61c5881051037a 10,56-69
+  s_7b0325c0a7ad15::t_852ae6b766592f 70-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6199653e40814cf69de657c3c8762bc31ae76262",
+  "prompts": {},
+  "sessions": {
+    "s_7b0325c0a7ad15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c43f19-0b45-49df-aaf9-966c6c74a7ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
