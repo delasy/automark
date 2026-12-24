@@ -64,13 +64,17 @@ export function memorySource({ collect, lifecycle }: MemorySourceOptions = {}) {
   };
 }
 
-export async function seedSubscriber(name: string): Promise<Subscriber> {
-  const id = `${name}-${randomUUID()}`;
-  const team = await prisma.team.create({ data: { name, slug: `${TEAM_SLUG_PREFIX}${id}` } });
+export async function seedTeam(name: string): Promise<string> {
+  const slug = `${TEAM_SLUG_PREFIX}${name}-${randomUUID()}`;
+  const { id } = await prisma.team.create({ data: { name, slug } });
 
+  return id;
+}
+
+export async function seedSubscriber(name: string): Promise<Subscriber> {
   return prisma.product.create({
     data: {
-      teamId: team.id,
+      teamId: await seedTeam(name),
       url: `https://${name}.example`,
       name,
       competitors: [],

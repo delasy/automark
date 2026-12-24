@@ -1,0 +1,136 @@
+import { prisma, type Product } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
+import { randomUUID } from "node:crypto";
+import * as z from "zod";
+import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import { sentJobs } from "./cloudflare-workers.js";
+import { batchOf, delivery, outcomes } from "./engine-batch.js";
+import { answerFetch, routeFetch } from "./fetch-routes.js";
+
+const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
+const BRAND_URL = "https://api.context.dev/v1/brand";
+const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.string() });
+
+const CompletionRequestSchema = z.object({
+  messages: z.tuple([
+    z.object({ role: z.literal("system"), content: z.string() }),
+    z.object({ role: z.literal("user"), content: z.string() }),
+  ]),
+});
+
+export const acmePage = {
+  url: "https://acme.example/",
+  markdown: {
+    requested: true,
+    success: true,
+    data: "# Acme\nAcme reminds late payers for small studios.",
+  },
+  metadata: { title: "Acme", description: "Invoices that chase themselves" },
+};
+
+export const acmeTemplates = {
+  reply: {
+    text: "{signal} sounds tiring. {offer}. Want to see it?",
+    instructions: "Be brief and kind.",
+  },
+  direct: {
+    text: "Hi {first_name}, {signal} sounds tiring. {offer}. Want to see it?",
+    instructions: "Mention their studio.",
+  },
+  email: {
+    text: "Hi {first_name},\n\n{signal} sounds tiring. {offer}.\n\nWant to see it?",
+    instructions: "Subject: late invoices.",
+  },
+};
+
+export const acmeProfile = {
+  understood: true,
+  name: "Acme",
+  offer: "Reminds late payers so you do not have to",
+  ideal_customer: "Owners of small design studios who wait weeks for payment",
+  voice: "Warm and direct",
+  pain_points: ["clients pay late", "chasing invoices is awkward"],
+  competitors: [{ name: "Rival", domain: "rival.example" }],
+  templates: acmeTemplates,
+};
+
+export function failedOutput(errorCode: string) {
+  return {
+    ...acmePage,
+    markdown: { requested: true, success: false, data: null, error_code: errorCode },
+  };
+}
+
+export function vendorFailure(status: number, errorCode: string): Response {
+  return Response.json({ message: "refused", error_code: errorCode }, { status });
+}
+
+export function answerScrape(answer: unknown): Request[] {
+  return answerFetch(SCRAPE_URL, () =>
+    answer instanceof Response
+      ? answer.clone()
+      : Response.json(answer, { headers: { "X-Credits-Used": "1" } }),
+  );
+}
+
+export function answerModel(answer: unknown): Request[] {
+  return answerFetch(COMPLETIONS_URL, () =>
+    answer instanceof Response
+      ? answer.clone()
+      : Response.json({
+          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(answer) } }],
+          usage: { total_tokens: 900, cost: 0.1 },
+        }),
+  );
+}
+
+export function answerBrands(socials: Record<string, Record<string, string> | Response>): string[] {
+  const domains: string[] = [];
+
+  routeFetch(BRAND_URL, async (request) => {
+    const { domain } = BrandRequestSchema.parse(await request.json());
+    const answer = socials[domain];
+    domains.push(domain);
+
+    if (answer === undefined) {
+      return vendorFailure(httpStatus.NOT_FOUND, "WEBSITE_NOT_FOUND");
+    }
+
+    return answer instanceof Response
+      ? answer.clone()
+      : Response.json(
+          { partial: false, brand: { domain, socials: answer } },
+          { headers: { "X-Credits-Used": "10" } },
+        );
+  });
+
+  return domains;
+}
+
+export async function modelInput(request: Request | undefined): Promise<unknown> {
+  const { messages } = CompletionRequestSchema.parse(await request?.json());
+  return JSON.parse(messages[1].content);
+}
+
+export async function storedProducts({ teamId }: ToolTeam) {
+  return prisma.product.findMany({ where: { teamId } });
+}
+
+export async function changeProducts(
+  { teamId }: ToolTeam,
+  data: Partial<Pick<Product, "offer" | "status" | "updatedAt">>,
+): Promise<void> {
+  await prisma.product.updateMany({ where: { teamId }, data });
+}
+
+export async function deliverJobs(): Promise<unknown[]> {
+  outcomes.clear();
+  await consumeEngineBatch(
+    batchOf(...sentJobs.splice(0).map((job) => delivery(randomUUID(), job))),
+  );
+
+  return [...outcomes.values()];
+}
