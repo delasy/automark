@@ -127,7 +127,8 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    - D1, KV, the public R2 bucket and its CDN domain;
    - the `huglead-jobs` queue and its dead-letter queue, `huglead-jobs-dlq`;
    - Turnstile;
-   - the Worker custom domains, the zone TLS settings and the CDN response headers;
+   - the Worker custom domains, the zone TLS settings (HTTPS only) and the CDN response headers;
+   - the SPF and DMARC records (`packages/iac/modules/mail-dns`). Before a mailbox provider sends as `@huglead.com`, add its `include:` to that SPF record and publish its DKIM key;
    - a scoped deploy token;
    - every Actions variable and secret listed below.
 

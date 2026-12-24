@@ -94,6 +94,14 @@ module "zone_tls" {
   zone_id = var.cloudflare_zone_id
 }
 
+module "mail_dns" {
+  source = "../../modules/mail-dns"
+
+  zone_id        = var.cloudflare_zone_id
+  domain         = var.web_hostname
+  sending_domain = "mail.${var.web_hostname}"
+}
+
 module "turnstile" {
   source = "../../modules/turnstile"
 
