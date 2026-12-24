@@ -204,7 +204,6 @@ export class SignalGradeRepository {
     limit: number,
     tx: SignalGradeRepositoryParams = this.prisma,
   ): Promise<number> {
-    // The unary plus keeps SQLite off the "leadId" index, which would read every grade without a lead.
     const deleted = await tx.$queryRaw(Prisma.sql`
       DELETE FROM "signal_grade" WHERE "id" IN (
         SELECT g."id" FROM "signal_grade" g

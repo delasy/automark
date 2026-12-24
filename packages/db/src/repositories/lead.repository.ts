@@ -181,7 +181,6 @@ export class LeadRepository {
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<TopLeads> {
     const where = { ...leadsInWindow(window), team: payingTeam, teamId };
-    // Counted first: a past window only loses leads, so the list never holds more than the count.
     const count = await tx.lead.count({ where });
     const rows = await tx.lead.findMany({
       where,

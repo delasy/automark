@@ -73,7 +73,6 @@ async function toResendSendError(response: Response, hideDetail: boolean): Promi
   const parsed = ResendErrorBodySchema.safeParse(body);
   const error: ResendErrorBody = parsed.success ? parsed.data : {};
   const name = error.name ?? RESEND_FALLBACK_ERROR_NAME;
-  // Resend's own message can quote the recipient.
   const detail = hideDetail ? undefined : error.message;
   const message = detail ?? `HTTP ${String(response.status)}`;
 

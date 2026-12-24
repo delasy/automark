@@ -41,7 +41,6 @@ function whyNowOf(
   grades: readonly SignalGradeWithSignal[],
 ): string | null {
   const ofLead = grades.filter(({ leadId }) => leadId === id);
-  // The top signal has the best grade; asking for it first makes a tie go to the linked post.
   const best = ofLead.find(({ signalId }) => signalId === topSignalId) ?? ofLead[0];
 
   return best?.whyNow ?? null;
