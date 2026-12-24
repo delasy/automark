@@ -26,7 +26,7 @@ export function AccountSettingsPage() {
   const user = session.data?.user;
 
   return (
-    <AppPage title="Account settings">
+    <AppPage capped title="Account settings">
       <Suspense fallback={null}>
         <EmailChangedToast />
         <AuthErrorToast

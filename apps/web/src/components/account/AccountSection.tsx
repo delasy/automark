@@ -18,7 +18,7 @@ export function AccountSection({
     <section
       className={cn(
         "grid gap-x-10 gap-y-3.5 border-t border-border p-4.5 first:border-t-0",
-        "sm:gap-y-4.5 sm:px-7 sm:py-6.5 @4xl:grid-cols-[18.75rem_minmax(0,1fr)]",
+        "sm:gap-y-4.5 sm:px-7 sm:py-6.5 @min-[54rem]:grid-cols-[18.75rem_minmax(0,1fr)]",
       )}
     >
       <div className="flex flex-col gap-0.75 sm:gap-1">

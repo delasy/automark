@@ -3,16 +3,18 @@
 import { ActionHint, ButtonIcon, cn, Heading, SidebarIcon } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { ReactivateTeamBanner } from "../teams/ReactivateTeamBanner";
+import { CAPPED_PAGE_CLASS } from "./app-page.constant";
 import { useAppFrame } from "./AppFrameContext";
 import { APP_SIDEBAR_ID } from "./AppSidebar";
 
 interface AppPageProps {
   action?: ReactNode;
+  capped?: boolean;
   children: ReactNode;
   title: string;
 }
 
-export function AppPage({ action, children, title }: Readonly<AppPageProps>) {
+export function AppPage({ action, capped = false, children, title }: Readonly<AppPageProps>) {
   const { attachTrigger, collapsed, expanded, toggle, toggleShortcut } = useAppFrame();
 
   return (
@@ -21,6 +23,7 @@ export function AppPage({ action, children, title }: Readonly<AppPageProps>) {
         "flex flex-col px-4 pb-6 lg:pt-4.5 lg:pr-7 lg:pb-7",
         "lg:transition-[padding] lg:duration-240 lg:ease-travel",
         collapsed ? "lg:pl-7" : "lg:pl-5",
+        capped ? CAPPED_PAGE_CLASS : null,
       )}
     >
       <header className="-ml-2 flex h-16 shrink-0 items-center gap-1.5 lg:mb-4.5 lg:h-9 lg:gap-2">

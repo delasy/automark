@@ -24,7 +24,7 @@ export function BillingPage() {
   }
 
   return (
-    <AppPage title="Billing">
+    <AppPage capped title="Billing">
       <SectionPanel>
         <AccountSection description="One plan with everything included." title="Subscription" wide>
           <TeamPlanSection teamId={team.id} />
