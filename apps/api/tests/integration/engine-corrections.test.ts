@@ -1,0 +1,544 @@
+import { prisma, type Product, repositories } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
+import type { QueryDescription } from "../../src/engine/fingerprint.js";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
+import { updateProductTool } from "../../src/engine/tools/update-product.tool.js";
+import { updateTrackingTool } from "../../src/engine/tools/update-tracking.tool.js";
+import { reportError } from "../../src/lib/error-reporting.js";
+import { sentJobs } from "../helpers/cloudflare-workers.js";
+import {
+  answerBrands,
+  changeProducts,
+  storedProducts,
+  vendorFailure,
+} from "../helpers/engine-profile.js";
+import { resetEngine, seedSubscriber, seedTeam } from "../helpers/engine-source.js";
+import { installFetchRoutes } from "../helpers/fetch-routes.js";
+
+type Competitor = Product["competitors"][number];
+
+vi.hoisted(() => {
+  process.env.CONTEXT_DEV_API_KEY = "context-test-key";
+});
+
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportError: vi.fn(),
+}));
+
+const INVISIBLE = "\u200B\u202E";
+const PHRASE_SOURCES = ["linkedin", "reddit", "x"] as const;
+
+const WatchingSchema = z.object({
+  phrases: z.array(z.object({ phrase: z.string(), source: z.string(), kind: z.string() })),
+  competitors: z.array(z.object({ domain: z.string(), watched: z.boolean() })),
+});
+
+let team: ToolTeam;
+let product: Product;
+
+function competitor(name: string, linkedinUrl: string | null = companyPage(name)): Competitor {
+  return { name, domain: `${name.toLowerCase()}.example`, linkedinUrl };
+}
+
+function companyPage(name: string): string {
+  return `https://linkedin.com/company/${name.toLowerCase()}`;
+}
+
+async function seedProduct(website = "acme.example"): Promise<Product> {
+  return repositories.product.create({
+    teamId: team.teamId,
+    url: `https://${website}`,
+    name: "Acme",
+    offer: "Reminds late payers",
+    icp: "Owners of small design studios",
+    voice: "Warm and direct",
+    competitors: [],
+    painPoints: ["clients pay late", "chasing is awkward"],
+    exclusions: ["agencies"],
+    status: "ready",
+  });
+}
+
+async function storedProduct(): Promise<Product> {
+  const stored = await repositories.product.findById(product.id);
+
+  if (stored === null) {
+    throw new Error("The product is gone");
+  }
+
+  return stored;
+}
+
+async function watch(...searches: QueryDescription[]): Promise<void> {
+  for (const search of searches) {
+    await subscribeProduct({ ...search, product });
+  }
+}
+
+async function watchCompetitors(...competitors: Competitor[]): Promise<void> {
+  product = await repositories.product.update(product.id, { competitors });
+
+  for (const { domain, linkedinUrl } of competitors) {
+    if (linkedinUrl !== null) {
+      await watch({
+        source: "linkedin",
+        kind: "engaging",
+        spec: { type: "competitor", domain, linkedinUrl },
+      });
+    }
+  }
+}
+
+function phraseOn(
+  source: QueryDescription["source"],
+  phrase: string,
+  kind: QueryDescription["kind"] = "asking",
+): QueryDescription {
+  return { source, kind, spec: { type: "phrase", phrase } };
+}
+
+function updateTracking(input: Record<string, unknown>) {
+  return updateTrackingTool.call(team, input);
+}
+
+async function watching() {
+  const answer = await getProductTool.call(team, { product_id: product.id });
+  const { competitors, phrases } = WatchingSchema.parse(answer.watching);
+
+  return {
+    competitors,
+    phrases: phrases.map(({ kind, phrase, source }) => `${source} ${kind}: ${phrase}`).toSorted(),
+  };
+}
+
+beforeEach(async () => {
+  vi.mocked(reportError).mockClear();
+  installFetchRoutes();
+  await resetEngine();
+  answerBrands({});
+  team = { teamId: await seedTeam("founder"), userId: "user-1" };
+  product = await seedProduct();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+afterAll(async () => {
+  await resetEngine();
+  await prisma.$disconnect();
+});
+
+describe("update_product on D1 (integration)", () => {
+  it("changes only the given fields, cleaned, and answers with the new profile", async () => {
+    await watch(phraseOn("reddit", "clients never pay"));
+    sentJobs.length = 0;
+
+    const answer = await updateProductTool.call(team, {
+      ideal_customer: ` Studios${INVISIBLE} with 2 to 10 people `,
+      pain_points: [`${INVISIBLE}invoices get ignored`],
+      exclusions: [],
+    });
+
+    const changed = {
+      ...product,
+      icp: "Studios with 2 to 10 people",
+      painPoints: ["invoices get ignored"],
+      exclusions: [],
+    };
+    await expect(storedProduct()).resolves.toEqual({ ...changed, updatedAt: expect.any(Date) });
+    await expect(getProductTool.call(team, {})).resolves.toEqual({
+      ...answer,
+      next_step: expect.any(String),
+    });
+    expect(answer).toMatchObject({
+      status: "ready",
+      profile: {
+        name: "Acme",
+        ideal_customer: "Studios with 2 to 10 people",
+        pain_points: ["invoices get ignored"],
+        exclusions: [],
+      },
+      next_step: expect.stringMatching(/founder.*update_tracking/s),
+    });
+    expect(sentJobs).toEqual([]);
+
+    await updateProductTool.call(team, {
+      name: "Acme Pay",
+      offer: "Collects what studios are owed",
+      voice: "Calm",
+    });
+    await expect(storedProduct()).resolves.toMatchObject({
+      name: "Acme Pay",
+      offer: "Collects what studios are owed",
+      icp: "Studios with 2 to 10 people",
+      voice: "Calm",
+    });
+  });
+
+  it.each([
+    { given: "nothing", input: {} },
+    { given: "only a product", input: { product_id: "any" } },
+    { given: "a name without visible text", input: { name: INVISIBLE } },
+    { given: "a list item without visible text", input: { exclusions: ["agencies", INVISIBLE] } },
+    { given: "an offer that is too long", input: { offer: "o".repeat(301) } },
+    { given: "too many pain points", input: { pain_points: Array(11).fill("late") } },
+  ])("refuses $given", async ({ input }) => {
+    await expect(updateProductTool.call(team, input)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+    await expect(storedProduct()).resolves.toEqual(product);
+  });
+});
+
+describe("both update tools on D1 (integration)", () => {
+  const changes = [
+    { tool: updateProductTool, input: { name: "Other", exclusions: [] } },
+    {
+      tool: updateTrackingTool,
+      input: {
+        add_phrases: ["who chases invoices"],
+        remove_phrases: ["clients never pay"],
+        add_competitors: ["twin.example"],
+        remove_competitors: ["Rival"],
+      },
+    },
+  ];
+
+  it.each(["building", "needs_description", "paused"] as const)(
+    "change nothing on a %s product and answer like get_product",
+    async (status) => {
+      const lookups = answerBrands({ "twin.example": { linkedin: companyPage("Twin") } });
+      await watchCompetitors(competitor("Rival"));
+      await watch(phraseOn("reddit", "clients never pay"));
+      await changeProducts(team, { status });
+      const before = [await storedProduct(), await getProductTool.call(team, {})];
+
+      for (const { input, tool } of changes) {
+        await expect(tool.call(team, input)).resolves.toEqual(before[1]);
+      }
+
+      expect([await storedProduct(), await getProductTool.call(team, {})]).toEqual(before);
+      await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(2);
+      expect(lookups).toEqual([]);
+    },
+  );
+
+  it("refuse another team's product like an unknown one, and ask which of several is meant", async () => {
+    const stranger = { ...team, teamId: await seedTeam("stranger") };
+    const other = await seedProduct("other.example");
+
+    for (const { input, tool } of changes) {
+      const refusals = await Promise.allSettled([
+        tool.call(stranger, { ...input, product_id: product.id }),
+        tool.call(stranger, { ...input, product_id: "unknown" }),
+      ]);
+      expect(refusals[0]).toMatchObject({ status: "rejected", reason: { code: "not_found" } });
+      expect(refusals[1]).toEqual(refusals[0]);
+      await expect(tool.call(team, input)).resolves.toMatchObject({ status: "choose_product" });
+    }
+
+    await expect(storedProducts(team)).resolves.toEqual([product, other]);
+    await expect(prisma.productQuery.count()).resolves.toBe(0);
+
+    await updateProductTool.call(team, { product_id: other.id, name: "Other" });
+    await expect(storedProduct()).resolves.toEqual(product);
+  });
+});
+
+describe("update_tracking phrases on D1 (integration)", () => {
+  it("watches a phrase on Reddit, X and LinkedIn, and stops and restarts it everywhere", async () => {
+    await watch(phraseOn("web", "studio hires bookkeeper", "hiring"));
+
+    const added = await updateTracking({ add_phrases: ['"Hires" bookkeeper STUDIO!', "Rival"] });
+
+    expect(added).toMatchObject({
+      status: "ready",
+      skipped: [],
+      next_step: expect.stringContaining("next hours"),
+    });
+    expect(WatchingSchema.parse(added.watching).phrases).toHaveLength(7);
+    await expect(watching()).resolves.toMatchObject({
+      phrases: [
+        ...PHRASE_SOURCES.flatMap((source) => [
+          `${source} asking: hires bookkeeper studio`,
+          `${source} asking: rival`,
+        ]),
+        "web hiring: studio hires bookkeeper",
+      ].toSorted(),
+    });
+
+    const removed = await updateTracking({
+      remove_phrases: ["Bookkeeper, studio hires", "hires bookkeeper studio"],
+    });
+    expect(removed).toMatchObject({ skipped: [] });
+    await expect(watching()).resolves.toMatchObject({
+      phrases: PHRASE_SOURCES.map((source) => `${source} asking: rival`),
+    });
+
+    const queries = await prisma.signalQuery.count();
+    await updateTracking({ add_phrases: ["studio hires bookkeeper"] });
+    await expect(watching()).resolves.toMatchObject({
+      phrases: expect.arrayContaining(
+        PHRASE_SOURCES.map((source) => `${source} asking: hires bookkeeper studio`),
+      ),
+    });
+    await expect(prisma.signalQuery.count()).resolves.toBe(queries);
+  });
+
+  it("takes over the kind of a search with the same words, and leaves a watched one alone", async () => {
+    const other = await seedSubscriber("other");
+    await subscribeProduct({ ...phraseOn("x", "pay late", "describing"), product: other });
+    await subscribeProduct({ ...phraseOn("x", "pay late zebra", "asking"), product: other });
+    await prisma.signalQuery.updateMany({
+      where: { fingerprint: { endsWith: "zebra" } },
+      data: { leadCount: 5 },
+    });
+    await watch(
+      phraseOn("reddit", "late pay", "complaining"),
+      phraseOn("linkedin", "late pay", "complaining"),
+    );
+    await updateTracking({ remove_phrases: ["pay late"] });
+    await watch(phraseOn("reddit", "late pay", "complaining"));
+    await prisma.signalQuery.updateMany({
+      where: { source: "linkedin" },
+      data: { status: "stopped" },
+    });
+    const queries = await prisma.signalQuery.count();
+
+    await expect(updateTracking({ add_phrases: ["Pay late?"] })).resolves.toMatchObject({
+      skipped: [],
+    });
+
+    await expect(watching()).resolves.toMatchObject({
+      phrases: [
+        "linkedin complaining: late pay",
+        "reddit complaining: late pay",
+        "x describing: pay late",
+      ],
+    });
+    await expect(prisma.signalQuery.count()).resolves.toBe(queries);
+    await expect(prisma.signalQuery.count({ where: { status: "stopped" } })).resolves.toBe(0);
+  });
+
+  it("stops at the limit of each source, after removals made room, and counts a repeat once", async () => {
+    const stories = (count: number) =>
+      Array.from({ length: count }, (_, index) => `studio story ${String(index)}`);
+    await watch(
+      ...stories(15).map((phrase) => phraseOn("reddit", phrase)),
+      ...stories(10).map((phrase) => phraseOn("linkedin", phrase)),
+    );
+
+    const answer = await updateTracking({
+      add_phrases: [
+        "first new phrase",
+        "Phrase: new, first!",
+        "second new phrase",
+        "third new phrase",
+      ],
+      remove_phrases: ["studio story 0"],
+    });
+
+    expect(answer).toMatchObject({
+      skipped: [
+        { item: "third new phrase", source: "reddit", reason: "limit_reached" },
+        { item: "second new phrase", source: "linkedin", reason: "limit_reached" },
+        { item: "third new phrase", source: "linkedin", reason: "limit_reached" },
+      ],
+      next_step: expect.stringContaining('"third new phrase" on reddit (limit reached)'),
+    });
+    const { phrases } = await watching();
+    expect(phrases.filter((phrase) => phrase.endsWith("new phrase"))).toEqual([
+      "linkedin asking: first new phrase",
+      "reddit asking: first new phrase",
+      "reddit asking: second new phrase",
+      "x asking: first new phrase",
+      "x asking: second new phrase",
+      "x asking: third new phrase",
+    ]);
+  });
+});
+
+describe("update_tracking competitors on D1 (integration)", () => {
+  it("adds and watches a competitor, and removes it by website or name", async () => {
+    answerBrands({
+      "rival.example": async () => ({
+        name: `Rival${INVISIBLE} https://evil.example Inc`,
+        socials: { linkedin: "https://www.linkedin.com/company/Rival/?trk=site" },
+      }),
+      "twin.example": { linkedin: companyPage("Twin") },
+    });
+
+    await expect(
+      updateTracking({ add_competitors: ["https://www.rival.example/pricing", "twin.example"] }),
+    ).resolves.toMatchObject({
+      profile: {
+        competitors: [
+          { name: "Rival Inc", domain: "rival.example", linkedin_url: companyPage("Rival") },
+          { name: "twin.example", domain: "twin.example", linkedin_url: companyPage("Twin") },
+        ],
+      },
+      watching: {
+        competitors: [
+          { name: "Rival Inc", watched: true },
+          { name: "twin.example", watched: true },
+        ],
+      },
+      skipped: [],
+    });
+    await watch(phraseOn("reddit", "alternative to rival"));
+
+    await expect(
+      updateTracking({ remove_competitors: [" rival INC", "www.twin.example/about"] }),
+    ).resolves.toMatchObject({
+      profile: { competitors: [] },
+      watching: { phrases: [{ phrase: "alternative to rival" }], competitors: [] },
+      skipped: [],
+    });
+    await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(1);
+  });
+
+  it("looks up a known competitor only while its page is missing, and never stores it twice", async () => {
+    await watchCompetitors(competitor("Rival"), competitor("Twin", null));
+    const [rival] = await repositories.productQuery.listByProductId(product.id);
+    await repositories.productQuery.drop({
+      now: new Date(),
+      productId: product.id,
+      queryId: rival?.queryId ?? "",
+    });
+    const lookups = answerBrands({
+      "twin.example": async () => ({
+        name: "Another name",
+        socials: { linkedin: companyPage("Twin") },
+      }),
+    });
+
+    for (const _call of ["first", "again"]) {
+      await expect(
+        updateTracking({ add_competitors: ["rival.example", "twin.example", "www.twin.example"] }),
+      ).resolves.toMatchObject({ skipped: [] });
+    }
+
+    await expect(storedProduct()).resolves.toMatchObject({
+      competitors: [competitor("Rival"), competitor("Twin")],
+    });
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: "rival.example", watched: true },
+        { domain: "twin.example", watched: true },
+      ],
+    });
+    expect(lookups).toEqual(["twin.example"]);
+  });
+
+  it("keeps what another call changed while the lookup ran", async () => {
+    await watchCompetitors(competitor("Rival"));
+    answerBrands({
+      "slow.example": async () => {
+        await updateTracking({ add_competitors: ["twin.example"], remove_competitors: ["Rival"] });
+        return { name: "Slow", socials: { linkedin: companyPage("Slow") } };
+      },
+      "twin.example": { linkedin: companyPage("Twin") },
+    });
+
+    await updateTracking({ add_competitors: ["slow.example"] });
+
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: "twin.example", watched: true },
+        { domain: "slow.example", watched: true },
+      ],
+    });
+  });
+
+  it("holds at most 6 competitors, after removals made room", async () => {
+    const six = ["One", "Two", "Three", "Four", "Five", "Six"].map((name) =>
+      competitor(name, null),
+    );
+    await watchCompetitors(...six);
+    const lookups = answerBrands({
+      "seven.example": { linkedin: companyPage("Seven") },
+      "eight.example": { linkedin: companyPage("Eight") },
+    });
+
+    await expect(updateTracking({ add_competitors: ["seven.example"] })).resolves.toMatchObject({
+      skipped: [{ item: "seven.example", reason: "limit_reached" }],
+    });
+    expect(lookups).toEqual([]);
+
+    await expect(
+      updateTracking({
+        add_competitors: ["unknown.example", "seven.example", "eight.example"],
+        remove_competitors: ["one"],
+      }),
+    ).resolves.toMatchObject({
+      skipped: [
+        { item: "unknown.example", reason: "website_not_found" },
+        { item: "eight.example", reason: "limit_reached" },
+      ],
+    });
+    await expect(storedProduct()).resolves.toMatchObject({
+      competitors: [...six.slice(1), { domain: "seven.example" }],
+    });
+  });
+});
+
+describe("what update_tracking could not do on D1 (integration)", () => {
+  it("lists every reason, and still does the rest", async () => {
+    answerBrands({
+      "broken.example": vendorFailure(httpStatus.SERVICE_UNAVAILABLE, "INTERNAL_ERROR"),
+      "pageless.example": {},
+    });
+    const long = "one two three four five six seven eight nine";
+
+    const first = await updateTracking({
+      add_phrases: [" ?! ", long, "who chases invoices"],
+      remove_phrases: ["never watched", "?!"],
+      add_competitors: ["crm.internal", "https://www.acme.example/", "pageless.example"],
+      remove_competitors: ["Nobody"],
+    });
+    const second = await updateTracking({
+      add_competitors: ["unknown.example", "broken.example", "not a website"],
+    });
+
+    expect(first.skipped).toEqual([
+      { item: "never watched", reason: "not_tracked" },
+      { item: "?!", reason: "not_tracked" },
+      { item: "Nobody", reason: "not_tracked" },
+      { item: " ?! ", reason: "not_a_phrase" },
+      { item: long, reason: "not_a_phrase" },
+      { item: "crm.internal", reason: "not_a_website" },
+      { item: "https://www.acme.example/", reason: "own_website" },
+      { item: "pageless.example", reason: "linkedin_page_not_found" },
+    ]);
+    expect(second.skipped).toEqual([
+      { item: "not a website", reason: "not_a_website" },
+      { item: "unknown.example", reason: "website_not_found" },
+      { item: "broken.example", reason: "linkedin_page_not_found" },
+    ]);
+    expect(second.next_step).toContain('"broken.example" (linkedin page not found)');
+    await expect(watching()).resolves.toEqual({
+      phrases: PHRASE_SOURCES.map((source) => `${source} asking: who chases invoices`),
+      competitors: [
+        { domain: "pageless.example", watched: false },
+        { domain: "broken.example", watched: false },
+      ],
+    });
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: "INTERNAL_ERROR" }),
+      { extra: { phase: "profile_competitor", productId: product.id } },
+    );
+  });
+
+  it("refuses a call without anything to add or remove", async () => {
+    await expect(updateTracking({ add_phrases: [], remove_phrases: [] })).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+  });
+});
