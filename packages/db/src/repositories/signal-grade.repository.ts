@@ -2,6 +2,7 @@ import type { SignalKind } from "@huglead/storage-values";
 import type { SignalGrade } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { collectChunked, countChunked } from "../d1-columns.js";
+import { liveSubscriberSql } from "./live-subscriber.js";
 
 export type SignalGradeWithSignal = Prisma.SignalGradeGetPayload<{ include: { signal: true } }>;
 
@@ -97,11 +98,9 @@ export class SignalGradeRepository {
         FROM "query_signal" qs
         JOIN "signal" s ON s."id" = qs."signalId"
         JOIN "product_query" pq ON pq."queryId" = qs."queryId"
-        JOIN "product" p ON p."id" = pq."productId"
-        JOIN "team" t ON t."id" = pq."teamId"
         WHERE qs."queryId" = ${queryId}
           AND s."postedAt" >= ${postedAfter}
-          AND pq."droppedAt" IS NULL AND p."status" <> 'paused' AND t."deletedAt" IS NULL
+          AND ${liveSubscriberSql}
           ${ofProduct} ${ofSignals}
         ON CONFLICT DO NOTHING
       `);

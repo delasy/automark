@@ -6,6 +6,8 @@ export const engineConstants = {
   intervalStepsMinutes: [1440, 360, 180, 60],
   speedUpWithinRuns: 5,
   slowDownAfterRuns: 10,
+  dailySpendAlarmMicros: 25_000_000,
+  alarmIntervalFactor: 2,
   firstLookBackMs: time.ONE_WEEK,
   pollOverlapMs: time.ONE_HOUR,
   signalMaxAgeMs: 2 * time.ONE_WEEK,

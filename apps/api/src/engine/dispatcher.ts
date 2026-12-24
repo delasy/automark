@@ -5,7 +5,9 @@ import { reportError, reportMessage } from "../lib/error-reporting.js";
 import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
+import { reportFailure } from "./report-failure.js";
 import { signalSources, type SignalSources, type SourceSecrets } from "./sources/registry.js";
+import { isSpendAlarmOn } from "./spend-alarm.js";
 
 interface RunClaim {
   id: string;
@@ -13,21 +15,17 @@ interface RunClaim {
   to: Date;
 }
 
-async function reportFailure(phase: string, run: () => Promise<void>): Promise<void> {
-  try {
-    await run();
-  } catch (err) {
-    reportError(err, { extra: { phase } });
-  }
-}
-
-async function claimRuns(queries: readonly SignalQuery[], now: Date): Promise<RunClaim[]> {
+async function claimRuns(
+  queries: readonly SignalQuery[],
+  now: Date,
+  intervalFactor: number,
+): Promise<RunClaim[]> {
   const claims: RunClaim[] = [];
 
   await Promise.all(
     queries.map(({ id, intervalMinutes, nextRunAt: from }) =>
       reportFailure("engine_claim", async () => {
-        const to = new Date(now.getTime() + intervalMinutes * time.ONE_MINUTE);
+        const to = new Date(now.getTime() + intervalMinutes * intervalFactor * time.ONE_MINUTE);
 
         if (await repositories.signalQuery.moveNextRun(id, from, to)) {
           claims.push({ id, from, to });
@@ -49,11 +47,15 @@ async function giveBack(claims: readonly RunClaim[]): Promise<void> {
   );
 }
 
-export async function dispatchQueries(queries: readonly SignalQuery[], now: Date): Promise<number> {
+export async function dispatchQueries(
+  queries: readonly SignalQuery[],
+  now: Date,
+  intervalFactor = 1,
+): Promise<number> {
   let sent = 0;
 
   for (const group of chunksOf(queries, MAX_MESSAGES_PER_BATCH)) {
-    const claims = await claimRuns(group, now);
+    const claims = await claimRuns(group, now, intervalFactor);
 
     try {
       await enqueueAll(claims.map(({ id }) => ({ type: "query.poll", queryId: id })));
@@ -113,10 +115,11 @@ export async function dispatchDueQueries(
   );
   await reportFailure("engine_monitor_stop", () => stopMonitors(sources));
 
+  const intervalFactor = (await isSpendAlarmOn(now)) ? engineConstants.alarmIntervalFactor : 1;
   const due = await repositories.signalQuery.listDue({
     now,
     sources: sources.enabled(),
     limit: engineConstants.dueQueriesPerTick,
   });
-  await dispatchQueries(due, now);
+  await dispatchQueries(due, now, intervalFactor);
 }
