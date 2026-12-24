@@ -49,7 +49,6 @@ export class PersonRepository {
     return tx.person.upsert({
       where: { profileUrl },
       create: { ...data, profileUrl },
-      // With an empty update Prisma reads and then inserts, instead of one atomic statement.
       update: { profileUrl },
     });
   }
