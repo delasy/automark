@@ -1,53 +1,97 @@
 import { type Product, repositories } from "@huglead/db";
-import { emails, limits } from "@huglead/shared/constants";
+import { emails, limits, project } from "@huglead/shared/constants";
 import * as z from "zod";
-import { assertPublicUrl, assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
 import { enqueue } from "../enqueue.js";
-import { profileConstants } from "../profile/constants.js";
 import { findOrCreateProduct } from "../profile/find-or-create-product.js";
+import { publicWebsite, type WebsiteRefusal } from "../profile/public-website.js";
 import { needsDescription, productAnswer } from "../profile/team-product.js";
-import { teamWebsite } from "../profile/website.js";
+import { teamWebsite, type TeamWebsite } from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
-async function publicWebsite(website: string, description: string | undefined): Promise<URL> {
-  const address = website.includes("://") ? website : `https://${website}`;
-  const parsed = assertPublicUrl(address);
-  const resolved = await assertPublicUrlWithDns(address);
+const RESTART_TRIES = 10;
+const UNWRITTEN_PROFILE = { offer: "", icp: "", voice: "", painPoints: [] };
 
-  if (!parsed.ok || (!resolved.ok && resolved.kind === "blocked")) {
-    throw new ToolError(
-      "invalid_input",
-      "This is not a public website. Ask the founder for the address people open in a browser.",
-    );
+const REFUSALS: Readonly<Record<WebsiteRefusal, string>> = {
+  not_found:
+    "No website was found at this address. Check the address with the founder. If the site is not live yet, call set_product again with a description of the product.",
+  not_public:
+    "This is not a public website. Ask the founder for the address people open in a browser.",
+};
+
+async function websiteOf(
+  teamId: string,
+  website: string,
+  description: string | undefined,
+): Promise<TeamWebsite> {
+  const checked = await publicWebsite(website, description !== undefined);
+
+  if (!checked.ok) {
+    throw new ToolError("invalid_input", REFUSALS[checked.refusal]);
   }
 
-  if (!resolved.ok && description === undefined) {
-    throw new ToolError(
-      "invalid_input",
-      "No website was found at this address. Check the address with the founder. If the site is not live yet, call set_product again with a description of the product.",
-    );
-  }
-
-  return parsed.url;
+  return teamWebsite(teamId, checked.url);
 }
 
-async function startBuild(productId: string): Promise<void> {
+async function startBuild(product: Product): Promise<void> {
   try {
-    await enqueue({ type: "profile.build", productId });
+    await enqueue({ type: "profile.build", productId: product.id });
   } catch (err) {
-    await repositories.product.update(productId, { status: "needs_description" });
+    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
     throw err;
   }
 }
 
-async function restartBuild(productId: string, description: string | undefined): Promise<Product> {
-  const product = await repositories.product.update(productId, {
+async function restartBuild(
+  found: Product,
+  description: string | undefined,
+): Promise<Product | null> {
+  const product = await repositories.product.updateIfUnchanged(found, {
     status: "building",
-    ...(description === undefined ? {} : { description, offer: "" }),
+    description,
+    ...(found.status === "building" && description !== undefined ? UNWRITTEN_PROFILE : {}),
   });
 
-  await startBuild(productId);
+  if (product !== null) {
+    await startBuild(product);
+  }
+
   return product;
+}
+
+async function setProduct(
+  teamId: string,
+  site: TeamWebsite,
+  description: string | undefined,
+): Promise<Product> {
+  for (let attempt = 0; attempt < RESTART_TRIES; attempt += 1) {
+    const { outcome, product } = await findOrCreateProduct({
+      description,
+      name: site.name,
+      site,
+      status: "building",
+      teamId,
+    });
+
+    if (product === null) {
+      throw new ToolError(
+        "invalid_input",
+        `This team already has ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, the most it can have, so nothing was added. Tell the founder, and that ${emails.support} can remove one they no longer need.`,
+      );
+    }
+
+    if (outcome === "created") {
+      await startBuild(product);
+      return product;
+    }
+
+    const current = needsDescription(product) ? await restartBuild(product, description) : product;
+
+    if (current !== null) {
+      return current;
+    }
+  }
+
+  throw new Error(`The product at ${site.url} kept changing`);
 }
 
 export const setProductTool = defineTool({
@@ -60,13 +104,13 @@ export const setProductTool = defineTool({
       .string()
       .trim()
       .min(1)
-      .max(profileConstants.websiteMaxLength)
+      .max(project.website.MAX_LENGTH)
       .describe("The product's public website, such as acme.example."),
     description: z
       .string()
       .trim()
       .min(1)
-      .max(profileConstants.descriptionMaxLength)
+      .max(project.description.MAX_LENGTH)
       .optional()
       .describe(
         "The founder's own words, in two or three sentences: what the product does, who it is for and what people use instead.",
@@ -74,25 +118,8 @@ export const setProductTool = defineTool({
   }),
   hints: { readOnly: false, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { description, website }) => {
-    const site = teamWebsite(teamId, await publicWebsite(website, description));
-    const result = await findOrCreateProduct({ description, site, status: "building", teamId });
-
-    if (result === null) {
-      throw new ToolError(
-        "invalid_input",
-        `This team already has ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, the most it can have, so nothing was added. Tell the founder, and that ${emails.support} can remove one they no longer need.`,
-      );
-    }
-
-    const { created, product } = result;
-
-    if (created) {
-      await startBuild(product.id);
-    }
-
-    return productAnswer(
-      needsDescription(product) ? await restartBuild(product.id, description) : product,
-    );
-  },
+  handler: async ({ teamId }, { description, website }) =>
+    productAnswer(
+      await setProduct(teamId, await websiteOf(teamId, website, description), description),
+    ),
 });

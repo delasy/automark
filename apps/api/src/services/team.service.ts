@@ -10,7 +10,6 @@ import type {
 } from "@huglead/db";
 import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@huglead/db";
 import { errors, httpStatus, isReservedTeamSlug, limits } from "@huglead/shared/constants";
-import type { SlugUnavailableReason } from "@huglead/shared/dtos";
 import { teamSlugSchema } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
@@ -19,6 +18,7 @@ import { defaultTeamName } from "../lib/default-team-name.js";
 import { reportError } from "../lib/error-reporting.js";
 import type { PaddleProvider } from "../lib/payments/paddle-provider.js";
 import { timeStage } from "../lib/request-timing.js";
+import { type SlugAvailability, slugAvailability } from "../lib/slug-availability.js";
 
 export interface TeamWithMembership {
   team: TeamWithViewerRole;
@@ -28,11 +28,6 @@ export interface TeamWithMembership {
 export interface TeamsWithLastTeam {
   lastTeam: TeamWithViewerAccess | null;
   teams: TeamWithViewerAccess[];
-}
-
-export interface SlugAvailability {
-  available: boolean;
-  reason?: SlugUnavailableReason;
 }
 
 export interface TeamServiceDeps {
@@ -112,23 +107,11 @@ export class TeamService {
     slug: string,
     excludeTeamId: string | undefined,
   ): Promise<SlugAvailability> {
-    const parsed = teamSlugSchema.safeParse(slug);
-
-    if (!parsed.success) {
-      return { available: false, reason: "invalid" };
-    }
-
-    if (isReservedTeamSlug(parsed.data)) {
-      return { available: false, reason: "reserved" };
-    }
-
-    const count = await repositories.team.countActiveBySlug(parsed.data, excludeTeamId);
-
-    if (count > 0) {
-      return { available: false, reason: "taken" };
-    }
-
-    return { available: true };
+    return slugAvailability(
+      slug,
+      async (candidate) =>
+        (await repositories.team.countActiveBySlug(candidate, excludeTeamId)) > 0,
+    );
   }
 
   public async create(

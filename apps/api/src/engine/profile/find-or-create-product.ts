@@ -1,21 +1,23 @@
 import { type Product, type ProductStatus, repositories } from "@huglead/db";
 import { limits } from "@huglead/shared/constants";
 import { slugFromName, slugWithSuffix } from "@huglead/shared/utils";
+import { randomUUID } from "node:crypto";
 import { derivedUuid } from "../../lib/idempotency.js";
-import { findTeamProduct } from "./team-product.js";
-import { storedWebsite, type TeamWebsite } from "./website.js";
+import { slugAvailability } from "../../lib/slug-availability.js";
+import { findByWebsite, type TeamWebsite } from "./website.js";
 
 interface WantedProduct {
   description: string | undefined;
-  site: TeamWebsite;
+  name: string;
+  site: TeamWebsite | null;
+  slug?: string;
   status: ProductStatus;
   teamId: string;
 }
 
-interface FoundProduct {
-  created: boolean;
-  product: Product;
-}
+type ProductResult =
+  | { outcome: "created" | "found"; product: Product }
+  | { outcome: "limit_reached" | "slug_taken"; product: null };
 
 const CREATE_TRIES = 10;
 
@@ -32,37 +34,45 @@ function freeProductId(derivedId: string, products: readonly Product[]): string 
 
 export async function findOrCreateProduct({
   description,
-  site: { name, productId, url },
+  name,
+  site,
+  slug: wantedSlug,
   status,
   teamId,
-}: WantedProduct): Promise<FoundProduct | null> {
-  const nameSlug = slugFromName(name);
-  let slug = nameSlug;
+}: WantedProduct): Promise<ProductResult> {
+  const plainSlug = wantedSlug ?? slugFromName(name);
+  const limit = limits.MAX_PRODUCTS_PER_TEAM;
 
   for (let attempt = 0; attempt < CREATE_TRIES; attempt += 1) {
     const products = await repositories.product.listByTeamId(teamId);
-    const known = products.find((product) => storedWebsite(product)?.productId === productId);
+    const known = site === null ? undefined : findByWebsite(products, site);
 
     if (known !== undefined) {
-      return { created: false, product: known };
+      return { outcome: "found", product: known };
     }
 
-    const id = freeProductId(productId, products);
-    const creation = await repositories.product.createWithinLimit(
-      { id, teamId, url, slug, name, description, status },
-      limits.MAX_PRODUCTS_PER_TEAM,
+    if (products.length >= limit) {
+      return { outcome: "limit_reached", product: null };
+    }
+
+    const { available } = await slugAvailability(plainSlug, (slug) =>
+      repositories.product.isSlugTaken(slug),
     );
 
-    if (creation === "created") {
-      return { created: true, product: await findTeamProduct(teamId, id) };
+    if (!available && wantedSlug !== undefined) {
+      return { outcome: "slug_taken", product: null };
     }
 
-    if (creation === "limit_reached") {
-      return null;
-    }
+    const id = site === null ? randomUUID() : freeProductId(site.productId, products);
+    const slug = available ? plainSlug : slugWithSuffix(plainSlug);
+    const isCreated = await repositories.product.createWithinLimit(
+      { id, teamId, url: site?.url, slug, name, description, status },
+      { knownUrls: products.flatMap(({ url }) => url ?? []), limit },
+    );
+    const product = isCreated ? await repositories.product.findByIdAndTeamId(id, teamId) : null;
 
-    if (creation === "slug_taken") {
-      slug = slugWithSuffix(nameSlug);
+    if (product !== null) {
+      return { outcome: "created", product };
     }
   }
 

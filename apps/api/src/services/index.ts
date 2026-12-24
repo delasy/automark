@@ -2,6 +2,7 @@ import { paddleProvider } from "../lib/payments/paddle-provider.js";
 import { emailService } from "./email.service.js";
 import { PaddleAccountService } from "./paddle-account.service.js";
 import { PaddleWebhookService } from "./paddle-webhook.service.js";
+import { projectService } from "./project.service.js";
 import { TeamBillingService } from "./team-billing.service.js";
 import { TeamPlanBillingService } from "./team-plan-billing.service.js";
 import { teamPlanService } from "./team-plan.service.js";
@@ -34,4 +35,4 @@ export const teamRosterService = new TeamRosterService({
   sendInviteEmail: (params) => emailService.sendTeamInvite(params),
 });
 
-export { teamPlanService };
+export { projectService, teamPlanService };

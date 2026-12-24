@@ -8,6 +8,8 @@ export interface TeamWebsite {
   url: string;
 }
 
+type WebsiteOwner = Pick<Product, "teamId" | "url">;
+
 export function teamWebsite(teamId: string, url: URL): TeamWebsite {
   const name = hostWithoutWww(url);
   const port = url.port === "" ? "" : `:${url.port}`;
@@ -20,9 +22,20 @@ export function teamWebsite(teamId: string, url: URL): TeamWebsite {
   };
 }
 
-export function storedWebsite({
-  teamId,
-  url,
-}: Pick<Product, "teamId" | "url">): TeamWebsite | null {
+export function storedWebsite({ teamId, url }: WebsiteOwner): TeamWebsite | null {
   return url === null ? null : teamWebsite(teamId, new URL(url));
+}
+
+export function findByWebsite<T extends WebsiteOwner>(
+  products: readonly T[],
+  { productId }: TeamWebsite,
+): T | undefined {
+  return products.find((product) => storedWebsite(product)?.productId === productId);
+}
+
+export function isNamedAfterHost({
+  name,
+  ...owner
+}: Pick<Product, "name"> & WebsiteOwner): boolean {
+  return storedWebsite(owner)?.name === name;
 }

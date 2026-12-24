@@ -3,11 +3,11 @@ import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
 import { lookUpCompetitors } from "../profile/competitors.js";
 import { profileConstants } from "../profile/constants.js";
-import { templateOrDefault } from "../profile/message-templates.js";
+import { type TemplateDraft, templateOrDefault } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
 import { isBuyerSearch, liveOf, watchedCompetitor } from "../profile/searches.js";
-import { storedWebsite } from "../profile/website.js";
+import { isNamedAfterHost } from "../profile/website.js";
 import { writeProfile } from "../profile/write-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
@@ -18,8 +18,22 @@ async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
   return stored?.updatedAt.getTime() === updatedAt.getTime();
 }
 
+async function createTemplates(
+  { id: productId, teamId }: Product,
+  drafts?: Record<MessageChannel, TemplateDraft>,
+): Promise<void> {
+  await repositories.messageTemplate.createMissing(
+    Object.values(MessageChannel).map((channel) => ({
+      ...templateOrDefault(channel, drafts?.[channel]),
+      channel,
+      productId,
+      teamId,
+    })),
+  );
+}
+
 async function storeProfile(product: Product): Promise<Product | null> {
-  const { description, id: productId, teamId } = product;
+  const { description } = product;
   const pageText = await readSite(product);
   const profile =
     pageText === null && description === null ? null : await writeProfile(product, pageText);
@@ -34,23 +48,16 @@ async function storeProfile(product: Product): Promise<Product | null> {
     return null;
   }
 
-  const { name, templates, ...fields } = profile;
-  const isNamedAfterHost = product.name === storedWebsite(product)?.name;
-
-  await repositories.messageTemplate.createMissing(
-    Object.values(MessageChannel).map((channel) => ({
-      ...templateOrDefault(channel, templates[channel]),
-      channel,
-      productId,
-      teamId,
-    })),
-  );
+  const { icp, name, offer, painPoints, templates, voice } = profile;
+  await createTemplates(product, templates);
 
   return repositories.product.updateIfUnchanged(product, {
-    ...fields,
-    ...(isNamedAfterHost ? { name } : {}),
+    offer,
+    icp: product.icp || icp,
+    voice: product.voice || voice,
+    painPoints: product.painPoints.length > 0 ? product.painPoints : painPoints,
+    ...(isNamedAfterHost(product) ? { name } : {}),
     competitors,
-    exclusions: [],
   });
 }
 
@@ -118,6 +125,7 @@ export async function buildProfileJob(
     return;
   }
 
+  await createTemplates(product);
   await startSearches(product, sources);
 
   if (await isStillCurrent(product)) {

@@ -1,37 +1,9 @@
 import { repositories } from "@huglead/db";
+import { project } from "@huglead/shared/constants";
+import { visibleTextListSchema, visibleTextSchema } from "@huglead/shared/validators";
 import * as z from "zod";
-import { profileConstants } from "../profile/constants.js";
 import { changeProduct, productAnswer, productIdSchema } from "../profile/team-product.js";
-import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
-
-const {
-  exclusionMaxLength,
-  idealCustomerMaxLength,
-  maxEditedPainPoints,
-  maxExclusions,
-  nameMaxLength,
-  offerMaxLength,
-  painPointMaxLength,
-  voiceMaxLength,
-} = profileConstants;
-
-function textSchema(maxLength: number) {
-  return z
-    .string()
-    .trim()
-    .min(1)
-    .max(maxLength)
-    .refine((text) => cleanUntrustedText(text, maxLength) !== "", "Write some visible text");
-}
-
-function cleanText(text: string | undefined, maxLength: number): string | undefined {
-  return text === undefined ? undefined : cleanUntrustedText(text, maxLength);
-}
-
-function cleanList(texts: readonly string[] | undefined, maxLength: number): string[] | undefined {
-  return texts?.map((text) => cleanUntrustedText(text, maxLength));
-}
 
 export const updateProductTool = defineTool({
   name: "update_product",
@@ -41,24 +13,20 @@ export const updateProductTool = defineTool({
   input: z
     .object({
       product_id: productIdSchema,
-      name: textSchema(nameMaxLength).optional().describe("The product's name."),
-      offer: textSchema(offerMaxLength)
+      name: visibleTextSchema(project.name.MAX_LENGTH).optional().describe("The product's name."),
+      offer: visibleTextSchema(project.offer.MAX_LENGTH)
         .optional()
         .describe("What the product does for its customer, in one short clause."),
-      ideal_customer: textSchema(idealCustomerMaxLength)
+      ideal_customer: visibleTextSchema(project.idealCustomer.MAX_LENGTH)
         .optional()
         .describe("Who needs the product most, and when they need it."),
-      voice: textSchema(voiceMaxLength)
+      voice: visibleTextSchema(project.voice.MAX_LENGTH)
         .optional()
         .describe("How the product talks to its customers, in a few words."),
-      pain_points: z
-        .array(textSchema(painPointMaxLength))
-        .max(maxEditedPainPoints)
+      pain_points: visibleTextListSchema(project.painPoints)
         .optional()
         .describe("The full list of problems it solves, in the words customers use."),
-      exclusions: z
-        .array(textSchema(exclusionMaxLength))
-        .max(maxExclusions)
+      exclusions: visibleTextListSchema(project.exclusions)
         .optional()
         .describe("The full list of words or company names that must never become a lead."),
     })
@@ -74,12 +42,12 @@ export const updateProductTool = defineTool({
   handler: async ({ teamId }, input) =>
     changeProduct(teamId, input.product_id, async ({ id }) => {
       const product = await repositories.product.update(id, {
-        name: cleanText(input.name, nameMaxLength),
-        offer: cleanText(input.offer, offerMaxLength),
-        icp: cleanText(input.ideal_customer, idealCustomerMaxLength),
-        voice: cleanText(input.voice, voiceMaxLength),
-        painPoints: cleanList(input.pain_points, painPointMaxLength),
-        exclusions: cleanList(input.exclusions, exclusionMaxLength),
+        name: input.name,
+        offer: input.offer,
+        icp: input.ideal_customer,
+        voice: input.voice,
+        painPoints: input.pain_points,
+        exclusions: input.exclusions,
       });
 
       return {

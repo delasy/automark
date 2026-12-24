@@ -133,7 +133,7 @@ describe("vendor usage on D1 (integration)", () => {
   it("reports a row it cannot save, and the call still returns its result", async () => {
     answerScrape(3);
 
-    await expect(scrape({ productId: `deleted-${tag}` })).resolves.toEqual({
+    await expect(scrape({ queryId: `unknown-${tag}` })).resolves.toEqual({
       markdown: "# Rival",
     });
 

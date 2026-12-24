@@ -39,10 +39,11 @@ const jsonColumns = fc.record({
   keywords: stringList,
 });
 
+const ACME_URL = "https://acme.example";
 const ACME: ProductCreate = {
   id: "p_1",
   teamId: "t_1",
-  url: "https://acme.example",
+  url: ACME_URL,
   slug: "acme",
   name: "Acme",
   status: "building",
@@ -52,6 +53,10 @@ const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", linkedin
 
 function products(): ProductRepository {
   return new ProductRepository(d1.client);
+}
+
+function create(input: Partial<ProductCreate> = {}, limit = 5): Promise<boolean> {
+  return products().createWithinLimit({ ...ACME, ...input }, { knownUrls: [ACME_URL], limit });
 }
 
 function withTrimmedUrls<T extends Pick<Product, "competitors">>(columns: T): T {
@@ -125,7 +130,7 @@ describe("ProductRepository on D1", () => {
   it("creates a building product with empty lists once, which a later write can change", async () => {
     await seedTeam(d1.client, "t_1");
 
-    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe("created");
+    await expect(create()).resolves.toBe(true);
     const created = await readProduct("p_1");
     expect(created).toMatchObject({
       ...ACME,
@@ -136,12 +141,9 @@ describe("ProductRepository on D1", () => {
       exclusions: [],
     });
 
-    await expect(
-      products().createWithinLimit(
-        { ...ACME, slug: "other", name: "Other", description: "Other" },
-        5,
-      ),
-    ).resolves.toBe("id_exists");
+    await expect(create({ slug: "other", name: "Other", description: "Other" })).resolves.toBe(
+      false,
+    );
     await expect(products().findById("p_1")).resolves.toEqual(created);
 
     await expect(products().updateIfUnchanged(created, { status: "ready" })).resolves.toMatchObject(
@@ -151,11 +153,11 @@ describe("ProductRepository on D1", () => {
 
   it("creates a product without a website, in the status asked for", async () => {
     await seedTeam(d1.client, "t_1");
-    const input: ProductCreate = { ...ACME, url: null, status: "needs_description" };
+    const input: Partial<ProductCreate> = { url: null, status: "needs_description" };
 
-    await expect(products().createWithinLimit(input, 5)).resolves.toBe("created");
+    await expect(create(input)).resolves.toBe(true);
 
-    await expect(readProduct("p_1")).resolves.toMatchObject(input);
+    await expect(readProduct("p_1")).resolves.toMatchObject({ ...ACME, ...input });
   });
 
   it("creates nothing under a slug that any team's product has", async () => {
@@ -163,30 +165,38 @@ describe("ProductRepository on D1", () => {
     await seedTeam(d1.client, "t_2");
     const holder = await seedProduct(d1.client, "p_other", "t_2", { slug: "acme" });
 
-    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe("slug_taken");
+    await expect(create()).resolves.toBe(false);
 
     await expect(products().listByTeamId("t_1")).resolves.toEqual([]);
     await expect(products().findById("p_other")).resolves.toEqual(holder);
+  });
+
+  it("creates nothing while the team has a website that the caller has not seen", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedTeam(d1.client, "t_2");
+    await seedProduct(d1.client, "p_known", "t_1", { url: ACME_URL });
+    await seedProduct(d1.client, "p_none", "t_1", { url: null });
+    await seedProduct(d1.client, "p_other", "t_2");
+    const { id } = await seedProduct(d1.client, "p_new", "t_1", { url: "https://new.example" });
+
+    await expect(create()).resolves.toBe(false);
+    await expect(products().findById("p_1")).resolves.toBeNull();
+
+    await products().update(id, { url: null });
+    await expect(create()).resolves.toBe(true);
   });
 
   it("creates no more of a team's products than the limit, also at the same moment", async () => {
     await seedTeam(d1.client, "t_1");
     await seedTeam(d1.client, "t_2");
     await seedProduct(d1.client, "p_other", "t_2");
-    const create = async (id: string) =>
-      products().createWithinLimit({ ...ACME, id, slug: id.replace("_", "-") }, 3);
+    const createInTeam = async (id: string) => create({ id, slug: id.replace("_", "-") }, 3);
 
-    const created = await Promise.all(["p_1", "p_2", "p_3", "p_4", "p_5"].map(create));
+    const created = await Promise.all(["p_1", "p_2", "p_3", "p_4", "p_5"].map(createInTeam));
 
-    expect(created.toSorted()).toEqual([
-      "created",
-      "created",
-      "created",
-      "limit_reached",
-      "limit_reached",
-    ]);
+    expect(created.filter(Boolean)).toHaveLength(3);
     await expect(products().listByTeamId("t_1")).resolves.toHaveLength(3);
-    await expect(create("p_6")).resolves.toBe("limit_reached");
+    await expect(createInTeam("p_6")).resolves.toBe(false);
     await expect(products().findById("p_6")).resolves.toBeNull();
   });
 
@@ -248,5 +258,47 @@ describe("ProductRepository on D1", () => {
     const listed = await products().listByTeamId("t_1");
 
     expect(listed.map(({ id }) => id)).toEqual(["p_old", "p_new"]);
+  });
+
+  it("lists the products of more teams than one query can bind, and of no other", async () => {
+    const teamIds = Array.from({ length: 101 }, (_, index) => `t_${String(index)}`);
+    const all = [...teamIds, "t_other"];
+    await d1.client.team.createMany({ data: all.map((id) => ({ id, name: id, slug: id })) });
+    await d1.client.product.createMany({
+      data: all.map((teamId) => ({
+        teamId,
+        name: teamId,
+        competitors: [],
+        painPoints: [],
+        exclusions: [],
+      })),
+    });
+
+    const listed = await products().listByTeamIds(teamIds);
+
+    expect(listed.map(({ teamId }) => teamId).toSorted()).toEqual(teamIds.toSorted());
+    await expect(products().listByTeamIds([])).resolves.toEqual([]);
+  });
+
+  it("finds a slug taken by any product but the one left out", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { slug: "acme" });
+
+    await expect(products().isSlugTaken("acme")).resolves.toBe(true);
+    await expect(products().isSlugTaken("acme", "p_2")).resolves.toBe(true);
+    await expect(products().isSlugTaken("acme", "p_1")).resolves.toBe(false);
+    await expect(products().isSlugTaken("other")).resolves.toBe(false);
+  });
+
+  it("deletes one product and frees its slug, and accepts one that is already gone", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { slug: "acme" });
+    const other = await seedProduct(d1.client, "p_2", "t_1");
+
+    await products().delete("p_1");
+    await products().delete("p_1");
+
+    await expect(products().listByTeamId("t_1")).resolves.toEqual([other]);
+    await expect(products().isSlugTaken("acme")).resolves.toBe(false);
   });
 });

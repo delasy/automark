@@ -1,6 +1,7 @@
-import { prisma, type Product } from "@huglead/db";
+import { prisma, type Product, repositories } from "@huglead/db";
 import { httpStatus } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
+import { vi } from "vitest";
 import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import type { JobHandlers } from "../../src/engine/handlers.js";
@@ -157,6 +158,22 @@ export async function changeProducts(
   data: Partial<Pick<Product, "name" | "offer" | "status" | "updatedAt" | "url">>,
 ): Promise<void> {
   await prisma.product.updateMany({ where: { teamId }, data });
+}
+
+export function whileNextProductIsAdded(run: () => Promise<unknown>): void {
+  const create = repositories.product.createWithinLimit.bind(repositories.product);
+  vi.spyOn(repositories.product, "createWithinLimit").mockImplementationOnce(async (...input) => {
+    await run();
+    return create(...input);
+  });
+}
+
+export function whileNextProductIsChanged(run: () => Promise<unknown>): void {
+  const update = repositories.product.updateIfUnchanged.bind(repositories.product);
+  vi.spyOn(repositories.product, "updateIfUnchanged").mockImplementationOnce(async (...input) => {
+    await run();
+    return update(...input);
+  });
 }
 
 function isBuildJob({ type }: EngineMessage): boolean {

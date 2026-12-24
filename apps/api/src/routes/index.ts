@@ -19,6 +19,15 @@ export { healthHandler, healthRoute } from "./health.route.js";
 export { invitesAcceptHandler, invitesAcceptRoute } from "./invites-accept.route.js";
 export { invitesPreviewHandler, invitesPreviewRoute } from "./invites-preview.route.js";
 export { pingHandler, pingRoute } from "./ping.route.js";
+export { projectsCreateHandler, projectsCreateRoute } from "./projects-create.route.js";
+export { projectsDeleteHandler, projectsDeleteRoute } from "./projects-delete.route.js";
+export { projectsGetHandler, projectsGetRoute } from "./projects-get.route.js";
+export { projectsListHandler, projectsListRoute } from "./projects-list.route.js";
+export {
+  projectsSlugAvailableHandler,
+  projectsSlugAvailableRoute,
+} from "./projects-slug-available.route.js";
+export { projectsUpdateHandler, projectsUpdateRoute } from "./projects-update.route.js";
 export { readyHandler, readyRoute } from "./ready.route.js";
 export {
   makeTeamBillingAddressUpdateHandler,
