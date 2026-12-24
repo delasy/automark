@@ -1,0 +1,25 @@
+apps/api/src/engine/tools/define-tool.ts
+  s_2649a0f1e4d5c4::t_32bc132a6ccb83 1-61
+apps/api/tests/unit/engine/tools/define-tool.test.ts
+  s_2649a0f1e4d5c4::t_32bc132a6ccb83 1-61
+apps/api/tests/unit/engine/tools/registry.test.ts
+  s_2649a0f1e4d5c4::t_32bc132a6ccb83 1-44
+apps/api/src/engine/tools/registry.ts
+  s_2649a0f1e4d5c4::t_32bc132a6ccb83 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db418921b812857599b11b79ea48b6001f3f2047",
+  "prompts": {},
+  "sessions": {
+    "s_2649a0f1e4d5c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc00e84b-02a2-40fe-ae5a-727d49101748",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
