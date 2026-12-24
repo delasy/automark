@@ -99,7 +99,7 @@ module "dmarc" {
 
   zone_id = var.cloudflare_zone_id
   policies = {
-    (var.web_hostname)         = "quarantine"
+    (var.web_hostname)         = "reject"
     "mail.${var.web_hostname}" = "reject"
   }
 }
