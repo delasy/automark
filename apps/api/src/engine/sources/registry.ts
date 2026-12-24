@@ -50,6 +50,11 @@ export function createSignalSources(entries: SignalSourceEntries): SignalSources
   };
 }
 
-export const signalSourceEntries: SignalSourceEntries = {};
+export const signalSourceEntries: SignalSourceEntries = {
+  reddit: {
+    secrets: ["CONTEXT_DEV_API_KEY"],
+    load: async () => (await import("./reddit.js")).redditSource,
+  },
+};
 
 export const signalSources: SignalSources = createSignalSources(signalSourceEntries);
