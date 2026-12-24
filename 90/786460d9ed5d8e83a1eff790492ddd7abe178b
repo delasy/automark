@@ -1,0 +1,102 @@
+apps/web/src/hooks/useConsentDecision.ts
+  s_6e495c8c920885::t_2616d5f9b58c06 8,44
+apps/web/src/components/teams/billing/plan/PlanPaymentMethodControl.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 6,20,22,28
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_6e495c8c920885::t_1268e309ab6abe 158-165,174,177,181-182
+apps/api/src/lib/payments/paddle-provider.ts
+  s_6e495c8c920885::t_98f455d969079f 121,125,296-332,526-527,532-542,556
+  s_6e495c8c920885::t_ec760ca1aad652 79-80,122-124,126-128,543-555,557-564
+apps/web/src/app/(public)/connect/page.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 2,9-12,28-29
+apps/web/tests/team-plan.spec.ts
+  s_6e495c8c920885::t_2616d5f9b58c06 626
+  s_6e495c8c920885::t_615851524db3f0 18,257-296,473
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_6e495c8c920885::t_1268e309ab6abe 31,61
+packages/shared/src/constants/error.constant.ts
+  s_6e495c8c920885::t_fb23f4a909f5d2 20
+apps/web/tests/landing.spec.ts
+  s_6e495c8c920885::t_2616d5f9b58c06 178-192
+apps/api/tests/integration/engine-digest.test.ts
+  s_6e495c8c920885::t_3658b07882f9ac 304-308,344,377,380-381,383-384,390,392,398-404
+scripts/pr.sh
+  s_6e495c8c920885::t_2616d5f9b58c06 83
+packages/db/tests/repositories/team.repository.test.ts
+  s_6e495c8c920885::t_c43ed3dfb6354f 561,570-572
+  s_6e495c8c920885::t_1268e309ab6abe 18,560,562-569
+  s_6e495c8c920885::t_38c27d27a143e2 573
+apps/api/src/routes/email-unsubscribe.route.ts
+  s_6e495c8c920885::t_3936281fbc53cd 3-8,12-13,15,22-28,85-86,98-99,123,129,134-138,145-155,164-167
+  s_6e495c8c920885::t_984c35c0c65194 168
+apps/api/src/services/email.service.ts
+  s_6e495c8c920885::t_3936281fbc53cd 44,51,79,86-89,159,266-270,281
+apps/api/tests/integration/team-plan.test.ts
+  s_6e495c8c920885::t_9ca3b5588dc373 45-50,333-334
+  s_6e495c8c920885::t_d21c17f2e49e93 64,194-205,603-627,670-671,673,676-677,679-680,682-736
+  s_6e495c8c920885::t_fb23f4a909f5d2 628-669,672,674-675,678,681,738-740
+  s_6e495c8c920885::t_e3e6b0d6294ba7 737
+apps/web/src/components/teams/members/ConfirmDialog.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 10,26,57
+packages/db/prisma/schema/lead.prisma
+  s_6e495c8c920885::t_c43ed3dfb6354f 28
+apps/api/src/routes/team-plan.route.ts
+  s_6e495c8c920885::t_98f455d969079f 108-109,120-122
+apps/api/tests/unit/lib/payments/paddle-provider.test.ts
+  s_6e495c8c920885::t_9ca3b5588dc373 13-18,35,599-619,621-631,633-634,636-638,640-644,646-648,658,663,666-671,673-705
+  s_6e495c8c920885::t_98f455d969079f 706-709
+  s_6e495c8c920885::t_fb23f4a909f5d2 620,632,635,639,645,649-657,659-662,664-665,672,710
+  s_6e495c8c920885::t_d3af22c8508746 711-712
+.claude/guidance/feature-pipeline.md
+  s_6e495c8c920885::t_2616d5f9b58c06 29
+.claude/skills/release-feature/SKILL.md
+  s_6e495c8c920885::t_2616d5f9b58c06 27
+apps/web/src/components/layouts/SiteHeaderVisitorActions.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 1-21
+apps/web/tests/unit/checkout-error-message.test.ts
+  s_6e495c8c920885::t_fb23f4a909f5d2 1-32
+apps/api/tests/unit/services/team-plan-billing.service.test.ts
+  s_6e495c8c920885::t_fb23f4a909f5d2 131
+packages/db/migrations/0005_lead_team_created_at_index.sql
+  s_6e495c8c920885::t_c43ed3dfb6354f 1-2
+apps/web/src/components/teams/billing/plan/CancelSubscriptionAction.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 57
+apps/api/src/engine/jobs/send-digest.job.ts
+  s_6e495c8c920885::t_3936281fbc53cd 90
+apps/web/src/app/(public)/changelog/page.tsx
+  s_6e495c8c920885::t_2616d5f9b58c06 5-8,27-28
+apps/api/src/engine/digest-opt-out.ts
+  s_6e495c8c920885::t_3936281fbc53cd 1,26-27
+  s_6e495c8c920885::t_d6918dcd95a8ef 28-29
+apps/api/src/services/team-plan-billing.service.ts
+  s_6e495c8c920885::t_98f455d969079f 22,99-101
+  s_6e495c8c920885::t_972e526fc519c7 104-110,115-118
+apps/api/tests/unit/services/email.service.test.ts
+  s_6e495c8c920885::t_3658b07882f9ac 287
+apps/web/src/hooks/useAfterPageRestore.ts
+  s_6e495c8c920885::t_2616d5f9b58c06 1-16
+apps/web/src/components/teams/OnboardingPaymentStep.tsx
+  s_6e495c8c920885::t_40ac9579554fc3 12,60,97
+apps/web/src/components/teams/billing/plan/plan.util.ts
+  s_6e495c8c920885::t_9b2f2b7e50a118 51-54,56-59,67-72
+apps/web/tests/onboarding.spec.ts
+  s_6e495c8c920885::t_2a1d4988311187 1,28,48,288,296-319
+apps/web/tests/support/team-subscription.ts
+  s_6e495c8c920885::t_a87c989dd25a23 1,51-55,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "90786460d9ed5d8e83a1eff790492ddd7abe178b",
+  "prompts": {},
+  "sessions": {
+    "s_6e495c8c920885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ccd88e4-2826-4be1-b39d-5e31559dc8f5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
