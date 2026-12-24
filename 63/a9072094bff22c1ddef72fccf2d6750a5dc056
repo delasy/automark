@@ -1,0 +1,326 @@
+apps/api/tests/integration/engine-web-monitors.test.ts
+  s_f7626f8e366b96::t_a194da0f0ff0e7 18-105
+  s_f7626f8e366b96::t_d8335bc6fa5ab1 1-17,106-331
+apps/api/.env.example
+  s_f7626f8e366b96::t_c5e59aaf019275 1-2,11-12,19-20,36-39,41-42
+apps/api/scripts/check-lazy-runtime.ts
+  s_f7626f8e366b96::t_08e4e9ab7f8a1d 4-9
+apps/api/src/app.ts
+  s_f7626f8e366b96::t_7e949484a0c843 91,127
+apps/api/src/bindings.ts
+  s_f7626f8e366b96::t_1f9053465e27ae 5,12,30
+apps/api/src/cron.ts
+  s_f7626f8e366b96::t_787c6332a4d495 1,20-23
+apps/api/src/engine/chunks.ts
+  s_f7626f8e366b96::t_7c2a75c0cf8fab 1-9
+apps/api/src/engine/constants.ts
+  s_f7626f8e366b96::t_37407d3a2fa992 1-22
+apps/api/src/engine/consumer.ts
+  s_f7626f8e366b96::t_b738bfc4e7c463 1-82
+apps/api/src/engine/dispatcher.ts
+  s_f7626f8e366b96::t_850c6b58c0531b 1-122
+apps/api/src/engine/enqueue.ts
+  s_f7626f8e366b96::t_4baa60fa7d1cb5 1-18
+apps/api/src/engine/fingerprint.ts
+  s_f7626f8e366b96::t_634a7e88132338 1-34
+apps/api/src/engine/handlers.ts
+  s_f7626f8e366b96::t_e0144f72755abe 1-12
+apps/api/src/engine/jobs/run-query.job.ts
+  s_f7626f8e366b96::t_1c336628bc986e 1-100
+apps/api/src/engine/messages.ts
+  s_f7626f8e366b96::t_5a046d24797ca7 1-23
+apps/api/src/engine/person.ts
+  s_f7626f8e366b96::t_50945747cb3595 1-93
+apps/api/src/engine/signals.ts
+  s_f7626f8e366b96::t_5df29cade02f54 1-149
+apps/api/src/engine/sources/adapter.ts
+  s_f7626f8e366b96::t_aa506b674908bb 1-39
+apps/api/src/engine/sources/context-dev-phrase.ts
+  s_f7626f8e366b96::t_2b54543731b115 1-21
+apps/api/src/engine/sources/linkedin-apify.ts
+  s_f7626f8e366b96::t_d714066dcc4e86 1-82
+apps/api/src/engine/sources/linkedin-engager.ts
+  s_f7626f8e366b96::t_5abaf319c9cc70 1-119
+apps/api/src/engine/sources/linkedin-post.ts
+  s_f7626f8e366b96::t_00c4d82b625675 1-74
+apps/api/src/engine/sources/linkedin-treg.ts
+  s_f7626f8e366b96::t_5e56a86f5c9a40 1-73
+apps/api/src/engine/sources/linkedin.ts
+  s_f7626f8e366b96::t_dea387d481a1c9 1-175
+apps/api/src/engine/sources/phrase-check.ts
+  s_f7626f8e366b96::t_71cfaeb7a26346 1-18
+apps/api/src/engine/sources/phrase-match.ts
+  s_f7626f8e366b96::t_4bcc5105c33362 1-28
+apps/api/src/engine/sources/provider-switch.ts
+  s_f7626f8e366b96::t_b9ae88465a1cc5 1-163
+apps/api/src/engine/sources/reddit.ts
+  s_f7626f8e366b96::t_bc8bd69b16652f 1-111
+apps/api/src/engine/sources/registry.ts
+  s_f7626f8e366b96::t_b27ecbea307a4c 1-66
+apps/api/src/engine/sources/web-monitor.ts
+  s_f7626f8e366b96::t_cc1ebc4bf75d45 1-242
+apps/api/src/engine/sources/web-page.ts
+  s_f7626f8e366b96::t_258470d5431afd 1-48
+apps/api/src/engine/sources/web.ts
+  s_f7626f8e366b96::t_8a6530e5300b39 1-60
+apps/api/src/engine/sources/x-post.ts
+  s_f7626f8e366b96::t_8aaf5cbf7683c6 1-67
+apps/api/src/engine/sources/x-socialdata.ts
+  s_f7626f8e366b96::t_bb29721a260f4c 1-44
+apps/api/src/engine/sources/x-treg.ts
+  s_f7626f8e366b96::t_98c8a06520e66f 1-63
+apps/api/src/engine/sources/x.ts
+  s_f7626f8e366b96::t_1db980e47ad2c4 1-92
+apps/api/src/engine/subscriptions.ts
+  s_f7626f8e366b96::t_0f1cb260cac828 1-43
+apps/api/src/engine/tools/define-tool.ts
+  s_f7626f8e366b96::t_62e9c2c0e77865 1-60
+apps/api/src/engine/tools/registry.ts
+  s_f7626f8e366b96::t_3121e3852536d3 1-20
+apps/api/src/engine/untrusted-text.ts
+  s_f7626f8e366b96::t_2f1181d676e5a5 1-8
+apps/api/src/engine/usage.ts
+  s_f7626f8e366b96::t_682e76a2829f17 1-49
+apps/api/src/engine/vendor-error.ts
+  s_f7626f8e366b96::t_88a9ff4c115169 1-32
+apps/api/src/engine/vendors/apify.ts
+  s_f7626f8e366b96::t_815f8fb2c47660 1-64
+apps/api/src/engine/vendors/context-dev-webhook.ts
+  s_f7626f8e366b96::t_abb65a0f2a0074 1-33
+apps/api/src/engine/vendors/context-dev.ts
+  s_f7626f8e366b96::t_6f432578cad171 1-82
+apps/api/src/engine/vendors/openrouter.ts
+  s_f7626f8e366b96::t_ef51c7afea571b 1-96
+apps/api/src/engine/vendors/socialdata.ts
+  s_f7626f8e366b96::t_594e15c6bc747d 1-78
+apps/api/src/engine/vendors/treg.ts
+  s_f7626f8e366b96::t_0121d40a63a3ee 1-130
+apps/api/src/engine/vendors/vendor-answer.ts
+  s_f7626f8e366b96::t_0c7ac58d45a1f2 1-27
+apps/api/src/engine/vendors/vendor-request.ts
+  s_f7626f8e366b96::t_be214875008c46 1-176
+apps/api/src/engine/web-url.ts
+  s_f7626f8e366b96::t_6457a7bfbee4ef 1-8
+apps/api/src/env.ts
+  s_f7626f8e366b96::t_ecf8d1933b20aa 27,33,54,97-98,100
+apps/api/src/index.ts
+  s_f7626f8e366b96::t_f33b806e03bf41 4,29-30,49-55
+apps/api/src/routes/webhooks-context-dev.route.ts
+  s_f7626f8e366b96::t_8dbc4fe9a9a6ce 1-41
+apps/api/tests/helpers/cloudflare-workers.ts
+  s_f7626f8e366b96::t_2f913b5133b914 8-9,16,33,54-55,140-175,179
+apps/api/tests/helpers/context-dev-webhook.ts
+  s_f7626f8e366b96::t_1ae868788c497a 1-31
+apps/api/tests/helpers/engine-batch.ts
+  s_f7626f8e366b96::t_4a20b283fcb7d5 1-36
+apps/api/tests/helpers/engine-messages.ts
+  s_f7626f8e366b96::t_50d785dc39d6de 1-23
+apps/api/tests/helpers/engine-poll.ts
+  s_f7626f8e366b96::t_9f52a27c90c609 1-44
+apps/api/tests/helpers/engine-source.ts
+  s_f7626f8e366b96::t_16dd23b404d984 1-134
+apps/api/tests/helpers/fetch-routes.ts
+  s_f7626f8e366b96::t_9ef670dbe0dece 41-51
+apps/api/tests/helpers/reddit-answers.ts
+  s_f7626f8e366b96::t_85524569374f1a 1-26
+apps/api/tests/helpers/signal-query.ts
+  s_f7626f8e366b96::t_09c45f99264554 1-35
+apps/api/tests/helpers/web-answers.ts
+  s_f7626f8e366b96::t_6e5511643a5ee5 1-20
+apps/api/tests/helpers/web-monitors.ts
+  s_f7626f8e366b96::t_f42fbe3f85ba1e 1-138
+apps/api/tests/integration/api-session-access.test.ts
+  s_f7626f8e366b96::t_e2e30f493ed01e 45-46
+apps/api/tests/integration/engine-fan-out.test.ts
+  s_f7626f8e366b96::t_7966c53d34a688 1-170
+apps/api/tests/integration/engine-linkedin-engagers.test.ts
+  s_f7626f8e366b96::t_e2b77c04a5a031 1-402
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_f7626f8e366b96::t_f824ff32d62664 1-254
+apps/api/tests/integration/engine-polling.test.ts
+  s_f7626f8e366b96::t_778e61298b7594 1-428
+apps/api/tests/integration/engine-reddit.test.ts
+  s_f7626f8e366b96::t_55b729cfead9cb 1-137
+apps/api/tests/integration/engine-signals.test.ts
+  s_f7626f8e366b96::t_6b120939fe66df 1-169
+apps/api/tests/integration/engine-vendor-usage.test.ts
+  s_f7626f8e366b96::t_98f943292888ba 1-145
+apps/api/tests/integration/engine-web.test.ts
+  s_f7626f8e366b96::t_f82c317c8a158a 1-126
+apps/api/tests/integration/engine-x-source.test.ts
+  s_f7626f8e366b96::t_b0091e2be700c4 1-433
+apps/api/tests/integration/webhooks-context-dev.test.ts
+  s_f7626f8e366b96::t_6791c8a1c4ca4d 1-132
+apps/api/tests/setup.ts
+  s_f7626f8e366b96::t_198b2374c1bbdd 10-15
+apps/api/tests/unit/cron.test.ts
+  s_f7626f8e366b96::t_3778d76eefc841 8-16,50,54,57,66
+apps/api/tests/unit/engine/constants.test.ts
+  s_f7626f8e366b96::t_fb0cfcc47eb3c2 1-17
+apps/api/tests/unit/engine/consumer.test.ts
+  s_f7626f8e366b96::t_8182ec94b56066 1-190
+apps/api/tests/unit/engine/enqueue.test.ts
+  s_f7626f8e366b96::t_9581de35636c93 1-71
+apps/api/tests/unit/engine/fingerprint.test.ts
+  s_f7626f8e366b96::t_790474a9d61827 1-90
+apps/api/tests/unit/engine/messages.test.ts
+  s_f7626f8e366b96::t_f45206aa702a17 1-23
+apps/api/tests/unit/engine/person.test.ts
+  s_f7626f8e366b96::t_355fb380b3b694 1-97
+apps/api/tests/unit/engine/sources/phrase-check.test.ts
+  s_f7626f8e366b96::t_c36007ca17a19f 1-92
+apps/api/tests/unit/engine/sources/phrase-match.test.ts
+  s_f7626f8e366b96::t_83ec0f6629c87b 1-74
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_f7626f8e366b96::t_5cc79aa15f1df9 1-140
+apps/api/tests/unit/engine/sources/registry.test.ts
+  s_f7626f8e366b96::t_719afa02549566 1-29
+apps/api/tests/unit/engine/sources/web.test.ts
+  s_f7626f8e366b96::t_f02eb29b06a51d 1-259
+apps/api/tests/unit/engine/tools/define-tool.test.ts
+  s_f7626f8e366b96::t_033d8d33defa4d 1-61
+apps/api/tests/unit/engine/tools/registry.test.ts
+  s_f7626f8e366b96::t_00fe5936a5cd6f 1-44
+apps/api/tests/unit/engine/untrusted-text.test.ts
+  s_f7626f8e366b96::t_0b2ab9f42891d5 1-37
+apps/api/tests/unit/engine/usage.test.ts
+  s_f7626f8e366b96::t_87e3890962bac7 1-35
+apps/api/tests/unit/engine/vendor-error.test.ts
+  s_f7626f8e366b96::t_62294a726f1192 1-21
+apps/api/tests/unit/engine/vendors/apify.test.ts
+  s_f7626f8e366b96::t_8eba4529ae5f46 1-101
+apps/api/tests/unit/engine/vendors/context-dev.test.ts
+  s_f7626f8e366b96::t_c8b216c996995f 1-227
+apps/api/tests/unit/engine/vendors/openrouter.test.ts
+  s_f7626f8e366b96::t_2fcf62b90687e3 1-191
+apps/api/tests/unit/engine/vendors/socialdata.test.ts
+  s_f7626f8e366b96::t_98f255a33b161e 1-105
+apps/api/tests/unit/engine/vendors/treg.test.ts
+  s_f7626f8e366b96::t_2a17a9904f8c76 1-198
+apps/api/tests/unit/env.test.ts
+  s_f7626f8e366b96::t_80527e8d2f12ef 14-19,173-203
+apps/api/tests/unit/index.test.ts
+  s_f7626f8e366b96::t_54f2e03ee478d9 1-5,64-67,77,84,89,91,102
+apps/api/tests/unit/wrangler-contract.test.ts
+  s_f7626f8e366b96::t_2fe32677b0bdab 30-36,41,100,106-112
+apps/api/wrangler.jsonc
+  s_f7626f8e366b96::t_dc704c4037714d 66-77
+packages/db/migrations/0002_engine_contracts.sql
+  s_f7626f8e366b96::t_1a0be5e5c8628d 1-304
+packages/db/prisma/schema/lead-event.prisma
+  s_f7626f8e366b96::t_dd218874cbad60 1-28
+packages/db/prisma/schema/lead.prisma
+  s_f7626f8e366b96::t_0777b37169ad0c 1-45
+packages/db/prisma/schema/message-template.prisma
+  s_f7626f8e366b96::t_7af374ccb1c20d 1-26
+packages/db/prisma/schema/person.prisma
+  s_f7626f8e366b96::t_067ee1259d5253 1-16
+packages/db/prisma/schema/product-query.prisma
+  s_f7626f8e366b96::t_daa30c8ab62257 1-22
+packages/db/prisma/schema/product.prisma
+  s_f7626f8e366b96::t_945114d41bdbf5 1-35
+packages/db/prisma/schema/provider-health.prisma
+  s_f7626f8e366b96::t_b326d945a84f6d 1-9
+packages/db/prisma/schema/provider-usage.prisma
+  s_f7626f8e366b96::t_fc4043de3a445c 1-28
+packages/db/prisma/schema/query-signal.prisma
+  s_f7626f8e366b96::t_3c86eb74b8fb4f 1-13
+packages/db/prisma/schema/removed-person.prisma
+  s_f7626f8e366b96::t_f16bd999e06495 1-7
+packages/db/prisma/schema/signal-grade.prisma
+  s_f7626f8e366b96::t_352f22996151dc 1-31
+packages/db/prisma/schema/signal-query.prisma
+  s_f7626f8e366b96::t_dda6a8ef5b5250 1-36
+packages/db/prisma/schema/signal.prisma
+  s_f7626f8e366b96::t_2140275a13773f 1-47
+packages/db/prisma/schema/team.prisma
+  s_f7626f8e366b96::t_f95fcda145ceff 15-16,19-21,23
+packages/db/src/d1-columns.ts
+  s_f7626f8e366b96::t_c8bfc33cdfea28 14-29,55-66
+packages/db/src/index.ts
+  s_f7626f8e366b96::t_492657eba9e3c4 27-33,37,46-48
+packages/db/src/repositories/index.ts
+  s_f7626f8e366b96::t_8e6123ee22b203 4-6,8-16,28-30,32-40,52-64,66-88
+packages/db/src/repositories/lead-event.repository.ts
+  s_f7626f8e366b96::t_30e442aa70fe68 1-31
+packages/db/src/repositories/lead.repository.ts
+  s_f7626f8e366b96::t_52c217bdd13ff7 1-240
+packages/db/src/repositories/message-template.repository.ts
+  s_f7626f8e366b96::t_7caf66576da97a 1-86
+packages/db/src/repositories/person.repository.ts
+  s_f7626f8e366b96::t_7e091a7df997ce 1-50
+packages/db/src/repositories/product-query.repository.ts
+  s_f7626f8e366b96::t_eeac58582b8891 1-104
+packages/db/src/repositories/product.repository.ts
+  s_f7626f8e366b96::t_e244b224c8b232 1-136
+packages/db/src/repositories/provider-health.repository.ts
+  s_f7626f8e366b96::t_b2f7d25075bae0 1-78
+packages/db/src/repositories/provider-usage.repository.ts
+  s_f7626f8e366b96::t_2b3e9c8f47abec 1-20
+packages/db/src/repositories/removed-person.repository.ts
+  s_f7626f8e366b96::t_21461c6a770828 1-43
+packages/db/src/repositories/row-page.ts
+  s_f7626f8e366b96::t_b9ef2d1d072b9c 3-4
+packages/db/src/repositories/signal-grade.repository.ts
+  s_f7626f8e366b96::t_612eda866fad5b 1-150
+packages/db/src/repositories/signal-query.repository.ts
+  s_f7626f8e366b96::t_718b64760277e9 1-298
+packages/db/src/repositories/signal.repository.ts
+  s_f7626f8e366b96::t_4e0eea7a5ff313 1-107
+packages/db/src/repositories/team.repository.ts
+  s_f7626f8e366b96::t_39fb8a6a07823f 16,18
+packages/db/tests/d1-columns.test.ts
+  s_f7626f8e366b96::t_ee87265ed0a434 6,9,36-44,116-134
+packages/db/tests/helpers/d1-fixtures.ts
+  s_f7626f8e366b96::t_7dc1ecb6b3c42a 1-11,63-141
+packages/db/tests/migrations/foreign-key-cascades.test.ts
+  s_f7626f8e366b96::t_b88f7b12e123f3 8,201-211,213-214
+packages/db/tests/repositories/lead-event.repository.test.ts
+  s_f7626f8e366b96::t_5d553f0417e606 1-35
+packages/db/tests/repositories/lead.repository.test.ts
+  s_f7626f8e366b96::t_f866f2ad152f12 1-299
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_f7626f8e366b96::t_b1cf8365917546 1-86
+packages/db/tests/repositories/person.repository.test.ts
+  s_f7626f8e366b96::t_468317e6a4259b 1-58
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_f7626f8e366b96::t_c942e88639887c 1-59
+packages/db/tests/repositories/product.repository.test.ts
+  s_f7626f8e366b96::t_de17ae335a74f4 1-144
+packages/db/tests/repositories/provider-health.repository.test.ts
+  s_f7626f8e366b96::t_5d64bc35d5168b 1-48
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_f7626f8e366b96::t_4d1f1ccf7107cc 1-28
+packages/db/tests/repositories/removed-person.repository.test.ts
+  s_f7626f8e366b96::t_1ccc7cfab8b37a 1-20
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_f7626f8e366b96::t_5bec7dd5a3d474 1-187
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_f7626f8e366b96::t_5fc0176d43a365 1-318
+packages/db/tests/repositories/signal.repository.test.ts
+  s_f7626f8e366b96::t_e9324c6c4dd12e 1-104
+packages/db/tests/storage-values-prisma.test.ts
+  s_f7626f8e366b96::t_7b9a3a559053bf 3-9,13,15-28,34-40,44
+packages/shared/src/constants/http-status.constant.ts
+  s_f7626f8e366b96::t_a843ea9c9260d8 29,32
+packages/storage-values/src/engine.ts
+  s_f7626f8e366b96::t_70ddb04f786bec 1-94
+packages/storage-values/src/index.ts
+  s_f7626f8e366b96::t_3e160c867b1b07 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "63a9072094bff22c1ddef72fccf2d6750a5dc056",
+  "prompts": {},
+  "sessions": {
+    "s_f7626f8e366b96": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "899bc93a-ef6b-4aaa-a0c1-8fe99a11b95b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
