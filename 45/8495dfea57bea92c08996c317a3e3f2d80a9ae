@@ -1,0 +1,47 @@
+apps/api/tests/helpers/engine-leads.ts
+  s_fb9e71a0c04493::t_3ad4215a7b32a5 34
+packages/db/tests/repositories/lead-report.repository.test.ts
+  s_fb9e71a0c04493::t_2186547d0e9194 175-179
+  s_fb9e71a0c04493::t_00c37cd157f6f6 1-16,18-174,180-192
+  s_fb9e71a0c04493::t_87944ac415e372 17
+apps/api/src/engine/tools/get-report.tool.ts
+  s_fb9e71a0c04493::t_966174ab526650 7-66,70-105
+  s_fb9e71a0c04493::t_2186547d0e9194 1-6,67-69
+packages/db/src/repositories/index.ts
+  s_fb9e71a0c04493::t_d8535c755ab260 5,31,55-59
+apps/api/src/engine/tools/record-outcomes.tool.ts
+  s_fb9e71a0c04493::t_5b3657674e21f4 1-7,15,24,100-113,115-116,122-128,134-161,164
+  s_fb9e71a0c04493::t_5b6a34e9ab60cc 36-38
+  s_fb9e71a0c04493::t_966174ab526650 8-14,16-23,25-35,39-99,114,117-121,129-133,162-163,165-183,185-210
+  s_fb9e71a0c04493::t_2186547d0e9194 184
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_fb9e71a0c04493::t_abc2a9c926f733 10,28-53,140,142-146,149-177,319-383,391,397-433
+  s_fb9e71a0c04493::t_2186547d0e9194 101-103,442-444
+  s_fb9e71a0c04493::t_3ad4215a7b32a5 1-9,11-27,54-100,104-139,141,147-148,178-318,384-390,392-396,434-441,445-452
+apps/api/tests/integration/engine-report.test.ts
+  s_fb9e71a0c04493::t_3ad4215a7b32a5 2-40,42,44-70,72-73,82,84-87,89-139,142-195
+  s_fb9e71a0c04493::t_87944ac415e372 1,41,43,71,74-81,83,88,140-141
+apps/api/src/engine/tools/registry.ts
+  s_fb9e71a0c04493::t_d8535c755ab260 10-11
+packages/db/src/repositories/lead-report.repository.ts
+  s_fb9e71a0c04493::t_d8535c755ab260 1-11,13-175
+  s_fb9e71a0c04493::t_e0fe0b2d925282 12
+packages/db/src/repositories/signal-query.repository.ts
+  s_fb9e71a0c04493::t_d8535c755ab260 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "458495dfea57bea92c08996c317a3e3f2d80a9ae",
+  "prompts": {},
+  "sessions": {
+    "s_fb9e71a0c04493": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce562ee1-eb0a-40d1-b64f-b99f2c6228a7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
