@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { profileConstants } from "./profile/constants.js";
 
 export const MAX_SIGNALS_PER_GRADE = 20;
 
@@ -6,6 +7,12 @@ const IdSchema = z.string().min(1);
 
 export const EngineMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("profile.build"), productId: IdSchema }),
+  z.object({
+    type: z.literal("searches.extend"),
+    productId: IdSchema,
+    round: z.int().min(2).max(profileConstants.searchRounds),
+    queryIds: z.array(IdSchema).min(1),
+  }),
   z.object({ type: z.literal("query.poll"), queryId: IdSchema }),
   z.object({ type: z.literal("query.collect"), queryId: IdSchema, externalRunId: IdSchema }),
   z.object({

@@ -12,6 +12,11 @@ describe("leadScore", () => {
     expect(leadScore(100, 100)).toBe(100);
   });
 
+  it("makes a lead of someone unknown from an intent of 84, not of 83", () => {
+    expect(leadScore(84, 50)).toBe(70);
+    expect(leadScore(83, 50)).toBeLessThan(70);
+  });
+
   it("reaches the lead threshold exactly when 6 * intent + 4 * fit is 700 or more", () => {
     fc.assert(
       fc.property(percentage, percentage, (intent, fit) => {

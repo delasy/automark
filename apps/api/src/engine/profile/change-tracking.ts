@@ -11,7 +11,14 @@ import { cleanUntrustedText } from "../untrusted-text.js";
 import { lookUpCompetitorPage, publicCompetitorDomain } from "./competitors.js";
 import { profileConstants } from "./constants.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
-import { BUYER_KINDS, competitorSearches, liveOf, roomIn, watchedCompetitor } from "./searches.js";
+import {
+  BUYER_KINDS,
+  BUYER_SOURCES,
+  competitorSearches,
+  liveOf,
+  roomIn,
+  watchedCompetitor,
+} from "./searches.js";
 import { findTeamProduct } from "./team-product.js";
 
 type Competitor = Product["competitors"][number];
@@ -49,7 +56,6 @@ interface WantedPhrase {
   phrase: string;
 }
 
-const PHRASE_SOURCES = ["reddit", "x", "linkedin"] as const;
 const SAME_TERMS_LIMIT = 500;
 
 const { maxPhraseTerms, nameMaxLength, trackingLimits } = profileConstants;
@@ -141,7 +147,7 @@ async function removeCompetitors(
 }
 
 async function addPhrasesOn(
-  source: (typeof PHRASE_SOURCES)[number],
+  source: (typeof BUYER_SOURCES)[number],
   product: Product,
   phrases: readonly WantedPhrase[],
   subscriptions: readonly ProductQueryWithQuery[],
@@ -189,7 +195,7 @@ async function addPhrases(
   }
 
   const refused = await Promise.all(
-    PHRASE_SOURCES.map((source) =>
+    BUYER_SOURCES.map((source) =>
       addPhrasesOn(source, product, [...phrases.values()], subscriptions),
     ),
   );

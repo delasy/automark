@@ -168,7 +168,7 @@ describe("the registered sources without their secrets, on D1 (integration)", ()
 });
 
 describe("running a search on D1 (integration)", () => {
-  it("looks back seven days first, then from an hour before the last successful run", async () => {
+  it("looks back first, then polls from an hour before the last successful run", async () => {
     const { poll, sources } = memorySource();
     poll.mockResolvedValueOnce(pollResult([], "cursor-1"));
     const query = await subscribed("orbit login", sources);
@@ -180,7 +180,7 @@ describe("running a search on D1 (integration)", () => {
       throw new Error("The first run was not completed");
     }
 
-    expect(poll.mock.calls[0]?.[1]).toEqual(new Date(firstRun.getTime() - time.ONE_WEEK));
+    expect(poll.mock.calls[0]?.[1]).toEqual(new Date(firstRun.getTime() - time.THIRTY_DAYS));
 
     poll.mockRejectedValueOnce(
       new VendorError("context.dev timed out", { provider: "context_dev", retryable: true }),
@@ -203,16 +203,35 @@ describe("running a search on D1 (integration)", () => {
     expect(poll.mock.calls[2]?.[0]).toMatchObject({ cursor: "cursor-1" });
   });
 
-  it("never looks back more than seven days", async () => {
-    const { poll, sources } = memorySource();
-    const query = await subscribed("orbit login", sources);
-    const longAgo = new Date(NOW.getTime() - time.THIRTY_DAYS);
-    await prisma.signalQuery.update({ where: { id: query.id }, data: { lastRunAt: longAgo } });
+  it.each([
+    { source: "reddit", days: 30 },
+    { source: "x", days: 30 },
+    { source: "linkedin", days: 30 },
+    { source: "web", days: 7 },
+  ] as const)("looks back $days days on $source at first, and never further", async (look) => {
+    const { source, days } = look;
+    const { poll, sources } = memorySource({ source });
+    const product = await seedSubscriber("subscriber");
+    const { query } = await subscribeProduct(
+      { ...phraseQuery(product, "orbit login"), source },
+      NOW,
+      sources,
+    );
+    const lookedBackMs = async () => {
+      const { lastRunAt } = await storedQuery(query);
+      return Number(lastRunAt) - Number(poll.mock.lastCall?.[1]);
+    };
 
     await deliverQueryJobs(sources);
+    await expect(lookedBackMs()).resolves.toBe(days * time.ONE_DAY);
 
-    const { lastRunAt } = await storedQuery(query);
-    expect(poll.mock.calls[0]?.[1]?.getTime()).toBe(Number(lastRunAt) - time.ONE_WEEK);
+    const longAgo = new Date(NOW.getTime() - 2 * time.THIRTY_DAYS);
+    await prisma.signalQuery.update({ where: { id: query.id }, data: { lastRunAt: longAgo } });
+    await enqueue({ type: "query.poll", queryId: query.id });
+    await deliverQueryJobs(sources);
+
+    expect(poll).toHaveBeenCalledTimes(2);
+    await expect(lookedBackMs()).resolves.toBe(days * time.ONE_DAY);
   });
 
   it("records what a poll cost against its query", async () => {
