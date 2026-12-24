@@ -107,6 +107,7 @@ export interface AuthConfig {
 
 const CHANGE_PASSWORD_PATH = "/change-password";
 const UPDATE_USER_PATH = "/update-user";
+const RESET_PASSWORD_PATH = "/reset-password";
 const VERIFY_EMAIL_PATH = "/verify-email";
 const REVOKE_SESSIONS_PATH = "/revoke-sessions";
 const REVOKE_OTHER_SESSIONS_PATH = "/revoke-other-sessions";
@@ -135,6 +136,8 @@ const FOREIGN_AVATAR_MESSAGE = "Upload a profile picture instead of linking one"
 const UNAUTHORIZED: ErrorCode = "UNAUTHORIZED";
 
 const UpdateUserImageBodySchema = z.looseObject({ image: z.unknown() });
+
+const DeleteConsentBodySchema = z.looseObject({ id: z.string() });
 
 const IssuedRefreshTokenSchema = z.looseObject({ refresh_token: z.string() });
 
@@ -171,6 +174,11 @@ interface VerifyEmailLink {
 
 export interface RequestOverride {
   context: Record<string, unknown>;
+}
+
+interface ConsentFilter {
+  id?: string;
+  userId: string;
 }
 
 interface QueryParamValue {
@@ -283,14 +291,21 @@ export async function deletePasswordResetTokens(
   });
 }
 
+async function restartUnusedPeriod(
+  prisma: Pick<PrismaClient, "oauthClient">,
+  consent: ConsentFilter,
+): Promise<void> {
+  await prisma.oauthClient.updateMany({
+    where: { clientDiscoveryId: null, consents: { some: consent } },
+    data: { updatedAt: new Date() },
+  });
+}
+
 async function disconnectAssistants(
   prisma: Pick<PrismaClient, "oauthClient" | "oauthConsent" | "oauthRefreshToken">,
   userId: string,
 ): Promise<void> {
-  await prisma.oauthClient.updateMany({
-    where: { clientDiscoveryId: null, consents: { some: { userId } } },
-    data: { updatedAt: new Date() },
-  });
+  await restartUnusedPeriod(prisma, { userId });
   await prisma.oauthConsent.deleteMany({ where: { userId } });
   await prisma.oauthRefreshToken.deleteMany({ where: { userId } });
 }
@@ -316,10 +331,16 @@ async function readStoredSession(ctx: GenericEndpointContext) {
 
 type StoredSession = Awaited<ReturnType<typeof readStoredSession>>;
 
-async function requireStoredSession(ctx: GenericEndpointContext): Promise<void> {
-  if ((await readStoredSession(ctx)) === null) {
+async function requireStoredSession(
+  ctx: GenericEndpointContext,
+): Promise<NonNullable<StoredSession>> {
+  const session = await readStoredSession(ctx);
+
+  if (session === null) {
     throw APIError.from("UNAUTHORIZED", { code: UNAUTHORIZED, message: "Unauthorized" });
   }
+
+  return session;
 }
 
 export const createAuth = (config: AuthConfig) => {
@@ -331,6 +352,15 @@ export const createAuth = (config: AuthConfig) => {
     }
 
     throw APIError.from("BAD_REQUEST", { code: INVALID_DATA, message: FOREIGN_AVATAR_MESSAGE });
+  };
+
+  const beforeDeleteConsent = async (ctx: GenericEndpointContext) => {
+    const { user } = await requireStoredSession(ctx);
+    const body = DeleteConsentBodySchema.safeParse(ctx.body);
+
+    if (body.success) {
+      await restartUnusedPeriod(config.prisma, { id: body.data.id, userId: user.id });
+    }
   };
 
   const redirectInvalidEmailChangeLink = (ctx: GenericEndpointContext) =>
@@ -560,7 +590,6 @@ export const createAuth = (config: AuthConfig) => {
       sendResetPassword: async ({ user, url }) => {
         await config.sendPasswordReset({ email: user.email, url });
       },
-      onPasswordReset: async ({ user }) => disconnectAssistants(config.prisma, user.id),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -641,8 +670,10 @@ export const createAuth = (config: AuthConfig) => {
             return beforeVerifyEmail(ctx);
           case CONSENT_PATH:
           case UPDATE_CONSENT_PATH:
+            await requireStoredSession(ctx);
+            return undefined;
           case DELETE_CONSENT_PATH:
-            return requireStoredSession(ctx);
+            return beforeDeleteConsent(ctx);
           default:
             return undefined;
         }
@@ -670,6 +701,22 @@ export const createAuth = (config: AuthConfig) => {
       }),
     },
     databaseHooks: {
+      verification: {
+        delete: {
+          before: async (verification, context) => {
+            if (
+              context?.path !== RESET_PASSWORD_PATH ||
+              !verification.identifier.startsWith(PASSWORD_RESET_IDENTIFIER_PREFIX) ||
+              verification.expiresAt <= new Date()
+            ) {
+              return;
+            }
+
+            await context.context.internalAdapter.deleteUserSessions(verification.value);
+            await disconnectAssistants(config.prisma, verification.value);
+          },
+        },
+      },
       account: {
         update: {
           before: async (_account, context) => {

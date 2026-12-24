@@ -97,7 +97,7 @@ export function publicCompetitorDomain(website: string): string | null {
   return domain !== null && assertPublicUrl(`https://${domain}`).ok ? domain : null;
 }
 
-function hasSameWords(left: string, right: string): boolean {
+export function hasSameWords(left: string, right: string): boolean {
   return textTerms(left).join(" ") === textTerms(right).join(" ");
 }
 

@@ -1,3 +1,4 @@
+import type { SignalKind } from "@huglead/db";
 import { describe, expect, it } from "vitest";
 import {
   type FilterableSignal,
@@ -14,6 +15,7 @@ const signal: FilterableSignal = {
   companyName: null,
   kind: "asking",
   postedAt: POSTED_AFTER,
+  source: "reddit",
   text: "Which tracker starts fast on an old laptop",
 };
 
@@ -31,8 +33,23 @@ const product: FilterProfile = {
   exclusions: ["art", "Job Board", "!"],
 };
 
-function reasonFor(data: Partial<FilterableSignal>, profile: Partial<FilterProfile> = {}) {
-  return findFilterReason({ ...signal, ...data }, { ...product, ...profile }, POSTED_AFTER);
+const JOB_AD_BODY = "You greet the guests and keep the till in order. ".repeat(25);
+
+function jobAd(headline: string, end = ""): string {
+  return `${headline}\n\nLocation: Leeds\nType: part-time\nSalary: 32k\n\n${JOB_AD_BODY}\n\n${end}`;
+}
+
+function reasonFor(
+  data: Partial<FilterableSignal>,
+  profile: Partial<FilterProfile> = {},
+  gradedKind?: SignalKind,
+) {
+  return findFilterReason(
+    { ...signal, ...data },
+    { ...product, ...profile },
+    POSTED_AFTER,
+    gradedKind,
+  );
 }
 
 describe("findFilterReason", () => {
@@ -119,5 +136,53 @@ describe("findFilterReason", () => {
     { kind: "launch", text: "Try our tracker, DM us!" },
   ])("keeps what is not plainly a promotion: %j", (data) => {
     expect(reasonFor(data)).toBeNull();
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { text: jobAd("**\\[HIRING\\] Bookkeeper for a small bakery**") },
+    { text: jobAd("[For Hire] Illustrator for book covers") },
+    { text: jobAd("Remote job: accountant", "Must have: experience with accounting software") },
+    {
+      source: "linkedin",
+      kind: "describing",
+      text: jobAd("🚀 𝗪𝗲'𝗿𝗲 𝗵𝗶𝗿𝗶𝗻𝗴: 𝗔𝗰𝗰𝗼𝘂𝗻𝘁𝗮𝗻𝘁", "Apply: https://jobs.example/?role=1"),
+    },
+    { source: "x", kind: "complaining", text: jobAd("hiring: barista in porto") },
+  ])("filters a job ad: %j", (data) => {
+    expect(reasonFor(data)).toBe("job_ad");
+  });
+
+  it.each([
+    "What do you use to post this everywhere?",
+    "I paste this into five job boards every Monday.",
+    "We would pay for software that writes a better one.",
+    "Looking for a platform that posts this to every board.",
+  ])("keeps someone who pastes a whole job ad and adds: %s", (words) => {
+    expect(reasonFor({ text: jobAd("[Hiring] Nurse in Leeds", words) })).toBeNull();
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    {
+      text: "We are hiring a driver and our ad says to send your CV to jobs@brindle.example. 300 emails in a week and I sort them by hand. I need an applicant tracker that reads a mailbox.",
+    },
+    {
+      text: "I need software that writes better job ads. We are hiring a nurse and this one gets no replies:\n\nLocation: Leeds\nSalary: 32k\nExperience: 2 years",
+    },
+    { text: "[Hiring] posts never answer me. I need an app that tracks my applications." },
+    {
+      text: "Hiring: nurse\n\nLocation: Leeds\nSalary: 32k\nExperience: 2 years\n\nHow to automate this. Same text, five sites, every Monday.",
+    },
+    { text: `[Hiring] posts bring nothing but spam.\n\n${JOB_AD_BODY}` },
+    { text: `Salary: 61k\nLocation: Leeds\nExperience: 4 years\n\n${JOB_AD_BODY}` },
+  ])("keeps someone who mentions a job: %j", (data) => {
+    expect(reasonFor(data)).toBeNull();
+  });
+
+  it("filters what the model calls a job ad, only where nobody searched for one", () => {
+    const text = jobAd("[Hiring] Bookkeeper for a small bakery");
+
+    expect(reasonFor({}, {}, "hiring")).toBe("job_ad");
+    expect(reasonFor({ source: "web", kind: "hiring", text }, {}, "hiring")).toBeNull();
+    expect(reasonFor({ source: "linkedin", kind: "engaging", text }, {}, "hiring")).toBeNull();
   });
 });

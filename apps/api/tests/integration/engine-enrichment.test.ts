@@ -506,13 +506,18 @@ describe("enriching a lead when something fails on D1 (integration)", () => {
         },
       });
       answerFetch(ENRICH_URL, () => new Response(null, { status: httpStatus.PAYMENT_REQUIRED }));
-      const lead = await seedLead({ authorProfileUrl: LINKEDIN_URL });
+      answerSearch([EMPLOYEE]);
+      const byProfile = await seedLead({ authorProfileUrl: LINKEDIN_URL });
+      const byCompany = await seedLead({ companyDomain: "orbit.example" });
 
-      await expect(enrichLead(lead.id)).resolves.toBe("acknowledged");
+      for (const { id } of [byProfile, byCompany]) {
+        await expect(enrichLead(id)).resolves.toBe("acknowledged");
 
-      const { person } = await storedLead(lead.id);
-      expect(person?.name).toBe(used ? SEARCHED.name : undefined);
-      expect(sentJobs).toEqual([draftOf(lead)]);
+        const { person } = await storedLead(id);
+        expect(person?.name).toBe(used ? SEARCHED.name : undefined);
+      }
+
+      expect(sentJobs).toEqual([draftOf(byProfile), draftOf(byCompany)]);
     },
   );
 

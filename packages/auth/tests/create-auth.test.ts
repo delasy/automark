@@ -1,4 +1,4 @@
-import { chunkBoundParameters } from "@huglead/db";
+import { chunkBoundParameters, type OauthConsent } from "@huglead/db";
 import { httpStatus, routes, time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { generateKeyPairSync, sign } from "node:crypto";
@@ -148,6 +148,34 @@ async function expectDisconnected(
   const asked = await askToConnect(owner, assistant.clientId, newVerifier());
 
   expect(`${asked.origin}${asked.pathname}`).toBe(`${APP_ORIGIN}${routes.oauthConsent}`);
+}
+
+async function whileDisconnectFails(attempt: () => Promise<void>): Promise<void> {
+  await database.prisma.$executeRaw`
+    CREATE TRIGGER "refuse_disconnect" BEFORE DELETE ON "oauth_consent"
+    BEGIN SELECT RAISE(ABORT, 'refused'); END
+  `;
+
+  try {
+    await attempt();
+  } finally {
+    await database.prisma.$executeRaw`DROP TRIGGER "refuse_disconnect"`;
+  }
+}
+
+async function agreedToLongAgo(auth: AuthHarness, person: Browser): Promise<OauthConsent> {
+  const { clientId } = await connectAssistant(auth, person);
+  await database.prisma.oauthClient.update({ where: { clientId }, data: { updatedAt: LONG_AGO } });
+
+  return database.prisma.oauthConsent.findFirstOrThrow({ where: { clientId } });
+}
+
+async function storedConsent({ id }: OauthConsent): Promise<OauthConsent | null> {
+  return database.prisma.oauthConsent.findUnique({ where: { id } });
+}
+
+async function clientUpdatedAt({ clientId }: OauthConsent): Promise<Date | null> {
+  return (await database.prisma.oauthClient.findUniqueOrThrow({ where: { clientId } })).updatedAt;
 }
 
 function googleIdToken(profile: GoogleProfile): string {
@@ -1338,19 +1366,13 @@ describe("a connected assistant", () => {
     const owner = await signIn(auth, email, PASSWORD);
     const assistant = await connectAssistant(auth, owner);
     const change = { currentPassword: PASSWORD, newPassword: NEW_PASSWORD };
-    await database.prisma.$executeRaw`
-      CREATE TRIGGER "refuse_disconnect" BEFORE DELETE ON "oauth_consent"
-      BEGIN SELECT RAISE(ABORT, 'refused'); END
-    `;
 
-    try {
+    await whileDisconnectFails(async () => {
       const failed = await owner.post("/change-password", change);
 
       expect(failed.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
       expect(auth.outbox.passwordChanged).toEqual([]);
-    } finally {
-      await database.prisma.$executeRaw`DROP TRIGGER "refuse_disconnect"`;
-    }
+    });
 
     const again = await signIn(auth, email, PASSWORD);
     const changed = await again.post("/change-password", change);
@@ -1358,6 +1380,68 @@ describe("a connected assistant", () => {
     expect(changed.status).toBe(httpStatus.OK);
     expect(auth.outbox.passwordChanged).toEqual([email]);
     await expectDisconnected(auth, assistant, again);
+  });
+
+  it("keeps the old password and the reset link when it cannot be disconnected, and the same link works on the next try", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+    const resetToken = await passwordResetToken(auth, email);
+
+    await whileDisconnectFails(async () => {
+      const failed = await resetPassword(auth, resetToken);
+
+      expect(failed.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+      expect(await sessionCount(email)).toBe(0);
+    });
+
+    await signIn(auth, email, PASSWORD);
+    const reset = await resetPassword(auth, resetToken);
+
+    expect(reset.status).toBe(httpStatus.OK);
+    await expectDisconnected(auth, assistant, await signIn(auth, email, NEW_PASSWORD));
+  });
+
+  it("stays connected when a reset is refused for a password that is too short", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+
+    const refused = await resetPassword(auth, await passwordResetToken(auth, email), "short");
+
+    expect(refused.status).toBe(httpStatus.BAD_REQUEST);
+    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
+  });
+
+  it("stays connected when an expired reset link is cleared, by its owner's refused reset or by another person's", async () => {
+    const auth = harness();
+    const [email, strangersEmail] = [await signedUpUser(auth), await signedUpUser(auth)];
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+    const strangersToken = await passwordResetToken(auth, strangersEmail);
+    const { id: userId } = await database.prisma.user.findUniqueOrThrow({ where: { email } });
+    const sessions = await sessionCount(email);
+
+    const resetWithExpiredLink = async (reset: (token: string | null) => Promise<Response>) => {
+      const expiredToken = await passwordResetToken(auth, email);
+      await database.prisma.verification.updateMany({
+        where: { value: userId },
+        data: { expiresAt: LONG_AGO },
+      });
+
+      const { status } = await reset(expiredToken);
+
+      expect(await database.prisma.verification.count({ where: { value: userId } })).toBe(0);
+      expect(await sessionCount(email)).toBe(sessions);
+      return status;
+    };
+
+    expect(await resetWithExpiredLink(async (token) => resetPassword(harness(), token))).toBe(
+      httpStatus.BAD_REQUEST,
+    );
+    expect(await resetWithExpiredLink(async () => resetPassword(harness(), strangersToken))).toBe(
+      httpStatus.OK,
+    );
+    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
   });
 
   it("stays connected through a sign-out and a magic-link sign-in", async () => {
@@ -1433,5 +1517,68 @@ describe("a connected assistant", () => {
     expect(updatedAt.get(registered)?.getTime()).toBeGreaterThanOrEqual(disconnectedAt);
     expect(updatedAt.get(documented)).toEqual(LONG_AGO);
     expect(updatedAt.get(strangers)).toEqual(LONG_AGO);
+  });
+
+  it("counts as used on the day its owner deletes the consent, unless its metadata document keeps that date", async () => {
+    const auth = harness();
+    const owner = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const registered = await agreedToLongAgo(auth, owner);
+    const documented = await agreedToLongAgo(auth, owner);
+    const kept = await agreedToLongAgo(auth, owner);
+    await database.prisma.oauthClient.update({
+      where: { clientId: documented.clientId },
+      data: { clientDiscoveryId: "cimd" },
+    });
+    const deletedAt = Date.now();
+
+    for (const { id } of [registered, documented]) {
+      expect((await owner.post("/oauth2/delete-consent", { id })).status).toBe(httpStatus.OK);
+    }
+
+    expect(await storedConsent(registered)).toBeNull();
+    expect(await storedConsent(documented)).toBeNull();
+    expect(await storedConsent(kept)).toEqual(kept);
+    expect((await clientUpdatedAt(registered))?.getTime()).toBeGreaterThanOrEqual(deletedAt);
+    expect(await clientUpdatedAt(documented)).toEqual(LONG_AGO);
+    expect(await clientUpdatedAt(kept)).toEqual(LONG_AGO);
+  });
+
+  it("keeps its consent and its date when someone else asks to delete it, or its owner names no consent", async () => {
+    const auth = harness();
+    const owner = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const stranger = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const consent = await agreedToLongAgo(auth, owner);
+
+    const strangers = await stranger.post("/oauth2/delete-consent", { id: consent.id });
+    const unnamed = await owner.post("/oauth2/delete-consent", {});
+
+    expect(strangers.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(unnamed.status).toBe(httpStatus.BAD_REQUEST);
+    expect(await storedConsent(consent)).toEqual(consent);
+    expect(await clientUpdatedAt(consent)).toEqual(LONG_AGO);
+  });
+
+  it("keeps its consent when its date cannot be written, and the deletion works on the next try", async () => {
+    const auth = harness();
+    const owner = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const consent = await agreedToLongAgo(auth, owner);
+    await database.prisma.$executeRaw`
+      CREATE TRIGGER "refuse_client_update" BEFORE UPDATE ON "oauth_client"
+      BEGIN SELECT RAISE(ABORT, 'refused'); END
+    `;
+
+    try {
+      const failed = await owner.post("/oauth2/delete-consent", { id: consent.id });
+
+      expect(failed.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+      expect(await storedConsent(consent)).toEqual(consent);
+    } finally {
+      await database.prisma.$executeRaw`DROP TRIGGER "refuse_client_update"`;
+    }
+
+    const deleted = await owner.post("/oauth2/delete-consent", { id: consent.id });
+
+    expect(deleted.status).toBe(httpStatus.OK);
+    expect(await storedConsent(consent)).toBeNull();
   });
 });

@@ -34,6 +34,12 @@ const EVERYDAY_WORDS: ReadonlySet<string> = new Set([
   ...FILLER_WORDS,
 ]);
 
+const PRODUCT_WORDS = wordSet("finder finders price priced prices");
+
+const LOOKALIKE_WORDS = wordSet(
+  "gets getting look looked looks needed needing needs wanted wanting wants",
+);
+
 const ENDING = /^(.{3,}?)(?:ing|ers|er|es|ed|s|e)$/u;
 const FINAL_Y = /([^aeiou])y$/u;
 const DOUBLED_END = /(?<=..)(\p{L})\1$/u;
@@ -46,6 +52,8 @@ interface JoinedWords {
 
 interface PhraseNeeds {
   distinctive: ReadonlySet<string>;
+  productWords: ReadonlySet<string>;
+  lookalikes: ReadonlySet<string>;
   hasName: boolean;
   joined: ReadonlyMap<string, readonly JoinedWords[]>;
   context: ReadonlySet<string> | null;
@@ -69,6 +77,10 @@ function joinedPairs(words: ReadonlySet<string>): JoinedWords[] {
   );
 }
 
+function stemsIn(list: ReadonlySet<string>, words: readonly string[]): ReadonlySet<string> {
+  return new Set(words.filter((word) => list.has(word)).map(stem));
+}
+
 function phraseNeeds(phrase: string): PhraseNeeds {
   const all = textTerms(phrase);
   const meaningful = all.filter((word) => !FUNCTION_WORDS.has(word));
@@ -83,6 +95,8 @@ function phraseNeeds(phrase: string): PhraseNeeds {
 
   return {
     distinctive,
+    productWords: stemsIn(PRODUCT_WORDS, distinctive.size > 1 ? naming : []),
+    lookalikes: stemsIn(LOOKALIKE_WORDS, naming),
     hasName,
     joined: Map.groupBy(joinedPairs(core), ({ joined }) => joined),
     context: needsContext ? others : null,
@@ -91,11 +105,21 @@ function phraseNeeds(phrase: string): PhraseNeeds {
   };
 }
 
+function meansOther(term: string, { hasName, lookalikes, productWords }: PhraseNeeds): boolean {
+  const word = stem(term);
+
+  return (
+    hasName &&
+    ((EVERYDAY_WORDS.has(term) && !productWords.has(word)) ||
+      (LOOKALIKE_WORDS.has(term) && !lookalikes.has(word)))
+  );
+}
+
 function foundIn(term: string, nextTerm: string | undefined, needs: PhraseNeeds): string[] {
-  const { context, distinctive, hasName, joined } = needs;
+  const { context, distinctive, joined } = needs;
   const word = stem(term);
   const withNext = nextTerm === undefined ? [] : [stem(term + nextTerm)];
-  const isDistinctive = distinctive.has(word) && !(hasName && EVERYDAY_WORDS.has(term));
+  const isDistinctive = distinctive.has(word) && !meansOther(term, needs);
   const isContext =
     context !== null && (SEEKING_WORDS.has(term) || (context.has(word) && !isDistinctive));
 

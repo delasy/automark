@@ -252,11 +252,12 @@ export async function passwordResetToken(auth: AuthHarness, email: string): Prom
   return new URL(redirect.headers.get("location") ?? APP_ORIGIN).searchParams.get("token");
 }
 
-export async function resetPassword(auth: AuthHarness, token: string | null): Promise<Response> {
-  return new Browser(auth.auth).post("/reset-password", {
-    token,
-    newPassword: NEW_PASSWORD,
-  });
+export async function resetPassword(
+  auth: AuthHarness,
+  token: string | null,
+  newPassword = NEW_PASSWORD,
+): Promise<Response> {
+  return new Browser(auth.auth).post("/reset-password", { token, newPassword });
 }
 
 export interface Assistant {

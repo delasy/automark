@@ -1,7 +1,7 @@
 import { emails, routes } from "@huglead/shared/constants";
 import { PLAN_MONTHLY_PRICE } from "../plan-price";
 
-export const TERMS_CONTENT = `Huglead is operated and sold by Aaron Delasy, an individual ("we", "us"). These terms are an agreement between you and Aaron Delasy. You accept them when you create an account or use the service.
+export const TERMS_CONTENT = `Huglead is operated and sold by Aaron Delasy, an individual based in Ukraine ("we", "us"). These terms are an agreement between you and Aaron Delasy. You accept them when you create an account or use the service.
 
 ## 1. What Huglead does
 

@@ -33,16 +33,22 @@ export function GoogleAuthButton({
 
     const origin = window.location.origin;
 
-    const { error } = await signIn.social({
-      callbackURL: `${origin}${redirectTo}`,
-      errorCallbackURL: `${origin}${withReturnPath(errorCallbackPath, returnPath)}`,
-      provider: GOOGLE_PROVIDER_ID,
-      requestSignUp,
-    });
+    try {
+      const { error } = await signIn.social({
+        callbackURL: `${origin}${redirectTo}`,
+        errorCallbackURL: `${origin}${withReturnPath(errorCallbackPath, returnPath)}`,
+        provider: GOOGLE_PROVIDER_ID,
+        requestSignUp,
+      });
 
-    if (error) {
+      if (error) {
+        setRedirecting(false);
+        toast.error(getReadableMessage(error.message, GOOGLE_ERROR_FALLBACK));
+      }
+    } catch (err) {
       setRedirecting(false);
-      toast.error(getReadableMessage(error.message, GOOGLE_ERROR_FALLBACK));
+      toast.error(GOOGLE_ERROR_FALLBACK);
+      throw err;
     }
   }, [errorCallbackPath, onStart, redirectTo, requestSignUp, returnPath]);
 

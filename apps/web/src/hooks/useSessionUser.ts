@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, use, useCallback, useMemo } from "react";
+import { toast } from "sonner";
+import { ApiError } from "../lib/api-response";
 import { signOut } from "../lib/auth-client";
 import { useClearClientSession } from "./useClearClientSession";
 import type { useSession } from "./useSession";
@@ -26,15 +28,27 @@ export const SessionViewerContext = createContext<SessionViewer | null>(null);
 
 export function useAuthSessionViewer(
   user: AuthSessionUser | null,
-  markSignedOutHere: () => void,
+  setSignedOutHere: (isSignedOutHere: boolean) => void,
 ): SessionViewer {
   const clearClientSession = useClearClientSession();
 
   const signOutHere = useCallback(async () => {
-    markSignedOutHere();
-    await signOut();
+    setSignedOutHere(true);
+
+    try {
+      const { error } = await signOut();
+
+      if (error !== null) {
+        throw new ApiError("Couldn't log out", error.status);
+      }
+    } catch (err) {
+      setSignedOutHere(false);
+      toast.error("Couldn't log out, try again.");
+      throw err;
+    }
+
     clearClientSession();
-  }, [clearClientSession, markSignedOutHere]);
+  }, [clearClientSession, setSignedOutHere]);
 
   return useMemo(
     () => ({
