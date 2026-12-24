@@ -1,5 +1,6 @@
 import { initialReleaseEntry } from "./2026-12-22-initial-release.js";
 import { restyleAndLogoEntry } from "./2026-12-23-restyle-and-logo.js";
+import { launchCheckEntry } from "./2026-12-24-launch-check.js";
 
 export interface ChangelogItem {
   id: string;
@@ -24,9 +25,11 @@ export function compareChangelogItemsDesc(a: ChangelogItem, b: ChangelogItem): n
   );
 }
 
-export const changelogItems: ChangelogItem[] = [initialReleaseEntry, restyleAndLogoEntry].sort(
-  compareChangelogItemsDesc,
-);
+export const changelogItems: ChangelogItem[] = [
+  initialReleaseEntry,
+  restyleAndLogoEntry,
+  launchCheckEntry,
+].sort(compareChangelogItemsDesc);
 
 export const changelogCards: ChangelogCard[] = changelogItems
   .slice(0, MAX_CHANGELOG_CARDS)
