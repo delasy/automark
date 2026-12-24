@@ -143,7 +143,6 @@ export function usePaddle(): UsePaddleResult {
       try {
         paddleInstance.Checkout.open({
           settings: {
-            // A payment by another Paddle customer can't be matched to the team and is refunded.
             allowLogout: false,
             displayMode: "inline",
             frameTarget: PADDLE_CHECKOUT_FRAME_CLASS,

@@ -95,7 +95,6 @@ export class TeamPlanBillingService {
     const priceId = await this.callPaddle(() => this.resolvePriceId(), "team_plan_price_lookup");
     const account = await this.deps.paddleAccount.ensureCustomerAndAddress(buyer, team.id, address);
 
-    // Our row only changes once Paddle's webhook lands, so a paid checkout can be missing from it.
     const alreadyPaid = await this.callPaddle(
       () => this.deps.paddle.hasOpenTeamSubscription(account.customerId, team.id),
       "team_plan_subscription_lookup",

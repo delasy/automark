@@ -16,7 +16,6 @@ export function getSubscriptionState(
   activationPending: boolean,
 ): SubscriptionState {
   switch (plan.status) {
-    // Paddle returns `trialing` when someone defers a charge by hand; it behaves like `active`.
     case "active":
     case "trialing":
       return plan.cancelsAt === null
@@ -45,7 +44,6 @@ const CHECKOUT_STATUS_MESSAGES: StatusMessages = {
   [httpStatus.BAD_GATEWAY]: "Checkout is unavailable right now. Try again in a moment.",
 };
 
-// Checkout was refused because a payment already went through and only its confirmation is late.
 export function isPaymentConfirming(err: unknown): boolean {
   return err instanceof ApiError && err.message === errors.SUBSCRIPTION_CONFIRMING;
 }

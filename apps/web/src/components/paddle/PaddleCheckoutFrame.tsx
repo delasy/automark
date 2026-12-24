@@ -30,7 +30,6 @@ function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageStat
     : "Checkout isn't available right now. Nothing has been charged. Try again in a few minutes.";
 }
 
-// Paddle's loader keeps its first failure until the page reloads, so a new attempt needs one.
 function reloadPage(): void {
   window.location.reload();
 }

@@ -182,7 +182,6 @@ export class TeamService {
         await repositories.user.updateLastTeam(userId, created.id);
       }
 
-      // No row means either a taken slug or a team that a parallel call created first.
       const team = await this.resolveLandingTeamWithAccess(userId);
 
       if (team !== null) {

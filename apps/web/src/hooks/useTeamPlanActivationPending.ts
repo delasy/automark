@@ -25,7 +25,6 @@ type Listener = () => void;
 
 export const ACTIVATION_POLL_TIMEOUT_MS = time.TWO_MINUTES;
 export const ACTIVATION_POLL_MAX_MS = time.TEN_SECONDS;
-// Paddle retries a webhook for about two days, so after three no confirmation is still coming.
 export const ACTIVATION_PENDING_MAX_AGE_MS = time.ONE_DAY * 3;
 const IDLE_SNAPSHOT: ActivationPendingSnapshot = {
   isPending: false,

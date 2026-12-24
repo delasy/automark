@@ -6,10 +6,6 @@ function isClipboardRefusal(err: unknown): boolean {
   return err instanceof DOMException && err.name === CLIPBOARD_REFUSED_ERROR;
 }
 
-/**
- * Resolves to whether the text reached the clipboard. A browser refuses by rejecting with
- * `NotAllowedError`, or by having no `navigator.clipboard` outside a secure context.
- */
 export async function copyText(text: string): Promise<boolean> {
   if (!("clipboard" in navigator)) {
     return false;

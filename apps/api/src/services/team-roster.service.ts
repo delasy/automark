@@ -231,7 +231,6 @@ export class TeamRosterService {
       const role = invite.role === TeamRoleEnum.admin ? TeamRoleEnum.admin : TeamRoleEnum.member;
 
       await teamPlanService.assertTeamAccessible(invite.teamId, tx);
-      // Unlike create, this insert ignores a conflict, so accepting twice at once joins once.
       await repositories.teamMember.createWithinLimit(
         { id: randomUUID(), teamId: invite.teamId, userId, role },
         null,

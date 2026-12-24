@@ -17,8 +17,6 @@ interface HugleadPlan {
   PRICE: Readonly<PlanPrice>;
 }
 
-// The one plan Huglead sells. The api opens checkout only on a Paddle price that equals it
-// (apps/api/src/lib/payments/paddle-price-catalog.ts).
 export const hugleadPlan = {
   INTERVAL: "month",
   KEY: "team",

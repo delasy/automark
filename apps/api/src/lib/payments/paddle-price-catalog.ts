@@ -46,7 +46,6 @@ export class PlanPriceCatalog {
     this.read = onceWithTtl(() => this.fetchPlanPriceIds(), deps.ttlMs);
   }
 
-  // Skips the cache: Paddle lets a price's amount change under the same id.
   public async getCheckoutPriceId(): Promise<string | undefined> {
     const { value } = await this.read(true);
     return value[0];

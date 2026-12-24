@@ -41,7 +41,6 @@ export const LANDING_STEPS: readonly LandingStep[] = [
   },
 ];
 
-// Every name and word in this lead is invented; keep it that way.
 export const LANDING_EXAMPLE = {
   company: "Brindlewick Cargo",
   heading: "What a lead looks like",

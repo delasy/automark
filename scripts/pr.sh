@@ -31,7 +31,6 @@ set_number() {
 
 need_body() { [ -s "$body" ] || { echo "FAIL: no PR body at $body"; exit 1; }; }
 
-# label_e2e_if_needed: labels #$number e2e when ci-scope.sh says origin/main..HEAD needs it; false when it does not.
 label_e2e_if_needed() {
   local scope out tip=${1:-HEAD}
   scope=$("$here/ci-scope.sh" --base origin/main --head "$tip" 2>&1) || { echo "FAIL: ci-scope.sh — $(last "$scope")"; exit 1; }
@@ -59,7 +58,6 @@ wait_e2e_started() {
   exit 1
 }
 
-# check_version: a PR that adds a changelog entry must carry a root package.json version above origin/main's.
 check_version() {
   local mine theirs
   git diff --quiet --diff-filter=A "origin/main...$head" -- "$CHANGELOG_DIR" && return 0
