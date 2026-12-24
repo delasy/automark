@@ -1,4 +1,8 @@
-import type { ExecutionContext, ScheduledController } from "@cloudflare/workers-types";
+import type {
+  ExecutionContext,
+  MessageBatch,
+  ScheduledController,
+} from "@cloudflare/workers-types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import { env as fakeBindings } from "../helpers/cloudflare-workers.js";
@@ -57,6 +61,10 @@ vi.mock("../../src/cron.js", () => {
   loadedModules.add("cron");
   return { runCron: vi.fn(async () => settle()) };
 });
+vi.mock("../../src/engine/consumer.js", () => {
+  loadedModules.add("consumer");
+  return { consumeEngineBatch: vi.fn(async () => settle()) };
+});
 const worker = await import("../../src/index.js");
 const { reportError } = await import("../../src/lib/error-reporting.js");
 const loadedAtModuleLoad = [...loadedModules];
@@ -66,19 +74,21 @@ const handlers = worker.default;
 const CTX = mockDeep<ExecutionContext>();
 const CONTROLLER = mockDeep<ScheduledController>();
 Object.defineProperty(CONTROLLER, "cron", { value: "*/5 * * * *" });
+const BATCH = mockDeep<MessageBatch>();
 
 describe("worker module load", () => {
   it("registers the D1 binding as the database for the shared Prisma client", () => {
     expect(mockUseD1Binding).toHaveBeenCalledExactlyOnceWith(fakeBindings.DB);
   });
 
-  it("leaves the app and cron to the first event that uses them", async () => {
+  it("leaves the app, the cron and the job consumer to the first event that uses them", async () => {
     expect(loadedAtModuleLoad).toEqual([]);
 
     await handlers.fetch(new Request("https://api.test/api/health"), fakeBindings, CTX);
     await handlers.scheduled({ cron: "*/5 * * * *" } as ScheduledController);
+    await handlers.queue(BATCH);
 
-    expect([...loadedModules].sort()).toEqual(["app", "cron"]);
+    expect([...loadedModules].sort()).toEqual(["app", "consumer", "cron"]);
   });
 });
 
@@ -89,6 +99,7 @@ async function fetchRequest(): Promise<Response> {
 const WORKER_HANDLERS: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [
   ["fetch", fetchRequest],
   ["scheduled", async () => handlers.scheduled(CONTROLLER)],
+  ["queue", async () => handlers.queue(BATCH)],
 ];
 
 describe("Worker handlers", () => {

@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import * as z from "zod";
 
-const LAZY_MODULES = ["src/app.ts", "src/cron.ts", "src/services/index.ts"];
+const LAZY_MODULES = [
+  "src/app.ts",
+  "src/cron.ts",
+  "src/engine/consumer.ts",
+  "src/services/index.ts",
+];
 
 const EAGER_IMPORT_KINDS: ReadonlySet<string> = new Set(["import-statement", "require-call"]);
 
