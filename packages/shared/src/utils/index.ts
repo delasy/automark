@@ -38,3 +38,4 @@ export { profileImageSrc } from "./profile-image.util.js";
 export { keyedObjectSchema } from "./record.util.js";
 export type { KeyedObjectShape } from "./record.util.js";
 export { postSignInPath, safeReturnPath, withReturnPath } from "./return-path.util.js";
+export { cleanUntrustedText } from "./untrusted-text.util.js";

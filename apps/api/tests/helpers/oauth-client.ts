@@ -114,12 +114,16 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
     });
   }
 
-  async function agree(cookie: string, consentPage: string): Promise<URL> {
-    const res = await app.request("/api/auth/oauth2/consent", {
+  async function answerConsent(cookie: string, consentPage: string): Promise<Response> {
+    return app.request("/api/auth/oauth2/consent", {
       method: "POST",
       headers: { "content-type": "application/json", cookie, origin: webOrigin },
       body: JSON.stringify({ accept: true, oauth_query: new URL(consentPage).search.slice(1) }),
     });
+  }
+
+  async function agree(cookie: string, consentPage: string): Promise<URL> {
+    const res = await answerConsent(cookie, consentPage);
 
     return new URL(DecisionSchema.parse(await res.json()).url);
   }
@@ -161,5 +165,16 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
     });
   }
 
-  return { resource, signUp, register, registered, authorize, agree, code, trade, refresh };
+  return {
+    resource,
+    signUp,
+    register,
+    registered,
+    authorize,
+    answerConsent,
+    agree,
+    code,
+    trade,
+    refresh,
+  };
 }

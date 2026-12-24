@@ -3,8 +3,15 @@ import { withReturnPath } from "@huglead/shared/utils";
 import type { Locator, Page, Request } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
+import { startAssistant, type Assistant } from "./support/assistant";
 import { recordHydrationErrors } from "./support/hydration";
-import { submitLoginForm } from "./support/subject";
+import {
+  disposeSubjects,
+  signUpSubject,
+  subjectTag,
+  submitLoginForm,
+  type Subject,
+} from "./support/subject";
 
 const GOOGLE_SIGN_IN = /accounts\.google\.com/u;
 const GOOGLE_UNREGISTERED_ERROR = "signup_disabled";
@@ -264,6 +271,108 @@ test.describe("Login page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: GENERIC_LOGIN_ERROR })).toBeVisible();
     await expect(page, "a wrong password should stay on login").toHaveURL(/\/login$/);
+  });
+});
+
+test.describe("Login page (sent by an assistant)", () => {
+  const assistantName = "E2E Assistant";
+  let assistant: Assistant;
+  let unpaid: Subject;
+
+  test.beforeEach(async ({ context, guestRequest }) => {
+    await context.clearCookies();
+    assistant = await startAssistant(guestRequest, assistantName);
+    unpaid = await signUpSubject(subjectTag(), "Unpaid");
+  });
+
+  test.afterEach(async () => {
+    await assistant.close();
+    await disposeSubjects([unpaid]);
+  });
+
+  async function returnedParams(page: Page): Promise<URLSearchParams> {
+    await expect(page).toHaveURL((url) => `${url.origin}${url.pathname}` === assistant.returnUrl);
+
+    const { searchParams } = new URL(page.url());
+    expect(searchParams.get("state"), "the assistant should get its own state back").toBe(
+      assistant.state,
+    );
+    return searchParams;
+  }
+
+  test("signs in and answers it: cancel, start an expired request again, switch to an account without a plan, and allow", async ({
+    page,
+    testUser,
+  }) => {
+    const consentHeading = page.getByRole("heading", {
+      name: `Connect ${assistantName} to Huglead`,
+      exact: true,
+    });
+    const allow = page.getByRole("button", { name: "Allow", exact: true });
+    const askForSignIn = assistant.requestUrl({ max_age: "0", prompt: "login" });
+
+    await test.step("open the assistant's link signed out, log in, and land on its request", async () => {
+      await page.goto(askForSignIn);
+      await expect(loginHeading(page)).toBeVisible();
+      await submitLoginForm(page, testUser.email, testUser.password);
+
+      await expect(consentHeading).toBeVisible();
+      await expect(page.getByText(testUser.email, { exact: true })).toBeVisible();
+      await expect(page.getByText("an app on this computer", { exact: true })).toBeVisible();
+    });
+
+    await test.step("cancel, and the assistant hears the request was denied", async () => {
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+      const params = await returnedParams(page);
+      expect(params.get("error")).toBe("access_denied");
+      expect(params.has("code")).toBe(false);
+    });
+
+    await test.step("answer a request whose signature no longer holds, and start it again", async () => {
+      await page.goto(askForSignIn);
+      await expect(consentHeading, "a cancelled request should be asked again").toBeVisible();
+
+      const expired = new URL(page.url());
+      expired.searchParams.set("exp", "1");
+      await page.goto(expired.href);
+      await allow.click();
+      await expect(page.getByRole("heading", { name: "This request expired" })).toBeVisible();
+
+      await page.getByRole("link", { name: "Try again", exact: true }).click();
+      await expect(consentHeading).toBeVisible();
+    });
+
+    await test.step("switch account, and the same request offers checkout first", async () => {
+      await page.getByRole("button", { name: "Switch account", exact: true }).click();
+      await expect(loginHeading(page)).toBeVisible();
+      await submitLoginForm(page, unpaid.email, unpaid.password);
+
+      await expect(consentHeading).toBeVisible();
+      await expect(page.getByText(unpaid.email, { exact: true })).toBeVisible();
+      await expect(allow).toHaveCount(0);
+
+      const checkout = page.getByRole("link", { name: "Continue to checkout", exact: true });
+      const target = new URL((await checkout.getAttribute("href")) ?? "", webOrigin);
+      const next = new URL(target.searchParams.get("next") ?? "", webOrigin);
+      expect(target.pathname).toBe(routes.onboarding);
+      expect(next.pathname, "checkout should come back to the request").toBe(routes.oauthSignIn);
+      expect(next.searchParams.get("state")).toBe(assistant.state);
+    });
+
+    await test.step("skip checkout with a double-click, which agrees to nothing yet", async () => {
+      await page.getByRole("button", { name: "Connect now, pay later", exact: true }).dblclick();
+      await expect(allow).toBeEnabled();
+      await expect(consentHeading).toBeVisible();
+    });
+
+    await test.step("allow, and the assistant receives a code", async () => {
+      await allow.click();
+
+      const params = await returnedParams(page);
+      expect(params.get("code"), "the assistant should receive a code").toBeTruthy();
+      expect(params.has("error")).toBe(false);
+    });
   });
 });
 

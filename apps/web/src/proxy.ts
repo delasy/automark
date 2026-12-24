@@ -31,6 +31,7 @@ const publicPrefixes: ReadonlyArray<string> = ["/invite"];
 const authenticatedPrefixes: ReadonlyArray<string> = [
   routes.account,
   routes.dashboard,
+  "/oauth",
   routes.onboarding,
 ];
 

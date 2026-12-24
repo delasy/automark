@@ -1,4 +1,4 @@
-import { httpStatus, routes } from "@huglead/shared/constants";
+import { httpStatus, routes, time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,6 +96,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   await prisma.user.deleteMany({ where: { email: { endsWith: TEST_EMAIL_DOMAIN } } });
   await prisma.oauthClient.deleteMany({});
@@ -192,6 +193,42 @@ describe("a self-registered assistant (integration)", () => {
     expect(res.headers.get("location")?.startsWith(`${env.APP_URL}${routes.oauthSignIn}?`)).toBe(
       true,
     );
+  });
+
+  it("gets its next code without asking a person who already agreed", async () => {
+    const person = await assistant.signUp(TEST_EMAIL_DOMAIN);
+    const { client_id: clientId } = await assistant.registered();
+    await assistant.code(person, clientId, newVerifier());
+
+    const again = await assistant.authorize({
+      clientId,
+      verifier: newVerifier(),
+      cookie: person.cookie,
+    });
+    const back = new URL(again.headers.get("location") ?? "");
+
+    expect(`${back.origin}${back.pathname}`).toBe(LOOPBACK_REDIRECT);
+    expect(back.searchParams.get("code")).not.toBeNull();
+  });
+
+  it("is refused an answer to a request older than ten minutes, and gets no consent", async () => {
+    const person = await assistant.signUp(TEST_EMAIL_DOMAIN);
+    const { client_id: clientId } = await assistant.registered();
+    const asked = await assistant.authorize({
+      clientId,
+      verifier: newVerifier(),
+      cookie: person.cookie,
+    });
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + time.TEN_MINUTES + time.TEN_SECONDS });
+    const answered = await assistant.answerConsent(
+      person.cookie,
+      asked.headers.get("location") ?? "",
+    );
+
+    expect(answered.status).toBe(httpStatus.BAD_REQUEST);
+    expect(await errorOf(answered)).toBe("invalid_signature");
+    expect(await prisma.oauthConsent.count({ where: { clientId } })).toBe(0);
   });
 
   it("refuses a code used twice", async () => {
