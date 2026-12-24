@@ -1,0 +1,24 @@
+apps/api/scripts/labelled-posts.ts
+  s_cd659aebc18f52::t_100f8630e5d123 1-905
+apps/api/package.json
+  s_cd659aebc18f52::t_100f8630e5d123 56
+apps/api/scripts/compare-graders.ts
+  s_cd659aebc18f52::t_100f8630e5d123 1-96,99-120,125-130,134-142,145
+  s_cd659aebc18f52::t_39c6cd59ac773e 97-98,121-124,131-133,143-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d82215b2740702613e73e3d45eb990b5366baddc",
+  "prompts": {},
+  "sessions": {
+    "s_cd659aebc18f52": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ca1bafd-07ba-48ab-b705-15bfc395811d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
