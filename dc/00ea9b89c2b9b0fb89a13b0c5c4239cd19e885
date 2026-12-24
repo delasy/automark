@@ -1,0 +1,81 @@
+apps/web/src/app/(public)/connect/page.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 3,14
+packages/ui/src/components/AntigravityLogo.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 7-21,51-52
+apps/web/src/components/connect/ConnectTabs.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 4,16-21
+  s_c8ce0f90135e56::t_9e121c1a5af9a2 24
+apps/web/src/components/shell/SidebarNav.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 24,30,34
+apps/web/src/components/connect/PublicConnectPage.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 1-26
+apps/web/tests/forgot-password.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 5,207
+apps/web/src/lib/capped-page.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 7-11
+packages/ui/src/components/GeminiLogo.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 7-21,42-43
+apps/web/tests/login-link-sent.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 6,97
+apps/web/src/lib/landing-route.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 5,7,12-18
+apps/web/tests/account-settings.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 170
+apps/web/src/hooks/useOnboardingFlow.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 3,21,55
+apps/web/src/middlewares/resolve-last-team.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 3,8-24,28,30,46-56,58-59
+  s_c8ce0f90135e56::t_8d5edd0f85b308 57
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 29
+apps/web/src/proxy.ts
+  s_c8ce0f90135e56::t_4c68898a3f1586 10,46-49,51,79-82,106
+apps/web/tests/team-settings.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 5,289
+README.md
+  s_c8ce0f90135e56::t_3493729fc6f48d 5
+apps/web/src/app/(public)/connect/signed-in/page.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 1-15
+apps/web/tests/unit/landing-route.test.ts
+  s_c8ce0f90135e56::t_097813ec8178e9 3,21-34
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 16,156-162,187,193,282,406
+apps/web/tests/invite-accept.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 9,370
+apps/web/src/components/teams/OnboardingFlow.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 19
+apps/web/tests/unit/capped-page.test.ts
+  s_c8ce0f90135e56::t_097813ec8178e9 10
+apps/web/tests/login.spec.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 7,218
+apps/web/src/app/(team)/[teamSlug]/page.tsx
+  s_c8ce0f90135e56::t_097813ec8178e9 3-6
+apps/web/tests/landing.spec.ts
+  s_c8ce0f90135e56::t_34db0e46c4748a 6,187,189-193
+  s_c8ce0f90135e56::t_9cd074fb67b89b 265,267
+  s_c8ce0f90135e56::t_8d5edd0f85b308 3,186,188
+  s_c8ce0f90135e56::t_77fa7f754d79dc 4-5,7-9,158,194,224,235-241,245-246,249-264,266,268-274,284
+  s_c8ce0f90135e56::t_391a2173269ff1 195
+apps/web/src/app/(team)/[teamSlug]/connect/page.tsx
+  s_c8ce0f90135e56::t_4c68898a3f1586 1-11
+apps/web/src/components/teams/TeamHomePage.tsx
+  s_c8ce0f90135e56::t_097813ec8178e9 7-11,42
+apps/web/tests/support/connect-page.ts
+  s_c8ce0f90135e56::t_77fa7f754d79dc 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dc00ea9b89c2b9b0fb89a13b0c5c4239cd19e885",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
