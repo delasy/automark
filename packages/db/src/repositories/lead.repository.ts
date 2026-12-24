@@ -20,8 +20,10 @@ export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> &
 };
 
 export interface LeadListInput {
+  changedAfter?: Date;
   limit: number;
   productId?: string;
+  skip?: number;
   statuses: readonly LeadStatus[];
   teamId: string;
 }
@@ -138,13 +140,19 @@ export class LeadRepository {
   }
 
   public async list(
-    { limit, productId, statuses, teamId }: LeadListInput,
+    { changedAfter, limit, productId, skip, statuses, teamId }: LeadListInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext[]> {
     const rows = await tx.lead.findMany({
-      where: { teamId, productId, status: { in: [...statuses] } },
+      where: {
+        teamId,
+        productId,
+        status: { in: [...statuses] },
+        statusChangedAt: { gte: changedAfter },
+      },
       include: leadContext,
-      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      skip,
       take: limit,
     });
 
@@ -180,6 +188,7 @@ export class LeadRepository {
 
   public async countByStatus(
     teamId: string,
+    productId?: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<Record<LeadStatus, number>> {
     const counts: Record<LeadStatus, number> = {
@@ -191,8 +200,13 @@ export class LeadRepository {
       won: 0,
       rejected: 0,
     };
+    const ofProduct =
+      productId === undefined ? Prisma.empty : Prisma.sql`AND "productId" = ${productId}`;
     const counted = await tx.$queryRaw(Prisma.sql`
-      SELECT "status", count(*) AS "leads" FROM "lead" WHERE "teamId" = ${teamId} GROUP BY "status"
+      SELECT "status", count(*) AS "leads"
+      FROM "lead"
+      WHERE "teamId" = ${teamId} ${ofProduct}
+      GROUP BY "status"
     `);
 
     for (const { status, leads } of parseRawRows("countByStatus", StatusCountRowSchema, counted)) {

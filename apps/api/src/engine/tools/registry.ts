@@ -2,7 +2,10 @@ import type { Tool } from "./define-tool.js";
 
 type ToolLoader = () => Promise<Tool>;
 
-export const toolLoaders: ReadonlyArray<ToolLoader> = [];
+export const toolLoaders: ReadonlyArray<ToolLoader> = [
+  async () => (await import("./list-leads.tool.js")).listLeadsTool,
+  async () => (await import("./get-lead.tool.js")).getLeadTool,
+];
 
 export async function loadTools(loaders: ReadonlyArray<ToolLoader> = toolLoaders): Promise<Tool[]> {
   const tools = await Promise.all(loaders.map((load) => load()));

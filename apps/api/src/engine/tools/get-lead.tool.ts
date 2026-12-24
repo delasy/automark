@@ -1,0 +1,87 @@
+import { type LeadStatus, type MessageChannel, repositories } from "@huglead/db";
+import * as z from "zod";
+import { engineConstants } from "../constants.js";
+import { defineTool, ToolError } from "./define-tool.js";
+import {
+  describeLead,
+  describeMessages,
+  describeSignal,
+  LEAD_FIELDS_NOTE,
+  LEADS_IN_PREPARATION,
+} from "./lead-answer.js";
+
+const MAX_SIGNALS = 5;
+
+function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): string {
+  switch (status) {
+    case "new":
+      return "Tell the founder that the message is still being written, and call get_lead again in a minute.";
+    case "ready":
+      return bestChannel === undefined
+        ? "Write the message yourself from this product's template in get_templates, following its instructions and adding no link, and show it to the founder before sending."
+        : `Show the founder the lead and its first message, and call get_playbook with the topic ${bestChannel} for how to send it.`;
+    case "contacted":
+    case "replied":
+    case "meeting":
+      return "Ask the founder what has happened with this lead since, and record it with record_outcomes.";
+    case "won":
+    case "rejected":
+      return "There is nothing left to do for this lead.";
+  }
+}
+
+export const getLeadTool = defineTool({
+  name: "get_lead",
+  title: "Get one lead",
+  description: `Gives everything known about one lead: who it is, every post that counts for it, the message for each channel with the best one first, what was sent, and its history. Call it when the founder wants to know more about a lead from list_leads or to use another channel. ${LEAD_FIELDS_NOTE}`,
+  input: z.object({ lead_id: z.string().describe("The lead_id from list_leads.") }),
+  hints: { readOnly: true, destructive: false },
+  requiresPlan: true,
+  handler: async ({ teamId }, { lead_id: leadId }) => {
+    const [lead, products, templates] = await Promise.all([
+      repositories.lead.findByIdAndTeamId(leadId, teamId),
+      repositories.product.listByTeamId(teamId),
+      repositories.messageTemplate.listByTeamId(teamId),
+    ]);
+    const product = products.find(({ id }) => id === lead?.productId);
+
+    if (lead === null || product === undefined) {
+      throw new ToolError(
+        "not_found",
+        "There is no lead with this lead_id. Call list_leads to see which leads exist.",
+      );
+    }
+
+    const [grades, events] = await Promise.all([
+      repositories.signalGrade.listByLeadIds([lead.id]),
+      repositories.leadEvent.listByLeadId(lead.id),
+    ]);
+    const { person, ...summary } = describeLead(lead, grades);
+    const messages = describeMessages(lead, templates);
+
+    return {
+      ...(lead.status === "new" ? LEADS_IN_PREPARATION : { status: "found" }),
+      ...summary,
+      product_name: product.name,
+      person: person === null ? null : { ...person, email: lead.person?.email ?? null },
+      signals: grades.slice(0, MAX_SIGNALS).map((grade) => ({
+        ...describeSignal(grade.signal, grade, engineConstants.signalTextMaxLength),
+        score: grade.score,
+        why_now: grade.whyNow,
+      })),
+      messages,
+      best_channel: lead.channel,
+      why_channel: lead.channelReason,
+      sent:
+        lead.sentChannel === null && lead.sentText === null
+          ? null
+          : { channel: lead.sentChannel, text: lead.sentText },
+      history: events.map(({ createdAt, note, type }) => ({
+        event: type,
+        at: createdAt.toISOString(),
+        note,
+      })),
+      next_step: nextStep(lead.status, messages[0]?.channel),
+    };
+  },
+});

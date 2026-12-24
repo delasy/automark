@@ -20,7 +20,7 @@ const INSERTED_COLUMNS = 8;
 
 export interface MessageTemplateDelegate {
   findMany(args: {
-    where: { productId: string };
+    where: Prisma.MessageTemplateWhereInput;
     orderBy: { channel: "asc" };
   }): Promise<MessageTemplate[]>;
   updateMany(args: {
@@ -70,6 +70,13 @@ export class MessageTemplateRepository {
     tx: MessageTemplateRepositoryParams = this.prisma,
   ): Promise<MessageTemplate[]> {
     return tx.messageTemplate.findMany({ where: { productId }, orderBy: { channel: "asc" } });
+  }
+
+  public async listByTeamId(
+    teamId: string,
+    tx: MessageTemplateRepositoryParams = this.prisma,
+  ): Promise<MessageTemplate[]> {
+    return tx.messageTemplate.findMany({ where: { teamId }, orderBy: { channel: "asc" } });
   }
 
   public async updateIfVersion(
