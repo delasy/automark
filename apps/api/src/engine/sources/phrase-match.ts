@@ -3,7 +3,6 @@ import { textTerms } from "../fingerprint.js";
 const WINDOW_WORDS = 80;
 const ONE_WORD_WINDOW_WORDS = 30;
 const MIN_NEARBY = 2;
-// Stands for any word that shows a lone distinctive word is meant as a product.
 const CONTEXT = "";
 
 function wordSet(words: string): ReadonlySet<string> {
@@ -15,7 +14,6 @@ const FUNCTION_WORDS = wordSet(
     "that the their there this to us we what when where which who with you your",
 );
 
-// Words that say someone wants, judges or compares a product, never which one.
 const SEEKING_WORDS = wordSet(
   "affordable alternative alternatives app apps best better cheap cheaper cheapest compare " +
     "compared expensive free hate instead leave leaving looking option options overpriced " +
@@ -97,7 +95,6 @@ function foundIn(term: string, nextTerm: string | undefined, needs: PhraseNeeds)
   const { context, distinctive, hasName, joined } = needs;
   const word = stem(term);
   const withNext = nextTerm === undefined ? [] : [stem(term + nextTerm)];
-  // "Not" and "notes" share a stem, but an everyday word never stands for a distinctive one.
   const isDistinctive = distinctive.has(word) && !(hasName && EVERYDAY_WORDS.has(term));
   const isContext =
     context !== null && (SEEKING_WORDS.has(term) || (context.has(word) && !isDistinctive));
