@@ -34,6 +34,10 @@ export function nextInterval({
 }
 
 export async function adjustPace(query: SignalQuery): Promise<void> {
+  if (query.spec.type === "followers") {
+    return;
+  }
+
   const interval = nextInterval(query);
 
   if (interval !== query.intervalMinutes) {

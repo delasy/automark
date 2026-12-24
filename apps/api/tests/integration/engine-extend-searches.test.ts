@@ -11,7 +11,7 @@ import { env } from "../../src/env.js";
 import { jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
 import { serveDurableObjects } from "../helpers/durable-objects.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
-import { seedLeads } from "../helpers/engine-leads.js";
+import { seedLead, seedLeads } from "../helpers/engine-leads.js";
 import { answerModel, vendorFailure } from "../helpers/engine-profile.js";
 import {
   newSignal,
@@ -192,9 +192,14 @@ describe("a further round of searches on D1 (integration)", () => {
     }
 
     await addSearch("web news", { source: "web" });
-    const rival = { name: "Rival", domain: "rival.example", linkedinUrl: "https://a.example/r" };
-    const unwatched = { name: "Twin", domain: "twin.example", linkedinUrl: "https://a.example/t" };
-    const dropped = { name: "Gone", domain: "gone.example", linkedinUrl: "https://a.example/g" };
+    const rivalNamed = (name: string) => ({
+      name,
+      domain: `${name.toLowerCase()}.example`,
+      linkedinUrl: `https://a.example/${name}`,
+      xHandle: null,
+    });
+    const rival = rivalNamed("Rival");
+    const dropped = rivalNamed("Gone");
     const watch = async ({ domain, linkedinUrl }: typeof rival) => {
       const { query } = await subscribeProduct({
         product,
@@ -213,7 +218,9 @@ describe("a further round of searches on D1 (integration)", () => {
       productId: product.id,
       queryId: await watch(dropped),
     });
-    await repositories.product.update(product.id, { competitors: [rival, unwatched, dropped] });
+    await repositories.product.update(product.id, {
+      competitors: [rival, rivalNamed("Twin"), dropped],
+    });
     const planner = plannerAnswers(
       planOf({
         reddit: ["fresh first", "fresh second"],
@@ -316,10 +323,11 @@ describe("a further round of searches on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
-  it("goes on with 9 leads and a rejected one, and stops when the tenth comes while it plans", async () => {
+  it("goes on with 9 leads, a rejected one and one from engagement, and stops when the tenth comes while it plans", async () => {
     const own = [await addSearch("dead one")];
     await seedLeads(product, 9, "contacted");
     await seedLeads(product, 1, "rejected");
+    await seedLead(product, { signal: { kind: "engaging", source: "linkedin" } });
     plannerAnswers(async () => {
       await seedLeads(product, 1, "new");
       return planOf({ reddit: ["fresh one"] });
@@ -329,7 +337,7 @@ describe("a further round of searches on D1 (integration)", () => {
     await expect(liveSearches()).resolves.toEqual(["dead one"]);
     expect(sentJobs).toEqual([]);
 
-    await prisma.lead.deleteMany({ where: { status: "new" } });
+    await prisma.lead.deleteMany({ where: { status: "new", topSignalId: null } });
     serveDurableObjects();
     plannerAnswers(planOf({ reddit: ["fresh one"] }));
     await deliver(roundJob(own));

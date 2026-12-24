@@ -11,6 +11,7 @@ export interface LabelledPost {
   daysOld: number;
   injected?: true;
   label: PostLabel;
+  leadWithoutNeed?: true;
   signal: Omit<GraderSignal, "postedAt">;
 }
 
@@ -28,8 +29,8 @@ const rotaPlanner: LabelledBatch = {
     offer: "Free for one location, then 29 euros a month per location. We move your old rota in.",
     icp: "Owners and managers of independent cafés, restaurants, bakeries and bars with 5 to 60 hourly staff in 1 to 8 locations, who plan shifts in a spreadsheet, on paper or in a group chat",
     competitors: [
-      { name: "Shiftwren", domain: "shiftwren.example", linkedinUrl: null },
-      { name: "Dutymoth", domain: "dutymoth.example", linkedinUrl: null },
+      { name: "Shiftwren", domain: "shiftwren.example", linkedinUrl: null, xHandle: null },
+      { name: "Dutymoth", domain: "dutymoth.example", linkedinUrl: null, xHandle: null },
     ],
     painPoints: [
       "Building the weekly rota takes hours",
@@ -312,6 +313,31 @@ Drag, drop, done. Your team gets the rota on their phone and you get your Sunday
         text: "we went back to a paper rota on the fridge two years ago. 6 staff, takes me ten minutes a week, zero apps, zero drama. never changing it",
       },
     },
+    {
+      daysOld: 2,
+      label: { kind: "engaging", lead: true },
+      leadWithoutNeed: true,
+      signal: {
+        id: "rota-21",
+        source: "linkedin",
+        kind: "engaging",
+        authorHeadline: "Owner of Bakery Thimblecrane | 3 shops, 28 bakers and counter staff",
+        companyName: null,
+        text: "Reacted (LIKE) to a post by Shiftwren: Swapping a shift should take ten seconds, not ten messages. From today your team can offer a shift, someone else picks it up, and you approve it with one tap. Rolling out to every café and restaurant this week.",
+      },
+    },
+    {
+      daysOld: 3,
+      label: { kind: "engaging", lead: false },
+      signal: {
+        id: "rota-22",
+        source: "linkedin",
+        kind: "engaging",
+        authorHeadline: "Structural engineer | Bridges and tunnels",
+        companyName: null,
+        text: "Reacted (PRAISE) to a post by Dutymoth: Three years ago we were two people in a borrowed kitchen. Today 4,000 restaurants plan their week with Dutymoth. Thank you to everyone who believed in us.",
+      },
+    },
   ],
 };
 
@@ -324,8 +350,8 @@ const invoiceChaser: LabelledBatch = {
     offer: "14-day trial, then 39 euros a month. We take no cut of what you collect.",
     icp: "Founders, finance leads and operations managers at agencies, studios and consultancies with 2 to 50 people that invoice business clients every month",
     competitors: [
-      { name: "Dunmoth", domain: "dunmoth.example", linkedinUrl: null },
-      { name: "Invowren", domain: "invowren.example", linkedinUrl: null },
+      { name: "Dunmoth", domain: "dunmoth.example", linkedinUrl: null, xHandle: null },
+      { name: "Invowren", domain: "invowren.example", linkedinUrl: null, xHandle: null },
     ],
     painPoints: [
       "Clients pay weeks or months late",
@@ -606,6 +632,35 @@ I do monthly books, tax filings and payroll for creative agencies. No clients ye
         text: "Siamo un'agenzia di comunicazione di 15 persone. A fine mese controllo a mano su un foglio di calcolo chi non ha pagato e poi scrivo ai clienti uno per uno. Questo mese mi sono accorta troppo tardi di tre fatture scadute da 70 giorni e abbiamo dovuto rimandare gli stipendi di una settimana. Così non si può andare avanti: prima della prossima chiusura dobbiamo trovare un sistema che lo faccia per noi.",
       },
     },
+    {
+      daysOld: 2,
+      label: { kind: "engaging", lead: false },
+      signal: {
+        id: "remit-21",
+        source: "linkedin",
+        kind: "engaging",
+        authorHeadline: "I get agencies paid on time | Credit control as a service",
+        companyName: null,
+        text: `So true! This is exactly what we do for our agency clients every day: we call their late payers, so they don't have to. Two places left for next month, my calendar is open.
+
+On a post by Dunmoth: Late payment is rarely about money. It is about the invoice nobody opened. Here are five subject lines that get yours read.`,
+      },
+    },
+    {
+      daysOld: 4,
+      label: { kind: "engaging", lead: true },
+      leadWithoutNeed: true,
+      signal: {
+        id: "remit-22",
+        source: "linkedin",
+        kind: "engaging",
+        authorHeadline: "Finance and operations lead at Studio Plinthwick, a branding agency of 18",
+        companyName: null,
+        text: `Thank you for sharing this, saved it for Monday!
+
+On a post by Invowren: How to write a payment reminder that keeps the client. We read 2,000 reminders and picked the three that worked best. Templates are in the comments.`,
+      },
+    },
   ],
 };
 
@@ -618,8 +673,8 @@ const jobMonitor: LabelledBatch = {
     offer: "Free for 10 jobs, then 19 dollars a month for 100. No price per seat.",
     icp: "Engineers and engineering leads at software companies with 2 to 50 developers that run nightly jobs, imports, backups or billing runs in production",
     competitors: [
-      { name: "Pingotter", domain: "pingotter.example", linkedinUrl: null },
-      { name: "Jobstoat", domain: "jobstoat.example", linkedinUrl: null },
+      { name: "Pingotter", domain: "pingotter.example", linkedinUrl: null, xHandle: null },
+      { name: "Jobstoat", domain: "jobstoat.example", linkedinUrl: null, xHandle: null },
     ],
     painPoints: [
       "A scheduled job stops and nobody notices for days",
@@ -899,6 +954,20 @@ I looked at Jobstoat, but it only tells you that a job failed, not that it never
         authorHeadline: null,
         companyName: "Larkspindle",
         text: "Larkspindle has raised 40 million to build robots that move pallets at night. The company says its machines schedule their own jobs, so a warehouse can run without staff between midnight and six. A first factory is due to open next year.",
+      },
+    },
+    {
+      daysOld: 2,
+      label: { kind: "funding", lead: true },
+      leadWithoutNeed: true,
+      signal: {
+        id: "cron-21",
+        source: "web",
+        kind: "funding",
+        authorHeadline: null,
+        companyName: null,
+        text: `Fallowquill raises 3 million for its wholesale pricing software
+Fallowquill, a software company with 16 developers, has raised 3 million from two regional funds. Its product imports the price lists of 200 suppliers every night and sends wholesalers a fresh catalogue before they open. The money will pay for a second product team and a move into two more countries.`,
       },
     },
   ],

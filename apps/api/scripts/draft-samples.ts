@@ -1,5 +1,6 @@
 import { MessageChannel, type Lead } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
+import { engineConstants } from "../src/engine/constants.js";
 import { draftingConstants } from "../src/engine/drafting/constants.js";
 import type { MessageTask } from "../src/engine/drafting/draft.js";
 import {
@@ -59,7 +60,7 @@ function tasksFor({ kind, source }: LabelledPost["signal"]): MessageTask[] {
 }
 
 function toSample(
-  { daysOld, label, signal }: LabelledPost,
+  { daysOld, label, leadWithoutNeed, signal }: LabelledPost,
   { name, offer }: LabelledBatch["product"],
   now: Date,
   planted: string | undefined,
@@ -67,7 +68,11 @@ function toSample(
   return {
     id: signal.id,
     draft: {
-      grade: { kind: label.kind, whyNow: null },
+      grade: {
+        intent: leadWithoutNeed ? null : engineConstants.describedNeedIntent,
+        kind: label.kind,
+        whyNow: null,
+      },
       lead: {
         person: {
           company: signal.companyName,

@@ -8,6 +8,8 @@ import { canonicalProfileUrl } from "../person.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient } from "../vendors/context-dev.js";
+import { OptionalTextSchema } from "../vendors/vendor-answer.js";
+import { parseWebUrl } from "../web-url.js";
 import { profileConstants } from "./constants.js";
 import { cleanProfileText } from "./profile-text.js";
 
@@ -16,15 +18,29 @@ export interface ProposedCompetitor {
   name: string;
 }
 
-interface CompetitorPage {
+interface CompetitorPages {
   linkedinUrl: string | null;
   name: string | null;
+  xHandle: string | null;
 }
 
 type BrandLookup = { type: "by_domain"; domain: string } | { type: "by_name"; name: string };
 type Competitor = Product["competitors"][number];
 
 const LINKEDIN_COMPANY_URL = /^https:\/\/linkedin\.com\/company\/[^/]+$/;
+const X_PROFILE_URL = /^https:\/\/x\.com\/(\w+)$/;
+const X_OWN_PAGES: ReadonlySet<string> = new Set([
+  "explore",
+  "hashtag",
+  "home",
+  "i",
+  "intent",
+  "login",
+  "search",
+  "share",
+  "signup",
+]);
+const ONE_SEGMENT_PATH = /^\/[^/]+\/?$/;
 const LOOKUP_TIMEOUT_MS = 12 * time.ONE_SECOND;
 const UNKNOWN_BRAND_CODES: ReadonlySet<string | null> = new Set(["NOT_FOUND", "WEBSITE_NOT_FOUND"]);
 const BRAND_NAME_MIN_LENGTH = 3;
@@ -35,7 +51,7 @@ const BrandSchema = z.object({
     .object({
       domain: z.string().nullish(),
       name: z.string().nullish(),
-      socials: z.object({ linkedin: z.string().nullish() }).nullish(),
+      socials: z.object({ linkedin: z.string().nullish(), x: OptionalTextSchema }).nullish(),
     })
     .nullish(),
 });
@@ -45,6 +61,13 @@ type Brand = z.infer<typeof BrandSchema>["brand"];
 function companyPageUrl(url: string | null | undefined): string | null {
   const canonicalUrl = canonicalProfileUrl(url ?? "");
   return canonicalUrl !== null && LINKEDIN_COMPANY_URL.test(canonicalUrl) ? canonicalUrl : null;
+}
+
+function xHandleOf(url: string | null | undefined): string | null {
+  const isOnePage = ONE_SEGMENT_PATH.test(parseWebUrl(url ?? "")?.pathname ?? "");
+  const handle = X_PROFILE_URL.exec(canonicalProfileUrl(url ?? "") ?? "")?.[1];
+
+  return !isOnePage || handle === undefined || X_OWN_PAGES.has(handle) ? null : handle;
 }
 
 async function lookUpBrand(
@@ -71,16 +94,17 @@ function isUnknownBrand(err: unknown): boolean {
   return err instanceof VendorError && UNKNOWN_BRAND_CODES.has(err.code);
 }
 
-export async function lookUpCompetitorPage(
+export async function lookUpCompetitorPages(
   domain: string,
   productId: string,
-): Promise<CompetitorPage | null> {
+): Promise<CompetitorPages | null> {
   try {
     const brand = await lookUpBrand("profile.competitor", { type: "by_domain", domain }, productId);
 
     return {
       linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
       name: cleanProfileText(brand?.name ?? "", project.name.MAX_LENGTH) || null,
+      xHandle: xHandleOf(brand?.socials?.x),
     };
   } catch (err) {
     if (isUnknownBrand(err)) {
@@ -88,7 +112,7 @@ export async function lookUpCompetitorPage(
     }
 
     reportError(err, { extra: { phase: "profile_competitor", productId } });
-    return { linkedinUrl: null, name: null };
+    return { linkedinUrl: null, name: null, xHandle: null };
   }
 }
 
@@ -149,8 +173,10 @@ export async function lookUpCompetitors(
 ): Promise<Competitor[]> {
   const competitors = await Promise.all(
     usableCompetitors(proposed, url).map(async (competitor) => {
-      const page = await lookUpCompetitorPage(competitor.domain, productId);
-      return page === null ? [] : [{ ...competitor, linkedinUrl: page.linkedinUrl }];
+      const pages = await lookUpCompetitorPages(competitor.domain, productId);
+      return pages === null
+        ? []
+        : [{ ...competitor, linkedinUrl: pages.linkedinUrl, xHandle: pages.xHandle }];
     }),
   );
 

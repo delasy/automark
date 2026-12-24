@@ -1,4 +1,4 @@
-import { prisma } from "@huglead/db";
+import { prisma, type SignalSource } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ async function getReport({ teamId }: Subscriber, input: object = {}): Promise<To
   return getReportTool.call({ teamId, userId: "user-1" }, input);
 }
 
-async function seedQuery(source: "linkedin" | "reddit", spec: object): Promise<string> {
+async function seedQuery(source: SignalSource, spec: object): Promise<string> {
   const { id } = await prisma.signalQuery.create({
     data: {
       fingerprint: randomUUID(),
@@ -146,6 +146,21 @@ describe("get_report on D1 (integration)", () => {
         text: "Our reply",
       })),
       next_step: expect.stringMatching(/get replies.*update_tracking.*update_template/),
+    });
+  });
+
+  it("names the search that watches who starts following a competitor", async () => {
+    const product = await seedSubscriber("acme");
+    const queryId = await seedQuery("x", {
+      type: "followers",
+      domain: "rival.example",
+      xHandle: "rival",
+    });
+    await seedLead(product, { grade: { kind: "engaging", queryId }, signal: { source: "x" } });
+
+    await expect(getReport(product)).resolves.toMatchObject({
+      by_signal: [{ source: "x", kind: "engaging", found: 1 }],
+      by_search: [{ source: "x", search: "new X followers of rival.example", found: 1 }],
     });
   });
 

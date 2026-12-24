@@ -11,7 +11,8 @@ import {
   type TabsLook,
 } from "./tabs-styles.js";
 
-type TabsVariant = TabsLook | "vertical";
+type SlidingTabsVariant = TabsLook | "vertical";
+type TabsVariant = SlidingTabsVariant | "tile";
 
 interface TabsContextValue {
   switched: boolean;
@@ -48,7 +49,7 @@ const activeTabBox = cn(
   "translate-x-(--active-tab-left) translate-y-(--active-tab-top)",
 );
 
-const indicatorStyles: Record<TabsVariant, string> = {
+const indicatorStyles: Record<SlidingTabsVariant, string> = {
   pill: cn(tabIndicatorStyles.pill, activeTabBox),
   underline: cn(
     tabIndicatorStyles.underline,
@@ -57,7 +58,7 @@ const indicatorStyles: Record<TabsVariant, string> = {
   vertical: cn(tabIndicatorStyles.pill, activeTabBox, "duration-240"),
 };
 
-function TabsIndicator({ variant }: Readonly<{ variant: TabsVariant }>) {
+function TabsIndicator({ variant }: Readonly<{ variant: SlidingTabsVariant }>) {
   return (
     <BaseTabs.Indicator className={cn("pointer-events-none absolute", indicatorStyles[variant])} />
   );
@@ -89,6 +90,20 @@ export function TabsList({
     );
   }
 
+  if (variant === "tile") {
+    return (
+      <BaseTabs.List
+        {...props}
+        className={cn(
+          "grid grid-cols-3 gap-1.5 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none",
+          className,
+        )}
+      >
+        {children}
+      </BaseTabs.List>
+    );
+  }
+
   const styles =
     variant === "vertical"
       ? cn("relative flex w-50 flex-shrink-0 flex-col gap-0.5 border-r border-border p-2")
@@ -104,6 +119,11 @@ export function TabsList({
 
 const tabVariantStyles: Record<TabsVariant, string> = {
   ...tabStyles,
+  tile: cn(
+    "flex min-w-0 flex-col items-center gap-2 rounded-card px-1 pt-3.5 pb-2.5",
+    "text-sm/5 font-medium text-fg-soft inset-ring inset-ring-transparent hover:bg-bg-hover",
+    "data-active:bg-accent-wash data-active:text-accent-ink data-active:inset-ring-accent",
+  ),
   vertical: cn("min-h-8 rounded-control-sm px-3 py-1.5 text-left text-sm font-medium"),
 };
 
@@ -127,12 +147,21 @@ export function TabsTab({ className, ...props }: Readonly<ComponentProps<typeof 
 type TabsPanelProps = Omit<ComponentProps<typeof BaseTabs.Panel>, "render">;
 
 export function TabsPanel({ className, ...props }: Readonly<TabsPanelProps>) {
-  const { switched } = use(TabsContext);
+  const { switched, variant } = use(TabsContext);
 
   return (
     <BaseTabs.Panel
       {...props}
-      className={cn(switched ? "animate-panel-in" : "", className)}
+      className={cn(
+        variant === "tile"
+          ? cn(
+              "rounded-panel focus-visible:outline-2 focus-visible:-outline-offset-6",
+              "focus-visible:outline-accent",
+            )
+          : "",
+        switched ? "animate-panel-in" : "",
+        className,
+      )}
       render={(panelProps) => (
         <div {...panelProps} hidden={Boolean(panelProps.hidden) || Boolean(panelProps.inert)} />
       )}

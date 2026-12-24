@@ -26,7 +26,14 @@ function withReplyRate<T extends Pick<LeadOutcomeCounts, "contacted" | "replied"
 }
 
 function searchName(spec: SignalQuery["spec"]): string {
-  return spec.type === "phrase" ? spec.phrase : `people engaging with ${spec.domain}`;
+  switch (spec.type) {
+    case "phrase":
+      return spec.phrase;
+    case "competitor":
+      return `people engaging with ${spec.domain}`;
+    case "followers":
+      return `new X followers of ${spec.domain}`;
+  }
 }
 
 function describeSent({ channel, leadId, text }: SentMessage) {

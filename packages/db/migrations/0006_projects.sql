@@ -63,9 +63,9 @@ CREATE TABLE "company" (
 -- AlterTable
 ALTER TABLE "person" ADD COLUMN "companyId" TEXT REFERENCES "company" ("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
--- Backfill: searches that watch a competitor.
+-- Backfill: every search that is not for a phrase watches a competitor.
 UPDATE "product_query" SET "origin" = 'competitor'
-WHERE "queryId" IN (SELECT "id" FROM "signal_query" WHERE json_extract("spec", '$.type') = 'competitor');
+WHERE "queryId" IN (SELECT "id" FROM "signal_query" WHERE json_extract("spec", '$.type') <> 'phrase');
 
 -- Backfill: the name in lowercase, with a hyphen for every run of other characters, cut at 48.
 -- A slug that is too short or reserved becomes "project-" and the start of the id. The oldest

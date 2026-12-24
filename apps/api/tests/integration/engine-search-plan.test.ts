@@ -121,18 +121,42 @@ async function liveSearches() {
 async function liveCounts(): Promise<Record<string, number>> {
   const searches = await liveSearches();
   const buckets = Map.groupBy(searches, ({ source, spec }) =>
-    spec.type === "competitor" ? "competitor" : source,
+    spec.type === "phrase" ? source : spec.type,
   );
 
   return Object.fromEntries([...buckets].map(([bucket, { length }]) => [bucket, length]));
 }
 
-async function liveCompetitors(): Promise<string[]> {
+async function liveCompetitorSearches(): Promise<string[]> {
   const searches = await liveSearches();
 
   return searches
-    .flatMap(({ spec }) => (spec.type === "competitor" ? [spec.domain] : []))
+    .flatMap(({ spec }) => (spec.type === "phrase" ? [] : [`${spec.type} of ${spec.domain}`]))
     .toSorted();
+}
+
+function bothSearchesOf(...names: string[]): string[] {
+  return names
+    .flatMap((name) => [`competitor of ${name}.example`, `followers of ${name}.example`])
+    .toSorted();
+}
+
+function answerProfilesOf(...names: string[]): void {
+  answerBrands(
+    Object.fromEntries(
+      names.map((name) => [
+        `${name}.example`,
+        { linkedin: `https://linkedin.com/company/${name}`, x: `https://x.com/${name}` },
+      ]),
+    ),
+  );
+}
+
+function profileNaming(...names: string[]) {
+  return {
+    ...acmeProfile,
+    competitors: names.map((name) => ({ name, domain: `${name}.example` })),
+  };
 }
 
 function failNextProductWrite(): void {
@@ -189,7 +213,8 @@ describe("planning searches on D1 (integration)", () => {
   it("watches the usable part of a plan within the mix, and shows it without shared data", async () => {
     answerBrands({
       "rival.example": { linkedin: "https://linkedin.com/company/rival" },
-      "twin.example": {},
+      "twin.example": { x: "https://x.com/twin" },
+      "third.example": {},
     });
     answerModel(
       {
@@ -197,6 +222,7 @@ describe("planning searches on D1 (integration)", () => {
         competitors: [
           { name: "Rival", domain: "rival.example" },
           { name: "Twin", domain: "twin.example" },
+          { name: "Third", domain: "third.example" },
         ],
       },
       {
@@ -244,7 +270,51 @@ describe("planning searches on D1 (integration)", () => {
       ],
       competitors: [
         { name: "Rival", domain: "rival.example", leads_found: 0, watched: true },
-        { name: "Twin", domain: "twin.example", leads_found: 0, watched: false },
+        { name: "Twin", domain: "twin.example", leads_found: 0, watched: true },
+        { name: "Third", domain: "third.example", leads_found: 0, watched: false },
+      ],
+    });
+  });
+
+  it("reads new followers of a competitor daily, next to its LinkedIn search and in a room of their own", async () => {
+    answerProfilesOf("rival", "twin", "third");
+    answerModel(profileNaming("rival", "twin", "third"), overfullPlan("only"));
+    await startBuild();
+
+    await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+
+    await expect(liveCounts()).resolves.toEqual({ ...FULL_MIX, competitor: 3, followers: 3 });
+    const searches = await liveSearches();
+    const { id: productId } = await storedProduct();
+    expect(searches.filter(({ spec }) => spec.type === "followers")).toMatchObject(
+      ["rival", "twin", "third"].map((name) => ({
+        source: "x",
+        kind: "engaging",
+        spec: { type: "followers", domain: `${name}.example`, xHandle: name },
+        intervalMinutes: 1440,
+      })),
+    );
+
+    const [linkedinSearch, followerSearch] = searches.filter(
+      ({ spec }) => spec.type !== "phrase" && spec.domain === "rival.example",
+    );
+    for (const [search, leads] of [
+      [linkedinSearch, 2],
+      [followerSearch, 1],
+    ] as const) {
+      await repositories.productQuery.recordGrades({
+        graded: 5,
+        leads,
+        now: new Date(),
+        productId,
+        queryId: search?.id ?? "",
+      });
+    }
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: "rival.example", leads_found: 3, watched: true },
+        { domain: "twin.example", leads_found: 0, watched: true },
+        { domain: "third.example", leads_found: 0, watched: true },
       ],
     });
   });
@@ -536,10 +606,6 @@ describe("retrying a build on D1 (integration)", () => {
   });
 
   it("watches the competitors of a rewritten profile instead of those of the profile it replaced", async () => {
-    const profileNaming = (...names: string[]) => ({
-      ...acmeProfile,
-      competitors: names.map((name) => ({ name, domain: `${name}.example` })),
-    });
     const unfinishedPlan = async () => {
       failNextProductWrite();
       return acmePlan;
@@ -550,29 +616,22 @@ describe("retrying a build on D1 (integration)", () => {
       await startBuild("acme.example", description);
     };
     const replaced = ["rival", "twin", "third"];
-    answerBrands(
-      Object.fromEntries(
-        [...replaced, "newcomer"].map((name) => [
-          `${name}.example`,
-          { linkedin: `https://linkedin.com/company/${name}` },
-        ]),
-      ),
-    );
+    answerProfilesOf(...replaced, "newcomer");
     answerModel(profileNaming(...replaced), unfinishedPlan);
     await startBuild();
     await expect(deliverBuild()).resolves.toEqual(RETRIED);
-    await expect(liveCounts()).resolves.toMatchObject({ competitor: 3 });
+    await expect(liveCompetitorSearches()).resolves.toEqual(bothSearchesOf(...replaced));
 
     answerModel(profileNaming("newcomer", "twin"), unfinishedPlan);
     await startAgain("Acme reminds late payers.");
     await expect(deliverBuild()).resolves.toEqual(RETRIED);
-    await expect(liveCompetitors()).resolves.toEqual(["newcomer.example", "twin.example"]);
+    await expect(liveCompetitorSearches()).resolves.toEqual(bothSearchesOf("newcomer", "twin"));
 
     answerModel(profileNaming("twin", "rival"));
     await startAgain("Acme reminds late payers of design studios.");
     await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
 
-    await expect(liveCompetitors()).resolves.toEqual(["rival.example", "twin.example"]);
+    await expect(liveCompetitorSearches()).resolves.toEqual(bothSearchesOf("rival", "twin"));
     await expect(watching()).resolves.toMatchObject({
       competitors: [
         { domain: "twin.example", watched: true },

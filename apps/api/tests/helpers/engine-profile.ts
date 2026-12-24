@@ -23,7 +23,7 @@ interface FakeBrand {
   socials: Record<string, string>;
 }
 
-type BrandAnswer = Record<string, string> | Response | (() => Promise<FakeBrand>);
+export type BrandAnswer = Record<string, string> | Response | (() => Promise<FakeBrand>);
 
 const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.string() });
 

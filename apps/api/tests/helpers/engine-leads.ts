@@ -32,7 +32,7 @@ export const TEMPLATES: Record<MessageChannel, Record<"instructions" | "text", s
 const ALL_CHANNELS: readonly MessageChannel[] = ["reply", "direct", "email"];
 
 export interface LeadSeed {
-  grade?: Partial<Pick<SignalGrade, "kind" | "queryId" | "score" | "whyNow">>;
+  grade?: Partial<Pick<SignalGrade, "intent" | "kind" | "queryId" | "score" | "whyNow">>;
   lead?: Partial<Omit<Lead, "id" | "productId" | "teamId">>;
   person?: Partial<Person>;
   signal?: Partial<Signal> | null;

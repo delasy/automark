@@ -72,7 +72,7 @@ const PROTECTED_FIELDS = {
   onboardingStep: "targeting",
   previewEndsAt: "2030-01-01T00:00:00.000Z",
   logoKey: "projects/other/logo.png",
-  competitors: [{ name: "Rival", domain: "rival.example", linkedinUrl: null }],
+  competitors: [{ name: "Rival", domain: "rival.example", linkedinUrl: null, xHandle: null }],
   icp: "Nobody",
   url: "https://other.example",
   messageMode: "fixed",
@@ -381,7 +381,12 @@ describe("GET /api/projects (integration)", () => {
 
 describe("GET /api/projects/{projectId} (integration)", () => {
   it("answers exactly the public fields, with the id as the slug of a project without one", async () => {
-    const competitor = { name: "Rival", domain: "rival.example", linkedinUrl: null };
+    const competitor = {
+      name: "Rival",
+      domain: "rival.example",
+      linkedinUrl: "https://linkedin.com/company/rival",
+      xHandle: "rival",
+    };
     const id = await seedProject(team, {
       url: null,
       slug: null,

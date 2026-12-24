@@ -188,7 +188,7 @@ describe(MIGRATION, () => {
     ).toEqual([]);
   });
 
-  it("tells a competitor search from the others, also a dropped one", () => {
+  it("tells every search about a competitor from a phrase, also a dropped one", () => {
     const spec = {
       type: "competitor",
       domain: "rival.example",
@@ -198,9 +198,10 @@ describe(MIGRATION, () => {
     seedProduct("product", "Acme");
     seedSearch("phrase", { type: "phrase", phrase: "competitor" });
     seedSearch("competitor", spec);
+    seedSearch("followers", { type: "followers", domain: "rival.example", xHandle: "rival" });
     seedSearch("dropped", { ...spec, domain: "other.example" });
 
-    for (const queryId of ["phrase", "competitor", "dropped"]) {
+    for (const queryId of ["phrase", "competitor", "followers", "dropped"]) {
       insertRow(db, "product_query", {
         id: queryId,
         teamId: "team",
@@ -216,6 +217,7 @@ describe(MIGRATION, () => {
     expect(selectRows(db, 'SELECT "id", "origin" FROM "product_query" ORDER BY rowid')).toEqual([
       { id: "phrase", origin: "planned" },
       { id: "competitor", origin: "competitor" },
+      { id: "followers", origin: "competitor" },
       { id: "dropped", origin: "competitor" },
     ]);
   });

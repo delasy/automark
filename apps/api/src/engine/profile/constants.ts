@@ -18,6 +18,6 @@ export const profileConstants = {
   phraseMaxLength: 100,
   minPhraseTerms: 2,
   maxPhraseTerms: 8,
-  searchMix: { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 3 },
+  searchMix: { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 3, followers: 3 },
   trackingLimits: { reddit: 16, x: 16, linkedin: 10, competitor: 6 },
 } as const;

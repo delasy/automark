@@ -87,6 +87,8 @@ const lastSignOfLifeSql = Prisma.sql`max(
   pq."subscribedAt", coalesce(pq."lastLeadAt", pq."subscribedAt")
 )`;
 
+const isPhraseSql = Prisma.sql`json_extract(q."spec", '$.type') = 'phrase'`;
+
 function canFindLeadsSql({
   gradeOverdueBefore,
   noLeadSince,
@@ -112,7 +114,9 @@ function canFindLeadsSql({
 
 function isDeadSql(limits: DeadSearchLimits): Prisma.Sql {
   return Prisma.sql`(
-    ${lastSignOfLifeSql} <= ${limits.noLeadSince} AND ${canFindLeadsSql(limits)}
+    ${lastSignOfLifeSql} <= ${limits.noLeadSince}
+    AND EXISTS (SELECT 1 FROM "signal_query" q WHERE q."id" = pq."queryId" AND ${isPhraseSql})
+    AND ${canFindLeadsSql(limits)}
   )`;
 }
 
@@ -212,7 +216,7 @@ export class ProductQueryRepository {
         AND ${liveSubscriberSql}
         AND ${ofReadyProductSql}
         AND q."source" <> 'web'
-        AND json_extract(q."spec", '$.type') = 'phrase'
+        AND ${isPhraseSql}
     `);
 
     return parseRawRows("listBuyerSearches", BuyerSearchRowSchema, searches);

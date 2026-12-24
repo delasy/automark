@@ -39,10 +39,11 @@ export function profileOf(product: Product) {
     pain_points: product.painPoints,
     exclusions: product.exclusions,
     voice: product.voice,
-    competitors: product.competitors.map(({ domain, linkedinUrl, name }) => ({
+    competitors: product.competitors.map(({ domain, linkedinUrl, name, xHandle }) => ({
       name,
       domain,
       linkedin_url: linkedinUrl,
+      x_handle: xHandle,
     })),
   };
 }
@@ -55,13 +56,13 @@ async function watchedBy({ competitors, id }: Product) {
       spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
     ),
     competitors: competitors.map(({ domain, name }) => {
-      const subscription = live.find((candidate) => watchedCompetitor(candidate) === domain);
+      const searches = live.filter((search) => watchedCompetitor(search) === domain);
 
       return {
         name,
         domain,
-        leads_found: subscription?.leadCount ?? 0,
-        watched: subscription !== undefined,
+        leads_found: searches.reduce((total, { leadCount }) => total + leadCount, 0),
+        watched: searches.length > 0,
       };
     }),
   };

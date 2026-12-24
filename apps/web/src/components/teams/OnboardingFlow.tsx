@@ -16,7 +16,7 @@ const OnboardingSetup = lazy(() =>
 
 interface OnboardingCheckoutProps {
   onRetryLoad: () => void;
-  returnPath: string;
+  returnPath: string | null;
   team: TeamDto;
 }
 

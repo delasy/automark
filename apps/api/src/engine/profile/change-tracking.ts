@@ -9,7 +9,7 @@ import { project } from "@huglead/shared/constants";
 import { competitorDomain, queryFingerprint } from "../fingerprint.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
-import { lookUpCompetitorPage, publicCompetitorDomain } from "./competitors.js";
+import { lookUpCompetitorPages, publicCompetitorDomain } from "./competitors.js";
 import { profileConstants } from "./constants.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
 import {
@@ -264,7 +264,7 @@ async function findCompetitor(
 ): Promise<Competitor | SkipReason> {
   const known = competitors.find((competitor) => competitor.domain === domain);
 
-  if (known !== undefined && known.linkedinUrl !== null) {
+  if (known !== undefined && known.linkedinUrl !== null && known.xHandle !== null) {
     return known;
   }
 
@@ -272,11 +272,21 @@ async function findCompetitor(
     return "limit_reached";
   }
 
-  const page = await lookUpCompetitorPage(domain, productId);
+  const pages = await lookUpCompetitorPages(domain, productId);
 
-  return page === null
-    ? "website_not_found"
-    : { domain, linkedinUrl: page.linkedinUrl, name: known?.name ?? page.name ?? domain };
+  if (pages === null) {
+    return known ?? "website_not_found";
+  }
+
+  return { ...pages, domain, name: known?.name ?? pages.name ?? domain };
+}
+
+function withKnown(found: Competitor, known: Competitor | undefined): Competitor {
+  return {
+    ...found,
+    linkedinUrl: known?.linkedinUrl ?? found.linkedinUrl,
+    xHandle: known?.xHandle ?? found.xHandle,
+  };
 }
 
 function withFound(
@@ -293,10 +303,11 @@ function withFound(
     } else if (!competitors.has(found.domain) && competitors.size >= trackingLimits.competitor) {
       refused.push({ item, reason: "limit_reached" });
     } else {
-      competitors.set(found.domain, found);
-      added.push(found);
+      const competitor = withKnown(found, competitors.get(found.domain));
+      competitors.set(competitor.domain, competitor);
+      added.push(competitor);
 
-      if (found.linkedinUrl === null) {
+      if (competitor.linkedinUrl === null) {
         refused.push({ item, reason: "linkedin_page_not_found" });
       }
     }
@@ -336,10 +347,12 @@ async function addCompetitors(
     await findTeamProduct(product.teamId, product.id),
     (known) => withFound(known, results),
   );
-  const watched = new Set(liveOf(subscriptions).map(watchedCompetitor));
-  const unwatched = change.added.filter(({ domain }) => !watched.has(domain));
+  const live = new Set(liveOf(subscriptions).map(({ query }) => query.fingerprint));
+  const missing = change.added
+    .flatMap(competitorSearches)
+    .filter((search) => !live.has(queryFingerprint(search)));
 
-  for (const search of unwatched.flatMap(competitorSearches)) {
+  for (const search of missing) {
     await subscribeProduct({ ...search, product });
   }
 

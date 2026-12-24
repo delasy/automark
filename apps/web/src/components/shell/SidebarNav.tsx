@@ -21,15 +21,17 @@ function canOpenBilling({ accessState, viewerRole }: TeamDto): boolean {
 
 export function SidebarNav({ activeTeam, onNavigate }: Readonly<SidebarNavProps>) {
   const pathname = usePathname();
+  const connectHref = routes.teamConnect(activeTeam.slug);
   const billingHref = routes.teamBilling(activeTeam.slug);
 
   return (
     <nav aria-label="Sidebar" className="flex flex-col gap-0.5">
       <SidebarNavItem
-        href={routes.connect}
+        href={connectHref}
         icon={CONNECT_ICON}
         label="Connect"
         onClick={onNavigate}
+        tone={pathname === connectHref ? "active" : "default"}
       />
       {canOpenBilling(activeTeam) ? (
         <SidebarNavItem

@@ -79,6 +79,30 @@ describe("queryFingerprint", () => {
   });
 });
 
+describe("the fingerprint of a search for new followers", () => {
+  const followersOf = (domain: string, xHandle: string): QueryDescription => ({
+    source: "x",
+    kind: "engaging",
+    spec: { type: "followers", domain, xHandle },
+  });
+
+  it("names the domain and the handle", () => {
+    expect(queryFingerprint(followersOf("www.Rival.example", "rival_hq"))).toBe(
+      "x:engaging:rival.example @rival_hq",
+    );
+  });
+
+  it("keeps two competitors with one handle apart, and a new handle from the old one", () => {
+    const searches = [
+      followersOf("rival.example", "rival_hq"),
+      followersOf("twin.example", "rival_hq"),
+      followersOf("rival.example", "rival"),
+    ];
+
+    expect(new Set(searches.map(queryFingerprint)).size).toBe(searches.length);
+  });
+});
+
 describe("competitorDomain", () => {
   it.each([
     ["https://www.Rival.example/pricing?x=1", "rival.example"],

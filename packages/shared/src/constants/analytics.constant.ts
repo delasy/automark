@@ -37,7 +37,6 @@ export const analyticsCtas = ["sign_up"] as const;
 export type AnalyticsCta = (typeof analyticsCtas)[number];
 
 export const analyticsCtaLocations = [
-  "connect_page",
   "landing_closing",
   "landing_header",
   "landing_hero",

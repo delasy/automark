@@ -55,7 +55,7 @@ function Lead({ nameStyle, slot }: Readonly<LeadProps>): React.ReactElement {
         <Optional block={`link${slot}`}>
           {" · "}
           <Link href={`{{url${slot}}}`} style={textLink}>
-            Open the post
+            Open the link
           </Link>
         </Optional>
       </Text>

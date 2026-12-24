@@ -40,6 +40,7 @@ export function MembersPage() {
           </Button>
         ) : null
       }
+      capped
       title="Members"
     >
       {isPending ? <MembersSkeleton /> : null}

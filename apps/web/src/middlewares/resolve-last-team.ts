@@ -1,24 +1,33 @@
 import type { RpcClient } from "@huglead/rpc";
 import { httpStatus, routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import { cookies } from "next/headers";
 import { createServerApiClient } from "../lib/api-client";
 import { ApiError, unwrapJson } from "../lib/api-response";
 import { reportError } from "../lib/error-reporting";
-import { landingRoute } from "../lib/landing-route";
+import { inAppConnectRoute, landingRoute } from "../lib/landing-route";
+
+async function fetchLastTeam(apiClient: RpcClient): Promise<TeamDto | null> {
+  const body = await unwrapJson(
+    () => apiClient.api.teams.last.$get(),
+    "Failed to resolve last team",
+  );
+
+  return body.data.team;
+}
+
+function isRefusedSession(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === httpStatus.UNAUTHORIZED || error.status === httpStatus.FORBIDDEN)
+  );
+}
 
 async function fetchLastTeamRoute(apiClient: RpcClient): Promise<string> {
   try {
-    const body = await unwrapJson(
-      () => apiClient.api.teams.last.$get(),
-      "Failed to resolve last team",
-    );
-
-    return landingRoute(body.data.team);
+    return landingRoute(await fetchLastTeam(apiClient));
   } catch (error) {
-    if (
-      error instanceof ApiError &&
-      (error.status === httpStatus.UNAUTHORIZED || error.status === httpStatus.FORBIDDEN)
-    ) {
+    if (isRefusedSession(error)) {
       return routes.onboarding;
     }
 
@@ -33,4 +42,18 @@ export async function resolveLastTeamRoute(): Promise<string> {
     reportError(error, { extra: { phase: "resolve_last_team", attempt: 1 } });
     return fetchLastTeamRoute(apiClient);
   });
+}
+
+export async function resolveInAppConnectRoute(): Promise<string | null> {
+  const apiClient = createServerApiClient((await cookies()).toString());
+
+  try {
+    return inAppConnectRoute(await fetchLastTeam(apiClient));
+  } catch (error) {
+    if (!isRefusedSession(error)) {
+      reportError(error, { extra: { phase: "resolve_in_app_connect" } });
+    }
+
+    return null;
+  }
 }

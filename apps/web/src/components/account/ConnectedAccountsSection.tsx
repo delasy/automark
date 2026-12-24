@@ -16,15 +16,9 @@ import { StatusDot, type StatusDisplay } from "../StatusDot";
 import { AccountSection } from "./AccountSection";
 
 const GOOGLE_NAME = "Google";
+const CONNECTED_DISPLAY: StatusDisplay = { label: "Connected", tone: "success" };
 
-type GoogleLoadedView = "connected" | "disconnected";
-
-type GoogleView = GoogleLoadedView | "pending";
-
-const STATUS_DISPLAYS: Readonly<Record<GoogleLoadedView, StatusDisplay>> = {
-  connected: { label: "Connected", tone: "success" },
-  disconnected: { label: "Not connected", tone: "neutral" },
-};
+type GoogleView = "connected" | "disconnected" | "pending";
 
 function googleView(accounts: ConnectedAccountsState | undefined): GoogleView {
   if (accounts === undefined) {
@@ -32,20 +26,6 @@ function googleView(accounts: ConnectedAccountsState | undefined): GoogleView {
   }
 
   return accounts.googleConnected ? "connected" : "disconnected";
-}
-
-interface GoogleStatusProps {
-  view: GoogleView;
-}
-
-function GoogleStatus({ view }: Readonly<GoogleStatusProps>) {
-  switch (view) {
-    case "pending":
-      return <span aria-hidden="true" className="skeleton h-3 w-20 rounded-chip" />;
-    case "connected":
-    case "disconnected":
-      return <StatusDot display={STATUS_DISPLAYS[view]} />;
-  }
 }
 
 interface GoogleActionProps {
@@ -84,6 +64,7 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
     case "disconnected":
       return (
         <Button
+          aria-label={isConnecting ? `Connecting ${GOOGLE_NAME}…` : `Connect ${GOOGLE_NAME}`}
           className="shrink-0"
           color="neutral"
           disabled={isConnecting}
@@ -120,7 +101,7 @@ function GoogleAccountRow({ view }: Readonly<GoogleAccountRowProps>) {
 
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-x-3.25">
             <Text className="text-row/5 font-medium">{GOOGLE_NAME}</Text>
-            <GoogleStatus view={view} />
+            {view === "connected" ? <StatusDot display={CONNECTED_DISPLAY} /> : null}
           </div>
 
           <GoogleAction actionHint={actionHint} view={view} />

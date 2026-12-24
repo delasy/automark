@@ -3,6 +3,7 @@ import { httpStatus } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import type { QueryDescription } from "../../src/engine/fingerprint.js";
+import { competitorSearches, liveOf } from "../../src/engine/profile/searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
@@ -12,6 +13,7 @@ import { reportError } from "../../src/lib/error-reporting.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import {
   answerBrands,
+  type BrandAnswer,
   changeProducts,
   storedProducts,
   vendorFailure,
@@ -41,8 +43,12 @@ const WatchingSchema = z.object({
 let team: ToolTeam;
 let product: Product;
 
-function competitor(name: string, linkedinUrl: string | null = companyPage(name)): Competitor {
-  return { name, domain: `${name.toLowerCase()}.example`, linkedinUrl };
+function competitor(
+  name: string,
+  linkedinUrl: string | null = companyPage(name),
+  xHandle: string | null = null,
+): Competitor {
+  return { name, domain: `${name.toLowerCase()}.example`, linkedinUrl, xHandle };
 }
 
 function companyPage(name: string): string {
@@ -87,15 +93,16 @@ async function watch(...searches: QueryDescription[]): Promise<void> {
 async function watchCompetitors(...competitors: Competitor[]): Promise<void> {
   product = await repositories.product.update(product.id, { competitors });
 
-  for (const { domain, linkedinUrl } of competitors) {
-    if (linkedinUrl !== null) {
-      await watch({
-        source: "linkedin",
-        kind: "engaging",
-        spec: { type: "competitor", domain, linkedinUrl },
-      });
-    }
+  for (const search of competitors.flatMap(competitorSearches)) {
+    await watch(search);
   }
+}
+
+async function liveFingerprints(): Promise<string[]> {
+  const subscriptions = await repositories.productQuery.listByProductId(product.id);
+  return liveOf(subscriptions)
+    .map(({ query }) => query.fingerprint)
+    .toSorted();
 }
 
 function phraseOn(
@@ -340,8 +347,10 @@ describe("update_tracking phrases on D1 (integration)", () => {
     await expect(prisma.signalQuery.count({ where: { status: "stopped" } })).resolves.toBe(0);
   });
 
-  it("marks what the user added, leaves a watched search as it is, and marks a competitor as one", async () => {
-    answerBrands({ "rival.example": { linkedin: companyPage("Rival") } });
+  it("marks what the user added, leaves a watched search as it is, and marks every search about a competitor as one", async () => {
+    answerBrands({
+      "rival.example": { linkedin: companyPage("Rival"), x: "https://x.com/rival" },
+    });
     await watch(phraseOn("reddit", "late pay", "complaining"));
 
     await updateTracking({ add_phrases: ["late pay"], add_competitors: ["rival.example"] });
@@ -351,6 +360,7 @@ describe("update_tracking phrases on D1 (integration)", () => {
       "linkedin engaging: competitor",
       "reddit complaining: planned",
       "x asking: keyword",
+      "x engaging: competitor",
     ]);
 
     await updateTracking({ remove_phrases: ["late pay"], remove_competitors: ["rival.example"] });
@@ -361,6 +371,7 @@ describe("update_tracking phrases on D1 (integration)", () => {
       "linkedin engaging: competitor",
       "reddit complaining: keyword",
       "x asking: keyword",
+      "x engaging: competitor",
     ]);
   });
 
@@ -441,8 +452,76 @@ describe("update_tracking competitors on D1 (integration)", () => {
     await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(1);
   });
 
-  it("looks up a known competitor only while its page is missing, and never stores it twice", async () => {
-    await watchCompetitors(competitor("Rival"), competitor("Twin", null));
+  it.each<{ found: string; searches: string[]; skipped: object[]; socials: BrandAnswer }>([
+    {
+      found: "only an X profile",
+      socials: { x: "https://x.com/rival" },
+      searches: ["x:engaging:rival.example @rival"],
+      skipped: [{ item: "rival.example", reason: "linkedin_page_not_found" }],
+    },
+    {
+      found: "only a LinkedIn page",
+      socials: { linkedin: companyPage("Rival") },
+      searches: ["linkedin:engaging:rival.example"],
+      skipped: [],
+    },
+    {
+      found: "both",
+      socials: { linkedin: companyPage("Rival"), x: "https://x.com/rival" },
+      searches: ["linkedin:engaging:rival.example", "x:engaging:rival.example @rival"],
+      skipped: [],
+    },
+  ])(
+    "watches a competitor with $found, until it is removed",
+    async ({ searches, skipped, socials }) => {
+      answerBrands({ "rival.example": socials });
+
+      await expect(updateTracking({ add_competitors: ["rival.example"] })).resolves.toMatchObject({
+        watching: { competitors: [{ domain: "rival.example", watched: true }] },
+        skipped,
+      });
+      await expect(liveFingerprints()).resolves.toEqual(searches);
+
+      await updateTracking({ remove_competitors: ["rival.example"] });
+      await expect(liveFingerprints()).resolves.toEqual([]);
+    },
+  );
+
+  it.each<{ brand: BrandAnswer; found: string }>([
+    { found: "nothing", brand: {} },
+    { found: "no such website", brand: vendorFailure(httpStatus.NOT_FOUND, "WEBSITE_NOT_FOUND") },
+    {
+      found: "a failure",
+      brand: vendorFailure(httpStatus.SERVICE_UNAVAILABLE, "INTERNAL_ERROR"),
+    },
+    {
+      found: "another page and handle",
+      brand: { linkedin: companyPage("Other"), x: "https://x.com/other" },
+    },
+  ])(
+    "keeps what it knew of a competitor when looking it up again finds $found",
+    async ({ brand }) => {
+      const pageless = competitor("Rival", null, "rival");
+      const handleless = competitor("Twin", companyPage("Twin"));
+      await watchCompetitors(pageless, handleless);
+      const before = await liveFingerprints();
+      const lookups = answerBrands({ "rival.example": brand, "twin.example": brand });
+
+      await updateTracking({ add_competitors: ["rival.example", "twin.example"] });
+
+      expect(lookups.toSorted()).toEqual(["rival.example", "twin.example"]);
+      const [rival, twin] = (await storedProduct()).competitors;
+      expect(rival).toMatchObject({ name: "Rival", xHandle: "rival" });
+      expect(twin).toMatchObject({ name: "Twin", linkedinUrl: companyPage("Twin") });
+      await expect(liveFingerprints()).resolves.toEqual(expect.arrayContaining(before));
+    },
+  );
+
+  it("looks up a known competitor only while its page or X handle is missing, and never stores it twice", async () => {
+    await watchCompetitors(
+      competitor("Rival", companyPage("Rival"), "rival"),
+      competitor("Twin", null),
+    );
     const [rival] = await repositories.productQuery.listByProductId(product.id);
     await repositories.productQuery.drop({
       now: new Date(),
@@ -452,7 +531,7 @@ describe("update_tracking competitors on D1 (integration)", () => {
     const lookups = answerBrands({
       "twin.example": async () => ({
         name: "Another name",
-        socials: { linkedin: companyPage("Twin") },
+        socials: { linkedin: companyPage("Twin"), x: "https://x.com/twin" },
       }),
     });
 
@@ -463,14 +542,17 @@ describe("update_tracking competitors on D1 (integration)", () => {
     }
 
     await expect(storedProduct()).resolves.toMatchObject({
-      competitors: [competitor("Rival"), competitor("Twin")],
-    });
-    await expect(watching()).resolves.toMatchObject({
       competitors: [
-        { domain: "rival.example", watched: true },
-        { domain: "twin.example", watched: true },
+        competitor("Rival", companyPage("Rival"), "rival"),
+        competitor("Twin", companyPage("Twin"), "twin"),
       ],
     });
+    await expect(liveFingerprints()).resolves.toEqual([
+      "linkedin:engaging:rival.example",
+      "linkedin:engaging:twin.example",
+      "x:engaging:rival.example @rival",
+      "x:engaging:twin.example @twin",
+    ]);
     expect(lookups).toEqual(["twin.example"]);
   });
 

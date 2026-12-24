@@ -105,6 +105,10 @@ function googleRow(page: Page): Locator {
     .filter({ has: page.getByText("Google", { exact: true }) });
 }
 
+function googleStatus(row: Locator): Locator {
+  return row.getByText(/connected/iu);
+}
+
 function changeEmailDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: "Change email" });
 }
@@ -163,7 +167,7 @@ test.describe("Account settings page (authenticated)", () => {
       await page.goto(routes.teamHome(slug));
       await expect(
         page.getByRole("link", { name: "Connect your assistant", exact: true }),
-      ).toHaveAttribute("href", routes.connect);
+      ).toHaveAttribute("href", routes.teamConnect(slug));
 
       await openAccountSettingsFromMenu(page, testUser.email);
 
@@ -862,17 +866,17 @@ test.describe("Account settings — session ended elsewhere (new account)", () =
 });
 
 test.describe("Account settings — connected accounts (authenticated)", () => {
-  test("Google is one row reading Not connected, and its Connect button offers a retry when its request is dropped, then initiates the Google OAuth link redirect", async ({
+  test("an unlinked Google is one row with no status, and its Connect button offers a retry when its request is dropped, then initiates the Google OAuth link redirect", async ({
     page,
   }) => {
     await page.route(/accounts\.google\.com/, (route) => route.abort());
     await page.goto(routes.account);
 
     const google = googleRow(page);
-    const connect = google.getByRole("button", { name: "Connect", exact: true });
+    const connect = google.getByRole("button", { name: "Connect Google", exact: true });
     await expect(connect).toBeEnabled();
     await expect(google, "Google should be one row of the list").toHaveCount(1);
-    await expectStatus(google, "Not connected");
+    await expect(googleStatus(google), "an unlinked Google shows no status").toHaveCount(0);
     await expect(rowActionsButton(google), "an unlinked Google has no menu").toHaveCount(0);
 
     await page.route("**/api/auth/link-social", (route) => route.abort("connectionreset"), {
@@ -966,7 +970,7 @@ test.describe("Account settings — Google-linked account (new account)", () => 
     const { context, page } = await openSubjectPage(browser, subject);
     const google = googleRow(page);
     const menu = rowActionsButton(google, "Google");
-    const connect = google.getByRole("button", { name: "Connect", exact: true });
+    const connect = google.getByRole("button", { name: "Connect Google", exact: true });
 
     try {
       await test.step("open account settings with Google connected", async () => {
@@ -983,14 +987,14 @@ test.describe("Account settings — Google-linked account (new account)", () => 
         await expect(connect, "the row should offer Connect once Google is gone").toBeEnabled();
         await expect(connect, "focus should move on from the menu that left").toBeFocused();
         await expect(menu).toHaveCount(0);
-        await expectStatus(google, "Not connected");
+        await expect(googleStatus(google), "the status should leave with the link").toHaveCount(0);
       });
 
       await test.step("reload, and Google is still disconnected", async () => {
         await page.reload();
         await expect(connect, "Connect is enabled once the linked accounts load").toBeEnabled();
         await expect(menu, "the unlink should persist").toHaveCount(0);
-        await expectStatus(google, "Not connected");
+        await expect(googleStatus(google)).toHaveCount(0);
       });
     } finally {
       await context.close();

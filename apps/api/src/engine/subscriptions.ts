@@ -23,7 +23,10 @@ export async function subscribeProduct(
 ): Promise<Subscription> {
   const { created, query: found } = await repositories.signalQuery.createIfAbsent({
     fingerprint: queryFingerprint({ kind, source, spec }),
-    intervalMinutes: engineConstants.defaultIntervalMinutes[source],
+    intervalMinutes:
+      spec.type === "followers"
+        ? engineConstants.followersIntervalMinutes
+        : engineConstants.defaultIntervalMinutes[source],
     kind,
     nextRunAt: now,
     source,
@@ -33,7 +36,7 @@ export async function subscribeProduct(
 
   const subscribed = await repositories.productQuery.subscribe({
     ...target,
-    origin: spec.type === "competitor" ? "competitor" : origin,
+    origin: spec.type === "phrase" ? origin : "competitor",
     teamId: product.teamId,
   });
   const reactivated = await repositories.signalQuery.activateIfStopped(found.id, now);

@@ -30,12 +30,17 @@ export function textTerms(text: string): string[] {
   return Array.from(normalized.matchAll(TERMS), ([term]) => term);
 }
 
+export function hasWords(text: string | null): boolean {
+  return text !== null && textTerms(text).length > 0;
+}
+
 export function queryTerms(spec: SignalQuerySpec): string[] {
-  if (spec.type === "competitor") {
-    return [competitorDomain(spec.domain) ?? spec.domain];
+  if (spec.type === "phrase") {
+    return textTerms(spec.phrase).toSorted();
   }
 
-  return textTerms(spec.phrase).toSorted();
+  const domain = competitorDomain(spec.domain) ?? spec.domain;
+  return spec.type === "followers" ? [domain, `@${spec.xHandle}`] : [domain];
 }
 
 export function queryFingerprint({ kind, source, spec }: QueryDescription): string {

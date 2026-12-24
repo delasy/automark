@@ -118,6 +118,14 @@ const LIMITS = {
   noLeadSince: daysAgo(7),
   sourceRanSince: daysAgo(3),
 };
+const RIVAL_PAGE = {
+  source: "linkedin",
+  spec: { type: "competitor", domain: "rival.example", linkedinUrl: "https://a.example" },
+} as const;
+const RIVAL_FOLLOWERS = {
+  source: "x",
+  spec: { type: "followers", domain: "rival.example", xHandle: "rival" },
+} as const;
 const CLAIM = { claimedAt: daysAgo(6), limits: LIMITS, now: NOW };
 
 interface JudgedSearch {
@@ -169,6 +177,7 @@ describe("dead searches on D1", () => {
       new: { subscription: { subscribedAt: daysAgo(7, 1) } },
       new_lead: { subscription: { lastLeadAt: daysAgo(7, 1) } },
       dropped: { subscription: { droppedAt: daysAgo(1) }, product: { status: "paused" } },
+      rival: { query: { ...RIVAL_PAGE, lastRunAt: daysAgo(1) } },
     };
     const unfair: Record<string, JudgedSearch> = {
       silent_source: { query: { source: "x" } },
@@ -192,6 +201,19 @@ describe("dead searches on D1", () => {
     expect(restarted.map(({ productId }) => productId).toSorted()).toEqual(
       Object.keys(unfair).toSorted(),
     );
+  });
+
+  it("are never those for a competitor's new followers", async () => {
+    const lastRunAt = daysAgo(1);
+    await seedJudged("phrase", { query: { lastRunAt, source: "x" } });
+    await seedJudged("rival_followers", { query: { ...RIVAL_FOLLOWERS, lastRunAt } });
+
+    await expect(
+      subscriptions().listProductIdsWithDead({ limit: 50, limits: LIMITS }),
+    ).resolves.toEqual(["phrase"]);
+    await expect(
+      subscriptions().claimDead({ ...CLAIM, productId: "rival_followers" }),
+    ).resolves.toEqual([]);
   });
 
   it("are listed longest-dead first and claimed once, for a day", async () => {
@@ -258,13 +280,8 @@ describe("searches for buyers on D1", () => {
     };
     const others: Record<string, JudgedSearch> = {
       on_the_web: { query: { ...ran, source: "web" } },
-      rival: {
-        query: {
-          ...ran,
-          source: "linkedin",
-          spec: { type: "competitor", domain: "rival.example", linkedinUrl: "https://a.example" },
-        },
-      },
+      rival: { query: { ...ran, ...RIVAL_PAGE } },
+      rival_followers: { query: { ...ran, ...RIVAL_FOLLOWERS } },
       dropped: { query: ran, subscription: { droppedAt: NOW } },
       paused: { product: { status: "paused" }, query: ran },
       building: { product: { status: "building" }, query: ran },

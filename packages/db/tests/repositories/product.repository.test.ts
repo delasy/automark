@@ -24,6 +24,7 @@ const competitor: fc.Arbitrary<ProductCompetitor> = fc.record({
   name: text,
   domain: fc.domain(),
   linkedinUrl: fc.option(paddedUrl, { nil: null }),
+  xHandle: fc.option(fc.stringMatching(/^\w+$/), { nil: null }),
 });
 const jsonColumns = fc.record({
   competitors: fc.array(competitor, { maxLength: 4 }),
@@ -48,8 +49,9 @@ const ACME: ProductCreate = {
   name: "Acme",
   status: "building",
 };
-const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", linkedinUrl: null };
-const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", linkedinUrl: null };
+const NO_PROFILES = { linkedinUrl: null, xHandle: null };
+const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", ...NO_PROFILES };
+const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", ...NO_PROFILES };
 
 function products(): ProductRepository {
   return new ProductRepository(d1.client);
@@ -103,6 +105,14 @@ describe("ProductRepository on D1", () => {
     },
     PROPERTY_TIMEOUT_MS,
   );
+
+  it("reads a competitor stored before X handles were known as one without a handle", async () => {
+    const { linkedinUrl, xHandle: _missing, ...rival } = RIVAL;
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { competitors: [{ ...rival, linkedinUrl }] });
+
+    await expect(readProduct("p_1")).resolves.toMatchObject({ competitors: [RIVAL] });
+  });
 
   it.each([
     ["competitors", [{ name: "Rival" }]],
