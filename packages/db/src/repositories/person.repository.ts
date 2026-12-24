@@ -41,6 +41,18 @@ export class PersonRepository {
     });
   }
 
+  public async createIfMissing(
+    profileUrl: string,
+    data: PersonData,
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<Person> {
+    return tx.person.upsert({
+      where: { profileUrl },
+      create: { ...data, profileUrl },
+      update: { profileUrl },
+    });
+  }
+
   public async deleteByProfileUrl(
     profileUrl: string,
     tx: PersonRepositoryParams = this.prisma,

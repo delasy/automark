@@ -3,9 +3,9 @@ import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
 import { type EngineMessageOf, MAX_SIGNALS_PER_GRADE } from "./messages.js";
-import { canonicalProfileUrl, profileHash } from "./person.js";
+import { canonicalProfileUrl, removedAuthorsOf } from "./person.js";
 import type { NewSignal } from "./sources/adapter.js";
-import { cleanUntrustedText } from "./untrusted-text.js";
+import { cleanUntrustedField, cleanUntrustedText } from "./untrusted-text.js";
 import { parseWebUrl } from "./web-url.js";
 
 interface UnqueuedGrades {
@@ -23,15 +23,10 @@ interface GradeJob {
   message: EngineMessageOf<"signals.grade">;
 }
 
-const FIELD_MAX_LENGTH = 300;
 const UNQUEUED_PAGE_SIZE = MAX_MESSAGES_PER_BATCH * MAX_SIGNALS_PER_GRADE;
 
-function oldestPostedAt(now: Date): Date {
+export function oldestPostedAt(now: Date): Date {
   return new Date(now.getTime() - engineConstants.signalMaxAgeMs);
-}
-
-function cleanField(value: string | null): string | null {
-  return value === null ? null : cleanUntrustedText(value, FIELD_MAX_LENGTH) || null;
 }
 
 function webUrlOrNull(value: string | null): string | null {
@@ -50,23 +45,14 @@ function toStorable(signal: NewSignal, postedAfter: Date): NewSignal | null {
     url,
     parentUrl: webUrlOrNull(signal.parentUrl),
     text: cleanUntrustedText(signal.text, engineConstants.signalTextMaxLength),
-    authorName: cleanField(signal.authorName),
-    authorHandle: cleanField(signal.authorHandle),
-    authorHeadline: cleanField(signal.authorHeadline),
+    authorName: cleanUntrustedField(signal.authorName),
+    authorHandle: cleanUntrustedField(signal.authorHandle),
+    authorHeadline: cleanUntrustedField(signal.authorHeadline),
     authorProfileUrl:
       signal.authorProfileUrl === null ? null : canonicalProfileUrl(signal.authorProfileUrl),
-    companyName: cleanField(signal.companyName),
-    companyDomain: cleanField(signal.companyDomain),
+    companyName: cleanUntrustedField(signal.companyName),
+    companyDomain: cleanUntrustedField(signal.companyDomain),
   };
-}
-
-async function removedAuthorsOf(signals: readonly NewSignal[]): Promise<Set<string>> {
-  const authors = new Set(
-    signals.map(({ authorProfileUrl }) => authorProfileUrl).filter((url) => url !== null),
-  );
-  const removed = await repositories.removedPerson.findExisting([...authors].map(profileHash));
-
-  return new Set([...authors].filter((url) => removed.has(profileHash(url))));
 }
 
 async function deleteSignalsBy(authors: ReadonlySet<string>): Promise<void> {

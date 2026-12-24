@@ -20,13 +20,17 @@ export function competitorDomain(value: string): string | null {
   return host.includes(".") ? host : null;
 }
 
+export function textTerms(text: string): string[] {
+  const normalized = text.normalize("NFKC").toLowerCase().replace(APOSTROPHES, "");
+  return Array.from(normalized.matchAll(TERMS), ([term]) => term);
+}
+
 export function queryTerms(spec: SignalQuerySpec): string[] {
   if (spec.type === "competitor") {
     return [competitorDomain(spec.domain) ?? spec.domain];
   }
 
-  const phrase = spec.phrase.normalize("NFKC").toLowerCase().replace(APOSTROPHES, "");
-  return Array.from(phrase.matchAll(TERMS), ([term]) => term).toSorted();
+  return textTerms(spec.phrase).toSorted();
 }
 
 export function queryFingerprint({ kind, source, spec }: QueryDescription): string {
