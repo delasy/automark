@@ -3,6 +3,7 @@ import { LoginMethodResponseSchema } from "@huglead/shared/dtos";
 import type { Page } from "@playwright/test";
 import * as z from "zod";
 import { expect, test } from "./fixtures";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   createSubjectTeam,
@@ -93,9 +94,7 @@ test.describe("Login by emailed link (guest)", () => {
 
     await test.step("open the link and land signed in on connect", async () => {
       await page.goto(loginLink);
-      await expect(page, "the link should sign a paid account in").toHaveURL(
-        (url) => url.pathname === routes.connect,
-      );
+      await expectInAppConnectPage(page);
     });
 
     await test.step("reopen the used link while signed out", async () => {

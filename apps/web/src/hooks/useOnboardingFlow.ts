@@ -1,6 +1,6 @@
 "use client";
 
-import { authQueryParams, routes } from "@huglead/shared/constants";
+import { authQueryParams } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
 import { safeReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
@@ -18,7 +18,7 @@ interface PendingOnboardingFlow {
 }
 
 interface ReadyOnboardingFlow {
-  returnPath: string;
+  returnPath: string | null;
   status: "ready";
   team: TeamDto;
 }
@@ -52,7 +52,7 @@ export function useOnboardingFlow(): OnboardingFlowState {
   if (team !== null && team !== undefined) {
     const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
 
-    return { returnPath: returnPath ?? routes.connect, status: "ready", team };
+    return { returnPath, status: "ready", team };
   }
 
   return ensureFailed || teamsFailed ? { onRetry, status: "failed" } : { status: "pending" };

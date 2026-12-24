@@ -26,6 +26,7 @@ export const routes = {
   signup: "/signup",
   sitemapXml: "/sitemap.xml",
   teamBilling: (teamSlug: string) => `/${teamSlug}/settings/billing`,
+  teamConnect: (teamSlug: string) => `/${teamSlug}/connect`,
   teamHome: (teamSlug: string) => `/${teamSlug}`,
   teamMembers: (teamSlug: string) => `/${teamSlug}/settings/members`,
   teamPath: (teamSlug: string, segments: readonly string[]) =>
