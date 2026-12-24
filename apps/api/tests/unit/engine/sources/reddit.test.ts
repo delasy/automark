@@ -1,43 +1,17 @@
-import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redditSource } from "../../../../src/engine/sources/reddit.js";
 import { answerFetch, installFetchRoutes } from "../../../helpers/fetch-routes.js";
 import { redditPost, SCRAPE_URL } from "../../../helpers/reddit-answers.js";
+import { competitorQuery, signalQuery } from "../../../helpers/signal-query.js";
 
 vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
 });
 
-const NOW = new Date();
-
-function queryFor(spec: SignalQuery["spec"]): SignalQuery {
-  return {
-    id: "query-1",
-    fingerprint: "reddit:complaining:orbit",
-    source: "reddit",
-    kind: "complaining",
-    spec,
-    status: "active",
-    intervalMinutes: 180,
-    nextRunAt: NOW,
-    lastRunAt: null,
-    lastLeadAt: null,
-    cursor: null,
-    externalMonitorId: null,
-    runCount: 0,
-    runsSinceLead: 0,
-    failureCount: 0,
-    signalCount: 0,
-    leadCount: 0,
-    createdAt: NOW,
-    updatedAt: NOW,
-  };
-}
-
 function pollFor(phrase: string, lookBackMs: number = time.ONE_HOUR) {
   return redditSource.adapter.poll(
-    queryFor({ type: "phrase", phrase }),
+    signalQuery({ kind: "complaining", spec: { type: "phrase", phrase } }),
     new Date(Date.now() - lookBackMs),
   );
 }
@@ -156,13 +130,8 @@ describe("the Reddit source", () => {
 
   it("refuses a competitor before any request", async () => {
     const requests = answerParsed({ success: true, data: { posts: [] } });
-    const competitor = queryFor({
-      type: "competitor",
-      domain: "rival.example",
-      linkedinUrl: "https://linkedin.example/company/rival",
-    });
 
-    await expect(redditSource.adapter.poll(competitor, NOW)).rejects.toMatchObject({
+    await expect(redditSource.adapter.poll(competitorQuery, new Date())).rejects.toMatchObject({
       name: "VendorError",
       retryable: false,
     });

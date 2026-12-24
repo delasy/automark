@@ -5,11 +5,11 @@ import { collectUsage } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient } from "../vendors/context-dev.js";
 import type { NewSignal, PollResult, SignalSourceModule } from "./adapter.js";
+import { contextDevPhrase } from "./context-dev-phrase.js";
 import { matchesPhrase } from "./phrase-match.js";
 
 const OPERATION = "reddit_search";
 const MAX_POSTS = 100;
-const DOUBLE_QUOTES = /["\u201C\u201D]/g;
 
 const RETRYABLE_ERROR_CODES: ReadonlySet<string | null | undefined> = new Set([
   "INTERNAL_ERROR",
@@ -39,7 +39,7 @@ type RedditPost = z.infer<typeof PostSchema>;
 
 function searchUrl(phrase: string, since: Date): string {
   const params = new URLSearchParams({
-    q: phrase.replace(DOUBLE_QUOTES, ""),
+    q: phrase,
     type: "link",
     sort: "new",
     t: Date.now() - since.getTime() <= time.ONE_DAY ? "day" : "week",
@@ -73,22 +73,14 @@ function toSignal(
 }
 
 async function poll({ kind, spec }: SignalQuery, since: Date): Promise<PollResult> {
-  if (spec.type !== "phrase") {
-    throw new VendorError(`context_dev ${OPERATION} takes a phrase, not a ${spec.type}`, {
-      provider: "context_dev",
-      retryable: false,
-      code: "unsupported_query",
-    });
-  }
-
-  const { phrase } = spec;
+  const { phrase, unquoted } = contextDevPhrase(spec, OPERATION);
   const usage = collectUsage("context_dev", OPERATION);
   const { parsed } = await contextDevClient(usage.record).request({
     operation: OPERATION,
     method: "POST",
     path: "/web/scrape",
     body: {
-      url: searchUrl(phrase, since),
+      url: searchUrl(unquoted, since),
       formats: { parse: true },
       parseParams: { type: "prebuilt", parser: "reddit-search", limit: MAX_POSTS },
       maxAgeMs: 0,
