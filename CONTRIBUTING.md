@@ -4,10 +4,10 @@ Bug reports, fixes, features and documentation are all welcome. For anything big
 
 ## Sign the Contributor License Agreement
 
-Before we can merge your contribution, you must accept our Contributor License Agreement. You keep the right to use your contribution however you like. We get the right to license it to others, and we promise to always keep a version of any software that includes it available under a free and open source license.
+Before we can merge your contribution, you must accept our Contributor License Agreement with Aaron Delasy, who owns Huglead. You keep the right to use your contribution however you like. We get the right to license it to others, including under commercial licenses, and we promise to always keep a version of any software that includes it available under a free and open source license.
 
-- **Contributing as an individual?** Read the [Individual Contributor License Agreement](./ICLA.md), then comment on your pull request: `I have read and accept the Huglead ICLA.`
-- **Contributing for a company or other legal entity?** Someone authorized to sign for it reads the [Entity Contributor License Agreement](./CCLA.md), then comments on the pull request: `I am authorized to sign for <legal entity>, and I have read and accept the Huglead CCLA on its behalf.` The comment also lists the GitHub usernames of everyone who will contribute for it and names a point of contact.
+- **Contributing as an individual?** Read the [Individual Contributor License Agreement](./ICLA.md), then comment on your pull request: `I have read and accept the Huglead ICLA version 1.0. Signed: <your full name>`
+- **Contributing for a company or other legal entity?** Someone authorized to sign for it reads the [Entity Contributor License Agreement](./CCLA.md), then comments on the pull request: `I am authorized to sign for <legal entity>, and I have read and accept the Huglead CCLA version 1.0 on its behalf. Signed: <your full name>` The comment also lists the GitHub usernames of everyone who will contribute for it and names a point of contact.
 
 You accept it once. It covers your present and future contributions to Huglead.
 
