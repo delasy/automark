@@ -1,0 +1,176 @@
+import { timeoutSignal } from "@huglead/async-utils";
+import type { UsageProvider } from "@huglead/db";
+import { httpStatus, time } from "@huglead/shared/constants";
+import * as z from "zod";
+import { VendorError } from "../vendor-error.js";
+
+const MAX_NAMED_ISSUES = 3;
+const RETRY_AFTER_HEADER = "Retry-After";
+
+const NumericHeaderSchema = z.string().min(1).pipe(z.coerce.number<string>().int().nonnegative());
+
+export const JsonTextSchema = z.string().transform((text, ctx): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    ctx.addIssue({ code: "custom", message: "not JSON" });
+    return z.NEVER;
+  }
+});
+
+export interface VendorCall {
+  provider: UsageProvider;
+  operation: string;
+}
+
+export interface VendorRequest extends VendorCall {
+  apiKey: string | undefined;
+  keyHeader?: string;
+  headers?: Readonly<Record<string, string>>;
+  method: string;
+  url: string;
+  body?: unknown;
+  timeoutMs: number;
+}
+
+export interface VendorAnswer {
+  body: unknown;
+  headers: Headers;
+  ok: boolean;
+  status: number;
+}
+
+export interface VendorStatusDetails {
+  code?: string;
+  requestId?: string;
+}
+
+function keyError({ provider, operation }: VendorCall, problem: string): VendorError {
+  return new VendorError(`${provider} ${operation} needs an API key, and ${problem}`, {
+    provider,
+    retryable: false,
+    code: "missing_key",
+  });
+}
+
+function authorizedHeaders(request: VendorRequest): Headers {
+  const { apiKey, keyHeader } = request;
+
+  if (apiKey === undefined) {
+    throw keyError(request, "none is set");
+  }
+
+  const headers = new Headers(request.headers);
+
+  try {
+    if (keyHeader === undefined) {
+      headers.set("Authorization", `Bearer ${apiKey}`);
+    } else {
+      headers.set(keyHeader, apiKey);
+    }
+  } catch {
+    throw keyError(request, "the one set does not fit in a header");
+  }
+
+  return headers;
+}
+
+function requestInit(request: VendorRequest): RequestInit {
+  const { body, method, timeoutMs } = request;
+  const headers = authorizedHeaders(request);
+  const signal = timeoutSignal(timeoutMs);
+
+  if (body === undefined) {
+    return { method, headers, signal };
+  }
+
+  headers.set("Content-Type", "application/json");
+  return { method, headers, body: JSON.stringify(body), signal };
+}
+
+function parseBody(text: string): unknown {
+  if (text === "") {
+    return undefined;
+  }
+
+  const parsed = JsonTextSchema.safeParse(text);
+  return parsed.success ? parsed.data : text;
+}
+
+function unreachableError({ provider, operation, timeoutMs }: VendorRequest, err: unknown) {
+  const timedOut = err instanceof Error && err.name === "TimeoutError";
+  const reason = timedOut
+    ? `did not answer within ${String(timeoutMs / time.ONE_SECOND)} seconds`
+    : "could not be reached";
+
+  return new VendorError(`${provider} ${operation} ${reason}`, {
+    provider,
+    retryable: true,
+    code: "unreachable",
+    cause: err,
+  });
+}
+
+export async function sendVendorRequest(request: VendorRequest): Promise<VendorAnswer> {
+  const init = requestInit(request);
+
+  try {
+    const response = await fetch(request.url, init);
+
+    return {
+      body: parseBody(await response.text()),
+      headers: response.headers,
+      ok: response.ok,
+      status: response.status,
+    };
+  } catch (err) {
+    throw unreachableError(request, err);
+  }
+}
+
+export function numericHeader(headers: Headers, name: string): number | null {
+  const parsed = NumericHeaderSchema.safeParse(headers.get(name));
+  return parsed.success ? parsed.data : null;
+}
+
+export function statusError(
+  { provider, operation }: VendorCall,
+  { headers, status }: VendorAnswer,
+  { code, requestId }: VendorStatusDetails,
+): VendorError {
+  const labels = [
+    `HTTP ${String(status)}`,
+    code && `code ${code}`,
+    requestId && `request ${requestId}`,
+  ];
+
+  return new VendorError(`${provider} ${operation} failed: ${labels.filter(Boolean).join(", ")}`, {
+    provider,
+    retryable:
+      status === httpStatus.REQUEST_TIMEOUT ||
+      status === httpStatus.TOO_MANY_REQUESTS ||
+      status >= httpStatus.INTERNAL_SERVER_ERROR ||
+      headers.has(RETRY_AFTER_HEADER),
+    code,
+    status,
+    retryAfterSeconds: numericHeader(headers, RETRY_AFTER_HEADER),
+  });
+}
+
+export function invalidResponseError(
+  { provider, operation }: VendorCall,
+  { status }: VendorAnswer,
+  { issues }: z.ZodError,
+  retryable: boolean,
+): VendorError {
+  const places = issues
+    .slice(0, MAX_NAMED_ISSUES)
+    .map(({ path }) => ["answer", ...path].map(String).join("."));
+
+  return new VendorError(`${provider} ${operation} sent an unusable ${places.join(", ")}`, {
+    provider,
+    retryable,
+    code: "invalid_response",
+    status,
+  });
+}

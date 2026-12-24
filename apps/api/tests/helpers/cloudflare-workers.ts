@@ -5,12 +5,15 @@ import type {
   DurableObjectState,
   DurableObjectStub,
   ExecutionContext,
+  Queue,
+  QueueSendBatchResponse,
   RateLimit,
 } from "@cloudflare/workers-types";
 import { httpStatus } from "@huglead/shared/constants";
 import { vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { WorkerBindings } from "../../src/bindings.js";
+import type { EngineMessage } from "../../src/engine/messages.js";
 
 export interface DurableObjectCall {
   action: string;
@@ -27,6 +30,7 @@ export interface RateLimitCall {
 
 export const durableObjectCalls: DurableObjectCall[] = [];
 export const rateLimitCalls: RateLimitCall[] = [];
+export const sentJobs: EngineMessage[] = [];
 export const waitUntilPromises: Array<Promise<unknown>> = [];
 
 type Responder = (call: DurableObjectCall, init: unknown) => unknown;
@@ -47,6 +51,8 @@ export function resetRateLimitFakes(): void {
 export function resetCloudflareFakes(): void {
   durableObjectCalls.length = 0;
   rateLimitCalls.length = 0;
+  sentJobs.length = 0;
+  nextSendFailure.error = null;
   waitUntilPromises.length = 0;
   rateLimitHits.clear();
   responders.clear();
@@ -131,9 +137,46 @@ function fakeRateLimit(binding: string, limit: number, periodSeconds: number): R
   };
 }
 
+const nextSendFailure: { error: Error | null } = { error: null };
+
+export function failNextSend(error: Error): void {
+  nextSendFailure.error = error;
+}
+
+function acceptJobs(jobs: readonly EngineMessage[]): QueueSendBatchResponse {
+  const { error } = nextSendFailure;
+
+  if (error !== null) {
+    nextSendFailure.error = null;
+    throw error;
+  }
+
+  sentJobs.push(...jobs);
+  return { metadata: { metrics: { backlogBytes: 0, backlogCount: sentJobs.length } } };
+}
+
+const MAX_MESSAGES_PER_SEND_BATCH = 100;
+
+function fakeJobsQueue(): Queue<EngineMessage> {
+  return {
+    metrics: async () => ({ backlogBytes: 0, backlogCount: sentJobs.length }),
+    send: async (job) => acceptJobs([job]),
+    sendBatch: async (messages) => {
+      const jobs = Array.from(messages, ({ body }) => body);
+
+      if (jobs.length === 0 || jobs.length > MAX_MESSAGES_PER_SEND_BATCH) {
+        throw new Error(`sendBatch takes 1 to 100 messages, got ${String(jobs.length)}`);
+      }
+
+      return acceptJobs(jobs);
+    },
+  };
+}
+
 export const env: WorkerBindings = {
   CLAIMS: fakeNamespace("CLAIMS"),
   DB: mockDeep<D1Database>(),
+  JOBS: fakeJobsQueue(),
   RATE_LIMITER: fakeNamespace("RATE_LIMITER"),
   RATE_LIMIT_10_PER_10S: fakeRateLimit("RATE_LIMIT_10_PER_10S", 10, 10),
   RATE_LIMIT_50_PER_10S: fakeRateLimit("RATE_LIMIT_50_PER_10S", 50, 10),

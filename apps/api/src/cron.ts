@@ -1,3 +1,4 @@
+import { dispatchDueQueries } from "./engine/dispatcher.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { teamPlanBillingService } from "./services/index.js";
 
@@ -15,6 +16,10 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "team-plan-pending-change",
       run: () => teamPlanBillingService.applyDuePendingChanges(),
+    },
+    {
+      name: "engine-dispatch",
+      run: () => dispatchDueQueries(),
     },
   ],
 };

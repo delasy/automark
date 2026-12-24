@@ -11,6 +11,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+function stubProductionEnv(e2e: string | undefined): void {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("TURNSTILE_SECRET_KEY", "0x4AAAAAAAproductionTurnstileSecret");
+  vi.stubEnv("E2E", e2e);
+}
+
 describe("env TURNSTILE_SECRET_KEY refine", () => {
   it("rejects the Cloudflare always-pass test secret when NODE_ENV is production", async () => {
     vi.stubEnv("NODE_ENV", "production");
@@ -57,12 +63,6 @@ describe("env TURNSTILE_SECRET_KEY refine", () => {
 });
 
 describe("env E2E gate", () => {
-  function stubProductionEnv(e2e: string | undefined): void {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("TURNSTILE_SECRET_KEY", "0x4AAAAAAAproductionTurnstileSecret");
-    vi.stubEnv("E2E", e2e);
-  }
-
   it("refuses to boot with E2E=true under NODE_ENV=production, naming the E2E check", async () => {
     stubProductionEnv("true");
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -167,6 +167,37 @@ describe("env optional secrets", () => {
       ),
       { numRuns: 30 },
     );
+  });
+});
+
+const LEAD_ENGINE_SECRETS = [
+  "APIFY_TOKEN",
+  "CONTEXT_DEV_API_KEY",
+  "OPENROUTER_API_KEY",
+  "SOCIALDATA_API_KEY",
+  "TREG_TOKEN",
+  "WEBHOOK_SECRET",
+] as const;
+
+describe("env lead engine secrets", () => {
+  async function readSecrets(raw: string | undefined): Promise<Array<string | undefined>> {
+    LEAD_ENGINE_SECRETS.forEach((name) => vi.stubEnv(name, raw));
+    const { env } = await import("../../src/env.js");
+
+    return LEAD_ENGINE_SECRETS.map((name) => env[name]);
+  }
+
+  it.each([
+    ["missing", undefined],
+    ["blank", "  "],
+  ])("boots in production with all six %s", async (_case, raw) => {
+    stubProductionEnv("false");
+
+    expect(await readSecrets(raw)).toEqual(LEAD_ENGINE_SECRETS.map(() => undefined));
+  });
+
+  it("drops the whitespace pasted around a key", async () => {
+    expect(await readSecrets(" key-1\n")).toEqual(LEAD_ENGINE_SECRETS.map(() => "key-1"));
   });
 });
 

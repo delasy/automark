@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   chunkBoundParameters,
   collectChunked,
+  countChunked,
   D1_MAX_BOUND_PARAMETERS,
   D1DateSchema,
+  decodeStringList,
 } from "../src/d1-columns.js";
 import { seedUser } from "./helpers/d1-fixtures.js";
 import { quietly } from "./helpers/quietly.js";
@@ -28,6 +30,15 @@ describe("D1DateSchema", () => {
 
   it("rejects a value that is not a timestamp", () => {
     expect(D1DateSchema.safeParse("not a date").success).toBe(false);
+  });
+});
+
+describe("decodeStringList", () => {
+  it("names the column whose value is not a list of strings, without repeating the value", () => {
+    const decode = () => decodeStringList("product.painPoints", ["slow", { secret: "s3cret" }]);
+
+    expect(decode).toThrow("product.painPoints");
+    expect(decode).not.toThrow("s3cret");
   });
 });
 
@@ -100,5 +111,24 @@ describe("collectChunked", () => {
 
     await expect(collectChunked([], run)).resolves.toEqual([]);
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("countChunked", () => {
+  it("adds up what every chunk within the parameter budget reports", async () => {
+    const sizes: number[] = [];
+    const values = Array.from({ length: 45 }, (_, index) => index);
+
+    const total = await countChunked(
+      values,
+      async (chunk) => {
+        sizes.push(chunk.length);
+        return chunk.length;
+      },
+      4,
+    );
+
+    expect(total).toBe(45);
+    expect(sizes).toEqual([20, 20, 5]);
   });
 });

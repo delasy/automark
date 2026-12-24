@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+export const IdRowSchema = z.object({ id: z.string() });
+
 export function parseRawRows<T>(label: string, schema: z.ZodType<T>, result: unknown): T[] {
   const parsed = z.array(schema).safeParse(result);
 

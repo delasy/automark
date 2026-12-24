@@ -38,6 +38,17 @@ export function routeFetch(url: string, route: FetchRoute): void {
   routes.set(url, route);
 }
 
+export function answerFetch(url: string, answer: () => Response): Request[] {
+  const requests: Request[] = [];
+
+  routeFetch(url, async (request) => {
+    requests.push(request);
+    return answer();
+  });
+
+  return requests;
+}
+
 export function fetchRouteFor(url: string): FetchRoute | undefined {
   return routes.get(url);
 }

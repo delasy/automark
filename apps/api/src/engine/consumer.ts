@@ -1,0 +1,82 @@
+import type { Message, MessageBatch } from "@cloudflare/workers-types";
+import { time } from "@huglead/shared/constants";
+import {
+  type ErrorScope,
+  reportError,
+  reportMessage,
+  withErrorScope,
+} from "../lib/error-reporting.js";
+import { jobHandlers, type JobHandlers } from "./handlers.js";
+import { type EngineMessageOf, EngineMessageSchema, type EngineMessageType } from "./messages.js";
+import { VendorError } from "./vendor-error.js";
+
+const FIRST_RETRY_SECONDS = time.THIRTY_SECONDS / time.ONE_SECOND;
+const MAX_RETRY_SECONDS = time.ONE_HOUR / time.ONE_SECOND;
+
+function retryDelaySeconds(error: unknown, attempts: number): number {
+  const backoff = FIRST_RETRY_SECONDS * 2 ** (attempts - 1);
+  const requested = error instanceof VendorError ? (error.retryAfterSeconds ?? 0) : 0;
+
+  return Math.min(Math.max(backoff, requested), MAX_RETRY_SECONDS);
+}
+
+async function runJob<T extends EngineMessageType>(
+  type: T,
+  message: EngineMessageOf<T>,
+  handlers: JobHandlers,
+): Promise<void> {
+  const loadHandler = handlers[type];
+
+  if (loadHandler === undefined) {
+    reportMessage("Engine job dropped: no handler for its type", "warning", { extra: { type } });
+    return;
+  }
+
+  const handler = await loadHandler();
+  await handler(message);
+}
+
+async function consumeMessage(
+  message: Message,
+  handlers: JobHandlers,
+  scope: ErrorScope,
+): Promise<void> {
+  scope.setUser(null);
+
+  const parsed = EngineMessageSchema.safeParse(message.body);
+
+  if (!parsed.success) {
+    reportMessage("Engine job dropped: invalid body", "warning", {
+      extra: { messageId: message.id },
+    });
+    message.ack();
+    return;
+  }
+
+  const { type } = parsed.data;
+  scope.setTag("job", type);
+
+  try {
+    await runJob(type, parsed.data, handlers);
+  } catch (err) {
+    reportError(err, { extra: { type, attempt: message.attempts } });
+
+    if (!(err instanceof VendorError) || err.retryable) {
+      message.retry({ delaySeconds: retryDelaySeconds(err, message.attempts) });
+      return;
+    }
+  }
+
+  message.ack();
+}
+
+export async function consumeEngineBatch(
+  batch: MessageBatch<unknown>,
+  handlers: JobHandlers = jobHandlers,
+): Promise<void> {
+  await Promise.all(
+    batch.messages.map((message) =>
+      withErrorScope((scope) => consumeMessage(message, handlers, scope)),
+    ),
+  );
+}

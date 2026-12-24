@@ -13,9 +13,9 @@ import { parseRawRows } from "./row-page.js";
 
 export type Team = TeamRow;
 
-export type TeamCreate = Prisma.TeamUncheckedCreateInput;
+export type TeamCreate = Prisma.TeamCreateManyInput;
 
-export type TeamUpdate = Prisma.TeamUpdateInput;
+export type TeamUpdate = Prisma.TeamUpdateManyMutationInput;
 
 export type TeamWithViewerRole = Prisma.TeamGetPayload<{
   include: { members: { select: { role: true } } };

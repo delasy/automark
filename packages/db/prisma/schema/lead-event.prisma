@@ -1,0 +1,28 @@
+model LeadEvent {
+  id        String        @id @default(uuid())
+  teamId    String
+  leadId    String
+  type      LeadEventType
+  note      String?
+  createdAt DateTime      @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@index([teamId, createdAt])
+  @@map("lead_event")
+}
+
+enum LeadEventType {
+  created
+  ready
+  contacted
+  replied
+  meeting
+  won
+  rejected
+  note
+
+  @@map("lead_event_type")
+}

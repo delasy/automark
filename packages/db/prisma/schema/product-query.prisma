@@ -1,0 +1,22 @@
+model ProductQuery {
+  id           String    @id @default(uuid())
+  teamId       String
+  productId    String
+  queryId      String
+  gradedCount  Int       @default(0)
+  leadCount    Int       @default(0)
+  lastLeadAt   DateTime?
+  subscribedAt DateTime  @default(now())
+  droppedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  product Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  query   SignalQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  team    Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, queryId])
+  @@index([queryId])
+  @@index([teamId])
+  @@map("product_query")
+}

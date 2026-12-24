@@ -1,0 +1,7 @@
+model RemovedPerson {
+  id          String   @id @default(uuid())
+  profileHash String   @unique
+  createdAt   DateTime @default(now())
+
+  @@map("removed_person")
+}

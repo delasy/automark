@@ -1,0 +1,36 @@
+model SignalQuery {
+  id                String            @id @default(uuid())
+  fingerprint       String            @unique
+  source            SignalSource
+  kind              SignalKind
+  spec              Json
+  status            SignalQueryStatus @default(active)
+  intervalMinutes   Int
+  nextRunAt         DateTime
+  cursor            String?
+  externalMonitorId String?
+  lastRunAt         DateTime?
+  lastLeadAt        DateTime?
+  runCount          Int               @default(0)
+  runsSinceLead     Int               @default(0)
+  failureCount      Int               @default(0)
+  signalCount       Int               @default(0)
+  leadCount         Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  grades   SignalGrade[]
+  products ProductQuery[]
+  signals  QuerySignal[]
+  usage    ProviderUsage[]
+
+  @@index([status, nextRunAt])
+  @@map("signal_query")
+}
+
+enum SignalQueryStatus {
+  active
+  stopped
+
+  @@map("signal_query_status")
+}

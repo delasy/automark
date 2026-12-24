@@ -5,10 +5,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { resetCloudflareFakes } from "../helpers/cloudflare-workers.js";
 
-const { mockCaptureException, mockTeamPlanBillingService } = vi.hoisted(() => ({
-  mockCaptureException: vi.fn(),
-  mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
-}));
+const { mockCaptureException, mockDispatchDueQueries, mockTeamPlanBillingService } = vi.hoisted(
+  () => ({
+    mockCaptureException: vi.fn(),
+    mockDispatchDueQueries: vi.fn(async () => undefined),
+    mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
+  }),
+);
+
+vi.mock("../../src/engine/dispatcher.js", () => ({ dispatchDueQueries: mockDispatchDueQueries }));
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
@@ -42,13 +47,14 @@ describe("runCron", () => {
     expect(wranglerCrons().toSorted()).toEqual(Object.values(cronExpressions).toSorted());
   });
 
-  it("applies the due pending plan changes every five minutes", async () => {
+  it("applies the due pending plan changes and dispatches the due searches every five minutes", async () => {
     await expect(runCron(cronExpressions.everyFiveMinutes)).resolves.toBeUndefined();
 
     expect(mockTeamPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
+    expect(mockDispatchDueQueries).toHaveBeenCalledExactlyOnceWith();
   });
 
-  it("reports a failed job and rejects with every failure", async () => {
+  it("reports a failed job, runs the others and rejects with every failure", async () => {
     const err = new Error("pending change failed");
     mockTeamPlanBillingService.applyDuePendingChanges.mockRejectedValueOnce(err);
 
@@ -57,6 +63,7 @@ describe("runCron", () => {
     expect(mockCaptureException).toHaveBeenCalledWith(err, {
       extra: { cron: cronExpressions.everyFiveMinutes, job: "team-plan-pending-change" },
     });
+    expect(mockDispatchDueQueries).toHaveBeenCalledTimes(1);
   });
 
   it("reports a trigger that no job is registered for", async () => {
