@@ -41,7 +41,7 @@ interface CompletedRun {
   startedAt: Date;
 }
 
-function decodeSpec(value: unknown): SignalQuerySpec {
+export function decodeSpec(value: unknown): SignalQuerySpec {
   return decodeJsonColumn("signal_query.spec", SignalQuerySpecSchema, value);
 }
 

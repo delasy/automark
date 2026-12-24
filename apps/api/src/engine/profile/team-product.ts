@@ -9,6 +9,11 @@ export const productIdSchema = z
   .optional()
   .describe("Needed only when the team has several products.");
 
+export const NO_PRODUCT = {
+  status: "no_product",
+  next_step: "Ask the founder for the website of their product, then call set_product with it.",
+} as const;
+
 export function isBuildStalled({ status, updatedAt }: Product): boolean {
   return (
     status === "building" &&
@@ -103,14 +108,18 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
   }
 }
 
+export function productNotFound(): ToolError {
+  return new ToolError(
+    "not_found",
+    "There is no product with this product_id. Call get_product without one to see which products exist.",
+  );
+}
+
 export async function findTeamProduct(teamId: string, productId: string): Promise<Product> {
   const product = await repositories.product.findByIdAndTeamId(productId, teamId);
 
   if (product === null) {
-    throw new ToolError(
-      "not_found",
-      "There is no product with this product_id. Call get_product without one to see which products exist.",
-    );
+    throw productNotFound();
   }
 
   return product;
@@ -129,10 +138,7 @@ export async function answerForProduct(
   const [product] = products;
 
   if (product === undefined) {
-    return {
-      status: "no_product",
-      next_step: "Ask the founder for the website of their product, then call set_product with it.",
-    };
+    return NO_PRODUCT;
   }
 
   if (products.length > 1) {

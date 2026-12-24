@@ -255,6 +255,20 @@ describe("LeadRepository reads on D1", () => {
     expect(best[1]?.topSignal).toMatchObject({ id: "s_1" });
   });
 
+  it("pages through the leads whose status changed since a date, equal ones in a fixed order", async () => {
+    const since = new Date("2026-02-02T00:00:00Z");
+    const createdAt = new Date("2026-02-01T00:00:00Z");
+    await seedOwnLead("l_b", { createdAt, statusChangedAt: since });
+    await seedOwnLead("l_a", { createdAt, statusChangedAt: since });
+    await seedOwnLead("l_c", { createdAt, statusChangedAt: since });
+    await seedOwnLead("l_before", { topScore: 99, statusChangedAt: new Date(since.getTime() - 1) });
+    const page = { changedAfter: since, limit: 2, statuses: ["new"], teamId: "t_1" } as const;
+
+    expect(idsOf(await leads().list(page))).toEqual(["l_a", "l_b"]);
+    expect(idsOf(await leads().list({ ...page, skip: 2 }))).toEqual(["l_c"]);
+    await expect(leads().list({ ...page, skip: 3 })).resolves.toEqual([]);
+  });
+
   it("lists a product's latest outcomes, most recently decided first", async () => {
     await seedOwnLead("l_first", {
       status: "rejected",
@@ -292,21 +306,26 @@ describe("LeadRepository reads on D1", () => {
     expect(ids.toSorted()).toEqual(["l_first", "l_last", "l_open", "l_second"]);
   });
 
-  it("counts a team's leads for every status, 0 included", async () => {
+  it("counts a team's leads, or one product's, for every status, 0 included", async () => {
+    await seedProduct(d1.client, "p_other", "t_1");
     await seedOwnLead("l_1");
     await seedOwnLead("l_2");
     await seedOwnLead("l_3", { status: "won" });
+    await seedLead(d1.client, "l_product", { teamId: "t_1", productId: "p_other" });
     await seedLead(d1.client, "l_team", { teamId: "t_2", productId: "p_2" }, { status: "ready" });
-
-    await expect(leads().countByStatus("t_1")).resolves.toEqual({
-      new: 2,
+    const none = {
+      new: 0,
       ready: 0,
       contacted: 0,
       replied: 0,
       meeting: 0,
-      won: 1,
+      won: 0,
       rejected: 0,
-    });
+    };
+
+    await expect(leads().countByStatus("t_1")).resolves.toEqual({ ...none, new: 3, won: 1 });
+    await expect(leads().countByStatus("t_1", "p_1")).resolves.toEqual({ ...none, new: 2, won: 1 });
+    await expect(leads().countByStatus("t_1", "p_2")).resolves.toEqual(none);
   });
 });
 

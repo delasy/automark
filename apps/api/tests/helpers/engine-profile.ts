@@ -9,10 +9,10 @@ import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { sentJobs } from "./cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
 import { answerFetch, routeFetch } from "./fetch-routes.js";
+import { completion, CompletionRequestSchema, COMPLETIONS_URL } from "./openrouter.js";
 
 const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
 const BRAND_URL = "https://api.context.dev/v1/brand";
-const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 type AnswerInput = (input: unknown) => Promise<unknown>;
 type ModelAnswer = AnswerInput | Record<string, unknown> | Response;
@@ -26,11 +26,7 @@ type BrandAnswer = Record<string, string> | Response | (() => Promise<FakeBrand>
 
 const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.string() });
 
-const CompletionRequestSchema = z.object({
-  messages: z.tuple([
-    z.object({ role: z.literal("system"), content: z.string() }),
-    z.object({ role: z.literal("user"), content: z.string() }),
-  ]),
+const ProfileRequestSchema = CompletionRequestSchema.extend({
   response_format: z.object({
     json_schema: z.object({ name: z.enum(["product_profile", "search_plan"]) }),
   }),
@@ -107,19 +103,14 @@ export function answerModel(profile: ModelAnswer, plan: ModelAnswer = acmePlan):
   routeFetch(COMPLETIONS_URL, async (request) => {
     requests.push(request.clone());
 
-    const { messages, response_format: format } = CompletionRequestSchema.parse(
-      await request.json(),
-    );
+    const { messages, response_format: format } = ProfileRequestSchema.parse(await request.json());
     const answer = format.json_schema.name === "search_plan" ? plan : profile;
     const content =
       typeof answer === "function" ? await answer(JSON.parse(messages[1].content)) : answer;
 
     return content instanceof Response
       ? content.clone()
-      : Response.json({
-          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }],
-          usage: { total_tokens: 900, cost: 0.1 },
-        });
+      : completion(content, { total_tokens: 900, cost: 0.1 });
   });
 
   return requests;

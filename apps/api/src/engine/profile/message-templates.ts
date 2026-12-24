@@ -1,5 +1,6 @@
 import type { MessageChannel } from "@huglead/db";
 import { containsLink } from "@huglead/shared/utils";
+import { placeholderPattern } from "../drafting/constants.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { profileConstants } from "./constants.js";
 
@@ -7,8 +8,6 @@ export interface TemplateDraft {
   instructions: string;
   text: string;
 }
-
-const PLACEHOLDERS = /\{(?:first_name|signal|offer)\}/g;
 
 const defaultTemplates: Readonly<Record<MessageChannel, TemplateDraft>> = {
   reply: {
@@ -41,7 +40,7 @@ function isUsableText(channel: MessageChannel, text: string): boolean {
   return (
     text.includes("{signal}") &&
     text.length <= profileConstants.templateTextMaxLength[channel] &&
-    !hasBraceOrLink(text.replace(PLACEHOLDERS, " "))
+    !hasBraceOrLink(text.replace(placeholderPattern, " "))
   );
 }
 
