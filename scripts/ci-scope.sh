@@ -50,7 +50,7 @@ skips_deploy() {
   case "$1" in
     .github/workflows/main.yml) return 1 ;;
     scripts/ci-reuse.sh | scripts/patch-cloudflare-wrangler-configs.sh) return 1 ;;
-    scripts/prune-turbo-cache.sh | scripts/prune-web-incremental-cache.sh) return 1 ;;
+    scripts/prune-web-incremental-cache.sh) return 1 ;;
     .claude/* | docs/* | README.md | CLAUDE.md | scripts/* | .github/*) return 0 ;;
     LICENSE | ICLA.md | CCLA.md | CONTRIBUTING.md) return 0 ;;
     packages/iac/assets/*) return 0 ;;
