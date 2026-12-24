@@ -37,7 +37,7 @@ jobs:
       reuse: ${{ steps.check.outputs.reuse }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: scripts
 
@@ -91,7 +91,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/ci-build
 
       - uses: ./.github/actions/playwright-browsers
@@ -100,6 +100,7 @@ jobs:
     needs: [changes, security, reuse, ci, e2e]
     if: >-
       !cancelled() &&
+      github.ref == 'refs/heads/main' &&
       needs.changes.outputs.deploy != 'false' &&
       needs.security.result == 'success' &&
       ((needs.ci.result == 'success' &&
@@ -110,6 +111,7 @@ jobs:
       needs.e2e.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: production
     env:
       WORKER_VAR_APP_URL: ${{ vars.WORKER_VAR_APP_URL }}
       WORKER_VAR_BASE_URL: ${{ vars.WORKER_VAR_BASE_URL }}
@@ -127,7 +129,7 @@ jobs:
       WORKER_VAR_R2_PUBLIC_BUCKET: ${{ vars.WORKER_VAR_R2_PUBLIC_BUCKET }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check the api worker's Terraform-published vars
         run: |
@@ -159,27 +161,11 @@ jobs:
       - name: Generate Prisma client
         run: bun run --cwd packages/db db:generate
 
-      - name: Cache turbo outputs
-        uses: actions/cache@v6
-        with:
-          path: .turbo/cache
-          key: ${{ runner.os }}-turbo-deploy-${{ github.sha }}
-          restore-keys: ${{ runner.os }}-turbo-deploy-
-
-      - name: Cache Next.js incremental build cache
-        uses: actions/cache@v6
-        with:
-          path: apps/web/.next/cache
-          key: ${{ runner.os }}-nextjs-deploy-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-nextjs-deploy-
-            ${{ runner.os }}-nextjs-
-
       - name: Build the api and state workers and their workspace dependencies
-        run: bun run turbo run build --filter=@huglead/api --filter=@huglead/state-worker --summarize
+        run: bun run turbo run build --filter=@huglead/api --filter=@huglead/state-worker
 
       - name: Build the web worker
-        run: bun run turbo run cf:build --filter=@huglead/web --summarize
+        run: bun run turbo run cf:build --filter=@huglead/web
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           NEXT_PUBLIC_APP_ENV: production
@@ -196,10 +182,6 @@ jobs:
       - name: Keep browser source maps out of the deployed web assets
         run: find apps/web/.open-next/assets -name '*.map' -type f -delete
 
-      - name: Prune turbo cache entries this run didn't use
-        continue-on-error: true
-        run: bash scripts/prune-turbo-cache.sh
-
       - name: Populate the web worker's incremental cache
         run: bun run --cwd apps/web opennextjs-cloudflare populateCache remote
         env:
@@ -207,7 +189,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Deploy the state worker
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -230,7 +212,7 @@ jobs:
           umask 077
 
           if [ -z "$WORKER_SECRETS_JSON" ]; then
-            echo "::error::The WORKER_SECRETS_JSON repo secret is empty; the production Terraform apply (packages/iac/environments/prod) publishes it" >&2
+            echo "::error::The WORKER_SECRETS_JSON secret is empty; the production Terraform apply (packages/iac/environments/prod) publishes it" >&2
             exit 1
           fi
 
@@ -239,7 +221,7 @@ jobs:
           echo "path=$secrets_file" >> "$GITHUB_OUTPUT"
 
       - name: Deploy the api worker
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -268,7 +250,7 @@ jobs:
             --message "Deploy ${{ github.sha }} (run ${{ github.run_id }})"
 
       - name: Deploy the web worker
-        uses: cloudflare/wrangler-action@v4
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

@@ -12,7 +12,8 @@
 - Pin every provider in `versions.tf` and commit the updated `.terraform.lock.hcl`.
 - Never commit Terraform state (`*.tfstate`) or `*.tfvars`; only `*.tfvars.example` and `backend.hcl` are tracked.
 - Don't list Cloudflare API token permissions in docs or comments; work out what a token needs from the Terraform resources it manages or from the API's authentication errors.
-- Worker secrets flow from Terraform into a GitHub Actions secret per Worker (`WORKER_SECRETS_JSON` for the api; `environments/prod/main.tf`), which `main.yml` passes to `wrangler deploy --secrets-file`. Never hardcode secrets in `.tf`, `wrangler.jsonc` or workflow YAML.
+- Worker secrets flow from Terraform into a secret per Worker in the `production` GitHub environment (`WORKER_SECRETS_JSON` for the api; `environments/prod/main.tf`), which `main.yml` passes to `wrangler deploy --secrets-file`. Never hardcode secrets in `.tf`, `wrangler.jsonc` or workflow YAML.
 - Deploy Workers with git-SHA-tagged `wrangler deploy`, never `versions upload`: only `deploy` creates a Worker and applies Durable Object migrations; keep `wrangler rollback` able to restore the previous version instantly.
 - Deploy a Worker before any Worker that binds it with `script_name` or `services` (`huglead-state` before `huglead-api` before `huglead-web`, which binds `API`); a binding to a Worker that does not exist yet fails the deploy, and a caller that goes live first can call methods the bound Worker's live version lacks.
-- Run workflow jobs on GitHub-hosted `ubuntu-latest` unless a job proves it needs more, and keep production secrets to `main.yml`'s `deploy` job.
+- Run workflow jobs on GitHub-hosted `ubuntu-latest` unless a job proves it needs more, and keep production secrets to `main.yml`'s `deploy` job, which runs in the `production` environment and restores no Actions cache.
+- Pin every action to a full commit SHA with its version in a trailing comment (`uses: actions/checkout@<sha> # v7.0.1`), resolved from the action's own repo.

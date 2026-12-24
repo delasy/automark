@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/huglead/huglead/security/advisories/new
+    about: Report it privately here or to security@huglead.com, never in a public issue.
+  - name: Help with your account or billing
+    url: https://github.com/huglead/huglead#getting-help
+    about: Email support@huglead.com. Issues are public, so keep account details out of them.
