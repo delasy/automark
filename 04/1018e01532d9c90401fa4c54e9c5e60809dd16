@@ -1,0 +1,96 @@
+apps/api/src/engine/handlers.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 15
+apps/api/src/routes/email-unsubscribe.route.ts
+  s_7b0325c0a7ad15::t_28ae6337847d4f 1-124
+apps/api/src/app.ts
+  s_7b0325c0a7ad15::t_28ae6337847d4f 20,140
+apps/api/tests/unit/services/email.service.test.ts
+  s_7b0325c0a7ad15::t_28ae6337847d4f 5,31,91,109,306-317
+  s_7b0325c0a7ad15::t_c2f8fcf9a00464 318
+packages/emails/src/styles.ts
+  s_7b0325c0a7ad15::t_ac7e9e238dd3b2 104-134,140-145
+  s_7b0325c0a7ad15::t_0672791f1c7646 135-139
+packages/emails/src/index.ts
+  s_7b0325c0a7ad15::t_0672791f1c7646 1,13,32,39,302-372,374
+  s_7b0325c0a7ad15::t_a6ac7dd10d8d99 373
+apps/api/src/services/email.service.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 7,13,51-54,56-57,68,71,76-78,83-87,109,159,162,283-294
+  s_7b0325c0a7ad15::t_10f2ce77163e68 295-297
+apps/api/src/engine/digest-opt-out.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 1-28
+packages/shared/src/constants/time.constant.ts
+  s_7b0325c0a7ad15::t_b71d4068ea52d2 23
+packages/emails/tests/render.test.ts
+  s_7b0325c0a7ad15::t_0672791f1c7646 3-8,15,71-75,88,90-91,197-234,327-372
+  s_7b0325c0a7ad15::t_10e359949fa8c9 76-83
+  s_7b0325c0a7ad15::t_c77bf472cd4eef 89
+  s_7b0325c0a7ad15::t_237036ac6cbfef 84-87,373
+apps/api/src/engine/jobs/send-digest.job.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 1-35,37-60,63-67,69-99
+  s_7b0325c0a7ad15::t_0c34fa62be7a41 36,68
+  s_7b0325c0a7ad15::t_666725cf34c8ba 61-62
+apps/api/tests/unit/cron.test.ts
+  s_7b0325c0a7ad15::t_28ae6337847d4f 12,20,27,75,85
+apps/api/tests/unit/engine/digest.test.ts
+  s_7b0325c0a7ad15::t_c77bf472cd4eef 1-16
+packages/db/src/repositories/live-subscriber.ts
+  s_7b0325c0a7ad15::t_b71d4068ea52d2 4-8,13
+packages/db/tests/repositories/lead.repository.test.ts
+  s_7b0325c0a7ad15::t_c77bf472cd4eef 6-13,229-255
+  s_7b0325c0a7ad15::t_53b0eb9befe141 256-257
+apps/api/tests/integration/engine-digest.test.ts
+  s_7b0325c0a7ad15::t_904a7de60431be 1-138,140-158,160-170,172-232,235-287,289-300,303-389,392-425
+  s_7b0325c0a7ad15::t_162cf45a99070a 139,159,171,233-234,301-302,390-391
+  s_7b0325c0a7ad15::t_79e0e28a1a01ae 288
+packages/db/src/repositories/index.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 59
+apps/api/src/cron.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 2,42-44
+  s_7b0325c0a7ad15::t_588b8f58430115 45
+apps/api/src/engine/constants.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 27-28
+packages/emails/src/blocks.ts
+  s_7b0325c0a7ad15::t_ac7e9e238dd3b2 1-15
+packages/emails/scripts/render.ts
+  s_7b0325c0a7ad15::t_ac7e9e238dd3b2 12,83-87
+  s_7b0325c0a7ad15::t_f166f9518ddd38 88
+packages/db/src/repositories/team.repository.ts
+  s_7b0325c0a7ad15::t_b71d4068ea52d2 12-13,329-338
+  s_7b0325c0a7ad15::t_d93537545b0463 339-340
+apps/api/tests/integration/api-session-access.test.ts
+  s_7b0325c0a7ad15::t_28ae6337847d4f 3,47-50,201
+packages/db/src/repositories/lead.repository.ts
+  s_7b0325c0a7ad15::t_b71d4068ea52d2 7,36-51,61-67,89,179-193
+  s_7b0325c0a7ad15::t_447e523382816d 194-195
+packages/emails/src/templates/NewLeads.tsx
+  s_7b0325c0a7ad15::t_0672791f1c7646 12,76-80
+  s_7b0325c0a7ad15::t_ac7e9e238dd3b2 1-11,13-75,81-91
+apps/api/src/lib/signed-url.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 1-34
+packages/db/tests/repositories/team.repository.test.ts
+  s_7b0325c0a7ad15::t_c77bf472cd4eef 10-17,529-557
+  s_7b0325c0a7ad15::t_afdb4779c7d13e 558-559
+apps/api/src/engine/digest.ts
+  s_7b0325c0a7ad15::t_666725cf34c8ba 23-24
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 1-22,25-26
+apps/api/.env.example
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 41-42
+apps/api/src/engine/vendors/context-dev-webhook.ts
+  s_7b0325c0a7ad15::t_8829cd3f5c1ebd 1,3-4,8-11,13,17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "041018e01532d9c90401fa4c54e9c5e60809dd16",
+  "prompts": {},
+  "sessions": {
+    "s_7b0325c0a7ad15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c43f19-0b45-49df-aaf9-966c6c74a7ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
