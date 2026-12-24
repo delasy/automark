@@ -7,9 +7,24 @@ export type SearchBucket = keyof typeof profileConstants.searchMix;
 type Competitor = Product["competitors"][number];
 
 export const BUYER_KINDS = ["asking", "complaining", "describing"] as const;
+export const BUYER_SOURCES = ["reddit", "x", "linkedin"] as const;
 
 export function liveOf(subscriptions: readonly ProductQueryWithQuery[]): ProductQueryWithQuery[] {
   return subscriptions.filter(({ droppedAt }) => droppedAt === null);
+}
+
+export function isBuyerSearch({ source, spec }: QueryDescription): boolean {
+  return spec.type === "phrase" && source !== "web";
+}
+
+export function markDropped(
+  subscriptions: readonly ProductQueryWithQuery[],
+  queryIds: ReadonlySet<string>,
+  droppedAt: Date,
+): ProductQueryWithQuery[] {
+  return subscriptions.map((subscription) =>
+    queryIds.has(subscription.queryId) ? { ...subscription, droppedAt } : subscription,
+  );
 }
 
 export async function areFirstSearchesRunning(

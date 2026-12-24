@@ -90,11 +90,12 @@ Answer once for every ref in signals, with these fields:
 ref: the ref of the signal.
 
 intent, a whole number from 0 to 100:
-- 90 to 100: asks for a solution or an alternative now.
+- 90 to 100: asks for a solution or an alternative now, or says that no product they tried or found fits and still needs one, even when thinking of building it themselves.
 - 70 to 89: describes a problem they want solved.
 - 40 to 69: talks about the topic.
 - below 40: shows no need.
-Someone selling something gets 10 or less.
+Someone selling or promoting something, their own new product included, gets 10 or less, whatever else they say.
+Someone teaching, giving advice or listing tools without a need of their own gets 10 or less.
 
 fit, a whole number from 0 to 100: how well the author matches icp. Start at 50 when nothing is known about them, and go by what the post says. A match with exclusions gets 10 or less.
 

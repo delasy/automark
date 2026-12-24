@@ -16,7 +16,7 @@ const MAX_PEOPLE_COST_USD = 0.11;
 const MAX_PEOPLE = 50;
 
 export async function searchLinkedInThroughApify(
-  { postedLimit, words }: LinkedInSearch,
+  { postedLimit, sortBy, words }: LinkedInSearch,
   recordUsage: RecordUsage,
 ): Promise<LinkedInPost[]> {
   return runActor(
@@ -26,7 +26,7 @@ export async function searchLinkedInThroughApify(
         searchQueries: [words],
         maxPosts: MAX_SEARCH_POSTS,
         postedLimit,
-        sortBy: "date",
+        sortBy,
         profileScraperMode: "short",
       },
       maxCostUsd: MAX_SEARCH_COST_USD,

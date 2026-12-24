@@ -1,5 +1,7 @@
+import { SignalSourceSchema } from "@huglead/storage-values";
 import type { ProductQuery } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import * as z from "zod";
 import { countChunked } from "../d1-columns.js";
 import { liveSubscriberSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
@@ -16,6 +18,7 @@ interface SubscribeInput {
 }
 
 interface DropInput {
+  leadCount?: number;
   now: Date;
   productId: string;
   queryId: string;
@@ -34,6 +37,21 @@ interface StartedSearchInput {
   startedAfter: Date;
   teamId: string;
 }
+
+interface BuyerSearchInput {
+  productId?: string;
+  teamId: string;
+}
+
+const BuyerSearchRowSchema = z.object({
+  gradedCount: z.number(),
+  leadCount: z.number(),
+  progress: z.enum(["not_run", "grading", "finished"]),
+  queryId: z.string(),
+  source: SignalSourceSchema,
+});
+
+export type BuyerSearch = z.infer<typeof BuyerSearchRowSchema>;
 
 export interface DeadSearchLimits {
   gradeOverdueBefore: Date;
@@ -60,6 +78,10 @@ interface DropClaimedInput {
   queryIds: readonly string[];
 }
 
+const ofReadyProductSql = Prisma.sql`EXISTS (
+  SELECT 1 FROM "product" p WHERE p."id" = pq."productId" AND p."status" = 'ready'
+)`;
+
 const lastSignOfLifeSql = Prisma.sql`max(
   pq."subscribedAt", coalesce(pq."lastLeadAt", pq."subscribedAt")
 )`;
@@ -71,9 +93,7 @@ function canFindLeadsSql({
 }: DeadSearchLimits): Prisma.Sql {
   return Prisma.sql`(
     ${liveSubscriberSql}
-    AND EXISTS (
-      SELECT 1 FROM "product" p WHERE p."id" = pq."productId" AND p."status" = 'ready'
-    )
+    AND ${ofReadyProductSql}
     AND EXISTS (
       SELECT 1 FROM "signal_query" q
       WHERE q."id" = pq."queryId" AND q."source" IN (
@@ -120,8 +140,8 @@ export class ProductQueryRepository {
   public async subscribe(
     { now, productId, queryId, teamId }: SubscribeInput,
     tx: ProductQueryRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.$executeRaw(Prisma.sql`
+  ): Promise<boolean> {
+    const subscribed = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product_query" (
         "id", "teamId", "productId", "queryId", "subscribedAt", "createdAt", "updatedAt"
       )
@@ -132,14 +152,16 @@ export class ProductQueryRepository {
         "updatedAt" = excluded."updatedAt"
       WHERE "product_query"."droppedAt" IS NOT NULL
     `);
+
+    return subscribed > 0;
   }
 
   public async drop(
-    { now, productId, queryId }: DropInput,
+    { leadCount, now, productId, queryId }: DropInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const { count } = await tx.productQuery.updateMany({
-      where: { productId, queryId, droppedAt: null },
+      where: { productId, queryId, droppedAt: null, leadCount },
       data: { droppedAt: now },
     });
 
@@ -161,6 +183,35 @@ export class ProductQueryRepository {
     });
 
     return started > 0;
+  }
+
+  public async listBuyerSearches(
+    { productId, teamId }: BuyerSearchInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<BuyerSearch[]> {
+    const ofProduct =
+      productId === undefined ? Prisma.empty : Prisma.sql`AND pq."productId" = ${productId}`;
+    const searches = await tx.$queryRaw(Prisma.sql`
+      SELECT pq."gradedCount", pq."leadCount", pq."queryId", q."source",
+        CASE
+          WHEN q."lastRunAt" IS NULL THEN 'not_run'
+          WHEN EXISTS (
+            SELECT 1 FROM "signal_grade" g
+            WHERE g."productId" = pq."productId" AND g."queryId" = pq."queryId"
+              AND g."gradedAt" IS NULL
+          ) THEN 'grading'
+          ELSE 'finished'
+        END AS "progress"
+      FROM "product_query" pq
+      JOIN "signal_query" q ON q."id" = pq."queryId"
+      WHERE pq."teamId" = ${teamId} ${ofProduct}
+        AND ${liveSubscriberSql}
+        AND ${ofReadyProductSql}
+        AND q."source" <> 'web'
+        AND json_extract(q."spec", '$.type') = 'phrase'
+    `);
+
+    return parseRawRows("listBuyerSearches", BuyerSearchRowSchema, searches);
   }
 
   public async listProductIdsWithDead(

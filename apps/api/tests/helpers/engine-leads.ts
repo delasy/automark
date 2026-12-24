@@ -1,5 +1,6 @@
 import {
   type Lead,
+  type LeadStatus,
   type LeadWithContext,
   type MessageChannel,
   type Person,
@@ -44,6 +45,23 @@ export async function seedTemplates(
   await repositories.messageTemplate.createMissing(
     channels.map((channel) => ({ ...TEMPLATES[channel], channel, productId, teamId })),
   );
+}
+
+export async function seedLeads(
+  { id: productId, teamId }: Subscriber,
+  count: number,
+  status: LeadStatus,
+): Promise<void> {
+  await prisma.lead.createMany({
+    data: Array.from({ length: count }, () => ({
+      teamId,
+      productId,
+      status,
+      personKey: randomUUID(),
+      topScore: 80,
+      messages: {},
+    })),
+  });
 }
 
 export async function seedLead(

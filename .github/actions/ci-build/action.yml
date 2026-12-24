@@ -10,14 +10,14 @@ runs:
     - uses: ./.github/actions/ci-setup
 
     - name: Cache turbo outputs
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .turbo/cache
         key: ${{ runner.os }}-turbo-ci-${{ github.sha }}
         restore-keys: ${{ runner.os }}-turbo-ci-
 
     - name: Cache Next.js incremental build cache
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: apps/web/.next/cache
         key: ${{ runner.os }}-nextjs-ci-${{ github.sha }}

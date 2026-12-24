@@ -31,6 +31,7 @@ export interface RateLimitCall {
 export const durableObjectCalls: DurableObjectCall[] = [];
 export const rateLimitCalls: RateLimitCall[] = [];
 export const sentJobs: EngineMessage[] = [];
+export const jobDelays = new WeakMap<EngineMessage, number>();
 export const waitUntilPromises: Array<Promise<unknown>> = [];
 
 type Responder = (call: DurableObjectCall, init: unknown) => unknown;
@@ -160,7 +161,10 @@ const MAX_MESSAGES_PER_SEND_BATCH = 100;
 function fakeJobsQueue(): Queue<EngineMessage> {
   return {
     metrics: async () => ({ backlogBytes: 0, backlogCount: sentJobs.length }),
-    send: async (job) => acceptJobs([job]),
+    send: async (job, { delaySeconds = 0 } = {}) => {
+      jobDelays.set(job, delaySeconds);
+      return acceptJobs([job]);
+    },
     sendBatch: async (messages) => {
       const jobs = Array.from(messages, ({ body }) => body);
 

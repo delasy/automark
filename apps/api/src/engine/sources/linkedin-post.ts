@@ -23,7 +23,8 @@ export type LinkedInPost = z.infer<typeof LinkedInPostSchema>;
 
 export interface LinkedInSearch {
   words: string;
-  postedLimit: "24h" | "week";
+  sortBy: "date" | "relevance";
+  postedLimit: "24h" | "month";
 }
 
 type SignalAuthor = Pick<

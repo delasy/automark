@@ -14,12 +14,14 @@ import {
   searchLinkedInThroughTreg,
   tregEngagerReader,
 } from "./linkedin-treg.js";
-import { containsPhrase, searchWords } from "./phrase-check.js";
+import { searchWords } from "./phrase-check.js";
+import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
 
 const MAX_QUEUE_DELAY_MS = time.ONE_HOUR;
 const DAILY_RUN_MAX_AGE_MS = time.ONE_DAY + engineConstants.pollOverlapMs + MAX_QUEUE_DELAY_MS;
 const POST_MIN_AGE_MS = 2 * time.ONE_DAY;
+const POST_MAX_AGE_MS = time.ONE_WEEK;
 const MAX_POSTS_PER_POLL = 10;
 const MAX_BACKUP_POSTS_PER_POLL = 3;
 
@@ -59,7 +61,9 @@ async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Prom
   const isDailyRun = Date.now() - since.getTime() <= DAILY_RUN_MAX_AGE_MS;
   const search: LinkedInSearch = {
     words: searchWords(phrase),
-    postedLimit: isDailyRun ? "24h" : "week",
+    ...(isDailyRun
+      ? { sortBy: "date", postedLimit: "24h" }
+      : { sortBy: "relevance", postedLimit: "month" }),
   };
   const posts = await switchProviders(providers, {
     primary: async () => searchLinkedInThroughTreg(search, tregClient(query, recordUsage)),
@@ -68,14 +72,14 @@ async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Prom
   });
 
   return posts
-    .filter(({ content }) => containsPhrase(content, phrase))
+    .filter(({ content }) => matchesPhrase(phrase, content))
     .map((post) => toLinkedInSignal(post, query.kind));
 }
 
 function duePosts(posts: readonly CompetitorPost[], cursor: string | null): CompetitorPost[] {
   const now = Date.now();
   const latest = new Date(now - POST_MIN_AGE_MS);
-  const earliest = new Date(now - engineConstants.firstLookBackMs);
+  const earliest = new Date(now - POST_MAX_AGE_MS);
   const lastFinished = PublishedAtCursorSchema.parse(cursor);
 
   return posts
