@@ -1,0 +1,86 @@
+apps/web/tests/support/assistant.ts
+  s_41c4f156a4c5d5::t_a5a94dac8cfbce 1-65
+apps/web/src/proxy.ts
+  s_41c4f156a4c5d5::t_6c9f41e9cdd539 34
+apps/web/tests/login.spec.ts
+  s_41c4f156a4c5d5::t_222fdae234d076 363-369
+  s_41c4f156a4c5d5::t_a5a94dac8cfbce 6,8-11,13-14,277-362,370-376
+  s_41c4f156a4c5d5::t_28e2a6d4567cdb 12
+  s_41c4f156a4c5d5::t_c6a9a762729b48 377-378
+apps/web/src/hooks/useConsentDecision.ts
+  s_41c4f156a4c5d5::t_64de8a468277fd 1-64
+packages/shared/src/utils/untrusted-text.util.ts
+  s_41c4f156a4c5d5::t_04dccaa84dc789 1-8
+apps/api/tests/integration/oauth-server.test.ts
+  s_41c4f156a4c5d5::t_72d0a7f37bb668 1,99,198-232
+  s_41c4f156a4c5d5::t_d5507435a1bfc1 233
+apps/web/src/lib/misclick-guard.ts
+  s_41c4f156a4c5d5::t_20d20b828f202e 1-9,22,26-29,31-32,35-42,44-47,50,53-55,58-62,74-80,89-98
+  s_41c4f156a4c5d5::t_9d9b78f99f2aef 10-21,23-25,30,33-34,43,48-49,51-52,56-57,63-73,81-88
+apps/web/src/lib/oauth-consent.ts
+  s_41c4f156a4c5d5::t_f19230d34c06fc 1-71
+apps/web/src/components/oauth/OauthShell.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-14
+apps/web/tests/unit/oauth-consent.test.ts
+  s_41c4f156a4c5d5::t_66fb7483880c1a 1-15,23-125,127-128,130,141
+  s_41c4f156a4c5d5::t_17093a2d2bb1c5 16-22,126,129,131-140
+apps/api/src/engine/untrusted-text.ts
+  s_41c4f156a4c5d5::t_04dccaa84dc789 1
+packages/shared/src/utils/index.ts
+  s_41c4f156a4c5d5::t_04dccaa84dc789 41
+apps/web/src/components/oauth/OauthSignIn.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-19
+apps/web/src/app/(app)/oauth/consent/page.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-18
+apps/web/src/hooks/useAssistant.ts
+  s_41c4f156a4c5d5::t_9cd8f3f3ba7d5c 1-12
+packages/shared/tests/utils/untrusted-text.util.test.ts
+  s_41c4f156a4c5d5::t_04dccaa84dc789 1-37
+apps/web/src/components/oauth/OauthConsent.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-65
+packages/shared/src/constants/query-keys.constant.ts
+  s_41c4f156a4c5d5::t_04dccaa84dc789 5
+apps/web/src/components/oauth/OauthRequestIncomplete.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-13
+apps/api/tests/helpers/oauth-client.ts
+  s_41c4f156a4c5d5::t_72d0a7f37bb668 117-118,123-126,168-179
+apps/web/tests/unit/oauth-request.test.ts
+  s_41c4f156a4c5d5::t_20d20b828f202e 124-132
+  s_41c4f156a4c5d5::t_66fb7483880c1a 1-110,115-123,133-153
+  s_41c4f156a4c5d5::t_17093a2d2bb1c5 111-114
+apps/web/src/hooks/useMisclickGuard.ts
+  s_41c4f156a4c5d5::t_20d20b828f202e 1-10
+apps/web/src/lib/oauth-request.ts
+  s_41c4f156a4c5d5::t_fc7875ff6751c9 1-35,43-47,49-83
+  s_41c4f156a4c5d5::t_20d20b828f202e 36-42,48
+apps/web/src/hooks/useSwitchAccount.ts
+  s_41c4f156a4c5d5::t_ee92be4fc7d01b 1-35
+apps/web/src/app/(app)/oauth/sign-in/page.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-18
+apps/web/src/components/oauth/OauthConsentSkeleton.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-43
+apps/web/src/components/oauth/OauthConsentView.tsx
+  s_41c4f156a4c5d5::t_c30e6e4d7d7ca6 1-7,9-40,45-53,55-81,91-103,105-106,114-153
+  s_41c4f156a4c5d5::t_9ed971d8736a02 41-44
+  s_41c4f156a4c5d5::t_20d20b828f202e 8,54,82-90,104,107-113
+apps/web/tests/unit/misclick-guard.test.ts
+  s_41c4f156a4c5d5::t_c0bc77ca137cae 84-87
+  s_41c4f156a4c5d5::t_20d20b828f202e 1-10,16-17,22,25-26,32-33,55-83,88-89,91-98,100-101,165,167-169,171-172,175-201
+  s_41c4f156a4c5d5::t_fd73ac46b642cc 11-15,18-21,23-24,27-31,34-54,90,99,102-164,166,170,173-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1de50822100d42d8f978b9c8a0224be890b51cef",
+  "prompts": {},
+  "sessions": {
+    "s_41c4f156a4c5d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4224163-93d8-4b47-a79b-9d4e42900d3e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
