@@ -50,6 +50,8 @@ export function createSignalSources(entries: SignalSourceEntries): SignalSources
   };
 }
 
-export const signalSourceEntries: SignalSourceEntries = {};
+export const signalSourceEntries: SignalSourceEntries = {
+  x: { secrets: ["SOCIALDATA_API_KEY"], load: async () => import("./x.js") },
+};
 
 export const signalSources: SignalSources = createSignalSources(signalSourceEntries);
