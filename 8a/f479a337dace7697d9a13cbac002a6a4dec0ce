@@ -1,0 +1,78 @@
+apps/api/tests/integration/engine-web-monitors.test.ts
+  s_b2782c583a2e57::t_f8cf048a5db764 190-192
+  s_b2782c583a2e57::t_346758e9c060b9 1-189,193-331
+apps/api/.env.example
+  s_41c4f156a4c5d5::t_2e544dcd69b453 41
+apps/api/src/app.ts
+  s_41c4f156a4c5d5::t_92c465dc4ab9c3 102,138
+apps/api/src/engine/sources/context-dev-phrase.ts
+  s_41c4f156a4c5d5::t_96565651facc6f 1-21
+apps/api/src/engine/sources/phrase-match.ts
+  s_41c4f156a4c5d5::t_e5a9add8187a52 1-28
+apps/api/src/engine/sources/reddit.ts
+  s_41c4f156a4c5d5::t_61c895ceaa216f 1-111
+apps/api/src/engine/sources/registry.ts
+  s_b2782c583a2e57::t_1d9f2d2fece2ee 55-62
+apps/api/src/engine/sources/web-monitor.ts
+  s_41c4f156a4c5d5::t_231bb069d81a8f 1-242
+apps/api/src/engine/sources/web-page.ts
+  s_41c4f156a4c5d5::t_2ef8f2d75e9aac 1-48
+apps/api/src/engine/sources/web.ts
+  s_41c4f156a4c5d5::t_273904c6621b9c 1-60
+apps/api/src/engine/vendors/context-dev-webhook.ts
+  s_41c4f156a4c5d5::t_89ed82f5dfe95a 1-33
+apps/api/src/engine/vendors/context-dev.ts
+  s_41c4f156a4c5d5::t_6b8d46f0e79edb 14
+apps/api/src/routes/webhooks-context-dev.route.ts
+  s_41c4f156a4c5d5::t_2e68f4929b8799 1-41
+apps/api/tests/helpers/context-dev-webhook.ts
+  s_41c4f156a4c5d5::t_cca65494756e12 1-31
+apps/api/tests/helpers/reddit-answers.ts
+  s_41c4f156a4c5d5::t_3d2d8455fa3a84 1-26
+apps/api/tests/helpers/signal-query.ts
+  s_41c4f156a4c5d5::t_e4b65135dfc82c 1-35
+apps/api/tests/helpers/web-answers.ts
+  s_41c4f156a4c5d5::t_12e3a900734339 1-20
+apps/api/tests/helpers/web-monitors.ts
+  s_41c4f156a4c5d5::t_d690f72d7e5a7f 1-138
+apps/api/tests/integration/api-session-access.test.ts
+  s_41c4f156a4c5d5::t_da1eda912d6d86 46-47
+apps/api/tests/integration/engine-polling.test.ts
+  s_41c4f156a4c5d5::t_9edb0737a4e2f1 10-14,149-169
+apps/api/tests/integration/engine-reddit.test.ts
+  s_41c4f156a4c5d5::t_3f4487fc8d53c6 1-137
+apps/api/tests/integration/engine-web.test.ts
+  s_41c4f156a4c5d5::t_ee38da1b212952 1-126
+apps/api/tests/integration/webhooks-context-dev.test.ts
+  s_41c4f156a4c5d5::t_0fb72c2bc6d7a4 1-132
+apps/api/tests/unit/engine/sources/phrase-match.test.ts
+  s_41c4f156a4c5d5::t_142a8442e8f4a2 1-74
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_41c4f156a4c5d5::t_d372c85c53e896 1-140
+apps/api/tests/unit/engine/sources/web.test.ts
+  s_41c4f156a4c5d5::t_c2b0e075ad05f3 1-259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8af479a337dace7697d9a13cbac002a6a4dec0ce",
+  "prompts": {},
+  "sessions": {
+    "s_41c4f156a4c5d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4224163-93d8-4b47-a79b-9d4e42900d3e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    },
+    "s_b2782c583a2e57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "990ebea0-3d20-432a-b4fd-d596de1454b2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
