@@ -200,6 +200,12 @@ The script doesn't find mentions of the person inside other people's posts, and 
 
 `CLAUDE.md` is the entry point for coding agents. It covers the commands, where things live and the workflow. The rules each change must follow are in `.claude/guidance/*-rule.md`. The skills in `.claude/skills/` cover planning, building, reviewing and shipping a feature from a worktree to a merged PR.
 
+## Getting help
+
+- **Your account, billing or using Huglead:** email support@huglead.com.
+- **A bug or an idea:** [open an issue](https://github.com/huglead/huglead/issues/new/choose). Issues are public, so leave out personal data and secrets.
+- **A security problem:** report it privately, as the [security policy](.github/SECURITY.md) describes.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). You need to accept the contributor license agreement before a pull request can be merged.
