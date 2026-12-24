@@ -1,8 +1,8 @@
 # Huglead
 
-A SaaS starter that runs entirely on Cloudflare:
+Huglead finds people who show buying intent in public and hands them to your own AI assistant. It runs entirely on Cloudflare:
 
-- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), and the changelog and legal pages.
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
 - `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), Prisma on D1, Paddle billing, Resend email, Turnstile, R2 avatars and PostHog error tracking.
 - `apps/state-worker`: a Worker that holds the Durable Objects.
 - `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.
@@ -41,7 +41,7 @@ cp apps/web/.env.example apps/web/.env
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
 
-Replace the placeholder brand assets before launch: `apps/web/src/app/icon.svg` and the favicon, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket.
+The brand images all show the mark in `packages/ui/src/components/Logo.tsx`: `apps/web/src/app/icon.svg` and `favicon.ico`, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket. The CDN caches those two for good, so when you replace one, also change its `?v=` in `packages/emails/src/BaseEmailLayout.tsx` or `apps/web/src/lib/site-url.ts`. The share image repeats the landing page's heading.
 
 ## Ports
 

@@ -1,4 +1,5 @@
-import { PLAN_MONTHLY_PRICE } from "./plan-price";
+import { brandHeadline } from "../lib/brand";
+import { FIRST_PAYMENT_REFUND_DAYS, PLAN_MONTHLY_PRICE } from "./plan-price";
 
 export interface MarketingPageCopy {
   description: string;
@@ -12,9 +13,57 @@ export const SIGNUP_CTA_LABEL = "Sign up";
 export const LOGIN_CTA_LABEL = "Log in";
 
 export const LANDING_COPY = {
-  heading: "The fastest way to run your team's work",
+  connectLabel: "See how to connect",
+  heading: brandHeadline,
   intro:
-    "Huglead gives your team one shared workspace. Sign in with a password, a magic link or Google, and invite your teammates.",
+    "Huglead searches Reddit, X, LinkedIn and the news every day for people asking for what you sell. Your assistant gets each lead with the source, the reason to write now and a message. You send it.",
+} as const;
+
+interface LandingStep {
+  detail: string;
+  title: string;
+}
+
+export const LANDING_STEPS_HEADING = "How it works";
+
+export const LANDING_STEPS: readonly LandingStep[] = [
+  {
+    title: "Connect your assistant",
+    detail: "Add one URL to the assistant you already use.",
+  },
+  {
+    title: "Tell it your website",
+    detail: "Ask it to set up Huglead for yourwebsite.com.",
+  },
+  {
+    title: "Review your leads",
+    detail: "Send the messages you like.",
+  },
+];
+
+// Every name and word in this lead is invented; keep it that way.
+export const LANDING_EXAMPLE = {
+  company: "Brindlewick Cargo",
+  heading: "What a lead looks like",
+  label: "Example",
+  message:
+    "Hi Tamsin, I saw your post about the route spreadsheet. We make a route planner for small delivery teams. Want to see it?",
+  person: "Tamsin Vellacourt",
+  post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What do small teams use instead?",
+  role: "Operations lead",
+  source: "Public LinkedIn post",
+  whyNow: "She is asking for a replacement and has not named one yet.",
+} as const;
+
+export const LANDING_CONTROL = {
+  heading: "You stay in control",
+  promise: "Huglead never sends a message.",
+  sender: "You do, or your assistant does in your own browser when you ask it to.",
+} as const;
+
+export const LANDING_PRICE = {
+  pricingLabel: "See pricing",
+  terms: "Cancel any time.",
 } as const;
 
 export const CHANGELOG_COPY: MarketingPageCopy = {
@@ -50,3 +99,5 @@ export const PRICING_INCLUDED: readonly string[] = [
 ];
 
 export const PRICING_TERMS = "Cancel any time. Tax may be added at checkout.";
+
+export const PRICING_REFUND = `${FIRST_PAYMENT_REFUND_DAYS}-day refund on your first payment`;

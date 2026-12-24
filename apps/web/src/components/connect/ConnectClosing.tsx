@@ -5,11 +5,11 @@ import { PLAN_MONTHLY_PRICE } from "../../content/plan-price";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { VisitorSwitch } from "../layouts/VisitorSwitch";
 import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
-import { ConnectBlock } from "./ConnectBlock";
+import { MarketingSplitBlock } from "../marketing/MarketingSplitBlock";
 
 export function ConnectClosing() {
   return (
-    <ConnectBlock id="after-connecting" name="After connecting">
+    <MarketingSplitBlock id="after-connecting" name="After connecting">
       <Text className="text-base/6 md:mt-1">
         Then ask it: <em>Set up Huglead for</em> yourwebsite.com.
       </Text>
@@ -31,6 +31,6 @@ export function ConnectClosing() {
           </div>
         }
       />
-    </ConnectBlock>
+    </MarketingSplitBlock>
   );
 }

@@ -24,7 +24,7 @@ interface TemplateCase {
 
 const BENIGN = "x";
 const STRUCTURAL = ["<", ">", '"', "'"] as const;
-const FOOTER_LINE = "Sign up, start a team and pick a plan. Then build the product only you can.";
+const FOOTER_LINE = "Leads for your AI assistant";
 const LinkArb = fc.webUrl({ withQueryParameters: true, withFragments: true });
 
 const TypedArb = fc.oneof(

@@ -1,12 +1,20 @@
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { hugleadPlan, routes } from "@huglead/shared/constants";
-import { Button, cn, Heading, Text } from "@huglead/ui";
-import { PRICING_INCLUDED, PRICING_TERMS, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
+import { Button, cn, Heading, Link, Text } from "@huglead/ui";
+import {
+  PRICING_INCLUDED,
+  PRICING_REFUND,
+  PRICING_TERMS,
+  SIGNUP_CTA_LABEL,
+} from "../../content/marketing-copy";
 import { PLAN_PRICE } from "../../content/plan-price";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
 import { marketingPlanCardClassName } from "../marketing/marketing-plan-card.constant";
-import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
+import {
+  marketingHeadingClassName,
+  marketingInlineLinkClassName,
+} from "../marketing/marketing-type.constant";
 
 export function PricingPlanCard() {
   return (
@@ -39,7 +47,19 @@ export function PricingPlanCard() {
           {SIGNUP_CTA_LABEL}
         </Button>
 
-        <Text className="text-center text-sm text-balance text-fg-muted">{PRICING_TERMS}</Text>
+        <Text as="div" className="flex flex-col items-center gap-1 text-center text-fg-muted">
+          <span className="text-balance">{PRICING_TERMS}</span>
+          <Link
+            className={cn(
+              marketingInlineLinkClassName,
+              "inline-flex items-center",
+              marketingPhoneTargetClassName,
+            )}
+            href={routes.refunds}
+          >
+            {PRICING_REFUND}
+          </Link>
+        </Text>
       </div>
     </div>
   );

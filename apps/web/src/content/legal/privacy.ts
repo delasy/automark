@@ -1,50 +1,92 @@
 import { emails } from "@huglead/shared/constants";
 
-export const PRIVACY_CONTENT = `This Privacy Policy explains how Huglead ("Huglead", "we", "us" or "our") collects, uses and shares personal information when you use our website and product (the "Service").
+export const PRIVACY_CONTENT = `This policy speaks to two groups of people:
 
-This is placeholder text. Replace it with a policy reviewed for your product before you launch.
+- **Customers**, who visit this site or have a Huglead account. Part 1 is for you.
+- **People whose public posts or profiles we find.** Part 2 is for you, and you do not need an account to use it.
 
-## 1. Information we collect
+Everything after part 2 is for both.
 
-- **Account information**: your name, email address, password and profile image.
-- **Team information**: the teams you create or join, their members and their roles.
-- **Billing information**: when you subscribe, our payment processor collects your payment details. We receive your billing address, country and transaction identifiers, never your full card number.
-- **Usage information**: request logs, your browser's user-agent and, with your consent where required, analytics events.
+## Part 1: Customers
 
-## 2. How we use information
+### What we collect
 
-- To provide, secure and improve the Service.
-- To send account emails such as sign-in links, email verification and team invitations.
-- To process payments and manage subscriptions.
-- To respond to your requests.
+- **Account details:** your name, email address, password and profile image.
+- **Billing:** your billing address and transaction ids. Paddle holds your card.
+- **Your business:** details of your product and website.
+- **Your leads:** the messages and outcomes you record through your assistant.
+- **Request logs:** such as your IP address and browser.
+- **Analytics:** how you use the site. We use analytics cookies with your consent where the law requires it. Without that consent, before you choose or after you reject, we still measure visits without cookies.
 
-## 3. Sharing
+### Why
 
-We share personal information only with the service providers that run the Service for us, such as hosting, email delivery, analytics and payment processing, or when the law requires it. We do not sell personal information.
+We use this to run and secure Huglead, take payments, answer you and understand how the site is used.
 
-## 4. Cookies
+We send account emails, and one short email on days with new leads. You can turn that one off.
 
-We use cookies to keep you signed in and, with your consent where required, for analytics. You can change your choice at any time through the "Cookie settings" link in the site footer.
+## Part 2: People we find
 
-## 5. Retention
+### What we may have collected
 
-We keep personal information for as long as your account exists and as needed to meet legal obligations. When you delete your account, we delete or anonymize your personal information.
+Huglead collects public posts and public profile details from Reddit, X, LinkedIn, websites and news:
 
-## 6. Your rights
+- your name and a link to your profile;
+- your role and company;
+- the post itself;
+- your work contact details, where found.
 
-Depending on where you live, you may have the right to access, correct, delete or export your personal information, and to object to or restrict its processing. Email ${emails.privacy} to make a request.
+### Why
 
-## 7. Changes
+To help a customer decide whether to contact you. The legal basis is legitimate interest.
 
-We may update this policy. When we do, we change the "Last updated" date above.
+### Who gets it
 
-## 8. Contact
+The customer whose search found you, and that customer's AI assistant. We do not sell it.
 
-Questions about this policy go to ${emails.privacy}.
+### How to be removed
+
+Email ${emails.privacy} with a link to your profile. You do not need an account.
+
+We delete the data. We keep only a one-way fingerprint of the profile address, so that you are never stored again.
+
+## How long we keep data
+
+- **Findings that led nowhere** are deleted after 30 days.
+- **Profile details** older than 90 days are refreshed before use.
+- **Leads and other customer data** are kept while the customer's account exists, and then as the law requires.
+
+## Service providers
+
+These companies process data to run Huglead:
+
+- **Cloudflare:** hosting, storage and bot protection.
+- **Paddle:** payments.
+- **Resend:** email.
+- **Google:** sign-in, when you choose it.
+- **PostHog**, in the EU: analytics and error reports.
+- **context.dev, SocialData, treg, Apify and OpenRouter:** finding, reading and grading public sources.
+
+## Cookies
+
+We use cookies for sign-in, security and bot protection. With your consent where the law requires it, we also use them for analytics and to remember your preferences. Change your choice with "Cookie settings" in the site footer.
+
+## Your rights
+
+You can ask for a copy of your data, have it corrected, deleted or exported, and object to its use. Email ${emails.privacy}.
+
+Accounts are deleted by email too. Write to ${emails.support} from your account's address.
+
+## Changes
+
+We announce changes to customers by email and update the date at the top of this page.
+
+## Contact
+
+Write to ${emails.privacy}.
 `;
 
 export const PRIVACY_TITLE = "Huglead Privacy Policy";
 export const PRIVACY_PAGE_TITLE = "Privacy Policy · Huglead";
 export const PRIVACY_PAGE_DESCRIPTION =
-  "How Huglead collects, uses and shares personal information, and the choices you have.";
-export const PRIVACY_LAST_UPDATED = "December 22, 2026";
+  "What Huglead collects about customers and about people whose public posts it finds, how long it is kept and how to be removed.";
+export const PRIVACY_LAST_UPDATED = "December 24, 2026";

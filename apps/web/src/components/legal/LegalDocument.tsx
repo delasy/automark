@@ -9,12 +9,14 @@ import { MarketingProseAnchor } from "../marketing/MarketingProseAnchor";
 import { MarketingProseTable } from "../marketing/MarketingProseTable";
 import { marketingMarkdownClassName } from "../marketing/marketing-prose.constant";
 import {
+  marketingEyebrowClassName,
   marketingHeadingClassName,
   marketingMetaClassName,
 } from "../marketing/marketing-type.constant";
 
 interface LegalDocumentProps {
   content: string;
+  eyebrow?: string;
   lastUpdated: string;
   title: string;
 }
@@ -27,10 +29,18 @@ const components: Components = {
   table: MarketingProseTable,
 };
 
-export function LegalDocument({ content, lastUpdated, title }: Readonly<LegalDocumentProps>) {
+export function LegalDocument({
+  content,
+  eyebrow,
+  lastUpdated,
+  title,
+}: Readonly<LegalDocumentProps>) {
   return (
     <article>
       <MarketingHeaderBand as="header">
+        {eyebrow === undefined ? null : (
+          <Text className={cn(marketingEyebrowClassName, "mb-4")}>{eyebrow}</Text>
+        )}
         <Heading className={cn(marketingHeadingClassName(32, 40), "text-balance")} level={1}>
           {title}
         </Heading>

@@ -13,6 +13,7 @@ const SITEMAP_ENTRIES: ReadonlyArray<SitemapEntry> = [
   { path: routes.changelog, changeFrequency: "weekly", priority: 0.6 },
   { path: routes.privacy, changeFrequency: "yearly", priority: 0.3 },
   { path: routes.terms, changeFrequency: "yearly", priority: 0.3 },
+  { path: routes.refunds, changeFrequency: "yearly", priority: 0.3 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

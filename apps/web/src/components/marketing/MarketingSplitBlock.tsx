@@ -1,15 +1,20 @@
 import { Heading } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
+import { marketingHeadingClassName } from "./marketing-type.constant";
 
-interface ConnectBlockProps {
+interface MarketingSplitBlockProps {
   aside?: ReactNode;
   children: ReactNode;
   id: string;
   name: string;
 }
 
-export function ConnectBlock({ aside, children, id, name }: Readonly<ConnectBlockProps>) {
+export function MarketingSplitBlock({
+  aside,
+  children,
+  id,
+  name,
+}: Readonly<MarketingSplitBlockProps>) {
   const headingId = `${id}-heading`;
 
   return (

@@ -1,6 +1,6 @@
 import { cn, Text } from "@huglead/ui";
 import type { ConnectAssistant } from "../../content/connect-assistants";
-import { ConnectBlock } from "./ConnectBlock";
+import { MarketingSplitBlock } from "../marketing/MarketingSplitBlock";
 import { ConnectMarkdown, NewTabAnchor } from "./ConnectMarkdown";
 
 interface ConnectAssistantBlockProps {
@@ -13,7 +13,7 @@ export function ConnectAssistantBlock({ assistant }: Readonly<ConnectAssistantBl
   const { guide, id, limits, name, note, steps } = assistant;
 
   return (
-    <ConnectBlock
+    <MarketingSplitBlock
       aside={<ConnectMarkdown className={asideClassName}>{limits}</ConnectMarkdown>}
       id={id}
       name={name}
@@ -25,6 +25,6 @@ export function ConnectAssistantBlock({ assistant }: Readonly<ConnectAssistantBl
       <Text>
         <NewTabAnchor href={guide.url}>{guide.label}</NewTabAnchor>
       </Text>
-    </ConnectBlock>
+    </MarketingSplitBlock>
   );
 }

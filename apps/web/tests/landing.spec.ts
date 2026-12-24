@@ -1,4 +1,4 @@
-import { MCP_URL, routes } from "@huglead/shared/constants";
+import { emails, MCP_URL, routes } from "@huglead/shared/constants";
 import { expect, test } from "./fixtures";
 import { expectHydrated } from "./support/react-hydration";
 
@@ -7,17 +7,24 @@ const SIGNED_OUT = { cookies: [], origins: [] };
 test.describe("landing page", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  test("shows the hero with sign up and log in calls to action", async ({ page }) => {
+  test("leads from the page to sign up, connect and pricing", async ({ page }) => {
     await page.goto(routes.home);
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    await expect(main.getByRole("link", { name: "Sign up" }).last()).toHaveAttribute(
       "href",
       routes.signup,
     );
-    await expect(main.getByRole("link", { name: "Log in" })).toHaveAttribute("href", routes.login);
+    await expect(main.getByRole("link", { name: "See how to connect" })).toHaveAttribute(
+      "href",
+      routes.connect,
+    );
+    await expect(main.getByRole("link", { name: "See pricing" })).toHaveAttribute(
+      "href",
+      routes.pricing,
+    );
   });
 
   test("links the header to pricing, connect, the changelog and the auth pages", async ({
@@ -61,6 +68,10 @@ test.describe("landing page", () => {
       routes.privacy,
     );
     await expect(footer.getByRole("link", { name: "Terms" })).toHaveAttribute("href", routes.terms);
+    await expect(footer.getByRole("link", { name: "Refunds" })).toHaveAttribute(
+      "href",
+      routes.refunds,
+    );
     await expect(footer.getByRole("link", { name: "Pricing" })).toHaveAttribute(
       "href",
       routes.pricing,
@@ -75,9 +86,23 @@ test.describe("landing page", () => {
   test("sends the hero sign up call to action to the signup page", async ({ page }) => {
     await page.goto(routes.home);
 
-    await page.getByRole("main").getByRole("link", { name: "Sign up" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Sign up" }).first().click();
 
     await expect(page).toHaveURL(routes.signup);
+  });
+
+  test("opens the refund policy, with the address to write to, from pricing", async ({ page }) => {
+    await page.goto(routes.pricing);
+
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: /refund/i })
+      .click();
+
+    await expect(page).toHaveURL(routes.refunds);
+    await expect(
+      page.getByRole("main").getByRole("link", { name: emails.support }),
+    ).toHaveAttribute("href", `mailto:${emails.support}`);
   });
 });
 

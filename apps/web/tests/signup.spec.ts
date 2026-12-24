@@ -101,6 +101,13 @@ test.describe("Signup page (guest)", () => {
     await page.route(/accounts\.google\.com/, (route) => route.abort());
     await page.goto(routes.signup);
 
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "terms" })).toHaveAttribute("href", routes.terms);
+    await expect(main.getByRole("link", { name: "privacy policy" })).toHaveAttribute(
+      "href",
+      routes.privacy,
+    );
+
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
     await page.getByRole("button", { name: "sign up with Google" }).click();
 

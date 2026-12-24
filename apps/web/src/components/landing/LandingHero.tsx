@@ -1,45 +1,44 @@
 import { routes } from "@huglead/shared/constants";
-import { Button, cn, Heading, Text } from "@huglead/ui";
-import { LANDING_COPY, LOGIN_CTA_LABEL, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
+import { Button, cn } from "@huglead/ui";
+import { LANDING_COPY, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
-import {
-  marketingContainerClassName,
-  marketingPhoneTargetClassName,
-} from "../marketing/marketing-layout.constant";
+import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
 import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
+import { MarketingHeaderBand } from "../marketing/MarketingHeaderBand";
+import { MarketingHeaderCopy } from "../marketing/MarketingHeaderCopy";
 
 export function LandingHero() {
   return (
-    <section className={cn(marketingContainerClassName, "py-24 md:py-32")}>
-      <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-        <Heading className={cn(marketingHeadingClassName(40, 56), "text-balance")} level={1}>
-          {LANDING_COPY.heading}
-        </Heading>
-
-        <Text className="mt-6 text-lg/7 text-pretty text-fg-muted">{LANDING_COPY.intro}</Text>
-
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            className={marketingPhoneTargetClassName}
-            cta
-            href={routes.signup}
-            size="lg"
-            {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
-          >
-            {SIGNUP_CTA_LABEL}
-          </Button>
-          <Button
-            className={marketingPhoneTargetClassName}
-            color="neutral"
-            cta
-            href={routes.login}
-            size="lg"
-            variant="outline"
-          >
-            {LOGIN_CTA_LABEL}
-          </Button>
-        </div>
-      </div>
-    </section>
+    <MarketingHeaderBand as="section">
+      <MarketingHeaderCopy
+        actions={
+          <>
+            <Button
+              className={marketingPhoneTargetClassName}
+              cta
+              href={routes.signup}
+              size="lg"
+              {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
+            >
+              {SIGNUP_CTA_LABEL}
+            </Button>
+            <Button
+              className={marketingPhoneTargetClassName}
+              color="neutral"
+              cta
+              href={routes.connect}
+              size="lg"
+              variant="outline"
+            >
+              {LANDING_COPY.connectLabel}
+            </Button>
+          </>
+        }
+        heading={LANDING_COPY.heading}
+        headingClassName={cn(marketingHeadingClassName(40, 64), "max-w-4xl")}
+        intro={LANDING_COPY.intro}
+        introClassName="mt-6"
+      />
+    </MarketingHeaderBand>
   );
 }

@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { TeamServiceDeps } from "../../../src/services/team.service.js";
 
+interface NewTeam {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await vi.hoisted(
   async () => {
     const { mockDeep } = await import("vitest-mock-extended");
@@ -27,7 +33,7 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
           create: vi.fn<(data: unknown, tx?: unknown) => Promise<unknown>>(),
           createForOwnerWithinLimit:
             vi.fn<
-              (data: unknown, userId: string, limit: number, tx?: unknown) => Promise<unknown>
+              (data: NewTeam, userId: string, limit: number, tx?: unknown) => Promise<unknown>
             >(),
           update: vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<unknown>>(),
           softDelete: vi.fn<(id: string, tx?: unknown) => Promise<void>>(),
@@ -216,7 +222,6 @@ describe("TeamService.ensureForUser", () => {
     subscription: null,
   };
   const noTeams = { lastTeamId: null, teams: [] };
-  const slugOf = (call: [data: unknown, ...rest: unknown[]]): unknown => call[0];
 
   it("tries another slug when the first one is taken", async () => {
     mockRepositories.team.listWithAccessAndLastTeamForUser
@@ -230,13 +235,13 @@ describe("TeamService.ensureForUser", () => {
 
     await expect(makeTeamService().ensureForUser("u_1", "Alice")).resolves.toBe(ownedTeam);
 
-    const [first, second] = mockRepositories.team.createForOwnerWithinLimit.mock.calls.map(slugOf);
-    expect(first).toEqual({
+    const tried = mockRepositories.team.createForOwnerWithinLimit.mock.calls.map(([data]) => data);
+    expect(tried[0]).toEqual({
       id: expect.any(String),
       name: "Alice's team",
       slug: expect.stringMatching(/^team-[0-9a-f]{8}$/),
     });
-    expect(second).not.toEqual(first);
+    expect(new Set(tried.map(({ slug }) => slug)).size).toBe(2);
   });
 
   it("returns the team a parallel call created first instead of adding one", async () => {

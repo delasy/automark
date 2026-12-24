@@ -39,7 +39,7 @@ const SUBSCRIPTION_CHANGED = "Your subscription has changed. Check it above and 
 
 const CHECKOUT_STATUS_MESSAGES: StatusMessages = {
   [httpStatus.FORBIDDEN]: "Only the owner can subscribe.",
-  [httpStatus.NOT_FOUND]: "This workspace no longer exists.",
+  [httpStatus.NOT_FOUND]: "This account no longer exists.",
   [httpStatus.CONFLICT]: "You already have a subscription.",
   [httpStatus.TOO_MANY_REQUESTS]: TOO_MANY_ATTEMPTS,
   [httpStatus.BAD_GATEWAY]: "Checkout is unavailable right now. Try again in a moment.",

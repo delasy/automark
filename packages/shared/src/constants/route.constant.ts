@@ -17,6 +17,7 @@ export const routes = {
   onboardingTeam: (teamId: string) => `/onboarding?team=${encodeURIComponent(teamId)}`,
   pricing: "/pricing",
   privacy: "/privacy",
+  refunds: "/refunds",
   resetPassword: "/reset-password",
   robotsTxt: "/robots.txt",
   signup: "/signup",
