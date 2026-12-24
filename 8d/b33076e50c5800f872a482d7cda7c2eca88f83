@@ -1,0 +1,60 @@
+apps/api/src/engine/profile/find-or-create-product.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1-70
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_c8ce0f90135e56::t_73f47c3fa5ab1d 266-271
+apps/api/src/engine/profile/website.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1,22-27
+  s_c8ce0f90135e56::t_c6fad8b673b399 28
+packages/shared/tests/utils/slug.util.test.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1-50
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_73f47c3fa5ab1d 113-121,343-365
+  s_c8ce0f90135e56::t_b05490f3c5b6e9 366
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 7,9,79-92
+packages/shared/src/utils/slug.util.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1-25
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 10,37-38,51
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_64e6a0b938a2a2 60-67,130,206,214-223,225-237,239-272,578
+  s_c8ce0f90135e56::t_73f47c3fa5ab1d 224,238,561-577
+  s_c8ce0f90135e56::t_e9196501fea979 273,579
+apps/api/src/engine/subscriptions.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1,9,20,36
+apps/api/tests/unit/engine/profile/website.test.ts
+  s_c8ce0f90135e56::t_64e6a0b938a2a2 1-30
+apps/api/tests/helpers/engine-profile.ts
+  s_c8ce0f90135e56::t_64e6a0b938a2a2 157
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1,32-34,84,112,115,119-120,122-123,125,128-137
+packages/db/src/repositories/product-query.repository.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 1,15,142,147-150,154
+apps/api/tests/integration/engine-extend-searches.test.ts
+  s_c8ce0f90135e56::t_73f47c3fa5ab1d 236-238
+packages/shared/src/utils/index.ts
+  s_c8ce0f90135e56::t_c831d80f9dc80e 33
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_64e6a0b938a2a2 6-10,42-49,128,140-144,152,154,156,158-169,176-177,181-187,189
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_64e6a0b938a2a2 1,33-36,42,54,56,61,69,87
+apps/api/src/engine/profile/change-tracking.ts
+  s_c8ce0f90135e56::t_2b2947c5f17ebe 147-152
+  s_c8ce0f90135e56::t_c831d80f9dc80e 220-226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8db33076e50c5800f872a482d7cda7c2eca88f83",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
