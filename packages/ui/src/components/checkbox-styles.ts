@@ -1,11 +1,10 @@
 import { cn } from "../utils.js";
 
 export const checkboxStyles = cn(
-  "group/checkbox relative grid shrink-0 place-items-center rounded-sm bg-bg text-accent-fg",
-  "inset-ring inset-ring-border-strong",
-  "hover:inset-ring-checkbox-hover-line",
-  "data-checked:bg-accent data-checked:inset-ring-accent",
-  "data-indeterminate:bg-accent data-indeterminate:inset-ring-accent",
+  "group/checkbox relative grid shrink-0 place-items-center rounded-check bg-bg text-accent-fg",
+  "ring-[1.5px] ring-control-line hover:ring-fg-faint",
+  "data-checked:bg-accent data-checked:ring-0",
+  "data-indeterminate:bg-accent data-indeterminate:ring-0",
   "transition-[background-color,box-shadow] duration-150 ease-quick",
 );
 

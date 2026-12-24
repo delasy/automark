@@ -15,13 +15,13 @@ import { useSetVisitorSession } from "./useVisitorSession";
 
 export type LoginStep = "choice" | "email" | "password";
 
-export const GENERIC_LOGIN_ERROR = "email or password are incorrect.";
-export const LOGIN_METHOD_ERROR = "couldn't check your account, try again.";
-export const NO_ACCOUNT_ERROR = "no account found for this email, sign up instead.";
+export const GENERIC_LOGIN_ERROR = "Email or password are incorrect.";
+export const LOGIN_METHOD_ERROR = "Couldn't check your account, try again.";
+export const NO_ACCOUNT_ERROR = "No account found for this email, sign up instead.";
 
 const LoginSchema = z.object({
-  email: z.email("enter a valid email"),
-  password: z.string().min(8, "at least 8 characters"),
+  email: z.email("Enter a valid email"),
+  password: z.string().min(8, "At least 8 characters"),
 });
 
 type LoginValues = z.infer<typeof LoginSchema>;

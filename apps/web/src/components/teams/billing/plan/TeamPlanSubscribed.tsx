@@ -22,6 +22,7 @@ import { PlanChangeControl } from "./PlanChangeControl";
 import { PlanNotice } from "./PlanNotice";
 import { PlanPaymentMethodControl } from "./PlanPaymentMethodControl";
 import { PlanStatusNotice } from "./PlanStatusNotice";
+import { PLAN_BOX_STRIP_CLASS } from "./plan-card-styles";
 import {
   getIntervalChangeSuccessMessage,
   getIntervalMutationErrorMessage,
@@ -47,7 +48,7 @@ function SubscribedPlanNotices({ plan, selfServe }: Readonly<SubscribedPlanNotic
       {plan.canManage && !selfServe ? (
         <PlanNotice tone="neutral">
           Enterprise plans are handled by sales.{" "}
-          <Link className="underline underline-offset-2 hover:text-fg" href={CONTACT_SALES_HREF}>
+          <Link className="font-medium" href={CONTACT_SALES_HREF}>
             Contact sales
           </Link>{" "}
           to change the plan.
@@ -185,7 +186,7 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <SubscribedPlanNotices plan={plan} selfServe={selfServe} />
 
       <CurrentPlanSummary
@@ -211,7 +212,7 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
         )}
 
         {showAccountRow ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+          <div className={PLAN_BOX_STRIP_CLASS}>
             {canUpdatePaymentMethod ? <PlanPaymentMethodControl teamId={teamId} /> : null}
 
             <CancelSubscriptionAction

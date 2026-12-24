@@ -1,5 +1,4 @@
 export const brandName = "Huglead";
-export const brandWordmark = "huglead";
 export const brandHeadline = "The fastest way to run your team's work";
 export const brandTitle = `${brandName} - ${brandHeadline}`;
 

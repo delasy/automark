@@ -51,8 +51,13 @@ export function PlanPaymentMethodControl({ teamId }: Readonly<PlanPaymentMethodC
   };
 
   return (
-    <PlanActionButton disabled={pending} hint={PAYMENT_METHOD_HINT} onAction={handleOpen}>
-      <CreditCardIcon className="size-4" />
+    <PlanActionButton
+      disabled={pending}
+      hint={PAYMENT_METHOD_HINT}
+      onAction={handleOpen}
+      size="strip"
+    >
+      <CreditCardIcon />
       {pending ? "Opening…" : "Update payment method"}
     </PlanActionButton>
   );

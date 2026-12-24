@@ -1,7 +1,13 @@
 "use client";
 
 import { type BillingInterval, billingIntervals } from "@huglead/shared/constants";
-import { Badge, cn, SegmentedControl, type SegmentedControlOption } from "@huglead/ui";
+import {
+  Chip,
+  cn,
+  SegmentedControl,
+  type SegmentedControlOption,
+  type SegmentedControlProps,
+} from "@huglead/ui";
 import { annualSavingsLabel, billingIntervalLabels } from "../../lib/plan-display.util";
 
 const INTERVAL_OPTIONS: readonly SegmentedControlOption<BillingInterval>[] = billingIntervals.map(
@@ -9,7 +15,7 @@ const INTERVAL_OPTIONS: readonly SegmentedControlOption<BillingInterval>[] = bil
     label: (
       <>
         {billingIntervalLabels[interval]}
-        {interval === "year" ? <Badge>{annualSavingsLabel}</Badge> : null}
+        {interval === "year" ? <Chip color="accent">{annualSavingsLabel}</Chip> : null}
       </>
     ),
     value: interval,
@@ -20,6 +26,7 @@ interface BillingIntervalToggleProps {
   className?: string;
   disabled?: boolean;
   onChange: (interval: BillingInterval) => void;
+  size?: SegmentedControlProps<BillingInterval>["size"];
   value: BillingInterval;
 }
 
@@ -27,6 +34,7 @@ export function BillingIntervalToggle({
   className,
   disabled = false,
   onChange,
+  size,
   value,
 }: Readonly<BillingIntervalToggleProps>) {
   return (
@@ -36,6 +44,7 @@ export function BillingIntervalToggle({
       disabled={disabled}
       onChange={onChange}
       options={INTERVAL_OPTIONS}
+      size={size}
       value={value}
     />
   );

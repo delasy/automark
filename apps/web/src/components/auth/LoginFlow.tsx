@@ -34,34 +34,34 @@ export function LoginFlow() {
   const signUpPrompt = (
     <AuthSwitchPrompt
       href={withReturnPath(routes.signup, returnPath)}
-      linkLabel="sign up"
-      prompt="don't have an account?"
+      linkLabel="Sign up"
+      prompt="Don't have an account?"
     />
   );
 
   if (step === "choice") {
     return (
       <AuthStep autoFocus={false} stepKey="login-choice">
-        <div className="flex flex-col gap-6">
-          <AuthHeading
-            subtitle="continue with Google or your work email."
-            title="log in to your Huglead account"
-          />
-          <div className="flex flex-col gap-2">
-            <GoogleAuthButton errorCallbackPath={routes.login} label="continue with Google" />
-            <Button
-              className="w-full"
-              color="neutral"
-              onClick={editEmail}
-              size="lg"
-              variant="outline"
-            >
-              <EnvelopeIcon className="size-4" />
-              continue with email
-            </Button>
-          </div>
-          {signUpPrompt}
+        <AuthHeading
+          subtitle="Continue with Google or your work email."
+          title="Log in to your Huglead account"
+        />
+
+        <div className="flex flex-col gap-2.5">
+          <GoogleAuthButton errorCallbackPath={routes.login} label="Continue with Google" />
+          <Button
+            className="w-full"
+            color="neutral"
+            onClick={editEmail}
+            size="lg"
+            variant="outline"
+          >
+            <EnvelopeIcon />
+            Continue with email
+          </Button>
         </div>
+
+        {signUpPrompt}
       </AuthStep>
     );
   }
@@ -69,21 +69,31 @@ export function LoginFlow() {
   if (step === "email") {
     return (
       <AuthStep stepKey="login-email">
-        <div className="flex flex-col gap-6" onKeyDown={enterAdvances(submitEmailStep)}>
-          <BackButton label="back to log in options" onClick={goToChoice} />
+        <div onKeyDown={enterAdvances(submitEmailStep)}>
+          <BackButton label="Back to log in options" onClick={goToChoice} />
+
           <AuthHeading
-            subtitle="we'll check if you already have an account."
-            title="what's your email?"
+            subtitle="We'll check if you already have an account."
+            title="What's your email?"
           />
+
           <AuthEmailField
             error={form.formState.errors.email?.message}
-            label="work email"
+            label="Work email"
             {...form.register("email")}
           />
-          <Button className="w-full" disabled={isSubmitting} onClick={submitEmailStep} size="lg">
-            {isSubmitting ? "checking…" : "continue"}
+
+          <Button
+            className="mt-4 w-full"
+            disabled={isSubmitting}
+            onClick={submitEmailStep}
+            size="lg"
+          >
+            {isSubmitting ? "Checking…" : "Continue"}
           </Button>
-          <AuthError className="mt-0" message={error} />
+
+          <AuthError message={error} />
+
           {signUpPrompt}
         </div>
       </AuthStep>
@@ -92,40 +102,42 @@ export function LoginFlow() {
 
   return (
     <AuthStep stepKey="login-password">
-      <div className="flex flex-col gap-6" onKeyDown={enterAdvances(submitLogin)}>
-        {emailLocked ? null : <BackButton label="back to email" onClick={editEmail} />}
+      <div className="flex flex-col" onKeyDown={enterAdvances(submitLogin)}>
+        {emailLocked ? null : <BackButton label="Back to email" onClick={editEmail} />}
+
         <AuthHeading
           subtitle={
             <>
-              signing in as <strong className="font-medium text-fg">{email}</strong>.
+              Signing in as <strong className="font-medium text-fg">{email}</strong>.
             </>
           }
-          title="enter your password"
+          title="Enter your password"
         />
+
         <AuthField
           autoComplete="current-password"
           error={form.formState.errors.password?.message}
-          label="password"
+          label="Password"
           placeholder="••••••••"
           type="password"
           {...form.register("password")}
         />
-        <div className="flex flex-col gap-2">
-          <Button className="w-full" disabled={isSubmitting} onClick={submitLogin} size="lg">
-            {isSubmitting ? "signing in…" : "sign in"}
-          </Button>
-          <AuthError className="mt-0" message={error} />
-          <Button
-            className="self-center"
-            color="neutral"
-            href={withReturnPath(routes.forgotPassword, returnPath)}
-            onClick={() => stashForgotPasswordEmail(email)}
-            size="sm"
-            variant="plain"
-          >
-            forgot password?
-          </Button>
-        </div>
+
+        <Button className="mt-4 w-full" disabled={isSubmitting} onClick={submitLogin} size="lg">
+          {isSubmitting ? "Signing in…" : "Sign in"}
+        </Button>
+
+        <AuthError message={error} />
+
+        <Button
+          className="mt-2.5 -mb-2 self-center"
+          color="neutral"
+          href={withReturnPath(routes.forgotPassword, returnPath)}
+          onClick={() => stashForgotPasswordEmail(email)}
+          variant="plain"
+        >
+          Forgot password?
+        </Button>
       </div>
     </AuthStep>
   );

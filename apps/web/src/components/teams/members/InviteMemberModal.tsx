@@ -4,7 +4,7 @@ import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { AssignableTeamRole, TeamRole } from "@huglead/shared/dtos";
 import { InviteMemberBodySchema } from "@huglead/shared/validators";
-import { ErrorMessage, Field, Input, Label, TextLink } from "@huglead/ui";
+import { ErrorMessage, Field, Input, Label, Link } from "@huglead/ui";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useAfterDone } from "../../../hooks/useAfterDone";
@@ -19,6 +19,7 @@ import {
   type PlanLimitUpgrade,
 } from "../../../lib/plan-limit.util";
 import { ModalFormShell } from "../../ModalFormShell";
+import { Note } from "../../Note";
 import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
 import { RoleSelect } from "./RoleSelect";
 
@@ -36,18 +37,29 @@ interface InviteFormValues {
   role: AssignableTeamRole;
 }
 
-interface PlanCapUpgradeLinkProps {
+interface PlanCapNoteProps {
+  message: string;
   teamSlug: string;
   upgrade: PlanLimitUpgrade;
 }
 
-function PlanCapUpgradeLink({ teamSlug, upgrade }: Readonly<PlanCapUpgradeLinkProps>) {
+function PlanCapNote({ message, teamSlug, upgrade }: Readonly<PlanCapNoteProps>) {
   const link = planLimitUpgradeLink(upgrade, teamSlug);
 
-  return link === null ? null : (
-    <TextLink className="self-start text-sm" href={link.href}>
-      {link.label}
-    </TextLink>
+  return (
+    <Note className="mt-1.25" tone="warning">
+      <ErrorMessage className="text-sm/5 text-current" match render={<span />}>
+        {message}
+      </ErrorMessage>
+      {link === null ? null : (
+        <>
+          {" "}
+          <Link className="font-medium whitespace-nowrap" href={link.href}>
+            {link.label}
+          </Link>
+        </>
+      )}
+    </Note>
   );
 }
 
@@ -101,7 +113,7 @@ export function InviteMemberModal({
       onClose={onClose}
       onSubmit={onSubmit}
       status={inviteMember.status}
-      submitIcon={<PaperAirplaneIcon aria-hidden="true" className="size-4" />}
+      submitIcon={<PaperAirplaneIcon aria-hidden="true" className="max-sm:hidden" />}
       submitLabel={inviteMember.isPending ? "Sending…" : "Send invite"}
       title="Invite member"
     >
@@ -114,11 +126,11 @@ export function InviteMemberModal({
           type="email"
           {...form.register("email")}
         />
-        {emailMessage !== undefined ? <ErrorMessage match>{emailMessage}</ErrorMessage> : null}
-        <PlanCapUpgradeLink
-          teamSlug={teamSlug}
-          upgrade={emailError?.type === PLAN_CAP_ERROR ? capUpgrade : "none"}
-        />
+        {emailMessage === undefined ? null : emailError?.type === PLAN_CAP_ERROR ? (
+          <PlanCapNote message={emailMessage} teamSlug={teamSlug} upgrade={capUpgrade} />
+        ) : (
+          <ErrorMessage match>{emailMessage}</ErrorMessage>
+        )}
       </Field>
 
       <Field>
@@ -126,7 +138,9 @@ export function InviteMemberModal({
         <Controller
           control={form.control}
           name="role"
-          render={({ field }) => <RoleSelect onChange={field.onChange} value={field.value} />}
+          render={({ field }) => (
+            <RoleSelect onChange={field.onChange} value={field.value} variant="box" />
+          )}
         />
       </Field>
     </ModalFormShell>

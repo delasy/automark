@@ -1,9 +1,11 @@
 import { cn } from "@huglead/ui";
 
-export type OnboardingStepWidth = "md" | "lg" | "xl";
+export type OnboardingStepWidth = "activating" | "address" | "details" | "payment" | "plan";
 
 export const stepWidths: Readonly<Record<OnboardingStepWidth, string>> = {
-  md: cn("max-w-md"),
-  lg: cn("max-w-180"),
-  xl: cn("max-w-4xl"),
+  activating: cn("max-w-115"),
+  address: cn("max-w-130"),
+  details: cn("max-w-115"),
+  payment: cn("max-w-215"),
+  plan: cn("max-w-250"),
 };

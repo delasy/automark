@@ -1,6 +1,7 @@
-import { Link, Text } from "react-email";
+import { Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
-import { button, heading, paragraph } from "../styles.js";
+import { EmailButton } from "../EmailButton.js";
+import { heading, paragraph } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
@@ -16,25 +17,21 @@ export function PlanDowngradeDropped(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.example"
-      preview="your scheduled downgrade didn't apply"
+      preview="Your scheduled downgrade didn't apply."
     >
-      <Text style={heading}>your downgrade to {PLAN_TOKEN} didn&apos;t apply</Text>
+      <Text style={heading}>Your downgrade to {PLAN_TOKEN} didn&apos;t apply</Text>
 
       <Text style={paragraph}>
-        on {DATE_TOKEN}, team {TEAM_NAME_TOKEN} had more members than {PLAN_TOKEN} includes, so it
+        On {DATE_TOKEN}, team {TEAM_NAME_TOKEN} had more members than {PLAN_TOKEN} includes, so it
         stays on {CURRENT_PLAN_TOKEN} at the {CURRENT_PLAN_TOKEN} price.
       </Text>
 
       <Text style={paragraph}>
-        to downgrade, fit the team within {PLAN_TOKEN}&apos;s limits and schedule it again on the
+        To downgrade, fit the team within {PLAN_TOKEN}&apos;s limits and schedule it again on the
         billing page.
       </Text>
 
-      <Text style={paragraph}>
-        <Link href={BILLING_URL_TOKEN} style={button}>
-          open billing
-        </Link>
-      </Text>
+      <EmailButton href={BILLING_URL_TOKEN} label="Open billing" />
     </BaseEmailLayout>
   );
 }

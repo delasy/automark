@@ -8,8 +8,10 @@ import { parseOnboardingFlowStep, type OnboardingFlowStep } from "../lib/onboard
 import { useTeams } from "./useTeams";
 
 interface PendingOnboardingFlow {
+  returnTeamId?: undefined;
   selectedTeam: undefined;
   status: "pending";
+  step: OnboardingFlowStep | null;
 }
 
 interface RedirectOnboardingFlow {
@@ -34,8 +36,6 @@ interface OnboardingRedirectInput {
   selectedTeam: TeamDto | undefined;
   teams: readonly TeamDto[];
 }
-
-const PENDING_FLOW: PendingOnboardingFlow = { selectedTeam: undefined, status: "pending" };
 
 function resolveOnboardingRedirect({
   creatingNewTeam,
@@ -62,13 +62,14 @@ export function useOnboardingFlow(): OnboardingFlowState {
   const { data: teams } = useTeams();
   const requestedTeamId = searchParams.get("team");
   const creatingNewTeam = searchParams.get("new") === "1";
+  const step = parseOnboardingFlowStep(searchParams.get("step"));
 
   const requestedTeam = teams?.find((team) => team.id === requestedTeamId);
   const resumableTeam = teams?.find((team) => team.onboardingRequired);
   const selectedTeam = requestedTeam ?? (creatingNewTeam ? undefined : resumableTeam);
 
   if (teams === undefined) {
-    return PENDING_FLOW;
+    return { selectedTeam: undefined, status: "pending", step };
   }
 
   const redirectTo = resolveOnboardingRedirect({
@@ -87,6 +88,6 @@ export function useOnboardingFlow(): OnboardingFlowState {
     returnTeamId: readOnboardingReturnTeam(),
     selectedTeam,
     status: "resolved",
-    step: parseOnboardingFlowStep(searchParams.get("step")),
+    step,
   };
 }

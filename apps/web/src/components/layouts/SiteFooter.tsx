@@ -16,7 +16,8 @@ const FOOTER_LINKS: ReadonlyArray<SiteNavLink> = [
 ];
 
 const FOOTER_LINK_CLASS_NAME = cn(
-  "rounded-sm text-sm/5 text-fg-muted transition-colors duration-150 ease-quick hover:text-fg",
+  "rounded-sm text-sm/5 text-fg-soft transition-colors duration-150 ease-quick",
+  "hover:text-fg hover:no-underline",
   "max-sm:inline-flex max-sm:items-center",
   marketingPhoneTargetClassName,
   siteLinkFocusClassName,
@@ -24,12 +25,11 @@ const FOOTER_LINK_CLASS_NAME = cn(
 
 export function SiteFooter() {
   return (
-    <footer className="w-full border-t border-border" id="footer">
+    <footer className={marketingContainerClassName} id="footer">
       <div
         className={cn(
-          marketingContainerClassName,
-          "flex flex-col items-start gap-x-6 gap-y-2 py-8 text-sm/5 text-fg-muted",
-          "sm:flex-row sm:items-center sm:justify-between",
+          "flex min-h-19 flex-col items-start gap-x-6 gap-y-2 border-t border-border-sky py-5",
+          "text-sm/5 text-fg-muted sm:flex-row sm:items-center sm:justify-between",
         )}
       >
         <span>
@@ -46,7 +46,9 @@ export function SiteFooter() {
               </li>
             ))}
             <li>
-              <CookieSettingsLink className={marketingPhoneTargetClassName}>
+              <CookieSettingsLink
+                className={cn("text-fg-soft hover:text-fg", marketingPhoneTargetClassName)}
+              >
                 Cookie settings
               </CookieSettingsLink>
             </li>

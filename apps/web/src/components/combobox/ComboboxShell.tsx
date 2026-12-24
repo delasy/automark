@@ -12,6 +12,13 @@ import {
 import { ComboboxOption } from "./ComboboxOption";
 import { ComboboxPopup } from "./ComboboxPopup";
 
+export type ComboboxSize = "md" | "roomy";
+
+const sizeStyles: Readonly<Record<ComboboxSize, string>> = {
+  md: cn("min-h-10 text-sm/5 max-sm:min-h-11 max-sm:text-row"),
+  roomy: cn("min-h-10.5 text-row/5 max-sm:min-h-11"),
+};
+
 function hasGroupErrors<T>(grouping: ComboboxGrouping<T> | undefined): boolean {
   return grouping?.groups.some((group) => group.error !== null) ?? false;
 }
@@ -29,6 +36,7 @@ interface ComboboxShellProps<T> {
   renderOption: (item: T, query: string) => ReactNode;
   searchLabel: string;
   searchPlaceholder: string;
+  size?: ComboboxSize;
   triggerContent: ReactNode;
   value: string;
 }
@@ -46,6 +54,7 @@ export function ComboboxShell<T>({
   renderOption,
   searchLabel,
   searchPlaceholder,
+  size = "md",
   triggerContent,
   value,
 }: Readonly<ComboboxShellProps<T>>) {
@@ -76,14 +85,19 @@ export function ComboboxShell<T>({
         aria-invalid={invalid}
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md",
-          "py-1.5 pr-2 pl-3 text-sm text-fg inset-ring outline-none",
+          "inline-flex w-full cursor-pointer items-center justify-between gap-2",
+          "rounded-control bg-bg-control py-1.5 pr-2.5 pl-3 text-fg ring outline-none",
           "transition-[background-color,box-shadow,opacity] duration-150 ease-quick",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-bg-control",
-          popup.open ? "bg-bg-control-hover" : "bg-bg-control hover:bg-bg-control-hover",
+          "focus-visible:ring-2",
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          sizeStyles[size],
+          popup.open ? "ring-2" : null,
           invalid === true
-            ? "inset-ring-danger focus-visible:shadow-focus-danger"
-            : "inset-ring-border-strong focus-visible:shadow-focus focus-visible:inset-ring-accent",
+            ? "ring-danger"
+            : cn(
+                "focus-visible:ring-accent",
+                popup.open ? "ring-accent" : "ring-border-strong hover:ring-control-line",
+              ),
         )}
         disabled={disabled}
         id={id}
@@ -92,7 +106,7 @@ export function ComboboxShell<T>({
         type="button"
       >
         {triggerContent}
-        <ChevronUpDownIcon className="size-4 shrink-0 text-fg-subtle" />
+        <ChevronUpDownIcon className="size-4 shrink-0 text-fg-muted" />
       </button>
 
       {popup.open && popup.coords !== null ? (

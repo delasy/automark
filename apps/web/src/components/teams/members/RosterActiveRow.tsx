@@ -2,7 +2,7 @@
 
 import { UserMinusIcon } from "@heroicons/react/24/outline";
 import type { AssignableTeamRole, TeamRosterActiveDto } from "@huglead/shared/dtos";
-import { cn, MenuItem, MonoLabel } from "@huglead/ui";
+import { cn, MenuItem } from "@huglead/ui";
 import { toast } from "sonner";
 import { useChangeMemberRole } from "../../../hooks/useChangeMemberRole";
 import { getErrorMessage } from "../../../lib/api-response";
@@ -15,8 +15,12 @@ import { LeaveTeamButton } from "./LeaveTeamButton";
 import { RoleBadge } from "./RoleBadge";
 import { RoleSelect } from "./RoleSelect";
 import {
-  ROSTER_CONTROLS_CLASS,
+  ROSTER_ACTION_CLASS,
+  ROSTER_ACTION_GAP_CLASS,
+  ROSTER_AVATAR_CLASS,
   ROSTER_NAME_CLASS,
+  ROSTER_PERSON_CLASS,
+  ROSTER_ROLE_CLASS,
   ROSTER_ROW_CLASS,
   ROSTER_SUB_CLASS,
 } from "./roster-styles";
@@ -62,9 +66,14 @@ export function RosterActiveRow({
 
   return (
     <li className={ROSTER_ROW_CLASS}>
-      <AccountAvatar className="size-9 text-xs" image={member.image} name={member.name} />
+      <AccountAvatar
+        className={ROSTER_AVATAR_CLASS}
+        image={member.image}
+        name={member.name}
+        shape="round"
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className={ROSTER_PERSON_CLASS}>
         <div className="flex min-w-0 items-baseline gap-1.5">
           <TruncatedListLine
             className={ROSTER_NAME_CLASS}
@@ -72,12 +81,12 @@ export function RosterActiveRow({
             handle={nameHint}
             text={member.name}
           />
-          {isSelf ? <span className="shrink-0 text-sm/4 text-fg-muted">(you)</span> : null}
+          {isSelf ? <span className="shrink-0 text-sm/5 text-fg-muted">(you)</span> : null}
         </div>
-        <MonoLabel className={cn(ROSTER_SUB_CLASS, "wrap-anywhere")}>{member.email}</MonoLabel>
+        <TruncatedListLine className={ROSTER_SUB_CLASS} handle={nameHint} text={member.email} />
       </div>
 
-      <div className={ROSTER_CONTROLS_CLASS}>
+      <div className={cn(ROSTER_ROLE_CLASS, canManage && !showRemove && ROSTER_ACTION_GAP_CLASS)}>
         {showRoleSelect && isAssignable(member.role) ? (
           <RoleSelect
             aria-label={`Role for ${member.name}`}
@@ -86,26 +95,28 @@ export function RosterActiveRow({
             value={member.role}
           />
         ) : (
-          <span className="flex">
-            <RoleBadge role={member.role} />
-          </span>
+          <RoleBadge role={member.role} />
         )}
-
-        {showRemove ? (
-          <span className="flex sm:justify-self-end">
-            <RowActionsMenu actionHint={actionHint} name={member.name}>
-              {(choose) => (
-                <MenuItem onClick={choose(() => onRemove(member))} tone="danger">
-                  <UserMinusIcon className="size-4" />
-                  Remove
-                </MenuItem>
-              )}
-            </RowActionsMenu>
-          </span>
-        ) : null}
-
-        {showLeave ? <LeaveTeamButton teamId={teamId} /> : null}
       </div>
+
+      {showRemove ? (
+        <div className={ROSTER_ACTION_CLASS}>
+          <RowActionsMenu actionHint={actionHint} name={member.name}>
+            {(choose) => (
+              <MenuItem onClick={choose(() => onRemove(member))} tone="danger">
+                <UserMinusIcon />
+                Remove member
+              </MenuItem>
+            )}
+          </RowActionsMenu>
+        </div>
+      ) : null}
+
+      {showLeave ? (
+        <div className="flex max-md:basis-full max-md:pt-2 max-md:pl-11.5 md:justify-end">
+          <LeaveTeamButton teamId={teamId} />
+        </div>
+      ) : null}
     </li>
   );
 }

@@ -18,6 +18,7 @@ interface ConfirmDialogProps {
   status?: ButtonStatus;
   title: string;
   tone?: "danger" | "neutral";
+  width?: string;
 }
 
 export function ConfirmDialog({
@@ -32,18 +33,22 @@ export function ConfirmDialog({
   status = "idle",
   title,
   tone = "danger",
+  width = DIALOG_WIDTH,
 }: Readonly<ConfirmDialogProps>) {
   const titleId = useId();
   const pending = status === "pending";
   const confirmText = pending && pendingLabel !== undefined ? pendingLabel : confirmLabel;
 
   return (
-    <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
-      <DialogBody>
-        <DialogHeader description={description} title={title} titleId={titleId} />
-
-        {children}
-      </DialogBody>
+    <Modal labelledBy={titleId} onClose={onClose} width={width}>
+      <DialogHeader
+        closeDisabled={pending}
+        description={description}
+        onClose={onClose}
+        title={title}
+        titleId={titleId}
+      />
+      <DialogBody>{children}</DialogBody>
 
       <DialogActions
         cancelDisabled={pending}

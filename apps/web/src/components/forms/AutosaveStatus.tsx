@@ -27,7 +27,7 @@ function AutosaveStatusLabel({ status }: Readonly<AutosaveStatusLabelProps>) {
 
   return (
     <span className="inline-flex animate-swap-in items-center gap-1" key="saved">
-      <CheckIcon aria-hidden="true" className="size-3 shrink-0 text-accent-ink" strokeWidth={2} />
+      <CheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-success" strokeWidth={2} />
       {SAVED_LABEL}
     </span>
   );
@@ -43,7 +43,7 @@ export function AutosaveStatus({ className, status }: Readonly<AutosaveStatusPro
     <span
       aria-live="polite"
       className={cn(
-        "inline-flex shrink-0 items-center text-xs/4 text-fg-muted",
+        "inline-flex shrink-0 items-center text-dense/4.5 text-fg-muted",
         "transition-opacity duration-200 ease-quick",
         status === "fading" ? "opacity-0" : "opacity-100",
         className,

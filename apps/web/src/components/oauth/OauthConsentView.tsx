@@ -1,14 +1,19 @@
 "use client";
 
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
-import { Button, Heading, Text } from "@huglead/ui";
+import { Button, Text } from "@huglead/ui";
 import { useState } from "react";
 import { useConsentDecision } from "../../hooks/useConsentDecision";
 import { useMisclickGuard } from "../../hooks/useMisclickGuard";
 import { useSwitchAccount } from "../../hooks/useSwitchAccount";
 import type { ConsentRequest } from "../../lib/oauth-request";
-import { OauthShell } from "./OauthShell";
+import { AuthBadgeIcon } from "../auth/AuthBadgeIcon";
+import { AuthHeading } from "../auth/AuthHeading";
+import { InviteShell } from "../invites/InviteShell";
+import { LogoTile } from "../LogoTile";
+import { Note } from "../Note";
 
 interface OauthConsentViewProps {
   assistantName: string;
@@ -33,20 +38,26 @@ export function OauthConsentView({
   }
 
   return (
-    <OauthShell>
-      <div className="flex flex-col gap-1.5">
-        <Heading className="text-balance wrap-anywhere" level={3}>
-          Connect <bdi>{assistantName}</bdi> to Huglead
-        </Heading>
-        <Text as="div" className="flex flex-wrap gap-x-2 text-fg-muted">
-          <span>
-            Signed in as <span className="font-mono wrap-anywhere text-fg">{email}</span>
-          </span>
-          <Button color="neutral" disabled={isBusy} onClick={switchAccount} variant="inline">
-            {isSwitching ? "Switching…" : "Switch account"}
-          </Button>
-        </Text>
-      </div>
+    <InviteShell>
+      <LogoTile className="mb-5 size-13" />
+      <AuthHeading
+        level={3}
+        subtitle={
+          <>
+            <span className="block">
+              Signed in as <strong className="font-medium text-fg">{email}</strong>
+            </span>
+            <Button disabled={isBusy} onClick={switchAccount} variant="inline">
+              {isSwitching ? "Switching…" : "Switch account"}
+            </Button>
+          </>
+        }
+        title={
+          <>
+            Connect <bdi>{assistantName}</bdi> to Huglead
+          </>
+        }
+      />
 
       {hasActivePlan || payingLater ? (
         <ConsentQuestion
@@ -62,7 +73,7 @@ export function OauthConsentView({
           restartPath={request.restartPath}
         />
       )}
-    </OauthShell>
+    </InviteShell>
   );
 }
 
@@ -89,24 +100,29 @@ function ConsentQuestion({
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <Text className="text-fg-muted">
-          It can read your leads, change your settings in Huglead, and see your name and email.
-        </Text>
-        <Text className="text-fg-muted">
-          You&apos;ll go back to <span className="wrap-anywhere text-fg">{returnsTo}</span>. Only
-          continue if you started this yourself.
-        </Text>
-      </div>
+      <Text className="mb-4 text-row/5.25 text-pretty text-fg-soft">
+        It can read your leads, change your settings in Huglead, and see your name and email.
+      </Text>
+      <Note className="mb-4" tone="accent">
+        You&apos;ll go back to <b className="font-semibold">{returnsTo}</b>. Only continue if you
+        started this yourself.
+      </Note>
 
       <div className="flex flex-col gap-2.5">
-        <Button disabled={isBusy} onClick={() => decide(true)} softDisabled={isGuarding}>
+        <Button
+          className="w-full"
+          disabled={isBusy}
+          onClick={() => decide(true)}
+          size="lg"
+          softDisabled={isGuarding}
+        >
           {isAllowing ? "Allowing…" : "Allow"}
         </Button>
         <Button
-          color="neutral"
+          className="w-full"
           disabled={isBusy}
           onClick={() => decide(false)}
+          size="lg"
           softDisabled={isGuarding}
           variant="outline"
         >
@@ -126,11 +142,21 @@ interface CheckoutOfferProps {
 function CheckoutOffer({ isBusy, onPayLater, restartPath }: Readonly<CheckoutOfferProps>) {
   return (
     <>
-      <Text className="text-fg-muted">Huglead needs an active plan to find leads.</Text>
+      <Note className="mb-4" tone="accent">
+        Huglead needs an active plan to find leads.
+      </Note>
 
       <div className="flex flex-col gap-2.5">
-        <Button href={withReturnPath(routes.onboarding, restartPath)}>Continue to checkout</Button>
-        <Button color="neutral" disabled={isBusy} onClick={onPayLater} variant="plain">
+        <Button className="w-full" href={withReturnPath(routes.onboarding, restartPath)} size="lg">
+          Continue to checkout
+        </Button>
+        <Button
+          className="w-full"
+          disabled={isBusy}
+          onClick={onPayLater}
+          size="lg"
+          variant="outline"
+        >
           Connect now, pay later
         </Button>
       </div>
@@ -144,9 +170,17 @@ interface RequestExpiredProps {
 
 function RequestExpired({ restartPath }: Readonly<RequestExpiredProps>) {
   return (
-    <OauthShell>
-      <Heading level={3}>This request expired</Heading>
-      <Button href={restartPath}>Try again</Button>
-    </OauthShell>
+    <InviteShell>
+      <AuthBadgeIcon kind="clock" />
+      <AuthHeading
+        level={3}
+        subtitle="It was open for too long. Try again to get a new one."
+        title="This request expired"
+      />
+      <Button className="w-full" href={restartPath} size="lg">
+        <ArrowPathIcon />
+        Try again
+      </Button>
+    </InviteShell>
   );
 }

@@ -7,6 +7,7 @@ import { Presence } from "@huglead/ui";
 import { useState } from "react";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { billingIntervalLabels } from "../../../../lib/plan-display.util";
+import { DIALOG_WIDTH_WIDE } from "../../../dialog-width";
 import { ConfirmDialog } from "../../members/ConfirmDialog";
 import { PlanActionButton } from "./PlanActionButton";
 import {
@@ -110,6 +111,7 @@ export function BillingIntervalControl({
             status={status}
             title={copy.title}
             tone="neutral"
+            width={DIALOG_WIDTH_WIDE}
           />
         ) : null}
       </Presence>

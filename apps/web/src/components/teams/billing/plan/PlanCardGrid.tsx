@@ -23,13 +23,13 @@ type PlanCardGridEmphasis = PlanCardActionEmphasis | "recommended";
 
 function resolveEmphasis(
   emphasis: PlanCardGridEmphasis,
-  plan: SelfServeTeamPlanKey,
+  highlighted: boolean,
 ): PlanCardActionEmphasis {
   if (emphasis !== "recommended") {
     return emphasis;
   }
 
-  return plan === recommendedPlan ? "accent" : "quiet";
+  return highlighted ? "accent" : "quiet";
 }
 
 interface PlanCardGridProps {
@@ -40,7 +40,6 @@ interface PlanCardGridProps {
   currentPlan: TeamPlanKey | null;
   disabled: boolean;
   interval: BillingInterval;
-  mutedPriceSuffix?: boolean;
   offer: PlanCheckoutOffer | null;
   onSelect: (plan: SelfServeTeamPlanKey) => void;
   prices: SelfServePlanPricesDto;
@@ -76,7 +75,6 @@ export function PlanCardGrid({
   currentPlan,
   disabled,
   interval,
-  mutedPriceSuffix,
   offer,
   onSelect,
   prices,
@@ -84,11 +82,16 @@ export function PlanCardGrid({
   selectionLabel,
   usage,
 }: Readonly<PlanCardGridProps>) {
+  const recommends = actionEmphasis === "recommended";
+  const highlightedPlan = selectedPlan ?? (recommends ? recommendedPlan : null);
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid w-full gap-3 md:grid-cols-3 md:gap-x-3.5 md:gap-y-0">
       {selfServePlanKeys.map((plan) => {
         const fitHint = getPlanFitHint(plan, usage);
         const price = resolveSelfServePlanPrice(plan, prices, interval);
+        const current = plan === currentPlan;
+        const highlighted = plan === highlightedPlan;
 
         return (
           <PlanCard
@@ -98,21 +101,21 @@ export function PlanCardGrid({
                 busyLabel={busyLabel}
                 currentPlan={currentPlan}
                 disabled={disabled || fitHint !== null || price === null}
-                emphasis={resolveEmphasis(actionEmphasis, plan)}
+                emphasis={resolveEmphasis(actionEmphasis, highlighted)}
                 onSelect={onSelect}
                 plan={plan}
                 selectionLabel={selectionLabel}
               />
             }
-            current={currentPlan !== null && plan === currentPlan}
+            current={current}
+            highlighted={highlighted || current}
             hint={resolveHint({ changeTiming, currentPlan, fitHint, plan })}
             interval={interval}
-            mutedPriceSuffix={mutedPriceSuffix}
             key={plan}
             offer={offer}
             plan={plan}
             price={price}
-            selected={plan === selectedPlan}
+            recommended={recommends && plan === recommendedPlan}
           />
         );
       })}

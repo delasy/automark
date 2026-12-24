@@ -2,6 +2,7 @@ import { httpStatus, routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { CORS_HEADERS } from "./support/cors";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
 import {
   createSubjectTeam,
@@ -13,10 +14,18 @@ import {
   type Subject,
 } from "./support/subject";
 import type { ActiveTeam } from "./support/team";
+import {
+  fakeTurnstileToken,
+  installFakeTurnstile,
+  issueTurnstileToken,
+  recordCaptchas,
+} from "./support/turnstile";
 
-const EMAIL_FIELD_NAME = /^(work )?email\b/u;
+const EMAIL_FIELD_NAME = /^(Work email|Email)\b/u;
 const NEW_PASSWORD = "reset-by-email-12345";
 const RETURN_PAGE = `${routes.account}?tab=one`;
+const REQUEST_RESET_PATH = "/api/auth/request-password-reset";
+const RESET_LINK_FAILED = "Couldn't send the reset link, try again.";
 
 async function requestResetLink(page: Page, email: string): Promise<void> {
   await page.goto(routes.forgotPassword);
@@ -24,11 +33,11 @@ async function requestResetLink(page: Page, email: string): Promise<void> {
   await expect(emailField, "the email field should start empty").toHaveValue("");
   await emailField.fill(email);
 
-  const submit = page.getByRole("button", { name: "send reset link", exact: true });
+  const submit = page.getByRole("button", { name: "Send reset link", exact: true });
   await expect(submit, "send reset link should enable once the captcha passes").toBeEnabled();
   await submit.click();
 
-  await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 }
 
@@ -56,10 +65,61 @@ test.describe("Forgot password page (guest)", () => {
     });
   });
 
+  test("a refused or dropped request says the link wasn't sent, and each retry sends a fresh Turnstile token until one goes through", async ({
+    page,
+  }) => {
+    const captchas = recordCaptchas(page, REQUEST_RESET_PATH);
+    const failure = page.getByRole("alert").filter({ hasText: RESET_LINK_FAILED });
+    const sent = page.getByRole("heading", { name: "Check your inbox" });
+    const submit = page.getByRole("button", { name: "Send reset link", exact: true });
+    const resetRequest = `**${REQUEST_RESET_PATH}`;
+
+    const submitWithFreshToken = async () => {
+      await expect(submit, "sending waits for a fresh token").toBeDisabled();
+      await issueTurnstileToken(page);
+      await submit.click();
+    };
+
+    await installFakeTurnstile(page, "on-demand");
+    await page.goto(routes.forgotPassword);
+    await page
+      .getByRole("textbox", { name: EMAIL_FIELD_NAME })
+      .fill(`e2e-no-account-${subjectTag()}@example.com`);
+
+    await test.step("the server refuses the token", async () => {
+      await page.route(
+        resetRequest,
+        (route) => route.fulfill({ headers: CORS_HEADERS, json: {}, status: httpStatus.FORBIDDEN }),
+        { times: 1 },
+      );
+      await submitWithFreshToken();
+      await expect(failure).toBeVisible();
+      await expect(sent).toHaveCount(0);
+    });
+
+    await test.step("the connection drops", async () => {
+      await page.route(resetRequest, (route) => route.abort("connectionreset"), { times: 1 });
+      await submitWithFreshToken();
+      await expect(failure).toBeVisible();
+      await expect(sent).toHaveCount(0);
+    });
+
+    await test.step("the third request goes through", async () => {
+      await submitWithFreshToken();
+      await expect(sent).toBeVisible();
+    });
+
+    expect(captchas, "each request carries its own token").toEqual([
+      fakeTurnstileToken(1),
+      fakeTurnstileToken(2),
+      fakeTurnstileToken(3),
+    ]);
+  });
+
   test("the back link returns to the login page", async ({ page }) => {
     await page.goto(routes.forgotPassword);
 
-    await page.getByRole("button", { name: "back to login", exact: true }).click();
+    await page.getByRole("button", { name: "Back to login", exact: true }).click();
 
     await expect(page, "back to login should open the login page").toHaveURL(/\/login$/);
   });
@@ -92,18 +152,18 @@ test.describe("Password reset by email (guest)", () => {
 
     await test.step("open the link and set a new password", async () => {
       await page.goto(resetLink);
-      await expect(page.getByRole("heading", { name: "set a new password" })).toBeVisible();
-      await page.getByLabel("new password").fill(NEW_PASSWORD);
-      await page.getByLabel("confirm password").fill(NEW_PASSWORD);
-      await page.getByRole("button", { name: "set new password", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "password updated" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+      await page.getByLabel("New password").fill(NEW_PASSWORD);
+      await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
+      await page.getByRole("button", { name: "Set new password", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
     });
 
     await test.step("continue to log in from the updated screen", async () => {
-      await page.getByRole("link", { name: "continue to log in", exact: true }).click();
+      await page.getByRole("link", { name: "Continue to log in", exact: true }).click();
       await expect(page).toHaveURL((url) => url.pathname === routes.login);
       await expect(
-        page.getByRole("heading", { name: "log in to your Huglead account", exact: true }),
+        page.getByRole("heading", { name: "Log in to your Huglead account", exact: true }),
       ).toBeVisible();
     });
 
@@ -116,8 +176,8 @@ test.describe("Password reset by email (guest)", () => {
 
     await test.step("opening the used link again shows the expired-link state", async () => {
       await page.goto(resetLink);
-      await expect(page.getByRole("heading", { name: "reset link expired" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "set a new password" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Reset link expired" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Set a new password" })).toHaveCount(0);
     });
 
     await test.step("log in with the new password", async () => {
@@ -135,13 +195,13 @@ test.describe("Password reset by email (guest)", () => {
   }) => {
     await test.step("on the login page for account settings, enter the email and choose forgot password", async () => {
       await page.goto(withReturnPath(routes.login, RETURN_PAGE));
-      await page.getByRole("button", { name: "continue with email", exact: true }).click();
+      await page.getByRole("button", { name: "Continue with email", exact: true }).click();
       const emailField = page.getByRole("textbox", { name: EMAIL_FIELD_NAME });
       await expect(emailField).toHaveValue("");
       await emailField.fill(subject.email);
-      await page.getByRole("button", { name: "continue", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
-      await page.getByRole("link", { name: "forgot password?", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
+      await page.getByRole("link", { name: "Forgot password?", exact: true }).click();
       await expect(page).toHaveURL(
         (url) =>
           url.pathname === routes.forgotPassword && url.searchParams.get("next") === RETURN_PAGE,
@@ -151,11 +211,11 @@ test.describe("Password reset by email (guest)", () => {
     await test.step("send the reset link, and the sent screen's link back to login keeps the page", async () => {
       const emailField = page.getByRole("textbox", { name: EMAIL_FIELD_NAME });
       await expect(emailField, "the typed email should carry over").toHaveValue(subject.email);
-      const submit = page.getByRole("button", { name: "send reset link", exact: true });
+      const submit = page.getByRole("button", { name: "Send reset link", exact: true });
       await expect(submit).toBeEnabled();
       await submit.click();
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "back to login", exact: true })).toHaveAttribute(
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to login", exact: true })).toHaveAttribute(
         "href",
         "/login?next=%2Faccount%3Ftab%3Done",
       );
@@ -163,15 +223,15 @@ test.describe("Password reset by email (guest)", () => {
 
     await test.step("open the emailed link and set a new password", async () => {
       await page.goto(await latestEmailLink(apiRequest, subject.email, "password-reset"));
-      await expect(page.getByRole("heading", { name: "set a new password" })).toBeVisible();
-      await page.getByLabel("new password").fill(NEW_PASSWORD);
-      await page.getByLabel("confirm password").fill(NEW_PASSWORD);
-      await page.getByRole("button", { name: "set new password", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "password updated" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Set a new password" })).toBeVisible();
+      await page.getByLabel("New password").fill(NEW_PASSWORD);
+      await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
+      await page.getByRole("button", { name: "Set new password", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
     });
 
     await test.step("continue to log in, and land on the page", async () => {
-      await page.getByRole("link", { name: "continue to log in", exact: true }).click();
+      await page.getByRole("link", { name: "Continue to log in", exact: true }).click();
       await expect(page).toHaveURL(
         (url) => url.pathname === routes.login && url.searchParams.get("next") === RETURN_PAGE,
       );

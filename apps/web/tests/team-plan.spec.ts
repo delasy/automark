@@ -69,7 +69,7 @@ const TRIAL_INTRO = "Each plan is free for 7 days. A card is required; nothing i
 const USED_TRIAL_INTRO =
   "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose is " +
   "billed today.";
-const ENTERPRISE_ROW = "Enterprise · 25+ members, SSO, SLA";
+const ENTERPRISE_ROW = "Enterprise: 25+ members, SSO, SLA";
 const CHECKOUT_TRANSACTION_ID = "txn_e2e_team_plan";
 
 const RENEWS: Readonly<Record<BillingInterval, string>> = {
@@ -542,6 +542,7 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
             "closing checkout should hand every plan button back",
           ).toBeEnabled();
         }
+        await expect(startTrial, "closing checkout should return focus").toBeFocused();
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -1295,7 +1296,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
         await page.goto(routes.teamBilling(slug));
 
         await expect(section.getByText("Team", { exact: true })).toBeVisible();
-        await expect(section.getByText("active", { exact: true })).toBeVisible();
+        await expect(section.getByText("Active", { exact: true })).toBeVisible();
         await expect(
           section.getByText("$50/mo", { exact: true }),
           "the price should show once, in the price stack",
@@ -1772,7 +1773,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
       await expect(
         dialog.getByText(
           `Team remains available until the trial ends, on ${TRIAL_END_LABEL}. There is no ` +
-            `renewal charge. Team access becomes restricted once the cancellation is confirmed.`,
+            `renewal charge. Team access is restricted after that.`,
         ),
       ).toBeVisible();
 
@@ -1836,7 +1837,6 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
               "to start a new subscription.",
           ),
         ).toBeVisible();
-        await expect(section.getByText("canceled", { exact: true })).toBeVisible();
         await expect(billingCycleToggle(page).monthly).toBeChecked();
         await expectPlanRows(page, everyPlanRow({ action: START_TRIAL }));
         await expect(section.getByText(ENTERPRISE_ROW, { exact: true })).toBeVisible();

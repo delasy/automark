@@ -1,5 +1,5 @@
 import { createClient } from "@huglead/rpc";
-import { httpStatus } from "@huglead/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -10,7 +10,10 @@ import {
 } from "../../src/lib/api-response";
 
 const status = fc.integer({ min: 400, max: 599 });
-const message = fc.string({ minLength: 1 });
+const errorCodes = Object.values(errors);
+const message = fc
+  .string({ minLength: 1 })
+  .filter((text) => !errorCodes.some((code) => code === text));
 
 function answeredBy(response: Response) {
   return () =>
@@ -56,6 +59,12 @@ describe("getErrorMessage", () => {
         expect(getErrorMessage(new ApiError(text, code), fallback)).toBe(text);
       }),
     );
+  });
+
+  it.each(errorCodes)("shows the caller's fallback, never the code %s", (code) => {
+    const err = new ApiError(code, httpStatus.TOO_MANY_REQUESTS);
+
+    expect(getErrorMessage(err, "Couldn't save. Try again.")).toBe("Couldn't save. Try again.");
   });
 
   it("shows the caller's message for the API error's status over the API's message", () => {

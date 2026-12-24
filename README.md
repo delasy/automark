@@ -41,8 +41,6 @@ cp apps/web/.env.example apps/web/.env
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
 
-Replace the placeholder brand assets before launch: `apps/web/src/app/icon.svg` and the favicon, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket.
-
 ## Ports
 
 | Service                | Main checkout |

@@ -433,6 +433,14 @@ export function summarizePendingChange(plan: TeamPlanDto): PendingChangeSummary 
   return null;
 }
 
+export function periodLabel(plan: TeamPlanDto): string {
+  if (plan.pendingChange?.cancel === true) {
+    return "Access ends on";
+  }
+
+  return plan.status === "trialing" ? "Trial ends" : "Renews";
+}
+
 export interface PlanConfirmCopy {
   confirmLabel: string;
   description: string;
@@ -651,8 +659,8 @@ export function getCancelPlanConfirmCopy(
       confirmLabel: "Cancel trial renewal",
       description:
         `${planLabels[currentPlan]} remains available until the trial ends` +
-        `${formatEffectiveOn(periodEnd)}. There is no renewal charge. Team access becomes ` +
-        `restricted once the cancellation is confirmed.`,
+        `${formatEffectiveOn(periodEnd)}. There is no renewal charge. Team access is ` +
+        `restricted after that.`,
       doneLabel: "Canceled",
       failedLabel: failedLabel("cancel"),
       pendingLabel: "Canceling…",

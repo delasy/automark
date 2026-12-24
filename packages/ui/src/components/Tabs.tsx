@@ -104,7 +104,7 @@ export function TabsList({
 
 const tabVariantStyles: Record<TabsVariant, string> = {
   ...tabStyles,
-  vertical: cn("min-h-8 rounded-md px-3 py-1.5 text-left text-sm font-medium"),
+  vertical: cn("min-h-8 rounded-control-sm px-3 py-1.5 text-left text-sm font-medium"),
 };
 
 export function TabsTab({ className, ...props }: Readonly<ComponentProps<typeof BaseTabs.Tab>>) {

@@ -2,7 +2,7 @@
 
 import { TrashIcon } from "@heroicons/react/24/outline";
 import type { TeamDto } from "@huglead/shared/dtos";
-import { Button, cn, Presence, Text } from "@huglead/ui";
+import { Button, Presence, Text } from "@huglead/ui";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../hooks/useAfterDone";
@@ -59,24 +59,17 @@ export function TeamDeleteSection({ team }: Readonly<TeamDeleteSectionProps>) {
 
   return (
     <AccountSection description="Deleting a team can't be undone." title="Delete team">
-      <div
-        className={cn(
-          "flex flex-col gap-4 rounded-lg bg-danger-tint p-4 inset-ring inset-ring-danger-line",
-          "sm:flex-row sm:items-center sm:justify-between",
-        )}
-      >
-        <Text className="text-fg-muted">{block ?? DELETE_TEAM_NOTE}</Text>
+      <div className="flex flex-col items-start gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <Text className="text-row/5 text-fg-soft">{block ?? DELETE_TEAM_NOTE}</Text>
 
         <Button
-          className="flex-shrink-0"
           color="danger"
           disabled={teams === undefined || block !== null}
           onClick={openConfirm}
-          size="sm"
           type="button"
           variant="outline"
         >
-          <TrashIcon className="size-4" />
+          <TrashIcon />
           Delete team
         </Button>
       </div>

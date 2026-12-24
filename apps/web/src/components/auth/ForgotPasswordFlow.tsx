@@ -2,8 +2,7 @@
 
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
-import { Button, Text } from "@huglead/ui";
-import Link from "next/link";
+import { Button, Link } from "@huglead/ui";
 import { useRouter } from "next/navigation";
 import { useForgotPassword } from "../../hooks/useForgotPassword";
 import { currentReturnPath } from "../../lib/return-path";
@@ -28,6 +27,7 @@ export function ForgotPasswordFlow() {
     onTurnstileToken,
     sent,
     submit,
+    turnstileRef,
     turnstileToken,
   } = useForgotPassword();
 
@@ -35,25 +35,22 @@ export function ForgotPasswordFlow() {
     return (
       <AuthStep autoFocus={false} stepKey="forgot-sent">
         <AuthBadgeIcon kind="mail-open" />
-        <div className="mt-4">
-          <AuthHeading
-            subtitle={
-              <>
-                if an account exists for <span className="text-fg">{email}</span>, a reset link is
-                on its way.
-              </>
-            }
-            title="check your inbox"
-          />
-        </div>
-        <Text className="m-0 mt-6 text-center text-sm">
-          <Link
-            className="text-fg-muted underline-offset-2 hover:text-fg hover:underline"
-            href={withReturnPath(routes.login, currentReturnPath())}
-          >
-            back to login
-          </Link>
-        </Text>
+        <AuthHeading
+          subtitle={
+            <>
+              If an account exists for <strong className="font-medium text-fg">{email}</strong>, a
+              reset link is on its way.
+            </>
+          }
+          title="Check your inbox"
+        />
+
+        <Link
+          className="text-row/5.25 font-medium"
+          href={withReturnPath(routes.login, currentReturnPath())}
+        >
+          Back to login
+        </Link>
       </AuthStep>
     );
   }
@@ -61,24 +58,22 @@ export function ForgotPasswordFlow() {
   return (
     <AuthStep stepKey="forgot-email">
       <BackButton
-        label="back to login"
+        label="Back to login"
         onClick={() => router.push(withReturnPath(routes.login, currentReturnPath()))}
       />
 
-      <div className="mt-6">
-        <AuthHeading title="reset your password" />
-      </div>
+      <AuthHeading title="Reset your password" />
 
-      <div className="mt-6 flex flex-col gap-4" onKeyDown={enterAdvances(submit)}>
+      <div className="flex flex-col gap-4" onKeyDown={enterAdvances(submit)}>
         <AuthEmailField error={form.formState.errors.email?.message} {...form.register("email")} />
-        <TurnstileWidget onError={onTurnstileError} onToken={onTurnstileToken} />
+        <TurnstileWidget onError={onTurnstileError} onToken={onTurnstileToken} ref={turnstileRef} />
         <Button
           className="w-full"
           disabled={turnstileToken === null || isSubmitting}
           onClick={submit}
           size="lg"
         >
-          {isSubmitting ? "sending…" : "send reset link"}
+          {isSubmitting ? "Sending…" : "Send reset link"}
         </Button>
       </div>
 

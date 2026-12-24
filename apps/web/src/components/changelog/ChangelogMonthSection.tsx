@@ -1,7 +1,5 @@
 import type { ChangelogItem } from "@huglead/shared/changelog";
-import { cn, Heading } from "@huglead/ui";
-import { MarketingPageBlock } from "../marketing/MarketingPageBlock";
-import { marketingEyebrowClassName } from "../marketing/marketing-type.constant";
+import { Heading } from "@huglead/ui";
 import { ChangelogEntry } from "./ChangelogEntry";
 
 export interface ChangelogMonthGroup {
@@ -15,14 +13,16 @@ interface ChangelogMonthSectionProps {
 
 export function ChangelogMonthSection({ group }: Readonly<ChangelogMonthSectionProps>) {
   return (
-    <MarketingPageBlock>
-      <Heading className={cn(marketingEyebrowClassName, "mb-8")} level={2}>
+    <section className="grid gap-3 md:grid-cols-[11.25rem_minmax(0,1fr)] md:gap-10">
+      <Heading className="text-card/5.5 tracking-body md:pt-7.5" level={2}>
         {group.label}
       </Heading>
 
-      {group.items.map((item) => (
-        <ChangelogEntry item={item} key={item.id} />
-      ))}
-    </MarketingPageBlock>
+      <div className="flex min-w-0 flex-col gap-4">
+        {group.items.map((item) => (
+          <ChangelogEntry item={item} key={item.id} />
+        ))}
+      </div>
+    </section>
   );
 }

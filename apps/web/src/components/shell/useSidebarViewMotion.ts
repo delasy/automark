@@ -30,6 +30,7 @@ export interface SidebarViewMotion {
   onPointerDownCapture: () => void;
   panes: SidebarViewPanes;
   positionOf: (kind: SidebarView) => SidebarViewPosition;
+  sliding: boolean;
 }
 
 interface HandoffAcrossSidebarMounts {
@@ -182,5 +183,6 @@ export function useSidebarViewMotion(view: SidebarView): SidebarViewMotion {
     onPointerDownCapture: notePointerDown,
     panes,
     positionOf,
+    sliding: motion !== null,
   };
 }

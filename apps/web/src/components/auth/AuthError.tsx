@@ -1,18 +1,17 @@
-import { cn, Text } from "@huglead/ui";
+import { Note } from "../Note";
 
 interface AuthErrorProps {
-  className?: string;
   message: string | null;
 }
 
-export function AuthError({ className, message }: Readonly<AuthErrorProps>) {
+export function AuthError({ message }: Readonly<AuthErrorProps>) {
   if (message === null) {
     return null;
   }
 
   return (
-    <Text className={cn("m-0 mt-3 text-sm text-danger-ink", className)} role="alert">
+    <Note className="mt-4" role="alert" tone="danger">
       {message}
-    </Text>
+    </Note>
   );
 }

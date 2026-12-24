@@ -59,7 +59,7 @@ export function ActionHint({
         >
           <Tooltip.Popup
             className={cn(
-              "max-w-80 rounded-md bg-fg px-2 py-1.5 text-xs/4 text-bg",
+              "max-w-80 rounded-control-sm bg-fg px-2.5 py-1.5 text-chip/4.5 text-bg",
               "transition-[opacity,translate] duration-140 ease-quick",
               "data-ending-style:opacity-0 data-starting-style:opacity-0",
               "data-[side=top]:data-starting-style:translate-y-0.5",
@@ -73,7 +73,7 @@ export function ActionHint({
               <kbd
                 className={cn(
                   "inline-grid h-4.5 min-w-4.5 place-items-center rounded-sm bg-bg/22 px-1",
-                  "font-mono text-label/none font-medium",
+                  "font-sans text-kbd/none font-medium",
                 )}
               >
                 {shortcut}

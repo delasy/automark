@@ -90,11 +90,15 @@ export function AvatarControl({ image, name }: Readonly<AvatarControlProps>) {
   };
 
   return (
-    <div className="flex items-center gap-4">
-      <AccountAvatar className="size-14 text-lg" image={displayedImage} name={name} />
+    <div className="flex items-center gap-3.5 sm:gap-4.5">
+      <AccountAvatar
+        className="size-15 rounded-dialog text-heading-20 sm:size-16"
+        image={displayedImage}
+        name={name}
+      />
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-col gap-1.5 sm:gap-1.75">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <Button
             color="neutral"
             disabled={isBusy}
@@ -102,8 +106,8 @@ export function AvatarControl({ image, name }: Readonly<AvatarControlProps>) {
             size="sm"
             variant="outline"
           >
-            <ArrowUpTrayIcon aria-hidden="true" className="size-4" />
-            {upload.isPending ? "Uploading..." : "Upload"}
+            <ArrowUpTrayIcon aria-hidden="true" />
+            {upload.isPending ? "Uploading…" : "Upload"}
           </Button>
 
           {image ? (
@@ -114,13 +118,15 @@ export function AvatarControl({ image, name }: Readonly<AvatarControlProps>) {
               size="sm"
               variant="plain"
             >
-              <TrashIcon aria-hidden="true" className="size-4" />
-              {remove.isPending ? "Removing..." : "Remove"}
+              <TrashIcon aria-hidden="true" />
+              {remove.isPending ? "Removing…" : "Remove"}
             </Button>
           ) : null}
         </div>
 
-        <Text className="text-xs text-fg-muted">PNG, JPG, or WEBP, up to 5 MB.</Text>
+        <Text className="text-dense/5 text-fg-muted sm:text-label/5">
+          PNG, JPG, or WEBP, up to 5 MB.
+        </Text>
 
         <input
           accept={avatarAcceptAttribute}

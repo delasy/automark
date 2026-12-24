@@ -1,36 +1,37 @@
 "use client";
 
 import { LinkSlashIcon } from "@heroicons/react/24/outline";
-import { Button, GoogleLogo, MenuItem, Text } from "@huglead/ui";
-import { useConnectedAccounts } from "../../hooks/useConnectedAccounts";
+import { Button, cn, GoogleLogo, MenuItem, Text } from "@huglead/ui";
+import { useRef } from "react";
+import {
+  useConnectedAccounts,
+  type ConnectedAccountsState,
+} from "../../hooks/useConnectedAccounts";
 import { useConnectGoogle } from "../../hooks/useConnectGoogle";
 import { useDisconnectGoogle } from "../../hooks/useDisconnectGoogle";
 import { ListHint, useListHint, type ListHintHandle } from "../ListHint";
+import { LoadErrorNote } from "../LoadErrorNote";
 import { RowActionsMenu } from "../RowActionsMenu";
 import { StatusDot, type StatusDisplay } from "../StatusDot";
 import { AccountSection } from "./AccountSection";
 
 const GOOGLE_NAME = "Google";
 
-type GoogleView = "connected" | "disconnected" | "error" | "pending";
+type GoogleLoadedView = "connected" | "disconnected";
 
-type GoogleLoadedView = Extract<GoogleView, "connected" | "disconnected">;
+type GoogleView = GoogleLoadedView | "pending";
 
 const STATUS_DISPLAYS: Readonly<Record<GoogleLoadedView, StatusDisplay>> = {
   connected: { label: "Connected", tone: "success" },
   disconnected: { label: "Not connected", tone: "neutral" },
 };
 
-function googleView(accounts: ReturnType<typeof useConnectedAccounts>): GoogleView {
-  if (accounts.isPending) {
+function googleView(accounts: ConnectedAccountsState | undefined): GoogleView {
+  if (accounts === undefined) {
     return "pending";
   }
 
-  if (accounts.isError) {
-    return "error";
-  }
-
-  return accounts.data.googleConnected ? "connected" : "disconnected";
+  return accounts.googleConnected ? "connected" : "disconnected";
 }
 
 interface GoogleStatusProps {
@@ -40,9 +41,7 @@ interface GoogleStatusProps {
 function GoogleStatus({ view }: Readonly<GoogleStatusProps>) {
   switch (view) {
     case "pending":
-      return <span aria-hidden="true" className="skeleton size-2 rounded-full" />;
-    case "error":
-      return null;
+      return <span aria-hidden="true" className="skeleton h-3 w-20 rounded-chip" />;
     case "connected":
     case "disconnected":
       return <StatusDot display={STATUS_DISPLAYS[view]} />;
@@ -57,16 +56,24 @@ interface GoogleActionProps {
 function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
   const { connect, isConnecting } = useConnectGoogle();
   const disconnect = useDisconnectGoogle();
+  const connectRef = useRef<HTMLButtonElement>(null);
+
+  const focusConnect = () => {
+    if (document.activeElement === document.body) {
+      connectRef.current?.focus({ preventScroll: true });
+    }
+  };
 
   switch (view) {
-    case "error":
-      return <Text className="m-0 shrink-0 text-sm text-danger-ink">Couldn&apos;t load</Text>;
     case "connected":
       return (
         <RowActionsMenu actionHint={actionHint} busy={disconnect.isPending} name={GOOGLE_NAME}>
           {(choose) => (
-            <MenuItem onClick={choose(() => disconnect.mutate())} tone="danger">
-              <LinkSlashIcon className="size-4" />
+            <MenuItem
+              onClick={choose(() => disconnect.mutate(undefined, { onSuccess: focusConnect }))}
+              tone="danger"
+            >
+              <LinkSlashIcon />
               Disconnect
             </MenuItem>
           )}
@@ -80,6 +87,7 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
           color="neutral"
           disabled={view === "pending" || isConnecting}
           onClick={() => void connect()}
+          ref={connectRef}
           size="sm"
           variant="outline"
         >
@@ -89,19 +97,28 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
   }
 }
 
-export function ConnectedAccountsSection() {
-  const accounts = useConnectedAccounts();
+interface GoogleAccountRowProps {
+  view: GoogleView;
+}
+
+function GoogleAccountRow({ view }: Readonly<GoogleAccountRowProps>) {
   const actionHint = useListHint();
-  const view = googleView(accounts);
 
   return (
-    <AccountSection description="Other ways to sign in to your account." title="Connected accounts">
-      <ul className="flex flex-col divide-y divide-border rounded-xl bg-bg-elevated inset-ring inset-ring-border">
-        <li className="flex items-center gap-2.5 px-3 py-2.5">
-          <GoogleLogo className="size-5 shrink-0 text-fg" />
+    <>
+      <ul>
+        <li className="flex items-center gap-3 sm:gap-3.25">
+          <span
+            className={cn(
+              "flex size-9.5 shrink-0 items-center justify-center rounded-note inset-ring",
+              "inset-ring-border",
+            )}
+          >
+            <GoogleLogo className="size-4.75 text-fg-soft" />
+          </span>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Text className="m-0 truncate text-sm font-medium text-fg">{GOOGLE_NAME}</Text>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-x-3.25">
+            <Text className="text-row/5 font-medium">{GOOGLE_NAME}</Text>
             <GoogleStatus view={view} />
           </div>
 
@@ -110,6 +127,22 @@ export function ConnectedAccountsSection() {
       </ul>
 
       <ListHint handle={actionHint} />
+    </>
+  );
+}
+
+export function ConnectedAccountsSection() {
+  const accounts = useConnectedAccounts();
+
+  return (
+    <AccountSection description="Other ways to sign in to your account." title="Connected accounts">
+      {accounts.isError ? (
+        <LoadErrorNote>
+          We couldn&apos;t load your connected accounts. Try refreshing the page.
+        </LoadErrorNote>
+      ) : (
+        <GoogleAccountRow view={googleView(accounts.data)} />
+      )}
     </AccountSection>
   );
 }

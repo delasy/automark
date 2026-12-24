@@ -1,7 +1,7 @@
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button } from "@huglead/ui";
-import Link from "next/link";
+import { AuthSwitchPrompt } from "./AuthSwitchPrompt";
 
 interface LoginLinkSentLinksProps {
   returnPath: string | null;
@@ -9,7 +9,7 @@ interface LoginLinkSentLinksProps {
 
 export function LoginLinkSentLinks({ returnPath }: Readonly<LoginLinkSentLinksProps>) {
   return (
-    <div className="mt-6 flex flex-col gap-2.5">
+    <>
       <Button
         className="w-full"
         color="neutral"
@@ -17,14 +17,13 @@ export function LoginLinkSentLinks({ returnPath }: Readonly<LoginLinkSentLinksPr
         size="lg"
         variant="outline"
       >
-        back to login
+        Back to login
       </Button>
-      <Link
-        className="text-center text-sm text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+      <AuthSwitchPrompt
         href={withReturnPath(routes.signup, returnPath)}
-      >
-        don&apos;t have an account? sign up
-      </Link>
-    </div>
+        linkLabel="Sign up"
+        prompt="Don't have an account?"
+      />
+    </>
   );
 }

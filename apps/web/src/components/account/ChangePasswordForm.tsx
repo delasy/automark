@@ -28,7 +28,7 @@ export function ChangePasswordForm() {
         form={form}
         isSubmitting={isSubmitting}
         submitLabel="Update password"
-        submittingLabel="Updating..."
+        submittingLabel="Updating…"
       />
     </form>
   );

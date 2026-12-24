@@ -10,7 +10,7 @@ export const SIGNUP_CTA_LABEL = "Sign up";
 export const LOGIN_CTA_LABEL = "Log in";
 
 export const LANDING_COPY = {
-  heading: "The fastest way to run your team's work",
+  heading: "The fastest way to run your team’s work",
   intro:
     "Huglead gives your team one shared workspace. Sign in with a password, a magic link or Google, invite your teammates, and pick the plan that fits.",
 } as const;
@@ -22,8 +22,6 @@ export const CHANGELOG_COPY: MarketingPageCopy = {
   intro: "New features, improvements and fixes.",
 };
 
-export const CHANGELOG_EYEBROW = "Changelog";
-
 export const PRICING_COPY: MarketingPageCopy = {
   title: "Huglead pricing: one flat price per team",
   description:
@@ -31,7 +29,5 @@ export const PRICING_COPY: MarketingPageCopy = {
   heading: "What Huglead costs",
   intro: "One flat price per team, billed monthly, or annually at a discount.",
 };
-
-export const PRICING_EYEBROW = "Pricing";
 
 export const PRICING_RECOMMENDED_LABEL = "Recommended";

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
 import {
@@ -37,49 +37,29 @@ interface TeamSwitcherRowProps {
   team: TeamDto;
 }
 
-const PLUS_ICON = <PlusIcon className="size-4 flex-shrink-0" />;
+const PLUS_ICON = <PlusIcon className="size-4.5 flex-shrink-0" />;
 
 function TeamSwitcherRow({ active, href, onNavigate, team }: Readonly<TeamSwitcherRowProps>) {
   const { ref, truncated } = useTruncatedText<HTMLAnchorElement>(team.name);
 
   return (
     <ActionHint className="flex flex-col" hint={truncated ? team.name : null}>
-      <div className="group/team-row relative flex flex-col">
+      <div className="relative flex flex-col">
         <MenuItem
           aria-current={active ? "true" : undefined}
-          className={cn("pr-10", active ? "text-fg pointer-coarse:pr-16" : null)}
+          className="gap-2 pr-9"
           href={href}
           onClick={onNavigate}
           ref={ref}
-          tone="muted"
+          selected={active}
         >
-          <span className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="min-w-0 flex-1 truncate font-medium" data-truncates="">
-              {team.name}
-            </span>
-            <TeamAccessChip accessState={team.accessState} />
+          <span className="min-w-0 flex-1 truncate" data-truncates="">
+            {team.name}
           </span>
-          {active ? (
-            <CheckIcon
-              aria-hidden="true"
-              className={cn(
-                "absolute top-1/2 right-2.5 size-4 shrink-0 -translate-y-1/2 text-accent-ink",
-                "transition-opacity duration-150 ease-quick motion-reduce:transition-none",
-                "group-hover/team-row:opacity-0 group-has-focus-visible/team-row:opacity-0",
-                "pointer-coarse:right-10 pointer-coarse:opacity-100",
-              )}
-            />
-          ) : null}
+          <TeamAccessChip accessState={team.accessState} />
         </MenuItem>
 
-        <span
-          className={cn(
-            "absolute top-1/2 right-1 flex -translate-y-1/2 opacity-0",
-            "transition-opacity duration-150 ease-quick motion-reduce:transition-none",
-            "group-hover/team-row:opacity-100 group-has-focus-visible/team-row:opacity-100",
-            "pointer-coarse:opacity-100",
-          )}
-        >
+        <span className="absolute top-1/2 right-1 flex -translate-y-1/2">
           <ButtonIcon
             aria-label={`Team settings for ${team.name}`}
             href={routes.teamSettings(team.slug)}
@@ -125,7 +105,7 @@ export function SidebarTeamSwitcher({
         <Button
           aria-expanded={open}
           className={cn(
-            "h-11 w-full min-w-0 justify-start gap-2.5 px-2",
+            "h-11 w-full min-w-0 justify-start gap-2.5 pr-2.5 pl-2",
             collapsed ? "justify-center" : null,
           )}
           color="neutral"
@@ -134,23 +114,23 @@ export function SidebarTeamSwitcher({
           ref={trigger.ref}
           variant="plain"
         >
-          <LogoTile className="size-5.5" />
+          <LogoTile />
 
           {collapsed ? null : (
             <>
               <span
-                className="min-w-0 flex-1 truncate text-left text-dense/4 font-semibold text-fg"
+                className="min-w-0 flex-1 truncate text-left text-card/5 font-semibold text-fg"
                 data-truncates=""
               >
                 {activeTeam.name}
               </span>
-              <ChevronUpDownIcon className="size-4 flex-shrink-0 text-fg-subtle" />
+              <ChevronUpDownIcon />
             </>
           )}
         </Button>
       </ActionHint>
 
-      <MenuPanel className="top-full right-0 left-0 z-30 mt-1" open={open}>
+      <MenuPanel className="top-full left-0 z-30 mt-1 w-66 origin-top-left" open={open}>
         {teams?.map((team) => (
           <TeamSwitcherRow
             active={team.id === activeTeam.id}
@@ -161,7 +141,7 @@ export function SidebarTeamSwitcher({
           />
         ))}
 
-        <div className="-mx-1 my-0.5 border-t border-popover-line" />
+        <div className="my-1 h-px shrink-0 bg-border" />
         <SidebarNavItem
           href={routes.onboardingNewTeam}
           icon={PLUS_ICON}

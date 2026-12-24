@@ -31,7 +31,7 @@ function nameOf({ person, topSignal }: LeadWithContext, source: string): string 
     topSignal?.authorName ??
     topSignal?.authorHandle ??
     topSignal?.companyName ??
-    `someone on ${source}`;
+    `Someone on ${source}`;
 
   return name.length > NAME_MAX_LENGTH ? `${cleanUntrustedText(name, NAME_MAX_LENGTH - 1)}…` : name;
 }

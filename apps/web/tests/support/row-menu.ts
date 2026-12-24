@@ -1,6 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
-import { dismissTooltip, expectTooltip } from "./tooltip";
 
 type Scope = Locator | Page;
 
@@ -75,14 +74,4 @@ function statusLabel(scope: Scope, label: string): Locator {
 
 export async function expectStatus(scope: Scope, label: string, message?: string): Promise<void> {
   await expect(statusLabel(scope, label), message).toHaveCount(1);
-}
-
-export async function expectStatusWithTooltip(scope: Scope, label: string): Promise<void> {
-  const page = pageOf(scope);
-  const text = statusLabel(scope, label);
-
-  await expect(text, `the status should read ${label} to a screen reader`).toHaveCount(1);
-  await text.locator("xpath=..").hover();
-  await expectTooltip(page, label);
-  await dismissTooltip(page);
 }

@@ -12,10 +12,14 @@ export function PricingIntervalScope({ children }: Readonly<PricingIntervalScope
   const [billingInterval, setBillingInterval] = useState<BillingInterval>("month");
 
   return (
-    <div className="group/interval mt-8 flex flex-col gap-6" data-interval={billingInterval}>
+    <div
+      className="group/interval mt-5 flex flex-col gap-4.5 md:mt-7.5 md:gap-7"
+      data-interval={billingInterval}
+    >
       <BillingIntervalToggle
-        className="max-sm:[&>[role=radio]]:min-h-11"
+        className="self-center"
         onChange={setBillingInterval}
+        size="md"
         value={billingInterval}
       />
       {children}

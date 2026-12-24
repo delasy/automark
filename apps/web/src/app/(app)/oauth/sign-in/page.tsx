@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppBootSkeleton } from "../../../../components/layouts/AppBootSkeleton";
+import { OauthConsentSkeleton } from "../../../../components/oauth/OauthConsentSkeleton";
 import { OauthSignIn } from "../../../../components/oauth/OauthSignIn";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function OauthSignInPage() {
   return (
-    <Suspense fallback={<AppBootSkeleton />}>
+    <Suspense fallback={<OauthConsentSkeleton />}>
       <OauthSignIn />
     </Suspense>
   );

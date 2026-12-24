@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useSelectOnboardingPlan } from "../../hooks/useSelectOnboardingPlan";
 import { captureAnalyticsEvent } from "../../lib/analytics";
+import { Note } from "../Note";
 import { BillingIntervalToggle } from "../plans/BillingIntervalToggle";
 import {
   getPlanCheckoutOffer,
@@ -20,7 +21,6 @@ import {
 } from "./billing/plan/plan.util";
 import { PlanCardGrid } from "./billing/plan/PlanCardGrid";
 import { PlanEnterpriseRow } from "./billing/plan/PlanEnterpriseRow";
-import { PlanNotice } from "./billing/plan/PlanNotice";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
 interface OnboardingPlanStepProps {
@@ -74,16 +74,19 @@ export function OnboardingPlanStep({
       card={false}
       description={offerCopy.intro}
       heading="Choose a plan"
-      width="xl"
+      width="plan"
     >
       {readOnly ? (
-        <PlanNotice tone="neutral">Only the team owner can choose the plan.</PlanNotice>
+        <Note className="mb-4.5 sm:mx-auto sm:max-w-115" tone="accent">
+          Only the team owner can choose the plan.
+        </Note>
       ) : null}
 
-      <div className="flex justify-center">
+      <div className="mb-4 flex justify-center md:mb-5.5">
         <BillingIntervalToggle
           disabled={saving !== null}
           onChange={setBillingInterval}
+          size="md"
           value={billingInterval}
         />
       </div>
@@ -95,7 +98,6 @@ export function OnboardingPlanStep({
         currentPlan={null}
         disabled={readOnly || saving !== null}
         interval={billingInterval}
-        mutedPriceSuffix
         offer={offer}
         onSelect={handleSelect}
         prices={plan.prices}
@@ -105,7 +107,10 @@ export function OnboardingPlanStep({
         selectionLabel={offerCopy.selectionLabel}
         usage={getPlanUsage(plan)}
       />
-      <PlanEnterpriseRow />
+
+      <div className="mt-3 md:mt-3.5">
+        <PlanEnterpriseRow />
+      </div>
     </OnboardingStepShell>
   );
 }

@@ -3,7 +3,7 @@
 import { cn } from "@huglead/ui";
 import { useCombobox, useComboboxPopup } from "../../../hooks/useCombobox";
 import { ComboboxMatch } from "../../combobox/ComboboxMatch";
-import { ComboboxShell } from "../../combobox/ComboboxShell";
+import { ComboboxShell, type ComboboxSize } from "../../combobox/ComboboxShell";
 import { COUNTRIES, countryName, type Country } from "./countries";
 
 function matchCountry(country: Country, needle: string): boolean {
@@ -24,6 +24,7 @@ interface CountryComboboxProps {
   onBlur?: () => void;
   onChange: (code: string) => void;
   placeholder?: string;
+  size?: ComboboxSize;
   value: string;
 }
 
@@ -35,6 +36,7 @@ export function CountryCombobox({
   onBlur,
   onChange,
   placeholder = "None selected",
+  size,
   value,
 }: Readonly<CountryComboboxProps>) {
   const popup = useComboboxPopup({ onBlur, onChange });
@@ -67,11 +69,12 @@ export function CountryCombobox({
       )}
       searchLabel="Search countries"
       searchPlaceholder="Search countries…"
+      size={size}
       triggerContent={
         <span
           className={cn(
             "min-w-0 text-left wrap-break-word",
-            selectedName === undefined ? "text-fg-muted" : null,
+            selectedName === undefined ? "text-fg-subtle" : null,
           )}
         >
           {selectedName ?? placeholder}

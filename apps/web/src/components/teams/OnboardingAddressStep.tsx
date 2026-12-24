@@ -30,6 +30,7 @@ export function OnboardingAddressStep({
       back={{ label: "Back to plan", onClick: onBack }}
       description="We use this address for tax calculation and receipts."
       heading="Add your billing address"
+      width="address"
     >
       <BillingAddressForm
         address={address}

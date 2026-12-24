@@ -11,9 +11,8 @@ import type { ButtonStatus } from "@huglead/ui";
 import { Modal } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
-import { DialogCloseButton } from "../../../DialogCloseButton";
-import { DialogActions, DialogHeader, DialogTop } from "../../../DialogLayout";
-import { DIALOG_WIDTH } from "../../../dialog-width";
+import { DialogActions, DialogBody, DialogHeader } from "../../../DialogLayout";
+import { DIALOG_WIDTH_PLANS, DIALOG_WIDTH_WIDE } from "../../../dialog-width";
 import { PlanCardGrid } from "./PlanCardGrid";
 import { PlanChangeSummary } from "./PlanChangeSummary";
 import { PlanEnterpriseRow } from "./PlanEnterpriseRow";
@@ -96,21 +95,19 @@ export function PlanChangeDialog({
     <Modal
       labelledBy={titleId}
       onClose={handleClose}
-      width={copy === null ? "max-w-260" : DIALOG_WIDTH}
+      width={copy === null ? DIALOG_WIDTH_PLANS : DIALOG_WIDTH_WIDE}
     >
-      <DialogTop>
-        <DialogHeader
-          description={copy?.description}
-          title={copy?.title ?? "Change plan"}
-          titleId={titleId}
-        >
-          <DialogCloseButton onClick={handleClose} />
-        </DialogHeader>
-      </DialogTop>
+      <DialogHeader
+        closeDisabled={busy}
+        description={copy?.description}
+        onClose={handleClose}
+        title={copy?.title ?? "Change plan"}
+        titleId={titleId}
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <DialogBody>
         {target === null ? (
-          <div className="flex flex-col gap-4">
+          <>
             <PlanCardGrid
               actionEmphasis="quiet"
               busyPlan={null}
@@ -125,8 +122,8 @@ export function PlanChangeDialog({
               usage={usage}
             />
 
-            <PlanEnterpriseRow />
-          </div>
+            <PlanEnterpriseRow variant="inset" />
+          </>
         ) : (
           <PlanChangeSummary
             currentPlan={startPlan}
@@ -135,7 +132,7 @@ export function PlanChangeDialog({
             target={target}
           />
         )}
-      </div>
+      </DialogBody>
 
       {copy === null ? null : (
         <DialogActions

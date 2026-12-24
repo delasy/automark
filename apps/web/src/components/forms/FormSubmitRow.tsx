@@ -20,7 +20,11 @@ export function FormSubmitRow({
   submitting,
 }: Readonly<FormSubmitRowProps>) {
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex gap-2">
+      <Button disabled={disabled} softDisabled={invalid} type="submit">
+        {submitting ? pendingLabel : label}
+      </Button>
+
       {onCancel === undefined ? null : (
         <Button
           color="neutral"
@@ -32,10 +36,6 @@ export function FormSubmitRow({
           Cancel
         </Button>
       )}
-
-      <Button disabled={disabled} softDisabled={invalid} type="submit">
-        {submitting ? pendingLabel : label}
-      </Button>
     </div>
   );
 }

@@ -3,9 +3,11 @@
 import { queryKeys } from "@huglead/shared/constants";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { unwrapJson } from "../lib/api-response";
+import { getErrorMessage, unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 import { useSession } from "./useSession";
+
+const DISCONNECT_FAILED = "Couldn't disconnect Google, try again.";
 
 export function useDisconnectGoogle() {
   const apiClient = useApiClient();
@@ -14,13 +16,10 @@ export function useDisconnectGoogle() {
 
   return useMutation<void, Error>({
     mutationFn: async () => {
-      await unwrapJson(
-        () => apiClient.api.account.google.disconnect.$post(),
-        "Couldn't disconnect Google, try again.",
-      );
+      await unwrapJson(() => apiClient.api.account.google.disconnect.$post(), DISCONNECT_FAILED);
     },
     onError: (error) => {
-      toast.error(error.message);
+      toast.error(getErrorMessage(error, DISCONNECT_FAILED));
     },
     onSuccess: async () => {
       toast.success("Google disconnected");

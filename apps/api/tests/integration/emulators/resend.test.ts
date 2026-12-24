@@ -151,7 +151,7 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
     expectBodiesToCarry(email, [newEmail, emails.support]);
   });
 
-  it("sendTeamInvite delivers the invite's accept link, team and inviter", async () => {
+  it("sendTeamInvite delivers the invite's accept link, team, inviter and role", async () => {
     const token = randomUUID();
 
     const email = await deliveredBy(() =>
@@ -170,7 +170,7 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
       reply_to: [emails.support],
       subject: "You've been invited to Emulated Builders on Huglead",
     });
-    expectBodiesToCarry(email, [`${env.APP_URL}/invite/${token}`, "Ada Emulated"]);
+    expectBodiesToCarry(email, [`${env.APP_URL}/invite/${token}`, "Ada Emulated", "a Member"]);
   });
 
   it("sendPlanDowngradeDropped delivers the team's billing link, name and date", async () => {

@@ -7,5 +7,5 @@ export const filenameSchema = z
   .trim()
   .min(1)
   .max(FILENAME_MAX_LENGTH)
-  .regex(/^[^/\\]+$/, "filename must not contain path separators")
-  .refine((f) => f !== "." && f !== "..", "filename must not be a path segment");
+  .regex(/^[^/\\]+$/, "Filename must not contain path separators")
+  .refine((f) => f !== "." && f !== "..", "Filename must not be a path segment");

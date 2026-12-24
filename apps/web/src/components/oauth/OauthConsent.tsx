@@ -6,11 +6,10 @@ import { useSession } from "../../hooks/useSession";
 import { useSessionUser } from "../../hooks/useSessionUser";
 import { useLandingTeam } from "../../hooks/useTeams";
 import { readConsentRequest, type ConsentRequest } from "../../lib/oauth-request";
-import { LoadErrorRetry } from "../LoadErrorRetry";
+import { OauthConsentLoadError } from "./OauthConsentLoadError";
 import { OauthConsentSkeleton } from "./OauthConsentSkeleton";
 import { OauthConsentView } from "./OauthConsentView";
 import { OauthRequestIncomplete } from "./OauthRequestIncomplete";
-import { OauthShell } from "./OauthShell";
 
 export function OauthConsent() {
   const request = readConsentRequest(useSearchParams());
@@ -43,15 +42,7 @@ function RequestedConsent({ request }: Readonly<RequestedConsentProps>) {
       void team.refetch();
     };
 
-    return (
-      <OauthShell>
-        <LoadErrorRetry
-          message="Couldn't load this request."
-          onRetry={retry}
-          retrying={assistant.isFetching || team.isFetching}
-        />
-      </OauthShell>
-    );
+    return <OauthConsentLoadError onRetry={retry} />;
   }
 
   return (

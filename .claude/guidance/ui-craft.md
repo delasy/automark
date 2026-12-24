@@ -4,9 +4,11 @@ Craft rules for product UI: the implementer builds to them, the reviewer checks 
 
 ## Brand
 
-- The look lives in code: semantic color, font and radius tokens in `apps/web/src/app/globals.css` (`@theme`; dark follows `prefers-color-scheme`) and the shared components in `packages/ui/src/components/`. Use them; never invent a color, font, radius or shadow, and never redraw a shared control.
-- Green (`accent`) marks primary actions, success or live state and focus; green text and icons use `accent-ink`.
-- Never invent a logo: the product's is `Logo` in `@huglead/ui`, another product's is its real logo or a plain wordmark.
+- The look lives in code: semantic color, type, radius and shadow tokens in `apps/web/src/app/globals.css` (`@theme`) and the shared components in `packages/ui/src/components/`. Use them; never invent a color, font, radius or shadow, and never redraw a shared control. The product is light only: write no dark overrides.
+- Blue (`accent`) marks actions, focus and selection; links and icons on white use `accent`, text on light blue uses `accent-ink`. Green (`success`) marks done, live and verified, never an action.
+- Content sits in white panels with a hairline and a soft shadow, on the pale sky that `body` draws; a page frame never paints its own background over it. Text straight on the sky is `fg` or `fg-soft`, never `fg-muted`.
+- One font, Geist, at 400, 500 and 600. Labels, chips and titles are in sentence case, never capitals or a mono font.
+- Never invent a logo, and never type the product's name as one: it is `Wordmark` or `Logo` in `@huglead/ui`. Another product's is its real logo or a plain wordmark.
 
 ## Restraint
 

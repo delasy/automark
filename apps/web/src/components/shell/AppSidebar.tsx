@@ -4,7 +4,7 @@ import { ArrowLeftIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
-import { cn, MonoLabel, Text } from "@huglead/ui";
+import { cn, Text } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useId, type ReactNode, type Ref } from "react";
 import {
@@ -45,6 +45,10 @@ interface SidebarDisabledReasonProps {
   id: string;
 }
 
+interface SidebarGroupLabelProps {
+  children: string;
+}
+
 interface SidebarBackProps {
   activeTeam: TeamDto;
   onNavigate: () => void;
@@ -67,6 +71,10 @@ interface SidebarAccountSettingsPaneProps {
 
 export const APP_SIDEBAR_ID = "app-sidebar";
 
+const NAV_SCROLL_CLASS = cn(
+  "-mx-1 -mb-1 flex min-h-0 scrollbar-subtle flex-1 flex-col overflow-y-auto overscroll-contain px-1 pb-1",
+);
+
 const TEAM_ACCESS_RESTRICTED_REASON = "Unavailable while team access is restricted.";
 
 const positionStyles: Record<SidebarViewPosition, string> = {
@@ -75,7 +83,7 @@ const positionStyles: Record<SidebarViewPosition, string> = {
   right: cn("z-1 translate-x-full"),
 };
 
-const BACK_ICON = <ArrowLeftIcon className="size-4 shrink-0" />;
+const BACK_ICON = <ArrowLeftIcon className="size-4.5 shrink-0" />;
 
 function isSidebarNavDisabled(team: TeamDto): boolean {
   return team.accessState === "restricted" && team.viewerRole !== "owner";
@@ -85,7 +93,7 @@ function SidebarViewPane({ children, motion, view }: Readonly<SidebarViewPanePro
   return (
     <div
       className={cn(
-        "col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col gap-1 bg-bg-elevated px-2",
+        "col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col pr-2 pl-3.5",
         "transition-transform duration-240 ease-travel motion-reduce:transition-none",
         positionStyles[motion.positionOf(view)],
         motion.isPainted(view) ? null : "invisible",
@@ -100,9 +108,17 @@ function SidebarViewPane({ children, motion, view }: Readonly<SidebarViewPanePro
 
 function SidebarDisabledReason({ id }: Readonly<SidebarDisabledReasonProps>) {
   return (
-    <Text className="flex items-start gap-3 px-3 text-xs/4 text-fg-muted" id={id}>
-      <LockClosedIcon aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
+    <Text className="flex items-start gap-2.5 px-2.5 text-dense/4.5 text-fg-soft" id={id}>
+      <LockClosedIcon aria-hidden="true" className="mt-px size-4 shrink-0" />
       {TEAM_ACCESS_RESTRICTED_REASON}
+    </Text>
+  );
+}
+
+function SidebarGroupLabel({ children }: Readonly<SidebarGroupLabelProps>) {
+  return (
+    <Text as="div" className="shrink-0 px-2.5 pt-4 pb-1.5 text-chip/4.5 text-sidebar-label">
+      {children}
     </Text>
   );
 }
@@ -141,10 +157,10 @@ function SidebarTeamSettingsPane({
         open={teamPopoverOpen}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-1" inert={behindTeamPopover}>
+      <div className="mt-3.5 flex min-h-0 flex-1 flex-col" inert={behindTeamPopover}>
         <SidebarBack activeTeam={activeTeam} onNavigate={onNavigate} />
-        <MonoLabel className="shrink-0 px-2.5 pt-3 pb-1 uppercase">Team settings</MonoLabel>
-        <div className="flex min-h-0 scrollbar-subtle flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
+        <SidebarGroupLabel>Team settings</SidebarGroupLabel>
+        <div className={cn(NAV_SCROLL_CLASS, "gap-2")}>
           <SidebarNav
             activeTeam={activeTeam}
             disabled={navDisabled}
@@ -168,8 +184,8 @@ function SidebarAccountSettingsPane({
   return (
     <SidebarViewPane motion={motion} view="account">
       <SidebarBack activeTeam={activeTeam} onNavigate={onNavigate} />
-      <MonoLabel className="shrink-0 px-2.5 pt-3 pb-1 uppercase">Account settings</MonoLabel>
-      <div className="flex min-h-0 scrollbar-subtle flex-1 flex-col overflow-y-auto overscroll-contain">
+      <SidebarGroupLabel>Account settings</SidebarGroupLabel>
+      <div className={NAV_SCROLL_CLASS}>
         <SidebarNav
           activeTeam={activeTeam}
           entries={ACCOUNT_SETTINGS_NAV_ENTRIES}
@@ -200,18 +216,20 @@ export function AppSidebar({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed inset-y-0 left-0 z-50 w-[min(320px,85vw)]",
-        "lg:pointer-events-auto lg:static lg:shrink-0",
+        "pointer-events-none fixed inset-y-0 left-0 z-50 w-[min(300px,85vw)]",
+        "lg:pointer-events-auto lg:sticky lg:top-0 lg:z-30 lg:h-dvh lg:shrink-0",
         "lg:transition-[width] lg:duration-240 lg:ease-travel lg:motion-reduce:transition-none",
-        collapsed ? "lg:w-0" : "lg:w-60",
+        collapsed ? "lg:w-0" : "lg:w-58",
       )}
     >
       <aside
         aria-label={mobileOpen ? "Main navigation" : undefined}
         aria-modal={mobileOpen ? true : undefined}
         className={cn(
-          "pointer-events-auto flex h-full min-h-0 w-full flex-col gap-1 border-r border-border",
-          "bg-bg-elevated px-2 pt-3 [--sidebar-bottom-pad:0.75rem] lg:w-60 lg:border-r-0",
+          "pointer-events-auto flex h-full min-h-0 w-full flex-col outline-none",
+          "bg-linear-to-b/srgb from-sky-drawer to-sky-low shadow-drawer",
+          "pt-3.5 pr-2 pl-3.5 [--sidebar-bottom-pad:0.875rem]",
+          "lg:w-58 lg:bg-none lg:shadow-none",
           "pb-[calc(env(safe-area-inset-bottom)+var(--consent-height,0px)+var(--sidebar-bottom-pad))]",
           "lg:pb-(--sidebar-bottom-pad)",
           "[transition:translate_240ms_var(--ease-travel),opacity_150ms_var(--ease-quick),visibility_240ms]",
@@ -231,7 +249,12 @@ export function AppSidebar({
         role={mobileOpen ? "dialog" : undefined}
         tabIndex={-1}
       >
-        <div className="-mx-2 grid min-h-0 flex-1 overflow-x-clip">
+        <div
+          className={cn(
+            "-mr-2 -ml-3.5 grid min-h-0 flex-1",
+            motion.sliding ? "overflow-x-clip" : null,
+          )}
+        >
           <SidebarViewPane motion={motion} view="main">
             <SidebarTeamSwitcher
               activeTeam={activeTeam}
@@ -241,8 +264,8 @@ export function AppSidebar({
               open={popover.teamOpen && view === "main"}
             />
 
-            <div className="flex min-h-0 flex-1 flex-col gap-2" inert={behindTeamPopover}>
-              <div className="flex min-h-0 scrollbar-subtle flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
+            <div className="mt-3.5 flex min-h-0 flex-1 flex-col gap-2" inert={behindTeamPopover}>
+              <div className={cn(NAV_SCROLL_CLASS, "gap-2")}>
                 <SidebarNav
                   activeTeam={activeTeam}
                   disabled={navDisabled}

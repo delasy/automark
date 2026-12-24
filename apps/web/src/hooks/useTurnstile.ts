@@ -22,7 +22,7 @@ interface UseTurnstileArgs {
   onToken: (token: string) => void;
 }
 
-interface UseTurnstileResult {
+export interface TurnstileHandle {
   reset: () => void;
 }
 
@@ -31,7 +31,7 @@ export function useTurnstile({
   enabled,
   onError,
   onToken,
-}: UseTurnstileArgs): UseTurnstileResult {
+}: UseTurnstileArgs): TurnstileHandle {
   const [scriptReady, setScriptReady] = useState<boolean>(
     () => typeof window !== "undefined" && Boolean(window.turnstile),
   );
@@ -97,7 +97,7 @@ export function useTurnstile({
 
     const widgetId = turnstile.render(container, {
       sitekey: clientEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-      theme: "auto",
+      theme: "light",
       size:
         container.getBoundingClientRect().width < TURNSTILE_FLEXIBLE_MIN_WIDTH_PX
           ? "compact"

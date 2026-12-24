@@ -164,7 +164,7 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       acceptUrl: LinkArb,
       teamName: TypedArb,
       inviterName: TypedArb,
-      role: fc.constantFrom("admin", "member"),
+      role: fc.constantFrom("an Admin", "a Member"),
     })
     .map((params) => ({
       name: "team invite",
@@ -312,7 +312,7 @@ describe("renderPlanDowngradeDroppedEmail", () => {
     const { text } = renderPlanDowngradeDroppedEmail(downgradeDropped);
 
     expect(text).toContain(
-      "on August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
+      "On August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
         "on Team at the Team price.",
     );
   });
@@ -348,26 +348,26 @@ describe("renderNewLeadsEmail", () => {
     const adaRows = [
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
-      "Reddit · open the post https://forum.example/posts/1",
+      "On Reddit · Open the post https://forum.example/posts/1",
     ];
 
     expect(one.subject).toBe("1 new lead");
-    expect(rowsOf(one)).toEqual([...adaRows, "ask your assistant for today's leads"]);
+    expect(rowsOf(one)).toEqual([...adaRows, "Ask your assistant for today's leads."]);
     expect(many.subject).toBe("7 new leads");
     expect(rowsOf(many)).toEqual([
       ...adaRows,
       "Bo Invented",
-      "LinkedIn",
+      "On LinkedIn",
       ...adaRows,
-      "and 4 more",
-      "ask your assistant for today's leads",
+      "And 4 more",
+      "Ask your assistant for today's leads.",
     ]);
     expect(many.html).not.toMatch(/<p[^>]*><\/p>/);
   });
 
   it("ends with the link that turns it off, directly above the shared footer", () => {
     expect(renderNewLeadsEmail(params).text.split("\n\n").at(-4)).toBe(
-      `turn off this email ${params.unsubscribeUrl}`,
+      `Turn off this email ${params.unsubscribeUrl}`,
     );
   });
 });

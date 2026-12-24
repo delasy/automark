@@ -5,6 +5,8 @@ const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function createFormatters(timeZone: string | undefined) {
   return {
     date: new Intl.DateTimeFormat("en-CA", { timeZone }),
+    long: new Intl.DateTimeFormat("en-US", { timeZone, dateStyle: "long" }),
+    medium: new Intl.DateTimeFormat("en-US", { timeZone, dateStyle: "medium" }),
     time: new Intl.DateTimeFormat("en-CA", { timeZone, hour: "2-digit", minute: "2-digit" }),
     datetime: new Intl.DateTimeFormat("en-CA", {
       timeZone,
@@ -33,12 +35,6 @@ function createFormatters(timeZone: string | undefined) {
       month: "short",
       day: "numeric",
     }),
-    calendarOtherYear: new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }),
     year: new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }),
     exact: new Intl.DateTimeFormat("en-US", {
       timeZone,
@@ -54,7 +50,7 @@ function createFormatters(timeZone: string | undefined) {
 const localFormatters = createFormatters(undefined);
 const utcFormatters = createFormatters("UTC");
 
-export type DatetimeStyle = "date" | "time" | "datetime" | "clock" | "dayClock";
+export type DatetimeStyle = "date" | "long" | "medium" | "time" | "datetime" | "clock" | "dayClock";
 
 function formattersFor(value: string | number): ReturnType<typeof createFormatters> {
   const isDateOnly = typeof value === "string" && DATE_ONLY_PATTERN.test(value);
@@ -80,7 +76,7 @@ export function formatCalendarDate(value: string, now: number): string {
   const formatters = formattersFor(value);
   const sameYear = formatters.year.format(date) === formatters.year.format(now);
 
-  return (sameYear ? formatters.calendarThisYear : formatters.calendarOtherYear).format(date);
+  return (sameYear ? formatters.calendarThisYear : formatters.medium).format(date);
 }
 
 export function formatExactDatetime(value: string): string {

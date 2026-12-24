@@ -1,16 +1,18 @@
 "use client";
 
-import { Text } from "@huglead/ui";
+import { cn } from "@huglead/ui";
 import { useEffect, useState } from "react";
-import { useColorScheme } from "../../hooks/useColorScheme";
 import {
   PADDLE_CHECKOUT_FRAME_CLASS,
   usePaddle,
   type CheckoutAnalyticsContext,
 } from "../../hooks/usePaddle";
+import { Note } from "../Note";
+import { PaddleCheckoutLoading } from "./PaddleCheckoutLoading";
 
 interface PaddleCheckoutFrameProps {
   analytics?: CheckoutAnalyticsContext;
+  frameClassName?: string;
   onCompleted: () => void;
   transactionId: string;
 }
@@ -22,7 +24,7 @@ interface BlockedMessageState {
 
 function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageState>): string | null {
   if (failed) {
-    return "We couldn't load the checkout. Close and try again.";
+    return "We couldn't load the checkout. Refresh the page and try again.";
   }
 
   return isConfigured ? null : "Checkout isn't available right now. Try again in a few minutes.";
@@ -30,11 +32,11 @@ function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageStat
 
 export function PaddleCheckoutFrame({
   analytics,
+  frameClassName,
   onCompleted,
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
   const { closeCheckout, isConfigured, isReady, openCheckout } = usePaddle();
-  const theme = useColorScheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function PaddleCheckoutFrame({
       analytics,
       onClosed: () => {},
       onCompleted,
-      theme,
+      theme: "light",
       transactionId,
     });
 
@@ -55,21 +57,21 @@ export function PaddleCheckoutFrame({
     return () => {
       closeCheckout();
     };
-  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, theme, transactionId]);
+  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, transactionId]);
 
   const blockedMessage = getBlockedMessage({ failed, isConfigured });
 
+  if (blockedMessage !== null) {
+    return <Note tone="danger">{blockedMessage}</Note>;
+  }
+
+  if (!isReady) {
+    return <PaddleCheckoutLoading />;
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      {blockedMessage !== null ? (
-        <div className="rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
-          <Text className="text-sm text-fg-muted">{blockedMessage}</Text>
-        </div>
-      ) : !isReady ? (
-        <Text className="text-sm text-fg-muted">Loading checkout…</Text>
-      ) : (
-        <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
-      )}
+    <div className={cn("overflow-x-auto", frameClassName)}>
+      <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
     </div>
   );
 }

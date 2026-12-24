@@ -70,7 +70,7 @@
     "chromium › reset-password.spec.ts › Reset password page (guest) › a link without a token shows the expired-link state, which leads to a new request": 548,
     "chromium › reset-password.spec.ts › Reset password page (guest) › an unknown token is refused with the generic error and the form stays open": 605,
     "chromium › reset-password.spec.ts › Reset password page (guest) › shows a mismatch error when the two passwords differ": 523,
-    "chromium › signup.spec.ts › Signup page (guest) › a 422 account-creation failure surfaces the generic error, not already-registered": 3248,
+    "chromium › signup.spec.ts › Signup page (guest) › a 422 account-creation failure surfaces the generic error, not already-registered, and trying again sends a fresh Turnstile token": 3248,
     "chromium › signup.spec.ts › Signup page (guest) › an account_not_linked error param surfaces the already-exists toast": 275,
     "chromium › signup.spec.ts › Signup page (guest) › an already-registered email surfaces the specific error, not the generic one": 3256,
     "chromium › signup.spec.ts › Signup page (guest) › check your inbox resends the verification email with its retry and cooldown feedback, offers no way back to login, and goes back to the email step": 4133,

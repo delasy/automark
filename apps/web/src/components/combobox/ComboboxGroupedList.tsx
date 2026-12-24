@@ -1,6 +1,6 @@
 "use client";
 
-import { MonoLabel } from "@huglead/ui";
+import { Text } from "@huglead/ui";
 import { useId, type ReactNode } from "react";
 
 export interface ComboboxGroup {
@@ -34,15 +34,15 @@ interface ComboboxGroupSectionProps {
 function ComboboxGroupSection({ children, group, headingId }: Readonly<ComboboxGroupSectionProps>) {
   return (
     <li role="presentation">
-      <MonoLabel className="px-2 pt-2 pb-1 uppercase" id={headingId}>
+      <Text as="div" className="px-2.5 pt-2.5 pb-1 text-chip/4.5 text-fg-muted" id={headingId}>
         {group.label}
-      </MonoLabel>
+      </Text>
 
       {group.error === null ? null : (
-        <div className="px-2 py-1.5 text-sm/5 text-danger-ink">{group.error}</div>
+        <div className="px-2.5 py-1.5 text-sm/5 text-danger">{group.error}</div>
       )}
 
-      <ul aria-labelledby={headingId} role="group">
+      <ul aria-labelledby={headingId} className="flex flex-col gap-px" role="group">
         {children}
       </ul>
     </li>

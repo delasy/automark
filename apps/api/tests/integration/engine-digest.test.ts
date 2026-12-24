@@ -243,14 +243,14 @@ describe("the daily email on D1 (integration)", () => {
     expect(leadRows(email)).toEqual([
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
-      "Reddit · open the post https://forum.example/posts/ada",
+      "On Reddit · Open the post https://forum.example/posts/ada",
       "Cy <b>Invented</b>",
       "Asked for {{unsubscribeUrl}} & moves on Monday.",
-      "LinkedIn · open the post https://posts.example/cy",
+      "On LinkedIn · Open the post https://posts.example/cy",
       "@bo_invented",
-      "X · open the post https://x.example/posts/bo",
-      "and 2 more",
-      "ask your assistant for today's leads",
+      "On X · Open the post https://x.example/posts/bo",
+      "And 2 more",
+      "Ask your assistant for today's leads.",
     ]);
     expect(email.html).toContain("Cy &lt;b&gt;Invented&lt;/b&gt;");
     expect(mockReportError).not.toHaveBeenCalled();
@@ -269,12 +269,12 @@ describe("the daily email on D1 (integration)", () => {
     expect(longName).toHaveLength(80);
     expect(longName).toMatch(/^Invented Invented .*…$/);
     expect(rows).toEqual([
-      "the web",
+      "On the web",
       "Orbit Ltd",
-      expect.stringMatching(/^the web · open the post https:/),
-      "someone on Reddit",
-      "Reddit · open the post https://forum.example/posts/1",
-      "ask your assistant for today's leads",
+      expect.stringMatching(/^On the web · Open the post https:/),
+      "Someone on Reddit",
+      "On Reddit · Open the post https://forum.example/posts/1",
+      "Ask your assistant for today's leads.",
     ]);
   });
 

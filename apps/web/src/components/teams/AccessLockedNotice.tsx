@@ -1,5 +1,5 @@
 import { LockClosedIcon } from "@heroicons/react/24/outline";
-import { Heading, Text } from "@huglead/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface AccessLockedNoticeProps {
@@ -14,14 +14,19 @@ export function AccessLockedNotice({
   reason,
 }: Readonly<AccessLockedNoticeProps>) {
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
-      <span className="flex size-11 items-center justify-center rounded-lg bg-bg-elevated inset-ring inset-ring-border">
-        <LockClosedIcon className="size-5 text-fg-muted" />
+    <div
+      className={cn(
+        "flex min-h-140 flex-col items-center justify-center rounded-panel bg-bg px-6 py-12",
+        "text-center shadow-panel",
+      )}
+    >
+      <span className="mb-4.5 flex size-14 items-center justify-center rounded-dialog bg-accent-wash">
+        <LockClosedIcon className="size-6.75 text-accent" />
       </span>
-      <div className="flex flex-col gap-1.5">
-        <Heading level={2}>{heading}</Heading>
-        <Text className="text-fg-muted">{reason}</Text>
-      </div>
+      <Heading className="text-title" level={2}>
+        {heading}
+      </Heading>
+      <Text className="mt-1.5 text-card/5.5 text-fg-soft">{reason}</Text>
       {children}
     </div>
   );

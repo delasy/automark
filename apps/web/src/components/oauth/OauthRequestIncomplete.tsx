@@ -1,13 +1,21 @@
-import { Heading, Text } from "@huglead/ui";
-import { OauthShell } from "./OauthShell";
+import { routes } from "@huglead/shared/constants";
+import { Button } from "@huglead/ui";
+import { AuthBadgeIcon } from "../auth/AuthBadgeIcon";
+import { AuthHeading } from "../auth/AuthHeading";
+import { InviteShell } from "../invites/InviteShell";
 
 export function OauthRequestIncomplete() {
   return (
-    <OauthShell>
-      <div className="flex flex-col gap-1.5">
-        <Heading level={3}>This link isn&apos;t complete</Heading>
-        <Text className="text-fg-muted">Start again from your assistant.</Text>
-      </div>
-    </OauthShell>
+    <InviteShell>
+      <AuthBadgeIcon kind="warning" />
+      <AuthHeading
+        level={3}
+        subtitle="Start again from your assistant."
+        title="This link isn't complete"
+      />
+      <Button className="w-full" href={routes.home} size="lg" variant="outline">
+        Go home
+      </Button>
+    </InviteShell>
   );
 }

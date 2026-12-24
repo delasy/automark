@@ -27,7 +27,7 @@ export function PlanStatusNotice({ status }: Readonly<PlanStatusNoticeProps>) {
       <PlanNotice tone="danger">
         This subscription is paused and team access is restricted. Neither the plan nor the payment
         method can be changed while it is paused. Email{" "}
-        <Link className="underline underline-offset-2 hover:text-fg" href={SUPPORT_HREF}>
+        <Link className="font-medium" href={SUPPORT_HREF}>
           {emails.support}
         </Link>{" "}
         to have it resumed.

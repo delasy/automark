@@ -73,12 +73,12 @@ export const ResetPasswordBodySchema = z
   .object({
     password: z
       .string()
-      .min(PASSWORD_MIN_LENGTH, `at least ${PASSWORD_MIN_LENGTH} characters`)
-      .max(PASSWORD_MAX_LENGTH, "password is too long"),
+      .min(PASSWORD_MIN_LENGTH, `At least ${PASSWORD_MIN_LENGTH} characters`)
+      .max(PASSWORD_MAX_LENGTH, "Password is too long"),
     confirm: z.string(),
   })
   .refine((data) => data.password === data.confirm, {
-    error: "passwords don't match",
+    error: "Passwords don't match",
     path: ["confirm"],
   });
 

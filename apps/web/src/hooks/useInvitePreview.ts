@@ -21,7 +21,7 @@ export function useInvitePreview(token: string) {
     queryFn: async () => {
       const body = await unwrapJson(
         () => apiClient.api.invites[":token"].$get({ param: { token } }),
-        "Failed to load invite",
+        "Couldn't load the invite. Try again.",
       );
 
       return body.data;

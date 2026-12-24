@@ -7,13 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
+import { Note } from "../Note";
 import {
   getPlanCheckoutErrorMessage,
   getPlanCheckoutOffer,
   getPlanUsage,
 } from "./billing/plan/plan.util";
 import { PlanCheckoutPanel } from "./billing/plan/PlanCheckoutPanel";
-import { PlanNotice } from "./billing/plan/PlanNotice";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
@@ -89,12 +89,13 @@ export function OnboardingPaymentStep({
       <OnboardingStepShell
         description="No further action is needed."
         heading="Activating your team"
+        width="activating"
       >
         {activationTimedOut ? (
-          <PlanNotice tone="danger">
+          <Note role="alert" tone="danger">
             Confirmation is taking longer than expected. This page keeps checking and continues once
             the team is active. Contact support if it stays like this.
-          </PlanNotice>
+          </Note>
         ) : (
           <OnboardingStepLoader label="Confirming your subscription…" />
         )}
@@ -105,29 +106,34 @@ export function OnboardingPaymentStep({
   return (
     <OnboardingStepShell
       back={{ label: "Back to billing address", onClick: onBack }}
+      card={failed || transactionId === null}
       description={
         offer === "trial"
           ? `${CARD_PRIVACY} The first charge is when the trial ends.`
           : `${CARD_PRIVACY} The plan is charged when checkout completes.`
       }
       heading="Add a payment method"
-      stickyFooter
+      width="payment"
     >
       {failed ? (
-        <>
-          <PlanNotice tone="danger">
-            We couldn&apos;t start checkout for this team. Try again in a moment.
-          </PlanNotice>
-          <Button className="self-start" onClick={handleRetry} size="sm">
-            Try again
-          </Button>
-        </>
+        <Note
+          action={
+            <Button color="neutral" onClick={handleRetry} size="sm" variant="outline">
+              Try again
+            </Button>
+          }
+          role="alert"
+          tone="danger"
+        >
+          We couldn&apos;t start checkout for this team. Try again in a moment.
+        </Note>
       ) : transactionId === null ? (
-        <OnboardingStepLoader label="Preparing checkout…" />
+        <div className="grid min-h-123 place-items-center">
+          <OnboardingStepLoader label="Preparing checkout…" />
+        </div>
       ) : (
         <PlanCheckoutPanel
           analytics={checkoutAnalytics}
-          frameClassName="max-sm:-mx-5"
           interval={selectedInterval}
           offer={offer}
           onCompleted={handleCompleted}
