@@ -1,0 +1,107 @@
+packages/db/prisma/schema/product-query.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-22
+packages/db/migrations/0002_engine_contracts.sql
+  s_2649a0f1e4d5c4::t_d8048cb55542f0 1-304
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-59
+packages/storage-values/src/engine.ts
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-94
+packages/db/prisma/schema/signal-query.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-36
+packages/db/prisma/schema/signal-grade.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-31
+packages/db/prisma/schema/signal.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-47
+packages/db/tests/repositories/removed-person.repository.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-20
+packages/db/src/repositories/row-page.ts
+  s_2649a0f1e4d5c4::t_0ea476571981db 3-4
+packages/db/tests/helpers/d1-fixtures.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-9,61-118
+packages/db/src/repositories/team.repository.ts
+  s_2649a0f1e4d5c4::t_0ea476571981db 16,18
+packages/db/tests/storage-values-prisma.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 3-9,13,15-28,34-40,44
+packages/db/prisma/schema/person.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-16
+packages/storage-values/src/index.ts
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 32-33
+packages/db/prisma/schema/query-signal.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-13
+packages/db/prisma/schema/provider-usage.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-28
+packages/db/tests/repositories/provider-health.repository.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-48
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-196
+packages/db/tests/migrations/foreign-key-cascades.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 8,201-211,213-214
+packages/db/prisma/schema/message-template.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-26
+packages/db/tests/d1-columns.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 6,9,36-44,116-134
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_2649a0f1e4d5c4::t_90f05911c0e5e3 25,74,85-88,95-103
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-24,26-73,75-84,89-94,104-295
+packages/db/tests/repositories/signal.repository.test.ts
+  s_2649a0f1e4d5c4::t_90f05911c0e5e3 91,96-97
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-90,92-95,98-104
+packages/db/prisma/schema/product.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-35
+packages/db/prisma/schema/team.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 15-16,19-21,23
+packages/db/src/d1-columns.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 14-29,55-66
+packages/db/src/repositories/product.repository.ts
+  s_2649a0f1e4d5c4::t_0ea476571981db 15,18,23-37,39-42,44-47,77,123-134
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-14,16-17,19-22,38,43,48-76,78-122,135-136
+packages/db/src/repositories/signal-query.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-5,7-47,52-53,55-83,85-92,94-275
+  s_2649a0f1e4d5c4::t_0ea476571981db 6,48-51,54,84,93
+packages/db/prisma/schema/provider-health.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-9
+packages/db/src/repositories/signal.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-4,6-25,27-100,107-108
+  s_2649a0f1e4d5c4::t_0ea476571981db 5,26,101-106
+packages/db/prisma/schema/removed-person.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-7
+packages/db/src/repositories/index.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 5-12,25-32,45-66
+packages/db/src/repositories/product-query.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-104
+packages/db/tests/repositories/product.repository.test.ts
+  s_2649a0f1e4d5c4::t_90f05911c0e5e3 2,5,14-17,21,29-30,33-46,51,63-64,67-69,86-116
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1,3-4,6-13,18-20,22-28,31-32,47-50,52-62,65-66,70-85,117-144
+packages/db/src/repositories/signal-grade.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-150
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_2649a0f1e4d5c4::t_2af3720fa422eb 1-28
+packages/db/src/repositories/provider-usage.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-20
+packages/db/prisma/schema/lead-event.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-28
+packages/db/src/index.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 27-33,37,46-47
+packages/db/src/repositories/removed-person.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-43
+packages/db/prisma/schema/lead.prisma
+  s_2649a0f1e4d5c4::t_bb09e75973ca66 1-45
+packages/db/src/repositories/provider-health.repository.ts
+  s_2649a0f1e4d5c4::t_f2eb4572164cc9 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e68e3eabd51ccb784ed80ec8dbb3379ed861609",
+  "prompts": {},
+  "sessions": {
+    "s_2649a0f1e4d5c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc00e84b-02a2-40fe-ae5a-727d49101748",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
