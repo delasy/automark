@@ -50,7 +50,6 @@ export interface SignalRepositoryParams {
   $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
 }
 
-// Dates are compared as text, so this must be the form Prisma's D1 adapter stores.
 function toD1Date(date: Date): string {
   return date.toISOString().replace("Z", "+00:00");
 }
@@ -69,7 +68,6 @@ export class SignalRepository {
   ): Promise<InsertedSignals> {
     const now = new Date();
     const inserted = await countChunked(signals, async (chunk) =>
-      // SQLite reads ON CONFLICT after SELECT ... FROM as a join, unless there is a WHERE.
       tx.$executeRaw(Prisma.sql`
         INSERT INTO "signal" (
           "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",

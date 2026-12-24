@@ -134,7 +134,6 @@ async function clearIfGone(
 
 export async function checkMonitors(): Promise<void> {
   const client = contextDevClient(usageRecorder({}));
-  // Listed before the queries are read: a monitor is made after its query, so none looks orphaned.
   const monitors = await listAll(client);
   const queries = await repositories.signalQuery.listActiveBySource("web");
   const savedIds = new Map(queries.map(({ externalMonitorId, id }) => [id, externalMonitorId]));
