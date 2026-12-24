@@ -49,6 +49,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ci-build
 
+      - name: Bundle the web worker as the deploy does
+        run: bun run --cwd apps/web wrangler deploy --dry-run
+
   checks:
     needs: security
     if: >-
