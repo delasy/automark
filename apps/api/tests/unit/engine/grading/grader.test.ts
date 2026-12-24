@@ -37,7 +37,7 @@ const batch: GradingBatch = {
     description: null,
     offer: "Free for small teams",
     icp: "Operations leads",
-    competitors: [{ name: "Orbit", domain: "orbit.example", linkedinUrl: null }],
+    competitors: [{ name: "Orbit", domain: "orbit.example", linkedinUrl: null, xHandle: null }],
     painPoints: ["Lost notes"],
     exclusions: ["Students"],
   },

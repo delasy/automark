@@ -30,6 +30,11 @@ const spec: fc.Arbitrary<SignalQuerySpec> = fc.oneof(
     domain: fc.domain(),
     linkedinUrl: fc.webUrl(),
   }),
+  fc.record({
+    type: fc.constant("followers" as const),
+    domain: fc.domain(),
+    xHandle: fc.stringMatching(/^\w+$/),
+  }),
 );
 
 function queries(): SignalQueryRepository {

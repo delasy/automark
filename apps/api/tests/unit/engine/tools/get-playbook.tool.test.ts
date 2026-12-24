@@ -78,6 +78,24 @@ describe("get_playbook", () => {
     expect(beforeSending.at(-1)).toMatch(/`send_to` is null.*ask the founder/);
   });
 
+  it.each(["reply", "direct", "email"])(
+    "never asks for a post in the checks before %s, because a new follower has none",
+    async (topic) => {
+      const { before_sending: beforeSending } = await getSending(topic);
+
+      expect(beforeSending.join(" ")).toMatch(/the page is still there.*the person still fits/);
+      expect(beforeSending.join(" ")).not.toMatch(/\bpost\b/);
+    },
+  );
+
+  it("falls back from a message on X to the reply only when there is a post", async () => {
+    const { platforms } = await getSending("direct");
+
+    expect(platforms.find(({ platform }) => platform === "x")?.steps.at(-1)).toMatch(
+      /use the reply if there is a post/,
+    );
+  });
+
   it("gives the daily run for all five assistants, none of them tried yet", async () => {
     const { assistants } = await getDailyRun();
 

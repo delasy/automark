@@ -294,7 +294,7 @@ describe("renderNewLeadsEmail", () => {
     const adaRows = [
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
-      "On Reddit · Open the post https://forum.example/posts/1",
+      "On Reddit · Open the link https://forum.example/posts/1",
     ];
 
     expect(one.subject).toBe("1 new lead");

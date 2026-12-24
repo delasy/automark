@@ -243,12 +243,12 @@ describe("the daily email on D1 (integration)", () => {
     expect(leadRows(email)).toEqual([
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
-      "On Reddit · Open the post https://forum.example/posts/ada",
+      "On Reddit · Open the link https://forum.example/posts/ada",
       "Cy <b>Invented</b>",
       "Asked for {{unsubscribeUrl}} & moves on Monday.",
-      "On LinkedIn · Open the post https://posts.example/cy",
+      "On LinkedIn · Open the link https://posts.example/cy",
       "@bo_invented",
-      "On X · Open the post https://x.example/posts/bo",
+      "On X · Open the link https://x.example/posts/bo",
       "And 2 more",
       "Ask your assistant for today's leads.",
     ]);
@@ -271,9 +271,9 @@ describe("the daily email on D1 (integration)", () => {
     expect(rows).toEqual([
       "On the web",
       "Orbit Ltd",
-      expect.stringMatching(/^On the web · Open the post https:/),
+      expect.stringMatching(/^On the web · Open the link https:/),
       "Someone on Reddit",
-      "On Reddit · Open the post https://forum.example/posts/1",
+      "On Reddit · Open the link https://forum.example/posts/1",
       "Ask your assistant for today's leads.",
     ]);
   });

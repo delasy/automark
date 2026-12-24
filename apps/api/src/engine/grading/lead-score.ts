@@ -1,6 +1,6 @@
 import { type Signal, SignalKind } from "@huglead/db";
 import { engineConstants } from "../constants.js";
-import { textTerms } from "../fingerprint.js";
+import { hasWords } from "../fingerprint.js";
 
 type ScoredSignal = Pick<Signal, "authorHeadline" | "companyName" | "kind">;
 
@@ -18,10 +18,6 @@ export const EVENT_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
   SignalKind.hiring,
 ]);
 
-function isKnown(...names: readonly (string | null)[]): boolean {
-  return names.some((name) => name !== null && textTerms(name).length > 0);
-}
-
 function countedIntent(
   { company, intent }: JudgedSignal,
   { authorHeadline, companyName, kind }: ScoredSignal,
@@ -29,7 +25,7 @@ function countedIntent(
   const isBuyingEvent =
     EVENT_KINDS.has(kind) &&
     intent > notBuyerMaxIntent &&
-    isKnown(authorHeadline, companyName, company);
+    [authorHeadline, companyName, company].some(hasWords);
 
   return isBuyingEvent ? Math.max(intent, describedNeedIntent) : intent;
 }

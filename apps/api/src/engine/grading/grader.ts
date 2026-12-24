@@ -109,7 +109,7 @@ ${Object.entries(KIND_MEANINGS)
   .map(([kind, meaning]) => `- ${kind}: ${meaning}.`)
   .join("\n")}
 
-whyNow: one English sentence of at most ${String(engineConstants.whyNowMaxLength)} characters on this person's situation and why now is the moment. When foundAs is engaging, funding or hiring, it says what happened instead: for engaging, what the person did, the competitor's name and what its post was about. It then leaves out that no need, request or problem was stated. No link and no advice.
+whyNow: one English sentence of at most ${String(engineConstants.whyNowMaxLength)} characters on this person's situation and why now is the moment. When foundAs is engaging, funding or hiring, it says what happened instead: for engaging, what the person did, the competitor's name and, when there is a post, what it was about. It then leaves out that no need, request or problem was stated. No link and no advice.
 
 company: for a signal whose source is "web", the name of the one company the page says is hiring, raised money or launched something, copied exactly from its text. An empty string when the text names no such company or several, and for every other source.
 

@@ -22,7 +22,10 @@ export async function subscribeProduct(
 ): Promise<Subscription> {
   const { created, query: found } = await repositories.signalQuery.createIfAbsent({
     fingerprint: queryFingerprint({ kind, source, spec }),
-    intervalMinutes: engineConstants.defaultIntervalMinutes[source],
+    intervalMinutes:
+      spec.type === "followers"
+        ? engineConstants.followersIntervalMinutes
+        : engineConstants.defaultIntervalMinutes[source],
     kind,
     nextRunAt: now,
     source,

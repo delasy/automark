@@ -2,6 +2,7 @@ import { time } from "@huglead/shared/constants";
 
 export const engineConstants = {
   defaultIntervalMinutes: { reddit: 180, x: 180, linkedin: 1440, web: 1440 },
+  followersIntervalMinutes: 1440,
   fastestIntervalMinutes: { reddit: 60, x: 60, linkedin: 360, web: 1440 },
   intervalStepsMinutes: [1440, 360, 180, 60],
   speedUpWithinRuns: 5,

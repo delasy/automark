@@ -33,7 +33,7 @@ function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): 
 export const getLeadTool = defineTool({
   name: "get_lead",
   title: "Get one lead",
-  description: `Gives everything known about one lead: who it is, every post that counts for it, the message for each channel with the best one first, what was sent, and its history. Call it when the founder wants to know more about a lead from list_leads or to use another channel. ${LEAD_FIELDS_NOTE}`,
+  description: `Gives everything known about one lead: who it is, every post, reaction or follow that counts for it, the message for each channel with the best one first, what was sent, and its history. Call it when the founder wants to know more about a lead from list_leads or to use another channel. ${LEAD_FIELDS_NOTE}`,
   input: z.object({ lead_id: z.string().describe("The lead_id from list_leads.") }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,

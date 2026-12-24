@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchDueQueries } from "../../src/engine/dispatcher.js";
 import type { planSearches } from "../../src/engine/profile/plan-searches.js";
+import { competitorSearches } from "../../src/engine/profile/searches.js";
 import { replaceDeadSearches, restartClocks } from "../../src/engine/replace-searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
@@ -48,12 +49,16 @@ async function watch(product: Subscriber, phrase: string, since = START): Promis
 }
 
 async function watchRival(product: Subscriber): Promise<void> {
-  const spec = {
-    type: "competitor",
+  const searches = competitorSearches({
+    name: "Rival",
     domain: "rival.example",
     linkedinUrl: "https://a.example/rival",
-  } as const;
-  await subscribeProduct({ product, source: "linkedin", kind: "engaging", spec }, START, sources);
+    xHandle: "rival",
+  });
+
+  for (const search of searches) {
+    await subscribeProduct({ ...search, product }, START, sources);
+  }
 }
 
 async function findLead(product: Subscriber, queryId: string, now: Date): Promise<void> {

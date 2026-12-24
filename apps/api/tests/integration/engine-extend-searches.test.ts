@@ -192,9 +192,14 @@ describe("a further round of searches on D1 (integration)", () => {
     }
 
     await addSearch("web news", { source: "web" });
-    const rival = { name: "Rival", domain: "rival.example", linkedinUrl: "https://a.example/r" };
-    const unwatched = { name: "Twin", domain: "twin.example", linkedinUrl: "https://a.example/t" };
-    const dropped = { name: "Gone", domain: "gone.example", linkedinUrl: "https://a.example/g" };
+    const rivalNamed = (name: string) => ({
+      name,
+      domain: `${name.toLowerCase()}.example`,
+      linkedinUrl: `https://a.example/${name}`,
+      xHandle: null,
+    });
+    const rival = rivalNamed("Rival");
+    const dropped = rivalNamed("Gone");
     const watch = async ({ domain, linkedinUrl }: typeof rival) => {
       const { query } = await subscribeProduct({
         product,
@@ -213,7 +218,9 @@ describe("a further round of searches on D1 (integration)", () => {
       productId: product.id,
       queryId: await watch(dropped),
     });
-    await repositories.product.update(product.id, { competitors: [rival, unwatched, dropped] });
+    await repositories.product.update(product.id, {
+      competitors: [rival, rivalNamed("Twin"), dropped],
+    });
     const planner = plannerAnswers(
       planOf({
         reddit: ["fresh first", "fresh second"],

@@ -1,7 +1,7 @@
 import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
-import { reportError } from "../../lib/error-reporting.js";
+import { reportError, reportMessage } from "../../lib/error-reporting.js";
 import { usageRecorder } from "../usage.js";
 import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
@@ -45,7 +45,7 @@ interface ReadPost {
   usedBackup: boolean;
 }
 
-type CompetitorPoll = Pick<PollResult, "cursor" | "signals">;
+type LinkedInPoll = Pick<PollResult, "cursor" | "signals">;
 
 const providers: SourceProviders = {
   source: "linkedin",
@@ -123,7 +123,7 @@ async function readEngagers(
   return { signals: toEngagingSignals(post, engagers), usedBackup };
 }
 
-async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<CompetitorPoll> {
+async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<LinkedInPoll> {
   const recordUsage = usageRecorder({ queryId: query.id });
   const treg = tregClient(query, recordUsage);
   const readers: EngagerReaders = {
@@ -172,15 +172,23 @@ async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<
   return { cursor, signals };
 }
 
+async function pollSpec(query: SignalQuery, since: Date): Promise<LinkedInPoll> {
+  const { cursor, id, spec } = query;
+
+  switch (spec.type) {
+    case "competitor":
+      return pollCompetitor(query, spec.linkedinUrl);
+    case "phrase":
+      return { cursor, signals: await pollPhrase(query, spec.phrase, since) };
+    case "followers":
+      reportMessage("LinkedIn query skipped: it asks for followers on X", "warning", {
+        extra: { queryId: id },
+      });
+      return { cursor, signals: [] };
+  }
+}
+
 export const adapter: SignalSourceAdapter = {
   source: "linkedin",
-  poll: async (query, since) => {
-    const { cursor, spec } = query;
-    const result =
-      spec.type === "competitor"
-        ? await pollCompetitor(query, spec.linkedinUrl)
-        : { cursor, signals: await pollPhrase(query, spec.phrase, since) };
-
-    return { ...result, usage: ALREADY_RECORDED };
-  },
+  poll: async (query, since) => ({ ...(await pollSpec(query, since)), usage: ALREADY_RECORDED }),
 };
