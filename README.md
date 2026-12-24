@@ -2,7 +2,7 @@
 
 Huglead finds people who show buying intent in public and hands them to your own AI assistant. It runs entirely on Cloudflare:
 
-- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`, and `/[teamSlug]/connect` inside the app), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
 - `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), an MCP server at `/mcp` that AI assistants sign in to with OAuth, Prisma on D1, Paddle billing, Resend email, Turnstile, R2 avatars and PostHog error tracking.
 - `apps/state-worker`: a Worker that holds the Durable Objects.
 - `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.

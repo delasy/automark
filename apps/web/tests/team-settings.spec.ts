@@ -2,6 +2,7 @@ import { httpStatus, routes, time } from "@huglead/shared/constants";
 import { TeamListResponseSchema, type TeamDto, type TeamResponse } from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, test, webOrigin } from "./fixtures";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { seedConsentCookie } from "./support/consent";
 import { isTeamSeenRequest, recordRequests } from "./support/page-data";
 import { expectHydrated } from "./support/react-hydration";
@@ -285,9 +286,7 @@ test.describe("Team settings page (authenticated)", () => {
         await expect(page.getByText("Team deleted", { exact: true })).toBeVisible();
       });
 
-      await expect(page, "the owner should land where their other team leads").toHaveURL(
-        (url) => url.pathname === routes.connect,
-      );
+      await expectInAppConnectPage(page);
       expect(
         await teamViaApi(apiRequest, teamId),
         "the api should no longer list the deleted team",

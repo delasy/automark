@@ -7,6 +7,7 @@ const TEAM_SLUG = "nova-labs";
 describe("isCappedPage", () => {
   it.each([
     routes.account,
+    routes.teamConnect(TEAM_SLUG),
     routes.teamSettings(TEAM_SLUG),
     routes.teamMembers(TEAM_SLUG),
     routes.teamBilling(TEAM_SLUG),

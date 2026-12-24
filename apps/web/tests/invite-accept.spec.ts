@@ -6,6 +6,7 @@ import {
 } from "@huglead/shared/dtos";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test } from "./fixtures";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { recordMainFrameUrls } from "./support/page-data";
 import { expectRowMenuItems, rowActionsButton } from "./support/row-menu";
 import { NAME_FIELD_NAME, TERMS_CHECKBOX_NAME } from "./support/signup";
@@ -366,7 +367,7 @@ test.describe("Invite accept page (guest)", () => {
 
       await test.step("open the app, and land on connect with only the joined team", async () => {
         await page.goto(routes.onboarding);
-        await expect(page).toHaveURL((url) => url.pathname === routes.connect);
+        await expectInAppConnectPage(page);
 
         const listed = await page.request.get(`${apiBaseUrl}/api/teams`);
         const teams = TeamListResponseSchema.parse(await listed.json()).data;

@@ -167,7 +167,7 @@ test.describe("Account settings page (authenticated)", () => {
       await page.goto(routes.teamHome(slug));
       await expect(
         page.getByRole("link", { name: "Connect your assistant", exact: true }),
-      ).toHaveAttribute("href", routes.connect);
+      ).toHaveAttribute("href", routes.teamConnect(slug));
 
       await openAccountSettingsFromMenu(page, testUser.email);
 

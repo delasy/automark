@@ -4,6 +4,21 @@ import type { LogoProps } from "./Logo.js";
 const OUTLINE =
   "M175.28 181.64C185.19 189.07 200.06 184.12 186.43 170.48C145.54 130.83 154.21 21.78 103.4 21.78C52.6 21.78 61.27 130.83 20.38 170.48C5.51 185.35 21.62 189.07 31.53 181.64C69.95 155.61 67.47 109.76 103.4 109.76C139.34 109.76 136.86 155.61 175.28 181.64Z";
 
+const GREEN_GLOW: Glow = {
+  blur: 33.31,
+  region: { height: 267.56, width: 300.39, x: -146.28, y: -62.67 },
+  shape: (
+    <ellipse
+      cx={3.91}
+      cy={71.11}
+      fill="#00B95C"
+      rx={65.5}
+      ry={84.85}
+      transform="rotate(74.13 3.91 71.11)"
+    />
+  ),
+};
+
 const GLOWS: readonly Glow[] = [
   {
     blur: 8.11,
@@ -33,34 +48,8 @@ const GLOWS: readonly Glow[] = [
       />
     ),
   },
-  {
-    blur: 33.31,
-    region: { height: 267.56, width: 300.39, x: -146.28, y: -62.67 },
-    shape: (
-      <ellipse
-        cx={3.91}
-        cy={71.11}
-        fill="#00B95C"
-        rx={65.5}
-        ry={84.85}
-        transform="rotate(74.13 3.91 71.11)"
-      />
-    ),
-  },
-  {
-    blur: 33.31,
-    region: { height: 267.56, width: 300.39, x: -146.28, y: -62.67 },
-    shape: (
-      <ellipse
-        cx={3.91}
-        cy={71.11}
-        fill="#00B95C"
-        rx={65.5}
-        ry={84.85}
-        transform="rotate(74.13 3.91 71.11)"
-      />
-    ),
-  },
+  GREEN_GLOW,
+  GREEN_GLOW,
   {
     blur: 33.31,
     region: { height: 268.13, width: 268.41, x: -125.64, y: -60.35 },

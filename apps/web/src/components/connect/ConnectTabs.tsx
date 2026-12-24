@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "@huglead/ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useUrlHash } from "../../hooks/useUrlHash";
 
 interface ConnectTabsProps {
@@ -13,14 +13,15 @@ interface ConnectTabsProps {
 
 export function ConnectTabs({ children, className, defaultId, ids }: Readonly<ConnectTabsProps>) {
   const { hash, replaceHash } = useUrlHash();
+  const [openId, setOpenId] = useState(defaultId);
+  const requestedId = hash === "" ? defaultId : hash;
+
+  if (requestedId !== openId && ids.includes(requestedId)) {
+    setOpenId(requestedId);
+  }
 
   return (
-    <Tabs
-      className={className}
-      onValueChange={replaceHash}
-      value={ids.includes(hash) ? hash : defaultId}
-      variant="tile"
-    >
+    <Tabs className={className} onValueChange={replaceHash} value={openId} variant="tile">
       {children}
     </Tabs>
   );

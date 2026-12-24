@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { hasPathPrefix } from "./lib/path-prefix";
 
 const NOT_FOUND_PATH = "/404/not-found";
+const SIGNED_IN_CONNECT_PATH = `${routes.connect}/signed-in`;
 const REDIRECT_CACHE_CONTROL = "private, no-store";
 
 const guestPaths: ReadonlySet<string> = new Set([
@@ -42,8 +43,12 @@ function isPublicPath(pathname: string): boolean {
   return publicPaths.has(pathname) || hasPathPrefix(pathname, publicPrefixes);
 }
 
+function rewrite(request: NextRequest, path: string): NextResponse {
+  return NextResponse.rewrite(new URL(path, request.url));
+}
+
 function notFound(request: NextRequest): NextResponse {
-  return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url));
+  return rewrite(request, NOT_FOUND_PATH);
 }
 
 function redirect(request: NextRequest, path: string): NextResponse {
@@ -71,6 +76,10 @@ export function proxy(request: NextRequest): NextResponse {
     return hasSession ? signedInLanding(request) : NextResponse.next();
   }
 
+  if (pathname === routes.connect && hasSession) {
+    return rewrite(request, SIGNED_IN_CONNECT_PATH);
+  }
+
   if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
@@ -94,7 +103,7 @@ export const config = {
     },
     {
       source:
-        "/((?:account|dashboard|forgot-password|login|login-link-sent|onboarding|reset-password|signup)(?:/.*)?)",
+        "/((?:account|connect|dashboard|forgot-password|login|login-link-sent|onboarding|reset-password|signup)(?:/.*)?)",
       has: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],
