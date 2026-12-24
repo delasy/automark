@@ -307,7 +307,7 @@ describe("planning searches on D1 (integration)", () => {
     expect(sentJobs).toHaveLength(1);
   });
 
-  it("plans only into the room left, and never takes back what was dropped", async () => {
+  it("plans only into the room left, sees what earlier phrases brought, and never takes back what was dropped", async () => {
     answerModel(acmeProfile);
     const jobs = await startBuild();
     await deliverBuild();
@@ -316,8 +316,17 @@ describe("planning searches on D1 (integration)", () => {
       ["asking", "engaging"].includes(kind),
     );
 
+    const now = new Date();
+    const ran = (await liveSearches()).filter(({ source }) => source !== "x");
+
+    for (const { id: queryId, kind } of ran) {
+      const [graded, leads] = kind === "asking" ? [12, 1] : [40, 0];
+      await prisma.signalQuery.update({ where: { id: queryId }, data: { lastRunAt: now } });
+      await repositories.productQuery.recordGrades({ graded, leads, now, productId, queryId });
+    }
+
     for (const { id: queryId } of dropped) {
-      await repositories.productQuery.drop({ now: new Date(), productId, queryId });
+      await repositories.productQuery.drop({ now, productId, queryId });
     }
 
     await changeProducts(team, { status: "building" });
@@ -340,10 +349,13 @@ describe("planning searches on D1 (integration)", () => {
         room: { reddit: 7, x: 7, linkedin: 4, web: 4 },
         existing_searches: { reddit: [], x: [], linkedin: [], web: [] },
         known_phrases: {
-          reddit: expect.arrayContaining(acmePlan.reddit.map(({ phrase }) => phrase)),
-          x: ["still waiting for payment"],
-          linkedin: ["late payments hurt studios"],
-          web: ["design studio raises funding"],
+          reddit: expect.arrayContaining([
+            { phrase: "clients never pay on time", posts: 40, leads: 0 },
+            { phrase: "how do you chase invoices", posts: 12, leads: 1 },
+          ]),
+          x: [{ phrase: "still waiting for payment" }],
+          linkedin: [{ phrase: "late payments hurt studios", posts: 40, leads: 0 }],
+          web: [{ phrase: "design studio raises funding", posts: 40, leads: 0 }],
         },
       }),
     );
