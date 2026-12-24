@@ -1,4 +1,4 @@
-import type { ProductCompetitor } from "@huglead/storage-values";
+import type { ProductCompetitor, ProductStatus } from "@huglead/storage-values";
 import { ProductCompetitorSchema } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
@@ -29,7 +29,9 @@ export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonCo
 export type ProductCreate = Pick<
   Prisma.ProductUncheckedCreateInput,
   "description" | "name" | "teamId" | "url"
-> & { id: string };
+> & { id: string; slug: string; status: ProductStatus };
+
+export type ProductCreation = "created" | "id_exists" | "limit_reached" | "slug_taken";
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
   Partial<ProductJsonColumns>;
@@ -79,6 +81,7 @@ function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInp
 }
 
 export interface ProductDelegate {
+  count(args: { where: Prisma.ProductWhereInput }): Promise<number>;
   findFirst(args: {
     where: Prisma.ProductWhereInput;
     orderBy?: Prisma.ProductOrderByWithRelationInput;
@@ -106,23 +109,32 @@ export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
   public async createWithinLimit(
-    { description, id, name, teamId, url }: ProductCreate,
+    { description, id, name, slug, status, teamId, url }: ProductCreate,
     limit: number,
     tx: ProductRepositoryParams = this.prisma,
-  ): Promise<boolean> {
+  ): Promise<ProductCreation> {
     const now = new Date();
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product" (
-        "id", "teamId", "url", "name", "description", "competitors", "painPoints", "exclusions",
-        "createdAt", "updatedAt"
+        "id", "teamId", "url", "slug", "name", "description", "status", "competitors",
+        "painPoints", "exclusions", "createdAt", "updatedAt"
       )
-      SELECT ${id}, ${teamId}, ${url ?? null}, ${name}, ${description ?? null}, '[]', '[]', '[]',
-        ${now}, ${now}
+      SELECT ${id}, ${teamId}, ${url ?? null}, ${slug}, ${name}, ${description ?? null}, ${status},
+        '[]', '[]', '[]', ${now}, ${now}
       WHERE (SELECT count(*) FROM "product" WHERE "teamId" = ${teamId}) < ${limit}
-      ON CONFLICT ("id") DO NOTHING
+      ON CONFLICT DO NOTHING
     `);
 
-    return inserted > 0;
+    if (inserted > 0) {
+      return "created";
+    }
+
+    if ((await this.findById(id, tx)) !== null) {
+      return "id_exists";
+    }
+
+    const count = await tx.product.count({ where: { teamId } });
+    return count < limit ? "slug_taken" : "limit_reached";
   }
 
   public async findById(

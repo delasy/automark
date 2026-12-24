@@ -1,3 +1,4 @@
+import type { Product } from "@huglead/db";
 import { derivedUuid } from "../../lib/idempotency.js";
 import { hostWithoutWww } from "../web-url.js";
 
@@ -17,4 +18,11 @@ export function teamWebsite(teamId: string, url: URL): TeamWebsite {
     productId: derivedUuid(`product:${teamId}`, `${name}${port}${path}`),
     url: `https://${url.host}${path}`,
   };
+}
+
+export function storedWebsite({
+  teamId,
+  url,
+}: Pick<Product, "teamId" | "url">): TeamWebsite | null {
+  return url === null ? null : teamWebsite(teamId, new URL(url));
 }

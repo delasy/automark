@@ -144,10 +144,12 @@ async function storeCompetitors<T extends CompetitorChange>(
   for (let attempt = 0; attempt < STORE_TRIES; attempt += 1) {
     const change = changeOf(current.competitors);
     const { competitors } = change;
-    const stored =
-      competitors === null
-        ? current
-        : await repositories.product.updateIfUnchanged(current, { competitors });
+
+    if (competitors === null) {
+      return { change, product: current };
+    }
+
+    const stored = await repositories.product.updateIfUnchanged(current, { competitors });
 
     if (stored !== null) {
       return { change, product: stored };
@@ -215,7 +217,13 @@ async function addPhrasesOn(
 
   for (const { key, phrase } of missing.slice(0, room)) {
     const kind = reusable.find((query) => hasTerms(query, key))?.kind ?? "asking";
-    await subscribeProduct({ product, source, kind, spec: { type: "phrase", phrase } });
+    await subscribeProduct({
+      product,
+      source,
+      kind,
+      spec: { type: "phrase", phrase },
+      origin: "keyword",
+    });
   }
 
   return missing.slice(room).map(({ item }) => ({ item, source, reason: "limit_reached" }));

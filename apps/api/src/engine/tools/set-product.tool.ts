@@ -4,14 +4,10 @@ import * as z from "zod";
 import { assertPublicUrl, assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
 import { enqueue } from "../enqueue.js";
 import { profileConstants } from "../profile/constants.js";
+import { findOrCreateProduct } from "../profile/find-or-create-product.js";
 import { needsDescription, productAnswer } from "../profile/team-product.js";
-import { teamWebsite, type TeamWebsite } from "../profile/website.js";
+import { teamWebsite } from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
-
-interface NewProduct extends TeamWebsite {
-  description: string | undefined;
-  teamId: string;
-}
 
 async function publicWebsite(website: string, description: string | undefined): Promise<URL> {
   const address = website.includes("://") ? website : `https://${website}`;
@@ -42,33 +38,6 @@ async function startBuild(productId: string): Promise<void> {
     await repositories.product.update(productId, { status: "needs_description" });
     throw err;
   }
-}
-
-async function createProduct({
-  description,
-  name,
-  productId,
-  teamId,
-  url,
-}: NewProduct): Promise<Product> {
-  const created = await repositories.product.createWithinLimit(
-    { id: productId, teamId, url, name, description },
-    limits.MAX_PRODUCTS_PER_TEAM,
-  );
-  const product = await repositories.product.findByIdAndTeamId(productId, teamId);
-
-  if (product === null) {
-    throw new ToolError(
-      "invalid_input",
-      `This team already has ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, the most it can have, so nothing was added. Tell the founder, and that ${emails.support} can remove one they no longer need.`,
-    );
-  }
-
-  if (created) {
-    await startBuild(productId);
-  }
-
-  return product;
 }
 
 async function restartBuild(productId: string, description: string | undefined): Promise<Product> {
@@ -107,9 +76,20 @@ export const setProductTool = defineTool({
   requiresPlan: true,
   handler: async ({ teamId }, { description, website }) => {
     const site = teamWebsite(teamId, await publicWebsite(website, description));
-    const product =
-      (await repositories.product.findByIdAndTeamId(site.productId, teamId)) ??
-      (await createProduct({ ...site, description, teamId }));
+    const result = await findOrCreateProduct({ description, site, status: "building", teamId });
+
+    if (result === null) {
+      throw new ToolError(
+        "invalid_input",
+        `This team already has ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, the most it can have, so nothing was added. Tell the founder, and that ${emails.support} can remove one they no longer need.`,
+      );
+    }
+
+    const { created, product } = result;
+
+    if (created) {
+      await startBuild(product.id);
+    }
 
     return productAnswer(
       needsDescription(product) ? await restartBuild(product.id, description) : product,

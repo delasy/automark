@@ -7,6 +7,7 @@ import { templateOrDefault } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
 import { isBuyerSearch, liveOf, watchedCompetitor } from "../profile/searches.js";
+import { storedWebsite } from "../profile/website.js";
 import { writeProfile } from "../profile/write-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
@@ -33,7 +34,8 @@ async function storeProfile(product: Product): Promise<Product | null> {
     return null;
   }
 
-  const { templates, ...fields } = profile;
+  const { name, templates, ...fields } = profile;
+  const isNamedAfterHost = product.name === storedWebsite(product)?.name;
 
   await repositories.messageTemplate.createMissing(
     Object.values(MessageChannel).map((channel) => ({
@@ -46,6 +48,7 @@ async function storeProfile(product: Product): Promise<Product | null> {
 
   return repositories.product.updateIfUnchanged(product, {
     ...fields,
+    ...(isNamedAfterHost ? { name } : {}),
     competitors,
     exclusions: [],
   });

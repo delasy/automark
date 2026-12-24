@@ -3,7 +3,11 @@ import type { Product as ProductRow } from "@prisma/client";
 import fc from "fast-check";
 import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
-import { ProductRepository, type Product } from "../../src/repositories/product.repository.js";
+import {
+  ProductRepository,
+  type Product,
+  type ProductCreate,
+} from "../../src/repositories/product.repository.js";
 import { seedProduct, seedTeam } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
@@ -35,7 +39,14 @@ const jsonColumns = fc.record({
   keywords: stringList,
 });
 
-const ACME = { id: "p_1", teamId: "t_1", url: "https://acme.example", name: "Acme" };
+const ACME: ProductCreate = {
+  id: "p_1",
+  teamId: "t_1",
+  url: "https://acme.example",
+  slug: "acme",
+  name: "Acme",
+  status: "building",
+};
 const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", linkedinUrl: null };
 const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", linkedinUrl: null };
 
@@ -114,12 +125,11 @@ describe("ProductRepository on D1", () => {
   it("creates a building product with empty lists once, which a later write can change", async () => {
     await seedTeam(d1.client, "t_1");
 
-    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe(true);
+    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe("created");
     const created = await readProduct("p_1");
     expect(created).toMatchObject({
       ...ACME,
       description: null,
-      status: "building",
       offer: "",
       competitors: [],
       painPoints: [],
@@ -127,8 +137,11 @@ describe("ProductRepository on D1", () => {
     });
 
     await expect(
-      products().createWithinLimit({ ...ACME, name: "Other", description: "Other" }, 5),
-    ).resolves.toBe(false);
+      products().createWithinLimit(
+        { ...ACME, slug: "other", name: "Other", description: "Other" },
+        5,
+      ),
+    ).resolves.toBe("id_exists");
     await expect(products().findById("p_1")).resolves.toEqual(created);
 
     await expect(products().updateIfUnchanged(created, { status: "ready" })).resolves.toMatchObject(
@@ -136,25 +149,44 @@ describe("ProductRepository on D1", () => {
     );
   });
 
-  it("creates a product without a website", async () => {
+  it("creates a product without a website, in the status asked for", async () => {
     await seedTeam(d1.client, "t_1");
+    const input: ProductCreate = { ...ACME, url: null, status: "needs_description" };
 
-    await expect(products().createWithinLimit({ ...ACME, url: null }, 5)).resolves.toBe(true);
+    await expect(products().createWithinLimit(input, 5)).resolves.toBe("created");
 
-    await expect(readProduct("p_1")).resolves.toMatchObject({ name: "Acme", url: null });
+    await expect(readProduct("p_1")).resolves.toMatchObject(input);
+  });
+
+  it("creates nothing under a slug that any team's product has", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedTeam(d1.client, "t_2");
+    const holder = await seedProduct(d1.client, "p_other", "t_2", { slug: "acme" });
+
+    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe("slug_taken");
+
+    await expect(products().listByTeamId("t_1")).resolves.toEqual([]);
+    await expect(products().findById("p_other")).resolves.toEqual(holder);
   });
 
   it("creates no more of a team's products than the limit, also at the same moment", async () => {
     await seedTeam(d1.client, "t_1");
     await seedTeam(d1.client, "t_2");
     await seedProduct(d1.client, "p_other", "t_2");
-    const create = async (id: string) => products().createWithinLimit({ ...ACME, id }, 3);
+    const create = async (id: string) =>
+      products().createWithinLimit({ ...ACME, id, slug: id.replace("_", "-") }, 3);
 
     const created = await Promise.all(["p_1", "p_2", "p_3", "p_4", "p_5"].map(create));
 
-    expect(created.filter(Boolean)).toHaveLength(3);
+    expect(created.toSorted()).toEqual([
+      "created",
+      "created",
+      "created",
+      "limit_reached",
+      "limit_reached",
+    ]);
     await expect(products().listByTeamId("t_1")).resolves.toHaveLength(3);
-    await expect(create("p_6")).resolves.toBe(false);
+    await expect(create("p_6")).resolves.toBe("limit_reached");
     await expect(products().findById("p_6")).resolves.toBeNull();
   });
 

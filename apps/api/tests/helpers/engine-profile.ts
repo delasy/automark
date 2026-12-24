@@ -154,7 +154,7 @@ export async function storedProducts({ teamId }: ToolTeam) {
 
 export async function changeProducts(
   { teamId }: ToolTeam,
-  data: Partial<Pick<Product, "offer" | "status" | "updatedAt">>,
+  data: Partial<Pick<Product, "name" | "offer" | "status" | "updatedAt" | "url">>,
 ): Promise<void> {
   await prisma.product.updateMany({ where: { teamId }, data });
 }

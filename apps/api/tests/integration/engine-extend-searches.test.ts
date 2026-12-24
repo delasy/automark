@@ -233,6 +233,9 @@ describe("a further round of searches on D1 (integration)", () => {
     const newIds = await Promise.all(added.map(queryIdOf));
     const polled = sentJobs.flatMap((job) => (job.type === "query.poll" ? [job.queryId] : []));
     expect(polled.toSorted()).toEqual(newIds.slice(0, 2).toSorted());
+    await expect(
+      prisma.productQuery.count({ where: { queryId: { in: newIds }, origin: "planned" } }),
+    ).resolves.toBe(added.length);
     const [next, ...more] = nextRounds();
     expect(more).toEqual([]);
     expect(next).toMatchObject({ productId: product.id, round: 3 });
