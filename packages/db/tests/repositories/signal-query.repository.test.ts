@@ -258,6 +258,29 @@ describe("SignalQueryRepository monitors on D1", () => {
 
     expect(idsOf(await queries().listStoppedWithMonitor(2))).toEqual(["q_a", "q_b"]);
   });
+
+  it("lists the stopped queries of the given sources only, so others cannot fill the limit", async () => {
+    const monitored = { status: "stopped", externalMonitorId: "m" } as const;
+    await seedQuery(d1.client, "q_x", { ...monitored, source: "x" });
+    await seedQuery(d1.client, "q_linkedin", { ...monitored, source: "linkedin" });
+
+    expect(idsOf(await queries().listStoppedWithMonitor(1, ["linkedin"]))).toEqual(["q_linkedin"]);
+    await expect(queries().listStoppedWithMonitor(1, [])).resolves.toEqual([]);
+  });
+});
+
+describe("SignalQueryRepository.postponeMonitorStops on D1", () => {
+  it("moves stopped queries behind the others and leaves an active one alone", async () => {
+    const monitored = { externalMonitorId: "m", updatedAt: DUE_AT };
+    await seedQuery(d1.client, "q_first", { ...monitored, status: "stopped" });
+    await seedQuery(d1.client, "q_second", { ...monitored, status: "stopped", updatedAt: NOW });
+    await seedQuery(d1.client, "q_active", monitored);
+
+    await queries().postponeMonitorStops(["q_first", "q_active"]);
+
+    expect(idsOf(await queries().listStoppedWithMonitor(2))).toEqual(["q_second", "q_first"]);
+    await expect(stored("q_active")).resolves.toMatchObject({ updatedAt: DUE_AT });
+  });
 });
 
 describe("SignalQueryRepository counters on D1", () => {

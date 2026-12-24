@@ -1,8 +1,8 @@
-import type { Message, MessageBatch } from "@cloudflare/workers-types";
 import { httpStatus } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { JobHandlers } from "../../../src/engine/handlers.js";
 import type { EngineMessage } from "../../../src/engine/messages.js";
+import { batchOf, delivery, outcomes } from "../../helpers/engine-batch.js";
 import { allMessages, messageOfType } from "../../helpers/engine-messages.js";
 
 interface ReportedScope {
@@ -27,41 +27,6 @@ const { consumeEngineBatch } = await import("../../../src/engine/consumer.js");
 const { VendorError } = await import("../../../src/engine/vendor-error.js");
 const { reportError, reportMessage, withErrorScope } =
   await import("../../../src/lib/error-reporting.js");
-
-type Outcome = "acknowledged" | { retryAfterSeconds: number | undefined };
-
-const outcomes = new Map<string, Outcome>();
-
-function settle(id: string, outcome: Outcome): void {
-  if (!outcomes.has(id)) {
-    outcomes.set(id, outcome);
-  }
-}
-
-function delivery(id: string, body: unknown, attempts = 1): Message {
-  return {
-    id,
-    body,
-    attempts,
-    timestamp: new Date("2026-12-24T00:00:00.000Z"),
-    ack: () => settle(id, "acknowledged"),
-    retry: (options) => settle(id, { retryAfterSeconds: options?.delaySeconds }),
-  };
-}
-
-function batchOf(...messages: Message[]): MessageBatch {
-  const settleAll = (outcome: Outcome): void => {
-    messages.forEach(({ id }) => settle(id, outcome));
-  };
-
-  return {
-    messages,
-    queue: "huglead-jobs",
-    metadata: { metrics: { backlogBytes: 0, backlogCount: messages.length } },
-    ackAll: () => settleAll("acknowledged"),
-    retryAll: (options) => settleAll({ retryAfterSeconds: options?.delaySeconds }),
-  };
-}
 
 function pollFailingWith(error: Error): JobHandlers {
   return {

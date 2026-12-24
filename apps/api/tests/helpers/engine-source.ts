@@ -1,0 +1,133 @@
+import { prisma, type SignalQuery } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
+import { randomUUID } from "node:crypto";
+import { vi } from "vitest";
+import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import { collectQueryJob, pollQueryJob } from "../../src/engine/jobs/run-query.job.js";
+import type { EngineMessage } from "../../src/engine/messages.js";
+import type {
+  NewSignal,
+  PollResult,
+  SignalSourceAdapter,
+  SignalSourceLifecycle,
+} from "../../src/engine/sources/adapter.js";
+import { createSignalSources, type SignalSources } from "../../src/engine/sources/registry.js";
+import type { SubscribeInput } from "../../src/engine/subscriptions.js";
+import { sentJobs } from "./cloudflare-workers.js";
+import { serveDurableObjects } from "./durable-objects.js";
+import { batchOf, delivery, outcomes } from "./engine-batch.js";
+
+export type Subscriber = SubscribeInput["product"];
+
+const TEAM_SLUG_PREFIX = "engine-test-";
+
+export function newSignal(externalId: string, data: Partial<NewSignal> = {}): NewSignal {
+  return {
+    externalId,
+    kind: "asking",
+    url: `https://forum.example/posts/${externalId}`,
+    authorName: null,
+    authorHandle: null,
+    authorProfileUrl: null,
+    authorHeadline: null,
+    companyName: null,
+    companyDomain: null,
+    text: `Invented post ${externalId}`,
+    parentUrl: null,
+    postedAt: new Date(Date.now() - time.ONE_DAY),
+    ...data,
+  };
+}
+
+export function pollResult(signals: NewSignal[], cursor: string | null = null): PollResult {
+  return {
+    signals,
+    cursor,
+    usage: { provider: "context_dev", operation: "search", units: 1, costMicros: 2000 },
+  };
+}
+
+interface MemorySourceOptions {
+  collect?: SignalSourceAdapter["collect"];
+  lifecycle?: SignalSourceLifecycle;
+}
+
+export function memorySource({ collect, lifecycle }: MemorySourceOptions = {}) {
+  const poll = vi.fn<SignalSourceAdapter["poll"]>(async ({ cursor }) => pollResult([], cursor));
+  const adapter: SignalSourceAdapter = { source: "reddit", poll, collect };
+
+  return {
+    poll,
+    sources: createSignalSources({
+      reddit: { secrets: [], load: async () => ({ adapter, lifecycle }) },
+    }),
+  };
+}
+
+export async function seedSubscriber(name: string): Promise<Subscriber> {
+  const id = `${name}-${randomUUID()}`;
+  const team = await prisma.team.create({ data: { name, slug: `${TEAM_SLUG_PREFIX}${id}` } });
+
+  return prisma.product.create({
+    data: {
+      teamId: team.id,
+      url: `https://${name}.example`,
+      name,
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+    },
+  });
+}
+
+export function phraseQuery(product: Subscriber, phrase: string) {
+  return {
+    product,
+    source: "reddit",
+    kind: "asking",
+    spec: { type: "phrase", phrase },
+  } satisfies SubscribeInput;
+}
+
+export async function storedQuery({ id }: Pick<SignalQuery, "id">) {
+  return prisma.signalQuery.findUniqueOrThrow({ where: { id } });
+}
+
+function isQueryJob({ type }: EngineMessage): boolean {
+  return type === "query.poll" || type === "query.collect";
+}
+
+export async function deliverQueryJobs(sources: SignalSources): Promise<void> {
+  const jobs = sentJobs.splice(0);
+  sentJobs.push(...jobs.filter((job) => !isQueryJob(job)));
+
+  await consumeEngineBatch(
+    batchOf(...jobs.filter(isQueryJob).map((job) => delivery(randomUUID(), job))),
+    {
+      "query.poll": async () => (message) => pollQueryJob(message, sources),
+      "query.collect": async () => (message) => collectQueryJob(message, sources),
+    },
+  );
+}
+
+export async function gradeJobsOf({ id }: Subscriber): Promise<string[][]> {
+  const jobs = sentJobs.flatMap((job) =>
+    job.type === "signals.grade" && job.productId === id ? [job.signalIds] : [],
+  );
+  const signals = await prisma.signal.findMany({ select: { externalId: true, id: true } });
+  const externalIds = new Map(signals.map((signal) => [signal.id, signal.externalId]));
+
+  return jobs.map((ids) => ids.map((signalId) => externalIds.get(signalId) ?? signalId).toSorted());
+}
+
+export async function resetEngine(): Promise<void> {
+  sentJobs.length = 0;
+  outcomes.clear();
+  serveDurableObjects();
+  await prisma.team.deleteMany({ where: { slug: { startsWith: TEAM_SLUG_PREFIX } } });
+  await prisma.signalQuery.deleteMany();
+  await prisma.signal.deleteMany();
+  await prisma.person.deleteMany();
+  await prisma.removedPerson.deleteMany();
+  await prisma.providerUsage.deleteMany();
+}

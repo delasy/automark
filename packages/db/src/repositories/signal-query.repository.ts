@@ -1,8 +1,8 @@
-import type { SignalQuerySpec, SignalSource } from "@huglead/storage-values";
-import { SignalQuerySpecSchema } from "@huglead/storage-values";
+import type { SignalQuerySpec } from "@huglead/storage-values";
+import { SignalQuerySpecSchema, SignalSource } from "@huglead/storage-values";
 import type { SignalQuery as SignalQueryRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
-import { collectChunked, decodeJsonColumn } from "../d1-columns.js";
+import { collectChunked, countChunked, decodeJsonColumn } from "../d1-columns.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type SignalQuery = Omit<SignalQueryRow, "spec"> & { spec: SignalQuerySpec };
@@ -197,15 +197,38 @@ export class SignalQueryRepository {
 
   public async listStoppedWithMonitor(
     limit: number,
+    sources: readonly SignalSource[] = Object.values(SignalSource),
     tx: SignalQueryRepositoryParams = this.prisma,
   ): Promise<SignalQuery[]> {
+    if (sources.length === 0) {
+      return [];
+    }
+
     const rows = await tx.signalQuery.findMany({
-      where: { status: "stopped", externalMonitorId: { not: null } },
+      where: {
+        status: "stopped",
+        externalMonitorId: { not: null },
+        source: { in: [...sources] },
+      },
       orderBy: { updatedAt: "asc" },
       take: limit,
     });
 
     return rows.map(toSignalQuery);
+  }
+
+  public async postponeMonitorStops(
+    ids: readonly string[],
+    tx: SignalQueryRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(ids, async (chunk) => {
+      const { count } = await tx.signalQuery.updateMany({
+        where: { id: { in: chunk }, status: "stopped" },
+        data: { updatedAt: new Date() },
+      });
+
+      return count;
+    });
   }
 
   public async setExternalMonitorId(

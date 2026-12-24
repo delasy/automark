@@ -1,7 +1,8 @@
 import { bindings } from "../bindings.js";
+import { chunksOf } from "./chunks.js";
 import type { EngineMessage } from "./messages.js";
 
-const MAX_MESSAGES_PER_BATCH = 100;
+export const MAX_MESSAGES_PER_BATCH = 100;
 
 export async function enqueue(
   message: EngineMessage,
@@ -11,9 +12,7 @@ export async function enqueue(
 }
 
 export async function enqueueAll(messages: readonly EngineMessage[]): Promise<void> {
-  for (let start = 0; start < messages.length; start += MAX_MESSAGES_PER_BATCH) {
-    const batch = messages.slice(start, start + MAX_MESSAGES_PER_BATCH);
-
+  for (const batch of chunksOf(messages, MAX_MESSAGES_PER_BATCH)) {
     await bindings.JOBS.sendBatch(batch.map((body) => ({ body })));
   }
 }

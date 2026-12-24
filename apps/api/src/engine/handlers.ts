@@ -6,4 +6,7 @@ export type JobHandler<T extends EngineMessageType> = (
 
 export type JobHandlers = { readonly [T in EngineMessageType]?: () => Promise<JobHandler<T>> };
 
-export const jobHandlers: JobHandlers = {};
+export const jobHandlers: JobHandlers = {
+  "query.poll": async () => (await import("./jobs/run-query.job.js")).pollQueryJob,
+  "query.collect": async () => (await import("./jobs/run-query.job.js")).collectQueryJob,
+};
