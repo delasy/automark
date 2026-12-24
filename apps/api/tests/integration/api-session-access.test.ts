@@ -1,5 +1,6 @@
 import { errors, httpStatus } from "@huglead/shared/constants";
 import { ErrorResponseSchema } from "@huglead/shared/dtos";
+import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import type { SetPasswordBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -43,6 +44,10 @@ const GUEST_ROUTES: Readonly<Record<string, string>> = {
   "GET /api/plans": "the public pricing page lists the plans",
   "POST /api/login-method": "the sign-in form asks which method an email signs in with",
   "GET /api/invites/{token}": "an invitee opens the invite before signing in; the token is the key",
+  "GET /api/email/unsubscribe/{userId}":
+    "the daily email links to it with the owner's token; the token is the key",
+  "POST /api/email/unsubscribe/{userId}":
+    "the page's button and a mail client's one-click request send it; the token is the key",
   "POST /api/webhooks/context-dev/{queryId}":
     "the vendor calls it with the query's token, so the token is checked, not a session",
   "POST /api/webhooks/paddle":
@@ -193,7 +198,7 @@ async function isSessionRefusal(res: Response): Promise<boolean> {
     return false;
   }
 
-  const body = ErrorResponseSchema.safeParse(await res.json());
+  const body = ErrorResponseSchema.safeParse(await readJsonBodyOrNull(res));
 
   return body.success && body.data.message === errors.UNAUTHORIZED;
 }

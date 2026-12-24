@@ -4,6 +4,7 @@ import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn } from "../d1-columns.js";
+import { payingTeam } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type Lead = Omit<LeadRow, "messages"> & { messages: LeadMessages };
@@ -34,6 +35,22 @@ interface RecentLeadsInput {
   statuses: readonly LeadStatus[];
 }
 
+export interface LeadWindow {
+  createdBefore: Date;
+  createdSince: Date;
+  statuses: readonly LeadStatus[];
+}
+
+interface TopLeadsInput extends LeadWindow {
+  limit: number;
+  teamId: string;
+}
+
+interface TopLeads {
+  count: number;
+  leads: LeadWithContext[];
+}
+
 interface UpsertedLead {
   lead: Lead;
   created: boolean;
@@ -42,6 +59,13 @@ interface UpsertedLead {
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
+
+export function leadsInWindow({ createdBefore, createdSince, statuses }: LeadWindow) {
+  return {
+    createdAt: { gte: createdSince, lt: createdBefore },
+    status: { in: [...statuses] },
+  } satisfies Prisma.LeadWhereInput;
+}
 
 function decodeMessages(value: unknown): LeadMessages {
   return decodeJsonColumn("lead.messages", LeadMessagesSchema, value);
@@ -64,6 +88,7 @@ function toUpdateData(data: LeadUpdate): Prisma.LeadUncheckedUpdateManyInput {
 }
 
 export interface LeadDelegate {
+  count(args: { where: Prisma.LeadWhereInput }): Promise<number>;
   findFirst<T extends Prisma.LeadFindFirstArgs>(
     args: Prisma.SelectSubset<T, Prisma.LeadFindFirstArgs>,
   ): Promise<Prisma.LeadGetPayload<T> | null>;
@@ -157,6 +182,22 @@ export class LeadRepository {
     });
 
     return rows.map(withDecodedMessages);
+  }
+
+  public async listTopOfPayingTeam(
+    { limit, teamId, ...window }: TopLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<TopLeads> {
+    const where = { ...leadsInWindow(window), team: payingTeam, teamId };
+    const count = await tx.lead.count({ where });
+    const rows = await tx.lead.findMany({
+      where,
+      include: leadContext,
+      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }],
+      take: limit,
+    });
+
+    return { count, leads: rows.map(withDecodedMessages) };
   }
 
   public async listRecentByStatus(

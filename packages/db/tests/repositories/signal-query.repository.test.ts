@@ -7,7 +7,7 @@ import {
   SignalQueryRepository,
   type SignalQueryCreate,
 } from "../../src/repositories/signal-query.repository.js";
-import { seedProduct, seedQuery, seedTeam } from "../helpers/d1-fixtures.js";
+import { seedProduct, seedQuery, seedSubscription, seedTeam } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -155,13 +155,17 @@ describe("SignalQueryRepository scheduling on D1", () => {
 
 describe("SignalQueryRepository.syncStatuses on D1", () => {
   it("stops queries without a live subscriber and makes them due again once they have one", async () => {
-    await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_gone");
-    const cases = ["live", "dropped", "paused", "deleted"].map((name) => ({
+    const teamIds: Record<string, string> = { deleted: "t_gone", lapsed: "t_lapsed" };
+    const cases = ["live", "dropped", "paused", "deleted", "lapsed"].map((name) => ({
       productId: `p_${name}`,
       queryId: `q_${name}`,
-      teamId: name === "deleted" ? "t_gone" : "t_1",
+      teamId: teamIds[name] ?? "t_1",
     }));
+
+    for (const teamId of ["t_1", "t_gone", "t_lapsed"]) {
+      await seedTeam(d1.client, teamId);
+      await seedSubscription(d1.client, teamId);
+    }
 
     for (const { productId, queryId, teamId } of cases) {
       await seedProduct(d1.client, productId, teamId);
@@ -175,23 +179,26 @@ describe("SignalQueryRepository.syncStatuses on D1", () => {
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: NOW } });
     await d1.client.product.update({ where: { id: "p_paused" }, data: { status: "paused" } });
     await d1.client.team.update({ where: { id: "t_gone" }, data: { deletedAt: NOW } });
+    const lapsed = { teamId: "t_lapsed" };
+    await d1.client.teamSubscription.update({ where: lapsed, data: { status: "canceled" } });
     d1.resetStatements();
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 3 });
+    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 4 });
     expect(d1.statements).toHaveLength(2);
     await expect(stored("q_live")).resolves.toMatchObject({ status: "active", nextRunAt: LATER });
 
-    for (const id of ["q_dropped", "q_paused", "q_deleted"]) {
+    for (const id of ["q_dropped", "q_paused", "q_deleted", "q_lapsed"]) {
       await expect(stored(id)).resolves.toMatchObject({ status: "stopped" });
     }
 
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: null } });
     await d1.client.product.update({ where: { id: "p_paused" }, data: { status: "ready" } });
     await d1.client.team.update({ where: { id: "t_gone" }, data: { deletedAt: null } });
+    await d1.client.teamSubscription.update({ where: lapsed, data: { status: "active" } });
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 3, stopped: 0 });
+    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 4, stopped: 0 });
 
-    for (const id of ["q_dropped", "q_paused", "q_deleted"]) {
+    for (const id of ["q_dropped", "q_paused", "q_deleted", "q_lapsed"]) {
       await expect(stored(id)).resolves.toMatchObject({ status: "active", nextRunAt: NOW });
     }
   });
@@ -280,6 +287,45 @@ describe("SignalQueryRepository.postponeMonitorStops on D1", () => {
 
     expect(idsOf(await queries().listStoppedWithMonitor(2))).toEqual(["q_second", "q_first"]);
     await expect(stored("q_active")).resolves.toMatchObject({ updatedAt: DUE_AT });
+  });
+});
+
+describe("SignalQueryRepository pace on D1", () => {
+  it("gives runs that finish together one count each, so each decides from its own", async () => {
+    await seedQuery(d1.client, "q_1", { runCount: 3, runsSinceLead: 1 });
+    const run = { cursor: null, newSignals: 0, startedAt: NOW };
+    d1.resetStatements();
+
+    const completed = await Promise.all(
+      Array.from({ length: 6 }, () => queries().completeRun("q_1", run)),
+    );
+
+    expect(
+      completed
+        .map(({ runCount, runsSinceLead }) => ({ runCount, runsSinceLead }))
+        .toSorted((left, right) => left.runCount - right.runCount),
+    ).toEqual(
+      Array.from({ length: 6 }, (_, index) => ({
+        runCount: 4 + index,
+        runsSinceLead: 2 + index,
+      })),
+    );
+    expect(d1.statements).toHaveLength(6);
+  });
+
+  it("moves an interval only from the value it was decided on, and leaves the next run", async () => {
+    await seedQuery(d1.client, "q_1", { intervalMinutes: 360, nextRunAt: DUE_AT });
+
+    const moves = await Promise.all([
+      queries().moveInterval("q_1", 360, 180),
+      queries().moveInterval("q_1", 360, 180),
+    ]);
+
+    expect(moves.toSorted()).toEqual([false, true]);
+    await expect(stored("q_1")).resolves.toMatchObject({
+      intervalMinutes: 180,
+      nextRunAt: DUE_AT,
+    });
   });
 });
 

@@ -7,6 +7,7 @@ import type {
   Signal,
   SignalQuery,
   Team,
+  TeamSubscription,
   User,
 } from "@prisma/client";
 
@@ -50,6 +51,22 @@ export async function seedTeam(
   data: Partial<Prisma.TeamUncheckedCreateInput> = {},
 ): Promise<Team> {
   return client.team.create({ data: { id, name: id, slug: id.replaceAll("_", "-"), ...data } });
+}
+
+export async function seedSubscription(
+  client: PrismaClient,
+  teamId: string,
+  data: Partial<Prisma.TeamSubscriptionUncheckedCreateInput> = {},
+): Promise<TeamSubscription> {
+  return client.teamSubscription.create({
+    data: {
+      teamId,
+      plan: "solo",
+      status: "active",
+      paddleSubscriptionId: `sub_${teamId}`,
+      ...data,
+    },
+  });
 }
 
 export async function seedMember(

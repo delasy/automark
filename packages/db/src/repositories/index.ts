@@ -65,6 +65,7 @@ export {
   type LeadListInput,
   type LeadUpdate,
   type LeadUpsert,
+  type LeadWindow,
   type LeadWithContext,
 } from "./lead.repository.js";
 export {
@@ -74,7 +75,11 @@ export {
 export { OauthConsentRepository } from "./oauth-consent.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
-export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";
+export {
+  ProductQueryRepository,
+  type DeadSearchLimits,
+  type ProductQueryWithQuery,
+} from "./product-query.repository.js";
 export {
   ProductRepository,
   type Product,

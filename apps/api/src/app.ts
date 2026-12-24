@@ -23,6 +23,7 @@ import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
 import { registerAccountE2eRoutes } from "./routes/account-e2e.route.js";
 import { registerEmailE2eRoutes } from "./routes/email-e2e.route.js";
+import { registerEmailUnsubscribeRoutes } from "./routes/email-unsubscribe.route.js";
 import {
   accountGoogleDisconnectRoute,
   accountPasswordSetRoute,
@@ -197,6 +198,7 @@ baseApp.use("/api/*", attachSession);
 
 registerPaddleWebhookRoute(baseApp, { paddleWebhookService });
 registerContextDevWebhookRoute(baseApp);
+registerEmailUnsubscribeRoutes(baseApp);
 registerInviteTokenE2eRoute(baseApp);
 registerEmailE2eRoutes(baseApp);
 registerAccountE2eRoutes(baseApp);

@@ -101,6 +101,48 @@ export const ctaLink = {
   textDecoration: "none",
 };
 
+const strangersText = {
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
+} as const;
+
+export const topLeadName = {
+  ...heading,
+  ...strangersText,
+  margin: "24px 0 4px",
+};
+
+export const leadName = {
+  ...strangersText,
+  color: palette.foreground,
+  fontSize: "16px",
+  fontWeight: 600,
+  lineHeight: "1.4",
+  margin: "20px 0 2px",
+};
+
+export const leadWhyNow = {
+  ...paragraph,
+  ...strangersText,
+  margin: "0 0 4px",
+};
+
+export const leadSource = {
+  ...paragraph,
+  margin: "0",
+};
+
+export const moreLeads = {
+  ...paragraph,
+  margin: "20px 0 0",
+};
+
+export const nextStep = {
+  ...paragraph,
+  color: palette.foreground,
+  margin: "24px 0 14px",
+};
+
 export const divider = {
   borderColor: palette.border,
   borderStyle: "solid",

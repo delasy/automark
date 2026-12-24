@@ -65,8 +65,16 @@ export function memorySource({ collect, lifecycle }: MemorySourceOptions = {}) {
 }
 
 export async function seedTeam(name: string): Promise<string> {
-  const slug = `${TEAM_SLUG_PREFIX}${name}-${randomUUID()}`;
-  const { id } = await prisma.team.create({ data: { name, slug } });
+  const key = randomUUID();
+  const { id } = await prisma.team.create({
+    data: {
+      name,
+      slug: `${TEAM_SLUG_PREFIX}${name}-${key}`,
+      subscription: {
+        create: { plan: "solo", status: "active", paddleSubscriptionId: `sub_engine_${key}` },
+      },
+    },
+  });
 
   return id;
 }
@@ -82,6 +90,11 @@ export async function seedSubscriber(name: string): Promise<Subscriber> {
       exclusions: [],
     },
   });
+}
+
+export async function seedReadySubscriber(name: string): Promise<Subscriber> {
+  const { id } = await seedSubscriber(name);
+  return prisma.product.update({ where: { id }, data: { status: "ready" } });
 }
 
 export function phraseQuery(product: Subscriber, phrase: string) {

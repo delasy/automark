@@ -2,6 +2,8 @@ import type { SignalKind } from "@huglead/storage-values";
 import type { SignalGrade } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { collectChunked, countChunked } from "../d1-columns.js";
+import { liveSubscriberSql } from "./live-subscriber.js";
+import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type SignalGradeWithSignal = Prisma.SignalGradeGetPayload<{ include: { signal: true } }>;
 
@@ -53,6 +55,7 @@ export interface SignalGradeDelegate {
 export interface SignalGradeRepositoryParams {
   signalGrade: SignalGradeDelegate;
   $executeRaw(query: Prisma.Sql): Promise<number>;
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
 }
 
 function scoreOf(grade: SignalGrade): number {
@@ -97,11 +100,9 @@ export class SignalGradeRepository {
         FROM "query_signal" qs
         JOIN "signal" s ON s."id" = qs."signalId"
         JOIN "product_query" pq ON pq."queryId" = qs."queryId"
-        JOIN "product" p ON p."id" = pq."productId"
-        JOIN "team" t ON t."id" = pq."teamId"
         WHERE qs."queryId" = ${queryId}
           AND s."postedAt" >= ${postedAfter}
-          AND pq."droppedAt" IS NULL AND p."status" <> 'paused' AND t."deletedAt" IS NULL
+          AND ${liveSubscriberSql}
           ${ofProduct} ${ofSignals}
         ON CONFLICT DO NOTHING
       `);
@@ -196,5 +197,28 @@ export class SignalGradeRepository {
     );
 
     return grades.toSorted((left, right) => scoreOf(right) - scoreOf(left));
+  }
+
+  public async deleteWithoutLead(
+    gradedBefore: Date,
+    limit: number,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<number> {
+    const deleted = await tx.$queryRaw(Prisma.sql`
+      DELETE FROM "signal_grade" WHERE "id" IN (
+        SELECT g."id" FROM "signal_grade" g
+        WHERE g."gradedAt" < ${gradedBefore}
+          AND +g."leadId" IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM "lead" l
+            WHERE l."topSignalId" = g."signalId" AND l."productId" = g."productId"
+          )
+        ORDER BY g."gradedAt" ASC
+        LIMIT ${limit}
+      )
+      RETURNING "id"
+    `);
+
+    return parseRawRows("deleteWithoutLead", IdRowSchema, deleted).length;
   }
 }

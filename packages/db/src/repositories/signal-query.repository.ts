@@ -3,6 +3,7 @@ import { SignalQuerySpecSchema, SignalSource } from "@huglead/storage-values";
 import type { SignalQuery as SignalQueryRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { collectChunked, countChunked, decodeJsonColumn } from "../d1-columns.js";
+import { liveSubscriber } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type SignalQuery = Omit<SignalQueryRow, "spec"> & { spec: SignalQuerySpec };
@@ -40,12 +41,6 @@ interface CompletedRun {
   startedAt: Date;
 }
 
-const liveSubscriber = {
-  droppedAt: null,
-  product: { status: { not: "paused" } },
-  team: { deletedAt: null },
-} satisfies Prisma.ProductQueryWhereInput;
-
 export function decodeSpec(value: unknown): SignalQuerySpec {
   return decodeJsonColumn("signal_query.spec", SignalQuerySpecSchema, value);
 }
@@ -62,6 +57,10 @@ export interface SignalQueryDelegate {
   }): Promise<SignalQueryRow[]>;
   findUnique(args: { where: { id: string } }): Promise<SignalQueryRow | null>;
   findUniqueOrThrow(args: { where: { fingerprint: string } }): Promise<SignalQueryRow>;
+  update(args: {
+    where: { id: string };
+    data: Prisma.SignalQueryUncheckedUpdateInput;
+  }): Promise<SignalQueryRow>;
   updateMany(args: {
     where: Prisma.SignalQueryWhereInput;
     data: Prisma.SignalQueryUncheckedUpdateManyInput;
@@ -261,8 +260,8 @@ export class SignalQueryRepository {
     id: string,
     { cursor, newSignals, startedAt }: CompletedRun,
     tx: SignalQueryRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.signalQuery.updateMany({
+  ): Promise<SignalQuery> {
+    const row = await tx.signalQuery.update({
       where: { id },
       data: {
         cursor,
@@ -273,6 +272,22 @@ export class SignalQueryRepository {
         failureCount: 0,
       },
     });
+
+    return toSignalQuery(row);
+  }
+
+  public async moveInterval(
+    id: string,
+    from: number,
+    to: number,
+    tx: SignalQueryRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.signalQuery.updateMany({
+      where: { id, intervalMinutes: from },
+      data: { intervalMinutes: to },
+    });
+
+    return count > 0;
   }
 
   public async recordFailure(
