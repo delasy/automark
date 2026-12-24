@@ -1,0 +1,21 @@
+scripts/ci-scope.sh
+  s_913aa30fab09ad::t_f63fdc9c337bd9 19,55
+CONTRIBUTING.md
+  s_913aa30fab09ad::t_f63fdc9c337bd9 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "438cdd46dd428f3b798c4eb4674cc3b6d7eaec68",
+  "prompts": {},
+  "sessions": {
+    "s_913aa30fab09ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "333a7ca9-e6a4-4455-83cf-6aae88b45754",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
