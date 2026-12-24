@@ -93,7 +93,6 @@ async function stopMonitors(sources: SignalSources): Promise<void> {
     sources.enabled(),
   );
 
-  // Before the stops, so that monitors that cannot be stopped go behind the others every time.
   await repositories.signalQuery.postponeMonitorStops(queries.map(({ id }) => id));
   await Promise.all(
     queries.map((query) =>

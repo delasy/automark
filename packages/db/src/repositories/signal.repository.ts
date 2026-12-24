@@ -98,7 +98,6 @@ export class SignalRepository {
     profileUrl: string,
     tx: SignalRepositoryParams = this.prisma,
   ): Promise<number> {
-    // D1's change count includes the rows a delete cascades to, so count the signals themselves.
     const deleted = await tx.$queryRaw(Prisma.sql`
       DELETE FROM "signal" WHERE "authorProfileUrl" = ${profileUrl} RETURNING "id"
     `);

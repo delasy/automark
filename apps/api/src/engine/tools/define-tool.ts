@@ -31,7 +31,6 @@ export interface Tool extends Omit<ToolDefinition<z.ZodObject>, "handler"> {
 
 type ToolErrorCode = "invalid_input" | "not_found";
 
-// The assistant reads the message, so it never holds another team's data or a received value.
 export class ToolError extends Error {
   public readonly code: ToolErrorCode;
 

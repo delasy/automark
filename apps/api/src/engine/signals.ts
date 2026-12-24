@@ -121,8 +121,6 @@ export async function storeSignals(
     storable.filter(({ authorProfileUrl: url }) => url === null || !removed.has(url)),
   );
 
-  // removePerson records the person before it deletes, so whoever was removed since the first
-  // check is found here, and whoever is removed later has these rows deleted by removePerson.
   await deleteSignalsBy(await removedAuthorsOf(storable));
   await repositories.signal.linkToQuery(query.id, ids, now);
   await repositories.signalGrade.createPending({

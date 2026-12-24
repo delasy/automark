@@ -228,7 +228,6 @@ export class LeadRepository {
     profileUrl: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<number> {
-    // D1's change count includes the rows a delete cascades to, so count the leads themselves.
     const deleted = await tx.$queryRaw(Prisma.sql`
       DELETE FROM "lead"
       WHERE "personKey" = ${profileUrl}
