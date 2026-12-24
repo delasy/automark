@@ -1,6 +1,6 @@
 import { repositories, type Signal } from "@huglead/db";
 import { textTerms } from "../fingerprint.js";
-import { lookUpCompanyDomain } from "../profile/competitors.js";
+import { hasSameWords, lookUpCompanyDomain } from "../profile/competitors.js";
 
 type FindDomain = (name: string) => Promise<string | null>;
 
@@ -23,6 +23,15 @@ export async function nameCompany(
 ): Promise<Signal> {
   if (companyName === null || signal.companyDomain !== null) {
     return signal;
+  }
+
+  const known = (await repositories.signal.findByIds([signal.id])).find(
+    (stored) =>
+      stored.companyDomain !== null || hasSameWords(stored.companyName ?? "", companyName),
+  );
+
+  if (known !== undefined) {
+    return known;
   }
 
   const company = { companyDomain: await findDomain(companyName), companyName };

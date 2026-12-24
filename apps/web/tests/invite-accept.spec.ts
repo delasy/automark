@@ -218,6 +218,7 @@ test.describe("Accepting an invite (existing account)", () => {
   }) => {
     const stranger = await signUpSubject(subjectTag(), "Stranger");
     const { context, page } = await openSubjectPage(browser, stranger);
+    const switchAccount = page.getByRole("button", { name: "Switch account", exact: true });
 
     try {
       await test.step("open the invite as a different account", async () => {
@@ -232,8 +233,22 @@ test.describe("Accepting an invite (existing account)", () => {
         ).toHaveCount(0);
       });
 
+      await test.step("Switch account while the connection drops stays on the invite and offers a retry", async () => {
+        await page.route("**/api/auth/sign-out", (route) => route.abort("connectionreset"), {
+          times: 1,
+        });
+        await switchAccount.click();
+        await expect(
+          page.getByText("Couldn't switch account. Try again.", { exact: true }),
+        ).toBeVisible();
+        await expect(switchAccount, "a dropped switch should give the button back").toBeEnabled();
+        await expect(page, "someone still signed in stays on the invite").toHaveURL(
+          (url) => url.pathname === routes.invite(token),
+        );
+      });
+
       await test.step("Switch account opens login for the invited address", async () => {
-        await page.getByRole("button", { name: "Switch account", exact: true }).click();
+        await switchAccount.click();
         await expect(page).toHaveURL(
           (url) =>
             url.pathname === routes.login &&

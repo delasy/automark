@@ -3,7 +3,7 @@
 import { routes } from "@huglead/shared/constants";
 import { isAnalyticsFunnelPath, withReturnPath } from "@huglead/shared/utils";
 import { redirect, RedirectType, usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useClearClientSession } from "../hooks/useClearClientSession";
 import { useSession } from "../hooks/useSession";
 import { SessionViewerContext, useAuthSessionViewer } from "../hooks/useSessionUser";
@@ -39,8 +39,7 @@ export function ClientSessionGuard({ children }: Readonly<ClientSessionGuardProp
   const refetchSession = session.refetch;
   const [isNullSessionConfirmed, setNullSessionConfirmed] = useState(false);
   const [isSignedOutHere, setSignedOutHere] = useState(false);
-  const markSignedOutHere = useCallback(() => setSignedOutHere(true), []);
-  const viewer = useAuthSessionViewer(user, markSignedOutHere);
+  const viewer = useAuthSessionViewer(user, setSignedOutHere);
   const previousUserIdRef = useRef<string | null | undefined>(undefined);
   const recheckRef = useRef<SessionRecheck>("idle");
 

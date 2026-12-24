@@ -1,4 +1,4 @@
-import { type LeadWithContext, LeadStatus, repositories } from "@huglead/db";
+import { type LeadWithContext, repositories } from "@huglead/db";
 import { textTerms } from "../fingerprint.js";
 import { removedProfilesOf } from "../person.js";
 import { usageRecorder } from "../usage.js";
@@ -46,7 +46,7 @@ async function listReachable(employees: readonly EmployeeResult[]): Promise<Reac
 }
 
 export async function findEmployee(
-  { id, productId }: LeadWithContext,
+  { productId }: LeadWithContext,
   companyDomain: string,
 ): Promise<string | null> {
   const employees = await listReachable(
@@ -59,11 +59,10 @@ export async function findEmployee(
     return null;
   }
 
-  const person = await repositories.person.createIfMissing(best.profileUrl, {
+  await repositories.person.createIfMissing(best.profileUrl, {
     ...best.details,
     enrichedAt: null,
   });
-  await repositories.lead.updateIfStatus(id, [LeadStatus.new], { personId: person.id });
 
   return best.profileUrl;
 }

@@ -6,11 +6,10 @@ import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button, Text } from "@huglead/ui";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
+import { useSwitchAccount } from "../../hooks/useSwitchAccount";
 import { getErrorMessage } from "../../lib/api-response";
-import { signOut } from "../../lib/auth-client";
 import { AuthHeading } from "../auth/AuthHeading";
 import { LogoTile } from "../LogoTile";
 import { Note } from "../Note";
@@ -174,14 +173,9 @@ interface MismatchNoticeProps {
 }
 
 function MismatchNotice({ inviteEmail, sessionEmail, token }: Readonly<MismatchNoticeProps>) {
-  const router = useRouter();
-  const [switching, setSwitching] = useState(false);
-
-  const handleSwitch = async () => {
-    setSwitching(true);
-    await signOut();
-    router.push(buildAuthHref(routes.login, token, inviteEmail));
-  };
+  const { isSwitching, switchAccount } = useSwitchAccount(
+    buildAuthHref(routes.login, token, inviteEmail),
+  );
 
   return (
     <>
@@ -189,8 +183,8 @@ function MismatchNotice({ inviteEmail, sessionEmail, token }: Readonly<MismatchN
         You&apos;re logged in as <b className="font-semibold">{sessionEmail}</b>. Log in as the
         invited address to accept.
       </Note>
-      <Button className="w-full" disabled={switching} onClick={handleSwitch} size="lg">
-        {switching ? "Switching…" : "Switch account"}
+      <Button className="w-full" disabled={isSwitching} onClick={switchAccount} size="lg">
+        {isSwitching ? "Switching…" : "Switch account"}
       </Button>
     </>
   );

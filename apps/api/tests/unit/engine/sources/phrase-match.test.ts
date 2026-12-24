@@ -5,6 +5,7 @@ import { matchesPhrase } from "../../../../src/engine/sources/phrase-match.js";
 const word = fc.oneof(
   fc.constantFrom("to", "for", "with", "not", "orbit", "alternatives", "pricing", "used", "c++"),
   fc.constantFrom("notes", "ads", "calories", "agency", "overpriced", "overpricer"),
+  fc.constantFrom("looks", "needer", "needs", "finder", "find", "price", "pricing"),
   fc.string({ unit: fc.constantFrom(..."adeginsé中7"), minLength: 1, maxLength: 7 }),
 );
 const words = fc.array(word, { minLength: 1, maxLength: 7 });
@@ -31,6 +32,8 @@ describe("matchesPhrase", () => {
     ["calorie tracker", "How do you track calories?"],
     ["ad tracker", "How do you track ads?"],
     ["notes app", "Which app is good for a quick note?"],
+    ["price tracker", "How do you track competitor pricing?"],
+    ["email finder", "How do I find emails of shop owners?"],
     ["alternative to Overpricer", "Overpricer is too expensive"],
     ["cheaper alternative", "Is there a cheap one? Any alternatives?"],
     ["orbit", "Orbit is great"],
@@ -51,6 +54,9 @@ describe("matchesPhrase", () => {
     ["notes app", "Maybe this app, maybe not"],
     ["alternative to Overpricer", "Everything in this town is overpriced"],
     ["overpriced Overpricer", "Overpricer opened a second office in Lisbon"],
+    ["alternative to Finder", "I cannot find a good tool"],
+    ["alternative to Needer", "This needs a better tool"],
+    ["look up phone numbers", "The number is up"],
   ])("does not find %j in %j", (phrase, text) => {
     expect(matchesPhrase(phrase, text)).toBe(false);
   });

@@ -404,17 +404,33 @@ describe("a further round of searches on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
-  it("has at most one search more after a crash between two swaps, and the retry goes on", async () => {
+  it("has at most one search more after a crash between two swaps, and the next round goes on", async () => {
+    const own = [await addSearch("dead one"), await addSearch("dead two")];
+    const lost = new Error("D1 lost");
+    plannerAnswers(planOf({ reddit: ["fresh one", "fresh two"] }));
+    vi.spyOn(repositories.productQuery, "drop").mockRejectedValueOnce(lost);
+
+    await expect(deliver(roundJob(own))).resolves.toEqual(["acknowledged"]);
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(lost, {
+      extra: { productId: product.id, round: 2 },
+    });
+    await expect(liveSearches()).resolves.toEqual(["dead one", "dead two", "fresh one"]);
+    const next = nextRounds();
+    expect(next).toEqual([roundJob([...own, await queryIdOf("fresh one")], 3)]);
+
+    plannerAnswers(planOf({ reddit: ["fresh one", "fresh three", "fresh four"] }));
+    await expect(deliver(...next)).resolves.toEqual(["acknowledged"]);
+    await expect(liveSearches()).resolves.toEqual(["fresh four", "fresh one", "fresh three"]);
+  });
+
+  it("is tried again after a crash between two swaps when no round follows", async () => {
     const own = [await addSearch("dead one"), await addSearch("dead two")];
     plannerAnswers(planOf({ reddit: ["fresh one", "fresh two"] }));
     vi.spyOn(repositories.productQuery, "drop").mockRejectedValueOnce(new Error("D1 lost"));
 
-    await expect(deliver(roundJob(own))).resolves.toEqual([RETRIED]);
-    await expect(liveSearches()).resolves.toEqual(["dead one", "dead two", "fresh one"]);
+    await expect(deliver(roundJob(own, 3))).resolves.toEqual([RETRIED]);
 
-    plannerAnswers(planOf({ reddit: ["fresh one", "fresh three", "fresh four"] }));
-    await expect(deliver(roundJob(own))).resolves.toEqual(["acknowledged"]);
-    await expect(liveSearches()).resolves.toEqual(["fresh four", "fresh one", "fresh three"]);
+    expect(nextRounds()).toEqual([]);
   });
 
   it("keeps a phrase the founder adds, and a search that finds a lead, while it plans", async () => {

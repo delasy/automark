@@ -87,7 +87,13 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
 
   const handleSignOut = useCallback(async () => {
     setSigningOut(true);
-    await signOut();
+
+    try {
+      await signOut();
+    } catch (err) {
+      setSigningOut(false);
+      throw err;
+    }
   }, [signOut]);
 
   const resendLabel =

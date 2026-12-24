@@ -130,6 +130,7 @@ test.describe("Email verification gate (new account)", () => {
       name: "Log in to your Huglead account",
       exact: true,
     });
+    const logOut = page.getByRole("button", { name: "Log out", exact: true });
 
     try {
       await context.clearCookies({ name: SESSION_CACHE_COOKIE });
@@ -139,8 +140,18 @@ test.describe("Email verification gate (new account)", () => {
         await expect(gateHeading).toBeVisible();
       });
 
+      await test.step("log out while the connection drops, and the button offers a retry", async () => {
+        await page.route("**/api/auth/sign-out", (route) => route.abort("connectionreset"), {
+          times: 1,
+        });
+        await logOut.click();
+        await expect(page.getByText("Couldn't log out, try again.", { exact: true })).toBeVisible();
+        await expect(logOut, "a dropped log-out should give the button back").toBeEnabled();
+        await expect(gateHeading).toBeVisible();
+      });
+
       await test.step("log out", async () => {
-        await page.getByRole("button", { name: "Log out", exact: true }).click();
+        await logOut.click();
         await expect(page).toHaveURL((url) => url.pathname === routes.login);
         await expect(loginHeading).toBeVisible();
       });

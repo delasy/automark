@@ -862,7 +862,7 @@ test.describe("Account settings — session ended elsewhere (new account)", () =
 });
 
 test.describe("Account settings — connected accounts (authenticated)", () => {
-  test("Google is one row reading Not connected, and its Connect button initiates the Google OAuth link redirect", async ({
+  test("Google is one row reading Not connected, and its Connect button offers a retry when its request is dropped, then initiates the Google OAuth link redirect", async ({
     page,
   }) => {
     await page.route(/accounts\.google\.com/, (route) => route.abort());
@@ -874,6 +874,15 @@ test.describe("Account settings — connected accounts (authenticated)", () => {
     await expect(google, "Google should be one row of the list").toHaveCount(1);
     await expectStatus(google, "Not connected");
     await expect(rowActionsButton(google), "an unlinked Google has no menu").toHaveCount(0);
+
+    await page.route("**/api/auth/link-social", (route) => route.abort("connectionreset"), {
+      times: 1,
+    });
+    await connect.click();
+    await expect(
+      page.getByText("Couldn't connect Google, try again.", { exact: true }),
+    ).toBeVisible();
+    await expect(connect, "a dropped request should give the button back").toBeEnabled();
 
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
     await connect.click();

@@ -178,6 +178,9 @@ describe("grading signals on D1 (integration)", () => {
         newSignal("own", { companyDomain: "novadesk.example" }),
         newSignal("rival", { authorHeadline: "Sales at Orbit" }),
         newSignal("excluded", { text: "Need help with my homework" }),
+        newSignal("job", {
+          text: `[Hiring] Note taker\n\nLocation: Porto\nType: part-time\nPay: 14 an hour\n\n${"You write down what is said. ".repeat(40)}`,
+        }),
         newSignal("vendor", { text: "Try our notes app, use code NOTES" }),
       ],
       NOW,
@@ -201,15 +204,25 @@ describe("grading signals on D1 (integration)", () => {
     });
     expect(grades.get("weak")).toMatchObject({ intent: 20, fit: 50, score: 32, whyNow: null });
     expect(
-      ["aging", "own", "rival", "excluded", "vendor"].map((id) => grades.get(id)),
+      ["aging", "own", "rival", "excluded", "job", "vendor"].map((id) => grades.get(id)),
     ).toMatchObject(
-      ["too_old", "own_company", "competitor_employee", "excluded_word", "vendor_promotion"].map(
-        (filterReason) => ({ filterReason, gradedAt: expect.any(Date), intent: null, score: null }),
-      ),
+      [
+        "too_old",
+        "own_company",
+        "competitor_employee",
+        "excluded_word",
+        "job_ad",
+        "vendor_promotion",
+      ].map((filterReason) => ({
+        filterReason,
+        gradedAt: expect.any(Date),
+        intent: null,
+        score: null,
+      })),
     );
     expect(requests).toHaveLength(1);
     expect(requests.flatMap(askedTexts).toSorted()).toEqual(["strong", "weak"]);
-    await expect(gradedCount()).resolves.toBe(7);
+    await expect(gradedCount()).resolves.toBe(8);
     await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([
       {
         provider: "openrouter",
@@ -457,6 +470,20 @@ describe("turning grades into leads on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
     expect(requests).toHaveLength(1);
     expect([...outcomes.values()]).toEqual(["acknowledged", "acknowledged"]);
+  });
+
+  it("makes no lead of a post the model calls a job ad", async () => {
+    answerByText({ ad: { kind: "hiring" }, buyer: {} });
+
+    await deliverSignals(["ad", "buyer"].map((text) => newSignal(text, { text })));
+
+    await expect(storedLeads()).resolves.toMatchObject([{ topSignal: { externalId: "buyer" } }]);
+    expect((await storedGrades()).get("ad")).toMatchObject({
+      filterReason: "job_ad",
+      gradedAt: expect.any(Date),
+      score: null,
+    });
+    await expect(gradedCount()).resolves.toBe(2);
   });
 
   it("keeps one lead per person, with their best signal, in one batch or several", async () => {
@@ -729,6 +756,33 @@ describe("naming the company behind a web lead on D1 (integration)", () => {
     expect(requests).toHaveLength(1);
     expect(mockReportError).toHaveBeenCalledTimes(reported);
     expect([...outcomes.values()]).toEqual(["acknowledged"]);
+  });
+
+  it.each([
+    {
+      answer: "found no website",
+      stored: { companyDomain: null, companyName: "LUMEN" },
+      keyOf: (signalId: string) => `signal:${signalId}`,
+    },
+    {
+      answer: "found the website",
+      stored: { companyDomain: "lumen.example", companyName: "Lumen" },
+      keyOf: () => "company:lumen.example",
+    },
+  ])("pays for no second lookup when another product's $answer", async ({ keyOf, stored }) => {
+    const requests = answerBrand({ domain: "lumen.example", name: "Lumen" });
+    answerGrades(async (signals) => {
+      await prisma.signal.updateMany({ where: { externalId: "a" }, data: stored });
+      return signals.map((signal) => gradeFor(signal, { company: "Lumen" }));
+    });
+
+    await deliverSignals([newSignal("a", LUMEN)]);
+
+    expect(requests).toEqual([]);
+    const { id = "" } = (await storedGrades()).get("a")?.signal ?? {};
+    await expect(storedLeads()).resolves.toMatchObject([
+      { personKey: keyOf(id), topSignal: stored },
+    ]);
   });
 
   it("filters a competitor's own news once its website is known", async () => {

@@ -1,6 +1,6 @@
 import { emails } from "@huglead/shared/constants";
 
-export const PRIVACY_CONTENT = `Aaron Delasy, an individual, operates Huglead and is responsible for the personal data Huglead collects and uses (the "data controller"). In this policy, "we" and "us" mean Aaron Delasy.
+export const PRIVACY_CONTENT = `Aaron Delasy, an individual based in Ukraine, operates Huglead and is responsible for the personal data Huglead collects and uses (the "data controller"). In this policy, "we" and "us" mean Aaron Delasy.
 
 This policy speaks to two groups of people:
 

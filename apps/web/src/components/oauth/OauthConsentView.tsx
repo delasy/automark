@@ -29,7 +29,9 @@ export function OauthConsentView({
   request,
 }: Readonly<OauthConsentViewProps>) {
   const decision = useConsentDecision();
-  const { isSwitching, switchAccount } = useSwitchAccount(request.restartPath);
+  const { isSwitching, switchAccount } = useSwitchAccount(
+    withReturnPath(routes.login, request.restartPath),
+  );
   const [payingLater, setPayingLater] = useState(false);
   const isBusy = decision.isSending || isSwitching;
 

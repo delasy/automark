@@ -100,12 +100,24 @@ test.describe("Login page (guest)", () => {
     expect(hydrationErrors, "the login page should hydrate cleanly").toEqual([]);
   });
 
-  test("the Google button initiates the Google OAuth redirect", async ({ page }) => {
-    await page.route(/accounts\.google\.com/, (route) => route.abort());
+  test("the Google button offers a retry when its request is dropped, then initiates the Google OAuth redirect", async ({
+    page,
+  }) => {
+    const google = page.getByRole("button", { name: "Continue with Google", exact: true });
+    await page.route(GOOGLE_SIGN_IN, (route) => route.abort());
+    await page.route(`**${GOOGLE_SIGN_IN_PATH}`, (route) => route.abort("connectionreset"), {
+      times: 1,
+    });
     await page.goto(routes.login);
 
-    const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
-    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await google.click();
+    await expect(
+      page.getByText("Couldn't continue with Google, try again.", { exact: true }),
+    ).toBeVisible();
+    await expect(google, "a dropped request should give the button back").toBeEnabled();
+
+    const googleRedirect = page.waitForRequest(GOOGLE_SIGN_IN);
+    await google.click();
 
     const request = await googleRedirect;
     expect(request.url(), "the button should send the browser to Google").toContain(

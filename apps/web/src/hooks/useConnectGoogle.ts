@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { getReadableMessage } from "../lib/api-response";
 import { linkSocial } from "../lib/auth-client";
 
+const CONNECT_ERROR_FALLBACK = "Couldn't connect Google, try again.";
+
 interface UseConnectGoogleResult {
   connect: () => Promise<void>;
   isConnecting: boolean;
@@ -18,15 +20,21 @@ export function useConnectGoogle(): UseConnectGoogleResult {
     setConnecting(true);
     const origin = window.location.origin;
 
-    const { error } = await linkSocial({
-      provider: GOOGLE_PROVIDER_ID,
-      callbackURL: `${origin}${routes.account}`,
-      errorCallbackURL: `${origin}${routes.account}`,
-    });
+    try {
+      const { error } = await linkSocial({
+        provider: GOOGLE_PROVIDER_ID,
+        callbackURL: `${origin}${routes.account}`,
+        errorCallbackURL: `${origin}${routes.account}`,
+      });
 
-    if (error) {
+      if (error) {
+        setConnecting(false);
+        toast.error(getReadableMessage(error.message, CONNECT_ERROR_FALLBACK));
+      }
+    } catch (err) {
       setConnecting(false);
-      toast.error(getReadableMessage(error.message, "Couldn't connect Google, try again."));
+      toast.error(CONNECT_ERROR_FALLBACK);
+      throw err;
     }
   }, []);
 

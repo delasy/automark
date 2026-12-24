@@ -825,7 +825,7 @@ We're moving our production jobs off it before the renewal in three weeks. Haven
       label: { kind: "hiring", lead: true },
       signal: {
         id: "cron-15",
-        source: "linkedin",
+        source: "web",
         kind: "asking",
         authorHeadline: "Head of engineering, Pebblequill",
         companyName: "Pebblequill",

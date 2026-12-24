@@ -124,7 +124,7 @@ async function toUpdates(
       const { company, ...scored } = answer;
       const isLead = scored.score >= engineConstants.leadScoreThreshold;
       const signal = await nameCompany(grade.signal, isLead ? company : null, findDomain);
-      const filterReason = findFilterReason(signal, product, oldestPostedAt(now));
+      const filterReason = findFilterReason(signal, product, oldestPostedAt(now), scored.kind);
 
       return [
         {
