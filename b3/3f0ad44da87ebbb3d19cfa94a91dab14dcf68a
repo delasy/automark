@@ -1,0 +1,31 @@
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_7b13801073430e::t_c702e83cb37884 10-12,29
+  s_7b13801073430e::t_1f784903667cbf 37
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_7b13801073430e::t_c702e83cb37884 15-19
+apps/api/src/engine/profile/plan-searches.ts
+  s_7b13801073430e::t_c702e83cb37884 22,24,26-27,30,70-72,114-118,121-122,124,182
+  s_7b13801073430e::t_1963c6056a2b8f 67
+  s_7b13801073430e::t_2a2f659eb9c825 23,25,63,68-69,76,119-120
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_7b13801073430e::t_c702e83cb37884 310,323,325-327,329,352-355,357-358
+  s_7b13801073430e::t_122e58d624e9b0 319-322,324,356
+apps/api/src/engine/grading/grader.ts
+  s_7b13801073430e::t_12cbffb23ea102 93,97-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b33f0ad44da87ebbb3d19cfa94a91dab14dcf68a",
+  "prompts": {},
+  "sessions": {
+    "s_7b13801073430e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80d19c49-13df-48f2-b825-3f08962eab25",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
