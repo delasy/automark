@@ -1,5 +1,6 @@
 import { initialReleaseEntry } from "./2026-12-22-initial-release.js";
 import { restyleAndLogoEntry } from "./2026-12-23-restyle-and-logo.js";
+import { fixFirstLeadYieldEntry } from "./2026-12-24-fix-first-lead-yield.js";
 import { launchCheckEntry } from "./2026-12-24-launch-check.js";
 
 export interface ChangelogItem {
@@ -29,6 +30,7 @@ export const changelogItems: ChangelogItem[] = [
   initialReleaseEntry,
   restyleAndLogoEntry,
   launchCheckEntry,
+  fixFirstLeadYieldEntry,
 ].sort(compareChangelogItemsDesc);
 
 export const changelogCards: ChangelogCard[] = changelogItems

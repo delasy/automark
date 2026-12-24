@@ -3,14 +3,14 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { buildProfileJob } from "../../src/engine/jobs/build-profile.job.js";
-import type { EngineMessage } from "../../src/engine/messages.js";
+import type { EngineMessage, EngineMessageOf } from "../../src/engine/messages.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { SignalSources } from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
 import { setProductTool } from "../../src/engine/tools/set-product.tool.js";
-import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
+import { failNextSend, jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
 import {
   acmePage,
   acmePlan,
@@ -125,6 +125,18 @@ async function liveCounts(): Promise<Record<string, number>> {
   return Object.fromEntries([...buckets].map(([bucket, { length }]) => [bucket, length]));
 }
 
+async function buyerSearchIds(): Promise<string[]> {
+  const searches = await liveSearches();
+
+  return searches
+    .flatMap(({ id, source, spec }) => (spec.type === "phrase" && source !== "web" ? [id] : []))
+    .toSorted();
+}
+
+function roundJobs(): Array<EngineMessageOf<"searches.extend">> {
+  return sentJobs.filter((job) => job.type === "searches.extend");
+}
+
 function manyPhrases(topic: string, kind: string, count = 10) {
   return Array.from({ length: count }, (_, index) => ({
     phrase: `${topic} story ${String(index)}`,
@@ -223,7 +235,7 @@ describe("planning searches on D1 (integration)", () => {
     });
   });
 
-  it("polls new searches once at once where the source is on, and stores the others", async () => {
+  it("polls new searches once at once where the source is on, stores the others, and queues the next round", async () => {
     answerModel(acmeProfile);
     await startBuild();
 
@@ -235,8 +247,14 @@ describe("planning searches on D1 (integration)", () => {
     );
     expect(polled).toHaveLength(2);
     expect(searches).toHaveLength(6);
-    expect(sentJobs).toHaveLength(2);
+    expect(sentJobs.slice(0, -1)).toHaveLength(2);
     expect(sentJobs).toEqual(expect.arrayContaining(polled));
+    const [round, ...others] = roundJobs();
+    expect(others).toEqual([]);
+    expect(round).toMatchObject({ productId: (await storedProduct()).id, round: 2 });
+    expect(round?.queryIds.toSorted()).toEqual(await buyerSearchIds());
+    expect(round?.queryIds).toHaveLength(4);
+    expect(round === undefined ? undefined : jobDelays.get(round)).toBe(120);
     await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
   });
 
@@ -248,8 +266,8 @@ describe("planning searches on D1 (integration)", () => {
     const daysAgo = (days: number) => new Date(Date.now() - days * time.ONE_DAY);
 
     for (const query of shared.filter(({ kind }) => kind === "asking")) {
-      await storeSignals(query, [newSignal("old", { postedAt: daysAgo(15) })], daysAgo(10));
-      await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(13) })], daysAgo(10));
+      await storeSignals(query, [newSignal("old", { postedAt: daysAgo(31) })], daysAgo(10));
+      await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(29) })], daysAgo(10));
     }
 
     await subscribeProduct({
@@ -304,10 +322,10 @@ describe("planning searches on D1 (integration)", () => {
     );
     await expect(prisma.signalQuery.count()).resolves.toBe(searchCount);
     await expect(gradeJobsOf(await storedProduct())).resolves.toEqual([["recent"]]);
-    expect(sentJobs).toHaveLength(1);
+    expect(sentJobs.map(({ type }) => type)).toEqual(["signals.grade", "searches.extend"]);
   });
 
-  it("plans only into the room left, and never takes back what was dropped", async () => {
+  it("plans only into the room left, sees what earlier phrases brought, and never takes back what was dropped", async () => {
     answerModel(acmeProfile);
     const jobs = await startBuild();
     await deliverBuild();
@@ -316,8 +334,17 @@ describe("planning searches on D1 (integration)", () => {
       ["asking", "engaging"].includes(kind),
     );
 
+    const now = new Date();
+    const ran = (await liveSearches()).filter(({ source }) => source !== "x");
+
+    for (const { id: queryId, kind } of ran) {
+      const [graded, leads] = kind === "asking" ? [12, 1] : [40, 0];
+      await prisma.signalQuery.update({ where: { id: queryId }, data: { lastRunAt: now } });
+      await repositories.productQuery.recordGrades({ graded, leads, now, productId, queryId });
+    }
+
     for (const { id: queryId } of dropped) {
-      await repositories.productQuery.drop({ now: new Date(), productId, queryId });
+      await repositories.productQuery.drop({ now, productId, queryId });
     }
 
     await changeProducts(team, { status: "building" });
@@ -340,10 +367,13 @@ describe("planning searches on D1 (integration)", () => {
         room: { reddit: 7, x: 7, linkedin: 4, web: 4 },
         existing_searches: { reddit: [], x: [], linkedin: [], web: [] },
         known_phrases: {
-          reddit: expect.arrayContaining(acmePlan.reddit.map(({ phrase }) => phrase)),
-          x: ["still waiting for payment"],
-          linkedin: ["late payments hurt studios"],
-          web: ["design studio raises funding"],
+          reddit: expect.arrayContaining([
+            { phrase: "clients never pay on time", posts: 40, leads: 0 },
+            { phrase: "how do you chase invoices", posts: 12, leads: 1 },
+          ]),
+          x: [{ phrase: "still waiting for payment" }],
+          linkedin: [{ phrase: "late payments hurt studios", posts: 40, leads: 0 }],
+          web: [{ phrase: "design studio raises funding", posts: 40, leads: 0 }],
         },
       }),
     );
@@ -386,6 +416,9 @@ describe("retrying a build on D1 (integration)", () => {
 
     await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
     await expect(liveCounts()).resolves.toEqual(FULL_MIX);
+    expect(roundJobs().map(({ queryIds }) => queryIds.toSorted())).toEqual([
+      await buyerSearchIds(),
+    ]);
     await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
     expect(scrapes).toHaveLength(1);
     expect(writes).toHaveBeenCalledTimes(1);
@@ -400,8 +433,12 @@ describe("retrying a build on D1 (integration)", () => {
     await expect(deliverBuild()).resolves.toEqual(RETRIED);
     const searches = await liveSearches();
     const calls = model.length;
+    const [firstTry] = roundJobs();
 
     await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+
+    expect(firstTry?.queryIds).toHaveLength(21);
+    expect(roundJobs()).toEqual([firstTry]);
 
     await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
     await expect(liveSearches()).resolves.toEqual(searches);

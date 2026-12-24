@@ -35,14 +35,14 @@ async function readFirstPage<T>(
 }
 
 export async function searchLinkedInThroughTreg(
-  { postedLimit, words }: LinkedInSearch,
+  { postedLimit, sortBy, words }: LinkedInSearch,
   treg: TregClient,
 ): Promise<LinkedInPost[]> {
   return readFirstPage(treg, {
     endpoint: POST_SEARCH_ENDPOINT,
     item: FIRST_PAGE,
     itemSchema: LinkedInPostSchema,
-    params: { search: words, sortBy: "date", postedLimit },
+    params: { search: words, sortBy, postedLimit },
   });
 }
 

@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 describe("consumeEngineBatch", () => {
-  it("runs each of the seven messages through the handler of its type and acknowledges it", async () => {
+  it("runs each of the eight messages through the handler of its type and acknowledges it", async () => {
     const handled: EngineMessage[] = [];
     const handle = async (message: EngineMessage): Promise<void> => {
       handled.push(message);
@@ -55,6 +55,7 @@ describe("consumeEngineBatch", () => {
       batchOf(...allMessages.map((message) => delivery(message.type, message))),
       {
         "profile.build": load,
+        "searches.extend": load,
         "query.poll": load,
         "query.collect": load,
         "signals.grade": load,
