@@ -37,6 +37,7 @@ export { httpStatus } from "./http-status.constant.js";
 export { limits } from "./limits.constant.js";
 export type { LimitKey } from "./limits.constant.js";
 export { HUGLEAD_LINK_DOMAIN, partnerLinkDomains } from "./link-rel.constant.js";
+export { MCP_URL } from "./mcp.constant.js";
 export { accessibleSubscriptionStatuses, hugleadPlan } from "./plan.constant.js";
 export type { BillingInterval, TeamPlanKey } from "./plan.constant.js";
 export { queryKeys } from "./query-keys.constant.js";

@@ -26,6 +26,14 @@ export const CHANGELOG_COPY: MarketingPageCopy = {
 
 export const CHANGELOG_EYEBROW = "Changelog";
 
+export const CONNECT_COPY: MarketingPageCopy = {
+  title: "Connect Huglead to Claude, ChatGPT, Gemini, Antigravity or Grok",
+  description:
+    "One URL connects Huglead to the AI assistant you already use. Steps for Claude, ChatGPT, the Gemini app, Antigravity and Grok.",
+  heading: "Connect your assistant",
+  intro: "Add this URL to the assistant you already use. You do it once.",
+};
+
 export const PRICING_COPY: MarketingPageCopy = {
   title: `Huglead pricing: ${PLAN_MONTHLY_PRICE}`,
   description: `Huglead is one plan at ${PLAN_MONTHLY_PRICE} with everything included and no usage limits. Cancel any time.`,

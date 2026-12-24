@@ -8,17 +8,19 @@ import { SiteHeader } from "./SiteHeader";
 interface MinimalPageShellProps {
   children: ReactNode;
   currentPath?: string;
+  headerActions?: ReactNode;
   maxWidthClass: string;
 }
 
 export function MinimalPageShell({
   children,
   currentPath,
+  headerActions,
   maxWidthClass,
 }: Readonly<MinimalPageShellProps>) {
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-fg">
-      <SiteHeader currentPath={currentPath} />
+      <SiteHeader actions={headerActions} currentPath={currentPath} />
 
       <main className="w-full flex-1 py-16 outline-none" id={SITE_MAIN_ID} tabIndex={-1}>
         <div className={marketingContainerClassName}>

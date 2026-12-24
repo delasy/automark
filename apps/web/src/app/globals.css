@@ -127,7 +127,6 @@
   --color-glass: color-mix(in srgb, var(--color-bg-elevated) 88%, transparent);
   --spacing-site-header: 4rem;
   --spacing-anchor-offset: calc(var(--spacing-site-header) + 1.5rem);
-  --breakpoint-xs: 22.5rem;
 
   --animate-consent-in: consent-in 0.18s var(--ease-arrival);
   --animate-skeleton-sweep: skeleton-sweep 1.4s var(--ease-travel) infinite;

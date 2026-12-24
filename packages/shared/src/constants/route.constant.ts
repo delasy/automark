@@ -8,6 +8,7 @@ export const routes = {
   account: "/account",
   accountApproveEmail: "/account/approve-email",
   changelog: "/changelog",
+  connect: "/connect",
   dashboard: "/dashboard",
   forgotPassword: "/forgot-password",
   home: "/",

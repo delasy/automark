@@ -2,6 +2,7 @@ import { routes } from "../constants/route.constant.js";
 
 const funnelRoots: readonly string[] = [
   routes.changelog,
+  routes.connect,
   routes.onboarding,
   routes.pricing,
   routes.signup,

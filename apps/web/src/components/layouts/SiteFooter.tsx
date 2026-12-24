@@ -12,6 +12,7 @@ import { siteLinkFocusClassName, type SiteNavLink } from "./site-nav.constant";
 const FOOTER_LINKS: ReadonlyArray<SiteNavLink> = [
   { href: routes.privacy, label: "Privacy" },
   { href: routes.terms, label: "Terms" },
+  { href: routes.pricing, label: "Pricing" },
   { href: routes.changelog, label: "Changelog" },
 ];
 

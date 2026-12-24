@@ -7,7 +7,7 @@ interface MarketingPageHeaderProps {
   actions?: ReactNode;
   as?: MarketingHeaderBandElement;
   copy: MarketingPageCopy;
-  eyebrow: string;
+  eyebrow?: string;
   introClassName?: string;
 }
 

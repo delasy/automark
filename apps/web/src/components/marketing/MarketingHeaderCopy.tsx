@@ -4,7 +4,7 @@ import { marketingEyebrowClassName, marketingHeadingClassName } from "./marketin
 
 interface MarketingHeaderCopyProps {
   actions?: ReactNode;
-  eyebrow: string;
+  eyebrow?: string;
   heading: string;
   headingClassName?: string;
   intro?: ReactNode;
@@ -21,7 +21,9 @@ export function MarketingHeaderCopy({
 }: Readonly<MarketingHeaderCopyProps>) {
   return (
     <div className="flex min-w-0 flex-col">
-      <Text className={cn(marketingEyebrowClassName, "mb-4")}>{eyebrow}</Text>
+      {eyebrow === undefined ? null : (
+        <Text className={cn(marketingEyebrowClassName, "mb-4")}>{eyebrow}</Text>
+      )}
 
       <Heading
         className={cn(

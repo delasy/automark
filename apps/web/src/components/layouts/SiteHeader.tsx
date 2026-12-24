@@ -1,5 +1,6 @@
 import { routes } from "@huglead/shared/constants";
 import { cn, Link } from "@huglead/ui";
+import type { ReactNode } from "react";
 import { LogoLockup } from "../LogoLockup";
 import {
   marketingContainerClassName,
@@ -10,10 +11,14 @@ import { SiteHeaderAuthButtons } from "./SiteHeaderAuthButtons";
 import { SiteNavLinkItem } from "./SiteNavLinkItem";
 
 interface SiteHeaderProps {
+  actions?: ReactNode;
   currentPath?: string;
 }
 
-export function SiteHeader({ currentPath }: Readonly<SiteHeaderProps>) {
+export function SiteHeader({
+  actions = <SiteHeaderAuthButtons />,
+  currentPath,
+}: Readonly<SiteHeaderProps>) {
   return (
     <>
       <a
@@ -31,18 +36,18 @@ export function SiteHeader({ currentPath }: Readonly<SiteHeaderProps>) {
       <header className="sticky top-0 z-40 h-site-header border-b border-border bg-bg/90 backdrop-blur">
         <nav
           aria-label="Primary"
-          className={cn(marketingContainerClassName, "flex h-full items-center gap-2")}
+          className={cn(marketingContainerClassName, "flex h-full items-center gap-1 sm:gap-2")}
         >
           <Link
             aria-label="Huglead home"
             className={cn(
-              "mr-3 flex shrink-0 items-center rounded-md sm:mr-6",
+              "flex shrink-0 items-center rounded-md sm:mr-6",
               marketingPhoneTargetClassName,
               siteLinkFocusClassName,
             )}
             href={routes.home}
           >
-            <LogoLockup wordmarkClassName="hidden xs:inline" />
+            <LogoLockup wordmarkClassName="hidden sm:inline" />
           </Link>
 
           <ul className="flex items-center gap-1">
@@ -54,6 +59,7 @@ export function SiteHeader({ currentPath }: Readonly<SiteHeaderProps>) {
                   "aria-[current=page]:text-fg",
                   marketingPhoneTargetClassName,
                   siteLinkFocusClassName,
+                  link.footerOnPhone === true ? "max-sm:hidden" : "",
                 )}
                 currentPath={currentPath}
                 key={link.href}
@@ -62,9 +68,7 @@ export function SiteHeader({ currentPath }: Readonly<SiteHeaderProps>) {
             ))}
           </ul>
 
-          <div className="ml-auto flex items-center gap-2">
-            <SiteHeaderAuthButtons />
-          </div>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">{actions}</div>
         </nav>
       </header>
     </>
