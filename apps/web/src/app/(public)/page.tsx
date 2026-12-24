@@ -15,7 +15,7 @@ export default function HomePage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader currentPath={routes.home} />
 
-      <main className="w-full flex-1 outline-none" id={SITE_MAIN_ID} tabIndex={-1}>
+      <main className="flex w-full flex-1 flex-col outline-none" id={SITE_MAIN_ID} tabIndex={-1}>
         <LandingHero />
       </main>
 

@@ -5,6 +5,7 @@ const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function createFormatters(timeZone: string | undefined) {
   return {
     date: new Intl.DateTimeFormat("en-CA", { timeZone }),
+    long: new Intl.DateTimeFormat("en-US", { timeZone, dateStyle: "long" }),
     time: new Intl.DateTimeFormat("en-CA", { timeZone, hour: "2-digit", minute: "2-digit" }),
     datetime: new Intl.DateTimeFormat("en-CA", {
       timeZone,
@@ -54,7 +55,7 @@ function createFormatters(timeZone: string | undefined) {
 const localFormatters = createFormatters(undefined);
 const utcFormatters = createFormatters("UTC");
 
-export type DatetimeStyle = "date" | "time" | "datetime" | "clock" | "dayClock";
+export type DatetimeStyle = "date" | "long" | "time" | "datetime" | "clock" | "dayClock";
 
 function formattersFor(value: string | number): ReturnType<typeof createFormatters> {
   const isDateOnly = typeof value === "string" && DATE_ONLY_PATTERN.test(value);

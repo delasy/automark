@@ -12,7 +12,7 @@ import { currentReturnPath } from "../lib/return-path";
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
 
 const ForgotPasswordSchema = z.object({
-  email: z.email("enter a valid email"),
+  email: z.email("Enter a valid email"),
 });
 
 type ForgotPasswordValues = z.infer<typeof ForgotPasswordSchema>;

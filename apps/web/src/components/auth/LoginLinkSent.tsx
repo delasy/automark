@@ -10,13 +10,10 @@ export function LoginLinkSent() {
     <AuthStep autoFocus={false} stepKey="login-link-sent">
       <AuthBadgeIcon kind="mail-open" />
 
-      <div className="mt-4">
-        <AuthHeading
-          subtitle="we sent you a login link. open it on this device to finish signing in."
-          title="check your inbox"
-        />
-      </div>
-
+      <AuthHeading
+        subtitle="We sent you a login link. Open it on this device to finish signing in."
+        title="Check your inbox"
+      />
       <Suspense fallback={<LoginLinkSentLinks returnPath={null} />}>
         <LoginLinkSentSearchLinks />
       </Suspense>

@@ -40,12 +40,11 @@ interface ApprovalFailedProps {
 function ApprovalFailed({ message }: Readonly<ApprovalFailedProps>) {
   return (
     <AuthStep autoFocus={false} stepKey="approve-email-failed">
+      <AuthBadgeIcon kind="failed" />
       <AuthHeading subtitle={message} title="Couldn't approve the change" />
-      <div className="mt-6">
-        <Button className="w-full" href={routes.account} size="lg">
-          Go to account settings
-        </Button>
-      </div>
+      <Button className="w-full" href={routes.account} size="lg">
+        Go to account settings
+      </Button>
     </AuthStep>
   );
 }
@@ -54,12 +53,10 @@ function ApprovalDone() {
   return (
     <AuthStep autoFocus={false} stepKey="approve-email-done">
       <AuthBadgeIcon kind="check" />
-      <div className="mt-4">
-        <AuthHeading
-          subtitle="Now open the link we sent to your new address to finish."
-          title="Change approved"
-        />
-      </div>
+      <AuthHeading
+        subtitle="Now open the link we sent to your new address to finish."
+        title="Change approved"
+      />
     </AuthStep>
   );
 }
@@ -73,29 +70,24 @@ interface ApprovalRequestProps {
 function ApprovalRequest({ approving, newEmail, onApprove }: Readonly<ApprovalRequestProps>) {
   return (
     <AuthStep autoFocus={false} stepKey="approve-email-request">
-      <div className="break-words">
-        <AuthHeading
-          subtitle={
-            newEmail === null ? (
-              "Someone asked to move this Huglead account to a new email address."
-            ) : (
-              <>
-                Someone asked to move this Huglead account to{" "}
-                <span className="font-medium text-fg">{newEmail}</span>.
-              </>
-            )
-          }
-          title="Approve email change"
-        />
-      </div>
-
-      <div className="mt-6">
-        <Button className="w-full" disabled={approving} onClick={onApprove} size="lg">
-          {approving ? "Approving…" : "Approve change"}
-        </Button>
-      </div>
-
-      <Text className="m-0 mt-5 text-xs text-fg-muted">
+      <AuthBadgeIcon kind="mail" />
+      <AuthHeading
+        subtitle={
+          newEmail === null ? (
+            "Someone asked to move this Huglead account to a new email address."
+          ) : (
+            <>
+              Someone asked to move this Huglead account to{" "}
+              <strong className="font-medium text-fg">{newEmail}</strong>.
+            </>
+          )
+        }
+        title="Approve email change"
+      />
+      <Button className="w-full" disabled={approving} onClick={onApprove} size="lg">
+        {approving ? "Approving…" : "Approve change"}
+      </Button>
+      <Text className="mt-4.5 text-fg-muted">
         If this wasn&apos;t you, ignore the email. Nothing changes unless you approve.
       </Text>
     </AuthStep>

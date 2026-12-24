@@ -6,7 +6,7 @@ interface AuthEmailFieldProps extends Omit<AuthFieldProps, "label"> {
 
 export function AuthEmailField({
   error,
-  label = "email",
+  label = "Email",
   ...inputProps
 }: Readonly<AuthEmailFieldProps>) {
   return (

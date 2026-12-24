@@ -21,7 +21,7 @@ export function useAcceptInvite() {
     mutationFn: async ({ token }) => {
       const body = await unwrapJson(
         () => apiClient.api.invites[":token"].accept.$post({ param: { token } }),
-        "Failed to accept invite",
+        "Couldn't accept the invite. Try again.",
       );
 
       return body.data;

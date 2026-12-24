@@ -1,9 +1,18 @@
 import { cn, touchTarget as touchTargetClass } from "../utils.js";
 
 export type ButtonVariant =
-  "solid" | "outline" | "plain" | "link" | "bare" | "inline" | "row" | "secondary" | "elevated";
+  | "solid"
+  | "outline"
+  | "plain"
+  | "link"
+  | "bare"
+  | "inline"
+  | "row"
+  | "secondary"
+  | "elevated"
+  | "inverse";
 export type ButtonColor = "primary" | "neutral" | "strong" | "danger";
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "dialog" | "tile";
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "card" | "dialog" | "tile";
 export type ButtonShape = "pill";
 
 const pillStyles = cn("rounded-full px-4");
@@ -13,6 +22,10 @@ const sizeStyles: Record<ButtonSize, string> = {
   sm: cn("h-8 rounded-control-sm px-3 text-label/5"),
   md: cn("h-9 rounded-control px-3.5 text-sm/5"),
   lg: cn("h-11 rounded-control-lg px-4.5 text-card/5 [&_[data-slot=icon]]:size-4.75"),
+  card: cn(
+    "h-9 rounded-control px-3.5 text-sm/5",
+    "md:h-11 md:rounded-control-lg md:px-4.5 md:text-card/5",
+  ),
   dialog: cn(
     "h-9 rounded-control px-3.5 text-sm/5",
     "max-sm:h-11 max-sm:rounded-control-lg max-sm:text-card/5",
@@ -25,9 +38,10 @@ const sizeStyles: Record<ButtonSize, string> = {
 
 const linkSizeStyles: Record<ButtonSize, string> = {
   xs: cn("text-xs"),
-  sm: cn("text-sm"),
+  sm: cn("text-label/5"),
   md: cn("text-sm"),
   lg: cn("text-sm"),
+  card: cn("text-sm"),
   dialog: cn("text-sm"),
   tile: cn("text-sm"),
 };
@@ -36,6 +50,9 @@ const solidNeutralStyles = cn("bg-fg text-bg hover:bg-fg-soft");
 const whiteStyles = cn(
   "bg-bg-control text-fg shadow-control",
   "hover:bg-bg-control-hover data-popup-open:bg-bg-control-hover",
+);
+const inverseStyles = cn(
+  "bg-bg-control text-accent hover:bg-accent-wash focus-visible:outline-accent-fg",
 );
 const secondaryNeutralStyles = cn(
   "bg-bg-hover text-fg hover:bg-bg-press data-popup-open:bg-bg-press",
@@ -81,6 +98,10 @@ const variantStyles: Record<`${ButtonVariant}-${ButtonColor}`, string> = {
   "elevated-neutral": whiteStyles,
   "elevated-strong": whiteStyles,
   "elevated-danger": whiteStyles,
+  "inverse-primary": inverseStyles,
+  "inverse-neutral": inverseStyles,
+  "inverse-strong": inverseStyles,
+  "inverse-danger": inverseStyles,
 };
 
 const fadedDisabledStyles = cn("disabled:opacity-45 aria-disabled:opacity-45");
@@ -92,6 +113,7 @@ const filledDisabledStyles = cn(
 );
 const filledVariants: ReadonlySet<ButtonVariant> = new Set([
   "elevated",
+  "inverse",
   "outline",
   "secondary",
   "solid",
@@ -116,8 +138,9 @@ function shapeStyles(variant: ButtonVariant, size: ButtonSize): string {
 
   if (variant === "link") {
     return cn(
-      "rounded-chip font-normal underline decoration-transparent decoration-1 underline-offset-3",
+      "rounded-chip font-medium underline decoration-transparent decoration-1 underline-offset-3",
       "transition-[color,text-decoration-color] duration-150 ease-quick hover:decoration-current",
+      "[&_[data-slot=icon]]:size-4 [&_[data-slot=icon]]:shrink-0",
       linkSizeStyles[size],
     );
   }

@@ -6,5 +6,5 @@ interface InviteShellProps {
 }
 
 export function InviteShell({ children }: Readonly<InviteShellProps>) {
-  return <CardPageFrame className="flex flex-col gap-5">{children}</CardPageFrame>;
+  return <CardPageFrame>{children}</CardPageFrame>;
 }

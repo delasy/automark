@@ -3,7 +3,7 @@ import { cn, touchTarget } from "../utils.js";
 import { pressMotion } from "./button-styles.js";
 import { trimToCap } from "./cap-trim.js";
 
-type ChipColor = "neutral" | "accent" | "danger" | "success" | "warning";
+type ChipColor = "neutral" | "accent" | "danger" | "inverse" | "success" | "warning";
 
 interface BaseChipProps {
   children: ReactNode;
@@ -34,6 +34,7 @@ const colorStyles: Record<ChipColor, string> = {
   neutral: cn("bg-bg-chip text-fg-soft"),
   accent: cn("bg-accent-tint text-accent-ink"),
   danger: cn("bg-danger-tint text-danger-ink"),
+  inverse: cn("bg-accent-shade text-accent-fg"),
   success: cn("bg-success-tint text-success-ink"),
   warning: cn("bg-warning-tint text-warning-ink"),
 };

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 
-export const TURNSTILE_ERROR = "couldn't verify you're human, try again.";
+export const TURNSTILE_ERROR = "Couldn't verify you're human, try again.";
 
 interface UseTurnstileTokenArgs {
   setError: (message: string) => void;

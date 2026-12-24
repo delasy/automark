@@ -14,10 +14,10 @@ import {
 import { fakeTurnstileToken, installFakeTurnstile, issueTurnstileToken } from "./support/turnstile";
 
 const ALREADY_EXISTS =
-  "an account with this email already exists — log in and connect Google in account settings.";
+  "An account with this email already exists. Log in and connect Google in account settings.";
 
-const ALREADY_REGISTERED = "this email is already registered, log in instead.";
-const SIGNUP_GENERIC = "couldn't create your account, try again.";
+const ALREADY_REGISTERED = "This email is already registered, log in instead.";
+const SIGNUP_GENERIC = "Couldn't create your account, try again.";
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
 const CORS_HEADERS = {
@@ -34,7 +34,7 @@ const SIGN_UP_EMAIL_PATH = "/api/auth/sign-up/email";
 const CAPTCHA_HEADER = "x-captcha-response";
 
 const loginHeading = (page: Page) =>
-  page.getByRole("heading", { name: "log in to your Huglead account" });
+  page.getByRole("heading", { name: "Log in to your Huglead account" });
 
 const EMAIL_UNVERIFIED_URL = `${apiBaseUrl}/api/e2e/users/me/email-unverified`;
 const SESSION_CACHE_COOKIE = /session_data$/u;
@@ -69,11 +69,11 @@ function recordSignupCaptchas(page: Page): Array<string | null> {
 }
 
 function createAccountButton(page: Page): Locator {
-  return page.getByRole("button", { name: "create account", exact: true });
+  return page.getByRole("button", { name: "Create account", exact: true });
 }
 
 async function createAccountWithFreshToken(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
   await page.getByRole("checkbox", { name: TERMS_CHECKBOX_NAME }).check();
   await expect(
     createAccountButton(page),
@@ -102,7 +102,7 @@ test.describe("Signup page (guest)", () => {
     await page.goto(routes.signup);
 
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
-    await page.getByRole("button", { name: "sign up with Google" }).click();
+    await page.getByRole("button", { name: "Sign up with Google" }).click();
 
     const request = await googleRedirect;
     expect(request.url(), "the button should send the browser to Google").toContain(
@@ -121,35 +121,35 @@ test.describe("Signup page (guest)", () => {
     page,
   }, testInfo) => {
     const email = uniqueEmail(testInfo.parallelIndex);
-    const createButton = page.getByRole("button", { name: "create account", exact: true });
+    const createButton = page.getByRole("button", { name: "Create account", exact: true });
 
     await test.step("open signup and choose email", async () => {
       await page.goto(routes.signup);
       await expect(
-        page.getByRole("heading", { name: "create your Huglead account", exact: true }),
+        page.getByRole("heading", { name: "Create your Huglead account", exact: true }),
       ).toBeVisible();
-      await page.getByRole("button", { name: "sign up with email", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+      await page.getByRole("button", { name: "Sign up with email", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
     });
 
     await test.step("enter the email", async () => {
       const emailField = page.getByRole("textbox", { name: EMAIL_FIELD_NAME });
       await expect(emailField).toHaveValue("");
       await emailField.fill(email);
-      await page.getByRole("button", { name: "continue", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "set up your profile" })).toBeVisible();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
     });
 
     await test.step("enter a name and password", async () => {
       await enterProfileStep(page, "E2E Signup User");
-      await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
     });
 
     await test.step("go back to the profile and return to review", async () => {
-      await page.getByRole("button", { name: "back to profile", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "set up your profile" })).toBeVisible();
-      await page.getByRole("button", { name: "continue", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+      await page.getByRole("button", { name: "Back to profile", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
     });
 
     await test.step("create account stays disabled until the terms are accepted", async () => {
@@ -160,12 +160,12 @@ test.describe("Signup page (guest)", () => {
 
     await test.step("create the account", async () => {
       await createButton.click();
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page.getByText(email)).toBeVisible();
     });
 
     await test.step("continue to team setup", async () => {
-      await page.getByRole("link", { name: "continue to your team" }).click();
+      await page.getByRole("link", { name: "Continue to your team" }).click();
       await expect(page).toHaveURL(new RegExp(`${routes.onboarding}$`, "u"));
       await expect(page.getByRole("heading", { name: "Create your team" })).toBeVisible();
     });
@@ -180,8 +180,8 @@ test.describe("Signup page (guest)", () => {
 
     await test.step("sign up with email and reach check your inbox", async () => {
       await submitSignup(page, email, "E2E Resend Signup");
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "back to login" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to login" })).toHaveCount(0);
       await expect
         .poll(() => verificationEmailCount(apiRequest, email), {
           message: "the signup should email a verification link",
@@ -203,7 +203,7 @@ test.describe("Signup page (guest)", () => {
     await test.step("retry while the address is unverified, and a new verification email goes out", async () => {
       await page.getByRole("button", { name: "try again", exact: true }).click();
       await expect(
-        page.getByRole("button", { name: /^resend available in \d+s$/u }),
+        page.getByRole("button", { name: /^Resend available in \d+s$/u }),
         "a sent email should start the resend cooldown",
       ).toBeDisabled();
       await expect
@@ -214,8 +214,8 @@ test.describe("Signup page (guest)", () => {
     });
 
     await test.step("go back to the email step", async () => {
-      await page.getByRole("button", { name: "back to email", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+      await page.getByRole("button", { name: "Back to email", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
       await expect(page.getByRole("textbox", { name: EMAIL_FIELD_NAME })).toBeVisible();
     });
 
@@ -234,7 +234,7 @@ test.describe("Signup page (guest)", () => {
     await test.step("open the login page on the way to account settings, and choose sign up", async () => {
       await page.goto(withReturnPath(routes.login, RETURN_PAGE));
       await expect(loginHeading(page)).toBeVisible();
-      await page.getByRole("link", { name: "sign up", exact: true }).click();
+      await page.getByRole("link", { name: "Sign up", exact: true }).click();
       await expect(page).toHaveURL(
         (url) => url.pathname === routes.signup && url.searchParams.get("next") === RETURN_PAGE,
       );
@@ -244,11 +244,11 @@ test.describe("Signup page (guest)", () => {
       await enterEmailStep(page, email);
       await enterProfileStep(page, "E2E Return Signup");
       await acceptAndCreate(page);
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     });
 
     await test.step("the inbox screen's continue keeps the page", async () => {
-      await expect(page.getByRole("link", { name: "continue to your team" })).toHaveAttribute(
+      await expect(page.getByRole("link", { name: "Continue to your team" })).toHaveAttribute(
         "href",
         RETURN_PAGE,
       );
@@ -281,22 +281,22 @@ test.describe("Signup page (guest)", () => {
       await enterEmailStep(page, firstEmail);
       await enterProfileStep(page, "E2E Turnstile Signup");
       await createAccountWithFreshToken(page);
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page.getByText(firstEmail)).toBeVisible();
     });
 
     await test.step("go back to the email step and continue to review with another email", async () => {
-      await page.getByRole("button", { name: "back to email", exact: true }).click();
+      await page.getByRole("button", { name: "Back to email", exact: true }).click();
       const emailField = page.getByRole("textbox", { name: EMAIL_FIELD_NAME });
       await expect(emailField).toHaveValue(firstEmail);
       await emailField.fill(secondEmail);
-      await page.getByRole("button", { name: "continue", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
       await enterProfileStep(page, "E2E Turnstile Signup");
     });
 
     await test.step("create the second account once the widget issues a fresh token", async () => {
       await createAccountWithFreshToken(page);
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page.getByText(secondEmail)).toBeVisible();
     });
 
@@ -314,7 +314,7 @@ test.describe("Signup page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: ALREADY_REGISTERED })).toBeVisible();
     await expect(page.getByText(SIGNUP_GENERIC)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
   });
 
   test("a 422 account-creation failure surfaces the generic error, not already-registered", async ({
@@ -333,6 +333,6 @@ test.describe("Signup page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: SIGNUP_GENERIC })).toBeVisible();
     await expect(page.getByText(ALREADY_REGISTERED)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
   });
 });

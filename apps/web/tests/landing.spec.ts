@@ -15,6 +15,11 @@ test.describe("landing page", () => {
       routes.signup,
     );
     await expect(main.getByRole("link", { name: "Log in" })).toHaveAttribute("href", routes.login);
+    await expect(main.getByText("Invite member", { exact: true })).toBeVisible();
+    expect(
+      await main.ariaSnapshot(),
+      "a screen reader should find nothing of the drawn product preview",
+    ).not.toContain("Invite member");
   });
 
   test("links the header to pricing, the changelog and the auth pages", async ({ page }) => {
@@ -63,7 +68,7 @@ test.describe("landing page", () => {
     await expect(pricing).toHaveCount(0);
 
     await menuButton.click();
-    await page.getByRole("heading", { level: 1 }).click();
+    await page.getByText("one shared workspace").click();
     await expect(pricing).toHaveCount(0);
 
     await menuButton.click();

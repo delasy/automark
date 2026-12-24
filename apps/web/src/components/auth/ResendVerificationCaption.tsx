@@ -10,7 +10,7 @@ interface CaptionCopy {
   lead: string;
 }
 
-const IDLE_COPY: CaptionCopy = { action: "send it again", lead: "didn't get it? check spam, or" };
+const IDLE_COPY: CaptionCopy = { action: "send it again", lead: "Didn't get it? Check spam, or" };
 
 function captionCopy({ cooldown, status }: UseResendVerificationResult): CaptionCopy {
   if (status === "sending") {
@@ -18,11 +18,11 @@ function captionCopy({ cooldown, status }: UseResendVerificationResult): Caption
   }
 
   if (status === "error") {
-    return { action: "try again", lead: "couldn't resend," };
+    return { action: "try again", lead: "Couldn't resend," };
   }
 
   if (cooldown > 0) {
-    return { action: `resend available in ${cooldown}s`, lead: "verification email sent." };
+    return { action: `Resend available in ${cooldown}s`, lead: "Verification email sent." };
   }
 
   return IDLE_COPY;
@@ -35,7 +35,7 @@ export function ResendVerificationCaption({
   const copy = captionCopy(resendVerification);
 
   return (
-    <Text aria-live="polite" className="m-0 text-xs text-fg-muted">
+    <Text aria-live="polite" className="mt-5.5 text-center text-fg-muted">
       {copy.lead}{" "}
       <Button
         disabled={cooldown > 0 || status === "sending"}
@@ -45,7 +45,6 @@ export function ResendVerificationCaption({
       >
         {copy.action}
       </Button>
-      .
     </Text>
   );
 }

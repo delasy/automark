@@ -14,12 +14,12 @@ const GoogleReturnBodySchema = z.object({ callbackURL: z.string(), errorCallback
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
 const NOT_REGISTERED =
-  "this account isn't registered. sign up first, or log in another way and connect Google in your account settings.";
+  "This account isn't registered. Sign up first, or log in another way and connect Google in your account settings.";
 
-const NO_ACCOUNT = "no account found for this email, sign up instead.";
-const GENERIC_LOGIN_ERROR = "email or password are incorrect.";
-const INVALID_EMAIL = "enter a valid email";
-const EMAIL_FIELD_NAME = /^(work )?email\b/u;
+const NO_ACCOUNT = "No account found for this email, sign up instead.";
+const GENERIC_LOGIN_ERROR = "Email or password are incorrect.";
+const INVALID_EMAIL = "Enter a valid email";
+const EMAIL_FIELD_NAME = /^(Work email|Email)\b/u;
 
 interface AuthFirstStep {
   heading: string;
@@ -27,13 +27,13 @@ interface AuthFirstStep {
 }
 
 const SERVER_RENDERED_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
-  { heading: "reset your password", route: routes.forgotPassword },
-  { heading: "check your inbox", route: routes.loginLinkSent },
+  { heading: "Reset your password", route: routes.forgotPassword },
+  { heading: "Check your inbox", route: routes.loginLinkSent },
 ];
 
 const REDUCED_MOTION_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
-  { heading: "log in to your Huglead account", route: routes.login },
-  { heading: "create your Huglead account", route: routes.signup },
+  { heading: "Log in to your Huglead account", route: routes.login },
+  { heading: "Create your Huglead account", route: routes.signup },
   ...SERVER_RENDERED_AUTH_STEPS,
 ];
 
@@ -58,7 +58,7 @@ async function stepPose(element: Locator): Promise<StepPose> {
 }
 
 function loginHeading(page: Page): Locator {
-  return page.getByRole("heading", { name: "log in to your Huglead account", exact: true });
+  return page.getByRole("heading", { name: "Log in to your Huglead account", exact: true });
 }
 
 function emailField(page: Page): Locator {
@@ -66,10 +66,10 @@ function emailField(page: Page): Locator {
 }
 
 async function submitEmailStep(page: Page, email: string): Promise<void> {
-  await page.getByRole("button", { name: "continue with email", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email", exact: true }).click();
   await expect(emailField(page), "the email step should start empty").toHaveValue("");
   await emailField(page).fill(email);
-  await page.getByRole("button", { name: "continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 function isGoogleSignInRequest(request: Request): boolean {
@@ -87,7 +87,7 @@ test.describe("Login page (guest)", () => {
     await page.goto(routes.login);
 
     await expect(loginHeading(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "continue with email" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with email" })).toBeVisible();
     expect(hydrationErrors, "the login page should hydrate cleanly").toEqual([]);
   });
 
@@ -96,7 +96,7 @@ test.describe("Login page (guest)", () => {
     await page.goto(routes.login);
 
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
-    await page.getByRole("button", { name: "continue with Google" }).click();
+    await page.getByRole("button", { name: "Continue with Google" }).click();
 
     const request = await googleRedirect;
     expect(request.url(), "the button should send the browser to Google").toContain(
@@ -117,7 +117,7 @@ test.describe("Login page (guest)", () => {
         const signInRequest = page.waitForRequest(isGoogleSignInRequest);
         const googleRedirect = page.waitForRequest(GOOGLE_SIGN_IN);
 
-        await page.getByRole("button", { name: "continue with Google", exact: true }).click();
+        await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
         await googleRedirect;
 
         return GoogleReturnBodySchema.parse((await signInRequest).postDataJSON());
@@ -176,23 +176,23 @@ test.describe("Login page (guest)", () => {
 
     await test.step("enter the email", async () => {
       await submitEmailStep(page, testUser.email);
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
       await expect(page.getByText(testUser.email)).toBeVisible();
     });
 
     await test.step("go back to edit the email", async () => {
-      await page.getByRole("button", { name: "back to email", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+      await page.getByRole("button", { name: "Back to email", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
       await expect(emailField(page), "editing should keep the typed email").toHaveValue(
         testUser.email,
       );
-      await page.getByRole("button", { name: "continue", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
     });
 
     await test.step("enter the password and sign in", async () => {
-      await page.getByLabel("password", { exact: true }).fill(testUser.password);
-      await page.getByRole("button", { name: "sign in", exact: true }).click();
+      await page.getByLabel("Password", { exact: true }).fill(testUser.password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page.getByRole("heading", { name: /^Welcome to /u })).toBeVisible();
       await expect(page, "signing in should leave the login page").not.toHaveURL(/\/login$/);
     });
@@ -206,42 +206,42 @@ test.describe("Login page (guest)", () => {
 
     await test.step("enter the email", async () => {
       await submitEmailStep(page, testUser.email);
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
     });
 
     await test.step("follow forgot password?", async () => {
-      await page.getByRole("link", { name: "forgot password?", exact: true }).click();
+      await page.getByRole("link", { name: "Forgot password?", exact: true }).click();
 
       await expect(page).toHaveURL((url) => url.pathname === routes.forgotPassword);
       await expect(
-        page.getByRole("heading", { name: "reset your password", exact: true }),
+        page.getByRole("heading", { name: "Reset your password", exact: true }),
       ).toBeVisible();
       await expect(
         emailField(page),
         "the reset form should carry the email from login",
       ).toHaveValue(testUser.email);
       await expect(
-        page.getByRole("button", { name: "send reset link", exact: true }),
+        page.getByRole("button", { name: "Send reset link", exact: true }),
       ).toBeVisible();
     });
   });
 
   test("a malformed email shows the error line and marks the field invalid", async ({ page }) => {
     await page.goto(routes.login);
-    await page.getByRole("button", { name: "continue with email", exact: true }).click();
+    await page.getByRole("button", { name: "Continue with email", exact: true }).click();
 
     await expect(emailField(page)).toHaveValue("");
     await expect(page.getByText(INVALID_EMAIL, { exact: true })).toHaveCount(0);
 
     await emailField(page).fill("not-an-email");
-    await page.getByRole("button", { name: "continue", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page.getByText(INVALID_EMAIL, { exact: true })).toBeVisible();
     await expect(emailField(page), "the field should be marked invalid").toHaveAttribute(
       "aria-invalid",
       "true",
     );
-    await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
   });
 
   test("an unknown email shows the no-account error instead of the login-link screen", async ({
@@ -252,7 +252,7 @@ test.describe("Login page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: NO_ACCOUNT })).toBeVisible();
     await expect(page, "an unknown email should stay on login").toHaveURL(/\/login$/);
-    await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
   });
 
   test("shows the generic error for incorrect credentials and stays on login", async ({

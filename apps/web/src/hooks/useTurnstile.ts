@@ -97,7 +97,7 @@ export function useTurnstile({
 
     const widgetId = turnstile.render(container, {
       sitekey: clientEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-      theme: "auto",
+      theme: "light",
       size:
         container.getBoundingClientRect().width < TURNSTILE_FLEXIBLE_MIN_WIDTH_PX
           ? "compact"

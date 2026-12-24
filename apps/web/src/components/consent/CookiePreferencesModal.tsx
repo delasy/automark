@@ -1,12 +1,11 @@
 "use client";
 
 import type { ButtonStatus } from "@huglead/ui";
-import { cn, Modal, Switch, Text } from "@huglead/ui";
+import { Chip, cn, Modal, Switch, Text } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../hooks/useAfterDone";
 import type { ConsentCategory, ConsentChoices } from "../../lib/consent";
 import { DialogActions, DialogBody, DialogHeader } from "../DialogLayout";
-import { DIALOG_WIDTH } from "../dialog-width";
 
 interface ConsentCategoryRowDefinition {
   category: ConsentCategory | null;
@@ -64,7 +63,7 @@ export function CookiePreferencesModal({
   };
 
   return (
-    <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
+    <Modal labelledBy={titleId} onClose={onClose} width="max-w-120">
       <DialogHeader
         description="Choose which cookie categories we may use. Essential cookies are always on."
         onClose={onClose}
@@ -73,7 +72,7 @@ export function CookiePreferencesModal({
       />
       <DialogBody>
         <div className="flex flex-col">
-          {CATEGORY_ROWS.map((row, index) => {
+          {CATEGORY_ROWS.map((row) => {
             const { category } = row;
 
             return (
@@ -85,7 +84,6 @@ export function CookiePreferencesModal({
                   category === null ? undefined : (checked) => handleToggle(category, checked)
                 }
                 row={row}
-                withDivider={index > 0}
               />
             );
           })}
@@ -104,7 +102,6 @@ interface ConsentCategoryRowProps {
   locked: boolean;
   onCheckedChange: ((checked: boolean) => void) | undefined;
   row: ConsentCategoryRowDefinition;
-  withDivider: boolean;
 }
 
 function ConsentCategoryRow({
@@ -112,19 +109,18 @@ function ConsentCategoryRow({
   locked,
   onCheckedChange,
   row,
-  withDivider,
 }: Readonly<ConsentCategoryRowProps>) {
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 py-3",
-        withDivider && "border-t border-border",
+        "flex items-start justify-between gap-5 border-t border-border py-4",
+        "first:border-t-0 first:pt-0 last:pb-0",
       )}
     >
-      <div className="flex flex-col gap-1">
-        <span className="flex items-center gap-2">
-          <span className="text-sm/5 font-medium text-fg">{row.label}</span>
-          {locked ? <span className="text-dense text-fg-muted">Always on</span> : null}
+      <div className="flex flex-col gap-0.5">
+        <span className="flex min-h-5.25 items-center gap-2">
+          <span className="text-row/5.25 font-medium text-fg">{row.label}</span>
+          {locked ? <Chip>Always on</Chip> : null}
         </span>
 
         <Text className="text-label/5 text-fg-muted">{row.description}</Text>

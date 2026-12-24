@@ -18,10 +18,10 @@ interface EmailVerificationGateProps {
 }
 
 const RESEND_LABEL_BY_STATUS: Record<ResendStatus, string> = {
-  error: "couldn't resend, try again",
-  idle: "resend verification email",
-  sending: "sending…",
-  sent: "verification email sent",
+  error: "Couldn't resend, try again",
+  idle: "Resend verification email",
+  sending: "Sending…",
+  sent: "Verification email sent",
 };
 
 export function EmailVerificationGate({ children }: Readonly<EmailVerificationGateProps>) {
@@ -75,24 +75,22 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
   }, [signOut]);
 
   const resendLabel =
-    cooldown > 0 ? `resend available in ${cooldown}s` : RESEND_LABEL_BY_STATUS[status];
+    cooldown > 0 ? `Resend available in ${cooldown}s` : RESEND_LABEL_BY_STATUS[status];
 
   return (
     <CardPageFrame>
       <AuthBadgeIcon kind="mail-open" />
-      <div className="mt-4">
-        <AuthHeading
-          subtitle={
-            <>
-              we sent a verification link to <span className="text-fg">{email}</span>. confirm it to
-              unlock your account.
-            </>
-          }
-          title="verify your email"
-        />
-      </div>
+      <AuthHeading
+        subtitle={
+          <>
+            We sent a verification link to <strong className="font-medium text-fg">{email}</strong>.
+            Confirm it to unlock your account.
+          </>
+        }
+        title="Verify your email"
+      />
 
-      <div className="mt-6 flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5">
         <Button
           className="w-full"
           disabled={cooldown > 0 || status === "sending"}
@@ -109,12 +107,12 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
           size="lg"
           variant="outline"
         >
-          {isSigningOut ? "logging out…" : "log out"}
+          {isSigningOut ? "Logging out…" : "Log out"}
         </Button>
       </div>
 
-      <Text className="m-0 mt-5 text-xs text-fg-muted">
-        already confirmed? refresh this page to continue.
+      <Text className="mt-5 text-center text-balance text-fg-muted">
+        Already confirmed? Refresh this page to continue.
       </Text>
     </CardPageFrame>
   );

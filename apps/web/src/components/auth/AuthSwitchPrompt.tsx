@@ -8,7 +8,7 @@ interface AuthSwitchPromptProps {
 
 export function AuthSwitchPrompt({ href, linkLabel, prompt }: Readonly<AuthSwitchPromptProps>) {
   return (
-    <Text className="m-0 text-sm text-fg-muted">
+    <Text className="mt-5.5 text-center text-fg-muted">
       {prompt}{" "}
       <Link className="font-medium" href={href}>
         {linkLabel}

@@ -16,8 +16,8 @@ import { useResendVerification, type UseResendVerificationResult } from "./useRe
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
 import { useSetVisitorSession } from "./useVisitorSession";
 
-export const SIGNUP_GENERIC_ERROR = "couldn't create your account, try again.";
-export const SIGNUP_EMAIL_TAKEN_ERROR = "this email is already registered, log in instead.";
+export const SIGNUP_GENERIC_ERROR = "Couldn't create your account, try again.";
+export const SIGNUP_EMAIL_TAKEN_ERROR = "This email is already registered, log in instead.";
 
 const EMAIL_TAKEN_CODE = "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
 
@@ -38,9 +38,9 @@ function verificationCallbackUrl(redirectTo: string): string {
 }
 
 const SignupSchema = z.object({
-  email: z.email("enter a valid email"),
-  name: z.string().trim().min(1, "enter your name"),
-  password: z.string().min(8, "at least 8 characters"),
+  email: z.email("Enter a valid email"),
+  name: z.string().trim().min(1, "Enter your name"),
+  password: z.string().min(8, "At least 8 characters"),
   terms: z.boolean(),
 });
 

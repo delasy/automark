@@ -605,7 +605,7 @@ test.describe("Account settings — changing email (new account)", () => {
       await test.step("open the new address's link while signed out", async () => {
         await page.goto(await latestEmailLink(apiRequest, newEmail, "change-email-verification"));
         await expect(
-          page.getByRole("heading", { name: "log in to your Huglead account" }),
+          page.getByRole("heading", { name: "Log in to your Huglead account" }),
         ).toBeVisible();
         await expect(
           page,
