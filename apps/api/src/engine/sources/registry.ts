@@ -52,6 +52,14 @@ export function createSignalSources(entries: SignalSourceEntries): SignalSources
 
 export const signalSourceEntries: SignalSourceEntries = {
   linkedin: { secrets: ["TREG_TOKEN"], load: async () => import("./linkedin.js") },
+  reddit: {
+    secrets: ["CONTEXT_DEV_API_KEY"],
+    load: async () => (await import("./reddit.js")).redditSource,
+  },
+  web: {
+    secrets: ["CONTEXT_DEV_API_KEY", "WEBHOOK_SECRET"],
+    load: async () => (await import("./web.js")).webSource,
+  },
   x: { secrets: ["SOCIALDATA_API_KEY"], load: async () => import("./x.js") },
 };
 
