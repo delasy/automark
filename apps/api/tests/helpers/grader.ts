@@ -1,16 +1,8 @@
 import * as z from "zod";
 import { routeFetch } from "./fetch-routes.js";
-
-export const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { completion, CompletionRequestSchema, COMPLETIONS_URL } from "./openrouter.js";
 
 const AskedSignalSchema = z.looseObject({ ref: z.int(), untrusted_text: z.string() });
-
-const CompletionBodySchema = z.looseObject({
-  messages: z.tuple([
-    z.object({ role: z.literal("system"), content: z.string() }),
-    z.object({ role: z.literal("user"), content: z.string() }),
-  ]),
-});
 
 const UserMessageSchema = z.looseObject({ signals: z.array(AskedSignalSchema) });
 
@@ -44,21 +36,13 @@ export function answerGrades(
   const requests: GraderRequest[] = [];
 
   routeFetch(COMPLETIONS_URL, async (request) => {
-    const { messages, ...settings } = CompletionBodySchema.parse(await request.json());
+    const { messages, ...settings } = CompletionRequestSchema.parse(await request.json());
     const [system, { content }] = messages;
     const user = UserMessageSchema.parse(JSON.parse(content));
     requests.push({ settings, system: system.content, user });
     const grades = await answer(user.signals);
 
-    return Response.json({
-      choices: [
-        {
-          finish_reason: "stop",
-          message: { content: JSON.stringify({ grades }) },
-        },
-      ],
-      usage: { total_tokens: 1200, cost: 0.0015 },
-    });
+    return completion({ grades }, { total_tokens: 1200, cost: 0.0015 });
   });
 
   return requests;

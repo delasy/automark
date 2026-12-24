@@ -1,6 +1,5 @@
 import { type Prisma, prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { enqueue } from "../../src/engine/enqueue.js";
@@ -12,6 +11,7 @@ import { env } from "../../src/env.js";
 import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import {
+  deliverGradeJobs,
   deliverQueryJobs,
   gradeJobsOf,
   memorySource,
@@ -27,10 +27,10 @@ import {
   type AnsweredGrade,
   answerGrades,
   askedTexts,
-  COMPLETIONS_URL,
   gradeFor,
   type GraderRequest,
 } from "../helpers/grader.js";
+import { COMPLETIONS_URL } from "../helpers/openrouter.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => ({
   mockReportError: vi.fn(),
@@ -57,11 +57,6 @@ const PROFILE = {
 
 let product: Subscriber;
 let query: SignalQuery;
-
-async function deliverGradeJobs(): Promise<void> {
-  const jobs = sentJobs.splice(0);
-  await consumeEngineBatch(batchOf(...jobs.map((job) => delivery(randomUUID(), job))));
-}
 
 async function deliverSignals(signals: NewSignal[]): Promise<void> {
   await storeSignals(query, signals, NOW);

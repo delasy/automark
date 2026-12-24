@@ -51,6 +51,20 @@ describe("MessageTemplateRepository on D1", () => {
     ]);
   });
 
+  it("lists the templates of all the team's products, and of no other team", async () => {
+    await seedTeam(d1.client, "t_2");
+    await seedProduct(d1.client, "p_3", "t_2");
+    await templates().createMissing([
+      template(),
+      template({ productId: "p_2" }),
+      template({ productId: "p_3", teamId: "t_2" }),
+    ]);
+
+    const listed = await templates().listByTeamId("t_1");
+
+    expect(listed.map(({ productId }) => productId).toSorted()).toEqual(["p_1", "p_2"]);
+  });
+
   it("creates more templates than one statement can bind", async () => {
     const products = Array.from({ length: 13 }, (_, index) => `p_many_${String(index)}`);
 

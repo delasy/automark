@@ -114,6 +114,11 @@ export async function deliverQueryJobs(sources: SignalSources): Promise<void> {
   );
 }
 
+export async function deliverGradeJobs(): Promise<void> {
+  const jobs = sentJobs.splice(0);
+  await consumeEngineBatch(batchOf(...jobs.map((job) => delivery(randomUUID(), job))));
+}
+
 export async function gradeJobsOf({ id }: Subscriber): Promise<string[][]> {
   const jobs = sentJobs.flatMap((job) =>
     job.type === "signals.grade" && job.productId === id ? [job.signalIds] : [],
