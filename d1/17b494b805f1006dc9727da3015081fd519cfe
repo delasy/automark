@@ -1,0 +1,128 @@
+apps/web/tests/unit/api-client.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 14,57,66
+README.md
+  s_f7626f8e366b96::t_05ea8b566e08e3 104,108,112
+  s_f7626f8e366b96::t_2f56d09d95c823 102,105,109-111,114-116,125,131-133,135,142
+apps/web/.env.example
+  s_f7626f8e366b96::t_05ea8b566e08e3 7
+packages/iac/modules/deploy-token/variables.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 16
+apps/api/tests/unit/lib/auth.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 87-88,90-91,165,170,181,195,200,215,234,242,254,286,309,316,325,340
+packages/emails/src/templates/MagicLink.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 14
+packages/iac/modules/queues/main.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 1-6
+packages/iac/modules/queues/outputs.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 1-4
+apps/api/tests/unit/services/email.service.test.ts
+  s_f7626f8e366b96::t_691ad59a9a27dc 334,344,357
+  s_f7626f8e366b96::t_05ea8b566e08e3 95-96,115-117,169-170,173-174,178-179,210,222,238,247,263,271,279,367
+apps/web/tests/unit/analytics.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 38,91,149
+scripts/pr.sh
+  s_f7626f8e366b96::t_05ea8b566e08e3 107
+packages/emails/src/templates/PlanDowngradeDropped.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 18
+packages/iac/modules/cdn-response-headers/variables.tf
+  s_f7626f8e366b96::t_05ea8b566e08e3 3,18,22
+packages/shared/tests/error-tracking/browser.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 62,71
+packages/emails/src/templates/TeamInvite.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 17
+packages/shared/src/constants/link-rel.constant.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 1
+packages/emails/src/templates/EmailVerification.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 14
+CLAUDE.md
+  s_f7626f8e366b96::t_05ea8b566e08e3 6
+packages/emails/tests/render.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 237,239
+packages/iac/modules/zone-tls/variables.tf
+  s_f7626f8e366b96::t_05ea8b566e08e3 3
+apps/api/tests/unit/services/account.service.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 37,111,117-118,181-182
+packages/shared/tests/utils/link-rel.util.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 8,93
+packages/iac/modules/queues/versions.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 1-8
+apps/web/tests/web-servers.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 15
+packages/shared/src/constants/email.constant.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 2-7
+packages/emails/src/templates/ChangeEmailConfirmation.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 15
+packages/shared/tests/error-tracking/stack.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 22,62-63,88,97,109,130,134,140
+packages/emails/src/templates/PasswordChanged.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 15
+apps/web/tests/unit/api-response.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 17
+packages/shared/src/constants/cdn.constant.ts
+  s_f7626f8e366b96::t_691ad59a9a27dc 1
+packages/shared/tests/utils/profile-image.util.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 5,14-18
+apps/api/.env.example
+  s_f7626f8e366b96::t_05ea8b566e08e3 8
+packages/emails/src/templates/PasswordReset.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 14
+packages/iac/environments/prod/terraform.tfvars.example
+  s_f7626f8e366b96::t_241a0c5b01776f 18-23
+apps/web/tests/unit/posthog-runtime.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 225,237,248,251,253,391,406
+packages/emails/src/templates/ChangeEmailVerification.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 14
+packages/iac/environments/dev/main.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 10-11,60-66
+  s_f7626f8e366b96::t_b1e7bc44f1d496 67
+packages/emails/src/templates/EmailChanged.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 16
+packages/shared/tests/utils/posthog-proxy.util.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 5,307-308
+packages/shared/tests/utils/return-path.util.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 10
+apps/api/tests/unit/lib/team-suggestion.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 41
+packages/iac/environments/dev/outputs.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 67-71
+  s_f7626f8e366b96::t_05ea8b566e08e3 23
+packages/iac/modules/queues/variables.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 1-14
+packages/iac/environments/dev/variables.tf
+  s_f7626f8e366b96::t_05ea8b566e08e3 13,29-30,33-34
+apps/api/tests/integration/onboarding-team-suggestion.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 63,75
+apps/web/src/components/teams/SlugAvailabilityHint.tsx
+  s_f7626f8e366b96::t_05ea8b566e08e3 13,18
+apps/web/tests/unit/site-url.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 6,9
+packages/iac/modules/r2-static-assets/variables.tf
+  s_f7626f8e366b96::t_05ea8b566e08e3 8,40
+packages/iac/environments/prod/outputs.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 16-20
+  s_f7626f8e366b96::t_05ea8b566e08e3 37,47
+apps/web/tests/unit/auth-client.test.ts
+  s_f7626f8e366b96::t_05ea8b566e08e3 4,32,34,40,42
+packages/iac/environments/prod/main.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 15-16,34,36,38,44-45,47,55-58,121-126
+  s_f7626f8e366b96::t_38a6bc1e355dc4 127-128
+packages/iac/environments/prod/variables.tf
+  s_f7626f8e366b96::t_241a0c5b01776f 127-161
+  s_f7626f8e366b96::t_05ea8b566e08e3 13,41,47,64-65,68-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d117b494b805f1006dc9727da3015081fd519cfe",
+  "prompts": {},
+  "sessions": {
+    "s_f7626f8e366b96": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "899bc93a-ef6b-4aaa-a0c1-8fe99a11b95b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
