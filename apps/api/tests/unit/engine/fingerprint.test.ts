@@ -88,6 +88,7 @@ describe("competitorDomain", () => {
     ["rival", null],
     ["not a host", null],
     ["ftp://rival.example", null],
+    [null, null],
   ])("turns %j into %j", (value, domain) => {
     expect(competitorDomain(value)).toBe(domain);
   });

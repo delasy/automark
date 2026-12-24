@@ -5,12 +5,14 @@ model User {
   emailVerified    Boolean   @default(false)
   image            String?
   lastTeamId       String?
+  lastProductId    String?
   paddleCustomerId String?
   trialUsedAt      DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   accounts           Account[]
+  lastProduct        Product?            @relation("UserLastProduct", fields: [lastProductId], references: [id], onDelete: SetNull)
   lastTeam           Team?               @relation("UserLastTeam", fields: [lastTeamId], references: [id], onDelete: SetNull)
   oauthAccessTokens  OauthAccessToken[]
   oauthClients       OauthClient[]
@@ -22,6 +24,7 @@ model User {
   teamMemberships    TeamMember[]
 
   @@unique([email])
+  @@index([lastProductId])
   @@index([lastTeamId])
   @@index([createdAt])
   @@map("user")

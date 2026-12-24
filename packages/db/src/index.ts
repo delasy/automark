@@ -27,6 +27,7 @@ export {
   LeadEventType,
   LeadStatus,
   MessageChannel,
+  ProductQueryOrigin,
   ProductStatus,
   SignalKind,
   SignalQueryStatus,

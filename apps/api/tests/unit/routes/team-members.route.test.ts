@@ -40,6 +40,7 @@ const testUser = {
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
   image: null,
   lastTeamId: null,
+  lastProductId: null,
 };
 
 const memberTeam = {
@@ -48,6 +49,7 @@ const memberTeam = {
   slug: "alpha",
   onboardingPlan: null,
   onboardingBillingInterval: null,
+  previewUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
   deletedAt: null,

@@ -4,13 +4,16 @@ model Person {
   name       String?
   role       String?
   company    String?
+  companyId  String?
   location   String?
   email      String?
   enrichedAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  leads Lead[]
+  employer Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  leads    Lead[]
 
+  @@index([companyId])
   @@map("person")
 }

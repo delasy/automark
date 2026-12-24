@@ -67,6 +67,22 @@ async function storedProduct() {
   return product;
 }
 
+async function seedWithoutWebsite(description: string | null = null): Promise<string> {
+  const { id } = await prisma.product.create({
+    data: {
+      teamId: team.teamId,
+      url: null,
+      name: "Acme",
+      description,
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+    },
+  });
+
+  return id;
+}
+
 function minutesAgo(minutes: number): Date {
   return new Date(Date.now() - minutes * time.ONE_MINUTE);
 }
@@ -305,6 +321,26 @@ describe("get_product on D1 (integration)", () => {
     });
   });
 
+  it("asks for the website of a delayed product without one, and shows it as null in a choice", async () => {
+    const id = await seedWithoutWebsite();
+    await changeProducts(team, { updatedAt: minutesAgo(10) });
+
+    const delayed = await getProduct();
+
+    expect(delayed).toEqual({
+      status: "delayed",
+      product_id: id,
+      next_step: expect.stringMatching(/website.*"Acme".*set_product/),
+    });
+    expect(delayed.next_step).not.toMatch(/null|same website/);
+
+    await setProduct();
+    await expect(getProduct()).resolves.toMatchObject({
+      status: "choose_product",
+      products: expect.arrayContaining([{ id, name: "Acme", url: null, status: "building" }]),
+    });
+  });
+
   it("answers for another team's product as for one that does not exist", async () => {
     await setProduct();
     const { id } = await storedProduct();
@@ -428,6 +464,53 @@ describe("building a profile on D1 (integration)", () => {
 
     expect(scrapes).toEqual([]);
     await expect(getProduct()).resolves.toMatchObject({ status: "needs_description" });
+  });
+
+  it("builds a product without a website from its description, without reading any site", async () => {
+    const scrapes = answerScrape(acmePage);
+    const model = answerModel(acmeProfile);
+    answerBrands({ "rival.example": { linkedin: LINKEDIN_PAGE } });
+    const productId = await seedWithoutWebsite(DESCRIPTION);
+    sentJobs.push({ type: "profile.build", productId });
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    await expect(modelInput(model[0])).resolves.toEqual({
+      website: null,
+      description: DESCRIPTION,
+      page_text: null,
+    });
+    await expect(getProduct()).resolves.toMatchObject({
+      status: "ready",
+      product_id: productId,
+      website: null,
+      profile: { competitors: [{ domain: "rival.example" }] },
+    });
+    expect(mockLookup).not.toHaveBeenCalled();
+    expect(scrapes).toEqual([]);
+    await expect(
+      prisma.providerUsage.count({ where: { productId, operation: "profile.scrape" } }),
+    ).resolves.toBe(0);
+  });
+
+  it("asks for the website of a product that has neither one nor a description", async () => {
+    const scrapes = answerScrape(acmePage);
+    const model = answerModel(acmeProfile);
+    const productId = await seedWithoutWebsite();
+    sentJobs.push({ type: "profile.build", productId });
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    const answer = await getProduct();
+    expect(answer).toEqual({
+      status: "needs_description",
+      product_id: productId,
+      website: null,
+      next_step: expect.stringMatching(/website.*"Acme".*set_product/),
+    });
+    expect(answer.next_step).not.toMatch(/null|same website/);
+    expect([scrapes, model]).toEqual([[], []]);
+    await expect(prisma.providerUsage.count({ where: { productId } })).resolves.toBe(0);
   });
 
   it("retries a passing vendor failure, and then finishes", async () => {

@@ -123,7 +123,7 @@ export async function lookUpCompanyDomain(name: string, productId: string): Prom
 
 function usableCompetitors(
   proposed: readonly ProposedCompetitor[],
-  productUrl: string,
+  productUrl: string | null,
 ): ProposedCompetitor[] {
   const ownDomain = competitorDomain(productUrl);
   const names = new Map<string, string>();

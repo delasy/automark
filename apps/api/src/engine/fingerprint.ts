@@ -12,8 +12,8 @@ export interface QueryDescription {
 const APOSTROPHES = /['\u2018\u2019\u201B\u02BC]/g;
 const TERMS = /[\p{L}\p{N}][\p{L}\p{M}\p{N}+#]*/gu;
 
-export function competitorDomain(value: string): string | null {
-  const trimmed = value.trim();
+export function competitorDomain(value: string | null): string | null {
+  const trimmed = (value ?? "").trim();
   const url = parseWebUrl(trimmed.includes("://") ? trimmed : `https://${trimmed}`);
   const host = url === null ? "" : hostWithoutWww(url);
 

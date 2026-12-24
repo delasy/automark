@@ -25,9 +25,15 @@ const jsonColumns = fc.record({
   competitors: fc.array(competitor, { maxLength: 4 }),
   painPoints: stringList,
   exclusions: stringList,
+  keyFeatures: stringList,
+  socialProof: stringList,
+  targetTitles: stringList,
+  targetIndustries: stringList,
+  targetLocations: stringList,
+  targetCompanyTypes: stringList,
+  targetCompanySizes: stringList,
+  keywords: stringList,
 });
-
-type JsonColumns = Pick<Product, "competitors" | "exclusions" | "painPoints">;
 
 const ACME = { id: "p_1", teamId: "t_1", url: "https://acme.example", name: "Acme" };
 const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", linkedinUrl: null };
@@ -37,7 +43,7 @@ function products(): ProductRepository {
   return new ProductRepository(d1.client);
 }
 
-function withTrimmedUrls(columns: JsonColumns): JsonColumns {
+function withTrimmedUrls<T extends Pick<Product, "competitors">>(columns: T): T {
   return {
     ...columns,
     competitors: columns.competitors.map((rival) => ({
@@ -86,6 +92,7 @@ describe("ProductRepository on D1", () => {
     ["competitors", [{ name: "Rival" }]],
     ["painPoints", "slow"],
     ["exclusions", [1]],
+    ["keywords", [null]],
   ])("names the malformed %s column", async (column, value) => {
     await seedTeam(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1", { [column]: value });
@@ -127,6 +134,14 @@ describe("ProductRepository on D1", () => {
     await expect(products().updateIfUnchanged(created, { status: "ready" })).resolves.toMatchObject(
       { status: "ready" },
     );
+  });
+
+  it("creates a product without a website", async () => {
+    await seedTeam(d1.client, "t_1");
+
+    await expect(products().createWithinLimit({ ...ACME, url: null }, 5)).resolves.toBe(true);
+
+    await expect(readProduct("p_1")).resolves.toMatchObject({ name: "Acme", url: null });
   });
 
   it("creates no more of a team's products than the limit, also at the same moment", async () => {
@@ -181,17 +196,13 @@ describe("ProductRepository on D1", () => {
     });
   });
 
-  it("finds a product by id and by url only inside its own team", async () => {
+  it("finds a product by id only inside its own team", async () => {
     await seedTeam(d1.client, "t_1");
     await seedTeam(d1.client, "t_2");
-    await seedProduct(d1.client, "p_1", "t_1", { url: "https://acme.example" });
+    await seedProduct(d1.client, "p_1", "t_1");
 
     await expect(products().findByIdAndTeamId("p_1", "t_1")).resolves.toMatchObject({ id: "p_1" });
     await expect(products().findByIdAndTeamId("p_1", "t_2")).resolves.toBeNull();
-    await expect(
-      products().findByTeamIdAndUrl("t_1", "https://acme.example"),
-    ).resolves.toMatchObject({ id: "p_1" });
-    await expect(products().findByTeamIdAndUrl("t_2", "https://acme.example")).resolves.toBeNull();
     await expect(products().findById("p_none")).resolves.toBeNull();
   });
 

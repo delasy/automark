@@ -25,8 +25,10 @@ export function needsDescription(product: Product): boolean {
   return product.status === "needs_description" || isBuildStalled(product);
 }
 
-export function askForDescription({ url }: Product): string {
-  return `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
+export function askForDescription({ name, url }: Product): string {
+  return url === null
+    ? `Ask the founder to add a website to the project "${name}" in Huglead, then call set_product with it.`
+    : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
 }
 
 export function profileOf(product: Product) {
@@ -73,7 +75,9 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
       status: "delayed",
       product_id,
       next_step:
-        "This is taking too long. Ask the founder for a short description of the product, then call set_product again with the same website and that description.",
+        website === null
+          ? `This is taking too long. ${askForDescription(product)}`
+          : "This is taking too long. Ask the founder for a short description of the product, then call set_product again with the same website and that description.",
     };
   }
 
@@ -92,7 +96,9 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         product_id,
         website,
         next_step:
-          "The website did not say enough. Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.",
+          website === null
+            ? `Huglead does not know enough about the product yet. ${askForDescription(product)}`
+            : "Huglead does not know enough about the product yet. Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.",
       };
     case "ready":
       return {

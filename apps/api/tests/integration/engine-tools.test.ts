@@ -174,6 +174,20 @@ describe("get_started (integration)", () => {
     });
   });
 
+  it("asks for a website by the name of a product that has none", async () => {
+    const team = await paidTeam();
+    const { id } = await addProduct(team, "Acme", "needs_description");
+    await prisma.product.update({ where: { id }, data: { url: null } });
+
+    const answer = await getStarted.call(team, {});
+
+    expect(answer).toMatchObject({
+      products: [{ product_id: id, name: "Acme", website: null }],
+      next_step: expect.stringMatching(/website.*"Acme".*set_product/u),
+    });
+    expect(answer.next_step).not.toMatch(/null|same website/u);
+  });
+
   it("counts nothing of another team", async () => {
     const [mine, theirs] = [await paidTeam(), await paidTeam()];
     const product = await addProduct(theirs, "theirs", "ready");

@@ -48,9 +48,9 @@ const batch: GradingBatch = {
 
 const usage: ProviderUsageInput[] = [];
 
-async function grade(signals = batch.signals) {
+async function grade(signals = batch.signals, product = batch.product) {
   return gradeSignals(
-    { ...batch, signals },
+    { ...batch, product, signals },
     {
       model: "example/small-model",
       recordUsage: async (row) => {
@@ -153,6 +153,17 @@ describe("gradeSignals", () => {
     expect(usage).toEqual([
       { provider: "openrouter", operation: "signals.grade", units: 1200, costMicros: 1500 },
     ]);
+  });
+
+  it("grades for a product without a website, sent as null", async () => {
+    const requests = answerGrades();
+
+    const grades = await grade([signal], { ...batch.product, url: null });
+
+    expect(grades.has("signal-1")).toBe(true);
+    expect(requests[0]?.user.product).toEqual(
+      expect.objectContaining({ name: "Nova Desk", url: null }),
+    );
   });
 
   it("explains every kind of signal to the model", async () => {

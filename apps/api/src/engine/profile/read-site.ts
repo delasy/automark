@@ -32,9 +32,7 @@ export async function readSite({
   id: productId,
   url,
 }: Pick<Product, "description" | "id" | "url">): Promise<string | null> {
-  const address = await assertPublicUrlWithDns(url);
-
-  if (!address.ok) {
+  if (url === null || !(await assertPublicUrlWithDns(url)).ok) {
     return null;
   }
 
