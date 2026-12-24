@@ -1,0 +1,19 @@
+packages/iac/modules/zone-tls/variables.tf
+  s_ccf6976d5974e5::t_b9a1da8f012520 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c2bbdfee90ed60d650f7b78b47b943692d23a17",
+  "prompts": {},
+  "sessions": {
+    "s_ccf6976d5974e5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c442c439-498c-4a86-9e05-be26ab2015dd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
