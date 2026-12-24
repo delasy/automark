@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { containsPhrase, searchWords } from "../../../../src/engine/sources/phrase-check.js";
+import { textTerms } from "../../../../src/engine/fingerprint.js";
+import { searchWords } from "../../../../src/engine/sources/phrase-check.js";
 
 const word = fc.oneof(
   fc.string({ unit: fc.constantFrom(..."abnoxyzéüж中7"), minLength: 1, maxLength: 6 }),
@@ -50,23 +51,6 @@ const phraseWithOperators = fc
   .array(fc.oneof(word, operator, fc.string({ unit: "grapheme" })), { minLength: 1 })
   .map((parts) => parts.join(" "));
 
-describe("containsPhrase", () => {
-  it("accepts a phrase's words in any order, case or surrounding punctuation", () => {
-    fc.assert(
-      fc.property(phraseInText, ({ phrase, text }) => {
-        expect(containsPhrase(text, phrase)).toBe(true);
-      }),
-    );
-  });
-
-  it.each(["Any alternative for a studio?", "Orbital alternatives", "Orbit is great", ""])(
-    "refuses %j, which lacks a word of the phrase",
-    (text) => {
-      expect(containsPhrase(text, "alternative orbit")).toBe(false);
-    },
-  );
-});
-
 describe("searchWords", () => {
   it("keeps the words in order, in lower case", () => {
     expect(searchWords('"Orbit" doesn’t WORK: (C++ OR C#) -login')).toBe(
@@ -85,7 +69,7 @@ describe("searchWords", () => {
   it("sends every word of the phrase", () => {
     fc.assert(
       fc.property(phraseInText, ({ phrase, text }) => {
-        expect(containsPhrase(searchWords(text), phrase)).toBe(true);
+        expect(textTerms(searchWords(text)).toSorted()).toEqual(textTerms(phrase).toSorted());
       }),
     );
   });

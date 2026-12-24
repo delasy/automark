@@ -248,8 +248,8 @@ describe("planning searches on D1 (integration)", () => {
     const daysAgo = (days: number) => new Date(Date.now() - days * time.ONE_DAY);
 
     for (const query of shared.filter(({ kind }) => kind === "asking")) {
-      await storeSignals(query, [newSignal("old", { postedAt: daysAgo(15) })], daysAgo(10));
-      await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(13) })], daysAgo(10));
+      await storeSignals(query, [newSignal("old", { postedAt: daysAgo(31) })], daysAgo(10));
+      await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(29) })], daysAgo(10));
     }
 
     await subscribeProduct({
