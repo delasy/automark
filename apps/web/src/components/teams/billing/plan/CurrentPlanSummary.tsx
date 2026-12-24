@@ -1,16 +1,31 @@
 "use client";
 
 import { planLabels, planLimits, time } from "@huglead/shared/constants";
-import type { TeamPlanDto } from "@huglead/shared/dtos";
+import type { TeamPlanDto, TeamPlanStatusDto } from "@huglead/shared/dtos";
 import { Chip } from "@huglead/ui";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useNowTick } from "../../../../hooks/useNowTick";
 import { formatMemberCount, planStatusLabels } from "../../../../lib/plan-display.util";
 import { HumanDate } from "../../../HumanDate";
 import { MetaLine, type MetaItem } from "../../../MetaLine";
 import { PlanPriceStack } from "./PlanPriceStack";
-import { PLAN_CARD_CLASS } from "./plan-card-styles";
-import { resolvePlanPrice } from "./plan.util";
+import { PlanUsageBar } from "./PlanUsageBar";
+import {
+  PLAN_BOX_ACTIONS_CLASS,
+  PLAN_BOX_BODY_CLASS,
+  PLAN_BOX_CLASS,
+  PLAN_BOX_HEAD_CLASS,
+  PLAN_BOX_META_CLASS,
+} from "./plan-card-styles";
+import { periodLabel, resolvePlanPrice } from "./plan.util";
+
+const STATUS_CHIP_COLORS = {
+  active: "success",
+  canceled: "neutral",
+  past_due: "warning",
+  paused: "warning",
+  trialing: "accent",
+} as const satisfies Record<TeamPlanStatusDto, ComponentProps<typeof Chip>["color"]>;
 
 interface CurrentPlanSummaryProps {
   actions?: ReactNode;
@@ -30,23 +45,8 @@ function formatRemaining(end: string, now: number): string {
   return `${remainingDays} ${remainingDays === 1 ? "day" : "days"} left`;
 }
 
-function formatMembers(plan: TeamPlanDto): string {
-  return formatMemberCount(
-    plan.memberCount,
-    plan.plan === null ? null : planLimits[plan.plan].members,
-  );
-}
-
-function periodLabel(plan: TeamPlanDto): string {
-  if (plan.pendingChange?.cancel === true) {
-    return "Access ends on";
-  }
-
-  if (plan.status === "trialing") {
-    return "Trial ends";
-  }
-
-  return plan.status === "canceled" ? "Last period ended" : "Renews";
+function memberCap(plan: TeamPlanDto): number | null {
+  return plan.plan === null ? null : planLimits[plan.plan].members;
 }
 
 function buildMetaItems(plan: TeamPlanDto, now: number): ReadonlyArray<MetaItem> {
@@ -66,7 +66,7 @@ function buildMetaItems(plan: TeamPlanDto, now: number): ReadonlyArray<MetaItem>
     plan.status === "trialing" && periodEnd !== null && now !== 0
       ? { content: formatRemaining(periodEnd, now), key: "remaining" }
       : null,
-    { content: formatMembers(plan), key: "members" },
+    { content: formatMemberCount(plan.memberCount, memberCap(plan)), key: "members" },
   ].filter((item) => item !== null);
 }
 
@@ -75,31 +75,28 @@ export function CurrentPlanSummary({ actions, children, plan }: Readonly<Current
   const interval = plan.billingInterval ?? "month";
   const price = plan.plan === null ? null : resolvePlanPrice(plan.plan, plan.prices, interval);
   const planLabel = plan.plan === null ? "No plan selected" : planLabels[plan.plan];
+  const cap = memberCap(plan);
 
   return (
-    <div className={PLAN_CARD_CLASS}>
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-medium text-fg">{planLabel}</span>
+    <div className={PLAN_BOX_CLASS}>
+      <div className={PLAN_BOX_BODY_CLASS}>
+        <div className={PLAN_BOX_HEAD_CLASS}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="text-title font-semibold text-fg">{planLabel}</span>
 
-              {plan.status === null ? null : (
-                <Chip color={plan.status === "active" ? "success" : "neutral"}>
-                  {planStatusLabels[plan.status]}
-                </Chip>
-              )}
-            </div>
-
-            <MetaLine items={buildMetaItems(plan, now)} variant="wrap" />
+            {plan.status === null ? null : (
+              <Chip color={STATUS_CHIP_COLORS[plan.status]}>{planStatusLabels[plan.status]}</Chip>
+            )}
           </div>
 
           <PlanPriceStack interval={interval} plan={plan.plan} price={price} />
+
+          <MetaLine className={PLAN_BOX_META_CLASS} items={buildMetaItems(plan, now)} />
         </div>
 
-        {actions === undefined ? null : (
-          <div className="flex flex-wrap justify-end gap-2 empty:hidden">{actions}</div>
-        )}
+        {cap === null ? null : <PlanUsageBar cap={cap} count={plan.memberCount} />}
+
+        {actions === undefined ? null : <div className={PLAN_BOX_ACTIONS_CLASS}>{actions}</div>}
       </div>
 
       {children}

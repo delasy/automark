@@ -43,6 +43,8 @@
   --text-heading-46--line-height: 3.0625rem;
   --text-heading-44: 2.75rem;
   --text-heading-44--line-height: 2.9375rem;
+  --text-heading-42: 2.625rem;
+  --text-heading-42--line-height: 2.8125rem;
   --text-heading-40: 2.5rem;
   --text-heading-40--line-height: 2.625rem;
   --text-heading-38: 2.375rem;
@@ -51,6 +53,8 @@
   --text-heading-36--line-height: 2.5rem;
   --text-heading-28: 1.75rem;
   --text-heading-28--line-height: 2.125rem;
+  --text-heading-26: 1.625rem;
+  --text-heading-26--line-height: 1.9375rem;
   --text-heading-24: 1.5rem;
   --text-heading-24--line-height: 1.8125rem;
   --text-heading-20: 1.25rem;
@@ -95,6 +99,8 @@
   --color-accent-line: rgb(22 86 240 / 0.32);
   --color-accent-lift: #2b67f4;
   --color-accent-shade: rgb(10 40 130 / 0.35);
+  --color-banner-start: #0f47cf;
+  --color-banner-end: #5b92ff;
   --color-success: #0f7a4d;
   --color-success-dot: #12965e;
   --color-success-tint: #dcf5e6;
@@ -119,6 +125,7 @@
 
   --color-control-off: #cbd5e6;
   --color-control-line: #b9c6dc;
+  --color-control-dashed: #9db4dd;
   --color-control-locked: #9db9f7;
   --color-track: rgb(28 60 122 / 0.08);
   --color-segment: #ffffff;

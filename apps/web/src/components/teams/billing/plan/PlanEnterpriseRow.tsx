@@ -5,15 +5,24 @@ import { planLabels } from "@huglead/shared/constants";
 import { Button, cn, Text } from "@huglead/ui";
 import { CONTACT_SALES_HREF, enterpriseOfferSummary } from "../../../../lib/plan-display.util";
 
-export function PlanEnterpriseRow() {
+type PlanEnterpriseRowVariant = "flat" | "floating";
+
+const VARIANT_CLASS: Readonly<Record<PlanEnterpriseRowVariant, string>> = {
+  flat: cn("border-t border-border bg-bg-elevated px-4 py-3 sm:px-5 sm:py-3.25"),
+  floating: cn(
+    "rounded-panel bg-bg/75 py-3 pr-3 pl-4.5 ring ring-border-sky",
+    "md:py-3.5 md:pr-3.5 md:pl-5",
+  ),
+};
+
+interface PlanEnterpriseRowProps {
+  variant?: PlanEnterpriseRowVariant;
+}
+
+export function PlanEnterpriseRow({ variant = "floating" }: Readonly<PlanEnterpriseRowProps>) {
   return (
-    <div
-      className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-panel bg-bg/75 ring ring-border-sky",
-        "py-3 pr-3 pl-4.5 md:py-3.5 md:pr-3.5 md:pl-5",
-      )}
-    >
-      <Text className="min-w-0 text-row/5 text-fg-soft">
+    <div className={cn("flex w-full items-center justify-between gap-3", VARIANT_CLASS[variant])}>
+      <Text className={cn("min-w-0 text-fg-soft", variant === "flat" ? "text-sm/5" : "text-row/5")}>
         <strong className="font-semibold text-fg">{planLabels.enterprise}</strong>
         <span className="max-md:hidden">: </span>
         <span className="max-md:block max-md:text-label/5 max-md:text-fg-muted">

@@ -1,7 +1,6 @@
 "use client";
 
 import type { TeamPlanDto } from "@huglead/shared/dtos";
-import { CurrentPlanSummary } from "./CurrentPlanSummary";
 import { PlanNotice } from "./PlanNotice";
 import { billingAddressRequiredMessage, type PlanCheckoutOffer } from "./plan.util";
 
@@ -31,30 +30,19 @@ function ActivationTimedOutNotice({ reactivation }: Readonly<ActivationTimedOutN
   );
 }
 
-interface CanceledPlanNoticesProps {
-  activationPending: boolean;
+interface CanceledPlanNoticeProps {
   offer: PlanCheckoutOffer;
-  plan: TeamPlanDto;
 }
 
-function CanceledPlanNotices({
-  activationPending,
-  offer,
-  plan,
-}: Readonly<CanceledPlanNoticesProps>) {
+function CanceledPlanNotice({ offer }: Readonly<CanceledPlanNoticeProps>) {
   return (
-    <>
-      {activationPending ? null : (
-        <PlanNotice tone="danger">
-          {offer === "trial"
-            ? "This subscription is canceled and team access is restricted. Choose a plan " +
-              "below to start a new subscription."
-            : "This subscription is canceled and team access is restricted. Choose a plan " +
-              `below to reactivate it. ${reactivationBillingTerms}`}
-        </PlanNotice>
-      )}
-      <CurrentPlanSummary plan={plan} />
-    </>
+    <PlanNotice tone="danger">
+      {offer === "trial"
+        ? "This subscription is canceled and team access is restricted. Choose a plan below to " +
+          "start a new subscription."
+        : "This subscription is canceled and team access is restricted. Choose a plan below to " +
+          `reactivate it. ${reactivationBillingTerms}`}
+    </PlanNotice>
   );
 }
 
@@ -89,9 +77,7 @@ export function TeamPlanNotices({
         <ActivationTimedOutNotice reactivation={canceled && offer === "immediate"} />
       ) : null}
 
-      {canceled ? (
-        <CanceledPlanNotices activationPending={activationPending} offer={offer} plan={plan} />
-      ) : null}
+      {canceled && !activationPending ? <CanceledPlanNotice offer={offer} /> : null}
     </>
   );
 }

@@ -16,6 +16,7 @@ const SUBMIT_BOX = cn("skeleton block h-11 w-full rounded-control-lg");
 
 const FULL_ROW_LABELS = [cn("w-28"), cn("w-24"), cn("w-24")] as const;
 const HALF_ROW_LABELS = [cn("w-10"), cn("w-26"), cn("w-20"), cn("w-14")] as const;
+const TERMS_LINES = [cn("w-full"), cn("w-full"), cn("w-2/3")] as const;
 const SUMMARY_ROWS = [cn("w-20"), cn("w-16"), cn("w-10"), cn("w-16")] as const;
 
 interface OnboardingSetupSkeletonProps {
@@ -126,14 +127,20 @@ function PaymentZones() {
             </span>
           ))}
           <span className="flex items-center justify-between border-t border-border-sky pt-3.5">
-            <span className={cn(BAR, "h-3.5 w-40")} />
-            <span className={cn(BAR, "h-4.5 w-16")} />
+            <span className="flex h-6 items-center">
+              <span className={cn(BAR, "h-3.5 w-40")} />
+            </span>
+            <span className="flex h-6 items-center">
+              <span className={cn(BAR, "h-4.5 w-16")} />
+            </span>
           </span>
         </div>
-        <span className="mt-auto flex flex-col gap-2 pt-5">
-          <span className={cn(BAR, "h-3 w-full")} />
-          <span className={cn(BAR, "h-3 w-full")} />
-          <span className={cn(BAR, "h-3 w-2/3")} />
+        <span className="mt-auto flex flex-col pt-5">
+          {TERMS_LINES.map((lineWidth, index) => (
+            <span className="flex h-5 items-center" key={index}>
+              <span className={cn(BAR, "h-3", lineWidth)} />
+            </span>
+          ))}
         </span>
       </div>
 
@@ -181,8 +188,9 @@ export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkelet
         <span
           className={cn(
             "mt-2 mb-4.5 flex h-5.75 w-full items-center justify-center sm:mb-7 sm:h-6",
-            step === "payment" ? "h-11.5 sm:h-12" : null,
-            step === "plan" ? "h-11.5" : null,
+            step === "address" || step === "plan" ? "h-11.5" : null,
+            step === null ? "h-11.5 sm:h-12" : null,
+            step === "payment" ? "h-17.25 sm:h-12" : null,
           )}
         >
           <span className={cn(BAR, "h-3.5 w-80 max-w-full")} />

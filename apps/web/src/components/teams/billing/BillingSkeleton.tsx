@@ -1,16 +1,18 @@
 import { cn } from "@huglead/ui";
 
-const FIELD_WIDTHS = ["w-full", "w-full", "w-2/3"] as const;
+const LINE_WIDTHS = [cn("w-32"), cn("w-40"), cn("w-44"), cn("w-24")];
 
 export function BillingSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      {FIELD_WIDTHS.map((width, index) => (
-        <div className="flex flex-col gap-2" key={index}>
-          <div className="skeleton h-3 w-32 rounded" />
-          <div className={cn("skeleton h-9 rounded-md", width)} />
-        </div>
-      ))}
+    <div aria-hidden="true" className="flex items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {LINE_WIDTHS.map((width) => (
+          <span className="flex h-5.25 items-center" key={width}>
+            <span className={cn("skeleton h-3.5 max-w-full rounded-chip", width)} />
+          </span>
+        ))}
+      </div>
+      <span className="skeleton h-8 w-17 shrink-0 rounded-control-sm" />
     </div>
   );
 }

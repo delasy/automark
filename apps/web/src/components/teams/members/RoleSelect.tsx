@@ -30,7 +30,7 @@ export function RoleSelect({
     <Select
       alignItemWithTrigger
       aria-label={ariaLabel}
-      className={cn(touchTarget, "w-full sm:w-30")}
+      className={cn(touchTarget, "md:w-29")}
       disabled={disabled}
       onValueChange={(next) => {
         if (isAssignableRole(next)) {
@@ -40,6 +40,7 @@ export function RoleSelect({
       options={OPTIONS}
       size="sm"
       value={value}
+      variant="row"
     />
   );
 }

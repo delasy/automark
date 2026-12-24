@@ -6,7 +6,6 @@ import { redirect, useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";
 import { toSetupStep, type OnboardingSetupStep } from "../../lib/onboarding-setup";
-import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
 import { OnboardingTeamDetails } from "./OnboardingTeamDetails";
 import { OnboardingTopBar } from "./OnboardingTopBar";
@@ -42,10 +41,6 @@ export function OnboardingFlow() {
     [router, selectedTeam],
   );
 
-  if (flow.status === "pending") {
-    return <AppBootSkeleton />;
-  }
-
   if (flow.status === "redirect") {
     redirect(flow.to);
   }
@@ -55,7 +50,9 @@ export function OnboardingFlow() {
       <OnboardingTopBar activeTeamId={selectedTeam?.id ?? null} returnTeamId={flow.returnTeamId} />
 
       <div className="flex flex-1 flex-col">
-        {selectedTeam === undefined || flow.step === "details" ? (
+        {flow.status === "pending" ? (
+          <OnboardingSetupSkeleton step={toSetupStep(flow.step)} />
+        ) : selectedTeam === undefined || flow.step === "details" ? (
           <OnboardingTeamDetails onSaved={handleSaved} team={selectedTeam} />
         ) : (
           <Suspense fallback={<OnboardingSetupSkeleton step={toSetupStep(flow.step)} />}>

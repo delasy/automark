@@ -4,6 +4,8 @@ import type { BillingInterval, PlanUsage, SelfServeTeamPlanKey } from "@huglead/
 import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
 import { PlanCheckoutRow } from "./PlanCheckoutRow";
+import { PlanEnterpriseRow } from "./PlanEnterpriseRow";
+import { PLAN_BOX_CLASS } from "./plan-card-styles";
 import { getPlanCheckoutRows } from "./plan.util";
 
 interface PlanCheckoutListProps {
@@ -36,13 +38,12 @@ export function PlanCheckoutList({
   const rows = getPlanCheckoutRows(plans, prices, interval, usage);
 
   return (
-    <div className="@container">
+    <div className={PLAN_BOX_CLASS}>
       <ul
         aria-label="Plans"
         className={cn(
-          "overlay-ring relative isolate grid divide-y divide-border overflow-hidden rounded-card",
-          "bg-bg-elevated after:inset-ring-border @md:grid-cols-[minmax(0,1fr)_auto_auto]",
-          "@md:gap-x-3",
+          "isolate grid divide-y divide-border",
+          "sm:grid-cols-[minmax(0,1fr)_auto_minmax(7.75rem,auto)] sm:gap-x-3.5",
         )}
       >
         {rows.map((row) => (
@@ -62,6 +63,8 @@ export function PlanCheckoutList({
           />
         ))}
       </ul>
+
+      <PlanEnterpriseRow variant="flat" />
     </div>
   );
 }

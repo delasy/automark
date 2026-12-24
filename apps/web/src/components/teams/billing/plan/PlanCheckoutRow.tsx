@@ -50,33 +50,38 @@ export function PlanCheckoutRow({
   return (
     <li
       className={cn(
-        "flex flex-col gap-y-3 p-4 surface-transition duration-150 ease-quick",
-        "first:rounded-t-card last:rounded-b-card",
-        "@md:col-span-3 @md:grid @md:grid-cols-subgrid @md:items-center",
+        "flex flex-col gap-y-3 px-4 py-3.5 surface-transition duration-150 ease-quick",
+        "sm:col-span-3 sm:grid sm:grid-cols-subgrid sm:items-center sm:px-5 sm:py-4",
         selected
           ? cn(
-              "overlay-ring relative z-10 bg-accent-tint after:inset-ring-accent-line",
-              "not-first:after:-top-px not-last:after:-bottom-px",
+              "overlay-ring relative z-10 bg-accent-wash after:inset-ring-accent-line",
+              "not-first:after:-top-px first:rounded-t-card",
             )
           : null,
       )}
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm font-medium text-fg">{planLabels[plan]}</span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-x-2.25 gap-y-1">
+          <span className="text-prose/5.5 font-semibold tracking-snug text-fg">
+            {planLabels[plan]}
+          </span>
           {recommended ? <Chip color="accent">{recommendedPlanBadge}</Chip> : null}
         </div>
 
-        <MetaLine items={capItems(plan)} variant="wrap" />
+        <MetaLine items={capItems(plan)} />
 
-        {hint === null ? null : <Text className="text-xs text-fg-muted">{hint}</Text>}
+        {hint === null ? null : (
+          <Text className="text-dense/4.75 text-pretty text-fg-muted">{hint}</Text>
+        )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 @md:contents">
+      <div className="flex items-center justify-between gap-3 sm:contents">
         <span
           className={cn(
-            "text-sm tabular-nums @md:text-right",
-            price === null ? "text-fg-muted @md:w-min @md:justify-self-end" : "font-mono text-fg",
+            "tabular-nums sm:text-right",
+            price === null
+              ? "text-sm/5 text-fg-muted sm:w-min sm:justify-self-end"
+              : "text-base/6 font-semibold text-fg",
           )}
         >
           {price === null ? priceUnavailableLabel : formatPlanCyclePrice(plan, price, interval)}
@@ -84,7 +89,7 @@ export function PlanCheckoutRow({
 
         <PlanCardAction
           busy={busy}
-          className="w-auto @md:w-full"
+          className="w-auto max-sm:min-w-26 sm:w-full"
           currentPlan={null}
           disabled={disabled}
           emphasis={primary ? "accent" : "quiet"}

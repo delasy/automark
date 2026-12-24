@@ -1,6 +1,6 @@
 "use client";
 
-import { MonoLabel, Text } from "@huglead/ui";
+import { Text } from "@huglead/ui";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 import { AccountSection } from "../account/AccountSection";
 import { SectionPanel } from "../account/SectionPanel";
@@ -33,9 +33,9 @@ export function TeamSettingsPage() {
             description="The team name and URL slug are managed by owners and admins."
             title="Name and slug"
           >
-            <div className="flex flex-col gap-1">
-              <Text className="text-fg">{team.name}</Text>
-              <MonoLabel className="text-xs text-fg-muted">{team.slug}</MonoLabel>
+            <div className="flex flex-col gap-0.5">
+              <Text className="text-row/5 font-medium wrap-anywhere">{team.name}</Text>
+              <Text className="wrap-anywhere text-fg-muted">{team.slug}</Text>
             </div>
           </AccountSection>
         )}

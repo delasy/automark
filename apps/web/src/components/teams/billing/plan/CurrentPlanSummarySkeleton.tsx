@@ -1,43 +1,58 @@
 import { cn } from "@huglead/ui";
-import { PLAN_CARD_CLASS } from "./plan-card-styles";
+import {
+  PLAN_BOX_ACTIONS_CLASS,
+  PLAN_BOX_BODY_CLASS,
+  PLAN_BOX_CLASS,
+  PLAN_BOX_HEAD_CLASS,
+  PLAN_BOX_META_CLASS,
+  PLAN_BOX_PRICE_CLASS,
+  PLAN_BOX_STRIP_CLASS,
+} from "./plan-card-styles";
 
-const PLAN_ACTION_WIDTHS = [cn("w-24"), cn("w-44")];
+const BAR = cn("skeleton block rounded-chip");
+const ACTION_WIDTHS = [cn("sm:w-28"), cn("sm:w-60")];
+const STRIP_WIDTHS = [cn("sm:w-47"), cn("sm:w-36")];
 
 export function CurrentPlanSummarySkeleton() {
   return (
-    <div aria-hidden="true" className={PLAN_CARD_CLASS}>
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <div className="skeleton h-4 w-20 rounded" />
-              <div className="skeleton h-5 w-12 rounded-chip" />
-            </div>
-            <div className="flex h-4 items-center">
-              <div className="skeleton h-3 w-44 rounded" />
-            </div>
+    <div aria-hidden="true" className={PLAN_BOX_CLASS}>
+      <div className={PLAN_BOX_BODY_CLASS}>
+        <div className={PLAN_BOX_HEAD_CLASS}>
+          <div className="flex h-6.5 items-center gap-2.5">
+            <span className={cn(BAR, "h-5 w-16")} />
+            <span className={cn(BAR, "h-5.5 w-14")} />
           </div>
 
-          <div className="flex flex-col items-end gap-0.5">
-            <div className="flex h-8 items-center">
-              <div className="skeleton h-7 w-24 rounded" />
-            </div>
-            <div className="flex h-4 items-center">
-              <div className="skeleton h-3 w-20 rounded" />
-            </div>
+          <div className={PLAN_BOX_PRICE_CLASS}>
+            <span className="flex h-6.5 items-center">
+              <span className={cn(BAR, "h-5 w-20")} />
+            </span>
+            <span className="flex h-5 items-center max-sm:hidden">
+              <span className={cn(BAR, "h-3 w-24")} />
+            </span>
+          </div>
+
+          <div className={cn("flex h-5 items-center", PLAN_BOX_META_CLASS)}>
+            <span className={cn(BAR, "h-3 w-56")} />
           </div>
         </div>
 
-        <div className="flex flex-wrap justify-end gap-2">
-          {PLAN_ACTION_WIDTHS.map((width) => (
-            <div className={cn("skeleton h-8 rounded-md", width)} key={width} />
+        <span className="skeleton mt-3.5 block h-1.75 rounded-full sm:mt-4" />
+
+        <div className={PLAN_BOX_ACTIONS_CLASS}>
+          {ACTION_WIDTHS.map((width) => (
+            <span className={cn("skeleton block h-9 rounded-control", width)} key={width} />
           ))}
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 p-4">
-        <div className="skeleton h-8 w-52 rounded-md" />
-        <div className="skeleton h-8 w-36 rounded-md" />
+      <div className={PLAN_BOX_STRIP_CLASS}>
+        {STRIP_WIDTHS.map((width) => (
+          <span
+            className={cn("skeleton block h-9 rounded-control sm:h-8 sm:rounded-control-sm", width)}
+            key={width}
+          />
+        ))}
       </div>
     </div>
   );

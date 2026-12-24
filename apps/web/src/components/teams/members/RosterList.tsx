@@ -1,7 +1,7 @@
 "use client";
 
 import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@huglead/shared/dtos";
-import { cn, Presence } from "@huglead/ui";
+import { Presence } from "@huglead/ui";
 import { useState } from "react";
 import { ListHint, useListHint } from "../../ListHint";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
@@ -9,6 +9,7 @@ import { RevokeInviteDialog } from "./RevokeInviteDialog";
 import { RosterActiveRow } from "./RosterActiveRow";
 import { RosterEmptyState } from "./RosterEmptyState";
 import { RosterInvitedRow } from "./RosterInvitedRow";
+import { RosterPanel } from "./RosterPanel";
 
 interface RosterListProps {
   canManage: boolean;
@@ -36,12 +37,7 @@ export function RosterList({
         <RosterEmptyState />
       ) : (
         <>
-          <ul
-            className={cn(
-              "grid grid-cols-1 divide-y divide-border rounded-panel bg-bg shadow-panel",
-              "sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
-            )}
-          >
+          <RosterPanel>
             {members.map((member) => (
               <RosterActiveRow
                 actionHint={actionHint}
@@ -61,11 +57,12 @@ export function RosterList({
                 canManage={canManage}
                 invite={invite}
                 key={invite.id}
+                nameHint={nameHint}
                 onRevoke={setRevoking}
                 teamId={teamId}
               />
             ))}
-          </ul>
+          </RosterPanel>
 
           <ListHint handle={nameHint} whenTruncated />
           <ListHint handle={actionHint} />

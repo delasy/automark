@@ -1,10 +1,10 @@
 function SkeletonField() {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-4 items-center">
-        <div className="skeleton h-3 w-28 rounded" />
+    <div className="flex flex-col gap-1.75">
+      <div className="flex h-5 items-center">
+        <div className="skeleton h-3 w-28 rounded-chip" />
       </div>
-      <div className="skeleton h-9 w-full rounded-md" />
+      <div className="skeleton h-10 w-full rounded-control max-sm:h-11" />
     </div>
   );
 }
@@ -15,7 +15,7 @@ export function PasswordFieldsSkeleton() {
       <SkeletonField />
       <SkeletonField />
       <SkeletonField />
-      <div className="skeleton h-9 w-32 self-end rounded-md" />
+      <div className="skeleton h-9 w-37 rounded-control max-sm:h-11 max-sm:w-full max-sm:rounded-control-lg" />
     </div>
   );
 }

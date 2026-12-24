@@ -2,14 +2,16 @@ import { emails, httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   INVITE_RESEND_THROTTLE_MS,
   TeamInviteResponseSchema,
+  type TeamPlanResponse,
   type TeamResponse,
 } from "@huglead/shared/dtos";
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 import * as z from "zod";
 import { planStatusLabels } from "../src/lib/plan-display.util";
 import { expect, test, webOrigin } from "./fixtures";
 import { seedConsentCookie } from "./support/consent";
 import { expectNotFoundPage } from "./support/not-found";
+import { recordRequests } from "./support/page-data";
 import {
   chooseRowMenuItem,
   closeRowMenu,
@@ -37,6 +39,12 @@ const READ_ONLY_PLAN_NOTICE = "Only the team owner can change the plan.";
 const PLAN_ACTION_BUTTON =
   /^(?:Change plan|Switch to (?:annual|monthly)|Update payment method|Cancel subscription)/u;
 const RESEND_COOLDOWN_HINT = "Wait a minute before resending";
+
+function homeCard(page: Page, title: string): Locator {
+  return page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { exact: true, level: 3, name: title }) });
+}
 
 function inviteEmail(prefix: string): string {
   return `${uniqueSlug(prefix)}@example.com`;
@@ -180,7 +188,7 @@ test.describe("Team members page (authenticated, owner)", () => {
       });
 
       await expect(
-        invitedRow(page, email).getByText(/^invited by /u),
+        invitedRow(page, email).getByText(/^Invited by /u),
         "the pending invite should join the roster",
       ).toBeVisible();
       await expect(
@@ -252,7 +260,7 @@ test.describe("Team members page (authenticated, owner)", () => {
       await test.step("the owner opens the roster with a fresh admin invite", async () => {
         await page.goto(routes.teamMembers(slug));
         await expect(row.getByText("Admin", { exact: true })).toBeVisible();
-        await expect(row.getByText(/^invited by /u)).toBeVisible();
+        await expect(row.getByText(/^Invited by /u)).toBeVisible();
         await expect(row.getByText("Expired", { exact: true })).toHaveCount(0);
       });
 
@@ -460,7 +468,7 @@ test.describe("Team members page (authenticated, owner)", () => {
           "an owner should not be able to leave",
         ).toHaveCount(0);
         await expect(rowActionsButton(ownerRow), "an owner should not be removable").toHaveCount(0);
-        await expectRowMenuItems(page, teammate.name, ["Remove"]);
+        await expectRowMenuItems(page, teammate.name, ["Remove member"]);
       });
 
       await test.step("the owner makes the teammate an Admin", async () => {
@@ -513,6 +521,95 @@ test.describe("Team members page (authenticated, owner)", () => {
     }
   });
 
+  test("the team home shows an owner members, plan and what's new, and a plain member no plan without asking for one", async ({
+    apiRequest,
+    browser,
+    page,
+  }) => {
+    const slug = uniqueSlug("tm-home");
+    const teamId = await createTeam(apiRequest, "Home Cards Team", slug);
+    const subscriptionUrl = `**/api/teams/${teamId}/subscription`;
+    let mate: Teammate | undefined;
+    let mateContext: BrowserContext | undefined;
+
+    try {
+      mate = await addTeammate(apiRequest, teamId);
+      await inviteViaApi(apiRequest, teamId, inviteEmail("tm-home"), "member");
+      mateContext = await browser.newContext({
+        baseURL: webOrigin,
+        storageState: await mate.apiRequest.storageState(),
+      });
+      await seedConsentCookie(mateContext);
+      const matePage = await mateContext.newPage();
+      const planRequests = recordRequests(matePage, (request) =>
+        new URL(request.url()).pathname.endsWith(`/teams/${teamId}/subscription`),
+      );
+
+      await test.step("the owner opens the team home", async () => {
+        await page.goto(routes.teamHome(slug));
+        const members = homeCard(page, "Members");
+        await expect(members.getByText("2 of 5", { exact: true })).toBeVisible();
+        await expect(
+          members.getByText("One invite is waiting for a reply", { exact: true }),
+        ).toBeVisible();
+        await expect(homeCard(page, "Plan").getByText("Team", { exact: true })).toBeVisible();
+        await expect(homeCard(page, "What's new")).toBeVisible();
+        await expect(page.getByRole("article")).toHaveCount(3);
+      });
+
+      await test.step("a paused plan says so instead of a renewal date", async () => {
+        await page.route(subscriptionUrl, async (route) => {
+          const response = await route.fetch();
+          const body = (await response.json()) as TeamPlanResponse;
+          await route.fulfill({
+            json: { ...body, data: { ...body.data, status: "paused" } },
+            response,
+          });
+        });
+        await page.reload();
+        const plan = homeCard(page, "Plan");
+        await expect(plan.getByText(planStatusLabels.paused, { exact: true })).toBeVisible();
+        await expect(plan.getByText(/^Renews/u)).toHaveCount(0);
+        await page.unroute(subscriptionUrl);
+      });
+
+      await test.step("the roster shows without the cap as soon as the plan fails once", async () => {
+        let planAttempts = 0;
+        await page.route(subscriptionUrl, async (route) => {
+          planAttempts += 1;
+          if (planAttempts === 1) {
+            await route.fulfill({ status: httpStatus.INTERNAL_SERVER_ERROR });
+          }
+        });
+        await page.reload();
+        await expect(homeCard(page, "Members").getByText("2", { exact: true })).toBeVisible();
+        await page.unroute(subscriptionUrl);
+      });
+
+      await test.step("the owner follows the Members card to the roster", async () => {
+        await homeCard(page, "Members").getByRole("link", { name: "See members" }).click();
+        await expect(page).toHaveURL(new RegExp(`${routes.teamMembers(slug)}$`, "u"));
+      });
+
+      await test.step("the plain member opens the team home", async () => {
+        await matePage.goto(routes.teamHome(slug));
+        await expect(
+          homeCard(matePage, "Members").getByText("2", { exact: true }),
+          "a plain member should see the count without the plan's cap",
+        ).toBeVisible();
+        await expect(homeCard(matePage, "What's new")).toBeVisible();
+        await expect(matePage.getByRole("article")).toHaveCount(2);
+        expect(planRequests, "a plain member's home should not ask for the plan").toHaveLength(0);
+      });
+    } finally {
+      await mateContext?.close();
+      if (mate !== undefined) {
+        await removeTeammate(apiRequest, teamId, mate);
+      }
+      await deleteTeam(apiRequest, teamId);
+    }
+  });
+
   test("an owner removes a teammate after a confirm, the teammate leaves the roster, and their next visit to the team finds nothing", async ({
     apiRequest,
     browser,
@@ -542,13 +639,13 @@ test.describe("Team members page (authenticated, owner)", () => {
         await expect(matePage.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
       });
 
-      await test.step("the owner finds Remove in the teammate's menu", async () => {
+      await test.step("the owner finds Remove member in the teammate's menu", async () => {
         await page.goto(routes.teamMembers(slug));
-        await expectRowMenuItems(mateRow, teammate.name, ["Remove"]);
+        await expectRowMenuItems(mateRow, teammate.name, ["Remove member"]);
       });
 
       await test.step("the owner removes the teammate", async () => {
-        await chooseRowMenuItem(mateRow, teammate.name, "Remove");
+        await chooseRowMenuItem(mateRow, teammate.name, "Remove member");
         const dialog = page.getByRole("dialog", { name: "Remove this member" });
         await expect(dialog).toBeVisible();
         await dialog.getByRole("button", { name: "Remove member", exact: true }).click();

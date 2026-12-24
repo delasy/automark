@@ -29,11 +29,12 @@ export function BillingPage() {
         <AccountSection
           description="Plans renew monthly or annually at a flat team price."
           title="Plan"
+          wide
         >
           <TeamPlanSection teamId={team.id} />
         </AccountSection>
 
-        <AccountSection description="Shown on your team's invoices." title="Billing address">
+        <AccountSection description="Shown on your team's invoices." title="Billing address" wide>
           {isPending ? <BillingSkeleton /> : null}
 
           {loadFailed ? (

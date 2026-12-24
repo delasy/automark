@@ -23,13 +23,13 @@ type PlanCardGridEmphasis = PlanCardActionEmphasis | "recommended";
 
 function resolveEmphasis(
   emphasis: PlanCardGridEmphasis,
-  plan: SelfServeTeamPlanKey,
+  highlighted: boolean,
 ): PlanCardActionEmphasis {
   if (emphasis !== "recommended") {
     return emphasis;
   }
 
-  return plan === recommendedPlan ? "accent" : "quiet";
+  return highlighted ? "accent" : "quiet";
 }
 
 interface PlanCardGridProps {
@@ -99,7 +99,7 @@ export function PlanCardGrid({
                 busyLabel={busyLabel}
                 currentPlan={currentPlan}
                 disabled={disabled || fitHint !== null || price === null}
-                emphasis={resolveEmphasis(actionEmphasis, plan)}
+                emphasis={resolveEmphasis(actionEmphasis, plan === highlightedPlan)}
                 onSelect={onSelect}
                 plan={plan}
                 selectionLabel={selectionLabel}

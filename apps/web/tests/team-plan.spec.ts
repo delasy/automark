@@ -1295,7 +1295,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
         await page.goto(routes.teamBilling(slug));
 
         await expect(section.getByText("Team", { exact: true })).toBeVisible();
-        await expect(section.getByText("active", { exact: true })).toBeVisible();
+        await expect(section.getByText("Active", { exact: true })).toBeVisible();
         await expect(
           section.getByText("$50/mo", { exact: true }),
           "the price should show once, in the price stack",
@@ -1836,7 +1836,6 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
               "to start a new subscription.",
           ),
         ).toBeVisible();
-        await expect(section.getByText("canceled", { exact: true })).toBeVisible();
         await expect(billingCycleToggle(page).monthly).toBeChecked();
         await expectPlanRows(page, everyPlanRow({ action: START_TRIAL }));
         await expect(section.getByText(ENTERPRISE_ROW, { exact: true })).toBeVisible();

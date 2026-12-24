@@ -2,7 +2,7 @@
 
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import type { BillingAddressDto } from "@huglead/shared/dtos";
-import { Button, cn } from "@huglead/ui";
+import { Button } from "@huglead/ui";
 import { countryName } from "./countries";
 
 function formatLocality(address: BillingAddressDto): string {
@@ -18,13 +18,8 @@ interface BillingAddressCardProps {
 
 export function BillingAddressCard({ address, onEdit }: Readonly<BillingAddressCardProps>) {
   return (
-    <div
-      className={cn(
-        "flex items-start justify-between gap-4 p-4",
-        "rounded-card bg-bg-elevated inset-ring inset-ring-border",
-      )}
-    >
-      <address className="flex min-w-0 flex-col text-sm/5 wrap-break-word text-fg-muted not-italic">
+    <div className="flex items-start justify-between gap-4">
+      <address className="flex min-w-0 flex-col gap-0.5 text-row/5.25 wrap-break-word text-fg-soft not-italic">
         <span className="font-medium text-fg">{address.name}</span>
         <span>{address.line1}</span>
         {address.line2 === null || address.line2 === "" ? null : <span>{address.line2}</span>}
@@ -32,8 +27,8 @@ export function BillingAddressCard({ address, onEdit }: Readonly<BillingAddressC
         <span>{countryName(address.country) ?? address.country}</span>
       </address>
 
-      <Button className="shrink-0" color="neutral" onClick={onEdit} size="sm" variant="outline">
-        <PencilSquareIcon className="size-4" />
+      <Button color="neutral" onClick={onEdit} size="sm" variant="outline">
+        <PencilSquareIcon />
         Edit
       </Button>
     </div>

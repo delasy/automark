@@ -157,7 +157,7 @@ test.describe("Accepting an invite (existing account)", () => {
         rowActionsButton(row, invitee.name),
         "an active member can be removed by the owner",
       ).toBeVisible();
-      await expectRowMenuItems(row, invitee.name, ["Remove"]);
+      await expectRowMenuItems(row, invitee.name, ["Remove member"]);
       await expect(
         page.getByRole("listitem").filter({ hasText: invitee.email }).filter({
           hasText: "invited by",

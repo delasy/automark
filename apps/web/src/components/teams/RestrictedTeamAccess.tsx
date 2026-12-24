@@ -43,14 +43,14 @@ function TeamAccessLockedMessage({ heading, reason }: Readonly<TeamAccessLockedM
 
   return (
     <AccessLockedNotice heading={heading} reason={reason}>
-      <Text className="text-sm text-fg-muted">
+      <Text className="mt-3.5 mb-5 text-card/5.5 text-balance text-fg-muted">
         You can choose another team from the switcher or continue to your{" "}
         <Link className="font-medium" href={routes.account}>
           Account
         </Link>
         .
       </Text>
-      {team.viewerRole === "owner" ? null : <LeaveTeamButton teamId={team.id} />}
+      {team.viewerRole === "owner" ? null : <LeaveTeamButton size="md" teamId={team.id} />}
     </AccessLockedNotice>
   );
 }

@@ -54,11 +54,10 @@ export function CancelSubscriptionAction({
     <>
       {canCancel ? (
         <Button
-          className="shrink-0"
           color="danger"
           disabled={cancelSubscription.isPending}
           onClick={() => setConfirming(true)}
-          size="sm"
+          size="strip"
           variant="outline"
         >
           Cancel subscription

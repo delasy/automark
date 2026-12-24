@@ -63,6 +63,7 @@ function localRendering(value: Date): Record<DatetimeStyle, string> {
     datetime: `${date}, ${twelveHour}`,
     dayClock: `${MONTH_ABBREVIATIONS[value.getMonth()]} ${value.getDate()}, ${clock}`,
     long: `${MONTH_NAMES[value.getMonth()]} ${value.getDate()}, ${value.getFullYear()}`,
+    medium: `${MONTH_ABBREVIATIONS[value.getMonth()]} ${value.getDate()}, ${value.getFullYear()}`,
     time: twelveHour,
   };
 }
@@ -75,7 +76,15 @@ describe("formatDatetime", () => {
 
         expect(formatDatetime(value.toISOString())).toBe(expected.date);
         expect(formatDatetime(value.getTime())).toBe(expected.date);
-        for (const style of ["date", "long", "time", "datetime", "clock", "dayClock"] as const) {
+        for (const style of [
+          "date",
+          "long",
+          "medium",
+          "time",
+          "datetime",
+          "clock",
+          "dayClock",
+        ] as const) {
           expect(formatDatetime(value.toISOString(), style)).toBe(expected[style]);
         }
       }),

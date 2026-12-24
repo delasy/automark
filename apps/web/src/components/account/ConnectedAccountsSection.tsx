@@ -1,7 +1,7 @@
 "use client";
 
 import { LinkSlashIcon } from "@heroicons/react/24/outline";
-import { Button, GoogleLogo, MenuItem, Text } from "@huglead/ui";
+import { Button, cn, GoogleLogo, MenuItem, Text } from "@huglead/ui";
 import { useConnectedAccounts } from "../../hooks/useConnectedAccounts";
 import { useConnectGoogle } from "../../hooks/useConnectGoogle";
 import { useDisconnectGoogle } from "../../hooks/useDisconnectGoogle";
@@ -40,7 +40,7 @@ interface GoogleStatusProps {
 function GoogleStatus({ view }: Readonly<GoogleStatusProps>) {
   switch (view) {
     case "pending":
-      return <span aria-hidden="true" className="skeleton size-2 rounded-full" />;
+      return <span aria-hidden="true" className="skeleton h-3 w-20 rounded-chip" />;
     case "error":
       return null;
     case "connected":
@@ -60,13 +60,13 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
 
   switch (view) {
     case "error":
-      return <Text className="m-0 shrink-0 text-sm text-danger-ink">Couldn&apos;t load</Text>;
+      return <Text className="shrink-0 text-danger-ink">Couldn&apos;t load</Text>;
     case "connected":
       return (
         <RowActionsMenu actionHint={actionHint} busy={disconnect.isPending} name={GOOGLE_NAME}>
           {(choose) => (
             <MenuItem onClick={choose(() => disconnect.mutate())} tone="danger">
-              <LinkSlashIcon className="size-4" />
+              <LinkSlashIcon />
               Disconnect
             </MenuItem>
           )}
@@ -96,12 +96,19 @@ export function ConnectedAccountsSection() {
 
   return (
     <AccountSection description="Other ways to sign in to your account." title="Connected accounts">
-      <ul className="flex flex-col divide-y divide-border rounded-xl bg-bg-elevated inset-ring inset-ring-border">
-        <li className="flex items-center gap-2.5 px-3 py-2.5">
-          <GoogleLogo className="size-5 shrink-0 text-fg" />
+      <ul>
+        <li className="flex items-center gap-3 sm:gap-3.25">
+          <span
+            className={cn(
+              "flex size-9.5 shrink-0 items-center justify-center rounded-note inset-ring",
+              "inset-ring-border",
+            )}
+          >
+            <GoogleLogo className="size-4.75 text-fg-soft" />
+          </span>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Text className="m-0 truncate text-sm font-medium text-fg">{GOOGLE_NAME}</Text>
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.25">
+            <Text className="truncate text-row/5 font-medium">{GOOGLE_NAME}</Text>
             <GoogleStatus view={view} />
           </div>
 

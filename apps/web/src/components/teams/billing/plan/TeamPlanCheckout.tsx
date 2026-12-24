@@ -13,7 +13,6 @@ import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../../../hooks/us
 import { BillingIntervalToggle } from "../../../plans/BillingIntervalToggle";
 import { PlanCheckoutDialog } from "./PlanCheckoutDialog";
 import { PlanCheckoutList } from "./PlanCheckoutList";
-import { PlanEnterpriseRow } from "./PlanEnterpriseRow";
 import { TeamPlanNotices } from "./TeamPlanNotices";
 import {
   billingAddressRequiredMessage,
@@ -105,7 +104,7 @@ export function TeamPlanCheckout({
   const offerCopy = planOfferCopy[offer];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <TeamPlanNotices
         activationPending={activationPending}
         activationTimedOut={activationTimedOut}
@@ -116,29 +115,26 @@ export function TeamPlanCheckout({
         readOnly={readOnly}
       />
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Text className="min-w-0 text-sm text-fg-muted">{offerCopy.intro}</Text>
-          <BillingIntervalToggle
-            disabled={starting !== null || confirmingCheckout}
-            onChange={setBillingInterval}
-            value={billingInterval}
-          />
-        </div>
-
-        <PlanCheckoutList
-          busyPlan={starting}
-          disabled={readOnly || missingAddress || starting !== null || confirmingCheckout}
-          interval={billingInterval}
-          onSelect={handleSelect}
-          plans={selfServePlanKeys}
-          prices={plan.prices}
-          selectedPlan={pending?.plan ?? null}
-          selectionLabel={offerCopy.selectionLabel}
-          usage={usage}
+      <div className="flex flex-col items-start gap-3 sm:mt-1 sm:flex-row sm:items-center sm:gap-5">
+        <Text className="min-w-0 flex-1 text-pretty text-fg-muted">{offerCopy.intro}</Text>
+        <BillingIntervalToggle
+          disabled={starting !== null || confirmingCheckout}
+          onChange={setBillingInterval}
+          value={billingInterval}
         />
-        <PlanEnterpriseRow />
       </div>
+
+      <PlanCheckoutList
+        busyPlan={starting}
+        disabled={readOnly || missingAddress || starting !== null || confirmingCheckout}
+        interval={billingInterval}
+        onSelect={handleSelect}
+        plans={selfServePlanKeys}
+        prices={plan.prices}
+        selectedPlan={pending?.plan ?? null}
+        selectionLabel={offerCopy.selectionLabel}
+        usage={usage}
+      />
 
       <Presence>
         {pending === null ? null : (

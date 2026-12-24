@@ -9,11 +9,11 @@ import type {
 import { countLabel, formatCurrency } from "@huglead/shared/utils";
 
 export const planStatusLabels: Readonly<Record<TeamPlanStatusDto, string>> = {
-  active: "active",
-  canceled: "canceled",
-  past_due: "past due",
-  paused: "paused",
-  trialing: "trialing",
+  active: "Active",
+  canceled: "Canceled",
+  past_due: "Past due",
+  paused: "Paused",
+  trialing: "Trialing",
 };
 
 export function formatMemberCount(count: number, cap: number | null): string {

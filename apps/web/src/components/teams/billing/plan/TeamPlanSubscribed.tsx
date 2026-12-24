@@ -22,6 +22,7 @@ import { PlanChangeControl } from "./PlanChangeControl";
 import { PlanNotice } from "./PlanNotice";
 import { PlanPaymentMethodControl } from "./PlanPaymentMethodControl";
 import { PlanStatusNotice } from "./PlanStatusNotice";
+import { PLAN_BOX_STRIP_CLASS } from "./plan-card-styles";
 import {
   getIntervalChangeSuccessMessage,
   getIntervalMutationErrorMessage,
@@ -185,7 +186,7 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       <SubscribedPlanNotices plan={plan} selfServe={selfServe} />
 
       <CurrentPlanSummary
@@ -211,7 +212,7 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
         )}
 
         {showAccountRow ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 p-4">
+          <div className={PLAN_BOX_STRIP_CLASS}>
             {canUpdatePaymentMethod ? <PlanPaymentMethodControl teamId={teamId} /> : null}
 
             <CancelSubscriptionAction

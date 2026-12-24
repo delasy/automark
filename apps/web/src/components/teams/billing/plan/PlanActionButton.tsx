@@ -10,6 +10,7 @@ interface PlanActionButtonProps {
   hint: string;
   onAction: () => void;
   primary?: boolean;
+  size?: "md" | "strip";
 }
 
 export function PlanActionButton({
@@ -19,18 +20,24 @@ export function PlanActionButton({
   hint,
   onAction,
   primary = false,
+  size = "md",
 }: Readonly<PlanActionButtonProps>) {
   return (
-    <ActionHint className="shrink-0" hint={hint}>
+    <ActionHint className="sm:shrink-0" hint={hint}>
       <Button
+        className="max-sm:w-full"
         color={primary ? "primary" : "neutral"}
         disabled={disabled}
         onClick={onAction}
-        size="sm"
+        size={size}
         variant={primary ? "solid" : "outline"}
       >
         {children}
-        {badge === undefined ? null : <Chip color="accent">{badge}</Chip>}
+        {badge === undefined ? null : (
+          <Chip className="-mr-1.5" color="accent">
+            {badge}
+          </Chip>
+        )}
       </Button>
     </ActionHint>
   );

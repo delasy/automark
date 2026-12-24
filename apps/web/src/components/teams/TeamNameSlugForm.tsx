@@ -99,7 +99,7 @@ export function TeamNameSlugForm({
 
       <Field invalid={slugInvalid}>
         <Label>Slug</Label>
-        <Input autoComplete="off" className="font-mono" type="text" {...form.register("slug")} />
+        <Input autoComplete="off" type="text" {...form.register("slug")} />
         {slugChanged ? <SlugAvailabilityHint slug={normalizedSlug} status={slugStatus} /> : null}
       </Field>
 

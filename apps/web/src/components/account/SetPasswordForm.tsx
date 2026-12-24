@@ -12,7 +12,7 @@ export function SetPasswordForm() {
         form={form}
         isSubmitting={isSubmitting}
         submitLabel="Set password"
-        submittingLabel="Saving..."
+        submittingLabel="Saving…"
       />
     </form>
   );

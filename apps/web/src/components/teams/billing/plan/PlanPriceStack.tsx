@@ -9,6 +9,7 @@ import {
   formatPlanPrice,
   planIntervalSuffixes,
 } from "../../../../lib/plan-display.util";
+import { PLAN_BOX_PRICE_CLASS } from "./plan-card-styles";
 
 interface PlanPriceProps {
   interval: BillingInterval;
@@ -22,11 +23,13 @@ interface PlanCardPriceProps extends PlanPriceProps {
 
 export function PlanPriceStack({ interval, plan, price }: Readonly<PlanPriceProps>) {
   return (
-    <div className="flex flex-col items-end gap-0.5">
-      <span className="text-2xl font-semibold text-fg">
+    <div className={PLAN_BOX_PRICE_CLASS}>
+      <span className="text-title font-semibold text-fg">
         {formatPlanCyclePrice(plan, price, interval)}
       </span>
-      <span className="text-dense text-fg-muted">{formatPlanCyclePriceUnit(plan, price)}</span>
+      <span className="text-sm/5 text-fg-muted max-sm:hidden">
+        {formatPlanCyclePriceUnit(plan, price)}
+      </span>
     </div>
   );
 }

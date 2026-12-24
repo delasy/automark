@@ -433,6 +433,14 @@ export function summarizePendingChange(plan: TeamPlanDto): PendingChangeSummary 
   return null;
 }
 
+export function periodLabel(plan: TeamPlanDto): string {
+  if (plan.pendingChange?.cancel === true) {
+    return "Access ends on";
+  }
+
+  return plan.status === "trialing" ? "Trial ends" : "Renews";
+}
+
 export interface PlanConfirmCopy {
   confirmLabel: string;
   description: string;

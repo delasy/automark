@@ -1,7 +1,8 @@
 "use client";
 
-import { analyticsEvents } from "@huglead/shared/constants";
+import { analyticsEvents, routes } from "@huglead/shared/constants";
 import { Button, Text } from "@huglead/ui";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useResendVerification, type ResendStatus } from "../../hooks/useResendVerification";
 import { useSession } from "../../hooks/useSession";
@@ -10,6 +11,7 @@ import { captureAnalyticsEvent } from "../../lib/analytics";
 import { FRESH_SESSION } from "../../lib/auth-client";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
 import { CardPageFrame } from "../layouts/CardPageFrame";
+import { OnboardingBootSkeleton } from "../teams/OnboardingBootSkeleton";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthHeading } from "./AuthHeading";
 
@@ -25,11 +27,12 @@ const RESEND_LABEL_BY_STATUS: Record<ResendStatus, string> = {
 };
 
 export function EmailVerificationGate({ children }: Readonly<EmailVerificationGateProps>) {
+  const pathname = usePathname();
   const session = useSession();
   const user = session.data?.user;
 
   if (user === undefined) {
-    return <AppBootSkeleton />;
+    return pathname === routes.onboarding ? <OnboardingBootSkeleton /> : <AppBootSkeleton />;
   }
 
   if (user.emailVerified) {

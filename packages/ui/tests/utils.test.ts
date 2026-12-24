@@ -18,10 +18,12 @@ const THEME_TEXT_SIZES = [
   "heading-52",
   "heading-46",
   "heading-44",
+  "heading-42",
   "heading-40",
   "heading-38",
   "heading-36",
   "heading-28",
+  "heading-26",
   "heading-24",
   "heading-20",
 ];

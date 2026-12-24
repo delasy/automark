@@ -24,7 +24,7 @@ interface BlockedMessageState {
 
 function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageState>): string | null {
   if (failed) {
-    return "We couldn't load the checkout. Close and try again.";
+    return "We couldn't load the checkout. Refresh the page and try again.";
   }
 
   return isConfigured ? null : "Checkout isn't available right now. Try again in a few minutes.";

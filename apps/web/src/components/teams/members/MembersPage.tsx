@@ -12,6 +12,14 @@ import { MembersSkeleton } from "./MembersSkeleton";
 import { RosterList } from "./RosterList";
 import { canManageTeam } from "./team-permissions";
 
+function InviteLabel() {
+  return (
+    <span className="[text-box:trim-both_cap_alphabetic]">
+      Invite<span className="max-sm:hidden"> member</span>
+    </span>
+  );
+}
+
 export function MembersPage() {
   const team = useActiveTeam();
   const session = useSession();
@@ -26,9 +34,9 @@ export function MembersPage() {
     <AppPage
       action={
         canManage ? (
-          <Button className="whitespace-nowrap" onClick={() => setInviteOpen(true)} type="button">
-            <UserPlusIcon className="size-4" />
-            Invite member
+          <Button aria-label="Invite member" onClick={() => setInviteOpen(true)} type="button">
+            <UserPlusIcon />
+            <InviteLabel />
           </Button>
         ) : null
       }
