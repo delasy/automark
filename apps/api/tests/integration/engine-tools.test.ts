@@ -2,9 +2,11 @@ import type { LeadStatus, ProductStatus } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { getStarted } from "../../src/engine/tools/get-started.tool.js";
 import { manageBilling } from "../../src/engine/tools/manage-billing.tool.js";
 import { env } from "../../src/env.js";
+import { phraseQuery } from "../helpers/engine-source.js";
 
 const { prisma } = await import("@huglead/db");
 
@@ -69,6 +71,7 @@ async function addLeads(
 afterEach(async () => {
   await prisma.team.deleteMany({ where: { name: TAG } });
   await prisma.user.deleteMany({ where: { name: TAG } });
+  await prisma.signalQuery.deleteMany();
 });
 
 afterAll(async () => {
@@ -105,6 +108,12 @@ describe("get_started (integration)", () => {
       /get_started again in two minutes/u,
     ],
     ["says that no lead arrives while everything is paused", ["paused"], ["won"], /paused/u],
+    [
+      "says that the messages for the leads found are being written",
+      ["ready", "paused"],
+      ["new", "contacted"],
+      /messages are being written.*list_leads in a minute/u,
+    ],
     ["says that nothing is waiting", ["ready", "paused"], ["contacted"], /tomorrow/u],
   ])("%s", async (_state, productStatuses, leadStatuses, nextStep) => {
     const team = await paidTeam();
@@ -126,6 +135,23 @@ describe("get_started (integration)", () => {
       })),
       leads_ready: leadStatuses.filter((status) => status === "ready").length,
       next_step: expect.stringMatching(nextStep),
+    });
+  });
+
+  it("says that the first searches are running, and after 15 minutes to come back tomorrow", async () => {
+    const team = await paidTeam();
+    const product = await addProduct(team, "searching", "ready");
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
+    await subscribeProduct(phraseQuery(product, "late invoices"), minutesAgo(14));
+
+    await expect(getStarted.call(team, {})).resolves.toMatchObject({
+      next_step: expect.stringMatching(/first searches are running.*list_leads in a minute/u),
+    });
+
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(15) } });
+
+    await expect(getStarted.call(team, {})).resolves.toMatchObject({
+      next_step: expect.stringContaining("tomorrow"),
     });
   });
 

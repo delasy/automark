@@ -330,10 +330,11 @@ describe("LeadRepository reads on D1", () => {
 });
 
 describe("LeadRepository.deleteByProfileUrl on D1", () => {
-  it("deletes a person's leads by key or by profile, and counts only the leads", async () => {
+  it("counts and deletes a person's leads by any key or by profile, and counts only the leads", async () => {
     await seedPerson(d1.client, "ada", { profileUrl: ADA });
     await seedPerson(d1.client, "bo");
     await seedOwnLead("l_key", { personKey: ADA });
+    await seedOwnLead("l_handle", { personKey: "linkedin:ada" });
     await seedLead(d1.client, "l_person", { teamId: "t_2", productId: "p_2" }, { personId: "ada" });
     await seedOwnLead("l_bo", { personId: "bo" });
     await seedOwnLead("l_unknown");
@@ -345,7 +346,9 @@ describe("LeadRepository.deleteByProfileUrl on D1", () => {
       ],
     });
 
-    await expect(leads().deleteByProfileUrl(ADA)).resolves.toBe(2);
+    await expect(leads().countByProfileUrl(ADA)).resolves.toBe(2);
+    await expect(leads().countByProfileUrl(ADA, ["linkedin:ada"])).resolves.toBe(3);
+    await expect(leads().deleteByProfileUrl(ADA, ["linkedin:ada"])).resolves.toBe(3);
 
     const left = await d1.client.lead.findMany({ select: { id: true }, orderBy: { id: "asc" } });
     expect(idsOf(left)).toEqual(["l_bo", "l_unknown"]);

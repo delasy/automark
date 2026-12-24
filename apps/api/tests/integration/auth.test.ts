@@ -1,7 +1,7 @@
 import { httpStatus } from "@huglead/shared/constants";
 import type { ChangeEmailBody, LoginMethodBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
@@ -365,6 +365,50 @@ describe("magic-link send throttle", () => {
     expect(sendMagicLink).toHaveBeenCalledTimes(2);
     expect(sendMagicLink).toHaveBeenNthCalledWith(1, victim, expect.any(String));
     expect(sendMagicLink).toHaveBeenNthCalledWith(2, other, expect.any(String));
+  });
+});
+
+describe("login links asked for by several visitors (integration)", () => {
+  const VISITOR_TRIES = 10;
+
+  async function limitVisitors(enabled: boolean): Promise<void> {
+    (await auth.$context).rateLimit.enabled = enabled;
+  }
+
+  async function passwordlessUser(): Promise<string> {
+    const email = trackEmail(makeEmail());
+    await prisma.user.create({
+      data: { id: randomUUID(), name: "Link Only", email, emailVerified: true },
+    });
+
+    return email;
+  }
+
+  async function askForLink(email: string, address: string): Promise<void> {
+    await app.request("/api/login-method", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": address },
+      body: JSON.stringify({ email } satisfies LoginMethodBody),
+    });
+    await settleBackgroundWork();
+  }
+
+  beforeEach(async () => limitVisitors(true));
+
+  afterEach(async () => limitVisitors(false));
+
+  it("run out for the one who asks too often and still reach another", async () => {
+    const [busy, other] = [await passwordlessUser(), await passwordlessUser()];
+    const sendMagicLink = vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
+    vi.spyOn(magicLinkSendThrottle, "tryAcquire").mockResolvedValue(true);
+
+    for (let asked = 0; asked < VISITOR_TRIES; asked += 1) {
+      await askForLink(busy, "203.0.113.7");
+    }
+
+    expect(sendMagicLink.mock.calls.length).toBeLessThan(VISITOR_TRIES);
+    await askForLink(other, "203.0.113.8");
+    expect(sendMagicLink).toHaveBeenLastCalledWith(other, expect.any(String));
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Product, ProductQueryWithQuery } from "@huglead/db";
+import { type Product, type ProductQueryWithQuery, repositories } from "@huglead/db";
 import type { QueryDescription } from "../fingerprint.js";
 import { profileConstants } from "./constants.js";
 
@@ -10,6 +10,17 @@ export const BUYER_KINDS = ["asking", "complaining", "describing"] as const;
 
 export function liveOf(subscriptions: readonly ProductQueryWithQuery[]): ProductQueryWithQuery[] {
   return subscriptions.filter(({ droppedAt }) => droppedAt === null);
+}
+
+export async function areFirstSearchesRunning(
+  teamId: string,
+  productId?: string,
+): Promise<boolean> {
+  return repositories.productQuery.hasStartedForReadyProduct({
+    productId,
+    startedAfter: new Date(Date.now() - profileConstants.firstSearchesMs),
+    teamId,
+  });
 }
 
 export function watchedCompetitor({ query: { spec } }: ProductQueryWithQuery): string | null {

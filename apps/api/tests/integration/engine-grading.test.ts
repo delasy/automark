@@ -596,6 +596,21 @@ describe("turning grades into leads on D1 (integration)", () => {
     expect([...outcomes.values()]).toEqual(["acknowledged"]);
   });
 
+  it("keeps no lead of a LinkedIn author stored under only a handle and removed meanwhile", async () => {
+    await storeSignals(query, [newSignal("theirs")], NOW);
+    await prisma.signal.updateMany({ data: { source: "linkedin", authorHandle: "Robin-Example" } });
+    answerGrades(async (signals) => {
+      await repositories.removedPerson.add(profileHash("https://linkedin.com/in/robin-example"));
+      return signals.map((signal) => gradeFor(signal));
+    });
+
+    await deliverGradeJobs();
+
+    await expect(storedLeads()).resolves.toEqual([]);
+    await expect(prisma.signal.count()).resolves.toBe(0);
+    expect(sentJobs).toEqual([]);
+  });
+
   it("keeps no lead of a person removed while making the leads fails", async () => {
     answerGrades();
     const { lead, removedPerson, signal } = repositories;

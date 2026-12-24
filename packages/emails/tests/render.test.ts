@@ -1,3 +1,4 @@
+import { routes } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { NewLead, RenderedEmail, RenderNewLeadsParams } from "../src/index.js";
@@ -134,7 +135,7 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       email,
       benign: email,
       cdnUrl: params.cdnUrl,
-      given: [params.appUrl, params.supportEmail],
+      given: [params.appUrl, `${params.appUrl}${routes.connect}`, params.supportEmail],
       typed: [],
       subject: [],
     };

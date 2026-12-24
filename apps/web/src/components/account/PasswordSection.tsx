@@ -6,7 +6,8 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 import { PasswordFieldsSkeleton } from "./PasswordFieldsSkeleton";
 import { SetPasswordForm } from "./SetPasswordForm";
 
-const CHANGE_DESCRIPTION = "Use at least 8 characters.";
+const CHANGE_DESCRIPTION =
+  "Use at least 8 characters. Changing it signs out other devices and disconnects your assistants.";
 const SET_DESCRIPTION = "Set one to log in with your email.";
 
 export function PasswordSection() {

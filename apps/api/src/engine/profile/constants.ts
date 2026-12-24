@@ -5,6 +5,7 @@ export const profileConstants = {
   modelMaxTokens: 16_000,
   modelTimeoutMs: time.TWO_MINUTES,
   buildStalledAfterMs: time.TEN_MINUTES,
+  firstSearchesMs: time.FIFTEEN_MINUTES,
   checkAgainSeconds: time.ONE_MINUTE / time.ONE_SECOND,
   websiteMaxLength: 2048,
   descriptionMaxLength: 2000,

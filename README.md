@@ -150,6 +150,48 @@ Prod Terraform publishes these GitHub Actions entries, and you don't set any of 
 - Web build variables: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CDN_URL`, `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `NEXT_PUBLIC_PADDLE_ENVIRONMENT`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_R2_ACCOUNT_ID`, `NEXT_PUBLIC_R2_BUCKETS`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
 - api Worker variables: `WORKER_VAR_APP_URL`, `WORKER_VAR_BASE_URL`, `WORKER_VAR_BETTER_AUTH_URL`, `WORKER_VAR_CDN_URL`, `WORKER_VAR_COOKIE_DOMAIN`, `WORKER_VAR_CORS_ORIGIN`, `WORKER_VAR_E2E`, `WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID`, `WORKER_VAR_NODE_ENV`, `WORKER_VAR_PADDLE_ENVIRONMENT`, `WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID`, `WORKER_VAR_R2_ACCOUNT_ID`, `WORKER_VAR_R2_PUBLIC_BUCKET`. `WORKER_VAR_POSTHOG_KEY` is published only when a PostHog token is set.
 
+## Removing a person
+
+The privacy page promises to delete what Huglead stored about someone who writes to privacy@huglead.com with a link to their profile. `person:remove` does that for one LinkedIn, X or Reddit profile. It deletes their leads in every team, with messages and history, their posts and their person record. It also puts a one-way fingerprint of the link on the removed list, so nothing is stored under that link again.
+
+Build the database package first, and again after pulling changes:
+
+```sh
+./dx.sh bun run turbo run build --filter=@huglead/db
+```
+
+**Rehearse on the local database.** Run the script without any Cloudflare variables, and use an invented person:
+
+```sh
+./dx.sh bun run --cwd apps/api person:remove
+```
+
+**Run it against production.** The two IDs are the GitHub Actions variables `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_D1_DATABASE_ID`. The script reads the second one as `CLOUDFLARE_DATABASE_ID`. The token is a Cloudflare API token that can edit that database. `read -rs` takes it without showing it or leaving it in your shell history:
+
+```sh
+export CLOUDFLARE_ACCOUNT_ID=<account id>
+export CLOUDFLARE_DATABASE_ID=<database id>
+read -rs CLOUDFLARE_D1_TOKEN
+```
+
+Paste the token, press Enter, then run:
+
+```sh
+export CLOUDFLARE_D1_TOKEN
+DX_FORWARD=CLOUDFLARE_ACCOUNT_ID,CLOUDFLARE_DATABASE_ID,CLOUDFLARE_D1_TOKEN ./dx.sh bun run --cwd apps/api person:remove
+unset CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_DATABASE_ID CLOUDFLARE_D1_TOKEN
+```
+
+The script first says which database it uses: `production` with its ID, or `local`. It then asks for the profile link and the person's name, and shows what is stored. Nothing changes until you answer `y`.
+
+- Paste the link when the script asks for it. It refuses a link given as an argument, because arguments stay in your shell history.
+- One person can be stored under two links, for example two forms of their LinkedIn address. The script lists other links with the same name but never deletes them itself. Check each one, and run the script again for each that is the same person.
+- If a run fails, run it again for the same link. Repeating a removal is safe.
+- Never paste the output into a pull request, an issue or a log. It names a person.
+- After restoring the database to an earlier point, run every removal made since that point again. A restore brings the deleted data back and drops the newer fingerprints.
+
+The script doesn't find mentions of the person inside other people's posts, and it can't recall emails that were already sent.
+
 ## Working with agents
 
 `CLAUDE.md` is the entry point for coding agents. It covers the commands, where things live and the workflow. The rules each change must follow are in `.claude/guidance/*-rule.md`. The skills in `.claude/skills/` cover planning, building, reviewing and shipping a feature from a worktree to a merged PR.

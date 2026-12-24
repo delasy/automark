@@ -1,7 +1,9 @@
-import type { SignalSource } from "@huglead/storage-values";
+import { type SignalSource, SignalSourceSchema } from "@huglead/storage-values";
 import type { Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import * as z from "zod";
 import { collectChunked, countChunked } from "../d1-columns.js";
+import { isSameName, sameNamePattern } from "./name-match.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type SignalCreate = Omit<
@@ -14,7 +16,25 @@ interface InsertedSignals {
   inserted: number;
 }
 
+export type SignalAuthor = Pick<
+  Signal,
+  "authorHandle" | "authorName" | "authorProfileUrl" | "source"
+>;
+
 const INSERTED_COLUMNS = 15;
+
+const AuthorRowSchema = z.object({
+  authorHandle: z.string().nullable(),
+  authorName: z.string().nullable(),
+  authorProfileUrl: z.string().nullable(),
+  source: SignalSourceSchema,
+});
+
+const HandleAuthorRowSchema = AuthorRowSchema.extend({ id: z.string(), authorHandle: z.string() });
+
+export type HandleAuthor = z.infer<typeof HandleAuthorRowSchema>;
+
+const authorColumns = Prisma.sql`"authorHandle", "authorName", "authorProfileUrl", "source"`;
 
 export interface SignalDelegate {
   findMany(args: { where: Prisma.SignalWhereInput }): Promise<Signal[]>;
@@ -116,6 +136,43 @@ export class SignalRepository {
     return parseRawRows("deleteWithoutLead", IdRowSchema, deleted).length;
   }
 
+  public async listAuthorsByProfileUrl(
+    profileUrl: string,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<SignalAuthor[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT ${authorColumns} FROM "signal" WHERE "authorProfileUrl" = ${profileUrl}
+    `);
+
+    return parseRawRows("listAuthorsByProfileUrl", AuthorRowSchema, rows);
+  }
+
+  public async listAuthorsWithoutLink(
+    source: SignalSource,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<HandleAuthor[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT "id", ${authorColumns} FROM "signal"
+      WHERE "authorProfileUrl" IS NULL AND "authorHandle" IS NOT NULL AND "source" = ${source}
+    `);
+
+    return parseRawRows("listAuthorsWithoutLink", HandleAuthorRowSchema, rows);
+  }
+
+  public async listAuthorsByName(
+    name: string,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<SignalAuthor[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT DISTINCT ${authorColumns} FROM "signal"
+      WHERE "authorName" LIKE ${sameNamePattern(name)}
+    `);
+
+    return parseRawRows("listAuthorsByName", AuthorRowSchema, rows).filter(
+      ({ authorName }) => authorName !== null && isSameName(authorName, name),
+    );
+  }
+
   public async deleteByAuthorProfileUrl(
     profileUrl: string,
     tx: SignalRepositoryParams = this.prisma,
@@ -125,5 +182,22 @@ export class SignalRepository {
     `);
 
     return parseRawRows("deleteByAuthorProfileUrl", IdRowSchema, deleted).length;
+  }
+
+  public async deleteByIds(
+    ids: readonly string[],
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<number> {
+    const deleted = await collectChunked(ids, async (chunk) =>
+      parseRawRows(
+        "deleteByIds",
+        IdRowSchema,
+        await tx.$queryRaw(Prisma.sql`
+          DELETE FROM "signal" WHERE "id" IN (${Prisma.join(chunk)}) RETURNING "id"
+        `),
+      ),
+    );
+
+    return deleted.length;
   }
 }

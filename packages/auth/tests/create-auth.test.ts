@@ -99,6 +99,15 @@ async function sessionCount(email: string): Promise<number> {
   return database.prisma.session.count({ where: { user: { email } } });
 }
 
+async function storedSessionIds(email: string): Promise<string[]> {
+  const sessions = await database.prisma.session.findMany({
+    where: { user: { email } },
+    select: { id: true },
+  });
+
+  return sessions.map(({ id }) => id);
+}
+
 async function errorCode(res: Response): Promise<string> {
   return ErrorBodySchema.parse(await res.json()).code;
 }
@@ -330,6 +339,44 @@ describe("password change", () => {
     });
     expect(relogin.status).toBe(httpStatus.OK);
     expect(auth.outbox.passwordChanged).toEqual([]);
+  });
+
+  it("that signs out the other devices gives the browser that made it a new session and ends every other one", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const otherDevice = await signIn(auth, email, PASSWORD);
+    const sessionsBefore = await storedSessionIds(email);
+
+    const res = await browser.post("/change-password", {
+      currentPassword: PASSWORD,
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: true,
+    });
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(await browser.storedSessionEmail()).toBe(email);
+    expect(await otherDevice.storedSessionEmail()).toBeNull();
+    const sessionsAfter = await storedSessionIds(email);
+    expect(sessionsAfter).toHaveLength(1);
+    expect(sessionsBefore).not.toContain(sessionsAfter[0]);
+  });
+
+  it("refused for a wrong current password signs out no device", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const otherDevice = await signIn(auth, email, PASSWORD);
+
+    const res = await browser.post("/change-password", {
+      currentPassword: "not-the-password",
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: true,
+    });
+
+    expect(res.status).toBe(httpStatus.BAD_REQUEST);
+    expect(await browser.storedSessionEmail()).toBe(email);
+    expect(await otherDevice.storedSessionEmail()).toBe(email);
   });
 
   it("sends no change notice for other authenticated account updates", async () => {
@@ -958,6 +1005,78 @@ describe("Google sign-in", () => {
 });
 
 describe("Better Auth's own per-address limits", () => {
+  const ALLOWED_IN_TEN_SECONDS = 3;
+
+  type Attempt = (headers: Record<string, string>) => Promise<Response>;
+
+  async function limitedHarness(): Promise<AuthHarness> {
+    const auth = harness();
+    (await auth.auth.$context).rateLimit.enabled = true;
+
+    return auth;
+  }
+
+  async function statusesOf(
+    attempt: Attempt,
+    visits: ReadonlyArray<Record<string, string>>,
+  ): Promise<number[]> {
+    const statuses: number[] = [];
+
+    for (const headers of visits) {
+      statuses.push((await attempt(headers)).status);
+    }
+
+    return statuses;
+  }
+
+  async function expectOwnAllowance(attempt: Attempt): Promise<void> {
+    const busy = { "cf-connecting-ip": "203.0.113.7" };
+    const other = { "cf-connecting-ip": "203.0.113.8" };
+    const allowance = Array.from({ length: ALLOWED_IN_TEN_SECONDS }, () => httpStatus.OK);
+
+    expect(await statusesOf(attempt, [busy, busy, busy, busy])).toEqual([
+      ...allowance,
+      httpStatus.TOO_MANY_REQUESTS,
+    ]);
+    expect(await statusesOf(attempt, [other, other, other, other])).toEqual([
+      ...allowance,
+      httpStatus.TOO_MANY_REQUESTS,
+    ]);
+  }
+
+  it("give every visitor their own sign-ins", async () => {
+    const email = await signedUpUser(harness());
+    const auth = await limitedHarness();
+
+    await expectOwnAllowance(async (headers) =>
+      new Browser(auth.auth).post("/sign-in/email", { email, password: PASSWORD }, headers),
+    );
+  });
+
+  it("give every visitor their own sign-ups", async () => {
+    const auth = await limitedHarness();
+
+    await expectOwnAllowance(async (headers) =>
+      signUp(new Browser(auth.auth), uniqueEmail("limited"), {}, headers),
+    );
+  });
+
+  it("give no fresh sign-ins for a forged x-forwarded-for", async () => {
+    const email = await signedUpUser(harness());
+    const auth = await limitedHarness();
+    const forged = ["198.51.100.1", "198.51.100.2", "198.51.100.3", "198.51.100.4"].map(
+      (address) => ({ "cf-connecting-ip": "203.0.113.9", "x-forwarded-for": address }),
+    );
+
+    const statuses = await statusesOf(
+      async (headers) =>
+        new Browser(auth.auth).post("/sign-in/email", { email, password: PASSWORD }, headers),
+      forged,
+    );
+
+    expect(statuses.indexOf(httpStatus.TOO_MANY_REQUESTS)).toBe(ALLOWED_IN_TEN_SECONDS);
+  });
+
   it("leave the OAuth addresses to the api and still hold elsewhere", async () => {
     const auth = harness();
     const browser = new Browser(auth.auth);

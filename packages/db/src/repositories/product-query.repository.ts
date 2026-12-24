@@ -29,6 +29,12 @@ interface RecordGradesInput {
   queryId: string;
 }
 
+interface StartedSearchInput {
+  productId?: string;
+  startedAfter: Date;
+  teamId: string;
+}
+
 export interface DeadSearchLimits {
   gradeOverdueBefore: Date;
   noLeadSince: Date;
@@ -90,6 +96,7 @@ function isDeadSql(limits: DeadSearchLimits): Prisma.Sql {
 }
 
 export interface ProductQueryDelegate {
+  count(args: { where: Prisma.ProductQueryWhereInput }): Promise<number>;
   findMany(args: {
     where: { productId: string };
     include: { query: true };
@@ -137,6 +144,23 @@ export class ProductQueryRepository {
     });
 
     return count > 0;
+  }
+
+  public async hasStartedForReadyProduct(
+    { productId, startedAfter, teamId }: StartedSearchInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const started = await tx.productQuery.count({
+      where: {
+        teamId,
+        productId,
+        droppedAt: null,
+        createdAt: { gt: startedAfter },
+        product: { status: "ready" },
+      },
+    });
+
+    return started > 0;
   }
 
   public async listProductIdsWithDead(

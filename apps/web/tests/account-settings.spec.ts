@@ -718,7 +718,7 @@ test.describe("Account settings — changing password (new account)", () => {
     await disposeSubjects([subject]);
   });
 
-  test("a wrong current password is refused and changes nothing; the right one replaces the password", async ({
+  test("a wrong current password is refused and changes nothing; the right one replaces the password and signs out only the other device", async ({
     browser,
   }) => {
     const { context, page } = await openSubjectPage(browser, subject);
@@ -744,11 +744,26 @@ test.describe("Account settings — changing password (new account)", () => {
         ).toBe(httpStatus.UNAUTHORIZED);
       });
 
+      await test.step("the refused change left the other device signed in", async () => {
+        expect(await sessionEmailViaApi(subject.apiRequest)).toBe(subject.email);
+      });
+
       await test.step("the right current password updates it", async () => {
         await page.getByLabel("Current password").fill(subject.password);
         await updateButton.click();
         await expect(page.getByText("Password updated", { exact: true })).toBeVisible();
         await expect(page.getByLabel("Current password"), "the form clears").toHaveValue("");
+      });
+
+      await test.step("the other device is signed out", async () => {
+        expect(await sessionEmailViaApi(subject.apiRequest)).toBeNull();
+      });
+
+      await test.step("a reload finds this browser still signed in", async () => {
+        await lapseSessionCache(context);
+        await page.reload();
+        await expect(page.getByRole("button", { name: new RegExp(subject.email) })).toBeVisible();
+        await expect(page).toHaveURL((url) => url.pathname === routes.account);
       });
 
       await test.step("the new password signs in and the old one no longer does", async () => {

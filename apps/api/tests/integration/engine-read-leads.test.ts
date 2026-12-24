@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as z from "zod";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { getLeadTool } from "../../src/engine/tools/get-lead.tool.js";
 import { listLeadsTool } from "../../src/engine/tools/list-leads.tool.js";
@@ -10,7 +11,9 @@ import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { seedLead, seedTemplates, storedLead } from "../helpers/engine-leads.js";
 import {
   newSignal,
+  phraseQuery,
   resetEngine,
+  seedReadySubscriber,
   seedSubscriber,
   type Subscriber,
 } from "../helpers/engine-source.js";
@@ -30,6 +33,7 @@ const MESSAGES = {
 };
 
 const READY = { status: "ready", channel: "reply", messages: MESSAGES } as const;
+const NOTHING_NEW = { status: "no_leads", next_step: expect.stringMatching(/tomorrow\.$/) };
 
 async function call(
   tool: typeof listLeadsTool,
@@ -53,6 +57,20 @@ function idsOf(answer: ToolResult): string[] {
 
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * time.ONE_DAY);
+}
+
+async function addQuietProduct({ teamId }: Subscriber): Promise<Subscriber> {
+  return prisma.product.create({
+    data: {
+      teamId,
+      url: "https://quiet.example",
+      name: "quiet",
+      status: "ready",
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+    },
+  });
 }
 
 async function addSignal(
@@ -182,8 +200,8 @@ describe("list_leads on D1 (integration)", () => {
   });
 
   it("says what to do without a product, while leads are prepared and when nothing is new", async () => {
-    const product = await seedSubscriber("acme");
-    const quiet = await seedSubscriber("quiet");
+    const product = await seedReadySubscriber("acme");
+    const quiet = await seedReadySubscriber("quiet");
     const { id: teamId } = await prisma.team.create({
       data: { name: "Bare", slug: `engine-test-bare-${randomUUID()}` },
     });
@@ -211,6 +229,57 @@ describe("list_leads on D1 (integration)", () => {
       preparing: 0,
       next_step: expect.stringMatching(/keeps searching.*tomorrow\.$/),
     });
+  });
+
+  it("says that the first searches are running, for 15 minutes and only while no lead is ready", async () => {
+    const searching = await seedReadySubscriber("searching");
+    const { id: quietId } = await addQuietProduct(searching);
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
+    await subscribeProduct(phraseQuery(searching, "late invoices"), minutesAgo(14));
+
+    await expect(listLeads(searching)).resolves.toEqual({
+      status: "working",
+      check_again_in_seconds: 60,
+      leads: [],
+      more: false,
+      preparing: 0,
+      next_step: expect.stringMatching(/first searches are running.*list_leads again in a minute/),
+    });
+    await expect(listLeads(searching, { product_id: quietId })).resolves.toMatchObject(NOTHING_NEW);
+    await expect(listLeads(searching, { status: "won" })).resolves.toMatchObject(NOTHING_NEW);
+
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(15) } });
+    await expect(listLeads(searching)).resolves.toMatchObject(NOTHING_NEW);
+
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(1) } });
+    await seedLead(searching, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
+    await expect(listLeads(searching, { days: 1 })).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: expect.stringContaining("earlier leads exist"),
+    });
+  });
+
+  it("says that the website is still being read while a product is set up", async () => {
+    const setUp = await seedSubscriber("set-up");
+    const { id: quietId } = await addQuietProduct(setUp);
+    const stillReading = {
+      status: "working",
+      check_again_in_seconds: 60,
+      leads: [],
+      more: false,
+      preparing: 0,
+      next_step: expect.stringMatching(/still reading the website.*list_leads again in a minute/),
+    };
+
+    await expect(listLeads(setUp)).resolves.toEqual(stillReading);
+    await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toEqual(stillReading);
+    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(NOTHING_NEW);
+
+    await prisma.product.update({
+      where: { id: setUp.id },
+      data: { updatedAt: new Date(Date.now() - 10 * time.ONE_MINUTE) },
+    });
+    await expect(listLeads(setUp)).resolves.toMatchObject(NOTHING_NEW);
   });
 
   it("calls a message outdated only while the lead is ready", async () => {

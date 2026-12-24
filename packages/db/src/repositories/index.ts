@@ -101,7 +101,12 @@ export {
   type SignalQuery,
   type SignalQueryCreate,
 } from "./signal-query.repository.js";
-export { SignalRepository, type SignalCreate } from "./signal.repository.js";
+export {
+  SignalRepository,
+  type HandleAuthor,
+  type SignalAuthor,
+  type SignalCreate,
+} from "./signal.repository.js";
 export { SystemRepository } from "./system.repository.js";
 export {
   TeamInviteRepository,

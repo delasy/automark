@@ -21,6 +21,11 @@ describe("canonicalProfileUrl", () => {
     ["https://de.linkedin.com/in/Robin-Orbit/en?trk=x", "https://linkedin.com/in/robin-orbit"],
     ["https://www.linkedin.com/IN/ACoAAbCdEf/?trk=x", "https://linkedin.com/in/ACoAAbCdEf"],
     ["https://www.linkedin.com/in/ACwAAbCdEf/en", "https://linkedin.com/in/ACwAAbCdEf"],
+    [
+      "https://www.linkedin.com/in/%C3%89lodie-Example",
+      "https://linkedin.com/in/%c3%a9lodie-example",
+    ],
+    ["https://www.linkedin.com/in/Robin%FF", "https://linkedin.com/in/robin%ff"],
     ["https://www.linkedin.com/in/AcoAAbCdEf", "https://linkedin.com/in/acoaabcdef"],
     ["https://www.linkedin.com/company/ACoAAbCdEf", "https://linkedin.com/company/acoaabcdef"],
     ["https://x.com/in/ACoAAbCdEf", "https://x.com/in"],
@@ -72,6 +77,25 @@ describe("canonicalProfileUrl", () => {
   });
 });
 
+describe("letter case in a LinkedIn link", () => {
+  it("never changes whose profile it is, in any alphabet", () => {
+    const letter = fc
+      .string({ minLength: 1, maxLength: 1, unit: "grapheme" })
+      .filter((value) => /^[\p{L}\p{M}\p{N}-]+$/u.test(value));
+    const slug = fc
+      .string({ minLength: 1, unit: letter })
+      .filter((value) => !/^AC[ow]AA/i.test(value));
+    const profile = (value: string) =>
+      canonicalProfileUrl(`https://www.linkedin.com/in/${encodeURIComponent(value)}`);
+
+    fc.assert(
+      fc.property(slug, (value) => {
+        expect(profile(value.toLowerCase())).toBe(profile(value));
+      }),
+    );
+  });
+});
+
 describe("profileHash", () => {
   it("is the sha256 of the URL in hex", () => {
     expect(profileHash("abc")).toBe(
@@ -93,5 +117,20 @@ describe("personKey", () => {
     ],
   ])("is %s", (_case, data, key) => {
     expect(personKey({ ...signal, ...data })).toBe(key);
+  });
+
+  it.each([
+    ["the profile of the handle", "@Robin-Example", "https://linkedin.com/in/robin-example"],
+    ["the same profile for an escaped handle", "rob%C3%ADn", "https://linkedin.com/in/rob%c3%adn"],
+    ["the same profile for a plain handle", "rob\u00EDn", "https://linkedin.com/in/rob%c3%adn"],
+    ["the same profile in any case", "ROB\u00CDN", "https://linkedin.com/in/rob%c3%adn"],
+    ["the profile as LinkedIn escapes it", "robin,-phd", "https://linkedin.com/in/robin%2c-phd"],
+    ["the member id as written", "ACoAAExample", "https://linkedin.com/in/ACoAAExample"],
+    ["the handle when it names no profile", "..", "linkedin:.."],
+    ["the company without a handle", null, "company:orbit.example"],
+  ])("of a LinkedIn author without a link is %s", (_case, authorHandle, key) => {
+    const author = { source: "linkedin", authorHandle, authorProfileUrl: null } as const;
+
+    expect(personKey({ ...signal, ...author })).toBe(key);
   });
 });
