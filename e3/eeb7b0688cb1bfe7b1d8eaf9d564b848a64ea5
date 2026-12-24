@@ -1,0 +1,63 @@
+apps/api/src/engine/grading/lead-score.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 1-8
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_cd659aebc18f52::t_45c22e1a3e7abb 131-149
+apps/api/tests/helpers/grader.ts
+  s_cd659aebc18f52::t_2dae6e0b47f8fb 41,51,57
+  s_cd659aebc18f52::t_45c22e1a3e7abb 1-40,42-50,52-56,58-69
+apps/api/src/engine/constants.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 13
+apps/api/src/engine/handlers.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 12
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_cd659aebc18f52::t_45c22e1a3e7abb 1-24
+apps/api/tests/unit/engine/vendors/openrouter.test.ts
+  s_cd659aebc18f52::t_45c22e1a3e7abb 102-111
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_cd659aebc18f52::t_7af01197bb00f3 11,17-21,51-81,93,135-136,139,144,160
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 1-10,12-16,22-50,82-92,94-134,137-138,140-143,145-159,161-163
+apps/api/tests/integration/engine-grading.test.ts
+  s_cd659aebc18f52::t_2dae6e0b47f8fb 258-278
+  s_cd659aebc18f52::t_b3b8159167dadb 5-7,9-10,26-29,107,280
+  s_cd659aebc18f52::t_e72c41b637a097 1-4,8,11-25,30-106,108-257,279,281-349
+apps/api/src/engine/missing-key.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 1-17
+apps/api/src/engine/signals.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 29
+apps/api/src/engine/fingerprint.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 23-27,33
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_cd659aebc18f52::t_45c22e1a3e7abb 1-119
+apps/api/src/engine/grading/grader.ts
+  s_cd659aebc18f52::t_7af01197bb00f3 12,52,73-74,151
+  s_cd659aebc18f52::t_e72c41b637a097 154
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 1-11,13-51,53-72,75-150,152-153,155-193
+packages/db/src/repositories/signal-grade.repository.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 18,115-122
+  s_cd659aebc18f52::t_4f695ddfa11ece 123-128
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_cd659aebc18f52::t_b3b8159167dadb 4-8,10,65
+  s_cd659aebc18f52::t_45c22e1a3e7abb 1-3,9,11-64,66-196,198-227
+  s_cd659aebc18f52::t_e72c41b637a097 197
+apps/api/src/engine/vendors/openrouter.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 30-31,39,61-62,73
+apps/api/src/engine/grading/free-filters.ts
+  s_cd659aebc18f52::t_8e3bbd3b7bef40 1-5,7-153
+  s_cd659aebc18f52::t_7af01197bb00f3 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3eeb7b0688cb1bfe7b1d8eaf9d564b848a64ea5",
+  "prompts": {},
+  "sessions": {
+    "s_cd659aebc18f52": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ca1bafd-07ba-48ab-b705-15bfc395811d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
