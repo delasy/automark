@@ -1,0 +1,33 @@
+packages/iac/environments/prod/main.tf
+  s_01dfcd5bbb5e47::t_21c796fb899920 99,105-106
+  s_01dfcd5bbb5e47::t_08164044b95565 97-98,100-104
+packages/iac/modules/zone-tls/variables.tf
+  s_01dfcd5bbb5e47::t_21c796fb899920 3
+packages/iac/modules/dmarc/versions.tf
+  s_01dfcd5bbb5e47::t_21c796fb899920 1-8
+README.md
+  s_01dfcd5bbb5e47::t_21c796fb899920 130
+  s_01dfcd5bbb5e47::t_08164044b95565 131
+packages/iac/modules/zone-tls/main.tf
+  s_01dfcd5bbb5e47::t_21c796fb899920 1-6
+packages/iac/modules/dmarc/variables.tf
+  s_01dfcd5bbb5e47::t_08164044b95565 1-19
+packages/iac/modules/dmarc/main.tf
+  s_01dfcd5bbb5e47::t_08164044b95565 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e07d20a639d0012e8c53e3bc31791ca8c83a474",
+  "prompts": {},
+  "sessions": {
+    "s_01dfcd5bbb5e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "631daf98-274f-47d2-88ef-6234e8c19a4b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
