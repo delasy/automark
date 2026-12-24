@@ -9,6 +9,7 @@ import {
 import { prisma, repositories } from "@huglead/db";
 import { accountQueryParams, routes, serverAnalyticsEvents } from "@huglead/shared/constants";
 import { magicLink } from "../constants/magic-link.constant.js";
+import { oauthServer } from "../constants/oauth-server.constant.js";
 import { env } from "../env.js";
 import { avatarService } from "../services/avatar.service.js";
 import { emailService } from "../services/email.service.js";
@@ -17,6 +18,7 @@ import {
   changeEmailConfirmationThrottle,
   changeEmailVerificationThrottle,
 } from "./change-email-throttle.js";
+import { fetchClientMetadataResource } from "./client-metadata.js";
 import { reportError, withErrorScope } from "./error-reporting.js";
 import { derivedUuid } from "./idempotency.js";
 import { magicLinkSendThrottle } from "./magic-link-throttle.js";
@@ -138,6 +140,10 @@ export const auth = createAuth({
   magicLinkExpiresInSeconds: magicLink.EXPIRES_IN_SECONDS,
   rehostExternalAvatar,
   hostedAvatarUrlPrefix: avatarService.cdnPrefix,
+  mcpResource: `${env.BASE_URL}${oauthServer.MCP_PATH}`,
+  oauthLoginPage: `${env.APP_URL}${routes.oauthSignIn}`,
+  oauthConsentPage: `${env.APP_URL}${routes.oauthConsent}`,
+  fetchClientMetadataResource,
   onUserCreated: reportSignup,
   onSessionUser: (userId) => addRequestLineFields({ userId }),
 });

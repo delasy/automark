@@ -212,7 +212,20 @@ describe("foreign key actions on D1", () => {
         );
         expect(actual.team?.removed.filter((table) => SHARED_TABLES.includes(table))).toEqual([]);
         expect(actual.team?.nulled).toContain("provider_usage.productId");
-        expect(actual.user?.removed).toEqual(expect.arrayContaining(["account", "session"]));
+        expect(actual.user?.removed).toEqual(
+          expect.arrayContaining([
+            "account",
+            "oauth_access_token",
+            "oauth_consent",
+            "oauth_refresh_token",
+            "session",
+          ]),
+        );
+        expect(actual.session?.removed).toEqual([]);
+        expect(actual.session?.nulled).toEqual([
+          "oauth_access_token.sessionId",
+          "oauth_refresh_token.sessionId",
+        ]);
       } finally {
         scratch.remove();
       }

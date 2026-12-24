@@ -10,12 +10,16 @@ model User {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  accounts        Account[]
-  lastTeam        Team?           @relation("UserLastTeam", fields: [lastTeamId], references: [id], onDelete: SetNull)
-  paddleAddresses PaddleAddress[]
-  sentTeamInvites TeamInvite[]    @relation("TeamInviteInvitedBy")
-  sessions        Session[]
-  teamMemberships TeamMember[]
+  accounts           Account[]
+  lastTeam           Team?               @relation("UserLastTeam", fields: [lastTeamId], references: [id], onDelete: SetNull)
+  oauthAccessTokens  OauthAccessToken[]
+  oauthClients       OauthClient[]
+  oauthConsents      OauthConsent[]
+  oauthRefreshTokens OauthRefreshToken[]
+  paddleAddresses    PaddleAddress[]
+  sentTeamInvites    TeamInvite[]        @relation("TeamInviteInvitedBy")
+  sessions           Session[]
+  teamMemberships    TeamMember[]
 
   @@unique([email])
   @@index([lastTeamId])

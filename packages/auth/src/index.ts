@@ -1,3 +1,6 @@
+import { cimd } from "@better-auth/cimd";
+import { mcp } from "@better-auth/mcp";
+import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import type { PrismaClient } from "@huglead/db";
 import {
   GOOGLE_PROVIDER_ID,
@@ -14,7 +17,7 @@ import {
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { verifyJWT } from "better-auth/crypto";
-import { captcha, magicLink } from "better-auth/plugins";
+import { captcha, jwt, magicLink } from "better-auth/plugins";
 import { createHash, randomUUID } from "node:crypto";
 import * as z from "zod";
 import { isHostedAvatarOrNone } from "./hosted-avatar.js";
@@ -90,6 +93,10 @@ export interface AuthConfig {
   magicLinkExpiresInSeconds: number;
   rehostExternalAvatar: (userId: string, imageUrl: string) => Promise<string | null>;
   hostedAvatarUrlPrefix: string;
+  mcpResource: string;
+  oauthLoginPage: string;
+  oauthConsentPage: string;
+  fetchClientMetadataResource: ClientMetadataResourceFetch;
   onUserCreated: (params: UserCreatedParams) => void;
   onSessionUser: (userId: string) => void;
 }
@@ -97,6 +104,12 @@ export interface AuthConfig {
 const CHANGE_PASSWORD_PATH = "/change-password";
 const UPDATE_USER_PATH = "/update-user";
 const VERIFY_EMAIL_PATH = "/verify-email";
+const REVOKE_SESSIONS_PATH = "/revoke-sessions";
+const REVOKE_OTHER_SESSIONS_PATH = "/revoke-other-sessions";
+const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
+const CONSENT_PATH = "/oauth2/consent";
+const UPDATE_CONSENT_PATH = "/oauth2/update-consent";
+const DELETE_CONSENT_PATH = "/oauth2/delete-consent";
 const PASSWORD_RESET_IDENTIFIER_PREFIX = "reset-password:";
 const EMAIL_CHANGE_APPROVAL_IDENTIFIER_PREFIX = "change-email-approval:";
 const CHANGE_EMAIL_APPROVAL_REQUEST = "change-email-confirmation";
@@ -106,13 +119,17 @@ const SIGN_UP_EMAIL_PATH = "/sign-up/email";
 const CAPTCHA_ENDPOINTS = [SIGN_UP_EMAIL_PATH, "/request-password-reset"];
 const GOOGLE_LOGIN_SCOPES = ["openid", "email", "profile"];
 const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 60;
+const SESSION_JWT_PATH = "/token";
 
 const SOCIAL_CALLBACK_PATH = "/callback/:id";
 
 const INVALID_DATA: ErrorCode = "INVALID_DATA";
 const FOREIGN_AVATAR_MESSAGE = "Upload a profile picture instead of linking one";
+const UNAUTHORIZED: ErrorCode = "UNAUTHORIZED";
 
 const UpdateUserImageBodySchema = z.looseObject({ image: z.unknown() });
+
+const RevokeOtherSessionsBodySchema = z.looseObject({ revokeOtherSessions: z.literal(true) });
 
 const RepeatableQueryParamSchema = z.union([z.string(), z.tuple([z.string()], z.string())]);
 
@@ -242,6 +259,10 @@ function isRemoteHttpUrl(value: string): boolean {
   }
 }
 
+function refuseManagement(): boolean {
+  return false;
+}
+
 export async function deletePasswordResetTokens(
   prisma: Pick<PrismaClient, "verification">,
   userId: string,
@@ -249,6 +270,30 @@ export async function deletePasswordResetTokens(
   await prisma.verification.deleteMany({
     where: { value: userId, identifier: { startsWith: PASSWORD_RESET_IDENTIFIER_PREFIX } },
   });
+}
+
+// Run this after the sessions are gone: a code can be traded only while its session exists. The
+// consents go too, or a link to the same assistant would reconnect it without asking the person.
+async function disconnectAssistants(
+  prisma: Pick<PrismaClient, "oauthConsent" | "oauthRefreshToken">,
+  userId: string,
+): Promise<void> {
+  await Promise.all([
+    prisma.oauthRefreshToken.deleteMany({ where: { userId } }),
+    prisma.oauthConsent.deleteMany({ where: { userId } }),
+  ]);
+}
+
+// For routes that trust the cookie cache, where a session outlives its row. A browser that a password
+// reset signed out could put back the consent the reset deleted, or keep renewing the cache through
+// a profile update. Renewing the session here would make the OAuth provider's own hook answer with
+// the authorize step, so "Cancel" would ask again.
+async function requireStoredSession(ctx: GenericEndpointContext): Promise<void> {
+  const session = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+
+  if (session === null) {
+    throw APIError.from("UNAUTHORIZED", { code: UNAUTHORIZED, message: "Unauthorized" });
+  }
 }
 
 export const createAuth = (config: AuthConfig) => {
@@ -362,17 +407,32 @@ export const createAuth = (config: AuthConfig) => {
       }),
       deletePasswordResetTokens(config.prisma, change.userId),
     ]);
+    await disconnectAssistants(config.prisma, change.userId);
     await config.sendEmailChanged({ email: change.email, newEmail: change.updateTo });
   };
 
-  const afterChangePassword = (ctx: HookEndpointContext) => {
-    const email = ctx.context.session?.user.email;
+  const afterChangePassword = async (ctx: HookEndpointContext) => {
+    const user = ctx.context.session?.user;
 
-    if (isAPIError(ctx.context.returned) || !email) {
+    if (isAPIError(ctx.context.returned) || !user) {
       return;
     }
 
-    void config.sendPasswordChanged({ email });
+    void config.sendPasswordChanged({ email: user.email });
+
+    if (RevokeOtherSessionsBodySchema.safeParse(ctx.body).success) {
+      await disconnectAssistants(config.prisma, user.id);
+    }
+  };
+
+  const afterRevokeSessions = async (ctx: HookEndpointContext) => {
+    const userId = ctx.context.session?.user.id;
+
+    if (isAPIError(ctx.context.returned) || userId === undefined) {
+      return;
+    }
+
+    await disconnectAssistants(config.prisma, userId);
   };
 
   const plugins = [
@@ -391,12 +451,38 @@ export const createAuth = (config: AuthConfig) => {
             endpoints: CAPTCHA_ENDPOINTS,
           }),
         ]),
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource: config.mcpResource,
+      loginPage: config.oauthLoginPage,
+      consentPage: config.oauthConsentPage,
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: "infer",
+      grantTypes: ["authorization_code", "refresh_token"],
+      clientPrivileges: refuseManagement,
+      resourcePrivileges: refuseManagement,
+      rateLimit: {
+        token: false,
+        authorize: false,
+        introspect: false,
+        revoke: false,
+        register: false,
+        userinfo: false,
+      },
+    }),
+    cimd({
+      metadataProfile: "mcp-2026-07-28",
+      fetchClientMetadataResource: config.fetchClientMetadataResource,
+    }),
   ];
 
   return betterAuth({
     baseURL: config.baseURL,
     secret: config.secret,
     trustedOrigins: config.trustedOrigins,
+    disabledPaths: [SESSION_JWT_PATH],
+    rateLimit: { customRules: { "/oauth2/**": false, "/jwks": false, "/.well-known/**": false } },
     database: prismaAdapter(config.prisma, {
       provider: "sqlite",
     }),
@@ -409,6 +495,7 @@ export const createAuth = (config: AuthConfig) => {
       sendResetPassword: async ({ user, url }) => {
         await config.sendPasswordReset({ email: user.email, url });
       },
+      onPasswordReset: async ({ user }) => disconnectAssistants(config.prisma, user.id),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -481,9 +568,14 @@ export const createAuth = (config: AuthConfig) => {
       before: createAuthMiddleware(async (ctx) => {
         switch (ctx.path) {
           case UPDATE_USER_PATH:
+            await requireStoredSession(ctx);
             return beforeUpdateUser(ctx);
           case VERIFY_EMAIL_PATH:
             return beforeVerifyEmail(ctx);
+          case CONSENT_PATH:
+          case UPDATE_CONSENT_PATH:
+          case DELETE_CONSENT_PATH:
+            return requireStoredSession(ctx);
           default:
             return undefined;
         }
@@ -500,6 +592,9 @@ export const createAuth = (config: AuthConfig) => {
             return afterVerifyEmail(ctx);
           case CHANGE_PASSWORD_PATH:
             return afterChangePassword(ctx);
+          case REVOKE_SESSIONS_PATH:
+          case REVOKE_OTHER_SESSIONS_PATH:
+            return afterRevokeSessions(ctx);
           default:
             return undefined;
         }
@@ -531,6 +626,15 @@ export const createAuth = (config: AuthConfig) => {
             }
 
             await config.rehostExternalAvatar(user.id, image);
+          },
+        },
+        update: {
+          // A magic link updates the user only when it first proves the address, which also drops
+          // every session and login that whoever signed up with it had.
+          after: async (user, context) => {
+            if (context?.path === MAGIC_LINK_VERIFY_PATH) {
+              await disconnectAssistants(config.prisma, user.id);
+            }
           },
         },
       },

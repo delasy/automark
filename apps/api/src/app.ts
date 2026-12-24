@@ -1,18 +1,21 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { time } from "@huglead/shared/constants";
 import { bodyLimit } from "hono/body-limit";
+import { except } from "hono/combine";
 import { cors } from "hono/cors";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { httpRequest } from "./constants/http-request.constant.js";
 import { magicLink } from "./constants/magic-link.constant.js";
+import { oauthServer } from "./constants/oauth-server.constant.js";
 import { env } from "./env.js";
 import { auth } from "./lib/auth.js";
 import { makeCorsOriginCheck } from "./lib/cors.js";
 import { applyErrorHandler } from "./lib/error-handler.js";
-import type { AppEnv } from "./lib/factory.js";
+import { factory, type AppEnv } from "./lib/factory.js";
 import { getPlanPricesOrE2eFixture } from "./lib/payments/paddle-price-catalog.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
-import { authLimiter } from "./middlewares/limiter.middleware.js";
+import { authLimiter, ipLimiter } from "./middlewares/limiter.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
 import { registerAccountE2eRoutes } from "./routes/account-e2e.route.js";
@@ -110,6 +113,16 @@ import {
 } from "./services/index.js";
 
 const CORS_PREFLIGHT_MAX_AGE_SECONDS = 7200;
+const MACHINE_LIMIT_PER_TEN_SECONDS = 120;
+const REGISTRATION_LIMIT_PER_MINUTE = 30;
+
+const ANY_ORIGIN_PATHS = [
+  ...oauthServer.MACHINE_PATHS,
+  oauthServer.REGISTER_PATH,
+  oauthServer.MCP_PATH,
+];
+
+const authHandler = factory.createMiddleware(async (c) => auth.handler(c.req.raw));
 
 const baseApp = new OpenAPIHono<AppEnv>({ defaultHook: validationDefaultHook });
 
@@ -118,18 +131,50 @@ baseApp.use("*", requestLog);
 baseApp.use("*", secureHeaders());
 baseApp.use(
   "*",
+  except(
+    ANY_ORIGIN_PATHS,
+    cors({
+      origin: makeCorsOriginCheck(env.CORS_ORIGIN),
+      allowMethods: ["DELETE", "GET", "PATCH", "POST", "PUT", "OPTIONS"],
+      exposeHeaders: [httpRequest.REQUEST_ID_HEADER],
+      credentials: true,
+      maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
+    }),
+  ),
+);
+baseApp.on(
+  "ALL",
+  ANY_ORIGIN_PATHS,
   cors({
-    origin: makeCorsOriginCheck(env.CORS_ORIGIN),
-    allowMethods: ["DELETE", "GET", "PATCH", "POST", "PUT", "OPTIONS"],
-    exposeHeaders: [httpRequest.REQUEST_ID_HEADER],
-    credentials: true,
+    origin: "*",
+    allowMethods: ["DELETE", "GET", "POST", "OPTIONS"],
+    allowHeaders: [
+      "Authorization",
+      "Content-Type",
+      "Mcp-Method",
+      "Mcp-Name",
+      "Mcp-Protocol-Version",
+      "Mcp-Session-Id",
+    ],
+    exposeHeaders: [httpRequest.REQUEST_ID_HEADER, "WWW-Authenticate"],
     maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
   }),
 );
 baseApp.use("/api/*", bodyLimit({ maxSize: httpRequest.BODY_LIMIT_BYTES }));
 
 baseApp.post(magicLink.SEND_PATH, (c) => c.notFound());
-baseApp.on(["GET", "POST"], "/api/auth/*", authLimiter(), (c) => auth.handler(c.req.raw));
+baseApp.on(
+  ["GET", "POST"],
+  [...oauthServer.MACHINE_PATHS],
+  ipLimiter(time.TEN_SECONDS, MACHINE_LIMIT_PER_TEN_SECONDS),
+  authHandler,
+);
+baseApp.post(
+  oauthServer.REGISTER_PATH,
+  ipLimiter(time.ONE_MINUTE, REGISTRATION_LIMIT_PER_MINUTE),
+  authHandler,
+);
+baseApp.on(["GET", "POST"], "/api/auth/*", authLimiter(), authHandler);
 baseApp.openapi(pingRoute, pingHandler);
 baseApp.use("/api/*", attachSession);
 
