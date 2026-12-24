@@ -1,0 +1,241 @@
+import type { LeadMessages, LeadStatus } from "@huglead/storage-values";
+import { LeadMessagesSchema, LeadStatusSchema } from "@huglead/storage-values";
+import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import * as z from "zod";
+import { decodeJsonColumn } from "../d1-columns.js";
+import { IdRowSchema, parseRawRows } from "./row-page.js";
+
+export type Lead = Omit<LeadRow, "messages"> & { messages: LeadMessages };
+
+export type LeadWithContext = Lead & { person: Person | null; topSignal: Signal | null };
+
+export type LeadUpsert = Pick<
+  Lead,
+  "personKey" | "productId" | "teamId" | "topScore" | "topSignalId"
+>;
+
+export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> & {
+  messages?: LeadMessages;
+};
+
+export interface LeadListInput {
+  limit: number;
+  productId?: string;
+  statuses: readonly LeadStatus[];
+  teamId: string;
+}
+
+interface RecentLeadsInput {
+  limit: number;
+  productId: string;
+  statuses: readonly LeadStatus[];
+}
+
+interface UpsertedLead {
+  lead: Lead;
+  created: boolean;
+}
+
+const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
+
+const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
+
+function decodeMessages(value: unknown): LeadMessages {
+  return decodeJsonColumn("lead.messages", LeadMessagesSchema, value);
+}
+
+function withDecodedMessages<T extends LeadRow>(
+  row: T,
+): Omit<T, "messages"> & Pick<Lead, "messages"> {
+  return { ...row, messages: decodeMessages(row.messages) };
+}
+
+function toUpdateData(data: LeadUpdate): Prisma.LeadUncheckedUpdateManyInput {
+  const { messages, status } = data;
+
+  return {
+    ...data,
+    ...(messages === undefined ? {} : { messages: decodeMessages(messages) }),
+    ...(status === undefined ? {} : { statusChangedAt: new Date() }),
+  };
+}
+
+export interface LeadDelegate {
+  findFirst<T extends Prisma.LeadFindFirstArgs>(
+    args: Prisma.SelectSubset<T, Prisma.LeadFindFirstArgs>,
+  ): Promise<Prisma.LeadGetPayload<T> | null>;
+  findMany<T extends Prisma.LeadFindManyArgs>(
+    args: Prisma.SelectSubset<T, Prisma.LeadFindManyArgs>,
+  ): Promise<Array<Prisma.LeadGetPayload<T>>>;
+  findUniqueOrThrow(args: { where: Prisma.LeadWhereUniqueInput }): Promise<LeadRow>;
+  update(args: {
+    where: { id: string };
+    data: Prisma.LeadUncheckedUpdateManyInput;
+  }): Promise<LeadRow>;
+  updateMany(args: {
+    where: Prisma.LeadWhereInput;
+    data: Prisma.LeadUncheckedUpdateManyInput;
+  }): Promise<{ count: number }>;
+}
+
+export interface LeadRepositoryParams {
+  lead: LeadDelegate;
+  $executeRaw(query: Prisma.Sql): Promise<number>;
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+}
+
+export class LeadRepository {
+  public constructor(private readonly prisma: LeadRepositoryParams) {}
+
+  public async upsertForPerson(
+    { personKey, productId, teamId, topScore, topSignalId }: LeadUpsert,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<UpsertedLead> {
+    const now = new Date();
+    const inserted = await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "lead" (
+        "id", "teamId", "productId", "personKey", "topSignalId", "topScore", "status",
+        "statusChangedAt", "messages", "createdAt", "updatedAt"
+      )
+      VALUES (
+        ${crypto.randomUUID()}, ${teamId}, ${productId}, ${personKey}, ${topSignalId},
+        ${topScore}, 'new', ${now}, '{}', ${now}, ${now}
+      )
+      ON CONFLICT DO NOTHING
+    `);
+    const created = inserted > 0;
+
+    if (!created) {
+      await tx.lead.updateMany({
+        where: { productId, personKey, topScore: { lt: topScore } },
+        data: { topScore, topSignalId },
+      });
+    }
+
+    const row = await tx.lead.findUniqueOrThrow({
+      where: { productId_personKey: { productId, personKey } },
+    });
+
+    return { lead: withDecodedMessages(row), created };
+  }
+
+  public async findById(
+    id: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext | null> {
+    const row = await tx.lead.findFirst({ where: { id }, include: leadContext });
+    return row === null ? null : withDecodedMessages(row);
+  }
+
+  public async findByIdAndTeamId(
+    id: string,
+    teamId: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext | null> {
+    const row = await tx.lead.findFirst({ where: { id, teamId }, include: leadContext });
+    return row === null ? null : withDecodedMessages(row);
+  }
+
+  public async list(
+    { limit, productId, statuses, teamId }: LeadListInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext[]> {
+    const rows = await tx.lead.findMany({
+      where: { teamId, productId, status: { in: [...statuses] } },
+      include: leadContext,
+      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }],
+      take: limit,
+    });
+
+    return rows.map(withDecodedMessages);
+  }
+
+  public async listRecentByStatus(
+    { limit, productId, statuses }: RecentLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext[]> {
+    const rows = await tx.lead.findMany({
+      where: { productId, status: { in: [...statuses] } },
+      include: leadContext,
+      orderBy: { statusChangedAt: "desc" },
+      take: limit,
+    });
+
+    return rows.map(withDecodedMessages);
+  }
+
+  public async listIdsByStatus(
+    productId: string,
+    statuses: readonly LeadStatus[],
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.lead.findMany({
+      where: { productId, status: { in: [...statuses] } },
+      select: { id: true },
+    });
+
+    return rows.map(({ id }) => id);
+  }
+
+  public async countByStatus(
+    teamId: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<Record<LeadStatus, number>> {
+    const counts: Record<LeadStatus, number> = {
+      new: 0,
+      ready: 0,
+      contacted: 0,
+      replied: 0,
+      meeting: 0,
+      won: 0,
+      rejected: 0,
+    };
+    const counted = await tx.$queryRaw(Prisma.sql`
+      SELECT "status", count(*) AS "leads" FROM "lead" WHERE "teamId" = ${teamId} GROUP BY "status"
+    `);
+
+    for (const { status, leads } of parseRawRows("countByStatus", StatusCountRowSchema, counted)) {
+      counts[status] = leads;
+    }
+
+    return counts;
+  }
+
+  public async update(
+    id: string,
+    data: LeadUpdate,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<Lead> {
+    return withDecodedMessages(await tx.lead.update({ where: { id }, data: toUpdateData(data) }));
+  }
+
+  public async updateIfStatus(
+    id: string,
+    statuses: readonly LeadStatus[],
+    data: LeadUpdate,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.lead.updateMany({
+      where: { id, status: { in: [...statuses] } },
+      data: toUpdateData(data),
+    });
+
+    return count > 0;
+  }
+
+  public async deleteByProfileUrl(
+    profileUrl: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<number> {
+    // D1's change count includes the rows a delete cascades to, so count the leads themselves.
+    const deleted = await tx.$queryRaw(Prisma.sql`
+      DELETE FROM "lead"
+      WHERE "personKey" = ${profileUrl}
+        OR "personId" IN (SELECT "id" FROM "person" WHERE "profileUrl" = ${profileUrl})
+      RETURNING "id"
+    `);
+
+    return parseRawRows("deleteByProfileUrl", IdRowSchema, deleted).length;
+  }
+}

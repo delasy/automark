@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SignalGradeRepository } from "../../src/repositories/signal-grade.repository.js";
-import { seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import { seedLead, seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -162,16 +162,7 @@ describe("SignalGradeRepository on D1", () => {
     await grades().createPending(PENDING);
 
     for (const id of ["l_1", "l_2", "l_other"]) {
-      await d1.client.lead.create({
-        data: {
-          id,
-          teamId: "t_1",
-          productId: "p_1",
-          personKey: `reddit:${id}`,
-          topScore: 90,
-          messages: {},
-        },
-      });
+      await seedLead(d1.client, id, { teamId: "t_1", productId: "p_1" });
     }
 
     const scored = [

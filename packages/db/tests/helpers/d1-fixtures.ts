@@ -1,4 +1,6 @@
 import type {
+  Lead,
+  Person,
   Prisma,
   PrismaClient,
   Product,
@@ -114,5 +116,26 @@ export async function seedSignal(
       postedAt: new Date("2026-06-01T00:00:00.000Z"),
       ...data,
     },
+  });
+}
+
+export async function seedPerson(
+  client: PrismaClient,
+  id: string,
+  data: Partial<Prisma.PersonUncheckedCreateInput> = {},
+): Promise<Person> {
+  return client.person.create({
+    data: { id, profileUrl: `https://forum.example/user/${id}`, ...data },
+  });
+}
+
+export async function seedLead(
+  client: PrismaClient,
+  id: string,
+  owner: Pick<Prisma.LeadUncheckedCreateInput, "productId" | "teamId">,
+  data: Partial<Prisma.LeadUncheckedCreateInput> = {},
+): Promise<Lead> {
+  return client.lead.create({
+    data: { id, personKey: `reddit:${id}`, topScore: 80, messages: {}, ...owner, ...data },
   });
 }

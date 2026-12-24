@@ -1,7 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { AccountRepository } from "./account.repository.js";
 import { BillingAddressRepository } from "./billing-address.repository.js";
+import { LeadEventRepository } from "./lead-event.repository.js";
+import { LeadRepository } from "./lead.repository.js";
+import { MessageTemplateRepository } from "./message-template.repository.js";
 import { PaddleAddressRepository } from "./paddle-address.repository.js";
+import { PersonRepository } from "./person.repository.js";
 import { ProductQueryRepository } from "./product-query.repository.js";
 import { ProductRepository } from "./product.repository.js";
 import { ProviderHealthRepository } from "./provider-health.repository.js";
@@ -21,7 +25,11 @@ export function createRepositories(client: Prisma.TransactionClient) {
   return {
     account: new AccountRepository(client),
     billingAddress: new BillingAddressRepository(client),
+    lead: new LeadRepository(client),
+    leadEvent: new LeadEventRepository(client),
+    messageTemplate: new MessageTemplateRepository(client),
     paddleAddress: new PaddleAddressRepository(client),
+    person: new PersonRepository(client),
     product: new ProductRepository(client),
     productQuery: new ProductQueryRepository(client),
     providerHealth: new ProviderHealthRepository(client),
@@ -41,7 +49,21 @@ export function createRepositories(client: Prisma.TransactionClient) {
 
 export { AccountRepository } from "./account.repository.js";
 export { BillingAddressRepository, type BillingAddress } from "./billing-address.repository.js";
+export { LeadEventRepository } from "./lead-event.repository.js";
+export {
+  LeadRepository,
+  type Lead,
+  type LeadListInput,
+  type LeadUpdate,
+  type LeadUpsert,
+  type LeadWithContext,
+} from "./lead.repository.js";
+export {
+  MessageTemplateRepository,
+  type MessageTemplateCreate,
+} from "./message-template.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
+export { PersonRepository, type PersonData } from "./person.repository.js";
 export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";
 export {
   ProductRepository,
