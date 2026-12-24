@@ -2,7 +2,7 @@ import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } 
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { areFirstSearchesRunning } from "../profile/searches.js";
-import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
+import { isBuildStalled, NO_PRODUCT, productNotFound } from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import {
   describeLead,
@@ -34,6 +34,7 @@ const FOUND_STEPS: Record<LeadStatus, string> = {
 };
 
 interface Situation {
+  building: boolean;
   counts: Record<LeadStatus, number>;
   found: boolean;
   searching: boolean;
@@ -45,7 +46,7 @@ function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[
   return best === undefined ? null : { ...best, why_channel: lead.channelReason };
 }
 
-function describeSituation({ counts, found, searching, status }: Situation): ToolResult {
+function describeSituation({ building, counts, found, searching, status }: Situation): ToolResult {
   if (found) {
     return { status: "found", next_step: FOUND_STEPS[status] };
   }
@@ -54,6 +55,14 @@ function describeSituation({ counts, found, searching, status }: Situation): Too
     return {
       status: "no_leads",
       next_step: `${NOTHING_NEW}; earlier leads exist, and list_leads without days and skip shows them.`,
+    };
+  }
+
+  if (building) {
+    return {
+      ...LEADS_IN_PREPARATION,
+      next_step:
+        "Tell the founder that Huglead is still reading the website, and call list_leads again in a minute.",
     };
   }
 
@@ -139,6 +148,12 @@ export const listLeadsTool = defineTool({
     );
 
     const { next_step: nextStep, ...situation } = describeSituation({
+      building: products.some(
+        (product) =>
+          (productId === undefined || product.id === productId) &&
+          product.status === "building" &&
+          !isBuildStalled(product),
+      ),
       counts,
       found: page.length > 0,
       searching,

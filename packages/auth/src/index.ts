@@ -122,6 +122,7 @@ const CAPTCHA_ENDPOINTS = [SIGN_UP_EMAIL_PATH, "/request-password-reset"];
 const GOOGLE_LOGIN_SCOPES = ["openid", "email", "profile"];
 const SESSION_COOKIE_CACHE_MAX_AGE_SECONDS = 60;
 const SESSION_JWT_PATH = "/token";
+const CLIENT_IP_HEADER = "cf-connecting-ip";
 
 const SOCIAL_CALLBACK_PATH = "/callback/:id";
 
@@ -634,6 +635,7 @@ export const createAuth = (config: AuthConfig) => {
       },
     },
     advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       crossSubDomainCookies: {
         enabled: true,
         domain: config.cookieDomain,

@@ -84,6 +84,9 @@ describe("ProductQueryRepository on D1", () => {
     await start("p_other_team", THIRD, "q_1", "t_2");
     await expect(started()).resolves.toBe(false);
 
+    await subscriptions().restartClocks(THIRD, LIMITS);
+    await expect(started()).resolves.toBe(false);
+
     await start("p_ready", THIRD, "q_2");
     await expect(started()).resolves.toBe(true);
     await expect(started("p_ready")).resolves.toBe(true);

@@ -15,7 +15,7 @@ Everything after part 2 is for both.
 - **Billing:** your billing address and transaction ids. Paddle holds your card.
 - **Your business:** details of your product and website.
 - **Your leads:** the messages and outcomes you record through your assistant.
-- **Request logs:** such as your IP address and browser.
+- **Sign-ins and request logs:** such as your IP address and browser.
 - **Analytics:** how you use the site. We use analytics cookies with your consent where the law requires it. Without that consent, before you choose or after you reject, we still measure visits without cookies.
 
 ### Why

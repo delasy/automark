@@ -148,7 +148,7 @@ describe("get_started (integration)", () => {
       next_step: expect.stringMatching(/first searches are running.*list_leads in a minute/u),
     });
 
-    await prisma.productQuery.updateMany({ data: { subscribedAt: minutesAgo(15) } });
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(15) } });
 
     await expect(getStarted.call(team, {})).resolves.toMatchObject({
       next_step: expect.stringContaining("tomorrow"),

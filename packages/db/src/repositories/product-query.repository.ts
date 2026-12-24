@@ -155,7 +155,7 @@ export class ProductQueryRepository {
         teamId,
         productId,
         droppedAt: null,
-        subscribedAt: { gt: startedAfter },
+        createdAt: { gt: startedAfter },
         product: { status: "ready" },
       },
     });
