@@ -17,10 +17,6 @@ import {
 
 export const CDN_URL_TOKEN = "{{cdnUrl}}";
 
-/**
- * Outlook on Windows ignores `max-width`, so it needs a fixed-width table around the card, in
- * comments only it reads. React can't write comments: `scripts/render.ts` puts them here.
- */
 export const OUTLOOK_CARD_OPEN_TOKEN = "{{outlookCardOpen}}";
 export const OUTLOOK_CARD_CLOSE_TOKEN = "{{outlookCardClose}}";
 

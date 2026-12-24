@@ -6,7 +6,6 @@ interface EmailButtonProps {
   label: string;
 }
 
-/** The cell carries the color and Outlook's padding; elsewhere the whole button is the link. */
 export function EmailButton({ href, label }: Readonly<EmailButtonProps>): React.ReactElement {
   return (
     <Section style={buttonRow}>

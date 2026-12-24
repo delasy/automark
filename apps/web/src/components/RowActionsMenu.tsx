@@ -43,7 +43,6 @@ export function RowActionsMenu({
   }, [open]);
 
   const choose: ChooseRowAction = (action) => () => {
-    // The chosen item is about to go, so a dialog it opens could not give focus back to it.
     triggerRef.current?.focus({ preventScroll: true });
     setOpen(false);
     action?.();

@@ -38,7 +38,6 @@ export function RosterList({
   };
 
   useEffect(() => {
-    // A closing dialog gives focus back to the row's menu button, which goes with the row.
     if (removing === null && revoking === null && rowRemovedRef.current) {
       rowRemovedRef.current = false;
       listRef.current?.focus({ preventScroll: true });

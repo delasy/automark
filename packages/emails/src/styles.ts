@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 
 interface EmailStyle extends CSSProperties {
-  /** Padding for Outlook on Windows, which ignores it on links. */
   msoPaddingAlt?: string;
 }
 
@@ -21,12 +20,10 @@ export const CARD_WIDTH_PX = 520;
 export const fontImport =
   "@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap');";
 
-/** Without a named stand-in, Outlook on Windows shows Times New Roman for a font it doesn't have. */
 export const outlookFontFallback = "@font-face { font-family: 'Geist'; mso-font-alt: 'Arial'; }";
 
 export const lightOnly = ":root { color-scheme: light only; supported-color-schemes: light only; }";
 
-/** On every text style, because Outlook on Windows doesn't pass a font down into nested tables. */
 const fontFamily =
   "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
 
@@ -53,7 +50,6 @@ export const band = {
   padding: "17px 28px",
 };
 
-/** The text styles show only while a mail program blocks the image. */
 export const logo = {
   color: palette.foreground,
   fontFamily,

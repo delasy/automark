@@ -59,7 +59,6 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
   const connectRef = useRef<HTMLButtonElement>(null);
 
   const focusConnect = () => {
-    // The menu button took the focus with it when Connect replaced it.
     if (document.activeElement === document.body) {
       connectRef.current?.focus({ preventScroll: true });
     }

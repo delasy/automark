@@ -85,7 +85,6 @@ export function useForgotPassword(): UseForgotPasswordResult {
         },
       });
 
-      // An unknown email gets the same success answer, so a refusal says nothing about accounts.
       if (resetError) {
         failToSend();
         return;

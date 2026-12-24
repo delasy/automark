@@ -74,7 +74,6 @@ export async function unwrapJson<F extends UnwrapCall>(
 
 const errorCodes: ReadonlySet<string> = new Set(Object.values(errors));
 
-/** Our API answers failures with a code for the app to compare, never words to show. */
 export function getReadableMessage(message: string | undefined, fallback: string): string {
   return message === undefined || errorCodes.has(message) ? fallback : message;
 }

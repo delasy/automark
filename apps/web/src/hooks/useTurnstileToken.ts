@@ -35,7 +35,6 @@ export function useTurnstileToken({ setError }: UseTurnstileTokenArgs): UseTurns
     setTurnstileToken(null);
   }, []);
 
-  /** A token works once, and the widget on screen issues another only after a reset. */
   const renewToken = useCallback(() => {
     clearToken();
     turnstileRef.current?.reset();
