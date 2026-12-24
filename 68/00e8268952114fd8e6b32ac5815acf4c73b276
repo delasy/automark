@@ -1,0 +1,189 @@
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_6e495c8c920885::t_fbbac7cd3ba4ee 15,21,36-40,59-60,63,71,74-75,78-80,82
+  s_6e495c8c920885::t_326cb981addd26 10-11,86-106,110,125,133,137-140,205,208-209,212
+apps/api/src/engine/sources/x.ts
+  s_6e495c8c920885::t_c57a99f88c4560 86
+  s_6e495c8c920885::t_c3ad29e1059ba6 8-9,99
+apps/api/src/engine/sources/linkedin.ts
+  s_6e495c8c920885::t_c57a99f88c4560 56-65,69
+  s_6e495c8c920885::t_0b3c1bffcb079c 16-17,21,78,85
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_6e495c8c920885::t_6022898d31b040 23-24,50-51,55-56,100,103,152,165,179,184,186-191,193-195,197-213,220,225,276,301
+  s_6e495c8c920885::t_b2d1d16f663108 22,288,294,298-300
+apps/api/tests/integration/engine-x-source.test.ts
+  s_6e495c8c920885::t_6022898d31b040 29,123-124,163
+  s_6e495c8c920885::t_27bcd9b0c6c9bd 26,214
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_6e495c8c920885::t_6022898d31b040 276,295,314,316,343,383,389,414,436-439,443,445,447-450
+  s_6e495c8c920885::t_0f36ba2681469d 1-8,18,28-32,48-50,77-108,114,280,283-284,292-294,299-313,315,317-342,344-345,347-348,350-369,373-382,384-388,390-413,415-420
+apps/api/src/engine/grading/grader.ts
+  s_6e495c8c920885::t_c57a99f88c4560 102
+  s_6e495c8c920885::t_5d1b4624326818 97,101,103
+apps/api/tests/integration/engine-extend-searches.test.ts
+  s_6e495c8c920885::t_ea9d21b28acb1d 197-216,307,323,402,430,432
+  s_6e495c8c920885::t_afbb505d727013 1-196,217-306,308-322,324-401,403-429,431,433-491
+apps/api/src/engine/sources/linkedin-post.ts
+  s_6e495c8c920885::t_c57a99f88c4560 29
+  s_6e495c8c920885::t_92f50eaf6e64f8 28
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_6e495c8c920885::t_c57a99f88c4560 122
+  s_6e495c8c920885::t_43436a08072250 2,5,9,88-101,119-121,123
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_6e495c8c920885::t_564f0a6812bd50 137
+  s_6e495c8c920885::t_48a6d59435b81c 134-136
+  s_6e495c8c920885::t_714c36205f084b 138-140
+  s_0caa6ea4b941eb::t_cb27db8b61232b 1-133
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_6e495c8c920885::t_6022898d31b040 342
+  s_6e495c8c920885::t_876006b4e545bc 7,15,142-153,252,264,266-271,283-284,339,351-359,361,384-390,451-453,468,472-474
+apps/api/src/engine/sources/phrase-match.ts
+  s_6e495c8c920885::t_bb890cbe63a40b 3-28,31-107,111-129,131
+.claude/guidance/infra-rule.md
+  s_6e495c8c920885::t_a80cb2e2ac3a01 15,18-19
+.github/actions/ci-build/action.yml
+  s_6e495c8c920885::t_ec5e9b92eac9a6 13,20
+.github/actions/playwright-browsers/action.yml
+  s_6e495c8c920885::t_ef08339cd4028c 24
+.github/actions/setup-bun/action.yml
+  s_6e495c8c920885::t_ef57a3318be3f9 18
+.github/workflows/ci-scope.yml
+  s_6e495c8c920885::t_c0eead1062166f 30
+.github/workflows/ci.yml
+  s_6e495c8c920885::t_b21db9ec5e3f19 49,63,112,249,255
+.github/workflows/e2e.yml
+  s_6e495c8c920885::t_39e3f1c42c0fe1 45,56,78,103,114,138
+.github/workflows/main.yml
+  s_6e495c8c920885::t_930684e2ce6c54 40,94,103,114,132,165,168,192,215,224,253
+.github/workflows/react-doctor.yml
+  s_6e495c8c920885::t_340b180d687a37 24,29-31
+.github/workflows/security.yml
+  s_6e495c8c920885::t_3180f41e2d3e3f 16
+README.md
+  s_6e495c8c920885::t_507d6645c6870b 118,130-131,143
+apps/api/src/engine/constants.ts
+  s_6e495c8c920885::t_20eaef0bb0ae81 11-16,18
+apps/api/src/engine/handlers.ts
+  s_6e495c8c920885::t_93bf6fb3096b01 11
+apps/api/src/engine/jobs/run-query.job.ts
+  s_6e495c8c920885::t_81d170cf5abc65 23-24
+apps/api/src/engine/jobs/send-digest.job.ts
+  s_6e495c8c920885::t_eb79b6e22a6e8d 1,12
+apps/api/src/engine/leads-found.ts
+  s_6e495c8c920885::t_74cad9f4a1cac9 1-6
+apps/api/src/engine/messages.ts
+  s_6e495c8c920885::t_81eb6c70b8abf4 2,10-15
+apps/api/src/engine/profile/change-tracking.ts
+  s_6e495c8c920885::t_21176e2736efe1 14-21,196,244
+apps/api/src/engine/profile/constants.ts
+  s_6e495c8c920885::t_ff43f14139e392 8-11
+apps/api/src/engine/profile/plan-searches.ts
+  s_6e495c8c920885::t_0de45da239791e 22-27,30,63,67-72,76,114-122,124,182
+apps/api/src/engine/profile/searches.ts
+  s_6e495c8c920885::t_76f91cd944c0aa 10,16-29
+apps/api/src/engine/replace-searches.ts
+  s_6e495c8c920885::t_ed3f66666ea577 13,107
+apps/api/src/engine/source-names.ts
+  s_6e495c8c920885::t_142c1fa9cfab78 1-8
+apps/api/src/engine/sources/linkedin-apify.ts
+  s_6e495c8c920885::t_aea40ce346a68e 19,29
+apps/api/src/engine/sources/linkedin-treg.ts
+  s_6e495c8c920885::t_fc81e1ced15377 38,45
+apps/api/src/engine/sources/reddit.ts
+  s_6e495c8c920885::t_fffd01bfaceb9c 40-49,54-55
+apps/api/src/engine/subscriptions.ts
+  s_6e495c8c920885::t_d741c3873dacdc 15,33-36,46
+apps/api/src/engine/tools/few-leads.ts
+  s_6e495c8c920885::t_2b2699b8046003 1-64
+apps/api/src/engine/tools/get-started.tool.ts
+  s_6e495c8c920885::t_cb937249e6672b 4,8,14,17,45-49,80
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_6e495c8c920885::t_c4209382dbf62b 10-12,29,37
+apps/api/tests/helpers/cloudflare-workers.ts
+  s_6e495c8c920885::t_cc363efb422039 34,164-167
+apps/api/tests/helpers/engine-leads.ts
+  s_6e495c8c920885::t_e1f19654524456 3,50-66
+apps/api/tests/helpers/engine-messages.ts
+  s_6e495c8c920885::t_0e9a05e20fa82e 11-16
+apps/api/tests/helpers/engine-source.ts
+  s_6e495c8c920885::t_869c489c0b1571 1,53,56,58,63
+apps/api/tests/integration/engine-fan-out.test.ts
+  s_6e495c8c920885::t_aa7ce1de65dfa2 114,119-120
+apps/api/tests/integration/engine-grading.test.ts
+  s_6e495c8c920885::t_5f911c58c8e116 171
+apps/api/tests/integration/engine-polling.test.ts
+  s_6e495c8c920885::t_6231c4234567f5 171,183,206-223,225-230,233-234
+apps/api/tests/integration/engine-signals.test.ts
+  s_6e495c8c920885::t_8ad575d2c19d37 88-89,93-94
+apps/api/tests/integration/engine-tools.test.ts
+  s_6e495c8c920885::t_af6e849670720b 141,144,146-150,152,154-155,157-159,161-163
+apps/api/tests/integration/founder-chain.test.ts
+  s_6e495c8c920885::t_a02f1d6ba4f9c6 5,7,55-79,112-116,125,131,133-136,138,144,163-164,182-185,187,191-200,205,208,210-212,223-225,235,241,275-288
+apps/api/tests/unit/engine/consumer.test.ts
+  s_6e495c8c920885::t_c8c3c6aac26389 47,58
+apps/api/tests/unit/engine/enqueue.test.ts
+  s_6e495c8c920885::t_29f14ae9186084 28,33
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_6e495c8c920885::t_e0f3321f9ccddb 15-19
+apps/api/tests/unit/engine/sources/phrase-check.test.ts
+  s_6e495c8c920885::t_e2db0d587c872d 3-4,72
+apps/api/tests/unit/engine/sources/phrase-match.test.ts
+  s_6e495c8c920885::t_56ea8d6197d305 7,13-16,22-37,46-53,58-72,77-78,86-100,120,125-126
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_6e495c8c920885::t_9abd9017523697 35-39,50
+package.json
+  s_6e495c8c920885::t_89ce47cf2dff79 3
+packages/db/src/repositories/index.ts
+  s_6e495c8c920885::t_0ddbd56c1c7ff6 83
+packages/db/src/repositories/product-query.repository.ts
+  s_6e495c8c920885::t_561ddd4516eb62 1,4,21,41-55,81-84,96,143-144,155-156,160,164,188-216
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_6e495c8c920885::t_a1da9c0e8a4ce0 1,32-35,52,58-65,124,131,134,172-173,244-300
+packages/iac/environments/prod/main.tf
+  s_6e495c8c920885::t_def988170c11f2 97-106
+packages/iac/modules/dmarc/main.tf
+  s_6e495c8c920885::t_2b3ffaff5ad453 1-10
+packages/iac/modules/dmarc/variables.tf
+  s_6e495c8c920885::t_71d51722293dac 1-19
+packages/iac/modules/dmarc/versions.tf
+  s_6e495c8c920885::t_352ea9bda04558 1-8
+packages/iac/modules/github-actions/main.tf
+  s_6e495c8c920885::t_41d221a68b5568 9-17
+packages/iac/modules/github-actions/variables.tf
+  s_6e495c8c920885::t_1e8266bcc08697 6-11,21
+packages/iac/modules/zone-tls/main.tf
+  s_6e495c8c920885::t_9a36977787dbee 1-6
+packages/iac/modules/zone-tls/variables.tf
+  s_6e495c8c920885::t_bcb549785f79fc 3
+packages/shared/src/changelog/2026-12-24-fix-first-lead-yield.ts
+  s_6e495c8c920885::t_4b0bf8df52d876 1-11
+packages/shared/src/changelog/index.ts
+  s_6e495c8c920885::t_01c4ce106c6e0e 3,33
+scripts/ci-scope.sh
+  s_6e495c8c920885::t_43b6674a10989b 53
+scripts/tf-apply.sh
+  s_6e495c8c920885::t_9062da54be478d 27,108-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6800e8268952114fd8e6b32ac5815acf4c73b276",
+  "prompts": {},
+  "sessions": {
+    "s_0caa6ea4b941eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a64eb198810701759",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    },
+    "s_6e495c8c920885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ccd88e4-2826-4be1-b39d-5e31559dc8f5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
