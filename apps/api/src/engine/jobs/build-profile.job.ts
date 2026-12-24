@@ -10,8 +10,6 @@ import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 
-// set_product can start a build again while an older attempt still waits for a vendor. Every
-// restart changes the row, so an attempt writes only while the row is the one it last saw.
 async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
   const stored = await repositories.product.findById(id);
   return stored?.updatedAt.getTime() === updatedAt.getTime();
@@ -50,7 +48,6 @@ async function storeProfile(product: Product): Promise<Product | null> {
 async function startSearches(product: Product, sources: SignalSources): Promise<void> {
   const { competitors, id: productId } = product;
   const all = await repositories.productQuery.listByProductId(productId);
-  // An attempt that never finished may still watch competitors of the profile this one replaced.
   const replaced = liveOf(all).filter((search) => {
     const watched = watchedCompetitor(search);
     return watched !== null && !competitors.some(({ domain }) => domain === watched);
@@ -58,7 +55,6 @@ async function startSearches(product: Product, sources: SignalSources): Promise<
   const subscriptions = all.filter((search) => !replaced.includes(search));
   const live = liveOf(subscriptions);
 
-  // An earlier attempt may have failed between subscribing and grading the stored signals.
   await Promise.all(
     live.map(({ queryId }) => gradeStoredSignals({ now: new Date(), productId, queryId })),
   );

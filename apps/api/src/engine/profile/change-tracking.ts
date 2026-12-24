@@ -50,7 +50,6 @@ interface WantedPhrase {
 }
 
 const PHRASE_SOURCES = ["reddit", "x", "linkedin"] as const;
-// Longer searches that start with the same words match too, so this leaves room for them.
 const SAME_TERMS_LIMIT = 500;
 
 const { maxPhraseTerms, nameMaxLength, trackingLimits } = profileConstants;
@@ -132,7 +131,6 @@ async function removeCompetitors(
     return { product, skipped };
   }
 
-  // The list changes last: until then the competitor is still found by the same call made again.
   await dropSearches(
     product,
     live.filter((search) => removed.has(watchedCompetitor(search))),
@@ -247,7 +245,6 @@ async function addCompetitors(
       item,
     })),
   );
-  // Another call may have changed the list while the lookups ran, so they go into the latest one.
   const latest = await findTeamProduct(product.teamId, product.id);
   const competitors = new Map(latest.competitors.map((known) => [known.domain, known]));
   const added: Competitor[] = [];
@@ -271,7 +268,6 @@ async function addCompetitors(
     return { product: latest, skipped };
   }
 
-  // The list changes first: a competitor whose search is missing shows up as not watched.
   const changed = await repositories.product.update(product.id, {
     competitors: [...competitors.values()],
   });
