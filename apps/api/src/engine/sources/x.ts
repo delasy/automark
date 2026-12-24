@@ -20,6 +20,7 @@ import { searchSocialData } from "./x-socialdata.js";
 import { searchXThroughTreg } from "./x-treg.js";
 
 const FIRST_RUN_PAGES = 3;
+const MAX_FIRST_READS = 3;
 const ALREADY_RECORDED = { ...tweetSearch, units: 0, costMicros: 0 };
 
 const providers: SourceProviders = {
@@ -72,7 +73,7 @@ async function readPosts(query: SignalQuery, search: XSearch): Promise<ReadPosts
 export const adapter: SignalSourceAdapter = {
   source: "x",
   poll: async (query, since) => {
-    const { cursor, id, kind, spec } = query;
+    const { cursor, id, kind, runCount, spec } = query;
 
     if (spec.type === "competitor") {
       reportMessage("X query skipped: X is searched by phrase only", "warning", {
@@ -89,6 +90,7 @@ export const adapter: SignalSourceAdapter = {
       since: newestId === null ? firstLook : since,
       newestId,
     });
+    const isPartial = !isComplete && runCount + 1 < MAX_FIRST_READS;
     const newestRead = posts.reduce(
       (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
       newestId,
@@ -98,7 +100,8 @@ export const adapter: SignalSourceAdapter = {
       signals: posts
         .filter((post) => isNewerPost(post.id, newestId) && matchesPhrase(phrase, post.text))
         .map((post) => toXSignal(post, kind)),
-      cursor: isComplete ? newestRead : newestId,
+      cursor: isPartial ? newestId : newestRead,
+      isPartial,
       usage: ALREADY_RECORDED,
     };
   },

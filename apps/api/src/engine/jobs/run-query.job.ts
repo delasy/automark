@@ -54,6 +54,7 @@ async function runQuery(
     const newSignals = await storeSignals(query, result.signals, startedAt);
     const completed = await repositories.signalQuery.completeRun(queryId, {
       cursor: result.cursor,
+      isPartial: result.isPartial,
       newSignals,
       startedAt,
     });

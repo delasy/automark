@@ -1,13 +1,15 @@
 import { prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { enqueue } from "../../src/engine/enqueue.js";
 import { profileHash, removePerson } from "../../src/engine/person.js";
 import { type SourceProviders, switchProviders } from "../../src/engine/sources/provider-switch.js";
 import type { SubscribeInput } from "../../src/engine/subscriptions.js";
 import { VendorError } from "../../src/engine/vendor-error.js";
 import { env } from "../../src/env.js";
 import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
-import { resetEngine, storedQuery } from "../helpers/engine-source.js";
+import { acmePlan, answerModel } from "../helpers/engine-profile.js";
+import { deliverGradeJobs, resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => ({
@@ -73,6 +75,13 @@ function failSocialData(status: number, query = FIRST_SEARCH, headers = {}): Req
   return answerFetch(searchUrl(query), () => Response.json({}, { status, headers }));
 }
 
+function cutFirstReadShort(firstPage: object): void {
+  answerSocialData(FIRST_SEARCH, [firstPage], "page-2");
+  answerFetch(searchUrl(FIRST_SEARCH, "page-2"), () =>
+    Response.json({}, { status: httpStatus.BAD_GATEWAY }),
+  );
+}
+
 function answerTreg(items: object[]): Request[] {
   return answerFetch(TREG_URL, () =>
     Response.json(
@@ -94,6 +103,7 @@ beforeEach(async () => {
   mockReportMessage.mockClear();
   env.SOCIALDATA_API_KEY = "socialdata-test-key";
   env.TREG_TOKEN = "treg-test-token";
+  env.OPENROUTER_API_KEY = "openrouter-test-key";
   await resetEngine();
   installFetchRoutes();
 });
@@ -163,15 +173,16 @@ describe("polling X on D1 (integration)", () => {
   it("keeps the first page when the second fails, and reads the whole first look again next time", async () => {
     const query = await subscribeX();
     await prisma.signalQuery.update({ where: { id: query.id }, data: { cursor: "page-9" } });
-    answerSocialData(FIRST_SEARCH, [tweet("999")], "page-2");
-    answerFetch(searchUrl(FIRST_SEARCH, "page-2"), () =>
-      Response.json({}, { status: httpStatus.BAD_GATEWAY }),
-    );
+    cutFirstReadShort(tweet("999"));
 
     await expect(poll(query)).resolves.toBe("acknowledged");
 
     await expect(storedIds()).resolves.toEqual(["999"]);
-    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
+    await expect(storedQuery(query)).resolves.toMatchObject({
+      cursor: null,
+      failureCount: 0,
+      lastRunAt: null,
+    });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ status: httpStatus.BAD_GATEWAY }),
       { extra: { phase: "x_next_page", queryId: query.id, page: 2 } },
@@ -184,6 +195,40 @@ describe("polling X on D1 (integration)", () => {
 
     await expect(storedIds()).resolves.toEqual(["998", "999"]);
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: "999" });
+  });
+
+  it("keeps a search whose first read was cut short when a round replaces those without a lead", async () => {
+    const query = await subscribeX();
+    const { id, productId } = await prisma.productQuery.findFirstOrThrow({
+      where: { queryId: query.id },
+    });
+    await prisma.product.update({ where: { id: productId }, data: { status: "ready" } });
+    answerModel({}, { ...acmePlan, x: [{ phrase: "orbit login tool", kind: "asking" }] });
+    cutFirstReadShort(tweet("999", { full_text: "Orbit is down again" }));
+
+    await poll(query);
+    await enqueue({ type: "searches.extend", productId, round: 2, queryIds: [query.id] });
+    await deliverGradeJobs();
+
+    await expect(prisma.productQuery.findMany({ where: { productId } })).resolves.toMatchObject([
+      { id, droppedAt: null },
+    ]);
+  });
+
+  it("settles for the newest posts after three first reads were cut short", async () => {
+    const query = await subscribeX();
+    cutFirstReadShort(tweet("999"));
+
+    await pollTimes(2, query);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, lastRunAt: null });
+
+    await poll(query);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: "999", lastRunAt: NOW });
+
+    const next = answerSocialData("alternative to orbit since_id:999", [tweet("1000")]);
+    await poll(query);
+    expect(next).toHaveLength(1);
+    await expect(storedIds()).resolves.toEqual(["1000", "999"]);
   });
 
   it("asks nobody about a competitor", async () => {

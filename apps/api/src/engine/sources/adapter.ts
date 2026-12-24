@@ -20,6 +20,7 @@ export interface NewSignal {
 export interface PollResult {
   signals: NewSignal[];
   cursor: string | null;
+  isPartial?: boolean;
   usage: ProviderUsageInput;
 }
 

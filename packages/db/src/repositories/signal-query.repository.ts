@@ -37,6 +37,7 @@ interface StatusSync {
 
 interface CompletedRun {
   cursor: string | null;
+  isPartial?: boolean;
   newSignals: number;
   startedAt: Date;
 }
@@ -266,14 +267,14 @@ export class SignalQueryRepository {
 
   public async completeRun(
     id: string,
-    { cursor, newSignals, startedAt }: CompletedRun,
+    { cursor, isPartial = false, newSignals, startedAt }: CompletedRun,
     tx: SignalQueryRepositoryParams = this.prisma,
   ): Promise<SignalQuery> {
     const row = await tx.signalQuery.update({
       where: { id },
       data: {
         cursor,
-        lastRunAt: startedAt,
+        ...(isPartial ? {} : { lastRunAt: startedAt }),
         runCount: { increment: 1 },
         runsSinceLead: { increment: 1 },
         signalCount: { increment: newSignals },

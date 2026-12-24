@@ -321,6 +321,24 @@ describe("SignalQueryRepository pace on D1", () => {
 });
 
 describe("SignalQueryRepository counters on D1", () => {
+  it("counts a partial run without calling it the last one", async () => {
+    await seedQuery(d1.client, "q_1", { cursor: "c_0", failureCount: 1 });
+    const partial = { cursor: null, isPartial: true, newSignals: 3, startedAt: NOW };
+
+    await queries().completeRun("q_1", partial);
+    await expect(stored("q_1")).resolves.toMatchObject({
+      cursor: null,
+      failureCount: 0,
+      lastRunAt: null,
+      runCount: 1,
+      signalCount: 3,
+    });
+
+    await queries().completeRun("q_1", { cursor: null, newSignals: 0, startedAt: DUE_AT });
+    await queries().completeRun("q_1", partial);
+    await expect(stored("q_1")).resolves.toMatchObject({ lastRunAt: DUE_AT, runCount: 3 });
+  });
+
   it("counts failures in a row, finished runs and leads", async () => {
     await seedQuery(d1.client, "q_1", { cursor: "c_0" });
 
