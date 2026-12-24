@@ -37,12 +37,22 @@ const SearchAnswerSchema = z.object({
 
 type RedditPost = z.infer<typeof PostSchema>;
 
+function searchWindow(since: Date): string {
+  const ageMs = Date.now() - since.getTime();
+
+  if (ageMs <= time.ONE_DAY) {
+    return "day";
+  }
+
+  return ageMs <= time.ONE_WEEK ? "week" : "month";
+}
+
 function searchUrl(phrase: string, since: Date): string {
   const params = new URLSearchParams({
     q: phrase,
     type: "link",
-    sort: "new",
-    t: Date.now() - since.getTime() <= time.ONE_DAY ? "day" : "week",
+    sort: "relevance",
+    t: searchWindow(since),
   });
 
   return `https://www.reddit.com/search?${params.toString()}`;

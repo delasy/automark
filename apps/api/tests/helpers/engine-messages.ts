@@ -8,6 +8,12 @@ type MessageOfEachType = { [T in EngineMessageType]: EngineMessageOf<T> };
 
 export const messageOfType: MessageOfEachType = {
   "profile.build": { type: "profile.build", productId: "product-1" },
+  "searches.extend": {
+    type: "searches.extend",
+    productId: "product-1",
+    round: 2,
+    queryIds: ["query-1", "query-2"],
+  },
   "query.poll": { type: "query.poll", queryId: "query-1" },
   "query.collect": { type: "query.collect", queryId: "query-1", externalRunId: "run-1" },
   "signals.grade": {

@@ -111,13 +111,13 @@ describe("signal fan-out on D1 (integration)", () => {
     }
   });
 
-  it("grades an existing query's signals of the last 14 days for a new subscriber, once", async () => {
+  it("grades an existing query's signals of the last 30 days for a new subscriber, once", async () => {
     const { poll, sources } = memorySource();
     const first = await seedSubscriber("first");
     const { query } = await subscribeProduct(phraseQuery(first, "orbit crashes"), NOW, sources);
     const daysAgo = (days: number) => new Date(NOW.getTime() - days * time.ONE_DAY);
-    await storeSignals(query, [newSignal("old", { postedAt: daysAgo(15) })], daysAgo(10));
-    await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(13) })], daysAgo(10));
+    await storeSignals(query, [newSignal("old", { postedAt: daysAgo(31) })], daysAgo(10));
+    await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(29) })], daysAgo(10));
 
     const late = await seedSubscriber("late");
     await subscribeProduct(phraseQuery(late, "orbit crashes"), NOW, sources);

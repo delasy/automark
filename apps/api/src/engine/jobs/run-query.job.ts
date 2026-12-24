@@ -20,8 +20,8 @@ async function findActiveQuery(queryId: string): Promise<SignalQuery | null> {
   return query?.status === "active" ? query : null;
 }
 
-function pollSince({ lastRunAt }: SignalQuery, startedAt: Date): Date {
-  const firstLookBack = startedAt.getTime() - engineConstants.firstLookBackMs;
+function pollSince({ lastRunAt, source }: SignalQuery, startedAt: Date): Date {
+  const firstLookBack = startedAt.getTime() - engineConstants.firstLookBackMs[source];
 
   return new Date(
     lastRunAt === null

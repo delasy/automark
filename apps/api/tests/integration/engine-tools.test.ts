@@ -138,21 +138,29 @@ describe("get_started (integration)", () => {
     });
   });
 
-  it("says that the first searches are running, and after 15 minutes to come back tomorrow", async () => {
+  it("says for 5 minutes that searches are running, and then that nobody was found once one has run", async () => {
     const team = await paidTeam();
     const product = await addProduct(team, "searching", "ready");
+    await addLeads(team, product.id, ["rejected"]);
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
-    await subscribeProduct(phraseQuery(product, "late invoices"), minutesAgo(14));
+    const { query } = await subscribeProduct(phraseQuery(product, "late invoices"), minutesAgo(4));
+    const expectStep = async (step: RegExp) =>
+      expect(getStarted.call(team, {})).resolves.toMatchObject({
+        next_step: expect.stringMatching(step),
+      });
 
-    await expect(getStarted.call(team, {})).resolves.toMatchObject({
-      next_step: expect.stringMatching(/first searches are running.*list_leads in a minute/u),
+    await expectStep(/searches are running.*list_leads in a minute/u);
+
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(5) } });
+    await expectStep(/have not finished yet.*keeps trying/u);
+
+    await prisma.signalQuery.update({
+      where: { id: query.id },
+      data: { lastRunAt: minutesAgo(4) },
     });
-
-    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(15) } });
-
-    await expect(getStarted.call(team, {})).resolves.toMatchObject({
-      next_step: expect.stringContaining("tomorrow"),
-    });
+    await expectStep(
+      /nobody else was found asking.*on Reddit in the last 30 days.*update_tracking/u,
+    );
   });
 
   it("asks for a description when a build has stalled, as set_product then starts it again", async () => {

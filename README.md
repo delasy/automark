@@ -115,7 +115,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
 7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
-8. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
+8. **GitHub.** Create an environment named `production` in the repository settings and limit its deployments to the `main` branch; the deploy job runs in it. Then create a token that can manage the repository's Actions variables and secrets, and that environment's secrets.
 9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. The example's `paddle_environment` is `production`. For a first test deploy, set it to `sandbox` and leave the vendor keys empty (step 4). Then run:
 
    ```sh
@@ -139,7 +139,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 
 Prod Terraform publishes these GitHub Actions entries, and you don't set any of them by hand.
 
-**Secrets:**
+**Secrets**, in the `production` environment and in the repository:
 
 - `CLOUDFLARE_API_TOKEN`: the deploy token.
 - `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `APIFY_TOKEN`, `BETTER_AUTH_SECRET`, `CONTEXT_DEV_API_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, `SOCIALDATA_API_KEY`, `TREG_TOKEN`, `TURNSTILE_SECRET_KEY` and `WEBHOOK_SECRET`. Terraform generates `BETTER_AUTH_SECRET` and `WEBHOOK_SECRET`. An optional key you left empty is published as an empty string.

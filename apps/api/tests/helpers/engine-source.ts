@@ -1,4 +1,4 @@
-import { prisma, type SignalQuery } from "@huglead/db";
+import { prisma, type SignalQuery, type SignalSource } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { vi } from "vitest";
@@ -50,16 +50,17 @@ export function pollResult(signals: NewSignal[], cursor: string | null = null): 
 interface MemorySourceOptions {
   collect?: SignalSourceAdapter["collect"];
   lifecycle?: SignalSourceLifecycle;
+  source?: SignalSource;
 }
 
-export function memorySource({ collect, lifecycle }: MemorySourceOptions = {}) {
+export function memorySource({ collect, lifecycle, source = "reddit" }: MemorySourceOptions = {}) {
   const poll = vi.fn<SignalSourceAdapter["poll"]>(async ({ cursor }) => pollResult([], cursor));
-  const adapter: SignalSourceAdapter = { source: "reddit", poll, collect };
+  const adapter: SignalSourceAdapter = { source, poll, collect };
 
   return {
     poll,
     sources: createSignalSources({
-      reddit: { secrets: [], load: async () => ({ adapter, lifecycle }) },
+      [source]: { secrets: [], load: async () => ({ adapter, lifecycle }) },
     }),
   };
 }

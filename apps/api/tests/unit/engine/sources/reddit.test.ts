@@ -32,10 +32,11 @@ afterEach(() => {
 
 describe("the Reddit source", () => {
   it.each([
-    { lookBack: "a week and a moment", ms: time.ONE_WEEK + 5, window: "week" },
-    { lookBack: "over a day", ms: time.ONE_DAY + time.ONE_MINUTE, window: "week" },
-    { lookBack: "under a day", ms: time.ONE_DAY - time.ONE_MINUTE, window: "day" },
-  ])("asks for the past $window, newest first and uncached, after $lookBack", async (search) => {
+    { poll: "a first look", ms: time.THIRTY_DAYS, window: "month" },
+    { poll: "a poll 3 hours later", ms: 4 * time.ONE_HOUR, window: "day" },
+    { poll: "a poll 3 days later", ms: 3 * time.ONE_DAY + time.ONE_HOUR, window: "week" },
+    { poll: "a poll 8 days later", ms: 8 * time.ONE_DAY + time.ONE_HOUR, window: "month" },
+  ])("asks for the most relevant posts of the past $window, uncached, on $poll", async (search) => {
     const requests = answerParsed({ success: true, data: { posts: [] } });
 
     await expect(pollFor('"alternative to" Orbit & co', search.ms)).resolves.toEqual({
@@ -46,7 +47,7 @@ describe("the Reddit source", () => {
 
     expect(requests).toHaveLength(1);
     await expect(requests[0]?.json()).resolves.toEqual({
-      url: `https://www.reddit.com/search?q=alternative+to+Orbit+%26+co&type=link&sort=new&t=${search.window}`,
+      url: `https://www.reddit.com/search?q=alternative+to+Orbit+%26+co&type=link&sort=relevance&t=${search.window}`,
       formats: { parse: true },
       parseParams: { type: "prebuilt", parser: "reddit-search", limit: 100 },
       maxAgeMs: 0,
