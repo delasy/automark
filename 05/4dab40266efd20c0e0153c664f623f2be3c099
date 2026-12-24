@@ -1,0 +1,86 @@
+apps/api/src/engine/tools/get-started.tool.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 1-59
+apps/api/tests/helpers/mcp-client.ts
+  s_41c4f156a4c5d5::t_887f93419a3980 33
+  s_41c4f156a4c5d5::t_5560f3e23d2a3c 85-86
+  s_41c4f156a4c5d5::t_1dd19f88fc922c 1-32,34-84,87-91
+apps/api/tests/helpers/oauth-client.ts
+  s_41c4f156a4c5d5::t_1dd19f88fc922c 36,68-73,75,123,160,181,184-187,206
+  s_41c4f156a4c5d5::t_f6294cc5455628 44-49,122,145-151,179-180,182-183
+apps/api/src/engine/tools/manage-billing.tool.ts
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 1-32
+apps/api/src/mcp/call-tool.ts
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 1,3-60
+  s_41c4f156a4c5d5::t_5560f3e23d2a3c 2
+apps/api/tests/integration/engine-tools.test.ts
+  s_41c4f156a4c5d5::t_887f93419a3980 1-161
+apps/api/src/constants/oauth-server.constant.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 2,4
+packages/auth/src/index.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 25-26
+apps/api/scripts/check-lazy-runtime.ts
+  s_41c4f156a4c5d5::t_825e5620b68aaa 4-5,7,14-16,93-98
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 10
+  s_41c4f156a4c5d5::t_b30b94df751dd1 99-102
+apps/api/src/app.ts
+  s_41c4f156a4c5d5::t_825e5620b68aaa 186
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 13,17,20-21,120,131-132,184-185,187-193
+apps/api/src/lib/auth.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 119-120,145
+apps/api/tests/integration/oauth-limits.test.ts
+  s_41c4f156a4c5d5::t_887f93419a3980 2,5,13-14,18-19,39-40,42-44,53-54,62-67,73,94-110
+  s_41c4f156a4c5d5::t_aef07630425495 41,45-52,74
+  s_41c4f156a4c5d5::t_6e99d9ee35d56f 1,55-61
+apps/web/tests/support/assistant.ts
+  s_41c4f156a4c5d5::t_a0e56589e2fe8d 1-5,7-10,18,21-24,27,29-30,36-37,39-57,59-67,71-80,90-102,105-108,114-119,121-125,127
+  s_41c4f156a4c5d5::t_5560f3e23d2a3c 6,38,58,68-70
+README.md
+  s_41c4f156a4c5d5::t_372e839a8ccf4b 6
+packages/db/src/repositories/index.ts
+  s_41c4f156a4c5d5::t_324802d84d2b1d 7,32,67
+apps/api/src/mcp/instructions.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 1-8
+apps/api/src/middlewares/mcp-token.middleware.ts
+  s_41c4f156a4c5d5::t_324802d84d2b1d 2-3,6,17-37,47,49
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 1,4-5,7-16,38-46,48,50-67
+apps/api/tests/integration/mcp.test.ts
+  s_41c4f156a4c5d5::t_2648f7dbe1d77b 1-9,17-92,95-110,112-151,170-171,173-175,193-194,217-225,233-234,239-265,270-340,366,374-378,380,382-388,398,400-405,407-408,410,422-423,426,436,464-506,508,510-629
+  s_41c4f156a4c5d5::t_6e99d9ee35d56f 166-169,172,391,406
+  s_41c4f156a4c5d5::t_f6294cc5455628 10-16,93-94,152-165,176-192,195-216,226-232,235,342-365,367-373,389-390,392-397,399,409,411-421,424-425,427-435,437-463
+  s_41c4f156a4c5d5::t_5560f3e23d2a3c 266-269
+  s_41c4f156a4c5d5::t_887f93419a3980 111,236-238,341,379,381,507,509
+apps/web/package.json
+  s_41c4f156a4c5d5::t_e1256ec874f57d 38
+packages/db/src/repositories/oauth-consent.repository.ts
+  s_41c4f156a4c5d5::t_324802d84d2b1d 1-26
+apps/api/package.json
+  s_41c4f156a4c5d5::t_3ffc75454862fd 25-26,28
+apps/api/src/engine/tools/registry.ts
+  s_41c4f156a4c5d5::t_b53a5fff67464d 5-8
+apps/web/tests/login.spec.ts
+  s_41c4f156a4c5d5::t_a0e56589e2fe8d 6,31-32,284,286,305,377,379-392
+packages/db/tests/repositories/oauth-consent.repository.test.ts
+  s_41c4f156a4c5d5::t_324802d84d2b1d 1-35
+apps/api/src/mcp/handler.ts
+  s_41c4f156a4c5d5::t_3153d82b7c8ede 1,3-15,22-54,62-70,73-75,77-80
+  s_41c4f156a4c5d5::t_324802d84d2b1d 2,16-21,55-61,71-72
+  s_41c4f156a4c5d5::t_dfc20cec333c67 76
+bun.lock
+  s_41c4f156a4c5d5::t_be3a84998d1196 37-38,40,124,557-558,561-562,565-566,571-578,589-592,595-596,637-638,875-880,1147-1148,1309-1310,1345-1346,1355-1356,1491-1492,1559-1560,1621-1622,1625-1626,1685-1686,1781-1782,1785-1788,1827-1828,1929-1930,1977-1978,2175-2176,2205,2265-2266,2287-2288,2295-2296,2561-2562,2655-2656,2661-2668,2673-2688,2709-2712,2717-2724,2797-2800,2805-2806,2837-2888,2893-3004,3039-3040,3057-3058,3061-3062,3069-3158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "054dab40266efd20c0e0153c664f623f2be3c099",
+  "prompts": {},
+  "sessions": {
+    "s_41c4f156a4c5d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4224163-93d8-4b47-a79b-9d4e42900d3e",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
