@@ -3,6 +3,7 @@ import { httpStatus } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import type { JobHandlers } from "../../src/engine/handlers.js";
 import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { sentJobs } from "./cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
@@ -12,6 +13,9 @@ const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
 const BRAND_URL = "https://api.context.dev/v1/brand";
 const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
 
+type AnswerInput = (input: unknown) => Promise<unknown>;
+type ModelAnswer = AnswerInput | Record<string, unknown> | Response;
+
 const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.string() });
 
 const CompletionRequestSchema = z.object({
@@ -19,6 +23,9 @@ const CompletionRequestSchema = z.object({
     z.object({ role: z.literal("system"), content: z.string() }),
     z.object({ role: z.literal("user"), content: z.string() }),
   ]),
+  response_format: z.object({
+    json_schema: z.object({ name: z.enum(["product_profile", "search_plan"]) }),
+  }),
 });
 
 export const acmePage = {
@@ -57,6 +64,16 @@ export const acmeProfile = {
   templates: acmeTemplates,
 };
 
+export const acmePlan = {
+  reddit: [
+    { phrase: "clients never pay on time", kind: "complaining" },
+    { phrase: "how do you chase invoices", kind: "asking" },
+  ],
+  x: [{ phrase: "still waiting for payment", kind: "describing" }],
+  linkedin: [{ phrase: "late payments hurt studios", kind: "complaining" }],
+  web: [{ phrase: "design studio raises funding", kind: "funding" }],
+};
+
 export function failedOutput(errorCode: string) {
   return {
     ...acmePage,
@@ -76,15 +93,28 @@ export function answerScrape(answer: unknown): Request[] {
   );
 }
 
-export function answerModel(answer: unknown): Request[] {
-  return answerFetch(COMPLETIONS_URL, () =>
-    answer instanceof Response
-      ? answer.clone()
+export function answerModel(profile: ModelAnswer, plan: ModelAnswer = acmePlan): Request[] {
+  const requests: Request[] = [];
+
+  routeFetch(COMPLETIONS_URL, async (request) => {
+    requests.push(request.clone());
+
+    const { messages, response_format: format } = CompletionRequestSchema.parse(
+      await request.json(),
+    );
+    const answer = format.json_schema.name === "search_plan" ? plan : profile;
+    const content =
+      typeof answer === "function" ? await answer(JSON.parse(messages[1].content)) : answer;
+
+    return content instanceof Response
+      ? content.clone()
       : Response.json({
-          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(answer) } }],
+          choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }],
           usage: { total_tokens: 900, cost: 0.1 },
-        }),
-  );
+        });
+  });
+
+  return requests;
 }
 
 export function answerBrands(socials: Record<string, Record<string, string> | Response>): string[] {
@@ -126,10 +156,11 @@ export async function changeProducts(
   await prisma.product.updateMany({ where: { teamId }, data });
 }
 
-export async function deliverJobs(): Promise<unknown[]> {
+export async function deliverJobs(handlers?: JobHandlers): Promise<unknown[]> {
   outcomes.clear();
   await consumeEngineBatch(
     batchOf(...sentJobs.splice(0).map((job) => delivery(randomUUID(), job))),
+    handlers,
   );
 
   return [...outcomes.values()];

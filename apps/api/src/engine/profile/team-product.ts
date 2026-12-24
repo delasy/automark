@@ -9,7 +9,7 @@ export function isBuildStalled({ status, updatedAt }: Product): boolean {
   );
 }
 
-function profileOf(product: Product) {
+export function profileOf(product: Product) {
   return {
     name: product.name,
     offer: product.offer,
@@ -25,7 +25,30 @@ function profileOf(product: Product) {
   };
 }
 
-export function productAnswer(product: Product): ToolResult {
+async function watchedBy({ competitors, id }: Product) {
+  const subscriptions = await repositories.productQuery.listByProductId(id);
+  const live = subscriptions.filter(({ droppedAt }) => droppedAt === null);
+
+  return {
+    phrases: live.flatMap(({ leadCount, query: { kind, source, spec } }) =>
+      spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
+    ),
+    competitors: competitors.map(({ domain, name }) => {
+      const subscription = live.find(
+        ({ query: { spec } }) => spec.type === "competitor" && spec.domain === domain,
+      );
+
+      return {
+        name,
+        domain,
+        leads_found: subscription?.leadCount ?? 0,
+        watched: subscription !== undefined,
+      };
+    }),
+  };
+}
+
+export async function productAnswer(product: Product): Promise<ToolResult> {
   const { id: product_id, status, url: website } = product;
 
   if (isBuildStalled(product)) {
@@ -60,8 +83,9 @@ export function productAnswer(product: Product): ToolResult {
         product_id,
         website,
         profile: profileOf(product),
+        watching: await watchedBy(product),
         next_step:
-          "Show the profile to the founder and ask what to correct, with update_product or update_tracking. The first leads come through list_leads.",
+          "Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. The first leads come through list_leads.",
       };
     case "paused":
       return {
@@ -69,6 +93,7 @@ export function productAnswer(product: Product): ToolResult {
         product_id,
         website,
         profile: profileOf(product),
+        watching: await watchedBy(product),
         next_step: "Tell the founder that no new leads arrive while the product is paused.",
       };
   }
@@ -77,7 +102,7 @@ export function productAnswer(product: Product): ToolResult {
 export async function answerForProduct(
   teamId: string,
   productId: string | undefined,
-  answer: (product: Product) => ToolResult,
+  answer: (product: Product) => Promise<ToolResult>,
 ): Promise<ToolResult> {
   if (productId !== undefined) {
     const product = await repositories.product.findByIdAndTeamId(productId, teamId);

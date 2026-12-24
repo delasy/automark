@@ -1,0 +1,17 @@
+import { profileConstants } from "./constants.js";
+
+const OTHER_CHARACTERS = /[^\p{L}\p{M}\p{N}+#'\u2018\u2019\u201B]+/gu;
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+
+export function storedPhrase(text: string): string | null {
+  const phrase = text
+    .normalize("NFKC")
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(OTHER_CHARACTERS, " ")
+    .trim();
+
+  return LETTER_OR_DIGIT.test(phrase) && phrase.length <= profileConstants.phraseMaxLength
+    ? phrase
+    : null;
+}

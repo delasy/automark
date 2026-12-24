@@ -1,0 +1,497 @@
+import { prisma, repositories, type SignalSource } from "@huglead/db";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
+import { buildProfileJob } from "../../src/engine/jobs/build-profile.job.js";
+import type { EngineMessage } from "../../src/engine/messages.js";
+import { storeSignals } from "../../src/engine/signals.js";
+import type { SignalSources } from "../../src/engine/sources/registry.js";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
+import { setProductTool } from "../../src/engine/tools/set-product.tool.js";
+import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
+import {
+  acmePage,
+  acmePlan,
+  acmeProfile,
+  answerBrands,
+  answerModel,
+  answerScrape,
+  changeProducts,
+  deliverJobs,
+  storedProducts,
+  vendorFailure,
+} from "../helpers/engine-profile.js";
+import {
+  gradeJobsOf,
+  memorySource,
+  newSignal,
+  resetEngine,
+  seedSubscriber,
+  seedTeam,
+  storedQuery,
+} from "../helpers/engine-source.js";
+import { installFetchRoutes } from "../helpers/fetch-routes.js";
+
+vi.hoisted(() => {
+  process.env.CONTEXT_DEV_API_KEY = "context-test-key";
+  process.env.OPENROUTER_API_KEY = "openrouter-test-key";
+});
+
+vi.mock("node:dns/promises", () => ({
+  lookup: async () => [{ address: "203.0.113.10", family: 4 }],
+}));
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportError: vi.fn(),
+}));
+
+const RETRIED = [{ retryAfterSeconds: 30 }];
+const FULL_MIX = { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 1 };
+
+const SearchesSchema = z.array(z.strictObject({ phrase: z.string(), kind: z.string() }));
+const PlanInputSchema = z.object({ existing_searches: z.record(z.string(), SearchesSchema) });
+const WatchingSchema = z.object({
+  phrases: z.array(z.looseObject({ phrase: z.string(), source: z.string() })),
+  competitors: z.array(z.unknown()),
+});
+
+let team: ToolTeam;
+
+async function newTeam(name: string): Promise<ToolTeam> {
+  return { teamId: await seedTeam(name), userId: "user-1" };
+}
+
+async function startBuild(
+  website = "acme.example",
+  description?: string,
+): Promise<EngineMessage[]> {
+  await setProductTool.call(team, { website, description });
+  return [...sentJobs];
+}
+
+async function deliverBuild(sources: SignalSources = memorySource().sources): Promise<unknown[]> {
+  return deliverJobs({
+    "profile.build": async () => (message) => buildProfileJob(message, sources),
+  });
+}
+
+async function redeliver(jobs: readonly EngineMessage[]): Promise<unknown[]> {
+  sentJobs.splice(0, Infinity, ...jobs);
+  return deliverBuild();
+}
+
+async function storedProduct() {
+  const [product] = await storedProducts(team);
+
+  if (product === undefined) {
+    throw new Error("The team has no product");
+  }
+
+  return product;
+}
+
+async function watching() {
+  const answer = await getProductTool.call(team, {});
+  const { competitors, phrases } = WatchingSchema.parse(answer.watching);
+
+  return {
+    competitors,
+    phrases: phrases.toSorted((left, right) =>
+      `${left.source} ${left.phrase}`.localeCompare(`${right.source} ${right.phrase}`),
+    ),
+  };
+}
+
+async function watchedPhrases(source: SignalSource): Promise<string[]> {
+  const { phrases } = await watching();
+  return phrases.flatMap((search) => (search.source === source ? [search.phrase] : []));
+}
+
+async function liveSearches() {
+  const { id } = await storedProduct();
+  const subscriptions = await repositories.productQuery.listByProductId(id);
+
+  return subscriptions.flatMap(({ droppedAt, query }) => (droppedAt === null ? [query] : []));
+}
+
+async function liveCounts(): Promise<Record<string, number>> {
+  const searches = await liveSearches();
+  const buckets = Map.groupBy(searches, ({ source, spec }) =>
+    spec.type === "competitor" ? "competitor" : source,
+  );
+
+  return Object.fromEntries([...buckets].map(([bucket, { length }]) => [bucket, length]));
+}
+
+function manyPhrases(topic: string, kind: string, count = 10) {
+  return Array.from({ length: count }, (_, index) => ({
+    phrase: `${topic} story ${String(index)}`,
+    kind,
+  }));
+}
+
+function overfullPlan(topic: string) {
+  return {
+    reddit: manyPhrases(topic, "asking"),
+    x: manyPhrases(topic, "describing"),
+    linkedin: manyPhrases(topic, "complaining"),
+    web: manyPhrases(topic, "launch"),
+  };
+}
+
+beforeEach(async () => {
+  installFetchRoutes();
+  await resetEngine();
+  answerScrape(acmePage);
+  answerBrands({ "rival.example": { linkedin: "https://linkedin.com/company/rival" } });
+  team = await newTeam("founder");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+afterAll(async () => {
+  await resetEngine();
+  await prisma.$disconnect();
+});
+
+describe("planning searches on D1 (integration)", () => {
+  it("watches the usable part of a plan within the mix, and shows it without shared data", async () => {
+    answerBrands({
+      "rival.example": { linkedin: "https://linkedin.com/company/rival" },
+      "twin.example": {},
+    });
+    answerModel(
+      {
+        ...acmeProfile,
+        competitors: [
+          { name: "Rival", domain: "rival.example" },
+          { name: "Twin", domain: "twin.example" },
+        ],
+      },
+      {
+        reddit: [
+          { phrase: '"Clients" NEVER -pay', kind: "complaining" },
+          { phrase: "pay, clients never!", kind: "asking" },
+          { phrase: "invoicing", kind: "asking" },
+          { phrase: "one two three four five six seven eight nine", kind: "asking" },
+          { phrase: "?!", kind: "asking" },
+          { phrase: `${"a".repeat(60)} ${"b".repeat(60)}`, kind: "asking" },
+          ...manyPhrases("studio", "describing"),
+        ],
+        x: [{ phrase: "Doesn't anyone pay?", kind: "asking" }],
+        linkedin: [],
+        web: manyPhrases("agency", "hiring"),
+      },
+    );
+    await startBuild();
+
+    await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+
+    const { id: productId } = await storedProduct();
+    const [complaint] = await prisma.signalQuery.findMany({ where: { kind: "complaining" } });
+    await repositories.productQuery.recordGrades({
+      graded: 3,
+      leads: 2,
+      now: new Date(),
+      productId,
+      queryId: complaint?.id ?? "",
+    });
+    await prisma.signalQuery.updateMany({ data: { leadCount: 9 } });
+
+    const stories = (count: number, search: { phrase: string; source: string; kind: string }) =>
+      Array.from({ length: count }, (_, index) => ({
+        ...search,
+        phrase: `${search.phrase} ${String(index)}`,
+        leads_found: 0,
+      }));
+    await expect(watching()).resolves.toEqual({
+      phrases: [
+        { phrase: "clients never pay", source: "reddit", kind: "complaining", leads_found: 2 },
+        ...stories(7, { phrase: "studio story", source: "reddit", kind: "describing" }),
+        ...stories(5, { phrase: "agency story", source: "web", kind: "hiring" }),
+        { phrase: "doesn't anyone pay", source: "x", kind: "asking", leads_found: 0 },
+      ],
+      competitors: [
+        { name: "Rival", domain: "rival.example", leads_found: 0, watched: true },
+        { name: "Twin", domain: "twin.example", leads_found: 0, watched: false },
+      ],
+    });
+  });
+
+  it("polls new searches once at once where the source is on, and stores the others", async () => {
+    answerModel(acmeProfile);
+    await startBuild();
+
+    await deliverBuild();
+
+    const searches = await liveSearches();
+    const polled = searches.flatMap(({ id, source }) =>
+      source === "reddit" ? [{ type: "query.poll", queryId: id }] : [],
+    );
+    expect(polled).toHaveLength(2);
+    expect(searches).toHaveLength(6);
+    expect(sentJobs).toHaveLength(2);
+    expect(sentJobs).toEqual(expect.arrayContaining(polled));
+    await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it("shares the searches of a similar product, reworded or of another kind, and grades their recent signals", async () => {
+    answerModel(acmeProfile);
+    await startBuild();
+    await deliverBuild();
+    const shared = await liveSearches();
+    const daysAgo = (days: number) => new Date(Date.now() - days * time.ONE_DAY);
+
+    for (const query of shared.filter(({ kind }) => kind === "asking")) {
+      await storeSignals(query, [newSignal("old", { postedAt: daysAgo(15) })], daysAgo(10));
+      await storeSignals(query, [newSignal("recent", { postedAt: daysAgo(13) })], daysAgo(10));
+    }
+
+    await subscribeProduct({
+      product: await seedSubscriber("bakery"),
+      source: "web",
+      kind: "hiring",
+      spec: { type: "phrase", phrase: "bakery needs night staff" },
+    });
+    const searchCount = await prisma.signalQuery.count();
+    sentJobs.length = 0;
+
+    team = await newTeam("second");
+    const plan = vi.fn(async (input: unknown) => {
+      const { reddit = [], x = [] } = PlanInputSchema.parse(input).existing_searches;
+
+      return {
+        reddit: reddit.map(({ kind, phrase }) =>
+          kind === "asking"
+            ? { kind: "describing", phrase }
+            : { kind, phrase: phrase.toUpperCase().split(" ").toReversed().join(", ") },
+        ),
+        x,
+        linkedin: [],
+        web: [],
+      };
+    });
+    answerModel(
+      {
+        ...acmeProfile,
+        name: "Billow",
+        offer: "Chases late payers for studios",
+        pain_points: ["clients pay late", "hiring someone to chase invoices"],
+        competitors: [],
+      },
+      plan,
+    );
+    await startBuild("billow.example");
+    await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+
+    expect(plan).toHaveBeenCalledExactlyOnceWith({
+      profile: expect.objectContaining({ name: "Billow", offer: "Chases late payers for studios" }),
+      room: { reddit: 8, x: 8, linkedin: 5, web: 5 },
+      existing_searches: {
+        ...acmePlan,
+        reddit: expect.arrayContaining(acmePlan.reddit),
+      },
+      known_phrases: { reddit: [], x: [], linkedin: [], web: [] },
+    });
+    const reused = await liveSearches();
+    expect(reused.map(({ id }) => id).toSorted()).toEqual(
+      shared.flatMap(({ id, source }) => (["reddit", "x"].includes(source) ? [id] : [])).toSorted(),
+    );
+    await expect(prisma.signalQuery.count()).resolves.toBe(searchCount);
+    await expect(gradeJobsOf(await storedProduct())).resolves.toEqual([["recent"]]);
+    expect(sentJobs).toHaveLength(1);
+  });
+
+  it("plans only into the room left, and never takes back what was dropped", async () => {
+    answerModel(acmeProfile);
+    const jobs = await startBuild();
+    await deliverBuild();
+    const { id: productId } = await storedProduct();
+    const dropped = (await liveSearches()).filter(({ kind }) =>
+      ["asking", "engaging"].includes(kind),
+    );
+
+    for (const { id: queryId } of dropped) {
+      await repositories.productQuery.drop({ now: new Date(), productId, queryId });
+    }
+
+    await changeProducts(team, { status: "building" });
+    const plan = vi.fn(async () => ({
+      reddit: [
+        { phrase: "chase invoices: how do you?", kind: "describing" },
+        { phrase: "on time, clients never pay", kind: "asking" },
+        ...manyPhrases("studio", "asking"),
+      ],
+      x: [],
+      linkedin: [],
+      web: [],
+    }));
+    answerModel(acmeProfile, plan);
+    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+
+    expect(dropped).toHaveLength(2);
+    expect(plan).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        room: { reddit: 7, x: 7, linkedin: 4, web: 4 },
+        existing_searches: { reddit: [], x: [], linkedin: [], web: [] },
+        known_phrases: {
+          reddit: expect.arrayContaining(acmePlan.reddit.map(({ phrase }) => phrase)),
+          x: ["still waiting for payment"],
+          linkedin: ["late payments hurt studios"],
+          web: ["design studio raises funding"],
+        },
+      }),
+    );
+    await expect(watchedPhrases("reddit")).resolves.toEqual([
+      "clients never pay on time",
+      ...manyPhrases("studio", "asking", 7).map(({ phrase }) => phrase),
+    ]);
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [{ domain: "rival.example", watched: false }],
+    });
+  });
+});
+
+describe("retrying a build on D1 (integration)", () => {
+  it("keeps the profile and the mix when planning and then subscribing fail part-way", async () => {
+    const scrapes = answerScrape(acmePage);
+    const writes = vi.fn(async () => acmeProfile);
+    const plans = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce(vendorFailure(httpStatus.SERVICE_UNAVAILABLE, "INTERNAL_ERROR"))
+      .mockResolvedValueOnce(overfullPlan("first"))
+      .mockResolvedValueOnce(overfullPlan("second"));
+    answerModel(writes, plans);
+    const jobs = await startBuild();
+
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    await expect(liveSearches()).resolves.toEqual([]);
+
+    const subscribe = repositories.productQuery.subscribe.bind(repositories.productQuery);
+    const subscribing = vi.spyOn(repositories.productQuery, "subscribe");
+    subscribing.mockImplementation(async (...input) => {
+      if (subscribing.mock.calls.length === 6) {
+        throw new Error("D1 lost");
+      }
+
+      return subscribe(...input);
+    });
+    await expect(redeliver(jobs)).resolves.toEqual(RETRIED);
+    await expect(liveCounts()).resolves.toEqual({ competitor: 1, reddit: 4 });
+
+    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+    await expect(liveCounts()).resolves.toEqual(FULL_MIX);
+    await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
+    expect(scrapes).toHaveLength(1);
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it("only finishes the build when an earlier attempt filled the mix", async () => {
+    const model = answerModel(acmeProfile, async () => {
+      vi.spyOn(repositories.product, "update").mockRejectedValueOnce(new Error("D1 lost"));
+      return overfullPlan("only");
+    });
+    const jobs = await startBuild();
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    const searches = await liveSearches();
+    const calls = model.length;
+
+    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+
+    await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
+    await expect(liveSearches()).resolves.toEqual(searches);
+    expect(model).toHaveLength(calls);
+  });
+
+  it("sends the grade jobs that the queue refused before the retry", async () => {
+    const query = {
+      source: "reddit",
+      kind: "asking",
+      spec: { type: "phrase", phrase: "how do you chase invoices" },
+    } as const;
+    const { query: shared } = await subscribeProduct({
+      ...query,
+      product: await seedSubscriber("first"),
+    });
+    await storeSignals(shared, [newSignal("recent")], new Date());
+    answerModel({ ...acmeProfile, competitors: [] }, async () => {
+      failNextSend(new Error("queue unavailable"));
+      return {
+        reddit: [query.spec].map(({ phrase }) => ({ phrase, kind: query.kind })),
+        x: [],
+        linkedin: [],
+        web: [],
+      };
+    });
+    sentJobs.length = 0;
+    const jobs = await startBuild();
+
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    await expect(gradeJobsOf(await storedProduct())).resolves.toEqual([]);
+
+    answerModel(acmeProfile);
+    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+
+    await expect(gradeJobsOf(await storedProduct())).resolves.toEqual([["recent"]]);
+    await expect(storedQuery(shared)).resolves.toMatchObject({ status: "active" });
+  });
+
+  it("tries again when a plan has no usable search", async () => {
+    const empty = {
+      reddit: [{ phrase: "invoicing", kind: "asking" }],
+      x: [],
+      linkedin: [],
+      web: [],
+    };
+    answerModel({ ...acmeProfile, competitors: [] }, empty);
+    const jobs = await startBuild();
+
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    await expect(getProductTool.call(team, {})).resolves.toMatchObject({ status: "working" });
+
+    answerModel(acmeProfile);
+    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+    await expect(getProductTool.call(team, {})).resolves.toMatchObject({ status: "ready" });
+    await expect(watchedPhrases("x")).resolves.toEqual(["still waiting for payment"]);
+  });
+
+  it.each([
+    { given: "a description", description: "Acme reminds late payers.", reads: 2 },
+    { given: "nothing new", description: undefined, reads: 1 },
+  ])(
+    "watches only the plan of the build started again with $given while an older attempt was planning",
+    async ({ description, reads }) => {
+      const scrapes = answerScrape(acmePage);
+      const plans = vi
+        .fn<() => Promise<unknown>>()
+        .mockImplementationOnce(async () => {
+          await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
+          await startBuild("acme.example", description);
+          return overfullPlan("older");
+        })
+        .mockResolvedValueOnce(acmePlan);
+      answerModel(acmeProfile, plans);
+      await startBuild();
+
+      await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+      await expect(storedProduct()).resolves.toMatchObject({ status: "building" });
+      await expect(liveSearches()).resolves.toEqual([]);
+
+      await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+      await expect(storedProduct()).resolves.toMatchObject({ status: "ready" });
+      await expect(liveCounts()).resolves.toEqual({
+        competitor: 1,
+        reddit: 2,
+        x: 1,
+        linkedin: 1,
+        web: 1,
+      });
+      expect(scrapes).toHaveLength(reads);
+    },
+  );
+});

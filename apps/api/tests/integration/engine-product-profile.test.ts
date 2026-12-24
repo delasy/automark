@@ -1,6 +1,7 @@
 import { httpStatus, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
 import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import {
@@ -43,6 +44,7 @@ const WEBSITE = "https://acme.example";
 const DESCRIPTION = "Acme reminds late payers. For design studios. They use spreadsheets today.";
 const PUBLIC_ADDRESS: LookupAddress = { address: "203.0.113.10", family: 4 };
 const INVISIBLE = "\u200B\u202E";
+const DescribedSchema = z.object({ description: z.literal(DESCRIPTION) });
 const LINKEDIN_PAGE = "https://www.linkedin.com/company/Rival/?trk=site";
 
 let team: ToolTeam;
@@ -320,6 +322,7 @@ describe("building a profile on D1 (integration)", () => {
           },
         ],
       },
+      watching: expect.any(Object),
       next_step: expect.stringContaining("update_product"),
     });
     await expect(repositories.messageTemplate.listByProductId(productId)).resolves.toMatchObject([
@@ -339,10 +342,14 @@ describe("building a profile on D1 (integration)", () => {
         "Acme\n\nInvoices that chase themselves\n\n# Acme\nAcme reminds late payers for small studios.",
     });
     await expect(
-      prisma.providerUsage.findMany({ where: { productId }, orderBy: { costMicros: "asc" } }),
+      prisma.providerUsage.findMany({
+        where: { productId },
+        orderBy: [{ costMicros: "asc" }, { operation: "asc" }],
+      }),
     ).resolves.toMatchObject([
       { operation: "profile.scrape", costMicros: 2000 },
       { operation: "profile.competitor", costMicros: 20_000 },
+      { operation: "profile.plan", costMicros: 100_000 },
       { operation: "profile.write", costMicros: 100_000 },
     ]);
     expect(mockReportError).not.toHaveBeenCalled();
@@ -566,19 +573,67 @@ describe("building a profile on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it("calls no vendor for a profile already written, or a job delivered again", async () => {
+  it("changes nothing and calls no vendor for a finished or deleted product", async () => {
+    const scrapes = answerScrape(acmePage);
+    const model = answerModel({ ...acmeProfile, competitors: [] });
     await setProduct();
     const jobs = [...sentJobs];
-    await changeProducts(team, { offer: "Reminds late payers" });
-
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
-    const finished = await storedProduct();
-    expect(finished).toMatchObject({ status: "ready", offer: "Reminds late payers" });
+    await deliverJobs();
+    const finished = [await storedProduct(), await getProduct()];
+    const calls = [scrapes.length, model.length];
 
     sentJobs.push(...jobs, { type: "profile.build", productId: "deleted" });
     await expect(deliverJobs()).resolves.toEqual(["acknowledged", "acknowledged"]);
-    await expect(storedProduct()).resolves.toEqual(finished);
+
+    expect([await storedProduct(), await getProduct()]).toEqual(finished);
+    expect([scrapes.length, model.length]).toEqual(calls);
   });
+
+  it.each([
+    { attempt: "wrote another profile", answer: acmeProfile, restarted: "finished" },
+    { attempt: "understood nothing", answer: { understood: false }, restarted: "finished" },
+    { attempt: "wrote another profile", answer: acmeProfile, restarted: "waiting" },
+  ])(
+    "keeps the build started again with a description, now $restarted, when the older attempt $attempt",
+    async ({ answer, restarted }) => {
+      const described = {
+        ...acmeProfile,
+        offer: "Collects what studios are owed",
+        competitors: [],
+        templates: {
+          ...acmeTemplates,
+          reply: { text: "{signal}? Same here.", instructions: "Joke." },
+        },
+      };
+      answerScrape(acmePage);
+      answerBrands({});
+      answerModel(async (input) => {
+        if (DescribedSchema.safeParse(input).success) {
+          return described;
+        }
+
+        await changeProducts(team, { updatedAt: minutesAgo(10) });
+        await setProduct({ description: DESCRIPTION });
+
+        if (restarted === "finished") {
+          await deliverJobs();
+        }
+
+        return { ...acmeProfile, ...answer };
+      });
+      await setProduct();
+
+      await deliverJobs();
+      await deliverJobs();
+
+      const product = await storedProduct();
+      expect(product).toMatchObject({ status: "ready", offer: described.offer });
+      await expect(repositories.messageTemplate.listByProductId(product.id)).resolves.toMatchObject(
+        [{ channel: "direct" }, { channel: "email" }, described.templates.reply],
+      );
+      expect(mockReportError).not.toHaveBeenCalled();
+    },
+  );
 
   it("keeps the templates an earlier attempt stored", async () => {
     answerScrape(acmePage);

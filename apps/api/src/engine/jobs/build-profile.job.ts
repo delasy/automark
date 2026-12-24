@@ -2,25 +2,37 @@ import { MessageChannel, type Product, repositories } from "@huglead/db";
 import type { EngineMessageOf } from "../messages.js";
 import { lookUpCompetitors } from "../profile/competitors.js";
 import { templateOrDefault } from "../profile/message-templates.js";
+import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
 import { writeProfile } from "../profile/write-profile.js";
+import { gradeStoredSignals } from "../signals.js";
+import { signalSources, type SignalSources } from "../sources/registry.js";
+import { subscribeProduct } from "../subscriptions.js";
 
-async function buildProfile(product: Product): Promise<boolean> {
+// set_product can start a build again while an older attempt still waits for a vendor. Every
+// restart changes the row, so an attempt writes only while the row is the one it last saw.
+async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
+  const stored = await repositories.product.findById(id);
+  return stored?.updatedAt.getTime() === updatedAt.getTime();
+}
+
+async function storeProfile(product: Product): Promise<Product | null> {
   const { description, id: productId, teamId } = product;
   const pageText = await readSite(product);
+  const profile =
+    pageText === null && description === null ? null : await writeProfile(product, pageText);
+  const competitors = profile === null ? [] : await lookUpCompetitors(profile.competitors, product);
 
-  if (pageText === null && description === null) {
-    return false;
+  if (!(await isStillCurrent(product))) {
+    return null;
   }
-
-  const profile = await writeProfile(product, pageText);
 
   if (profile === null) {
-    return false;
+    await repositories.product.update(productId, { status: "needs_description" });
+    return null;
   }
 
-  const { competitors: proposed, templates, ...fields } = profile;
-  const competitors = await lookUpCompetitors(proposed, product);
+  const { templates, ...fields } = profile;
 
   await repositories.messageTemplate.createMissing(
     Object.values(MessageChannel).map((channel) => ({
@@ -30,20 +42,54 @@ async function buildProfile(product: Product): Promise<boolean> {
       teamId,
     })),
   );
-  await repositories.product.update(productId, { ...fields, competitors, exclusions: [] });
 
-  return true;
+  return repositories.product.update(productId, { ...fields, competitors, exclusions: [] });
 }
 
-export async function buildProfileJob({
-  productId,
-}: EngineMessageOf<"profile.build">): Promise<void> {
-  const product = await repositories.product.findById(productId);
+async function startSearches(product: Product, sources: SignalSources): Promise<void> {
+  const { id: productId } = product;
+  const subscriptions = await repositories.productQuery.listByProductId(productId);
+  const live = subscriptions.filter(({ droppedAt }) => droppedAt === null);
 
-  if (product?.status !== "building") {
+  // An earlier attempt may have failed between subscribing and grading the stored signals.
+  await Promise.all(
+    live.map(({ queryId }) => gradeStoredSignals({ now: new Date(), productId, queryId })),
+  );
+
+  const planned = await planSearches(product, subscriptions);
+
+  if (!(await isStillCurrent(product))) {
     return;
   }
 
-  const written = product.offer !== "" || (await buildProfile(product));
-  await repositories.product.update(productId, { status: written ? "ready" : "needs_description" });
+  if (live.length === 0 && planned.length === 0) {
+    throw new Error("The search plan has no usable search");
+  }
+
+  for (const search of planned) {
+    await subscribeProduct({ ...search, product }, new Date(), sources);
+  }
+}
+
+export async function buildProfileJob(
+  { productId }: EngineMessageOf<"profile.build">,
+  sources: SignalSources = signalSources,
+): Promise<void> {
+  const found = await repositories.product.findById(productId);
+
+  if (found?.status !== "building") {
+    return;
+  }
+
+  const product = found.offer === "" ? await storeProfile(found) : found;
+
+  if (product === null) {
+    return;
+  }
+
+  await startSearches(product, sources);
+
+  if (await isStillCurrent(product)) {
+    await repositories.product.update(productId, { status: "ready" });
+  }
 }

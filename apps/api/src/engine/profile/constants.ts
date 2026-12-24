@@ -18,4 +18,8 @@ export const profileConstants = {
   maxCompetitors: 3,
   templateTextMaxLength: { reply: 280, direct: 300, email: 1000 },
   templateInstructionsMaxLength: 500,
+  phraseMaxLength: 100,
+  minPhraseTerms: 2,
+  maxPhraseTerms: 8,
+  searchMix: { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 3 },
 } as const;
