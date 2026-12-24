@@ -2,7 +2,7 @@ bucket = "huglead-tfstate"
 key    = "dev/cloudflare.tfstate"
 region = "auto"
 
-endpoints = { s3 = "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com" }
+endpoints = { s3 = "https://2d88b86696a846e0ebc01fc76bd13d32.r2.cloudflarestorage.com" }
 
 skip_credentials_validation = true
 skip_region_validation      = true
