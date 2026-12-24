@@ -22,12 +22,12 @@ async function storeProfile(product: Product): Promise<Product | null> {
     pageText === null && description === null ? null : await writeProfile(product, pageText);
   const competitors = profile === null ? [] : await lookUpCompetitors(profile.competitors, product);
 
-  if (!(await isStillCurrent(product))) {
+  if (profile === null) {
+    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
     return null;
   }
 
-  if (profile === null) {
-    await repositories.product.update(productId, { status: "needs_description" });
+  if (!(await isStillCurrent(product))) {
     return null;
   }
 
@@ -42,17 +42,22 @@ async function storeProfile(product: Product): Promise<Product | null> {
     })),
   );
 
-  return repositories.product.update(productId, { ...fields, competitors, exclusions: [] });
+  return repositories.product.updateIfUnchanged(product, {
+    ...fields,
+    competitors,
+    exclusions: [],
+  });
 }
 
 async function startSearches(product: Product, sources: SignalSources): Promise<void> {
   const { competitors, id: productId } = product;
+  const named = new Set(competitors.map(({ domain }) => domain));
   const all = await repositories.productQuery.listByProductId(productId);
-  const replaced = liveOf(all).filter((search) => {
+  const subscriptions = all.filter((search) => {
     const watched = watchedCompetitor(search);
-    return watched !== null && !competitors.some(({ domain }) => domain === watched);
+    return watched === null || (search.droppedAt === null && named.has(watched));
   });
-  const subscriptions = all.filter((search) => !replaced.includes(search));
+  const replaced = liveOf(all).filter((search) => !subscriptions.includes(search));
   const live = liveOf(subscriptions);
 
   await Promise.all(
@@ -95,8 +100,5 @@ export async function buildProfileJob(
   }
 
   await startSearches(product, sources);
-
-  if (await isStillCurrent(product)) {
-    await repositories.product.update(productId, { status: "ready" });
-  }
+  await repositories.product.updateIfUnchanged(product, { status: "ready" });
 }

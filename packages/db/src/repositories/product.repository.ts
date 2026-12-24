@@ -1,6 +1,7 @@
 import type { ProductCompetitor } from "@huglead/storage-values";
 import { ProductCompetitorSchema } from "@huglead/storage-values";
-import type { Prisma, Product as ProductRow } from "@prisma/client";
+import type { Product as ProductRow } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn, decodeStringList } from "../d1-columns.js";
 
@@ -12,8 +13,10 @@ interface ProductJsonColumns {
 
 export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonColumns;
 
-export type ProductCreate = Omit<Prisma.ProductCreateManyInput, keyof ProductJsonColumns> &
-  ProductJsonColumns;
+export type ProductCreate = Pick<
+  Prisma.ProductUncheckedCreateInput,
+  "description" | "name" | "teamId" | "url"
+> & { id: string };
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
   Partial<ProductJsonColumns>;
@@ -32,23 +35,27 @@ function decodeExclusions(value: unknown): string[] {
   return decodeStringList("product.exclusions", value);
 }
 
-function withDecodedColumns<T extends Record<keyof ProductJsonColumns, unknown>>(
-  product: T,
-): Omit<T, keyof ProductJsonColumns> & ProductJsonColumns {
+function toProduct(row: ProductRow): Product {
   return {
-    ...product,
-    competitors: decodeCompetitors(product.competitors),
-    painPoints: decodePainPoints(product.painPoints),
-    exclusions: decodeExclusions(product.exclusions),
+    ...row,
+    competitors: decodeCompetitors(row.competitors),
+    painPoints: decodePainPoints(row.painPoints),
+    exclusions: decodeExclusions(row.exclusions),
   };
 }
 
-function toProduct(row: ProductRow): Product {
-  return withDecodedColumns(row);
+function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInput {
+  const { competitors, painPoints, exclusions } = data;
+
+  return {
+    ...data,
+    ...(competitors === undefined ? {} : { competitors: decodeCompetitors(competitors) }),
+    ...(painPoints === undefined ? {} : { painPoints: decodePainPoints(painPoints) }),
+    ...(exclusions === undefined ? {} : { exclusions: decodeExclusions(exclusions) }),
+  };
 }
 
 export interface ProductDelegate {
-  create(args: { data: Prisma.ProductUncheckedCreateInput }): Promise<ProductRow>;
   findFirst(args: {
     where: Prisma.ProductWhereInput;
     orderBy?: Prisma.ProductOrderByWithRelationInput;
@@ -59,22 +66,40 @@ export interface ProductDelegate {
   }): Promise<ProductRow[]>;
   update(args: {
     where: { id: string };
-    data: Prisma.ProductUncheckedUpdateInput;
+    data: Prisma.ProductUncheckedUpdateManyInput;
   }): Promise<ProductRow>;
+  updateManyAndReturn(args: {
+    where: Prisma.ProductWhereInput;
+    data: Prisma.ProductUncheckedUpdateManyInput;
+  }): Promise<ProductRow[]>;
 }
 
 export interface ProductRepositoryParams {
   product: ProductDelegate;
+  $executeRaw(query: Prisma.Sql): Promise<number>;
 }
 
 export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
-  public async create(
-    data: ProductCreate,
+  public async createWithinLimit(
+    { description, id, name, teamId, url }: ProductCreate,
+    limit: number,
     tx: ProductRepositoryParams = this.prisma,
-  ): Promise<Product> {
-    return toProduct(await tx.product.create({ data: withDecodedColumns(data) }));
+  ): Promise<boolean> {
+    const now = new Date();
+    const inserted = await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "product" (
+        "id", "teamId", "url", "name", "description", "competitors", "painPoints", "exclusions",
+        "createdAt", "updatedAt"
+      )
+      SELECT ${id}, ${teamId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
+        ${now}
+      WHERE (SELECT count(*) FROM "product" WHERE "teamId" = ${teamId}) < ${limit}
+      ON CONFLICT ("id") DO NOTHING
+    `);
+
+    return inserted > 0;
   }
 
   public async findById(
@@ -120,17 +145,22 @@ export class ProductRepository {
     data: ProductUpdate,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product> {
-    const { competitors, painPoints, exclusions } = data;
-    const row = await tx.product.update({
-      where: { id },
+    return toProduct(await tx.product.update({ where: { id }, data: toUpdateData(data) }));
+  }
+
+  public async updateIfUnchanged(
+    { id, updatedAt }: Pick<Product, "id" | "updatedAt">,
+    data: ProductUpdate,
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<Product | null> {
+    const [row] = await tx.product.updateManyAndReturn({
+      where: { id, updatedAt },
       data: {
-        ...data,
-        ...(competitors === undefined ? {} : { competitors: decodeCompetitors(competitors) }),
-        ...(painPoints === undefined ? {} : { painPoints: decodePainPoints(painPoints) }),
-        ...(exclusions === undefined ? {} : { exclusions: decodeExclusions(exclusions) }),
+        ...toUpdateData(data),
+        updatedAt: new Date(Math.max(Date.now(), updatedAt.getTime() + 1)),
       },
     });
 
-    return toProduct(row);
+    return row === undefined ? null : toProduct(row);
   }
 }

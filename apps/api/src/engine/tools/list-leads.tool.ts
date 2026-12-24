@@ -1,8 +1,19 @@
-import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } from "@huglead/db";
+import {
+  LeadStatus,
+  type LeadWithContext,
+  type MessageTemplate,
+  type Product,
+  repositories,
+} from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { areFirstSearchesRunning } from "../profile/searches.js";
-import { isBuildStalled, NO_PRODUCT, productNotFound } from "../profile/team-product.js";
+import {
+  askForDescription,
+  needsDescription,
+  NO_PRODUCT,
+  productNotFound,
+} from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import {
   describeLead,
@@ -39,6 +50,7 @@ interface Situation {
   found: boolean;
   searching: boolean;
   status: LeadStatus;
+  undescribed: Product | undefined;
 }
 
 function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
@@ -46,9 +58,20 @@ function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[
   return best === undefined ? null : { ...best, why_channel: lead.channelReason };
 }
 
-function describeSituation({ building, counts, found, searching, status }: Situation): ToolResult {
+function describeSituation({
+  building,
+  counts,
+  found,
+  searching,
+  status,
+  undescribed,
+}: Situation): ToolResult {
   if (found) {
     return { status: "found", next_step: FOUND_STEPS[status] };
+  }
+
+  if (undescribed !== undefined) {
+    return { status: "no_leads", next_step: askForDescription(undescribed) };
   }
 
   if (counts[status] > 0) {
@@ -147,17 +170,14 @@ export const listLeadsTool = defineTool({
       ({ leadId }) => leadId,
     );
 
+    const asked = products.filter(({ id }) => productId === undefined || id === productId);
     const { next_step: nextStep, ...situation } = describeSituation({
-      building: products.some(
-        (product) =>
-          (productId === undefined || product.id === productId) &&
-          product.status === "building" &&
-          !isBuildStalled(product),
-      ),
+      building: asked.some((product) => product.status === "building"),
       counts,
       found: page.length > 0,
       searching,
       status,
+      undescribed: asked.find(needsDescription),
     });
 
     return {

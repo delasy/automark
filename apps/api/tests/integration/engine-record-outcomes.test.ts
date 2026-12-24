@@ -39,15 +39,21 @@ function result(leadId: string, outcome: string, status: LeadStatus) {
 
 function expectedSteps(outcomes: readonly LeadStatus[]) {
   let furthest = -1;
+  let sinceRejection: LeadStatus[] = [];
   let status: LeadStatus = "ready";
+  let wasRejected = false;
 
-  return outcomes.map((outcome) => {
+  return outcomes.map((outcome, index) => {
     const step = FORWARD.indexOf(outcome);
-    const isNew = outcome === "rejected" ? status !== "rejected" : step > furthest;
+    const later = outcomes.slice(index + 1);
+    const isTakenBack = sinceRejection.some((taken) => later.includes(taken));
+    const isNew = outcome === "rejected" ? status !== "rejected" && !isTakenBack : step > furthest;
 
     if (isNew) {
       furthest = Math.max(furthest, step);
       status = outcome;
+      wasRejected ||= outcome === "rejected";
+      sinceRejection = wasRejected && outcome !== "rejected" ? [...sinceRejection, outcome] : [];
     }
 
     return { isNew, outcome, status };
@@ -55,12 +61,14 @@ function expectedSteps(outcomes: readonly LeadStatus[]) {
 }
 
 function overlapNextUpdate(otherCall: () => Promise<ToolResult>): void {
-  const update = repositories.lead.updateIfStatus.bind(repositories.lead);
+  const update = repositories.lead.updateIfOutcomeUnchanged.bind(repositories.lead);
 
-  vi.spyOn(repositories.lead, "updateIfStatus").mockImplementationOnce(async (...input) => {
-    await otherCall();
-    return update(...input);
-  });
+  vi.spyOn(repositories.lead, "updateIfOutcomeUnchanged").mockImplementationOnce(
+    async (...input) => {
+      await otherCall();
+      return update(...input);
+    },
+  );
 }
 
 beforeEach(resetEngine);
@@ -152,11 +160,10 @@ describe("record_outcomes on D1 (integration)", () => {
 
   it("moves a lead only by news, and changes nothing when the call is sent again", async () => {
     const product = await seedSubscriber("acme");
-    const calls = fc
-      .array(fc.constantFrom<LeadStatus>(...FORWARD, "rejected"), { minLength: 1, maxLength: 6 })
-      .map((outcomes): LeadStatus[] =>
-        outcomes.includes("rejected") ? [...outcomes, "rejected"] : outcomes,
-      );
+    const calls = fc.array(fc.constantFrom<LeadStatus>(...FORWARD, "rejected"), {
+      minLength: 1,
+      maxLength: 6,
+    });
 
     await fc.assert(
       fc.asyncProperty(calls, async (outcomes) => {
@@ -394,6 +401,28 @@ describe("record_outcomes on D1 (integration)", () => {
     ]);
   });
 
+  it("does not reject a lead again when a call that took its rejection back is sent again", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, { lead: READY });
+    const call = [
+      { lead_id: id, outcome: "rejected", note: "Wrong lead" },
+      { lead_id: id, outcome: "replied" },
+    ];
+    await record(product, ...call);
+
+    const again = await record(product, ...call);
+
+    expect(again.results).toEqual(call.map(() => result(id, "already_recorded", "replied")));
+    await expect(storedLead(id)).resolves.toMatchObject({
+      status: "replied",
+      rejectionReason: null,
+    });
+    await expect(eventsOf(id)).resolves.toEqual([
+      { type: "rejected", note: "Wrong lead" },
+      { type: "replied", note: null },
+    ]);
+  });
+
   it("records a first reply after a rejection", async () => {
     const product = await seedSubscriber("acme");
     const { id } = await seedLead(product, { lead: READY });
@@ -450,10 +479,50 @@ describe("record_outcomes on D1 (integration)", () => {
     ]);
   });
 
+  it.each([
+    {
+      call: "a repeated one",
+      seed: {},
+      entry: { outcome: "contacted", channel: "direct", sent_text: "Second" },
+      expected: "already_recorded",
+      status: "contacted",
+    },
+    {
+      call: "the next step",
+      seed: { channel: "reply", messages: MESSAGES },
+      entry: { outcome: "replied" },
+      expected: "recorded",
+      status: "replied",
+    },
+  ] as const)(
+    "keeps the channel and text an overlapping call filled in before $call",
+    async ({ entry, expected, seed, status }) => {
+      const product = await seedSubscriber("acme");
+      const { id } = await seedLead(product, { lead: { ...seed, status: "contacted" } });
+      overlapNextUpdate(async () =>
+        record(product, {
+          lead_id: id,
+          outcome: "contacted",
+          channel: "email",
+          sent_text: "First",
+        }),
+      );
+
+      const answer = await record(product, { ...entry, lead_id: id });
+
+      expect(answer.results).toEqual([result(id, expected, status)]);
+      await expect(storedLead(id)).resolves.toMatchObject({
+        status,
+        sentChannel: "email",
+        sentText: "First",
+      });
+    },
+  );
+
   it("fails instead of claiming an outcome it could not store in 3 tries", async () => {
     const product = await seedSubscriber("acme");
     const { id } = await seedLead(product, { lead: READY });
-    const update = vi.spyOn(repositories.lead, "updateIfStatus").mockResolvedValue(false);
+    const update = vi.spyOn(repositories.lead, "updateIfOutcomeUnchanged").mockResolvedValue(false);
 
     await expect(record(product, { lead_id: id, outcome: "won" })).rejects.toThrow(id);
 

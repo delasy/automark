@@ -1,6 +1,7 @@
 import type { ProductCompetitor } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import fc from "fast-check";
+import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { ProductRepository, type Product } from "../../src/repositories/product.repository.js";
 import { seedProduct, seedTeam } from "../helpers/d1-fixtures.js";
@@ -28,6 +29,10 @@ const jsonColumns = fc.record({
 
 type JsonColumns = Pick<Product, "competitors" | "exclusions" | "painPoints">;
 
+const ACME = { id: "p_1", teamId: "t_1", url: "https://acme.example", name: "Acme" };
+const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", linkedinUrl: null };
+const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", linkedinUrl: null };
+
 function products(): ProductRepository {
   return new ProductRepository(d1.client);
 }
@@ -42,31 +47,34 @@ function withTrimmedUrls(columns: JsonColumns): JsonColumns {
   };
 }
 
+async function readProduct(id: string): Promise<Product> {
+  const product = await products().findById(id);
+  assert(product);
+
+  return product;
+}
+
 async function stored(id: string): Promise<ProductRow> {
   return d1.client.product.findUniqueOrThrow({ where: { id } });
 }
 
 describe("ProductRepository on D1", () => {
   it(
-    "stores and reads back every competitor and list as created or updated, with trimmed links",
+    "stores and reads back every competitor and list as updated, with trimmed links",
     async () => {
       await seedTeam(d1.client, "t_1");
+      await seedProduct(d1.client, "p_1", "t_1");
 
       await fc.assert(
         fc.asyncProperty(jsonColumns, jsonColumns, async (first, second) => {
-          const created = await products().create({
-            teamId: "t_1",
-            url: "https://acme.example",
-            name: "Acme",
-            ...first,
-          });
-          expect(created).toMatchObject(withTrimmedUrls(first));
-          await expect(stored(created.id)).resolves.toEqual(created);
-          await expect(products().findById(created.id)).resolves.toEqual(created);
+          const updated = await products().update("p_1", first);
+          expect(updated).toMatchObject(withTrimmedUrls(first));
+          await expect(stored("p_1")).resolves.toEqual(updated);
+          await expect(products().findById("p_1")).resolves.toEqual(updated);
 
-          const updated = await products().update(created.id, second);
-          expect(updated).toMatchObject(withTrimmedUrls(second));
-          await expect(stored(created.id)).resolves.toEqual(updated);
+          const again = await products().updateIfUnchanged(updated, second);
+          expect(again).toMatchObject(withTrimmedUrls(second));
+          await expect(stored("p_1")).resolves.toEqual(again);
         }),
         { numRuns: 25 },
       );
@@ -87,22 +95,79 @@ describe("ProductRepository on D1", () => {
 
   it("refuses a column it could not read back, before anything is stored", async () => {
     await seedTeam(d1.client, "t_1");
-    const product = { teamId: "t_1", url: "https://acme.example", name: "Acme" };
-    const lists = { competitors: [], painPoints: ["slow"], exclusions: [] };
-    const malformed = [
-      { name: "Rival", domain: "rival.example", linkedinUrl: "linkedin.com/company/rival" },
-    ];
+    const product = await seedProduct(d1.client, "p_1", "t_1", { painPoints: ["slow"] });
+    const malformed = [{ ...RIVAL, linkedinUrl: "linkedin.com/company/rival" }];
 
     await expect(
-      products().create({ ...product, ...lists, competitors: malformed }),
+      products().update("p_1", { name: "Renamed", competitors: malformed }),
     ).rejects.toThrow("product.competitors");
-    await expect(products().listByTeamId("t_1")).resolves.toEqual([]);
+    await expect(products().listByTeamId("t_1")).resolves.toEqual([product]);
+  });
 
-    const created = await products().create({ ...product, ...lists });
+  it("creates a building product with empty lists once, which a later write can change", async () => {
+    await seedTeam(d1.client, "t_1");
+
+    await expect(products().createWithinLimit(ACME, 5)).resolves.toBe(true);
+    const created = await readProduct("p_1");
+    expect(created).toMatchObject({
+      ...ACME,
+      description: null,
+      status: "building",
+      offer: "",
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+    });
+
     await expect(
-      products().update(created.id, { name: "Renamed", competitors: malformed }),
-    ).rejects.toThrow("product.competitors");
-    await expect(products().listByTeamId("t_1")).resolves.toEqual([created]);
+      products().createWithinLimit({ ...ACME, name: "Other", description: "Other" }, 5),
+    ).resolves.toBe(false);
+    await expect(products().findById("p_1")).resolves.toEqual(created);
+
+    await expect(products().updateIfUnchanged(created, { status: "ready" })).resolves.toMatchObject(
+      { status: "ready" },
+    );
+  });
+
+  it("creates no more of a team's products than the limit, also at the same moment", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedTeam(d1.client, "t_2");
+    await seedProduct(d1.client, "p_other", "t_2");
+    const create = async (id: string) => products().createWithinLimit({ ...ACME, id }, 3);
+
+    const created = await Promise.all(["p_1", "p_2", "p_3", "p_4", "p_5"].map(create));
+
+    expect(created.filter(Boolean)).toHaveLength(3);
+    await expect(products().listByTeamId("t_1")).resolves.toHaveLength(3);
+    await expect(create("p_6")).resolves.toBe(false);
+    await expect(products().findById("p_6")).resolves.toBeNull();
+  });
+
+  it("changes a product only while it is as it was read", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    const read = await readProduct("p_1");
+
+    const changed = await products().updateIfUnchanged(read, { competitors: [RIVAL] });
+    expect(changed).toMatchObject({ competitors: [RIVAL] });
+    expect(changed?.updatedAt.getTime()).toBeGreaterThan(read.updatedAt.getTime());
+
+    await expect(products().updateIfUnchanged(read, { competitors: [TWIN] })).resolves.toBeNull();
+    await expect(products().findById("p_1")).resolves.toEqual(changed);
+  });
+
+  it("lets only one of several writers win who read the same product", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    const read = await readProduct("p_1");
+
+    const results = await Promise.all(
+      ["A", "B", "C", "D", "E"].map(async (name) => products().updateIfUnchanged(read, { name })),
+    );
+
+    const winners = results.filter((result) => result !== null);
+    expect(winners).toHaveLength(1);
+    await expect(products().findById("p_1")).resolves.toEqual(winners[0]);
   });
 
   it("leaves the lists alone when an update does not name them", async () => {

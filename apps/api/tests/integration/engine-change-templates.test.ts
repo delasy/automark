@@ -254,6 +254,33 @@ describe("update_template on D1 (integration)", () => {
     }
   });
 
+  it("keeps both messages when two templates change at the same time", async () => {
+    const product = await seedProduct();
+    const lead = await seedReadyLead(product, 90);
+    const direct = "Hi, still chasing invoices? A yes is enough.";
+    serveWriter(
+      async () => {
+        await updateTemplate(product, { channel: "direct", text: NEW_TEXT });
+        return writesReply(NEW_REPLY)();
+      },
+      writes([
+        { channel: "reply", text: "Late payers? A yes is enough." },
+        { channel: "direct", text: direct },
+      ]),
+    );
+
+    await updateTemplate(product);
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({
+      status: "ready",
+      channel: "reply",
+      messages: {
+        reply: written("Late payers? A yes is enough.", null, 2),
+        direct: written(direct, null, 2),
+      },
+    });
+  });
+
   it("previews the best lead the channel can reach", async () => {
     const product = await seedProduct();
     await seedReadyLead(product, 95);

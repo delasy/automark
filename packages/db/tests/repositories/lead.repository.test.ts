@@ -1,6 +1,7 @@
 import type { LeadMessage, LeadMessages } from "@huglead/storage-values";
 import type { Prisma } from "@prisma/client";
 import fc from "fast-check";
+import assert from "node:assert/strict";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LeadRepository, type LeadUpsert } from "../../src/repositories/lead.repository.js";
 import {
@@ -136,6 +137,37 @@ describe("LeadRepository messages on D1", () => {
     });
   });
 
+  it("saves each message of a ready lead only over an older one, and keeps the other channels", async () => {
+    const message = (text: string, templateVersion: number) => ({
+      subject: null,
+      text,
+      templateVersion,
+    });
+    const messages = { reply: message("Reply 2", 2), direct: message("Direct 1", 1) };
+    await seedOwnLead("l_1", { status: "ready", messages });
+    await seedOwnLead("l_2", { status: "contacted", messages });
+
+    for (const id of ["l_1", "l_2"]) {
+      await leads().saveReadyMessages(id, {
+        reply: message("Reply 1", 1),
+        email: message('Email "1"\n\u0000', 1),
+      });
+      await leads().saveReadyMessages(id, { direct: message("Direct 2", 2) });
+    }
+
+    await expect(leads().findById("l_1")).resolves.toMatchObject({
+      messages: {
+        reply: message("Reply 2", 2),
+        direct: message("Direct 2", 2),
+        email: message('Email "1"\n\u0000', 1),
+      },
+    });
+    await expect(leads().findById("l_2")).resolves.toMatchObject({ messages });
+    await expect(leads().saveReadyMessages("l_1", { reply: message("", 3) })).rejects.toThrow(
+      "lead.messages",
+    );
+  });
+
   it("names the messages column when it holds something else", async () => {
     await seedOwnLead("l_1", { messages: { fax: { text: "Invented" } } });
 
@@ -161,6 +193,23 @@ describe("LeadRepository updates on D1", () => {
       messages: DRAFT,
       statusChangedAt: LONG_AGO,
     });
+  });
+
+  it("records what was sent only over the state it was decided on", async () => {
+    await seedOwnLead("l_1", { status: "contacted" });
+    const read = await leads().findById("l_1");
+    assert(read);
+
+    await expect(leads().updateIfOutcomeUnchanged(read, { sentChannel: "email" })).resolves.toBe(
+      true,
+    );
+    const filled = await leads().findById("l_1");
+    expect(filled).toMatchObject({ status: "contacted", sentChannel: "email", sentText: null });
+
+    await expect(
+      leads().updateIfOutcomeUnchanged(read, { sentChannel: "direct", sentText: "Late" }),
+    ).resolves.toBe(false);
+    await expect(leads().findById("l_1")).resolves.toEqual(filled);
   });
 
   it("dates a status change, and only a status change", async () => {

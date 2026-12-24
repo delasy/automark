@@ -1,9 +1,11 @@
 import { prisma, repositories, type SignalSource } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
+import assert from "node:assert/strict";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { buildProfileJob } from "../../src/engine/jobs/build-profile.job.js";
 import type { EngineMessage } from "../../src/engine/messages.js";
+import { planSearches } from "../../src/engine/profile/plan-searches.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { SignalSources } from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
@@ -123,6 +125,18 @@ async function liveCounts(): Promise<Record<string, number>> {
   );
 
   return Object.fromEntries([...buckets].map(([bucket, { length }]) => [bucket, length]));
+}
+
+async function liveCompetitors(): Promise<string[]> {
+  const searches = await liveSearches();
+
+  return searches
+    .flatMap(({ spec }) => (spec.type === "competitor" ? [spec.domain] : []))
+    .toSorted();
+}
+
+function failNextProductWrite(): void {
+  vi.spyOn(repositories.product, "updateIfUnchanged").mockRejectedValueOnce(new Error("D1 lost"));
 }
 
 function manyPhrases(topic: string, kind: string, count = 10) {
@@ -307,7 +321,7 @@ describe("planning searches on D1 (integration)", () => {
     expect(sentJobs).toHaveLength(1);
   });
 
-  it("plans only into the room left, and never takes back what was dropped", async () => {
+  it("plans only into the room left, and never takes back a dropped phrase", async () => {
     answerModel(acmeProfile);
     const jobs = await startBuild();
     await deliverBuild();
@@ -352,8 +366,26 @@ describe("planning searches on D1 (integration)", () => {
       ...manyPhrases("studio", "asking", 7).map(({ phrase }) => phrase),
     ]);
     await expect(watching()).resolves.toMatchObject({
-      competitors: [{ domain: "rival.example", watched: false }],
+      competitors: [{ domain: "rival.example", watched: true }],
     });
+  });
+
+  it("never plans a competitor whose search was dropped for a finished product", async () => {
+    answerModel(acmeProfile);
+    await startBuild();
+    await deliverBuild();
+    const { id: productId } = await storedProduct();
+    const product = await repositories.product.findById(productId);
+    const subscriptions = await repositories.productQuery.listByProductId(productId);
+    assert(product);
+
+    const planned = await planSearches(
+      product,
+      subscriptions.map((search) => ({ ...search, droppedAt: new Date() })),
+    );
+
+    expect(subscriptions.filter(({ query }) => query.spec.type === "competitor")).toHaveLength(1);
+    expect(planned.filter(({ spec }) => spec.type === "competitor")).toEqual([]);
   });
 });
 
@@ -393,7 +425,7 @@ describe("retrying a build on D1 (integration)", () => {
 
   it("only finishes the build when an earlier attempt filled the mix", async () => {
     const model = answerModel(acmeProfile, async () => {
-      vi.spyOn(repositories.product, "update").mockRejectedValueOnce(new Error("D1 lost"));
+      failNextProductWrite();
       return overfullPlan("only");
     });
     const jobs = await startBuild();
@@ -465,6 +497,15 @@ describe("retrying a build on D1 (integration)", () => {
       ...acmeProfile,
       competitors: names.map((name) => ({ name, domain: `${name}.example` })),
     });
+    const unfinishedPlan = async () => {
+      failNextProductWrite();
+      return acmePlan;
+    };
+    const startAgain = async (description: string) => {
+      sentJobs.length = 0;
+      await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
+      await startBuild("acme.example", description);
+    };
     const replaced = ["rival", "twin", "third"];
     answerBrands(
       Object.fromEntries(
@@ -474,29 +515,25 @@ describe("retrying a build on D1 (integration)", () => {
         ]),
       ),
     );
-    answerModel(profileNaming(...replaced), async () => {
-      vi.spyOn(repositories.product, "update").mockRejectedValueOnce(new Error("D1 lost"));
-      return acmePlan;
-    });
+    answerModel(profileNaming(...replaced), unfinishedPlan);
     await startBuild();
     await expect(deliverBuild()).resolves.toEqual(RETRIED);
     await expect(liveCounts()).resolves.toMatchObject({ competitor: 3 });
 
-    sentJobs.length = 0;
-    await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
-    answerModel(profileNaming("newcomer", "twin"));
-    await startBuild("acme.example", "Acme reminds late payers.");
+    answerModel(profileNaming("newcomer", "twin"), unfinishedPlan);
+    await startAgain("Acme reminds late payers.");
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    await expect(liveCompetitors()).resolves.toEqual(["newcomer.example", "twin.example"]);
+
+    answerModel(profileNaming("twin", "rival"));
+    await startAgain("Acme reminds late payers of design studios.");
     await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
 
-    const searches = await liveSearches();
-    const domains = searches.flatMap(({ spec }) =>
-      spec.type === "competitor" ? [spec.domain] : [],
-    );
-    expect(domains.toSorted()).toEqual(["newcomer.example", "twin.example"]);
+    await expect(liveCompetitors()).resolves.toEqual(["rival.example", "twin.example"]);
     await expect(watching()).resolves.toMatchObject({
       competitors: [
-        { domain: "newcomer.example", watched: true },
         { domain: "twin.example", watched: true },
+        { domain: "rival.example", watched: true },
       ],
     });
   });

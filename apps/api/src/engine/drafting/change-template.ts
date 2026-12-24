@@ -1,5 +1,6 @@
 import { type MessageChannel, type MessageTemplate, type Product, repositories } from "@huglead/db";
 import { enqueue, enqueueAll } from "../enqueue.js";
+import { usageRecorder } from "../usage.js";
 import { leadChannels } from "./channels.js";
 import { draftingConstants } from "./constants.js";
 import { prepareDraft, saveDraft } from "./draft.js";
@@ -85,10 +86,15 @@ export async function rewriteNow(leadId: string): Promise<void> {
     return;
   }
 
-  const written = await writeMessages(draft, { timeoutMs: previewTimeoutMs, tries: 1 });
+  const { id: productId } = draft.product;
+  const written = await writeMessages(draft, {
+    recordUsage: usageRecorder({ productId }),
+    timeoutMs: previewTimeoutMs,
+    tries: 1,
+  });
 
   if (written.failure !== null) {
-    await reportWriterFailure(written.failure, { leadId, productId: draft.product.id });
+    await reportWriterFailure(written.failure, { leadId, productId });
   }
 
   await saveDraft(draft, written);

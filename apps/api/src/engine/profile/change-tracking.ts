@@ -43,6 +43,25 @@ interface ChangedProduct {
   skipped: SkippedItem[];
 }
 
+interface FoundCompetitor {
+  found: Competitor | SkipReason;
+  item: string;
+}
+
+interface CompetitorChange {
+  competitors: Competitor[] | null;
+}
+
+interface CompetitorAddition extends CompetitorChange {
+  added: Competitor[];
+  refused: SkippedItem[];
+}
+
+interface StoredChange<T> {
+  change: T;
+  product: Product;
+}
+
 interface WantedPhrase {
   item: string;
   key: string;
@@ -51,6 +70,7 @@ interface WantedPhrase {
 
 const PHRASE_SOURCES = ["reddit", "x", "linkedin"] as const;
 const SAME_TERMS_LIMIT = 500;
+const STORE_TRIES = 10;
 
 const { maxPhraseTerms, nameMaxLength, trackingLimits } = profileConstants;
 
@@ -109,6 +129,30 @@ function competitorNamed(
   );
 }
 
+async function storeCompetitors<T extends CompetitorChange>(
+  product: Product,
+  changeOf: (known: readonly Competitor[]) => T,
+): Promise<StoredChange<T>> {
+  let current = product;
+
+  for (let attempt = 0; attempt < STORE_TRIES; attempt += 1) {
+    const change = changeOf(current.competitors);
+    const { competitors } = change;
+    const stored =
+      competitors === null
+        ? current
+        : await repositories.product.updateIfUnchanged(current, { competitors });
+
+    if (stored !== null) {
+      return { change, product: stored };
+    }
+
+    current = await findTeamProduct(product.teamId, product.id);
+  }
+
+  throw new Error(`The competitors of product ${product.id} kept changing`);
+}
+
 async function removeCompetitors(
   product: Product,
   items: readonly string[],
@@ -135,9 +179,11 @@ async function removeCompetitors(
     product,
     live.filter((search) => removed.has(watchedCompetitor(search))),
   );
-  const competitors = product.competitors.filter(({ domain }) => !removed.has(domain));
+  const { product: stored } = await storeCompetitors(product, (known) => ({
+    competitors: known.filter(({ domain }) => !removed.has(domain)),
+  }));
 
-  return { product: await repositories.product.update(product.id, { competitors }), skipped };
+  return { product: stored, skipped };
 }
 
 async function addPhrasesOn(
@@ -218,6 +264,32 @@ async function findCompetitor(
     : { domain, linkedinUrl: page.linkedinUrl, name: known?.name ?? page.name ?? domain };
 }
 
+function withFound(
+  known: readonly Competitor[],
+  results: readonly FoundCompetitor[],
+): CompetitorAddition {
+  const competitors = new Map(known.map((competitor) => [competitor.domain, competitor]));
+  const added: Competitor[] = [];
+  const refused: SkippedItem[] = [];
+
+  for (const { found, item } of results) {
+    if (typeof found === "string") {
+      refused.push({ item, reason: found });
+    } else if (!competitors.has(found.domain) && competitors.size >= trackingLimits.competitor) {
+      refused.push({ item, reason: "limit_reached" });
+    } else {
+      competitors.set(found.domain, found);
+      added.push(found);
+
+      if (found.linkedinUrl === null) {
+        refused.push({ item, reason: "linkedin_page_not_found" });
+      }
+    }
+  }
+
+  return { added, competitors: added.length === 0 ? null : [...competitors.values()], refused };
+}
+
 async function addCompetitors(
   product: Product,
   items: readonly string[],
@@ -245,40 +317,18 @@ async function addCompetitors(
       item,
     })),
   );
-  const latest = await findTeamProduct(product.teamId, product.id);
-  const competitors = new Map(latest.competitors.map((known) => [known.domain, known]));
-  const added: Competitor[] = [];
-
-  for (const { found, item } of results) {
-    if (typeof found === "string") {
-      skipped.push({ item, reason: found });
-    } else if (!competitors.has(found.domain) && competitors.size >= trackingLimits.competitor) {
-      skipped.push({ item, reason: "limit_reached" });
-    } else {
-      competitors.set(found.domain, found);
-      added.push(found);
-
-      if (found.linkedinUrl === null) {
-        skipped.push({ item, reason: "linkedin_page_not_found" });
-      }
-    }
-  }
-
-  if (added.length === 0) {
-    return { product: latest, skipped };
-  }
-
-  const changed = await repositories.product.update(product.id, {
-    competitors: [...competitors.values()],
-  });
+  const { change, product: stored } = await storeCompetitors(
+    await findTeamProduct(product.teamId, product.id),
+    (known) => withFound(known, results),
+  );
   const watched = new Set(liveOf(subscriptions).map(watchedCompetitor));
-  const unwatched = added.filter(({ domain }) => !watched.has(domain));
+  const unwatched = change.added.filter(({ domain }) => !watched.has(domain));
 
   for (const search of unwatched.flatMap(competitorSearches)) {
     await subscribeProduct({ ...search, product });
   }
 
-  return { product: changed, skipped };
+  return { product: stored, skipped: [...skipped, ...change.refused] };
 }
 
 export async function changeTracking(

@@ -22,6 +22,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 const { prisma, repositories } = await import("@huglead/db");
 const { prepareDraft } = await import("../../src/engine/drafting/draft.js");
 const { writeMessages } = await import("../../src/engine/drafting/write-messages.js");
+const { usageRecorder } = await import("../../src/engine/usage.js");
 const { env } = await import("../../src/env.js");
 const { resetEngine, seedSubscriber } = await import("../helpers/engine-source.js");
 const { deliverDraft, seedLead, seedTemplates, storedLead, TEMPLATES, written } =
@@ -324,6 +325,28 @@ describe("writing a lead's messages on D1 (integration)", () => {
     await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
   });
 
+  it("retries an outage again after the lead was written", async () => {
+    const lead = await seedWritableLead();
+    serveWriter(
+      fails(httpStatus.SERVICE_UNAVAILABLE),
+      writes([
+        { channel: "reply", text: REPLY },
+        { channel: "direct", text: DIRECT },
+      ]),
+      fails(httpStatus.SERVICE_UNAVAILABLE),
+    );
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
+    await repositories.messageTemplate.updateIfVersion({
+      ...TEMPLATES.reply,
+      productId: lead.productId,
+      channel: "reply",
+      version: 1,
+    });
+
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
+  });
+
   it("does not retry a refused call", async () => {
     const lead = await seedWritableLead();
     const calls = serveWriter(fails(httpStatus.PAYMENT_REQUIRED));
@@ -457,6 +480,32 @@ describe("writing a lead's messages on D1 (integration)", () => {
     await expect(eventsOf(lead.id)).resolves.toEqual([]);
   });
 
+  it("gives a ready lead without a message its first ones and a best channel, also after a failed save", async () => {
+    const lead = await seedWritableLead({ lead: { status: "ready" } });
+    const answer = writes(
+      [
+        { channel: "reply", text: REPLY },
+        { channel: "direct", text: DIRECT },
+      ],
+      { best_channel: "direct", best_channel_reason: "Money is a private topic." },
+    );
+    serveWriter(answer, answer);
+    const save = vi
+      .spyOn(repositories.lead, "saveReadyMessages")
+      .mockRejectedValueOnce(new Error("D1 is unavailable"));
+
+    await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
+    save.mockRestore();
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({
+      status: "ready",
+      channel: "direct",
+      channelReason: "Money is a private topic.",
+      messages: { reply: written(REPLY), direct: written(DIRECT) },
+    });
+  });
+
   it("keeps the old message of a ready lead when its rewrite is refused", async () => {
     const messages = { reply: written("Old reply", null, 9), direct: written(DIRECT) };
     const lead = await seedWritableLead({ lead: { status: "ready", channel: "reply", messages } });
@@ -518,6 +567,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
     assert(draft?.lead.topSignal);
     draft.lead.topSignal.postedAt = new Date(Number.NaN);
 
-    await expect(writeMessages(draft, { timeoutMs: 1000, tries: 1 })).rejects.toThrow(RangeError);
+    await expect(
+      writeMessages(draft, { recordUsage: usageRecorder({}), timeoutMs: 1000, tries: 1 }),
+    ).rejects.toThrow(RangeError);
   });
 });
