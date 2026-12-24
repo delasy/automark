@@ -1,0 +1,92 @@
+import type { SignalQuery } from "@huglead/db";
+import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { usageRecorder } from "../usage.js";
+import { tweetSearch } from "../vendors/socialdata.js";
+import { tregClient } from "../vendors/treg.js";
+import type { SignalSourceAdapter } from "./adapter.js";
+import { containsPhrase, searchWords } from "./phrase-check.js";
+import { type SourceProviders, switchProviders } from "./provider-switch.js";
+import {
+  isNewerPost,
+  OptionalPostIdSchema,
+  toXSignal,
+  type XPage,
+  type XPost,
+  type XSearch,
+} from "./x-post.js";
+import { searchSocialData } from "./x-socialdata.js";
+import { searchXThroughTreg } from "./x-treg.js";
+
+const FIRST_RUN_PAGES = 3;
+const ALREADY_RECORDED = { ...tweetSearch, units: 0, costMicros: 0 };
+
+const providers: SourceProviders = {
+  source: "x",
+  primary: "socialdata",
+  backupSecret: "TREG_TOKEN",
+};
+
+async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> {
+  const recordUsage = usageRecorder({ queryId: query.id });
+  const treg = tregClient(query, recordUsage);
+  const maxPages = search.newestId === null ? FIRST_RUN_PAGES : 1;
+  const posts: XPost[] = [];
+  let pageCursor: string | null = null;
+
+  for (let page = 1; page <= maxPages; page += 1) {
+    let answer: XPage;
+
+    try {
+      answer = await switchProviders(providers, {
+        primary: async () => searchSocialData(search, pageCursor, recordUsage),
+        backup: async () => searchXThroughTreg(search, treg),
+        empty: { nextCursor: null, posts: [] },
+      });
+    } catch (err) {
+      if (page === 1) {
+        throw err;
+      }
+
+      reportError(err, { extra: { phase: "x_next_page", queryId: query.id, page } });
+      break;
+    }
+
+    posts.push(...answer.posts);
+    pageCursor = answer.nextCursor;
+
+    if (answer.posts.length === 0 || pageCursor === null) {
+      break;
+    }
+  }
+
+  return posts;
+}
+
+export const adapter: SignalSourceAdapter = {
+  source: "x",
+  poll: async (query, since) => {
+    const { cursor, id, kind, spec } = query;
+
+    if (spec.type === "competitor") {
+      reportMessage("X query skipped: X is searched by phrase only", "warning", {
+        extra: { queryId: id },
+      });
+      return { signals: [], cursor, usage: ALREADY_RECORDED };
+    }
+
+    const { phrase } = spec;
+    const newestId = OptionalPostIdSchema.parse(cursor);
+    const posts = await readPosts(query, { words: searchWords(phrase), since, newestId });
+
+    return {
+      signals: posts
+        .filter((post) => isNewerPost(post.id, newestId) && containsPhrase(post.text, phrase))
+        .map((post) => toXSignal(post, kind)),
+      cursor: posts.reduce(
+        (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
+        newestId,
+      ),
+      usage: ALREADY_RECORDED,
+    };
+  },
+};
