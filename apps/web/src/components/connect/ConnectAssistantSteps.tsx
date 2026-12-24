@@ -1,0 +1,60 @@
+import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
+import { MCP_URL } from "@huglead/shared/constants";
+import { cn, Text } from "@huglead/ui";
+import { type ConnectAssistant, FIRST_PROMPT } from "../../content/connect-assistants";
+import { ConnectCopyField } from "./ConnectCopyField";
+import { ConnectMarkdown, NewTabAnchor } from "./ConnectMarkdown";
+
+interface ConnectAssistantStepsProps {
+  assistant: ConnectAssistant;
+}
+
+const stepClassName = cn(
+  "relative pl-9.25 [counter-increment:step] before:absolute before:top-0 before:left-0",
+  "before:flex before:size-6 before:items-center before:justify-center before:rounded-chip",
+  "before:bg-accent-tint before:text-dense/none before:font-semibold before:text-accent-ink",
+  "before:tabular-nums before:content-[counter(step)]",
+);
+
+const stepTextClassName = cn("text-prose/6 text-fg-soft");
+
+const asideClassName = cn(
+  "text-row/5.5 text-fg-muted [&_p]:my-1.5 [&_strong]:font-medium [&_strong]:text-fg-soft",
+);
+
+export function ConnectAssistantSteps({ assistant }: Readonly<ConnectAssistantStepsProps>) {
+  const { guide, limits, note, steps } = assistant;
+
+  return (
+    <>
+      <ConnectMarkdown className={asideClassName}>{limits}</ConnectMarkdown>
+
+      <ol className="mt-5 flex list-[''] flex-col gap-3.5 [counter-reset:step]">
+        {steps.map(({ showsUrl, text }) => (
+          <li className={stepClassName} key={text}>
+            <ConnectMarkdown className={stepTextClassName}>{text}</ConnectMarkdown>
+            {showsUrl === true ? <ConnectCopyField subject="URL" text={MCP_URL} /> : null}
+          </li>
+        ))}
+
+        <li className={stepClassName}>
+          <Text className={stepTextClassName}>Then ask it:</Text>
+          <ConnectCopyField subject="prompt" text={FIRST_PROMPT} variant="secondary" />
+        </li>
+      </ol>
+
+      {note === undefined ? null : (
+        <ConnectMarkdown className={cn(asideClassName, "mt-5")}>{note}</ConnectMarkdown>
+      )}
+
+      {guide === undefined ? null : (
+        <Text className="mt-4.5 text-row/5.25">
+          <NewTabAnchor href={guide.url}>
+            {guide.label}
+            <ArrowUpRightIcon aria-hidden="true" className="ml-1.25 inline size-3.5 align-[-2px]" />
+          </NewTabAnchor>
+        </Text>
+      )}
+    </>
+  );
+}

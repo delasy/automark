@@ -13,6 +13,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
+import { expectInAppConnectPage, expectPublicConnectPage } from "./support/connect-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import { teamSwitcherButton, teamSwitcherRow } from "./support/sidebar";
 import { acceptAndCreate, enterEmailStep, enterProfileStep, uniqueEmail } from "./support/signup";
@@ -63,13 +64,6 @@ function confirmingHeading(page: Page): Locator {
 
 function tryAgain(page: Page): Locator {
   return page.getByRole("button", { name: "Try again", exact: true });
-}
-
-async function expectConnectPage(page: Page): Promise<void> {
-  await expect(page).toHaveURL((url) => url.pathname === routes.connect);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Connect your assistant", exact: true }),
-  ).toBeVisible();
 }
 
 async function listTeams(apiRequest: APIRequestContext): Promise<ReadonlyArray<TeamDto>> {
@@ -159,6 +153,13 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     expect(team.name).toBe(`${founder.name}'s team`);
     expect(team.slug).toMatch(DEFAULT_SLUG);
 
+    await test.step("read the public connect page before paying, then go back to checkout", async () => {
+      await page.goto(routes.connect);
+      await expectPublicConnectPage(page);
+      await page.goto(routes.onboarding);
+      await expect(addressHeading(page)).toBeVisible();
+    });
+
     await test.step("save the address, and hear that checkout can't open", async () => {
       await submitAddress(page);
       await expect(paymentHeading(page)).toBeVisible();
@@ -183,13 +184,13 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(confirmingHeading(page)).toBeVisible();
 
       await seedTeamSubscriptionViaApi(founder.apiRequest, team.id, { status: "active" });
-      await expectConnectPage(page);
+      await expectInAppConnectPage(page);
     });
 
     await test.step("open the app or checkout again, and land on connect", async () => {
       for (const entry of [routes.dashboard, routes.onboarding]) {
         await page.goto(entry);
-        await expectConnectPage(page);
+        await expectInAppConnectPage(page);
       }
     });
 
@@ -278,7 +279,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await test.step("it still checks, and continues once the payment is confirmed", async () => {
       await seedTeamSubscriptionViaApi(founder.apiRequest, team.id, { status: "active" });
       await page.clock.fastForward(time.TWO_MINUTES);
-      await expectConnectPage(page);
+      await expectInAppConnectPage(page);
     });
   });
 
@@ -402,7 +403,7 @@ test.describe("Checkout on the way to a page (guest)", () => {
 
     await test.step("come back with a link to another site, and land on connect", async () => {
       await page.goto(`${routes.onboarding}?next=${encodeURIComponent("https://example.com/x")}`);
-      await expectConnectPage(page);
+      await expectInAppConnectPage(page);
     });
   });
 });

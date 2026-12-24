@@ -4,7 +4,11 @@ import { BluePanel } from "../BluePanel";
 import { SetupSteps } from "../SetupSteps";
 import { AppPage } from "../shell/AppPage";
 
-export function TeamHomePage() {
+interface TeamHomePageProps {
+  teamSlug: string;
+}
+
+export function TeamHomePage({ teamSlug }: Readonly<TeamHomePageProps>) {
   return (
     <AppPage title="Home">
       <div className="@container flex flex-col gap-3.5">
@@ -35,7 +39,7 @@ export function TeamHomePage() {
           </Text>
           <Button
             className="mt-5 px-5.5 @2xl:mt-7"
-            href={routes.connect}
+            href={routes.teamConnect(teamSlug)}
             size="lg"
             variant="inverse"
           >

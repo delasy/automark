@@ -80,7 +80,6 @@ export const CONNECT_COPY: MarketingPageCopy = {
   description:
     "One URL connects Huglead to the AI assistant you already use. Steps for Claude, ChatGPT, the Gemini app, Antigravity and Grok.",
   heading: "Connect your assistant",
-  intro: "Add this URL to the assistant you already use. You do it once.",
 };
 
 export const PRICING_COPY: MarketingPageCopy = {

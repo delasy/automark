@@ -8,7 +8,12 @@ export type { ButtonProps, ButtonStatus } from "./components/Button.js";
 export { ButtonIcon } from "./components/ButtonIcon.js";
 export type { ButtonIconProps } from "./components/ButtonIcon.js";
 
+export { AntigravityLogo } from "./components/AntigravityLogo.js";
+export { ChatGptLogo } from "./components/ChatGptLogo.js";
+export { ClaudeLogo } from "./components/ClaudeLogo.js";
+export { GeminiLogo } from "./components/GeminiLogo.js";
 export { GoogleLogo } from "./components/GoogleLogo.js";
+export { GrokLogo } from "./components/GrokLogo.js";
 export { Logo } from "./components/Logo.js";
 export type { LogoProps } from "./components/Logo.js";
 export { Peaks } from "./components/Peaks.js";

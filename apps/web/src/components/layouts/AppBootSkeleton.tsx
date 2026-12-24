@@ -1,10 +1,17 @@
+"use client";
+
 import { cn } from "@huglead/ui";
+import { usePathname } from "next/navigation";
+import { isCappedPage } from "../../lib/capped-page";
+import { CAPPED_PAGE_CLASS } from "../shell/app-page.constant";
 import { SidebarBrandSkeleton } from "../shell/SidebarBrand";
 
 const BAR = cn("skeleton rounded-chip");
 const NAV_ROW_WIDTHS = [cn("w-16"), cn("w-12")];
 
 export function AppBootSkeleton() {
+  const capped = isCappedPage(usePathname());
+
   return (
     <div className="flex min-h-dvh shrink-0">
       <aside
@@ -34,7 +41,11 @@ export function AppBootSkeleton() {
       <main className="min-w-0 flex-1">
         <div
           aria-hidden="true"
-          className="flex flex-col px-4 pb-6 lg:pt-4.5 lg:pr-7 lg:pb-7 lg:pl-5 lg:in-data-sidebar-collapsed:pl-7"
+          className={cn(
+            "flex flex-col px-4 pb-6 lg:pt-4.5 lg:pr-7 lg:pb-7 lg:pl-5",
+            "lg:in-data-sidebar-collapsed:pl-7",
+            capped ? CAPPED_PAGE_CLASS : null,
+          )}
         >
           <div className="flex h-16 shrink-0 items-center gap-3.5 lg:mb-4.5 lg:h-9">
             <span className={cn(BAR, "size-4.5")} />
