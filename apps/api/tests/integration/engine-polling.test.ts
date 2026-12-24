@@ -7,7 +7,11 @@ import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { dispatchDueQueries, dispatchQueries } from "../../src/engine/dispatcher.js";
 import { enqueue } from "../../src/engine/enqueue.js";
 import type { SignalSourceAdapter } from "../../src/engine/sources/adapter.js";
-import { createSignalSources, type SignalSources } from "../../src/engine/sources/registry.js";
+import {
+  createSignalSources,
+  signalSources,
+  type SignalSources,
+} from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { VendorError } from "../../src/engine/vendor-error.js";
 import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
@@ -139,6 +143,27 @@ describe("dispatching searches on D1 (integration)", () => {
     expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
       extra: { source: "x", missing: ["SOCIALDATA_API_KEY"] },
     });
+  });
+});
+
+describe("the registered sources without their secrets, on D1 (integration)", () => {
+  it("never polls Reddit and reports it off once a day", async () => {
+    const query = await subscribed("orbit login", memorySource().sources);
+    await dispatchDueQueries(NEXT_RUN);
+    await dispatchDueQueries(NEXT_RUN);
+    await deliverQueryJobs(signalSources);
+
+    expect(sentJobs).toEqual([]);
+    await expect(storedQuery(query)).resolves.toMatchObject({ failureCount: 0, lastRunAt: null });
+    expect(
+      mockReportMessage.mock.calls.filter(([, , { extra }]) => extra.source === "reddit"),
+    ).toEqual([
+      [
+        expect.any(String),
+        "warning",
+        { extra: { source: "reddit", missing: ["CONTEXT_DEV_API_KEY"] } },
+      ],
+    ]);
   });
 });
 
