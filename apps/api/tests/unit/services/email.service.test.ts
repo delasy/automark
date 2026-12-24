@@ -284,6 +284,7 @@ describe("EmailService constructor", () => {
       send: (service: EmailServiceInstance) =>
         service.sendNewLeads({
           toEmail: "owner@huglead.com",
+          idempotencyKey: "engine:digest:t_1:2026-06-20",
           count: 1,
           leads: [{ name: "Ada Invented", source: "Reddit", url: null, whyNow: null }],
           unsubscribeUrl: "https://api.huglead.com/api/email/unsubscribe/u_1?token=t",

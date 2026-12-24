@@ -80,7 +80,7 @@ merge_commit() {
 }
 
 publish_shots() {
-  local dir="$root/.factory/$name/shots" repo index ref remote tip tree sha file blob
+  local dir="$root/.factory/$name/shots" repo ref remote tip tree sha file blob
   local -a files=()
   for file in "$dir"/*.png; do [ -f "$file" ] && files+=("$file"); done
   [ "${#files[@]}" -gt 0 ] || { echo "OK: no shots"; exit 0; }

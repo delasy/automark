@@ -1,4 +1,4 @@
-import { e2e, httpStatus, routes, time } from "@huglead/shared/constants";
+import { e2e, errors, httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   BillingResponseSchema,
   TeamListResponseSchema,
@@ -25,7 +25,7 @@ import {
   type Subject,
 } from "./support/subject";
 import {
-  refuseCheckoutAsConfirming,
+  refuseCheckout,
   seedPlanActivationPending,
   seedTeamSubscriptionViaApi,
 } from "./support/team-subscription";
@@ -45,6 +45,7 @@ const ADDRESS: SavedAddress = {
 const DEFAULT_SLUG = /^team-[0-9a-f]{8}$/u;
 const CHECKOUT_REFUSED = /^Checkout is unavailable right now\./u;
 const CHECKOUT_NOT_CONFIGURED = /^Checkout isn't available right now\./u;
+const STILL_PROCESSING = /^Your last payment is still being processed\./u;
 const CONFIRMATION_DELAYED = /^This is taking longer than usual\./u;
 const ACCOUNT_CHECKOUT = `${routes.onboarding}?next=${encodeURIComponent(routes.account)}`;
 
@@ -284,12 +285,36 @@ test.describe("Paying for a new account (throwaway founder)", () => {
   test("waits for the confirmation instead of opening checkout after a payment in another browser", async () => {
     const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
     await saveAddressViaApi(founder.apiRequest, team.id);
-    await refuseCheckoutAsConfirming(page, team.id);
+    await refuseCheckout(page, team.id, errors.SUBSCRIPTION_CONFIRMING);
 
     await page.goto(routes.onboarding);
 
     await expect(confirmingHeading(page)).toBeVisible();
     await expect(tryAgain(page)).toHaveCount(0);
+  });
+
+  test("says an earlier payment is still being processed, and opens checkout again once it failed", async () => {
+    const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
+    const processing = page.getByRole("alert").filter({ hasText: STILL_PROCESSING });
+    await saveAddressViaApi(founder.apiRequest, team.id);
+    await refuseCheckout(page, team.id, errors.PAYMENT_IN_PROGRESS);
+
+    await test.step("open checkout, and reload, while the payment is in progress", async () => {
+      await page.goto(routes.onboarding);
+      await expect(processing).toBeVisible();
+      await expect(processing).not.toContainText("Nothing has been charged");
+
+      await page.reload();
+      await expect(processing, "nothing should be left waiting for a payment").toBeVisible();
+      await expect(confirmingHeading(page)).toHaveCount(0);
+    });
+
+    await test.step("try again once the payment failed", async () => {
+      await stubCheckoutStart(page);
+      await tryAgain(page).click();
+      await expect(processing).toHaveCount(0);
+      await expect(page.getByRole("group", { name: "Payment details", exact: true })).toBeVisible();
+    });
   });
 
   test("switches between two teams, where an unpaid one opens its own checkout", async () => {

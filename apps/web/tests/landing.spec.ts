@@ -175,16 +175,18 @@ test.describe("connect page, signed out", () => {
   });
 });
 
-test("connect page shows a signed-in visitor Account in place of Log in and Sign up", async ({
-  page,
-}) => {
-  await page.goto(routes.connect);
+for (const path of [routes.connect, routes.changelog]) {
+  test(`${path} shows a signed-in visitor Account in place of Log in and Sign up`, async ({
+    page,
+  }) => {
+    await page.goto(path);
 
-  const header = page.getByRole("navigation", { name: "Primary" });
-  await expect(header.getByRole("link", { name: "Account" })).toHaveAttribute(
-    "href",
-    routes.account,
-  );
-  await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
-});
+    const header = page.getByRole("navigation", { name: "Primary" });
+    await expect(header.getByRole("link", { name: "Account" })).toHaveAttribute(
+      "href",
+      routes.account,
+    );
+    await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+  });
+}

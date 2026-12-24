@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useEffect } from "react";
 import { toast } from "sonner";
 import { FRESH_SESSION } from "../lib/auth-client";
 import { reportError } from "../lib/error-reporting";
 import { sendConsentDecision, type ConsentOutcome } from "../lib/oauth-consent";
+import { useAfterPageRestore } from "./useAfterPageRestore";
 import { useSession } from "./useSession";
 
 interface UseConsentDecisionResult {
@@ -41,16 +41,7 @@ export function useConsentDecision(): UseConsentDecisionResult {
     },
   });
 
-  useEffect(() => {
-    const handlePageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        reset();
-      }
-    };
-
-    window.addEventListener("pageshow", handlePageShow);
-    return () => window.removeEventListener("pageshow", handlePageShow);
-  }, [reset]);
+  useAfterPageRestore(reset);
 
   const isSending = isPending || outcome === "leaving";
 

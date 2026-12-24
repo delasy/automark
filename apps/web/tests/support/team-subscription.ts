@@ -1,4 +1,4 @@
-import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { e2e, httpStatus, type ErrorCode } from "@huglead/shared/constants";
 import type { SeedTeamSubscriptionE2eBody } from "@huglead/shared/validators";
 import type { APIRequestContext, Page, Request } from "@playwright/test";
 import { ACTIVATION_POLL_TIMEOUT_MS } from "../../src/hooks/useTeamPlanActivationPending";
@@ -48,12 +48,16 @@ export async function seedPlanActivationPending(
   );
 }
 
-export async function refuseCheckoutAsConfirming(page: Page, teamId: string): Promise<void> {
+export async function refuseCheckout(
+  page: Page,
+  teamId: string,
+  message: ErrorCode,
+): Promise<void> {
   await page.route(`**/api/teams/${teamId}/subscription/checkout`, (route) =>
     route.fulfill({
       status: httpStatus.CONFLICT,
       contentType: "application/json",
-      body: JSON.stringify({ success: false, message: errors.SUBSCRIPTION_CONFIRMING }),
+      body: JSON.stringify({ success: false, message }),
     }),
   );
 }

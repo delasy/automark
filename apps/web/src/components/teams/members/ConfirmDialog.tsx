@@ -7,6 +7,7 @@ import { DialogActions, DialogBody, DialogHeader } from "../../DialogLayout";
 import { DIALOG_WIDTH } from "../../dialog-width";
 
 interface ConfirmDialogProps {
+  cancelLabel?: string;
   children?: ReactNode;
   confirmLabel: string;
   description: ReactNode;
@@ -22,6 +23,7 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({
+  cancelLabel,
   children,
   confirmLabel,
   description,
@@ -52,6 +54,7 @@ export function ConfirmDialog({
 
       <DialogActions
         cancelDisabled={pending}
+        cancelLabel={cancelLabel}
         color={tone === "danger" ? "danger" : "primary"}
         doneLabel={doneLabel}
         failedLabel={failedLabel}

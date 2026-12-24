@@ -48,12 +48,26 @@ export function isPaymentConfirming(err: unknown): boolean {
   return err instanceof ApiError && err.message === errors.SUBSCRIPTION_CONFIRMING;
 }
 
+function isPaymentInProgress(err: unknown): boolean {
+  return err instanceof ApiError && err.message === errors.PAYMENT_IN_PROGRESS;
+}
+
 export function getCheckoutErrorMessage(err: unknown): string {
+  if (isPaymentInProgress(err)) {
+    return "Your last payment is still being processed. Try again in a few minutes.";
+  }
+
   if (err instanceof ApiError && err.message === errors.BILLING_ADDRESS_REQUIRED) {
     return "Add your billing address before you subscribe.";
   }
 
   return getErrorMessage(err, "We couldn't start the checkout.", CHECKOUT_STATUS_MESSAGES);
+}
+
+export function getOnboardingCheckoutErrorMessage(err: unknown): string {
+  const message = getCheckoutErrorMessage(err);
+
+  return isPaymentInProgress(err) ? message : `${message} Nothing has been charged.`;
 }
 
 const SUBSCRIPTION_STATUS_MESSAGES: StatusMessages = {

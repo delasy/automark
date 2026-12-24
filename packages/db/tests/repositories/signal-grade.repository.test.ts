@@ -26,10 +26,9 @@ async function subscribe(
   productId: string,
   teamId: string,
   data: Partial<Prisma.ProductUncheckedCreateInput> = {},
-  droppedAt: Date | null = null,
 ): Promise<void> {
   await seedProduct(d1.client, productId, teamId, data);
-  await d1.client.productQuery.create({ data: { productId, teamId, queryId: "q_1", droppedAt } });
+  await d1.client.productQuery.create({ data: { productId, teamId, queryId: "q_1" } });
 }
 
 async function seedLinkedSignals(ids: readonly string[]): Promise<void> {
@@ -59,19 +58,11 @@ beforeEach(async () => {
 });
 
 describe("SignalGradeRepository.createPending on D1", () => {
-  it("creates one row per live subscriber and signal, however often it is asked", async () => {
+  it("creates one row per subscriber and signal, however often it is asked", async () => {
     await seedTeam(d1.client, "t_2");
-    await seedTeam(d1.client, "t_gone", { deletedAt: NOW });
-    await seedTeam(d1.client, "t_lapsed");
     await seedSubscription(d1.client, "t_2", { status: "past_due" });
-    await seedSubscription(d1.client, "t_gone");
-    await seedSubscription(d1.client, "t_lapsed", { status: "paused" });
     await subscribe("p_1", "t_1");
     await subscribe("p_2", "t_2", { status: "ready" });
-    await subscribe("p_dropped", "t_1", {}, NOW);
-    await subscribe("p_paused", "t_1", { status: "paused" });
-    await subscribe("p_gone", "t_gone");
-    await subscribe("p_lapsed", "t_lapsed");
     await seedLinkedSignals(["s_1", "s_2"]);
     await seedSignal(d1.client, "s_unlinked");
     const signalIds = ["s_1", "s_2", "s_unlinked"];

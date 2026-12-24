@@ -42,7 +42,12 @@ interface PaddleSdkMock {
     list: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
   };
-  transactions: { create: ReturnType<typeof vi.fn> };
+  transactions: {
+    create: ReturnType<typeof vi.fn>;
+    get: ReturnType<typeof vi.fn>;
+    list: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+  };
   webhooks: { unmarshal: ReturnType<typeof vi.fn> };
 }
 
@@ -56,7 +61,7 @@ const { paddleSdk } = vi.hoisted(() => {
       customerPortalSessions: { create: vi.fn() },
       prices: { list: vi.fn() },
       subscriptions: { cancel: vi.fn(), get: vi.fn(), list: vi.fn(), update: vi.fn() },
-      transactions: { create: vi.fn() },
+      transactions: { create: vi.fn(), get: vi.fn(), list: vi.fn(), update: vi.fn() },
       webhooks: { unmarshal: vi.fn() },
     } satisfies PaddleSdkMock,
   };
@@ -181,6 +186,18 @@ function paddleServiceError() {
       code: "internal_error",
       detail: "Paddle is down.",
       documentation_url: "https://developer.paddle.com/errors/shared/internal_error",
+    },
+    null,
+  );
+}
+
+function paddleRefusal(code: string) {
+  return new PaddleApiError(
+    {
+      type: "request_error",
+      code,
+      detail: "Paddle refused the change.",
+      documentation_url: `https://developer.paddle.com/errors/transactions/${code}`,
     },
     null,
   );
@@ -313,6 +330,8 @@ beforeEach(async () => {
   paddleSdk.addresses.create.mockResolvedValue({ id: "add_owner" });
   paddleSdk.addresses.update.mockResolvedValue({ id: "add_owner" });
   paddleSdk.transactions.create.mockResolvedValue({ id: "txn_plan_1" });
+  paddleSdk.transactions.list.mockImplementation(() => listing([]));
+  paddleSdk.transactions.update.mockResolvedValue({ status: "canceled" });
   paddleSdk.customerPortalSessions.create.mockResolvedValue({
     urls: {
       general: { overview: "https://portal.example/overview" },
@@ -577,6 +596,144 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
       expect.objectContaining({ name: "PaddleProviderError" }),
       expect.objectContaining({
         extra: expect.objectContaining({ phase: "team_plan_subscription_lookup_paddle" }),
+      }),
+    );
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+  });
+
+  it("cancels the team's earlier unpaid checkout, so only the new one can be paid", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.transactions.list.mockImplementation(() =>
+      listing([
+        { id: "txn_earlier", status: "ready", customData: { kind: "team_plan", teamId } },
+        {
+          id: "txn_other_team",
+          status: "ready",
+          customData: { kind: "team_plan", teamId: fallbackTeamId },
+        },
+      ]),
+    );
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(((await res.json()) as TeamPlanCheckoutResponse).data).toEqual({
+      transactionId: "txn_plan_1",
+    });
+    expect(paddleSdk.transactions.update).toHaveBeenCalledExactlyOnceWith("txn_earlier", {
+      status: "canceled",
+    });
+  });
+
+  it("returns 409 PAYMENT_IN_PROGRESS while an earlier checkout is being paid, and opens a new one once that payment failed", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.transactions.list.mockImplementation(() =>
+      listing([{ id: "txn_earlier", status: "ready", customData: { kind: "team_plan", teamId } }]),
+    );
+    paddleSdk.transactions.update.mockRejectedValueOnce(
+      paddleRefusal("transaction_immutable_while_processing_payment"),
+    );
+
+    const refused = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(refused.status).toBe(httpStatus.CONFLICT);
+    expect(((await refused.json()) as ErrorResponse).message).toBe(errors.PAYMENT_IN_PROGRESS);
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+
+    const retried = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(retried.status).toBe(httpStatus.OK);
+    expect(((await retried.json()) as TeamPlanCheckoutResponse).data).toEqual({
+      transactionId: "txn_plan_1",
+    });
+  });
+
+  it("returns 409 SUBSCRIPTION_CONFIRMING when the team already pays, even while another checkout is being paid", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.transactions.list.mockImplementation(() =>
+      listing([{ id: "txn_earlier", status: "ready", customData: { kind: "team_plan", teamId } }]),
+    );
+    paddleSdk.transactions.update.mockRejectedValueOnce(
+      paddleRefusal("transaction_immutable_while_processing_payment"),
+    );
+    paddleSdk.subscriptions.list.mockImplementation(() =>
+      listing([paddleSubscription({ customData: { kind: "team_plan", teamId } })]),
+    );
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.CONFLICT);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.SUBSCRIPTION_CONFIRMING);
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: "was paid a moment ago",
+      status: "ready",
+      refusal: "transaction_invalid_status_change",
+      now: "paid",
+    },
+    {
+      name: "was paid and processed a moment ago",
+      status: "ready",
+      refusal: "transaction_invalid_status_change",
+      now: "completed",
+    },
+    { name: "is paid and not processed yet", status: "paid", refusal: null, now: "paid" },
+  ])(
+    "returns 409 SUBSCRIPTION_CONFIRMING and opens no checkout when an earlier one $name",
+    async ({ status, refusal, now }) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      const earlier = { id: "txn_earlier", customData: { kind: "team_plan", teamId } };
+      paddleSdk.transactions.list.mockImplementation(() => listing([{ ...earlier, status }]));
+      paddleSdk.transactions.get.mockResolvedValue({ ...earlier, status: now });
+
+      if (refusal !== null) {
+        paddleSdk.transactions.update.mockRejectedValue(paddleRefusal(refusal));
+      }
+
+      const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+      expect(res.status).toBe(httpStatus.CONFLICT);
+      expect(((await res.json()) as ErrorResponse).message).toBe(errors.SUBSCRIPTION_CONFIRMING);
+      expect(paddleSdk.transactions.update).toHaveBeenCalledTimes(refusal === null ? 0 : 1);
+      expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    {
+      call: "list the team's checkouts",
+      fail: () => {
+        paddleSdk.transactions.list.mockImplementation(() => ({
+          [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(paddleServiceError()) }),
+        }));
+      },
+    },
+    {
+      call: "cancel the earlier checkout",
+      fail: () => {
+        paddleSdk.transactions.list.mockImplementation(() =>
+          listing([
+            { id: "txn_earlier", status: "ready", customData: { kind: "team_plan", teamId } },
+          ]),
+        );
+        paddleSdk.transactions.update.mockRejectedValue(paddleServiceError());
+      },
+    },
+  ])("returns 502 and opens no checkout when Paddle cannot $call", async ({ fail }) => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    fail();
+
+    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, postReq);
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+    expect(mockReportError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "PaddleProviderError" }),
+      expect.objectContaining({
+        extra: expect.objectContaining({ phase: "team_plan_close_checkouts_paddle" }),
       }),
     );
     expect(paddleSdk.transactions.create).not.toHaveBeenCalled();

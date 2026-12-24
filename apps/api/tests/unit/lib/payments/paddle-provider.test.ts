@@ -10,7 +10,12 @@ interface FakeClient {
   };
   addresses: { create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
   prices: { list: ReturnType<typeof vi.fn> };
-  transactions: { create: ReturnType<typeof vi.fn>; list: ReturnType<typeof vi.fn> };
+  transactions: {
+    create: ReturnType<typeof vi.fn>;
+    get: ReturnType<typeof vi.fn>;
+    list: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+  };
   adjustments: { create: ReturnType<typeof vi.fn> };
   subscriptions: {
     get: ReturnType<typeof vi.fn>;
@@ -27,7 +32,7 @@ const { mockClient, mockEnv, paddleCtor } = vi.hoisted(() => {
     customers: { create: vi.fn(), get: vi.fn(), update: vi.fn(), list: vi.fn() },
     addresses: { create: vi.fn(), update: vi.fn() },
     prices: { list: vi.fn() },
-    transactions: { create: vi.fn(), list: vi.fn() },
+    transactions: { create: vi.fn(), get: vi.fn(), list: vi.fn(), update: vi.fn() },
     adjustments: { create: vi.fn() },
     subscriptions: { get: vi.fn(), list: vi.fn(), update: vi.fn(), cancel: vi.fn() },
     webhooks: { unmarshal: vi.fn() },
@@ -585,6 +590,120 @@ describe("PaddleProvider.hasOpenTeamSubscription", () => {
     });
 
     await expect(makeProvider().hasOpenTeamSubscription("ctm_1", TEAM_ID)).rejects.toMatchObject({
+      name: "PaddleProviderError",
+      kind: "unavailable",
+    });
+  });
+});
+
+describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
+  const TEAM_ID = "0b0e7f0c-5d0b-4b0f-9a53-2f6f1b7f4c11";
+  const OTHER_TEAM_ID = "7c9f2f5e-1a35-4c55-8a5e-0d6b8f0a9d22";
+  const canceled = { status: "canceled" };
+
+  function checkout(id: string, status: string, teamId = TEAM_ID) {
+    return { id, status, customData: { kind: "team_plan", teamId } };
+  }
+
+  function stubCheckouts(...checkouts: unknown[]): void {
+    mockClient.transactions.list.mockReturnValueOnce(asyncIterable(checkouts));
+  }
+
+  it("cancels the team's unpaid checkouts and leaves those of another team or of none alone", async () => {
+    stubCheckouts(
+      checkout("txn_draft", "draft"),
+      checkout("txn_other_team", "ready", OTHER_TEAM_ID),
+      { id: "txn_no_team", status: "ready", customData: null },
+      checkout("txn_ready", "ready"),
+    );
+
+    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("closed");
+    expect(mockClient.transactions.list).toHaveBeenCalledExactlyOnceWith({
+      customerId: ["ctm_1"],
+      origin: ["api"],
+      status: ["draft", "ready", "paid"],
+    });
+    expect(mockClient.transactions.update.mock.calls).toEqual([
+      ["txn_draft", canceled],
+      ["txn_ready", canceled],
+    ]);
+  });
+
+  it("never cancels a paid checkout, but cancels the unpaid one beside it", async () => {
+    stubCheckouts(checkout("txn_paid", "paid"), checkout("txn_ready", "ready"));
+
+    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paid");
+    expect(mockClient.transactions.update.mock.calls).toEqual([["txn_ready", canceled]]);
+  });
+
+  it("tells a payment in progress apart from a paid one, and still cancels the next checkout", async () => {
+    stubCheckouts(checkout("txn_paying", "ready"), checkout("txn_ready", "ready"));
+    mockClient.transactions.update.mockRejectedValueOnce(
+      makeApiError({ code: "transaction_immutable_while_processing_payment" }),
+    );
+
+    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paying");
+    expect(mockClient.transactions.update).toHaveBeenLastCalledWith("txn_ready", canceled);
+  });
+
+  it("says paid when one checkout is paid and another is still being paid", async () => {
+    stubCheckouts(checkout("txn_paid", "paid"), checkout("txn_paying", "ready"));
+    mockClient.transactions.update.mockRejectedValueOnce(
+      makeApiError({ code: "transaction_immutable_while_processing_payment" }),
+    );
+
+    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paid");
+  });
+
+  it.each([
+    { status: "paid", state: "paid" },
+    { status: "completed", state: "paid" },
+    { status: "canceled", state: "closed" },
+    { status: "ready", state: "paying" },
+  ])(
+    "answers $state when a refused cancel finds the checkout $status",
+    async ({ status, state }) => {
+      stubCheckouts(checkout("txn_raced", "ready"));
+      mockClient.transactions.update.mockRejectedValueOnce(
+        makeApiError({ code: "transaction_invalid_status_change" }),
+      );
+      mockClient.transactions.get.mockResolvedValueOnce(checkout("txn_raced", status));
+
+      expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe(state);
+      expect(mockClient.transactions.get).toHaveBeenCalledExactlyOnceWith("txn_raced");
+    },
+  );
+
+  it.each([
+    {
+      call: "listing",
+      fail: (err: Error) => {
+        mockClient.transactions.list.mockReturnValueOnce({
+          [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(err) }),
+        });
+      },
+    },
+    {
+      call: "canceling",
+      fail: (err: Error) => {
+        stubCheckouts(checkout("txn_ready", "ready"));
+        mockClient.transactions.update.mockRejectedValueOnce(err);
+      },
+    },
+    {
+      call: "reading a settled checkout again",
+      fail: (err: Error) => {
+        stubCheckouts(checkout("txn_ready", "ready"));
+        mockClient.transactions.update.mockRejectedValueOnce(
+          makeApiError({ code: "transaction_invalid_status_change" }),
+        );
+        mockClient.transactions.get.mockRejectedValueOnce(err);
+      },
+    },
+  ])("wraps a failure while $call as a provider error", async ({ fail }) => {
+    fail(makeApiError({ type: "service", code: "internal_error" }));
+
+    await expect(makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).rejects.toMatchObject({
       name: "PaddleProviderError",
       kind: "unavailable",
     });

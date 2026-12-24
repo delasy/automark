@@ -15,7 +15,7 @@ import { recordRequests } from "./support/page-data";
 import {
   isPlanRead,
   lapseTeamViaApi,
-  refuseCheckoutAsConfirming,
+  refuseCheckout,
   seedPlanActivationPending,
   seedTeamSubscriptionViaApi,
   waitForPlanRead,
@@ -254,6 +254,46 @@ test.describe("Subscribing (authenticated, owner)", () => {
     }
   });
 
+  test("says an earlier payment is still being processed, and opens checkout again once it failed", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("tp-paying");
+    const teamId = await createEndedTeam(apiRequest, "Plan Payment In Progress Team", slug);
+    const section = subscriptionSection(page);
+
+    try {
+      await refuseCheckout(page, teamId, errors.PAYMENT_IN_PROGRESS);
+
+      await test.step("the owner subscribes while the payment is in progress", async () => {
+        await page.goto(routes.teamBilling(slug));
+        await subscribeButton(section).click();
+        await expect(
+          page.getByText(
+            "Your last payment is still being processed. Try again in a few minutes.",
+            { exact: true },
+          ),
+        ).toBeVisible();
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+        await expect(stateLine(section, CONFIRMING_LINE)).toHaveCount(0);
+      });
+
+      await test.step("the owner reloads, and can subscribe once the payment failed", async () => {
+        await page.route(`**/api/teams/${teamId}/subscription/checkout`, (route) =>
+          fulfillJson(route, httpStatus.OK, {
+            success: true,
+            data: { transactionId: "txn_e2e_after_failed_payment" },
+          }),
+        );
+        await page.reload();
+        await subscribeButton(section).click();
+        await expect(page.getByRole("dialog", { name: "Checkout" })).toBeVisible();
+      });
+    } finally {
+      await deleteTeamIfPresent(apiRequest, teamId);
+    }
+  });
+
   test("refuses a second checkout and shows the subscription that went live in the meantime", async ({
     apiRequest,
     page,
@@ -430,7 +470,7 @@ test.describe("Confirming a completed checkout (authenticated, owner)", () => {
     const confirming = stateLine(section, CONFIRMING_LINE);
 
     try {
-      await refuseCheckoutAsConfirming(page, teamId);
+      await refuseCheckout(page, teamId, errors.SUBSCRIPTION_CONFIRMING);
 
       await test.step("the owner subscribes in a browser that knows of no payment", async () => {
         await page.goto(routes.teamBilling(slug));
@@ -583,7 +623,7 @@ test.describe("A live subscription (authenticated, owner)", () => {
             exact: true,
           }),
         ).toBeVisible();
-        await dialog.getByRole("button", { exact: true, name: "Cancel" }).click();
+        await dialog.getByRole("button", { exact: true, name: "Go back" }).click();
         await expect(line, "a refused cancel should leave the subscription renewing").toBeVisible();
       });
     } finally {

@@ -25,6 +25,7 @@ model Lead {
   grades    SignalGrade[]
 
   @@unique([productId, personKey])
+  @@index([teamId, createdAt])
   @@index([teamId, status, topScore])
   @@index([personId])
   @@index([personKey])
