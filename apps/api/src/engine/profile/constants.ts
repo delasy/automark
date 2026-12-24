@@ -15,6 +15,9 @@ export const profileConstants = {
   voiceMaxLength: 200,
   painPointMaxLength: 160,
   maxPainPoints: 8,
+  maxEditedPainPoints: 10,
+  exclusionMaxLength: 80,
+  maxExclusions: 50,
   maxCompetitors: 3,
   templateTextMaxLength: { reply: 280, direct: 300, email: 1000 },
   templateInstructionsMaxLength: 500,
@@ -22,4 +25,5 @@ export const profileConstants = {
   minPhraseTerms: 2,
   maxPhraseTerms: 8,
   searchMix: { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 3 },
+  trackingLimits: { reddit: 16, x: 16, linkedin: 10, competitor: 6 },
 } as const;

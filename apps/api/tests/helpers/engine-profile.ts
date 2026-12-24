@@ -16,6 +16,13 @@ const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
 type AnswerInput = (input: unknown) => Promise<unknown>;
 type ModelAnswer = AnswerInput | Record<string, unknown> | Response;
 
+interface FakeBrand {
+  name?: string;
+  socials: Record<string, string>;
+}
+
+type BrandAnswer = Record<string, string> | Response | (() => Promise<FakeBrand>);
+
 const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.string() });
 
 const CompletionRequestSchema = z.object({
@@ -117,24 +124,28 @@ export function answerModel(profile: ModelAnswer, plan: ModelAnswer = acmePlan):
   return requests;
 }
 
-export function answerBrands(socials: Record<string, Record<string, string> | Response>): string[] {
+export function answerBrands(brands: Record<string, BrandAnswer>): string[] {
   const domains: string[] = [];
 
   routeFetch(BRAND_URL, async (request) => {
     const { domain } = BrandRequestSchema.parse(await request.json());
-    const answer = socials[domain];
+    const answer = brands[domain];
     domains.push(domain);
 
     if (answer === undefined) {
       return vendorFailure(httpStatus.NOT_FOUND, "WEBSITE_NOT_FOUND");
     }
 
-    return answer instanceof Response
-      ? answer.clone()
-      : Response.json(
-          { partial: false, brand: { domain, socials: answer } },
-          { headers: { "X-Credits-Used": "10" } },
-        );
+    if (answer instanceof Response) {
+      return answer.clone();
+    }
+
+    const brand = typeof answer === "function" ? await answer() : { socials: answer };
+
+    return Response.json(
+      { partial: false, brand: { domain, ...brand } },
+      { headers: { "X-Credits-Used": "10" } },
+    );
   });
 
   return domains;

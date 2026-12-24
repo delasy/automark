@@ -3,7 +3,6 @@ import {
   type ProductQueryWithQuery,
   repositories,
   type SignalKind,
-  type SignalQuery,
   SignalSource,
 } from "@huglead/db";
 import * as z from "zod";
@@ -11,10 +10,9 @@ import { type QueryDescription, queryFingerprint, queryTerms } from "../fingerpr
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { profileConstants } from "./constants.js";
-import { storedPhrase } from "./search-phrase.js";
+import { phraseKey, storedPhrase } from "./search-phrase.js";
+import { BUYER_KINDS, competitorSearches, roomIn } from "./searches.js";
 import { profileOf } from "./team-product.js";
-
-type SearchBucket = keyof typeof profileConstants.searchMix;
 
 interface PhraseSearch {
   kind: SignalKind;
@@ -41,7 +39,6 @@ const COMMON_WORDS: ReadonlySet<string> = new Set(
   ].flatMap((line) => line.split(" ")),
 );
 
-const BUYER_KINDS = ["asking", "complaining", "describing"] as const;
 const COMPANY_KINDS = ["hiring", "funding", "launch"] as const;
 
 const BuyerSearchesSchema = z.array(z.object({ phrase: z.string(), kind: z.enum(BUYER_KINDS) }));
@@ -53,7 +50,7 @@ const SearchPlanSchema = z.object({
   web: z.array(z.object({ phrase: z.string(), kind: z.enum(COMPANY_KINDS) })),
 });
 
-const { maxPhraseTerms, minPhraseTerms, searchMix } = profileConstants;
+const { maxPhraseTerms, minPhraseTerms } = profileConstants;
 
 const SYSTEM_MESSAGE = `You choose what to search for on Reddit, X, LinkedIn and the web, so that people who need a product are found at the moment they show it.
 
@@ -71,22 +68,6 @@ For each source, list phrases with their kind, the best first and never more tha
 
 Kinds for "reddit", "x" and "linkedin": "asking" (wants a recommendation or an answer), "complaining" (is unhappy with a product or a situation), "describing" (tells about the problem without asking). Kinds for "web": "hiring", "funding", "launch".`;
 
-function phraseKey(phrase: string): string {
-  return queryTerms({ type: "phrase", phrase }).join(" ");
-}
-
-function bucketOf({ source, spec }: SignalQuery): SearchBucket {
-  return spec.type === "competitor" ? "competitor" : source;
-}
-
-function roomIn(bucket: SearchBucket, subscriptions: readonly ProductQueryWithQuery[]): number {
-  const live = subscriptions.filter(
-    ({ droppedAt, query }) => droppedAt === null && bucketOf(query) === bucket,
-  );
-
-  return Math.max(searchMix[bucket] - live.length, 0);
-}
-
 function planCompetitors(
   { competitors }: Product,
   subscriptions: readonly ProductQueryWithQuery[],
@@ -94,17 +75,7 @@ function planCompetitors(
   const known = new Set(subscriptions.map(({ query }) => query.fingerprint));
 
   return competitors
-    .flatMap(({ domain, linkedinUrl }): QueryDescription[] =>
-      linkedinUrl === null
-        ? []
-        : [
-            {
-              source: "linkedin",
-              kind: "engaging",
-              spec: { type: "competitor", domain, linkedinUrl },
-            },
-          ],
-    )
+    .flatMap(competitorSearches)
     .filter((search) => !known.has(queryFingerprint(search)))
     .slice(0, roomIn("competitor", subscriptions));
 }

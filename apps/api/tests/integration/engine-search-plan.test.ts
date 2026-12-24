@@ -460,6 +460,47 @@ describe("retrying a build on D1 (integration)", () => {
     await expect(watchedPhrases("x")).resolves.toEqual(["still waiting for payment"]);
   });
 
+  it("watches the competitors of a rewritten profile instead of those of the profile it replaced", async () => {
+    const profileNaming = (...names: string[]) => ({
+      ...acmeProfile,
+      competitors: names.map((name) => ({ name, domain: `${name}.example` })),
+    });
+    const replaced = ["rival", "twin", "third"];
+    answerBrands(
+      Object.fromEntries(
+        [...replaced, "newcomer"].map((name) => [
+          `${name}.example`,
+          { linkedin: `https://linkedin.com/company/${name}` },
+        ]),
+      ),
+    );
+    answerModel(profileNaming(...replaced), async () => {
+      vi.spyOn(repositories.product, "update").mockRejectedValueOnce(new Error("D1 lost"));
+      return acmePlan;
+    });
+    await startBuild();
+    await expect(deliverBuild()).resolves.toEqual(RETRIED);
+    await expect(liveCounts()).resolves.toMatchObject({ competitor: 3 });
+
+    sentJobs.length = 0;
+    await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
+    answerModel(profileNaming("newcomer", "twin"));
+    await startBuild("acme.example", "Acme reminds late payers.");
+    await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+
+    const searches = await liveSearches();
+    const domains = searches.flatMap(({ spec }) =>
+      spec.type === "competitor" ? [spec.domain] : [],
+    );
+    expect(domains.toSorted()).toEqual(["newcomer.example", "twin.example"]);
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: "newcomer.example", watched: true },
+        { domain: "twin.example", watched: true },
+      ],
+    });
+  });
+
   it.each([
     { given: "a description", description: "Acme reminds late payers.", reads: 2 },
     { given: "nothing new", description: undefined, reads: 1 },

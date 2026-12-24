@@ -1,6 +1,13 @@
 import { type Product, repositories } from "@huglead/db";
+import * as z from "zod";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
 import { profileConstants } from "./constants.js";
+import { liveOf, watchedCompetitor } from "./searches.js";
+
+export const productIdSchema = z
+  .string()
+  .optional()
+  .describe("Needed only when the team has several products.");
 
 export function isBuildStalled({ status, updatedAt }: Product): boolean {
   return (
@@ -26,17 +33,14 @@ export function profileOf(product: Product) {
 }
 
 async function watchedBy({ competitors, id }: Product) {
-  const subscriptions = await repositories.productQuery.listByProductId(id);
-  const live = subscriptions.filter(({ droppedAt }) => droppedAt === null);
+  const live = liveOf(await repositories.productQuery.listByProductId(id));
 
   return {
     phrases: live.flatMap(({ leadCount, query: { kind, source, spec } }) =>
       spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
     ),
     competitors: competitors.map(({ domain, name }) => {
-      const subscription = live.find(
-        ({ query: { spec } }) => spec.type === "competitor" && spec.domain === domain,
-      );
+      const subscription = live.find((candidate) => watchedCompetitor(candidate) === domain);
 
       return {
         name,
@@ -99,22 +103,26 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
   }
 }
 
+export async function findTeamProduct(teamId: string, productId: string): Promise<Product> {
+  const product = await repositories.product.findByIdAndTeamId(productId, teamId);
+
+  if (product === null) {
+    throw new ToolError(
+      "not_found",
+      "There is no product with this product_id. Call get_product without one to see which products exist.",
+    );
+  }
+
+  return product;
+}
+
 export async function answerForProduct(
   teamId: string,
   productId: string | undefined,
   answer: (product: Product) => Promise<ToolResult>,
 ): Promise<ToolResult> {
   if (productId !== undefined) {
-    const product = await repositories.product.findByIdAndTeamId(productId, teamId);
-
-    if (product === null) {
-      throw new ToolError(
-        "not_found",
-        "There is no product with this product_id. Call get_product without one to see which products exist.",
-      );
-    }
-
-    return answer(product);
+    return answer(await findTeamProduct(teamId, productId));
   }
 
   const products = await repositories.product.listByTeamId(teamId);
@@ -136,4 +144,14 @@ export async function answerForProduct(
   }
 
   return answer(product);
+}
+
+export async function changeProduct(
+  teamId: string,
+  productId: string | undefined,
+  change: (product: Product) => Promise<ToolResult>,
+): Promise<ToolResult> {
+  return answerForProduct(teamId, productId, async (product) =>
+    product.status === "ready" ? change(product) : productAnswer(product),
+  );
 }

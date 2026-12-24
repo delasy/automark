@@ -18,6 +18,7 @@ export interface ProposedCompetitor {
 
 interface CompetitorPage {
   linkedinUrl: string | null;
+  name: string | null;
 }
 
 type Competitor = Product["competitors"][number];
@@ -30,7 +31,12 @@ const UNKNOWN_DOMAIN_CODES: ReadonlySet<string | null> = new Set([
 ]);
 
 const BrandSchema = z.object({
-  brand: z.object({ socials: z.object({ linkedin: z.string().nullish() }).nullish() }).nullish(),
+  brand: z
+    .object({
+      name: z.string().nullish(),
+      socials: z.object({ linkedin: z.string().nullish() }).nullish(),
+    })
+    .nullish(),
 });
 
 function companyPageUrl(url: string | null | undefined): string | null {
@@ -38,7 +44,7 @@ function companyPageUrl(url: string | null | undefined): string | null {
   return canonicalUrl !== null && LINKEDIN_COMPANY_URL.test(canonicalUrl) ? canonicalUrl : null;
 }
 
-async function lookUpCompetitorPage(
+export async function lookUpCompetitorPage(
   domain: string,
   productId: string,
 ): Promise<CompetitorPage | null> {
@@ -56,18 +62,21 @@ async function lookUpCompetitorPage(
       timeoutMs: LOOKUP_TIMEOUT_MS,
     });
 
-    return { linkedinUrl: companyPageUrl(brand?.socials?.linkedin) };
+    return {
+      linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
+      name: cleanProfileText(brand?.name ?? "", profileConstants.nameMaxLength) || null,
+    };
   } catch (err) {
     if (err instanceof VendorError && UNKNOWN_DOMAIN_CODES.has(err.code)) {
       return null;
     }
 
     reportError(err, { extra: { phase: "profile_competitor", productId } });
-    return { linkedinUrl: null };
+    return { linkedinUrl: null, name: null };
   }
 }
 
-function publicCompetitorDomain(website: string): string | null {
+export function publicCompetitorDomain(website: string): string | null {
   const domain = competitorDomain(website);
   return domain !== null && assertPublicUrl(`https://${domain}`).ok ? domain : null;
 }
@@ -101,7 +110,7 @@ export async function lookUpCompetitors(
   const competitors = await Promise.all(
     usableCompetitors(proposed, url).map(async (competitor) => {
       const page = await lookUpCompetitorPage(competitor.domain, productId);
-      return page === null ? [] : [{ ...competitor, ...page }];
+      return page === null ? [] : [{ ...competitor, linkedinUrl: page.linkedinUrl }];
     }),
   );
 

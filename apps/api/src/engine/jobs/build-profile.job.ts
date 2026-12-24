@@ -4,6 +4,7 @@ import { lookUpCompetitors } from "../profile/competitors.js";
 import { templateOrDefault } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
+import { liveOf, watchedCompetitor } from "../profile/searches.js";
 import { writeProfile } from "../profile/write-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
@@ -47,9 +48,15 @@ async function storeProfile(product: Product): Promise<Product | null> {
 }
 
 async function startSearches(product: Product, sources: SignalSources): Promise<void> {
-  const { id: productId } = product;
-  const subscriptions = await repositories.productQuery.listByProductId(productId);
-  const live = subscriptions.filter(({ droppedAt }) => droppedAt === null);
+  const { competitors, id: productId } = product;
+  const all = await repositories.productQuery.listByProductId(productId);
+  // An attempt that never finished may still watch competitors of the profile this one replaced.
+  const replaced = liveOf(all).filter((search) => {
+    const watched = watchedCompetitor(search);
+    return watched !== null && !competitors.some(({ domain }) => domain === watched);
+  });
+  const subscriptions = all.filter((search) => !replaced.includes(search));
+  const live = liveOf(subscriptions);
 
   // An earlier attempt may have failed between subscribing and grading the stored signals.
   await Promise.all(
@@ -64,6 +71,10 @@ async function startSearches(product: Product, sources: SignalSources): Promise<
 
   if (live.length === 0 && planned.length === 0) {
     throw new Error("The search plan has no usable search");
+  }
+
+  for (const { queryId } of replaced) {
+    await repositories.productQuery.drop({ now: new Date(), productId, queryId });
   }
 
   for (const search of planned) {
