@@ -24,7 +24,7 @@ ASSETS='^module[.]static_assets[.]aws_s3_object[.]asset\['
 KEPT_ASSETS='^module[.]static_assets[.]aws_s3_object[.]asset\["email/'
 DOMAINS='^module[.]worker_domains([.]|\[)'
 CDN_MODULE='^module[.]static_assets[.]'
-DEPLOY_SECRETS='^module[.]github_actions[.]github_actions_secret[.]this\["WORKER_SECRETS_JSON"\]$'
+DEPLOY_SECRETS='^module[.]github_actions[.]github_actions_(environment_)?secret[.]this\["WORKER_SECRETS_JSON"\]$'
 PROVIDERS='registry[.]terraform[.]io/(cloudflare/cloudflare|hashicorp/(aws|random)|integrations/github)'
 MAX_ASSET_DELETES=30
 SHOWN=20
@@ -105,7 +105,8 @@ def exposes_bucket: (.type == "cloudflare_r2_managed_domain" and .change.after.e
   or (.type == "cloudflare_r2_custom_domain" and (.address | test($cdn_module) | not));
 def owner_update: (.change.actions | index("update") != null)
   and (.type == "cloudflare_account_token"
-    or (.type == "github_actions_secret" and (.address | test($deploy_secrets) | not)));
+    or ((.type == "github_actions_secret" or .type == "github_actions_environment_secret")
+      and (.address | test($deploy_secrets) | not)));
 def line: "\(.change.actions | join("+")) \(.address)" + (if .deposed then " deposed \(.deposed)" else "" end);
 
 (.resource_changes // [] | map(select(.mode != "data"))) as $managed

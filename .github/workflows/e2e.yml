@@ -42,7 +42,7 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/ci-setup
 
       - name: Render API env file
@@ -53,7 +53,7 @@ jobs:
           EOF
 
       - name: Restore the Next.js incremental build cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache
           key: ${{ runner.os }}-nextjs-ci-${{ github.sha }}
@@ -75,7 +75,7 @@ jobs:
           ls -l "$RUNNER_TEMP/e2e-build.tar"
 
       - name: Upload the build for the shards
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-build
           path: ${{ runner.temp }}/e2e-build.tar
@@ -100,7 +100,7 @@ jobs:
         shard: [1, 2]
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/ci-setup
 
       - name: Render API env file
@@ -111,7 +111,7 @@ jobs:
           EOF
 
       - name: Download the build job's outputs
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: e2e-build
           path: ${{ runner.temp }}
@@ -135,7 +135,7 @@ jobs:
       - name: Upload Playwright diagnostics
         if: ${{ failure() || cancelled() || hashFiles('apps/web/test-results/**/trace.zip') != '' }}
         continue-on-error: true
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-diagnostics-${{ matrix.shard }}
           path: |
