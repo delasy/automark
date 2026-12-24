@@ -12,7 +12,7 @@ import {
   answerModel,
   answerScrape,
   changeProducts,
-  deliverJobs,
+  deliverBuildJobs,
   failedOutput,
   modelInput,
   storedProducts,
@@ -148,7 +148,7 @@ describe("set_product on D1 (integration)", () => {
     await expect(setProduct({ description: DESCRIPTION })).resolves.toMatchObject({
       status: "working",
     });
-    await deliverJobs();
+    await deliverBuildJobs();
 
     await expect(modelInput(model[0])).resolves.toEqual({
       website: WEBSITE,
@@ -300,7 +300,7 @@ describe("building a profile on D1 (integration)", () => {
     answerBrands({ "rival.example": { linkedin: LINKEDIN_PAGE } });
     await setProduct();
 
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
     const { id: productId } = await storedProduct();
     await expect(getProduct()).resolves.toEqual({
@@ -369,7 +369,7 @@ describe("building a profile on D1 (integration)", () => {
     answerModel({ ...acmeProfile, ...answer });
     await setProduct();
 
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
     const { id } = await storedProduct();
     await expect(getProduct()).resolves.toEqual({
@@ -382,7 +382,7 @@ describe("building a profile on D1 (integration)", () => {
     answerScrape(failedOutput("WEBSITE_BLOCKED"));
     const model = answerModel({ ...acmeProfile, competitors: [] });
     await setProduct({ description: DESCRIPTION });
-    await deliverJobs();
+    await deliverBuildJobs();
 
     await expect(modelInput(model[0])).resolves.toMatchObject({
       description: DESCRIPTION,
@@ -397,7 +397,7 @@ describe("building a profile on D1 (integration)", () => {
     await setProduct();
     mockLookup.mockResolvedValue([{ address: "169.254.169.254", family: 4 }]);
 
-    await deliverJobs();
+    await deliverBuildJobs();
 
     expect(scrapes).toEqual([]);
     await expect(getProduct()).resolves.toMatchObject({ status: "needs_description" });
@@ -411,16 +411,16 @@ describe("building a profile on D1 (integration)", () => {
     await setProduct();
     const jobs = [...sentJobs];
 
-    await expect(deliverJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(deliverBuildJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
 
     answerScrape(acmePage);
     sentJobs.push(...jobs);
-    await expect(deliverJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(deliverBuildJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
     await expect(getProduct()).resolves.toMatchObject({ status: "working" });
 
     answerModel(acmeProfile);
     sentJobs.push(...jobs);
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
     await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
   });
 
@@ -428,7 +428,7 @@ describe("building a profile on D1 (integration)", () => {
     answerScrape(vendorFailure(httpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
     await setProduct();
 
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
     await expect(getProduct()).resolves.toMatchObject({ status: "needs_description" });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
@@ -444,7 +444,7 @@ describe("building a profile on D1 (integration)", () => {
       answerModel({ ...acmeProfile, competitors: [] });
       await setProduct({ description: DESCRIPTION });
 
-      await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+      await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
       await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
       expect(mockReportError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ status }), {
@@ -461,7 +461,7 @@ describe("building a profile on D1 (integration)", () => {
     answerModel({ ...acmeProfile, competitors: [] });
     await setProduct({ description: DESCRIPTION });
 
-    await expect(deliverJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(deliverBuildJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
 
     await expect(storedProduct()).resolves.toMatchObject({ status: "building", offer: "" });
   });
@@ -492,7 +492,7 @@ describe("building a profile on D1 (integration)", () => {
     const [bystander] = await storedProducts(other);
     sentJobs.length = 1;
 
-    await deliverJobs();
+    await deliverBuildJobs();
 
     const heading = `Acme\n\nInvoices that chase themselves\n\n${order}\n`;
     await expect(modelInput(model[0])).resolves.toMatchObject({
@@ -538,7 +538,7 @@ describe("building a profile on D1 (integration)", () => {
     });
     await setProduct();
 
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
     expect(lookups).toEqual(["unknown.example", "rival.example", "broken.example"]);
     await expect(storedProduct()).resolves.toMatchObject({
@@ -565,7 +565,7 @@ describe("building a profile on D1 (integration)", () => {
     answerBrands({ "rival.example": socials });
     await setProduct();
 
-    await deliverJobs();
+    await deliverBuildJobs();
 
     await expect(storedProduct()).resolves.toMatchObject({
       competitors: [{ domain: "rival.example", linkedinUrl: null }],
@@ -578,12 +578,12 @@ describe("building a profile on D1 (integration)", () => {
     const model = answerModel({ ...acmeProfile, competitors: [] });
     await setProduct();
     const jobs = [...sentJobs];
-    await deliverJobs();
+    await deliverBuildJobs();
     const finished = [await storedProduct(), await getProduct()];
     const calls = [scrapes.length, model.length];
 
     sentJobs.push(...jobs, { type: "profile.build", productId: "deleted" });
-    await expect(deliverJobs()).resolves.toEqual(["acknowledged", "acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged", "acknowledged"]);
 
     expect([await storedProduct(), await getProduct()]).toEqual(finished);
     expect([scrapes.length, model.length]).toEqual(calls);
@@ -616,15 +616,15 @@ describe("building a profile on D1 (integration)", () => {
         await setProduct({ description: DESCRIPTION });
 
         if (restarted === "finished") {
-          await deliverJobs();
+          await deliverBuildJobs();
         }
 
         return { ...acmeProfile, ...answer };
       });
       await setProduct();
 
-      await deliverJobs();
-      await deliverJobs();
+      await deliverBuildJobs();
+      await deliverBuildJobs();
 
       const product = await storedProduct();
       expect(product).toMatchObject({ status: "ready", offer: described.offer });
@@ -644,7 +644,7 @@ describe("building a profile on D1 (integration)", () => {
       { ...team, channel: "reply", instructions: "Earlier", productId, text: "Earlier {signal}" },
     ]);
 
-    await deliverJobs();
+    await deliverBuildJobs();
 
     await expect(repositories.messageTemplate.listByProductId(productId)).resolves.toMatchObject([
       { channel: "direct", text: acmeTemplates.direct.text },

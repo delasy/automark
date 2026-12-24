@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import type { JobHandlers } from "../../src/engine/handlers.js";
+import type { EngineMessage } from "../../src/engine/messages.js";
 import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { sentJobs } from "./cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
@@ -167,10 +168,17 @@ export async function changeProducts(
   await prisma.product.updateMany({ where: { teamId }, data });
 }
 
-export async function deliverJobs(handlers?: JobHandlers): Promise<unknown[]> {
+function isBuildJob({ type }: EngineMessage): boolean {
+  return type === "profile.build";
+}
+
+export async function deliverBuildJobs(handlers?: JobHandlers): Promise<unknown[]> {
+  const jobs = sentJobs.splice(0);
+  sentJobs.push(...jobs.filter((job) => !isBuildJob(job)));
+
   outcomes.clear();
   await consumeEngineBatch(
-    batchOf(...sentJobs.splice(0).map((job) => delivery(randomUUID(), job))),
+    batchOf(...jobs.filter(isBuildJob).map((job) => delivery(randomUUID(), job))),
     handlers,
   );
 

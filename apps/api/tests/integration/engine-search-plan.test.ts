@@ -19,7 +19,7 @@ import {
   answerModel,
   answerScrape,
   changeProducts,
-  deliverJobs,
+  deliverBuildJobs,
   storedProducts,
   vendorFailure,
 } from "../helpers/engine-profile.js";
@@ -72,7 +72,7 @@ async function startBuild(
 }
 
 async function deliverBuild(sources: SignalSources = memorySource().sources): Promise<unknown[]> {
-  return deliverJobs({
+  return deliverBuildJobs({
     "profile.build": async () => (message) => buildProfileJob(message, sources),
   });
 }
