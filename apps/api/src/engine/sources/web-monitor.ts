@@ -155,7 +155,6 @@ async function saveCreated(
 
   const query = await repositories.signalQuery.findById(queryId);
 
-  // A run that found this monitor by its tag may have saved it first.
   if (query?.externalMonitorId !== monitorId) {
     await deleteMonitor(client, monitorId);
   }
@@ -193,7 +192,6 @@ export async function stopMonitor({ externalMonitorId, id }: SignalQuery): Promi
 
   await Promise.all(others.map((monitorId) => deleteMonitor(client, monitorId)));
 
-  // Last, because its id stays saved when any step fails.
   if (externalMonitorId !== null) {
     await deleteMonitor(client, externalMonitorId);
   }
