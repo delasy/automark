@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { RenderedEmail, RenderPlanDowngradeDroppedParams } from "../src/index.js";
+import type { RenderedEmail } from "../src/index.js";
 import {
   renderChangeEmailConfirmationEmail,
   renderChangeEmailVerificationEmail,
@@ -9,22 +9,8 @@ import {
   renderMagicLinkEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
-  renderPlanDowngradeDroppedEmail,
   renderTeamInviteEmail,
 } from "../src/index.js";
-
-const appUrl = "https://app.example";
-const cdnUrl = "https://cdn.example";
-
-const downgradeDropped: RenderPlanDowngradeDroppedParams = {
-  appUrl,
-  cdnUrl,
-  billingUrl: "https://app.example/teams/huglead/billing",
-  teamName: "Huglead Rocketry",
-  plan: "Solo",
-  currentPlan: "Team",
-  date: "August 1, 2026",
-};
 
 interface TemplateCase {
   name: string;
@@ -61,8 +47,6 @@ const TypedArb = fc.oneof(
     ),
   }),
 );
-
-const PlanArb = fc.constantFrom("Free", "Solo", "Team", "Business");
 
 const SupportEmailArb = fc.emailAddress().filter((address) => !address.includes("{{"));
 
@@ -148,25 +132,6 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       typed: [params.teamName, params.inviterName],
       subject: [params.teamName],
     })),
-  fc
-    .record({
-      appUrl: LinkArb,
-      cdnUrl: LinkArb,
-      billingUrl: LinkArb,
-      teamName: TypedArb,
-      plan: PlanArb,
-      currentPlan: PlanArb,
-      date: fc.constantFrom("August 1, 2026", "December 31, 2027"),
-    })
-    .map((params) => ({
-      name: "plan downgrade dropped",
-      email: renderPlanDowngradeDroppedEmail(params),
-      benign: renderPlanDowngradeDroppedEmail({ ...params, teamName: BENIGN }),
-      cdnUrl: params.cdnUrl,
-      given: [params.appUrl, params.billingUrl, params.plan, params.currentPlan, params.date],
-      typed: [params.teamName],
-      subject: [params.plan],
-    })),
 );
 
 function escaped(value: string): string {
@@ -239,23 +204,5 @@ describe("email renderers", () => {
         expect(htmlAfterFooter).toMatch(/^<\/p><p[^>]*><a [^>]*>huglead\.com<\/a><\/p>/);
       }),
     );
-  });
-});
-
-describe("renderPlanDowngradeDroppedEmail", () => {
-  it("tells the owner the team stays on its plan at its price, and why", () => {
-    const { text } = renderPlanDowngradeDroppedEmail(downgradeDropped);
-
-    expect(text).toContain(
-      "on August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
-        "on Team at the Team price.",
-    );
-  });
-
-  it("links the Billing page to schedule the downgrade again", () => {
-    const email = renderPlanDowngradeDroppedEmail(downgradeDropped);
-
-    expect(email.html).toContain('href="https://app.example/teams/huglead/billing"');
-    expect(email.text).toContain("fit the team within Solo's limits and schedule it again");
   });
 });

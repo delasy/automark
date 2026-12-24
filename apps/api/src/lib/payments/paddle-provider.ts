@@ -6,12 +6,12 @@ import {
   type CreateAddressRequestBody,
   type EventEntity,
   type Price,
-  type ProrationBillingMode,
   type Subscription,
   type Transaction,
 } from "@paddle/paddle-node-sdk";
 import * as z from "zod";
 import { env } from "../../env.js";
+import { TeamPlanCustomDataSchema, type TeamPlanCustomData } from "./team-plan-custom-data.js";
 
 export interface PaddleCustomerSummary {
   id: string;
@@ -19,13 +19,7 @@ export interface PaddleCustomerSummary {
 }
 
 export type PaddleProviderErrorKind =
-  | "unconfigured"
-  | "conflict"
-  | "rate_limited"
-  | "unavailable"
-  | "timeout"
-  | "payment_declined"
-  | "failed";
+  "unconfigured" | "conflict" | "rate_limited" | "unavailable" | "timeout" | "failed";
 
 export class PaddleProviderError extends Error {
   public constructor(
@@ -55,13 +49,6 @@ export interface PaddleSubscriptionCheckoutInput {
   addressId: string;
   teamId: string;
   priceId: string;
-}
-
-export type PaddleProrationBillingMode = ProrationBillingMode;
-
-export interface PaddleSubscriptionUpdateInput {
-  priceId: string;
-  prorationBillingMode: PaddleProrationBillingMode;
 }
 
 const TEAM_PLAN_QUANTITY = 1;
@@ -106,9 +93,10 @@ export interface PaddlePeriod {
 
 export interface PaddlePriceSummary {
   id: string;
-  lookupKey: string;
+  lookupKey: string | null;
   amountMinor: number;
   currency: string;
+  countryPriceCount: number;
   billingCycle: PaddlePeriod | null;
   trialPeriod: PaddlePeriod | null;
   quantityMinimum: number;
@@ -140,10 +128,6 @@ function toProviderError(err: unknown): PaddleProviderError {
 
     if (err.type === "service") {
       return new PaddleProviderError("unavailable", err.message);
-    }
-
-    if (err.code === "subscription_payment_declined") {
-      return new PaddleProviderError("payment_declined", err.message);
     }
 
     return new PaddleProviderError("failed", err.message);
@@ -230,24 +214,19 @@ export class PaddleProvider {
     }
   }
 
-  public async listRecurringPrices(productId: string): Promise<PaddlePriceSummary[]> {
+  public async listPrices(productId: string): Promise<PaddlePriceSummary[]> {
     const client = this.requireClient();
 
     try {
       const collection = client.prices.list({
         productId: [productId],
         status: ["active"],
-        recurring: true,
       });
 
       const summaries: PaddlePriceSummary[] = [];
 
       for await (const price of collection) {
-        const summary = toPriceSummary(price);
-
-        if (summary !== null) {
-          summaries.push(summary);
-        }
+        summaries.push(toPriceSummary(price));
       }
 
       return summaries;
@@ -291,11 +270,32 @@ export class PaddleProvider {
       const transaction = await client.transactions.create({
         customerId: input.customerId,
         addressId: input.addressId,
-        customData: { kind: "team_plan", teamId: input.teamId },
+        customData: {
+          kind: "team_plan",
+          teamId: input.teamId,
+        } satisfies TeamPlanCustomData,
         items: [{ priceId: input.priceId, quantity: TEAM_PLAN_QUANTITY }],
       });
 
       return transaction.id;
+    } catch (err) {
+      throw toProviderError(err);
+    }
+  }
+
+  public async hasOpenTeamSubscription(customerId: string, teamId: string): Promise<boolean> {
+    const client = this.requireClient();
+
+    try {
+      const collection = client.subscriptions.list({ customerId: [customerId] });
+
+      for await (const subscription of collection) {
+        if (subscription.status !== "canceled" && namesTeam(subscription, teamId)) {
+          return true;
+        }
+      }
+
+      return false;
     } catch (err) {
       throw toProviderError(err);
     }
@@ -312,24 +312,6 @@ export class PaddleProvider {
         return null;
       }
 
-      throw toProviderError(err);
-    }
-  }
-
-  public async updateSubscription(
-    subscriptionId: string,
-    input: PaddleSubscriptionUpdateInput,
-  ): Promise<PaddleSubscriptionSummary> {
-    const client = this.requireClient();
-
-    try {
-      const subscription = await client.subscriptions.update(subscriptionId, {
-        items: [{ priceId: input.priceId, quantity: TEAM_PLAN_QUANTITY }],
-        prorationBillingMode: input.prorationBillingMode,
-      });
-
-      return toSubscriptionSummary(subscription);
-    } catch (err) {
       throw toProviderError(err);
     }
   }
@@ -474,19 +456,15 @@ function toAddressBody(input: PaddleAddressInput): CreateAddressRequestBody {
 
 const PriceCustomDataSchema = z.object({ lookup_key: z.string().min(1) });
 
-function toPriceSummary(price: Price): PaddlePriceSummary | null {
+function toPriceSummary(price: Price): PaddlePriceSummary {
   const customData = PriceCustomDataSchema.safeParse(price.customData);
-  const amountMinor = Number(price.unitPrice.amount);
-
-  if (!customData.success || !Number.isFinite(amountMinor)) {
-    return null;
-  }
 
   return {
     id: price.id,
-    lookupKey: customData.data.lookup_key,
-    amountMinor,
+    lookupKey: customData.success ? customData.data.lookup_key : null,
+    amountMinor: Number(price.unitPrice.amount),
     currency: price.unitPrice.currencyCode,
+    countryPriceCount: price.unitPriceOverrides.length,
     billingCycle: toPeriod(price.billingCycle),
     trialPeriod: toPeriod(price.trialPeriod),
     quantityMinimum: price.quantity.minimum,
@@ -496,6 +474,12 @@ function toPriceSummary(price: Price): PaddlePriceSummary | null {
 
 function toPeriod(period: PaddlePeriod | null): PaddlePeriod | null {
   return period === null ? null : { interval: period.interval, frequency: period.frequency };
+}
+
+function namesTeam(subscription: Subscription, teamId: string): boolean {
+  const customData = TeamPlanCustomDataSchema.safeParse(subscription.customData);
+
+  return customData.success && customData.data.teamId === teamId;
 }
 
 function toSubscriptionSummary(subscription: Subscription): PaddleSubscriptionSummary {

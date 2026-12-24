@@ -2,7 +2,6 @@ import type {
   RenderChangeEmailConfirmationParams,
   RenderedEmail,
   RenderEmailChangedParams,
-  RenderPlanDowngradeDroppedParams,
 } from "@huglead/emails";
 import { httpStatus } from "@huglead/shared/constants";
 import { createHash } from "node:crypto";
@@ -30,7 +29,6 @@ const {
   mockRenderPasswordResetEmail,
   mockRenderPasswordChangedEmail,
   mockRenderTeamInviteEmail,
-  mockRenderPlanDowngradeDroppedEmail,
   mockReportError,
   mockEnv,
 } = vi.hoisted(() => ({
@@ -86,8 +84,6 @@ const {
       text: string;
     }
   >(),
-  mockRenderPlanDowngradeDroppedEmail:
-    vi.fn<(params: RenderPlanDowngradeDroppedParams) => RenderedEmail>(),
   mockReportError: vi.fn(),
   mockEnv: {
     E2E: false,
@@ -106,7 +102,6 @@ vi.mock("@huglead/emails", () => ({
   renderPasswordResetEmail: mockRenderPasswordResetEmail,
   renderPasswordChangedEmail: mockRenderPasswordChangedEmail,
   renderTeamInviteEmail: mockRenderTeamInviteEmail,
-  renderPlanDowngradeDroppedEmail: mockRenderPlanDowngradeDroppedEmail,
 }));
 
 vi.mock("@huglead/shared/constants", async (importOriginal) => ({
@@ -116,7 +111,6 @@ vi.mock("@huglead/shared/constants", async (importOriginal) => ({
     helloSender: "hello@mail.huglead.com",
     support: "support@huglead.com",
   },
-  planLabels: { solo: "Solo", team: "Team", business: "Business", enterprise: "Enterprise" },
   routes: {
     teamBilling: (teamSlug: string) => `/${teamSlug}/settings/billing`,
   },
@@ -178,26 +172,12 @@ beforeEach(() => {
     html: "<p>your password was changed, contact support@huglead.com</p>",
     text: "your password was changed, contact support@huglead.com",
   });
-  mockRenderPlanDowngradeDroppedEmail.mockReturnValue({
-    subject: "Alpha stays on Business",
-    html: "<p>Alpha stays on Business</p>",
-    text: "Alpha stays on Business",
-  });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-const downgrade = {
-  toEmail: "owner@huglead.com",
-  teamName: "Alpha",
-  teamSlug: "alpha",
-  plan: "team",
-  currentPlan: "business",
-  effectiveAt: new Date("2026-08-01T00:00:00.000Z"),
-} as const;
 
 type EmailServiceInstance = InstanceType<typeof EmailService>;
 
@@ -293,13 +273,6 @@ describe("EmailService constructor", () => {
         }),
     },
     {
-      method: "sendPlanDowngradeDropped",
-      render: mockRenderPlanDowngradeDroppedEmail,
-      recipient: "owner@huglead.com",
-      typed: ["owner@huglead.com"],
-      send: (service: EmailServiceInstance) => service.sendPlanDowngradeDropped(downgrade),
-    },
-    {
       method: "sendPasswordChanged",
       render: mockRenderPasswordChangedEmail,
       recipient: "alice@huglead.com",
@@ -371,21 +344,6 @@ describe("EmailService Resend transport", () => {
       "Resend send failed (application_error): Unable to fetch data. The request could not be resolved.",
     );
     await expect(sent).rejects.toMatchObject({ cause: networkError });
-  });
-});
-
-describe("EmailService.sendPlanDowngradeDropped", () => {
-  it("dates a downgrade due just before midnight UTC on that UTC day", async () => {
-    fetchMock.mockResolvedValueOnce(resendAccepted());
-
-    await new EmailService().sendPlanDowngradeDropped({
-      ...downgrade,
-      effectiveAt: new Date("2026-07-31T23:30:00.000Z"),
-    });
-
-    expect(mockRenderPlanDowngradeDroppedEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ date: "July 31, 2026" }),
-    );
   });
 });
 

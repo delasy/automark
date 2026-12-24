@@ -56,12 +56,7 @@ export function MembersPage() {
 
       <Presence>
         {inviteOpen ? (
-          <InviteMemberModal
-            onClose={() => setInviteOpen(false)}
-            teamId={team.id}
-            teamSlug={team.slug}
-            viewerRole={team.viewerRole}
-          />
+          <InviteMemberModal onClose={() => setInviteOpen(false)} teamId={team.id} />
         ) : null}
       </Presence>
     </TeamSettingsLayout>

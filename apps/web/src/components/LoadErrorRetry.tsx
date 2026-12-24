@@ -22,7 +22,7 @@ export function LoadErrorRetry({ message, onRetry, retrying }: Readonly<LoadErro
         status={retrying ? "pending" : "idle"}
         variant="outline"
       >
-        {retrying ? "Retrying…" : "Retry"}
+        {retrying ? "Trying…" : "Try again"}
       </Button>
     </div>
   );

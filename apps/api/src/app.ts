@@ -10,7 +10,6 @@ import { auth } from "./lib/auth.js";
 import { makeCorsOriginCheck } from "./lib/cors.js";
 import { applyErrorHandler } from "./lib/error-handler.js";
 import type { AppEnv } from "./lib/factory.js";
-import { getPlanPricesOrE2eFixture } from "./lib/payments/paddle-price-catalog.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
 import { authLimiter } from "./middlewares/limiter.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
@@ -39,17 +38,12 @@ import {
   makeTeamBillingAddressUpdateHandler,
   makeTeamBillingGetHandler,
   makeTeamPlanCancelHandler,
-  makeTeamPlanChangeHandler,
   makeTeamPlanCheckoutHandler,
   makeTeamPlanGetHandler,
-  makeTeamPlanIntervalChangeHandler,
-  makeTeamPlanOnboardingSelectHandler,
   makeTeamPlanPaymentMethodHandler,
   makeTeamPlanPendingCancelHandler,
   pingHandler,
   pingRoute,
-  plansListHandler,
-  plansListRoute,
   readyHandler,
   readyRoute,
   teamBillingAddressUpdateRoute,
@@ -67,11 +61,8 @@ import {
   teamMembersUpdateHandler,
   teamMembersUpdateRoute,
   teamPlanCancelRoute,
-  teamPlanChangeRoute,
   teamPlanCheckoutRoute,
   teamPlanGetRoute,
-  teamPlanIntervalChangeRoute,
-  teamPlanOnboardingSelectRoute,
   teamPlanPaymentMethodRoute,
   teamPlanPendingCancelRoute,
   teamsCreateHandler,
@@ -142,11 +133,7 @@ registerTeamAccessE2eRoute(baseApp);
 const accountDeps = { accountService };
 const avatarDeps = { avatarService };
 const teamBillingDeps = { teamBillingService };
-const teamPlanDeps = {
-  teamPlanService,
-  teamPlanBillingService,
-  getPlanPrices: getPlanPricesOrE2eFixture,
-};
+const teamPlanDeps = { teamPlanService, teamPlanBillingService };
 
 export const app = baseApp
   .openapi(healthRoute, healthHandler)
@@ -176,15 +163,11 @@ export const app = baseApp
   .openapi(teamBillingAddressUpdateRoute, makeTeamBillingAddressUpdateHandler(teamBillingDeps))
   .openapi(teamPlanGetRoute, makeTeamPlanGetHandler(teamPlanDeps))
   .openapi(teamPlanCheckoutRoute, makeTeamPlanCheckoutHandler(teamPlanDeps))
-  .openapi(teamPlanOnboardingSelectRoute, makeTeamPlanOnboardingSelectHandler(teamPlanDeps))
-  .openapi(teamPlanChangeRoute, makeTeamPlanChangeHandler(teamPlanDeps))
-  .openapi(teamPlanIntervalChangeRoute, makeTeamPlanIntervalChangeHandler(teamPlanDeps))
   .openapi(teamPlanCancelRoute, makeTeamPlanCancelHandler(teamPlanDeps))
   .openapi(teamPlanPendingCancelRoute, makeTeamPlanPendingCancelHandler(teamPlanDeps))
   .openapi(teamPlanPaymentMethodRoute, makeTeamPlanPaymentMethodHandler(teamPlanDeps))
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler)
-  .openapi(plansListRoute, plansListHandler)
   .openapi(onboardingTeamSuggestionRoute, onboardingTeamSuggestionHandler);
 
 app.get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /\n"));

@@ -1,4 +1,4 @@
-import { e2e } from "@huglead/shared/constants";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
 import type { SeedTeamSubscriptionE2eBody } from "@huglead/shared/validators";
 import type { APIRequestContext, Page, Request } from "@playwright/test";
 import { ACTIVATION_POLL_TIMEOUT_MS } from "../../src/hooks/useTeamPlanActivationPending";
@@ -34,13 +34,27 @@ export async function seedTeamSubscriptionViaApi(
   ).toBe(true);
 }
 
-export async function seedPlanActivationPending(page: Page, teamId: string): Promise<void> {
+export async function seedPlanActivationPending(
+  page: Page,
+  teamId: string,
+  completedAt: number = Date.now(),
+): Promise<void> {
   await page.addInitScript(
     ({ key, pollUntil }) => window.localStorage.setItem(key, String(pollUntil)),
     {
       key: teamPlanActivationPendingKey(teamId),
-      pollUntil: Date.now() + ACTIVATION_POLL_TIMEOUT_MS,
+      pollUntil: completedAt + ACTIVATION_POLL_TIMEOUT_MS,
     },
+  );
+}
+
+export async function refuseCheckoutAsConfirming(page: Page, teamId: string): Promise<void> {
+  await page.route(`**/api/teams/${teamId}/subscription/checkout`, (route) =>
+    route.fulfill({
+      status: httpStatus.CONFLICT,
+      contentType: "application/json",
+      body: JSON.stringify({ success: false, message: errors.SUBSCRIPTION_CONFIRMING }),
+    }),
   );
 }
 

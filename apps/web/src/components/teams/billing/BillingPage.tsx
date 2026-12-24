@@ -1,11 +1,11 @@
 "use client";
 
 import { routes } from "@huglead/shared/constants";
-import { Text } from "@huglead/ui";
 import { redirect } from "next/navigation";
 import { useTeamBilling } from "../../../hooks/useTeamBilling";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";
 import { AccountSection } from "../../account/AccountSection";
+import { LoadErrorRetry } from "../../LoadErrorRetry";
 import { canManageTeam } from "../members/team-permissions";
 import { TeamSettingsLayout } from "../TeamSettingsLayout";
 import { BillingAddressSection } from "./BillingAddressSection";
@@ -15,7 +15,7 @@ import { TeamPlanSection } from "./plan/TeamPlanSection";
 export function BillingPage() {
   const team = useActiveTeam();
   const canManage = canManageTeam(team.viewerRole);
-  const { data, isPending, isError } = useTeamBilling(team.id);
+  const { data, isError, isFetching, isPending, refetch } = useTeamBilling(team.id);
   const loadFailed = data === undefined && isError;
 
   if (!canManage) {
@@ -24,22 +24,19 @@ export function BillingPage() {
 
   return (
     <TeamSettingsLayout title="Billing">
-      <AccountSection
-        description="Plans renew monthly or annually at a flat team price."
-        title="Plan"
-      >
+      <AccountSection title="Subscription">
         <TeamPlanSection teamId={team.id} />
       </AccountSection>
 
-      <AccountSection description="Shown on your team's invoices." title="Billing address">
+      <AccountSection description="Shown on your invoices." title="Billing address">
         {isPending ? <BillingSkeleton /> : null}
 
         {loadFailed ? (
-          <div className="rounded-md py-12 text-center inset-ring inset-ring-border">
-            <Text className="text-fg-muted">
-              We couldn&apos;t load billing for this team. Try refreshing the page.
-            </Text>
-          </div>
+          <LoadErrorRetry
+            message="We couldn't load your billing address."
+            onRetry={() => void refetch()}
+            retrying={isFetching}
+          />
         ) : null}
 
         {data !== undefined ? (

@@ -1,14 +1,11 @@
 "use client";
 
 import { CreditCardIcon } from "@heroicons/react/24/outline";
+import { Button } from "@huglead/ui";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTeamPaymentMethodLink } from "../../../../hooks/useTeamPaymentMethodLink";
-import { PlanActionButton } from "./PlanActionButton";
 import { getPaymentMethodErrorMessage } from "./plan.util";
-
-const PAYMENT_METHOD_HINT =
-  "Card details are entered on our payment provider's secure page and never reach Huglead.";
 
 interface PlanPaymentMethodControlProps {
   teamId: string;
@@ -51,9 +48,9 @@ export function PlanPaymentMethodControl({ teamId }: Readonly<PlanPaymentMethodC
   };
 
   return (
-    <PlanActionButton disabled={pending} hint={PAYMENT_METHOD_HINT} onAction={handleOpen}>
+    <Button disabled={pending} onClick={handleOpen}>
       <CreditCardIcon className="size-4" />
       {pending ? "Opening…" : "Update payment method"}
-    </PlanActionButton>
+    </Button>
   );
 }

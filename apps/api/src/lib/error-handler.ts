@@ -1,11 +1,10 @@
 import { errors, httpStatus } from "@huglead/shared/constants";
 import type { ErrorResponse } from "@huglead/shared/dtos";
-import { toErrorResponseDto, toPlanLimitReachedResponseDto } from "@huglead/shared/dtos";
+import { toErrorResponseDto } from "@huglead/shared/dtos";
 import type { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { ZodError } from "zod";
-import { PlanLimitReachedError } from "../services/team-plan.service.js";
 import { reportError } from "./error-reporting.js";
 
 const MALFORMED_JSON_MESSAGE = "Malformed JSON in request body";
@@ -24,13 +23,6 @@ interface ErrorReply {
 }
 
 function errorReplyFor(err: Error): ErrorReply {
-  if (err instanceof PlanLimitReachedError) {
-    return {
-      status: httpStatus.CONFLICT,
-      body: toPlanLimitReachedResponseDto(err.plan, err.scheduledDowngrade),
-    };
-  }
-
   if (err instanceof HTTPException && isMalformedJsonBody(err)) {
     return {
       status: httpStatus.BAD_REQUEST,

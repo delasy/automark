@@ -25,20 +25,8 @@ export { UpdateBillingAddressBodySchema } from "./billing.validator.js";
 export type { UpdateBillingAddressBody } from "./billing.validator.js";
 export { FILENAME_MAX_LENGTH, filenameSchema } from "./filename.validator.js";
 export { refineSafeName } from "./safe-name.validator.js";
-export {
-  ChangeTeamBillingIntervalBodySchema,
-  ChangeTeamPlanBodySchema,
-  SeedTeamSubscriptionE2eBodySchema,
-  SelectOnboardingPlanBodySchema,
-  TeamPlanCheckoutBodySchema,
-} from "./team-plan.validator.js";
-export type {
-  ChangeTeamBillingIntervalBody,
-  ChangeTeamPlanBody,
-  SeedTeamSubscriptionE2eBody,
-  SelectOnboardingPlanBody,
-  TeamPlanCheckoutBody,
-} from "./team-plan.validator.js";
+export { SeedTeamSubscriptionE2eBodySchema } from "./team-plan.validator.js";
+export type { SeedTeamSubscriptionE2eBody } from "./team-plan.validator.js";
 export {
   ChangeMemberRoleBodySchema,
   CreateTeamBodySchema,

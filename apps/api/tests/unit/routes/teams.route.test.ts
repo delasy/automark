@@ -10,6 +10,7 @@ import type { CreateTeamBody, UpdateTeamBody } from "@huglead/shared/validators"
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
+import type { TeamPlanService } from "../../../src/services/team-plan.service.js";
 import type { TeamService } from "../../../src/services/team.service.js";
 import { withPaidAccess } from "../../helpers/team-access.js";
 
@@ -21,7 +22,7 @@ const {
   mockSoftDelete,
   mockResolveLandingTeamWithAccess,
   mockGetMembershipAccess,
-  mockGetEntitlements,
+  mockGetPlanView,
 } = vi.hoisted(() => ({
   mockCreate: vi.fn<TeamService["create"]>(),
   mockListWithAccessAndLastTeamForUser: vi.fn<TeamService["listWithAccessAndLastTeamForUser"]>(),
@@ -30,7 +31,7 @@ const {
   mockSoftDelete: vi.fn<TeamService["softDelete"]>(),
   mockResolveLandingTeamWithAccess: vi.fn<TeamService["resolveLandingTeamWithAccess"]>(),
   mockGetMembershipAccess: vi.fn<TeamService["getMembershipAccess"]>(),
-  mockGetEntitlements: vi.fn(),
+  mockGetPlanView: vi.fn<TeamPlanService["getPlanView"]>(),
 }));
 
 const mockEnv = vi.hoisted(() => ({ E2E: true }));
@@ -51,7 +52,7 @@ vi.mock("../../../src/services/index.js", async () => {
       getMembershipAccess: mockGetMembershipAccess,
     },
     teamPlanService: Object.assign(await actualTeamPlanService(), {
-      getEntitlements: mockGetEntitlements,
+      getPlanView: mockGetPlanView,
     }),
   };
 });
@@ -131,16 +132,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockEnv.E2E = true;
   mockGetMembershipAccess.mockResolvedValue(withPaidAccess(baseTeamWithRole));
-  const entitlements = {
-    plan: "team",
+  mockGetPlanView.mockResolvedValue({
     accessState: "normal",
     status: "active",
-    memberCount: 1,
     currentPeriodStart: null,
     currentPeriodEnd: null,
-    pendingChange: null,
-  };
-  mockGetEntitlements.mockResolvedValue(entitlements);
+    cancelsAt: null,
+  });
 });
 
 describe("POST /api/teams", () => {
@@ -176,7 +174,7 @@ describe("GET /api/teams", () => {
       lastTeam: null,
       teams: [
         { ...baseTeamWithRole, subscription: null },
-        { ...baseTeamWithRole, subscription: { plan: "solo", status: "canceled" } },
+        { ...baseTeamWithRole, subscription: { plan: "team", status: "canceled" } },
         { ...memberTeamWithRole, subscription: null },
       ],
     });
@@ -228,16 +226,14 @@ describe("GET /api/teams/slug-available", () => {
 });
 
 describe("PATCH /api/teams/:teamId", () => {
-  it("keeps onboarding required after updating an owner team with no selected plan", async () => {
+  it("keeps onboarding required after updating an owner team with no subscription", async () => {
     mockUpdate.mockResolvedValueOnce({ ...baseTeam, name: "Renamed" });
-    mockGetEntitlements.mockResolvedValueOnce({
-      plan: null,
+    mockGetPlanView.mockResolvedValueOnce({
       accessState: "restricted",
       status: null,
-      memberCount: 1,
       currentPeriodStart: null,
       currentPeriodEnd: null,
-      pendingChange: null,
+      cancelsAt: null,
     });
 
     const res = await makeApp(true).request(`/api/teams/${TEAM_ID}`, {

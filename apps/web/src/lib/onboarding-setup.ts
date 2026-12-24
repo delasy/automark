@@ -1,4 +1,4 @@
-export const onboardingSetupSteps = ["plan", "address", "payment"] as const;
+export const onboardingSetupSteps = ["address", "payment"] as const;
 
 export type OnboardingSetupStep = (typeof onboardingSetupSteps)[number];
 
@@ -9,7 +9,6 @@ export type OnboardingSetupOutcome = OnboardingSetupStep | "activated";
 export interface OnboardingSetupState {
   activated: boolean;
   hasAddress: boolean;
-  hasPlan: boolean;
   requested: OnboardingSetupStep | null;
 }
 
@@ -23,14 +22,6 @@ export function toSetupStep(step: OnboardingFlowStep | null): OnboardingSetupSte
   return step === "details" ? null : step;
 }
 
-function furthestSetupStep({ hasAddress, hasPlan }: OnboardingSetupState): OnboardingSetupStep {
-  if (!hasPlan) {
-    return "plan";
-  }
-
-  return hasAddress ? "payment" : "address";
-}
-
 export function resolveOnboardingSetup(
   state: Readonly<OnboardingSetupState>,
 ): OnboardingSetupOutcome {
@@ -38,14 +29,8 @@ export function resolveOnboardingSetup(
     return "activated";
   }
 
-  const furthest = furthestSetupStep(state);
+  const furthest = state.hasAddress ? "payment" : "address";
   const { requested } = state;
 
-  if (requested === null) {
-    return furthest;
-  }
-
-  return onboardingSetupSteps.indexOf(requested) > onboardingSetupSteps.indexOf(furthest)
-    ? furthest
-    : requested;
+  return requested === "address" ? requested : furthest;
 }

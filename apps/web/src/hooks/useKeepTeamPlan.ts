@@ -2,10 +2,10 @@
 
 import { useTeamPlanMutation, type TeamPlanMutationVars } from "./useTeamPlanMutation";
 
-export function useCancelPendingPlanChange() {
+export function useKeepTeamPlan() {
   return useTeamPlanMutation<TeamPlanMutationVars>(
     (apiClient, { teamId }) =>
       apiClient.api.teams[":teamId"].subscription.pending.$delete({ param: { teamId } }),
-    "Failed to cancel the pending change",
+    "Failed to keep the subscription",
   );
 }

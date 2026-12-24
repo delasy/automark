@@ -341,8 +341,6 @@ describe("TeamService.softDelete", () => {
     expect(paddle.cancelSubscriptionImmediately).toHaveBeenCalledWith("sub_1");
     expect(mockRepositories.teamSubscription.update).toHaveBeenCalledWith("ts_1", {
       status: "canceled",
-      pendingPlan: null,
-      pendingBillingInterval: null,
       pendingCancel: false,
       pendingEffectiveAt: null,
     });

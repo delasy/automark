@@ -7,7 +7,7 @@ interface MarketingHeaderCopyProps {
   eyebrow: string;
   heading: string;
   headingClassName?: string;
-  intro: ReactNode;
+  intro?: ReactNode;
   introClassName?: string;
 }
 
@@ -34,9 +34,11 @@ export function MarketingHeaderCopy({
         {heading}
       </Heading>
 
-      <Text className={cn("mt-4 max-w-2xl text-lg/7 text-pretty text-fg-muted", introClassName)}>
-        {intro}
-      </Text>
+      {intro === undefined ? null : (
+        <Text className={cn("mt-4 max-w-2xl text-lg/7 text-pretty text-fg-muted", introClassName)}>
+          {intro}
+        </Text>
+      )}
 
       {actions === undefined ? null : (
         <div className="mt-8 flex flex-wrap items-center gap-3">{actions}</div>

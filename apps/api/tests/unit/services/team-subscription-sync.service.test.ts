@@ -1,7 +1,6 @@
 import type { Prisma, PrismaClient, TeamMember, TeamSubscription } from "@huglead/db";
 import type { ServerAnalyticsEventName } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanSelection } from "../../../src/lib/payments/paddle-price-catalog.js";
 import type {
   PaddleSubscriptionSummary,
   PaddleTransactionSummary,
@@ -20,15 +19,9 @@ type CapturePosthogEvent = (
 const TEAM_ID = "22222222-2222-4222-8222-222222222222";
 const CUSTOMER_ID = "ctm_buyer";
 const TEAM_PRICE_ID = "pri_team";
-const BUSINESS_PRICE_ID = "pri_business";
 
-const selectionsByPriceId: ReadonlyMap<string, PlanSelection> = new Map<string, PlanSelection>([
-  [TEAM_PRICE_ID, { plan: "team", interval: "month" }],
-  [BUSINESS_PRICE_ID, { plan: "business", interval: "month" }],
-]);
-
-const { mockPrisma, mockTx, mockRepositories, mockReportError, mockGetPlanSelectionForPriceId } =
-  await vi.hoisted(async () => {
+const { mockPrisma, mockTx, mockRepositories, mockReportError, mockIsPlanPrice } = await vi.hoisted(
+  async () => {
     const { mockDeep } = await import("vitest-mock-extended");
 
     return {
@@ -57,10 +50,10 @@ const { mockPrisma, mockTx, mockRepositories, mockReportError, mockGetPlanSelect
         },
       },
       mockReportError: vi.fn(),
-      mockGetPlanSelectionForPriceId:
-        vi.fn<(priceId: string) => Promise<PlanSelection | undefined>>(),
+      mockIsPlanPrice: vi.fn<(priceId: string) => Promise<boolean>>(),
     };
-  });
+  },
+);
 
 const {
   mockRunSequential,
@@ -83,7 +76,7 @@ vi.mock("@huglead/db", () => ({
 }));
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
 vi.mock("../../../src/lib/payments/paddle-price-catalog.js", () => ({
-  planPriceCatalog: { getPlanSelectionForPriceId: mockGetPlanSelectionForPriceId },
+  planPriceCatalog: { isPlanPrice: mockIsPlanPrice },
 }));
 vi.mock("../../../src/lib/posthog.js", () => ({ capturePosthogEvent: mockCapturePosthogEvent }));
 vi.mock("../../../src/lib/claims.js", () => ({
@@ -186,8 +179,6 @@ function firstSyncData(overrides: Record<string, unknown> = {}) {
     currentPeriodStart: PERIOD_START,
     currentPeriodEnd: PERIOD_END,
     lastPaddleEventAt: OCCURRED_AT,
-    pendingPlan: null,
-    pendingBillingInterval: null,
     pendingCancel: false,
     pendingEffectiveAt: null,
     ...overrides,
@@ -228,9 +219,7 @@ function stubStoredSubscription(overrides: Partial<TeamSubscription> = {}): void
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetPlanSelectionForPriceId.mockImplementation((priceId) =>
-    Promise.resolve(selectionsByPriceId.get(priceId)),
-  );
+  mockIsPlanPrice.mockImplementation((priceId) => Promise.resolve(priceId === TEAM_PRICE_ID));
   mockRepositories.teamMember.findOwnerByPaddleCustomerId.mockResolvedValue(owner);
   mockRepositories.team.findById.mockResolvedValue({ id: TEAM_ID });
   mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValue(null);
@@ -271,19 +260,21 @@ describe("TeamSubscriptionSyncService.apply on a new subscription", () => {
 
   it("fails the delivery when the subscription carries no price at all", async () => {
     await expect(makeService().apply(input({ priceId: null }))).rejects.toThrow(
-      "Paddle subscription price maps to no configured plan",
+      "Paddle subscription is on a price that does not match the plan",
     );
 
     expect(mockRepositories.teamSubscription.create).not.toHaveBeenCalled();
-    expect(mockGetPlanSelectionForPriceId).not.toHaveBeenCalled();
+    expect(mockIsPlanPrice).not.toHaveBeenCalled();
   });
 
-  it("drops a canceled snapshot whose price maps to no plan, since there is nothing to bill", async () => {
+  it("drops a canceled snapshot whose price does not match the plan, since there is nothing to bill", async () => {
     await makeService().apply(input({ status: "canceled", priceId: "pri_unknown" }));
 
     expect(mockRepositories.teamSubscription.create).not.toHaveBeenCalled();
     expect(mockGetSubscription).not.toHaveBeenCalled();
-    expect(reportedMessages()).toEqual(["Paddle subscription price maps to no configured plan"]);
+    expect(reportedMessages()).toEqual([
+      "Paddle subscription is on a price that does not match the plan",
+    ]);
   });
 
   it("leaves a late event for an older subscription stray when the team's canceled row is newer", async () => {
@@ -729,13 +720,12 @@ describe("TeamSubscriptionSyncService stray refunds that do not go through", () 
 });
 
 describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
-  it("syncs status, plan and the billing period from the snapshot, and never the seats", async () => {
+  it("syncs status and the billing period from the snapshot, and nothing else", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
     const nextEnd = new Date("2026-09-01T00:00:00.000Z");
 
     await makeService().apply(
       input({
-        priceId: BUSINESS_PRICE_ID,
         status: "past_due",
         currentPeriodStart: PERIOD_END,
         currentPeriodEnd: nextEnd,
@@ -749,21 +739,15 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       {
         status: "past_due",
         lastPaddleEventAt: OCCURRED_AT,
-        plan: "business",
-        billingInterval: "month",
         currentPeriodStart: PERIOD_END,
         currentPeriodEnd: nextEnd,
       },
     );
   });
 
-  it("mirrors a Paddle scheduled cancel and supersedes the app-side pending change", async () => {
+  it("mirrors a cancel scheduled in Paddle", async () => {
     const effectiveAt = new Date("2026-08-01T00:00:00.000Z");
-    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce({
-      ...existingRow,
-      pendingPlan: "solo",
-      pendingEffectiveAt: new Date("2026-08-01T00:00:00.000Z"),
-    });
+    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
 
     await makeService().apply(input({ cancelEffectiveAt: effectiveAt }));
 
@@ -771,32 +755,46 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       "ts_1",
       "active",
       OCCURRED_AT,
-      expect.objectContaining({
-        pendingPlan: null,
-        pendingBillingInterval: null,
-        pendingCancel: true,
-        pendingEffectiveAt: effectiveAt,
-      }),
+      expect.objectContaining({ pendingCancel: true, pendingEffectiveAt: effectiveAt }),
     );
   });
 
-  it("keeps the row's plan when the price no longer maps to a configured plan", async () => {
+  it("still syncs the status, and reports it, when the price does not match the plan", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
 
-    await makeService().apply(input({ priceId: "pri_unknown" }));
+    await makeService().apply(input({ priceId: "pri_unknown", status: "past_due" }));
 
-    const data = mockRepositories.teamSubscription.updateIfStatusAndEventNewer.mock.calls[0]?.[3];
-    expect(data).not.toHaveProperty("plan");
-    expect(data).not.toHaveProperty("billingInterval");
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Paddle subscription price maps to no configured plan" }),
-      expect.anything(),
+    expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).toHaveBeenCalledWith(
+      "ts_1",
+      "active",
+      OCCURRED_AT,
+      expect.objectContaining({ status: "past_due" }),
+    );
+    expect(reportedMessages()).toEqual([
+      "Paddle subscription is on a price that does not match the plan",
+    ]);
+  });
+
+  it("clears a scheduled cancel that was taken back in Paddle", async () => {
+    mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce({
+      ...existingRow,
+      pendingCancel: true,
+      pendingEffectiveAt: PERIOD_END,
+    });
+
+    await makeService().apply(input());
+
+    expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).toHaveBeenCalledWith(
+      "ts_1",
+      "active",
+      OCCURRED_AT,
+      expect.objectContaining({ pendingCancel: false, pendingEffectiveAt: null }),
     );
   });
 
   it("throws when the price catalog is unreadable, rather than writing a partial snapshot", async () => {
     mockRepositories.teamSubscription.findByPaddleSubscriptionId.mockResolvedValueOnce(existingRow);
-    mockGetPlanSelectionForPriceId.mockRejectedValue(new Error("paddle down"));
+    mockIsPlanPrice.mockRejectedValue(new Error("paddle down"));
 
     await expect(makeService().apply(input())).rejects.toThrow("paddle down");
     expect(mockRepositories.teamSubscription.updateIfStatusAndEventNewer).not.toHaveBeenCalled();
@@ -811,7 +809,7 @@ describe("TeamSubscriptionSyncService.apply on a known subscription", () => {
       "ts_1",
       "active",
       OCCURRED_AT,
-      { status: "active", plan: "team", billingInterval: "month", lastPaddleEventAt: OCCURRED_AT },
+      { status: "active", lastPaddleEventAt: OCCURRED_AT },
     );
   });
 
@@ -901,7 +899,7 @@ describe("TeamSubscriptionSyncService PostHog subscription_started", () => {
     );
   });
 
-  it("reports nothing when the active snapshot's price maps to no plan", async () => {
+  it("reports nothing when the active snapshot's price does not match the plan", async () => {
     stubStoredSubscription({ status: "trialing" });
 
     await makeService().apply(input({ status: "active", priceId: "pri_unknown" }));

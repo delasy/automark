@@ -1,7 +1,9 @@
+import { PLAN_MONTHLY_PRICE } from "./plan-price";
+
 export interface MarketingPageCopy {
   description: string;
   heading: string;
-  intro: string;
+  intro?: string;
   title: string;
 }
 
@@ -12,7 +14,7 @@ export const LOGIN_CTA_LABEL = "Log in";
 export const LANDING_COPY = {
   heading: "The fastest way to run your team's work",
   intro:
-    "Huglead gives your team one shared workspace. Sign in with a password, a magic link or Google, invite your teammates, and pick the plan that fits.",
+    "Huglead gives your team one shared workspace. Sign in with a password, a magic link or Google, and invite your teammates.",
 } as const;
 
 export const CHANGELOG_COPY: MarketingPageCopy = {
@@ -25,13 +27,18 @@ export const CHANGELOG_COPY: MarketingPageCopy = {
 export const CHANGELOG_EYEBROW = "Changelog";
 
 export const PRICING_COPY: MarketingPageCopy = {
-  title: "Huglead pricing: one flat price per team",
-  description:
-    "Every Huglead plan costs one flat price per team, billed monthly or annually. Pick a plan when you create your team.",
-  heading: "What Huglead costs",
-  intro: "One flat price per team, billed monthly, or annually at a discount.",
+  title: `Huglead pricing: ${PLAN_MONTHLY_PRICE}`,
+  description: `Huglead is one plan at ${PLAN_MONTHLY_PRICE} with everything included and no usage limits. Cancel any time.`,
+  heading: "One plan. Everything included.",
 };
 
 export const PRICING_EYEBROW = "Pricing";
 
-export const PRICING_RECOMMENDED_LABEL = "Recommended";
+export const PRICING_INCLUDED: readonly string[] = [
+  "Leads from Reddit, X, LinkedIn and news",
+  "A written message for each lead",
+  "Works inside the AI assistant you already use",
+  "No usage limits",
+];
+
+export const PRICING_TERMS = "Cancel any time. Tax may be added at checkout.";

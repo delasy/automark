@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  ArrowPathIcon,
-  CheckCircleIcon,
-  ExclamationTriangleIcon,
-  InformationCircleIcon,
-} from "@heroicons/react/24/outline";
-import { errors, httpStatus, routes } from "@huglead/shared/constants";
+import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { httpStatus, routes } from "@huglead/shared/constants";
 import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button, Heading, Text } from "@huglead/ui";
@@ -14,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
-import { ApiError, getErrorMessage } from "../../lib/api-response";
+import { getErrorMessage } from "../../lib/api-response";
 import { signOut } from "../../lib/auth-client";
 import { ROLE_LABELS } from "../teams/members/team-permissions";
 import { InviteShell } from "./InviteShell";
@@ -30,6 +25,7 @@ interface InviteAcceptViewProps {
 }
 
 const ACCEPT_ERROR_MESSAGES: Readonly<Record<number, string>> = {
+  [httpStatus.PAYMENT_REQUIRED]: "This team has no active subscription. Ask its owner to renew it.",
   [httpStatus.FORBIDDEN]: "Log in with the invited email address to accept this invite.",
   [httpStatus.CONFLICT]: "This invite has already been accepted.",
   [httpStatus.GONE]: "This invite has expired. Ask for a new one.",
@@ -45,22 +41,13 @@ function buildAuthHref(base: string, token: string, email: string): string {
 export function InviteAcceptView({ invite, sessionUser, token }: Readonly<InviteAcceptViewProps>) {
   const router = useRouter();
   const acceptInvite = useAcceptInvite();
-  const [noFreeSeat, setNoFreeSeat] = useState(false);
 
   const handleAccept = async () => {
     try {
       const result = await acceptInvite.mutateAsync({ token });
-      setNoFreeSeat(false);
       toast.success(`You joined ${invite.teamName}`);
       router.replace(routes.teamHome(result.teamSlug));
     } catch (err) {
-      if (err instanceof ApiError && err.message === errors.NO_FREE_SEAT) {
-        setNoFreeSeat(true);
-        return;
-      }
-
-      setNoFreeSeat(false);
-
       toast.error(
         getErrorMessage(err, "Couldn't accept the invite. Try again.", ACCEPT_ERROR_MESSAGES),
       );
@@ -83,7 +70,6 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
       <InviteAction
         invite={invite}
         isPending={acceptInvite.isPending}
-        noFreeSeat={noFreeSeat}
         onAccept={handleAccept}
         sessionUser={sessionUser}
         token={token}
@@ -95,7 +81,6 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
 interface InviteActionProps {
   invite: TeamInvitePreviewDto;
   isPending: boolean;
-  noFreeSeat: boolean;
   onAccept: () => void;
   sessionUser: InviteSessionUser | null;
   token: string;
@@ -104,7 +89,6 @@ interface InviteActionProps {
 function InviteAction({
   invite,
   isPending,
-  noFreeSeat,
   onAccept,
   sessionUser,
   token,
@@ -115,12 +99,6 @@ function InviteAction({
 
   if (invite.expired) {
     return <ExpiredNotice />;
-  }
-
-  if (noFreeSeat) {
-    return (
-      <NoFreeSeatNotice isRetrying={isPending} onRetry={onAccept} teamName={invite.teamName} />
-    );
   }
 
   if (sessionUser === null) {
@@ -149,31 +127,6 @@ function ExpiredNotice() {
       </Text>
       <Button href={routes.home} variant="outline">
         Go home
-      </Button>
-    </div>
-  );
-}
-
-interface NoFreeSeatNoticeProps {
-  isRetrying: boolean;
-  onRetry: () => void;
-  teamName: string;
-}
-
-function NoFreeSeatNotice({ isRetrying, onRetry, teamName }: Readonly<NoFreeSeatNoticeProps>) {
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2 rounded-md bg-bg p-3 inset-ring inset-ring-border">
-        <InformationCircleIcon className="mt-0.5 size-4 shrink-0 text-fg-muted" />
-        <Text className="text-fg-muted">
-          <span className="text-fg">{teamName}</span> is at its plan&apos;s member limit, so you
-          haven&apos;t joined yet. Ask the team owner to upgrade the plan — your invite is still
-          valid, so you can accept it once they do.
-        </Text>
-      </div>
-      <Button disabled={isRetrying} onClick={onRetry}>
-        <ArrowPathIcon className="size-4" />
-        {isRetrying ? "Trying…" : "Try again"}
       </Button>
     </div>
   );

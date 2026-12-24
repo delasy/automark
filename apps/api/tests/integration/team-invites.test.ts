@@ -97,7 +97,7 @@ beforeAll(async () => {
   await prisma.teamSubscription.create({
     data: {
       teamId,
-      plan: "business",
+      plan: "team",
       paddleSubscriptionId: `sub-${randomUUID()}`,
       status: "active",
       currentPeriodStart: new Date("2026-04-01T00:00:00.000Z"),
@@ -279,119 +279,47 @@ describe("POST /api/teams/:teamId/invites (integration)", () => {
   });
 });
 
-describe("POST /api/teams/:teamId/invites at the plan's member cap (integration)", () => {
-  async function invite(capTeamId: string, email: string): Promise<Response> {
-    const body: InviteMemberBody = { email, role: "member" };
-
-    return app.request(`/api/teams/${capTeamId}/invites`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  }
-
-  async function withCapTeam(
-    run: (capTeamId: string) => Promise<void>,
-    plan: "solo" | "team" | "enterprise" = "team",
-  ): Promise<void> {
-    const capTeam = await prisma.team.create({
+describe("POST /api/teams/:teamId/invites without a member limit (integration)", () => {
+  it("lets a subscribed owner invite past any earlier plan's member cap", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    const crowdedTeam = await prisma.team.create({
       data: {
-        name: "Invite Cap Team",
-        slug: `${slugPrefix}-cap-${randomUUID().slice(0, 6)}`,
+        name: "Crowded Team",
+        slug: `${slugPrefix}-crowd-${randomUUID().slice(0, 6)}`,
         subscription: {
-          create: { plan, paddleSubscriptionId: `sub-${randomUUID()}`, status: "active" },
+          create: { plan: "team", paddleSubscriptionId: `sub-${randomUUID()}`, status: "active" },
         },
         members: { create: [{ userId: ownerId, role: "owner" }] },
       },
     });
 
     try {
-      await run(capTeam.id);
-    } finally {
-      await prisma.teamInvite.deleteMany({ where: { teamId: capTeam.id } });
-      await prisma.teamMember.deleteMany({ where: { teamId: capTeam.id } });
-      await prisma.team.deleteMany({ where: { id: capTeam.id } });
-    }
-  }
-
-  async function seedInvites(capTeamId: string, count: number, expiresAt: Date): Promise<void> {
-    await prisma.teamInvite.createMany({
-      data: Array.from({ length: count }, () => ({
-        teamId: capTeamId,
-        email: `inv-cap-${randomUUID()}@example.com`,
-        role: "member" as const,
-        token: `tok-${randomUUID()}`,
-        invitedById: ownerId,
-        expiresAt,
-      })),
-    });
-  }
-
-  it("counts open invites toward the cap and refuses the one that would pass it", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    await withCapTeam(async (capTeamId) => {
-      await seedInvites(capTeamId, 3, new Date(Date.now() + time.ONE_WEEK));
-      await seedInvites(capTeamId, 2, new Date(Date.now() - 1000));
-
-      const fourth = await invite(capTeamId, `inv-cap-${randomUUID()}@example.com`);
-      expect(fourth.status).toBe(httpStatus.CREATED);
-
-      const refusedEmail = `inv-cap-${randomUUID()}@example.com`;
-      const refused = await invite(capTeamId, refusedEmail);
-
-      expect(refused.status).toBe(httpStatus.CONFLICT);
-      expect(await refused.json()).toEqual({
-        success: false,
-        message: errors.PLAN_LIMIT_REACHED,
-        plan: "team",
+      await prisma.teamInvite.createMany({
+        data: Array.from({ length: 12 }, () => ({
+          teamId: crowdedTeam.id,
+          email: `inv-crowd-${randomUUID()}@example.com`,
+          role: "member" as const,
+          token: `tok-${randomUUID()}`,
+          invitedById: ownerId,
+          expiresAt: new Date(Date.now() + time.ONE_WEEK),
+        })),
       });
-      expect(
-        await prisma.teamInvite.findFirst({ where: { teamId: capTeamId, email: refusedEmail } }),
-      ).toBeNull();
-    });
-  });
 
-  it("still refreshes an open invite when the team is at its cap", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    await withCapTeam(async (capTeamId) => {
-      await seedInvites(capTeamId, 3, new Date(Date.now() + time.ONE_WEEK));
-      const pendingEmail = `inv-cap-${randomUUID()}@example.com`;
-      expect((await invite(capTeamId, pendingEmail)).status).toBe(httpStatus.CREATED);
-
-      const refreshed = await invite(capTeamId, pendingEmail);
-
-      expect(refreshed.status).toBe(httpStatus.CREATED);
-    });
-  });
-
-  it("never refuses an Enterprise team, whatever its members and open invites", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    await withCapTeam(async (capTeamId) => {
-      await seedInvites(capTeamId, 8, new Date(Date.now() + time.ONE_WEEK));
-      await seedInvites(capTeamId, 8, new Date(Date.now() + time.ONE_WEEK));
-
-      const res = await invite(capTeamId, `inv-cap-${randomUUID()}@example.com`);
+      const res = await app.request(`/api/teams/${crowdedTeam.id}/invites`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: `inv-crowd-${randomUUID()}@example.com`,
+          role: "member",
+        } satisfies InviteMemberBody),
+      });
 
       expect(res.status).toBe(httpStatus.CREATED);
-    }, "enterprise");
-  });
-
-  it("refuses a Solo team's first invite", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    await withCapTeam(async (capTeamId) => {
-      const res = await invite(capTeamId, `inv-cap-${randomUUID()}@example.com`);
-
-      expect(res.status).toBe(httpStatus.CONFLICT);
-      expect(await res.json()).toEqual({
-        success: false,
-        message: errors.PLAN_LIMIT_REACHED,
-        plan: "solo",
-      });
-    }, "solo");
+    } finally {
+      await prisma.teamInvite.deleteMany({ where: { teamId: crowdedTeam.id } });
+      await prisma.teamMember.deleteMany({ where: { teamId: crowdedTeam.id } });
+      await prisma.team.deleteMany({ where: { id: crowdedTeam.id } });
+    }
   });
 });
 
@@ -678,9 +606,9 @@ describe("POST /api/invites/:token/accept (integration)", () => {
     expect(((await res.json()) as ErrorResponse).message).toBe(errors.INVITE_EXPIRED);
   });
 
-  it("returns 409 NO_FREE_SEAT and keeps the invite pending when the plan's member cap is full", async () => {
+  it("returns 402 TEAM_ACCESS_RESTRICTED and keeps the invite pending once the subscription has ended", async () => {
     mockGetSession.mockResolvedValue(authedSession(inviteeId, inviteeEmail));
-    await prisma.teamSubscription.update({ where: { teamId }, data: { plan: "solo" } });
+    await prisma.teamSubscription.update({ where: { teamId }, data: { status: "canceled" } });
     const token = `tok-${randomUUID()}`;
     await prisma.teamInvite.create({
       data: {
@@ -696,8 +624,8 @@ describe("POST /api/invites/:token/accept (integration)", () => {
     try {
       const res = await app.request(`/api/invites/${token}/accept`, { method: "POST" });
 
-      expect(res.status).toBe(httpStatus.CONFLICT);
-      expect(((await res.json()) as ErrorResponse).message).toBe(errors.NO_FREE_SEAT);
+      expect(res.status).toBe(httpStatus.PAYMENT_REQUIRED);
+      expect(((await res.json()) as ErrorResponse).message).toBe(errors.TEAM_ACCESS_RESTRICTED);
 
       const membership = await prisma.teamMember.findUnique({
         where: { teamId_userId: { teamId, userId: inviteeId } },
@@ -707,7 +635,7 @@ describe("POST /api/invites/:token/accept (integration)", () => {
       const invite = await prisma.teamInvite.findUnique({ where: { token } });
       expect(invite?.acceptedAt).toBeNull();
     } finally {
-      await prisma.teamSubscription.update({ where: { teamId }, data: { plan: "business" } });
+      await prisma.teamSubscription.update({ where: { teamId }, data: { status: "active" } });
     }
   });
 });

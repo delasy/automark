@@ -6,9 +6,7 @@ import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { paddleSubscriptionEventBody, signedPaddleDelivery } from "../helpers/paddle-webhook.js";
 import { fakePosthogIngest, type PosthogIngest } from "../helpers/posthog-ingest.js";
 
-const TEAM_PRICE_ID = "pri_posthog_webhook_team";
-const BUSINESS_PRICE_ID = "pri_posthog_webhook_business";
-const TEAM_YEAR_PRICE_ID = "pri_posthog_webhook_team_year";
+const PLAN_PRICE_ID = "pri_posthog_webhook";
 
 const { mockReportError, paddleSdk } = vi.hoisted(() => {
   process.env.PADDLE_TEAM_PLAN_PRODUCT_ID = "pro_posthog_webhook";
@@ -65,22 +63,18 @@ interface CatalogPrice {
   billingCycle: CatalogPeriod | null;
   trialPeriod: CatalogPeriod | null;
   quantity: { minimum: number; maximum: number };
+  unitPriceOverrides: readonly unknown[];
 }
 
-function monthlyPrice(id: string, lookupKey: string, amount: string): CatalogPrice {
-  return {
-    id,
-    customData: { lookup_key: lookupKey },
-    unitPrice: { amount, currencyCode: "USD" },
-    billingCycle: { interval: "month", frequency: 1 },
-    trialPeriod: null,
-    quantity: { minimum: 1, maximum: 1 },
-  };
-}
-
-function billedYearly(price: CatalogPrice): CatalogPrice {
-  return { ...price, billingCycle: { interval: "year", frequency: 1 } };
-}
+const planPrice: CatalogPrice = {
+  id: PLAN_PRICE_ID,
+  customData: { lookup_key: "team_month" },
+  unitPrice: { amount: "10000", currencyCode: "USD" },
+  billingCycle: { interval: "month", frequency: 1 },
+  trialPeriod: null,
+  quantity: { minimum: 1, maximum: 1 },
+  unitPriceOverrides: [],
+};
 
 function asyncIterable<T>(items: readonly T[]): AsyncIterable<T> {
   return {
@@ -90,16 +84,6 @@ function asyncIterable<T>(items: readonly T[]): AsyncIterable<T> {
       }
     },
   };
-}
-
-function listPrices(): AsyncIterable<CatalogPrice> {
-  const prices: CatalogPrice[] = [
-    monthlyPrice(TEAM_PRICE_ID, "team_month", "9900"),
-    monthlyPrice(BUSINESS_PRICE_ID, "business_month", "24900"),
-    billedYearly(monthlyPrice(TEAM_YEAR_PRICE_ID, "team_year", "99000")),
-  ];
-
-  return asyncIterable(prices);
 }
 
 const { app } = await import("../../src/app.js");
@@ -121,7 +105,7 @@ function paddleSubscription(id: string, status: string) {
     id,
     customerId: CUSTOMER_ID,
     status,
-    items: [{ quantity: 1, price: { id: TEAM_PRICE_ID } }],
+    items: [{ quantity: 1, price: { id: PLAN_PRICE_ID } }],
     currentBillingPeriod: { startsAt: PERIOD_START, endsAt: PERIOD_END },
     scheduledChange: null,
   };
@@ -144,7 +128,7 @@ function webhookBody(eventType: string, occurredAt: string, payload: Subscriptio
     subscriptionId,
     customerId: payload.customerId ?? CUSTOMER_ID,
     status: payload.status ?? "active",
-    priceId: payload.priceId ?? TEAM_PRICE_ID,
+    priceId: payload.priceId ?? PLAN_PRICE_ID,
     quantity: payload.quantity,
     customData: { kind: "team_plan", teamId },
     currentBillingPeriod: { startsAt: PERIOD_START, endsAt: PERIOD_END },
@@ -205,7 +189,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  paddleSdk.prices.list.mockImplementation(() => listPrices());
+  paddleSdk.prices.list.mockImplementation(() => asyncIterable([planPrice]));
   paddleSdk.subscriptions.get.mockImplementation((id: string) =>
     Promise.resolve(paddleSubscription(id, "active")),
   );
@@ -237,7 +221,6 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
   it("sends one subscription_started for the owner when the first subscription arrives active", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "active",
-      priceId: TEAM_PRICE_ID,
     });
 
     expect(ingest.captures.map((capture) => capture.event)).toEqual(["subscription_started"]);
@@ -250,12 +233,11 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
   it("carries the plan, billing cycle and team, and sets the person's plan and active status", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "active",
-      priceId: TEAM_YEAR_PRICE_ID,
     });
 
     expect(ingest.named("subscription_started")[0]?.properties).toEqual({
       plan: "team",
-      billing_interval: "year",
+      billing_interval: "month",
       team_id: teamId,
       $set: { plan: "team", subscription_status: "active" },
       $geoip_disable: true,
@@ -268,7 +250,6 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       eventId,
       status: "active",
-      priceId: TEAM_PRICE_ID,
     });
 
     expect(ingest.named("subscription_started")[0]?.uuid).toBe(
@@ -278,7 +259,7 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
 
   it("sends nothing for a redelivered activation of the first subscription", async () => {
     const eventId = `evt-${randomUUID()}`;
-    const payload = { eventId, status: "active", priceId: TEAM_PRICE_ID };
+    const payload = { eventId, status: "active" };
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", payload);
 
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", payload);
@@ -289,7 +270,6 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
   it("sends nothing for a first subscription that arrives past due", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "past_due",
-      priceId: TEAM_PRICE_ID,
     });
 
     expect(ingest.captures).toEqual([]);
@@ -342,7 +322,7 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
     expect(ingest.captures).toEqual([]);
   });
 
-  it("sends nothing for a subscription whose price maps to no plan", async () => {
+  it("sends nothing for a subscription whose price does not match the plan", async () => {
     const res = await post("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "active",
       priceId: "pri_not_configured",
@@ -375,24 +355,6 @@ describe("POST /api/webhooks/paddle reports subscription_canceled (integration)"
     expect(ingest.named("subscription_canceled")[0]?.properties).not.toHaveProperty("seats");
   });
 
-  it("carries the annual billing cycle of a canceled yearly subscription", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      status: "active",
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-
-    await deliver("subscription.canceled", "2027-07-01T00:00:00.000000Z", {
-      status: "canceled",
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-
-    expect(ingest.named("subscription_canceled")[0]?.properties).toMatchObject({
-      plan: "team",
-      billing_interval: "year",
-      previous_status: "active",
-    });
-  });
-
   it("sends nothing for a scheduled cancellation until the subscription is canceled", async () => {
     await startSubscription("active");
 
@@ -418,34 +380,6 @@ describe("POST /api/webhooks/paddle reports subscription_canceled (integration)"
     });
 
     expect(ingest.named("subscription_canceled")).toHaveLength(1);
-  });
-});
-
-describe("POST /api/webhooks/paddle sends nothing for changes that are not milestones (integration)", () => {
-  it("sends nothing for a plan or seat change", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", { status: "active" });
-
-    await deliver("subscription.updated", "2026-07-10T00:00:00.000000Z", {
-      status: "active",
-      priceId: BUSINESS_PRICE_ID,
-      quantity: 9,
-    });
-
-    expect(ingest.captures.map((capture) => capture.event)).toEqual(["subscription_started"]);
-  });
-
-  it("sends nothing for a switch from monthly to annual billing", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      status: "active",
-      priceId: TEAM_PRICE_ID,
-    });
-
-    await deliver("subscription.updated", "2026-07-10T00:00:00.000000Z", {
-      status: "active",
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-
-    expect(ingest.captures.map((capture) => capture.event)).toEqual(["subscription_started"]);
   });
 });
 

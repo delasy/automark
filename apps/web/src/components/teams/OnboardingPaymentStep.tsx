@@ -1,30 +1,25 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
-import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { hugleadPlan } from "@huglead/shared/constants";
 import { Button } from "@huglead/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
-import { getPlanCheckoutErrorMessage, getPlanUsage } from "./billing/plan/plan.util";
+import { getCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
 import { PlanCheckoutPanel } from "./billing/plan/PlanCheckoutPanel";
 import { PlanNotice } from "./billing/plan/PlanNotice";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
 const PAYMENT_STEP_INTRO =
-  "Card details go directly to our payment processor and never reach Huglead. The plan is " +
-  "charged when checkout completes.";
+  "Card details go directly to our payment processor and never reach Huglead. You're charged " +
+  "when checkout completes.";
 
 interface OnboardingPaymentStepProps {
   activationPending: boolean;
   activationTimedOut: boolean;
   onActivationPending: () => void;
   onBack: () => void;
-  plan: TeamPlanDto;
-  selectedInterval: BillingInterval;
-  selectedPlan: SelfServeTeamPlanKey;
   teamId: string;
 }
 
@@ -33,44 +28,41 @@ export function OnboardingPaymentStep({
   activationTimedOut,
   onActivationPending,
   onBack,
-  plan,
-  selectedInterval,
-  selectedPlan,
   teamId,
 }: Readonly<OnboardingPaymentStepProps>) {
   const { mutateAsync: startCheckout } = useTeamPlanCheckout();
   const invalidateTeamPlan = useInvalidateTeamPlan(teamId);
   const [transactionId, setTransactionId] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const startedFor = useRef<string | null>(null);
-  const usage = useMemo(() => getPlanUsage(plan), [plan]);
-  const checkoutAnalytics = useMemo(
-    () => ({ plan: selectedPlan, team_id: teamId }),
-    [selectedPlan, teamId],
-  );
+  const checkoutAnalytics = useMemo(() => ({ plan: hugleadPlan.KEY, team_id: teamId }), [teamId]);
 
   useOnboardingStepViewed("payment", teamId);
 
   useEffect(() => {
-    const attemptKey = `${teamId}:${selectedPlan}:${selectedInterval}:${attempt}`;
+    const attemptKey = `${teamId}:${attempt}`;
 
     if (activationPending || startedFor.current === attemptKey) {
       return;
     }
 
     startedFor.current = attemptKey;
-    setFailed(false);
+    setFailure(null);
 
-    startCheckout({ interval: selectedInterval, plan: selectedPlan, teamId })
+    startCheckout({ teamId })
       .then((result) => {
         setTransactionId(result.transactionId);
       })
       .catch((err: unknown) => {
-        setFailed(true);
-        toast.error(getPlanCheckoutErrorMessage(err, selectedPlan, usage));
+        if (isPaymentConfirming(err)) {
+          onActivationPending();
+          return;
+        }
+
+        setFailure(getCheckoutErrorMessage(err));
       });
-  }, [activationPending, attempt, selectedInterval, selectedPlan, startCheckout, teamId, usage]);
+  }, [activationPending, attempt, onActivationPending, startCheckout, teamId]);
 
   const handleRetry = useCallback(() => {
     setAttempt((previous) => previous + 1);
@@ -106,11 +98,9 @@ export function OnboardingPaymentStep({
       heading="Add a payment method"
       stickyFooter
     >
-      {failed ? (
+      {failure !== null ? (
         <>
-          <PlanNotice tone="danger">
-            We couldn&apos;t start checkout for this team. Try again in a moment.
-          </PlanNotice>
+          <PlanNotice tone="danger">{failure}</PlanNotice>
           <Button className="self-start" onClick={handleRetry} size="sm">
             Try again
           </Button>
@@ -121,11 +111,7 @@ export function OnboardingPaymentStep({
         <PlanCheckoutPanel
           analytics={checkoutAnalytics}
           frameClassName="max-sm:-mx-5"
-          interval={selectedInterval}
           onCompleted={handleCompleted}
-          plan={selectedPlan}
-          prices={plan.prices}
-          stepSummary
           transactionId={transactionId}
         />
       )}

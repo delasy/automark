@@ -28,7 +28,7 @@ async function createBaseTeam(
 
 async function restoreBaseSubscription(ctx: APIRequestContext, team: TeamDto): Promise<void> {
   const res = await ctx.put(`/api/e2e/teams/${team.id}/subscription`, {
-    data: { plan: "team", status: "active" },
+    data: { status: "active" },
     headers: { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE },
   });
 

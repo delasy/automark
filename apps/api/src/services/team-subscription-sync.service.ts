@@ -7,6 +7,7 @@ import type {
 } from "@huglead/db";
 import { repositories, runNonAtomicSequence } from "@huglead/db";
 import {
+  hugleadPlan,
   serverAnalyticsEvents,
   storageKeys,
   time,
@@ -17,7 +18,7 @@ import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.j
 import { claimOnce, readClaim, releaseClaim } from "../lib/claims.js";
 import { reportError } from "../lib/error-reporting.js";
 import { derivedUuid } from "../lib/idempotency.js";
-import { planPriceCatalog, type PlanSelection } from "../lib/payments/paddle-price-catalog.js";
+import { planPriceCatalog } from "../lib/payments/paddle-price-catalog.js";
 import type { PaddleProvider, PaddleTransactionSummary } from "../lib/payments/paddle-provider.js";
 import { capturePosthogEvent } from "../lib/posthog.js";
 
@@ -45,7 +46,7 @@ export interface ApplyTeamSubscriptionInput {
 }
 
 const SYNC_PHASE = "paddle_subscription_sync";
-const UNMAPPED_PRICE_ISSUE = "Paddle subscription price maps to no configured plan";
+const UNKNOWN_PRICE_ISSUE = "Paddle subscription is on a price that does not match the plan";
 const NOT_OWNER_ISSUE = "Paddle subscription customer does not own the team it names";
 const NO_TEAM_ISSUE = "Paddle subscription names no active team";
 const LIVE_ROW_ISSUE = "Team already has a live subscription";
@@ -82,39 +83,21 @@ function captureSyncIssue(message: string, input: ApplyTeamSubscriptionInput): v
   });
 }
 
-async function resolveSelection(priceId: string | null): Promise<PlanSelection | null> {
-  if (priceId === null) {
-    return null;
+async function isPlanPriceOrReport(input: ApplyTeamSubscriptionInput): Promise<boolean> {
+  const known = input.priceId !== null && (await planPriceCatalog.isPlanPrice(input.priceId));
+
+  if (!known) {
+    captureSyncIssue(UNKNOWN_PRICE_ISSUE, input);
   }
 
-  return (await planPriceCatalog.getPlanSelectionForPriceId(priceId)) ?? null;
+  return known;
 }
 
-async function resolveSelectionOrReport(
-  input: ApplyTeamSubscriptionInput,
-): Promise<PlanSelection | null> {
-  const selection = await resolveSelection(input.priceId);
-
-  if (selection === null) {
-    captureSyncIssue(UNMAPPED_PRICE_ISSUE, input);
-  }
-
-  return selection;
-}
-
-function toSnapshot(
-  input: ApplyTeamSubscriptionInput,
-  selection: PlanSelection | null,
-): TeamSubscriptionUpdate {
+function toSnapshot(input: ApplyTeamSubscriptionInput): TeamSubscriptionUpdate {
   const data: TeamSubscriptionUpdate = {
     status: input.status,
     lastPaddleEventAt: input.occurredAt,
   };
-
-  if (selection !== null) {
-    data.plan = selection.plan;
-    data.billingInterval = selection.interval;
-  }
 
   if (input.currentPeriodStart !== null) {
     data.currentPeriodStart = input.currentPeriodStart;
@@ -167,11 +150,7 @@ function toPendingMirror(
   pendingCancel: boolean,
 ): TeamSubscriptionUpdate {
   if (cancelEffectiveAt !== null) {
-    return {
-      ...teamPlanConstants.CLEARED_PENDING,
-      pendingCancel: true,
-      pendingEffectiveAt: cancelEffectiveAt,
-    };
+    return { pendingCancel: true, pendingEffectiveAt: cancelEffectiveAt };
   }
 
   if (pendingCancel) {
@@ -244,41 +223,26 @@ function reportTransition<E extends SubscriptionAnalyticsEventName>(
   });
 }
 
-function reportStarted(
-  input: ApplyTeamSubscriptionInput,
-  { plan, interval }: PlanSelection,
-  teamId: string,
-): void {
+function reportStarted(input: ApplyTeamSubscriptionInput, teamId: string): void {
   reportTransition(serverAnalyticsEvents.subscriptionStarted, input, {
-    plan,
-    billing_interval: interval,
+    plan: hugleadPlan.KEY,
+    billing_interval: hugleadPlan.INTERVAL,
     team_id: teamId,
-    $set: { plan, subscription_status: "active" },
+    $set: { plan: hugleadPlan.KEY, subscription_status: "active" },
   });
 }
 
-function reportStatusChange(
-  existing: TeamSubscription,
-  input: ApplyTeamSubscriptionInput,
-  selection: PlanSelection | null,
-): void {
-  if (selection === null) {
-    return;
-  }
-
-  const { plan, interval } = selection;
-  const teamId = existing.teamId;
-
+function reportStatusChange(existing: TeamSubscription, input: ApplyTeamSubscriptionInput): void {
   if (existing.status === "trialing" && input.status === "active") {
-    reportStarted(input, selection, teamId);
+    reportStarted(input, existing.teamId);
     return;
   }
 
   if (existing.status !== "canceled" && input.status === "canceled") {
     reportTransition(serverAnalyticsEvents.subscriptionCanceled, input, {
-      plan,
-      billing_interval: interval,
-      team_id: teamId,
+      plan: hugleadPlan.KEY,
+      billing_interval: hugleadPlan.INTERVAL,
+      team_id: existing.teamId,
       previous_status: existing.status,
       $set: { subscription_status: "canceled" },
     });
@@ -366,14 +330,14 @@ export class TeamSubscriptionSyncService {
       return;
     }
 
-    const selection = await resolveSelectionOrReport(input);
+    const onPlanPrice = await isPlanPriceOrReport(input);
     const replaced = await replaceIfEventNewer(existing, input.occurredAt, (current) => ({
-      ...toSnapshot(input, selection),
+      ...toSnapshot(input),
       ...toPendingMirror(input.cancelEffectiveAt, current.pendingCancel),
     }));
 
-    if (replaced !== null) {
-      reportStatusChange(replaced, input, selection);
+    if (replaced !== null && onPlanPrice) {
+      reportStatusChange(replaced, input);
     }
   }
 
@@ -394,14 +358,14 @@ export class TeamSubscriptionSyncService {
       return;
     }
 
-    const selection = await resolveSelectionOrReport(canceled);
+    const onPlanPrice = await isPlanPriceOrReport(canceled);
     const replaced = await replaceIfEventNewer(existing, canceled.occurredAt, () => ({
-      ...toSnapshot(canceled, selection),
+      ...toSnapshot(canceled),
       ...teamPlanConstants.CLEARED_PENDING,
     }));
 
-    if (replaced !== null) {
-      reportStatusChange(replaced, canceled, selection);
+    if (replaced !== null && onPlanPrice) {
+      reportStatusChange(replaced, canceled);
     }
   }
 
@@ -410,19 +374,17 @@ export class TeamSubscriptionSyncService {
   ): Promise<TeamSubscription | null> {
     const { currentPeriodStart, currentPeriodEnd } = input;
 
-    const [selection, owner] = await Promise.all([
-      resolveSelection(input.priceId),
+    const [onPlanPrice, owner] = await Promise.all([
+      isPlanPriceOrReport(input),
       repositories.teamMember.findOwnerByPaddleCustomerId(input.teamId, input.customerId),
     ]);
 
-    if (selection === null) {
-      captureSyncIssue(UNMAPPED_PRICE_ISSUE, input);
-
+    if (!onPlanPrice) {
       if (input.status === "canceled") {
         return null;
       }
 
-      throw new Error(UNMAPPED_PRICE_ISSUE);
+      throw new Error(UNKNOWN_PRICE_ISSUE);
     }
 
     if (owner === null) {
@@ -430,18 +392,15 @@ export class TeamSubscriptionSyncService {
       return null;
     }
 
-    const { plan, interval } = selection;
-
     const data = {
       teamId: input.teamId,
       paddleSubscriptionId: input.paddleSubscriptionId,
-      plan,
-      billingInterval: interval,
+      plan: hugleadPlan.KEY,
+      billingInterval: hugleadPlan.INTERVAL,
       status: input.status,
       currentPeriodStart,
       currentPeriodEnd,
       lastPaddleEventAt: input.occurredAt,
-      ...teamPlanConstants.CLEARED_PENDING,
       pendingCancel: input.cancelEffectiveAt !== null,
       pendingEffectiveAt: input.cancelEffectiveAt,
     } satisfies TeamSubscriptionCreate;
@@ -458,7 +417,7 @@ export class TeamSubscriptionSyncService {
     }
 
     if (input.status === "active") {
-      reportStarted(input, selection, input.teamId);
+      reportStarted(input, input.teamId);
     }
 
     return null;

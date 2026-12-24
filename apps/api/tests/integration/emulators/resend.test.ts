@@ -7,7 +7,7 @@ import {
   passwordChangedSubject,
   passwordResetSubject,
 } from "@huglead/emails";
-import { emails, routes } from "@huglead/shared/constants";
+import { emails } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -171,33 +171,6 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
       subject: "You've been invited to Emulated Builders on Huglead",
     });
     expectBodiesToCarry(email, [`${env.APP_URL}/invite/${token}`, "Ada Emulated"]);
-  });
-
-  it("sendPlanDowngradeDropped delivers the team's billing link, name and date", async () => {
-    const teamSlug = `emulated-${randomUUID().slice(0, 8)}`;
-
-    const email = await deliveredBy(() =>
-      emailService.sendPlanDowngradeDropped({
-        toEmail: resend.recipient,
-        teamName: "Emulated Builders",
-        teamSlug,
-        plan: "solo",
-        currentPlan: "team",
-        effectiveAt: new Date("2026-12-01T00:00:00.000Z"),
-      }),
-    );
-
-    expect(email).toMatchObject({
-      from: SENDER,
-      to: [resend.recipient],
-      reply_to: [emails.support],
-      subject: "Your downgrade to Solo didn't apply",
-    });
-    expectBodiesToCarry(email, [
-      `${env.APP_URL}${routes.teamBilling(teamSlug)}`,
-      "Emulated Builders",
-      "December 1, 2026",
-    ]);
   });
 
   it("sendPasswordChanged delivers the notice with the support address and reports nothing", async () => {

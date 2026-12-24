@@ -6,12 +6,10 @@ import {
   renderMagicLinkEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
-  renderPlanDowngradeDroppedEmail,
   renderTeamInviteEmail,
   type RenderedEmail,
 } from "@huglead/emails";
-import type { TeamPlanKey } from "@huglead/shared/constants";
-import { emails, planLabels, routes } from "@huglead/shared/constants";
+import { emails } from "@huglead/shared/constants";
 import type { AssignableTeamRole } from "@huglead/shared/dtos";
 import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
@@ -31,19 +29,8 @@ const ResendErrorBodySchema = z.object({
 
 type ResendErrorBody = z.infer<typeof ResendErrorBodySchema>;
 
-const emailDateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
-
 function hashRecipient(toEmail: string): string {
   return createHash("sha256").update(toEmail).digest("hex");
-}
-
-export interface SendPlanDowngradeDroppedParams {
-  toEmail: string;
-  teamName: string;
-  teamSlug: string;
-  plan: TeamPlanKey;
-  currentPlan: TeamPlanKey;
-  effectiveAt: Date;
 }
 
 interface SendRenderedOptions {
@@ -246,20 +233,6 @@ export class EmailService {
         teamName: params.teamName,
         inviterName: params.inviterName,
         role: params.role,
-      }),
-    );
-  }
-
-  public async sendPlanDowngradeDropped(params: SendPlanDowngradeDroppedParams): Promise<void> {
-    await this.sendRendered("plan downgrade dropped", params.toEmail, () =>
-      renderPlanDowngradeDroppedEmail({
-        appUrl: env.APP_URL,
-        cdnUrl: env.CDN_URL,
-        billingUrl: `${env.APP_URL}${routes.teamBilling(params.teamSlug)}`,
-        teamName: params.teamName,
-        plan: planLabels[params.plan],
-        currentPlan: planLabels[params.currentPlan],
-        date: emailDateFormat.format(params.effectiveAt),
       }),
     );
   }

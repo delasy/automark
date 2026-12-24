@@ -1,37 +1,46 @@
-import type { SelfServeTeamPlanKey } from "@huglead/shared/constants";
-import { planLabels } from "@huglead/shared/constants";
-import type { PlanIntervalPricesDto } from "@huglead/shared/dtos";
-import { cn, Text } from "@huglead/ui";
-import { PRICING_RECOMMENDED_LABEL } from "../../content/marketing-copy";
+import { CheckIcon } from "@heroicons/react/24/outline";
+import { hugleadPlan, routes } from "@huglead/shared/constants";
+import { Button, cn, Heading, Text } from "@huglead/ui";
+import { PRICING_INCLUDED, PRICING_TERMS, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
+import { PLAN_PRICE } from "../../content/plan-price";
+import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
 import { marketingPlanCardClassName } from "../marketing/marketing-plan-card.constant";
-import {
-  marketingEyebrowClassName,
-  marketingMetaClassName,
-} from "../marketing/marketing-type.constant";
-import { PlanCardBody } from "./PlanCardBody";
+import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
 
-interface PricingPlanCardProps {
-  plan: SelfServeTeamPlanKey;
-  prices: PlanIntervalPricesDto;
-  recommended: boolean;
-}
-
-export function PricingPlanCard({ plan, prices, recommended }: Readonly<PricingPlanCardProps>) {
+export function PricingPlanCard() {
   return (
-    <li className={cn(marketingPlanCardClassName, recommended ? "inset-ring-border-strong" : "")}>
-      <div className="flex min-h-5 items-center justify-between gap-2">
-        <Text as="span" className={marketingEyebrowClassName}>
-          {planLabels[plan]}
-        </Text>
+    <div className={cn(marketingPlanCardClassName, "max-w-md gap-6")}>
+      <Heading className={marketingHeadingClassName(56, 64)} level={2}>
+        {PLAN_PRICE}{" "}
+        <span className="text-lg font-normal tracking-normal text-fg-muted">
+          / {hugleadPlan.INTERVAL}
+        </span>
+      </Heading>
 
-        {recommended ? (
-          <Text as="span" className={cn(marketingMetaClassName, "text-fg")}>
-            {PRICING_RECOMMENDED_LABEL}
-          </Text>
-        ) : null}
+      <ul className="flex flex-col gap-2.5">
+        {PRICING_INCLUDED.map((line) => (
+          <li className="flex items-start gap-2.5" key={line}>
+            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-ink" />
+            <Text as="span" className="text-sm/5 text-fg">
+              {line}
+            </Text>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-3">
+        <Button
+          className={cn("w-full", marketingPhoneTargetClassName)}
+          cta
+          href={routes.signup}
+          {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card" })}
+        >
+          {SIGNUP_CTA_LABEL}
+        </Button>
+
+        <Text className="text-center text-sm text-balance text-fg-muted">{PRICING_TERMS}</Text>
       </div>
-
-      <PlanCardBody plan={plan} prices={prices} />
-    </li>
+    </div>
   );
 }

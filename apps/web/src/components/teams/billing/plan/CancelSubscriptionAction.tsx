@@ -1,77 +1,72 @@
 "use client";
 
-import type { PlanUsage, TeamPlanKey } from "@huglead/shared/constants";
 import { Button, Presence } from "@huglead/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { useCancelTeamPlan } from "../../../../hooks/useCancelTeamPlan";
+import { failedLabel } from "../../../../lib/async-labels";
+import { HumanDateText } from "../../../HumanDate";
 import { ConfirmDialog } from "../../members/ConfirmDialog";
-import { getCancelPlanConfirmCopy, getPlanMutationErrorMessage } from "./plan.util";
+import { getSubscriptionErrorMessage } from "./plan.util";
 
 interface CancelSubscriptionActionProps {
   canCancel: boolean;
   periodEnd: string | null;
-  planKey: TeamPlanKey;
   teamId: string;
-  usage: PlanUsage;
 }
 
 export function CancelSubscriptionAction({
   canCancel,
   periodEnd,
-  planKey,
   teamId,
-  usage,
 }: Readonly<CancelSubscriptionActionProps>) {
   const cancelSubscription = useCancelTeamPlan();
   const [confirming, setConfirming] = useState(false);
   const { afterDone } = useAfterDone(() => setConfirming(false));
-  const cancelCopy = getCancelPlanConfirmCopy(planKey, periodEnd);
 
-  const handleCancelSubscription = async () => {
-    try {
-      await cancelSubscription.mutateAsync({ teamId });
-      afterDone(
-        "Cancellation scheduled. Team access continues until the end of the billing period.",
-      );
-    } catch (err) {
-      toast.error(
-        getPlanMutationErrorMessage(err, "Failed to cancel the subscription", {
-          plan: planKey,
-          usage,
-        }),
-      );
-    }
+  const handleOpen = () => {
+    cancelSubscription.reset();
+    setConfirming(true);
+  };
+
+  const handleCancelSubscription = () => {
+    cancelSubscription.mutate(
+      { teamId },
+      {
+        onError: (err) => {
+          toast.error(getSubscriptionErrorMessage(err, "Failed to cancel the subscription"));
+        },
+        onSuccess: () => afterDone(),
+      },
+    );
   };
 
   return (
     <>
-      {canCancel ? (
-        <Button
-          className="shrink-0"
-          color="danger"
-          disabled={cancelSubscription.isPending}
-          onClick={() => setConfirming(true)}
-          size="sm"
-          variant="outline"
-        >
+      {canCancel && periodEnd !== null ? (
+        <Button className="max-sm:-ml-3.5" color="neutral" onClick={handleOpen} variant="plain">
           Cancel subscription
         </Button>
       ) : null}
 
       <Presence>
-        {confirming ? (
+        {confirming && periodEnd !== null ? (
           <ConfirmDialog
-            confirmLabel={cancelCopy.confirmLabel}
-            description={cancelCopy.description}
-            doneLabel={cancelCopy.doneLabel}
-            failedLabel={cancelCopy.failedLabel}
+            confirmLabel="Cancel subscription"
+            description={
+              <>
+                Your last day of access is <HumanDateText format="calendar" value={periodEnd} />.
+                The subscription won&apos;t renew, and you can undo this before then.
+              </>
+            }
+            doneLabel="Canceled"
+            failedLabel={failedLabel("cancel")}
             onClose={() => setConfirming(false)}
-            onConfirm={() => void handleCancelSubscription()}
-            pendingLabel={cancelCopy.pendingLabel}
+            onConfirm={handleCancelSubscription}
+            pendingLabel="Canceling…"
             status={cancelSubscription.status}
-            title={cancelCopy.title}
+            title="Cancel your subscription?"
           />
         ) : null}
       </Presence>

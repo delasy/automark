@@ -3,10 +3,11 @@
 import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
 import { redirect, useRouter } from "next/navigation";
-import { lazy, Suspense, useCallback } from "react";
+import { lazy, Suspense, useCallback, useRef } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";
 import { toSetupStep, type OnboardingSetupStep } from "../../lib/onboarding-setup";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
+import type { BillingAddressFormValues } from "./billing/billing-address-form-schema";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
 import { OnboardingTeamDetails } from "./OnboardingTeamDetails";
 import { OnboardingTopBar } from "./OnboardingTopBar";
@@ -19,10 +20,11 @@ export function OnboardingFlow() {
   const router = useRouter();
   const flow = useOnboardingFlow();
   const { selectedTeam } = flow;
+  const addressDraft = useRef<BillingAddressFormValues | null>(null);
 
   const handleSaved = useCallback(
     (team: TeamDto) => {
-      router.replace(routes.onboardingTeam(team.id, "plan"));
+      router.replace(routes.onboardingTeam(team.id, "address"));
     },
     [router],
   );
@@ -60,6 +62,7 @@ export function OnboardingFlow() {
         ) : (
           <Suspense fallback={<OnboardingSetupSkeleton step={toSetupStep(flow.step)} />}>
             <OnboardingSetup
+              addressDraft={addressDraft}
               onBackToDetails={handleBackToDetails}
               onStepChange={handleStepChange}
               requestedStep={toSetupStep(flow.step)}

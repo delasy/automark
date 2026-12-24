@@ -5,7 +5,6 @@ import { queryKeys } from "@huglead/shared/constants";
 import type { TeamPlanDto, TeamPlanResponse } from "@huglead/shared/dtos";
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
-import { invalidateTeamPlanOnCapError } from "../lib/plan-limit.util";
 import { invalidateTeamsData } from "../lib/teams-cache";
 import { useApiClient } from "../providers/ApiClientProvider";
 
@@ -34,8 +33,8 @@ export function useTeamPlanMutation<TVars extends TeamPlanMutationVars>(
       const body = await unwrapJson(() => request(apiClient, vars), errorMessage);
       return body.data;
     },
-    onError: (err, { teamId }) => {
-      invalidateTeamPlanOnCapError(queryClient, err, teamId);
+    onError: (_err, { teamId }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.teamPlan(teamId) });
     },
     onSuccess: (data, { teamId }) => {
       queryClient.setQueryData(queryKeys.teamPlan(teamId), data);

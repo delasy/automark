@@ -15,12 +15,9 @@ import {
 } from "../helpers/paddle-webhook.js";
 import { fakePosthogIngest } from "../helpers/posthog-ingest.js";
 
-const TEAM_PRICE_ID = "pri_plan_webhook_team";
-const TEAM_TRIAL_PRICE_ID = "pri_plan_webhook_team_trial";
-const BUSINESS_PRICE_ID = "pri_plan_webhook_business";
-const LEGACY_STARTER_PRICE_ID = "pri_plan_webhook_starter";
-const TEAM_YEAR_PRICE_ID = "pri_plan_webhook_team_year";
-const PLAN_PRODUCT_ID = "pro_plan_webhook";
+const PLAN_PRICE_ID = "pri_plan_webhook";
+const TRIAL_PRICE_ID = "pri_plan_webhook_trial";
+const OTHER_AMOUNT_PRICE_ID = "pri_plan_webhook_other_amount";
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
@@ -81,43 +78,30 @@ interface CatalogPrice {
   billingCycle: CatalogPeriod | null;
   trialPeriod: CatalogPeriod | null;
   quantity: { minimum: number; maximum: number };
+  unitPriceOverrides: readonly unknown[];
 }
 
-function monthlyPrice(id: string, lookupKey: string, amount: string): CatalogPrice {
-  return {
-    id,
-    customData: { lookup_key: lookupKey },
-    unitPrice: { amount, currencyCode: "USD" },
-    billingCycle: { interval: "month", frequency: 1 },
-    trialPeriod: null,
-    quantity: { minimum: 1, maximum: 1 },
-  };
-}
+const planPrice: CatalogPrice = {
+  id: PLAN_PRICE_ID,
+  customData: { lookup_key: "team_month" },
+  unitPrice: { amount: "10000", currencyCode: "USD" },
+  billingCycle: { interval: "month", frequency: 1 },
+  trialPeriod: null,
+  quantity: { minimum: 1, maximum: 1 },
+  unitPriceOverrides: [],
+};
 
-function catalogPrices(): CatalogPrice[] {
-  return [
-    monthlyPrice(TEAM_PRICE_ID, "team_month", "9900"),
-    {
-      ...monthlyPrice(TEAM_TRIAL_PRICE_ID, "team_month_trial", "9900"),
-      trialPeriod: { interval: "day", frequency: 7 },
-    },
-    monthlyPrice(BUSINESS_PRICE_ID, "business_month", "24900"),
-    {
-      ...monthlyPrice(TEAM_YEAR_PRICE_ID, "team_year", "99000"),
-      billingCycle: { interval: "year", frequency: 1 },
-    },
-    {
-      ...monthlyPrice(LEGACY_STARTER_PRICE_ID, "starter_monthly", "9900"),
-      quantity: { minimum: 1, maximum: 100 },
-    },
-  ];
-}
+const catalogPrices: readonly CatalogPrice[] = [
+  planPrice,
+  { ...planPrice, id: TRIAL_PRICE_ID, trialPeriod: { interval: "day", frequency: 7 } },
+  {
+    ...planPrice,
+    id: OTHER_AMOUNT_PRICE_ID,
+    unitPrice: { amount: "9900", currencyCode: "USD" },
+  },
+];
 
-function listPrices(prices: CatalogPrice[] = catalogPrices()): AsyncIterable<CatalogPrice> {
-  return asyncIterable(prices);
-}
-
-function asyncIterable<T>(items: T[]): AsyncIterable<T> {
+function asyncIterable<T>(items: readonly T[]): AsyncIterable<T> {
   return {
     async *[Symbol.asyncIterator]() {
       for (const item of items) {
@@ -134,7 +118,7 @@ interface FakeTransaction {
 }
 
 function chargedTransaction(id: string, status: FakeTransaction["status"]): FakeTransaction {
-  return { id, status, details: { totals: { grandTotal: "9900" } } };
+  return { id, status, details: { totals: { grandTotal: "10000" } } };
 }
 
 function paddleSubscription(id: string, status: string) {
@@ -142,13 +126,11 @@ function paddleSubscription(id: string, status: string) {
     id,
     customerId: CUSTOMER_ID,
     status,
-    items: [{ quantity: 1, price: { id: TEAM_PRICE_ID } }],
+    items: [{ quantity: 1, price: { id: PLAN_PRICE_ID } }],
     currentBillingPeriod: { startsAt: PERIOD_START, endsAt: PERIOD_END },
     scheduledChange: null,
   };
 }
-
-const priceQueries: unknown[] = [];
 
 const { app } = await import("../../src/app.js");
 const { prisma, repositories } = await import("@huglead/db");
@@ -196,7 +178,7 @@ function webhookBody(eventType: string, occurredAt: string, payload: Subscriptio
     subscriptionId: payload.paddleSubscriptionId ?? subscriptionId,
     customerId,
     status: payload.status ?? "active",
-    priceId: payload.priceId ?? TEAM_PRICE_ID,
+    priceId: payload.priceId ?? PLAN_PRICE_ID,
     quantity: payload.quantity,
     customData,
     currentBillingPeriod: { startsAt: PERIOD_START, endsAt: PERIOD_END },
@@ -268,10 +250,7 @@ beforeEach(async () => {
   mockGetSession.mockReset();
   mockGetSession.mockResolvedValue(null);
   vi.clearAllMocks();
-  paddleSdk.prices.list.mockImplementation((query: unknown) => {
-    priceQueries.push(query);
-    return listPrices();
-  });
+  paddleSdk.prices.list.mockImplementation(() => asyncIterable(catalogPrices));
   paddleSdk.subscriptions.cancel.mockImplementation((id: string) =>
     Promise.resolve({ ...paddleSubscription(id, "canceled"), currentBillingPeriod: null }),
   );
@@ -309,6 +288,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     const created = await readSubscription();
     expect(created).toMatchObject({
       plan: "team",
+      billingInterval: "month",
       status: "active",
       paddleSubscriptionId: subscriptionId,
       currentPeriodStart: new Date(PERIOD_START),
@@ -317,114 +297,32 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
       pendingEffectiveAt: null,
     });
 
-    await deliver("subscription.updated", "2026-07-10T00:00:00.000000Z", {
-      priceId: BUSINESS_PRICE_ID,
-      status: "past_due",
-    });
+    await deliver("subscription.past_due", "2026-08-01T00:00:00.000000Z", { status: "past_due" });
 
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      status: "past_due",
-    });
+    expect(await readSubscription()).toMatchObject({ status: "past_due" });
 
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z");
 
-    expect(await readSubscription()).toMatchObject({
-      plan: "business",
-      status: "past_due",
-    });
+    expect(await readSubscription()).toMatchObject({ status: "past_due" });
     expect(await prisma.teamSubscription.count({ where: { teamId } })).toBe(1);
   });
 
   it("follows a trialing subscription to active on the plan's own price, writing no trial use", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", { status: "trialing" });
 
-    expect(await readSubscription()).toMatchObject({ plan: "team", status: "trialing" });
+    expect(await readSubscription()).toMatchObject({ status: "trialing" });
 
     await deliver("subscription.updated", "2026-07-08T00:00:00.000000Z", { status: "active" });
 
-    expect(await readSubscription()).toMatchObject({ plan: "team", status: "active" });
+    expect(await readSubscription()).toMatchObject({ status: "active" });
     const owner = await prisma.user.findUniqueOrThrow({ where: { id: ownerId } });
     expect(owner.trialUsedAt).toBeNull();
-  });
-
-  it("records the billing cycle the price sells and follows a switch to annual", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: TEAM_PRICE_ID,
-    });
-
-    expect(await readSubscription()).toMatchObject({ plan: "team", billingInterval: "month" });
-
-    await deliver("subscription.updated", "2026-07-10T00:00:00.000000Z", {
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-
-    expect(await readSubscription()).toMatchObject({ plan: "team", billingInterval: "year" });
-  });
-
-  it("leaves an app-side scheduled switch to monthly billing alone", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-    const effectiveAt = new Date(PERIOD_END);
-    await prisma.teamSubscription.update({
-      where: { teamId },
-      data: { pendingBillingInterval: "month", pendingEffectiveAt: effectiveAt },
-    });
-
-    await deliver("subscription.updated", "2026-07-13T00:00:00.000000Z", {
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-
-    expect(await readSubscription()).toMatchObject({
-      billingInterval: "year",
-      pendingBillingInterval: "month",
-      pendingPlan: null,
-      pendingEffectiveAt: effectiveAt,
-    });
-  });
-
-  it("clears a scheduled switch to monthly billing when the subscription is canceled", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: TEAM_YEAR_PRICE_ID,
-    });
-    await prisma.teamSubscription.update({
-      where: { teamId },
-      data: { pendingBillingInterval: "month", pendingEffectiveAt: new Date(PERIOD_END) },
-    });
-
-    await deliver("subscription.canceled", "2026-07-14T00:00:00.000000Z", {
-      priceId: TEAM_YEAR_PRICE_ID,
-      status: "canceled",
-    });
-
-    expect(await readSubscription()).toMatchObject({
-      status: "canceled",
-      pendingBillingInterval: null,
-      pendingEffectiveAt: null,
-    });
   });
 
   it("persists the subscription whatever quantity Paddle reports", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", { quantity: 4 });
 
-    expect(await readSubscription()).toMatchObject({
-      plan: "team",
-      paddleSubscriptionId: subscriptionId,
-    });
-  });
-
-  it("fails the delivery of a subscription on a legacy per-seat price, so Paddle retries it, and persists nothing", async () => {
-    stageDelivery("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: LEGACY_STARTER_PRICE_ID,
-    });
-
-    const res = await postWebhook();
-
-    expect(res.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
-    expect(await readSubscription()).toBeNull();
-    expect(paddleSdk.subscriptions.cancel).not.toHaveBeenCalled();
-    expect(paddleSdk.adjustments.create).not.toHaveBeenCalled();
+    expect(await readSubscription()).toMatchObject({ paddleSubscriptionId: subscriptionId });
   });
 
   it("mirrors a Paddle scheduled cancel and clears it when Paddle no longer has one", async () => {
@@ -448,28 +346,6 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     });
   });
 
-  it("leaves an app-side pending downgrade alone, since Paddle cannot schedule one", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: BUSINESS_PRICE_ID,
-    });
-
-    const effectiveAt = new Date(PERIOD_END);
-    await prisma.teamSubscription.update({
-      where: { teamId },
-      data: { pendingPlan: "team", pendingEffectiveAt: effectiveAt },
-    });
-
-    await deliver("subscription.updated", "2026-07-13T00:00:00.000000Z", {
-      priceId: BUSINESS_PRICE_ID,
-    });
-
-    expect(await readSubscription()).toMatchObject({
-      pendingPlan: "team",
-      pendingCancel: false,
-      pendingEffectiveAt: effectiveAt,
-    });
-  });
-
   it("preserves terminal cancellation idempotently", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z");
     await deliver("subscription.updated", "2026-07-14T00:00:00.000000Z", {
@@ -481,7 +357,6 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     expect(await readSubscription()).toMatchObject({
       status: "canceled",
       pendingCancel: false,
-      pendingPlan: null,
       pendingEffectiveAt: null,
     });
 
@@ -498,33 +373,37 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     const resubscribed = `sub-${randomUUID()}`;
     await deliver("subscription.created", "2026-08-02T00:00:00.000000Z", {
       paddleSubscriptionId: resubscribed,
-      priceId: BUSINESS_PRICE_ID,
     });
 
     expect(await readSubscription()).toMatchObject({
       paddleSubscriptionId: resubscribed,
-      plan: "business",
       status: "active",
     });
     expect(await prisma.teamSubscription.count({ where: { teamId } })).toBe(1);
   });
 
-  it("resolves the plan from the configured product's prices, not from configuration", async () => {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: BUSINESS_PRICE_ID,
+  it("only syncs the status of a recorded subscription whose price is not the plan's, reports it and answers 200", async () => {
+    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z");
+
+    await deliver("subscription.past_due", "2026-08-01T00:00:00.000000Z", {
+      priceId: OTHER_AMOUNT_PRICE_ID,
+      status: "past_due",
     });
 
-    expect(await readSubscription()).toMatchObject({ plan: "business" });
-    expect(priceQueries).toContainEqual({
-      productId: [PLAN_PRODUCT_ID],
-      status: ["active"],
-      recurring: true,
-    });
+    expect(await readSubscription()).toMatchObject({ status: "past_due" });
+    expect(errorReporting.reportError).toHaveBeenCalledWith(
+      new Error("Paddle subscription is on a price that does not match the plan"),
+      expect.objectContaining({
+        extra: expect.objectContaining({ priceId: OTHER_AMOUNT_PRICE_ID, teamId }),
+      }),
+    );
+    expect(paddleSdk.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it.each([
     { price: "a price in no catalog", priceId: "pri_not_configured" },
-    { price: "a price whose lookup key ends in _trial", priceId: TEAM_TRIAL_PRICE_ID },
+    { price: "a price with a trial", priceId: TRIAL_PRICE_ID },
+    { price: "a price of another amount", priceId: OTHER_AMOUNT_PRICE_ID },
   ])(
     "fails and reports the delivery of a subscription on $price, and neither records, cancels nor refunds it",
     async ({ priceId }) => {
@@ -534,7 +413,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
 
       expect(res.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
       expect(errorReporting.reportError).toHaveBeenCalledWith(
-        new Error("Paddle subscription price maps to no configured plan"),
+        new Error("Paddle subscription is on a price that does not match the plan"),
         expect.objectContaining({ extra: expect.objectContaining({ priceId, teamId }) }),
       );
       expect(await readSubscription()).toBeNull();
@@ -588,9 +467,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
 
 describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
   async function subscribeTeam(): Promise<void> {
-    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
-      priceId: TEAM_PRICE_ID,
-    });
+    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {});
   }
 
   it("cancels a second checkout for a team that already has a live subscription and refunds its payment", async () => {
@@ -603,13 +480,9 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
 
     await deliver("subscription.created", "2026-07-01T00:05:00.000000Z", {
       paddleSubscriptionId: stray,
-      priceId: BUSINESS_PRICE_ID,
     });
 
-    expect(await readSubscription()).toMatchObject({
-      paddleSubscriptionId: subscriptionId,
-      plan: "team",
-    });
+    expect(await readSubscription()).toMatchObject({ paddleSubscriptionId: subscriptionId });
     expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledExactlyOnceWith(stray, {
       effectiveFrom: "immediately",
     });
@@ -634,7 +507,6 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
     );
     stageDelivery("subscription.created", "2026-07-01T00:05:00.000000Z", {
       paddleSubscriptionId: stray,
-      priceId: BUSINESS_PRICE_ID,
     });
 
     expect((await postWebhook()).status).toBe(httpStatus.OK);
@@ -654,7 +526,6 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
     );
     stageDelivery("subscription.created", "2026-07-01T00:05:00.000000Z", {
       paddleSubscriptionId: stray,
-      priceId: BUSINESS_PRICE_ID,
     });
 
     expect((await postWebhook()).status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
@@ -677,7 +548,6 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
     paddleSdk.adjustments.create.mockRejectedValueOnce(new Error("refund refused"));
     stageDelivery("subscription.created", "2026-07-01T00:05:00.000000Z", {
       paddleSubscriptionId: stray,
-      priceId: BUSINESS_PRICE_ID,
     });
 
     expect((await postWebhook()).status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
@@ -716,7 +586,6 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
     );
     stageDelivery("subscription.created", "2026-07-01T00:05:00.000000Z", {
       paddleSubscriptionId: stray,
-      priceId: TEAM_PRICE_ID,
     });
 
     const settling = await postWebhook();
@@ -752,7 +621,6 @@ describe("POST /api/webhooks/paddle stray subscriptions (integration)", () => {
     try {
       await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
         customData: { kind: "team_plan", teamId: deleted.id },
-        priceId: TEAM_PRICE_ID,
       });
 
       expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledExactlyOnceWith(subscriptionId, {
@@ -827,7 +695,7 @@ describe("POST /api/webhooks/paddle signature verification (integration)", () =>
 
   it("rejects a body changed after it was signed", async () => {
     const signed = createdBody();
-    const tampered = signed.replace(TEAM_PRICE_ID, BUSINESS_PRICE_ID);
+    const tampered = signed.replace(PLAN_PRICE_ID, OTHER_AMOUNT_PRICE_ID);
 
     expect(tampered).not.toBe(signed);
     await expectRejected(await postSigned(tampered, paddleSignature(signed)));

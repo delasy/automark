@@ -27,7 +27,7 @@ export function OnboardingAddressStep({
 
   return (
     <OnboardingStepShell
-      back={{ label: "Back to plan", onClick: onBack }}
+      back={{ label: "Back to team details", onClick: onBack }}
       description="We use this address for tax calculation and receipts."
       heading="Add your billing address"
     >

@@ -2,33 +2,21 @@
 
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { AssignableTeamRole, TeamRole } from "@huglead/shared/dtos";
+import type { AssignableTeamRole } from "@huglead/shared/dtos";
 import { InviteMemberBodySchema } from "@huglead/shared/validators";
-import { ErrorMessage, Field, Input, Label, TextLink } from "@huglead/ui";
-import { useState } from "react";
+import { ErrorMessage, Field, Input, Label } from "@huglead/ui";
 import { Controller, useForm } from "react-hook-form";
 import { useAfterDone } from "../../../hooks/useAfterDone";
 import { useInviteMember } from "../../../hooks/useInviteMember";
 import { getErrorMessage } from "../../../lib/api-response";
 import { failedLabel } from "../../../lib/async-labels";
-import {
-  getPlanCapNotice,
-  getPlanCapRefusal,
-  isPlanLimitReachedError,
-  planLimitUpgradeLink,
-  type PlanLimitUpgrade,
-} from "../../../lib/plan-limit.util";
 import { ModalFormShell } from "../../ModalFormShell";
 import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
 import { RoleSelect } from "./RoleSelect";
 
-const PLAN_CAP_ERROR = "planCap";
-
 interface InviteMemberModalProps {
   onClose: () => void;
   teamId: string;
-  teamSlug: string;
-  viewerRole: TeamRole;
 }
 
 interface InviteFormValues {
@@ -36,29 +24,8 @@ interface InviteFormValues {
   role: AssignableTeamRole;
 }
 
-interface PlanCapUpgradeLinkProps {
-  teamSlug: string;
-  upgrade: PlanLimitUpgrade;
-}
-
-function PlanCapUpgradeLink({ teamSlug, upgrade }: Readonly<PlanCapUpgradeLinkProps>) {
-  const link = planLimitUpgradeLink(upgrade, teamSlug);
-
-  return link === null ? null : (
-    <TextLink className="self-start text-sm" href={link.href}>
-      {link.label}
-    </TextLink>
-  );
-}
-
-export function InviteMemberModal({
-  onClose,
-  teamId,
-  teamSlug,
-  viewerRole,
-}: Readonly<InviteMemberModalProps>) {
+export function InviteMemberModal({ onClose, teamId }: Readonly<InviteMemberModalProps>) {
   const inviteMember = useInviteMember();
-  const [capUpgrade, setCapUpgrade] = useState<PlanLimitUpgrade>("none");
 
   const form = useForm<InviteFormValues>({
     resolver: zodResolver(InviteMemberBodySchema),
@@ -73,14 +40,6 @@ export function InviteMemberModal({
       await inviteMember.mutateAsync({ teamId, body: values });
       afterDone(`Invite sent to ${values.email}`);
     } catch (err) {
-      if (isPlanLimitReachedError(err)) {
-        const notice = getPlanCapNotice("members", viewerRole, getPlanCapRefusal(err));
-
-        setCapUpgrade(notice.upgrade);
-        form.setError("email", { message: notice.message, type: PLAN_CAP_ERROR });
-        return;
-      }
-
       form.setError("email", {
         message: getErrorMessage(err, "Failed to send invite", INVITE_ERROR_MESSAGES),
         type: "server",
@@ -88,8 +47,7 @@ export function InviteMemberModal({
     }
   });
 
-  const emailError = form.formState.errors.email;
-  const emailMessage = emailError?.message;
+  const emailMessage = form.formState.errors.email?.message;
 
   return (
     <ModalFormShell
@@ -115,10 +73,6 @@ export function InviteMemberModal({
           {...form.register("email")}
         />
         {emailMessage !== undefined ? <ErrorMessage match>{emailMessage}</ErrorMessage> : null}
-        <PlanCapUpgradeLink
-          teamSlug={teamSlug}
-          upgrade={emailError?.type === PLAN_CAP_ERROR ? capUpgrade : "none"}
-        />
       </Field>
 
       <Field>

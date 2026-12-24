@@ -1,15 +1,10 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
-import { planLabels } from "@huglead/shared/constants";
-import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { cn, Heading, Text } from "@huglead/ui";
 import dynamic from "next/dynamic";
 import { useId } from "react";
+import { PLAN_MONTHLY_PRICE } from "../../../../content/plan-price";
 import type { CheckoutAnalyticsContext } from "../../../../hooks/usePaddle";
-import { formatPlanCyclePrice, formatPlanMemberCap } from "../../../../lib/plan-display.util";
-import { SummaryList } from "../../SummaryList";
-import { getCheckoutTerms, resolveSelfServePlanPrice } from "./plan.util";
 
 const PaddleCheckoutFrame = dynamic(
   () => import("../../../paddle/PaddleCheckoutFrame").then((module) => module.PaddleCheckoutFrame),
@@ -19,53 +14,29 @@ const PaddleCheckoutFrame = dynamic(
 interface PlanCheckoutPanelProps {
   analytics?: CheckoutAnalyticsContext;
   frameClassName?: string;
-  interval: BillingInterval;
   onCompleted: () => void;
-  plan: SelfServeTeamPlanKey;
-  prices: SelfServePlanPricesDto;
-  stepSummary?: boolean;
   transactionId: string;
 }
 
 export function PlanCheckoutPanel({
   analytics,
   frameClassName,
-  interval,
   onCompleted,
-  plan,
-  prices,
-  stepSummary = false,
   transactionId,
 }: Readonly<PlanCheckoutPanelProps>) {
   const headingId = useId();
-  const price = resolveSelfServePlanPrice(plan, prices, interval);
-
-  if (price === null) {
-    return (
-      <Text className="text-sm text-fg-muted">
-        The price is unavailable right now. Close checkout and try again.
-      </Text>
-    );
-  }
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <Heading id={headingId} level={4}>
-        Subscribe to {planLabels[plan]}
-      </Heading>
+      <div className="flex flex-col gap-1.5">
+        <Heading id={headingId} level={4}>
+          Subscribe to Huglead
+        </Heading>
 
-      <SummaryList
-        emphasizeTotal={stepSummary}
-        rows={[
-          { label: "Selected plan", value: planLabels[plan] },
-          { label: "Members", value: formatPlanMemberCap(plan) },
-        ]}
-        total={{ label: "Billed today", value: formatPlanCyclePrice(plan, price, interval) }}
-      />
-
-      <Text className={cn("text-fg-muted", stepSummary ? "text-xs" : "text-sm")}>
-        {getCheckoutTerms(interval)}
-      </Text>
+        <Text className="text-sm text-pretty text-fg-muted">
+          {PLAN_MONTHLY_PRICE}, plus tax. Billed today, then every month until you cancel.
+        </Text>
+      </div>
 
       <div
         aria-label="Payment details"

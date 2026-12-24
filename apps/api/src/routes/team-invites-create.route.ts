@@ -3,7 +3,6 @@ import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
-  PlanLimitReachedResponseSchema,
   TeamInviteResponseSchema,
   toTeamInviteDto,
 } from "@huglead/shared/dtos";
@@ -37,7 +36,7 @@ export const teamInvitesCreateRoute = createRoute({
     },
     [httpStatus.PAYMENT_REQUIRED]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Team access is restricted (no active plan); reactivate from Billing",
+      description: "Team access is restricted (no active subscription); subscribe from Billing",
     },
     [httpStatus.FORBIDDEN]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -45,13 +44,8 @@ export const teamInvitesCreateRoute = createRoute({
     },
     [httpStatus.NOT_FOUND]: teamNotFoundResponse,
     [httpStatus.CONFLICT]: {
-      content: {
-        "application/json": { schema: PlanLimitReachedResponseSchema.or(ErrorResponseSchema) },
-      },
-      description:
-        "Email already belongs to an active member, or active members and the team's other " +
-        "open invites already fill its plan's member cap (`PLAN_LIMIT_REACHED`, naming the " +
-        "team's plan)",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+      description: "Email already belongs to an active member",
     },
     [httpStatus.BAD_GATEWAY]: {
       content: { "application/json": { schema: ErrorResponseSchema } },

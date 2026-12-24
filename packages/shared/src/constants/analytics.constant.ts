@@ -21,7 +21,6 @@ export const analyticsEvents = {
   ctaClicked: "cta_clicked",
   emailVerificationViewed: "email_verification_viewed",
   onboardingCompleted: "onboarding_completed",
-  onboardingPlanSelected: "onboarding_plan_selected",
   onboardingStepViewed: "onboarding_step_viewed",
   signupCompleted: "signup_completed",
   signupFailed: "signup_failed",
@@ -66,7 +65,6 @@ type NoAnalyticsProperties = Readonly<Record<string, never>>;
 export interface CtaClickedProperties {
   cta: AnalyticsCta;
   location: AnalyticsCtaLocation;
-  plan?: TeamPlanKey;
 }
 
 interface SignupProperties {
@@ -113,7 +111,6 @@ export interface AnalyticsEventProperties {
   [analyticsEvents.ctaClicked]: CtaClickedProperties;
   [analyticsEvents.emailVerificationViewed]: NoAnalyticsProperties;
   [analyticsEvents.onboardingCompleted]: OnboardingPlanProperties;
-  [analyticsEvents.onboardingPlanSelected]: OnboardingPlanProperties;
   [analyticsEvents.onboardingStepViewed]: OnboardingStepViewedProperties;
   [analyticsEvents.signupCompleted]: SignupCompletedProperties;
   [analyticsEvents.signupFailed]: SignupFailedProperties;

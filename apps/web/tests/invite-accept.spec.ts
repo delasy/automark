@@ -13,17 +13,10 @@ import {
   type Subject,
 } from "./support/subject";
 import type { ActiveTeam } from "./support/team";
-import { seedTeamSubscriptionViaApi } from "./support/team-subscription";
+import { lapseTeamViaApi, seedTeamSubscriptionViaApi } from "./support/team-subscription";
 import { inviteTokenViaApi } from "./support/teammate";
 
 const UNKNOWN_TOKEN = "e2e-unknown-invite-token-000000000000";
-
-function memberCapNotice(teamName: string): string {
-  return (
-    `${teamName} is at its plan's member limit, so you haven't joined yet. Ask the team owner ` +
-    "to upgrade the plan — your invite is still valid, so you can accept it once they do."
-  );
-}
 
 async function createInvitingTeam(
   apiRequest: APIRequestContext,
@@ -254,33 +247,32 @@ test.describe("Accepting an invite (existing account)", () => {
     }
   });
 
-  test("a full team keeps the invite usable, and Try again joins once the owner upgrades", async ({
+  test("an invite to a team whose subscription ended says why it can't be accepted, and works once the owner renews", async ({
     apiRequest,
     browser,
   }) => {
     const { context, page } = await openSubjectPage(browser, invitee);
+    const accept = page.getByRole("button", { name: "Accept invitation", exact: true });
 
     try {
-      await seedTeamSubscriptionViaApi(apiRequest, team.id, { plan: "solo", status: "active" });
+      await lapseTeamViaApi(apiRequest, team.id);
 
-      await test.step("accepting while the team is full shows the member-limit notice", async () => {
+      await test.step("accepting while the subscription is over is refused", async () => {
         await page.goto(routes.invite(token));
-        await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
-
-        await expect(page.getByText(memberCapNotice(team.name))).toBeVisible();
+        await accept.click();
         await expect(
-          page.getByText(/seat/iu),
-          "the notice should not talk about seats",
-        ).toHaveCount(0);
-        await expect(page.getByRole("button", { name: "Accept invitation" })).toHaveCount(0);
+          page.getByText("This team has no active subscription. Ask its owner to renew it.", {
+            exact: true,
+          }),
+        ).toBeVisible();
         await expect(page, "the invitee stays on the invite").toHaveURL(
           (url) => url.pathname === routes.invite(token),
         );
       });
 
-      await test.step("once the owner upgrades, Try again joins the team", async () => {
-        await seedTeamSubscriptionViaApi(apiRequest, team.id, { plan: "team", status: "active" });
-        await page.getByRole("button", { name: "Try again", exact: true }).click();
+      await test.step("once the owner renews, the same invite joins the team", async () => {
+        await seedTeamSubscriptionViaApi(apiRequest, team.id, { status: "active" });
+        await accept.click();
         await expectJoined(page, team);
       });
     } finally {

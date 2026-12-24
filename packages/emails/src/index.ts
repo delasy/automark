@@ -11,24 +11,16 @@ import { emailVerificationHtml, emailVerificationText } from "./generated/email-
 import { magicLinkHtml, magicLinkText } from "./generated/magic-link.js";
 import { passwordChangedHtml, passwordChangedText } from "./generated/password-changed.js";
 import { passwordResetHtml, passwordResetText } from "./generated/password-reset.js";
-import {
-  planDowngradeDroppedHtml,
-  planDowngradeDroppedText,
-} from "./generated/plan-downgrade-dropped.js";
 import { teamInviteHtml, teamInviteText } from "./generated/team-invite.js";
 
 const TOKENS = {
   acceptUrl: "{{acceptUrl}}",
   appUrl: "{{appUrl}}",
   approveUrl: "{{approveUrl}}",
-  billingUrl: "{{billingUrl}}",
   cdnUrl: "{{cdnUrl}}",
-  currentPlan: "{{currentPlan}}",
-  date: "{{date}}",
   inviterName: "{{inviterName}}",
   loginUrl: "{{loginUrl}}",
   newEmail: "{{newEmail}}",
-  plan: "{{plan}}",
   resetUrl: "{{resetUrl}}",
   role: "{{role}}",
   supportEmail: "{{supportEmail}}",
@@ -257,41 +249,6 @@ export function renderTeamInviteEmail(params: RenderTeamInviteParams): RenderedE
       ...replacements,
       [TOKENS.teamName, params.teamName],
       [TOKENS.inviterName, params.inviterName],
-    ]),
-  };
-}
-
-export interface RenderPlanDowngradeDroppedParams {
-  appUrl: string;
-  cdnUrl: string;
-  billingUrl: string;
-  teamName: string;
-  plan: string;
-  currentPlan: string;
-  date: string;
-}
-
-export function renderPlanDowngradeDroppedEmail(
-  params: RenderPlanDowngradeDroppedParams,
-): RenderedEmail {
-  const replacements: readonly Replacement[] = [
-    [TOKENS.appUrl, params.appUrl],
-    [TOKENS.cdnUrl, params.cdnUrl],
-    [TOKENS.billingUrl, params.billingUrl],
-    [TOKENS.plan, params.plan],
-    [TOKENS.currentPlan, params.currentPlan],
-    [TOKENS.date, params.date],
-  ];
-
-  return {
-    subject: `Your downgrade to ${params.plan} didn't apply`,
-    html: replaceTokens(planDowngradeDroppedHtml, [
-      ...replacements,
-      [TOKENS.teamName, escapeHtml(params.teamName)],
-    ]),
-    text: replaceTokens(planDowngradeDroppedText, [
-      ...replacements,
-      [TOKENS.teamName, params.teamName],
     ]),
   };
 }

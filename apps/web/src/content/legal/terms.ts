@@ -1,4 +1,5 @@
 import { emails } from "@huglead/shared/constants";
+import { PLAN_MONTHLY_PRICE } from "../plan-price";
 
 export const TERMS_CONTENT = `These Terms of Service ("Terms") govern your access to and use of Huglead (the "Service"), operated by Huglead ("Huglead", "we", "us" or "our").
 
@@ -12,9 +13,9 @@ You must give accurate information when you create an account and keep your sign
 
 A team's owner and admins manage its members, roles and billing. Members act on the team's behalf within the role they hold.
 
-## 3. Plans and billing
+## 3. Price and billing
 
-Paid plans are billed in advance, monthly or annually, through our payment processor. You can change or cancel a plan at any time from your team's billing settings; a cancellation takes effect at the end of the current billing period.
+Huglead costs ${PLAN_MONTHLY_PRICE}, plus tax where it applies, billed in advance each month through our payment processor. You can cancel at any time from your billing settings; a cancellation takes effect at the end of the current billing period.
 
 ## 4. Acceptable use
 

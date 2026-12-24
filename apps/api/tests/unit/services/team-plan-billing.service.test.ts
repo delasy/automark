@@ -1,86 +1,32 @@
-import type {
-  BillingAddress,
-  Prisma,
-  PrismaClient,
-  Team,
-  TeamMemberWithUser,
-  TeamSubscription,
-  User,
-} from "@huglead/db";
+import type { BillingAddress, Team, TeamSubscription, User } from "@huglead/db";
 import { errors, httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
-import type { PlanSelection } from "../../../src/lib/payments/paddle-price-catalog.js";
 import type { PaddleSubscriptionSummary } from "../../../src/lib/payments/paddle-provider.js";
 import type { TeamPlanBillingDeps } from "../../../src/services/team-plan-billing.service.js";
 
-const {
-  mockPrisma,
-  mockTx,
-  mockRepositories,
-  mockGetPriceId,
-  mockReportError,
-  PrismaClientKnownRequestError,
-} = await vi.hoisted(async () => {
-  const { mockDeep: hoistedMockDeep } = await import("vitest-mock-extended");
-
-  class PrismaClientKnownRequestError extends Error {
-    public code: string;
-
-    public constructor(message: string, params: { code: string }) {
-      super(message);
-      this.code = params.code;
-    }
-  }
-
-  return {
-    mockPrisma: hoistedMockDeep<PrismaClient>(),
-    mockTx: hoistedMockDeep<Prisma.TransactionClient>(),
-    PrismaClientKnownRequestError,
-    mockReportError: vi.fn(),
-    mockGetPriceId: vi.fn<(key: PlanSelection) => Promise<string | undefined>>(),
-    mockRepositories: {
-      team: { findById: vi.fn<(id: string) => Promise<Team | null>>() },
-      user: { findById: vi.fn<(id: string) => Promise<User | null>>() },
-      billingAddress: { findByTeam: vi.fn<(teamId: string) => Promise<BillingAddress | null>>() },
-      teamMember: {
-        countForTeam: vi.fn<(teamId: string, tx?: unknown) => Promise<number>>(),
-        findOwnerWithUser: vi.fn<(teamId: string) => Promise<TeamMemberWithUser | null>>(),
-      },
-      teamInvite: {
-        countUnexpiredPendingForTeam: vi.fn<(teamId: string, tx?: unknown) => Promise<number>>(),
-      },
-      teamSubscription: {
-        findByTeamId: vi.fn<(teamId: string, tx?: unknown) => Promise<TeamSubscription | null>>(),
-        listDuePendingChanges: vi.fn<(dueBefore: Date) => Promise<TeamSubscription[]>>(),
-        update: vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<TeamSubscription>>(),
-        updateIfNoNewerEvent:
-          vi.fn<(id: string, occurredAt: Date, data: unknown) => Promise<boolean>>(),
-        updateIfUnchanged:
-          vi.fn<(id: string, updatedAt: Date, data: unknown) => Promise<boolean>>(),
-        updateWhilePendingEmpty:
-          vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<boolean>>(),
-        updateWhilePendingFilled: vi.fn<(id: string, data: unknown) => Promise<boolean>>(),
-      },
+const { mockRepositories, mockGetCheckoutPriceId, mockReportError } = vi.hoisted(() => ({
+  mockReportError: vi.fn(),
+  mockGetCheckoutPriceId: vi.fn<() => Promise<string | undefined>>(),
+  mockRepositories: {
+    team: { findById: vi.fn<(id: string) => Promise<Team | null>>() },
+    user: { findById: vi.fn<(id: string) => Promise<User | null>>() },
+    billingAddress: { findByTeam: vi.fn<(teamId: string) => Promise<BillingAddress | null>>() },
+    teamSubscription: {
+      findByTeamId: vi.fn<(teamId: string) => Promise<TeamSubscription | null>>(),
+      listDuePendingChanges: vi.fn<(dueBefore: Date) => Promise<TeamSubscription[]>>(),
+      update: vi.fn<(id: string, data: unknown) => Promise<TeamSubscription>>(),
+      updateIfNoNewerEvent:
+        vi.fn<(id: string, occurredAt: Date, data: unknown) => Promise<boolean>>(),
+      updateIfUnchanged: vi.fn<(id: string, updatedAt: Date, data: unknown) => Promise<boolean>>(),
     },
-  };
-});
+  },
+}));
 
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
-const { mockRunSequential } = vi.hoisted(() => ({
-  mockRunSequential: vi.fn<(run: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
-}));
-
-vi.mock("@huglead/db", () => ({
-  runNonAtomicSequence: mockRunSequential,
-  prisma: mockPrisma,
-  Prisma: {
-    PrismaClientKnownRequestError,
-  },
-  repositories: mockRepositories,
-}));
+vi.mock("@huglead/db", () => ({ repositories: mockRepositories }));
 vi.mock("../../../src/lib/payments/paddle-price-catalog.js", () => ({
-  planPriceCatalog: { getPriceId: mockGetPriceId },
+  planPriceCatalog: { getCheckoutPriceId: mockGetCheckoutPriceId },
 }));
 vi.mock("../../../src/lib/payments/paddle-provider.js", () => ({
   PaddleProviderError: class PaddleProviderError extends Error {
@@ -172,27 +118,17 @@ function makeSummary(
   };
 }
 
-const owner: TeamMemberWithUser = {
-  id: "tm_1",
-  teamId: TEAM_ID,
-  userId: "u_1",
-  role: "owner",
-  createdAt: new Date("2026-04-01T00:00:00.000Z"),
-  user: { id: "u_1", name: "Owner", email: "owner@example.com", image: null },
-};
-
 interface BillingTestDeps {
   paddle: ReturnType<typeof mockDeep<TeamPlanBillingDeps["paddle"]>>;
   paddleAccount: ReturnType<typeof mockDeep<TeamPlanBillingDeps["paddleAccount"]>>;
   cancelTeamSubscription: Mock<TeamPlanBillingDeps["cancelTeamSubscription"]>;
-  sendDowngradeDroppedEmail: Mock<TeamPlanBillingDeps["sendDowngradeDroppedEmail"]>;
 }
 
 function makeDeps(): BillingTestDeps {
   const paddle = mockDeep<TeamPlanBillingDeps["paddle"]>();
   paddle.isConfigured.mockReturnValue(true);
   paddle.createSubscriptionTransaction.mockResolvedValue("txn_1");
-  paddle.updateSubscription.mockResolvedValue(makeSummary());
+  paddle.hasOpenTeamSubscription.mockResolvedValue(false);
   paddle.removeScheduledChange.mockResolvedValue(makeSummary());
   paddle.getSubscription.mockResolvedValue(makeSummary());
   paddle.createCustomerPortalSession.mockResolvedValue({
@@ -217,23 +153,12 @@ function makeDeps(): BillingTestDeps {
     cancelTeamSubscription: vi
       .fn<TeamPlanBillingDeps["cancelTeamSubscription"]>()
       .mockResolvedValue(undefined),
-    sendDowngradeDroppedEmail: vi
-      .fn<TeamPlanBillingDeps["sendDowngradeDroppedEmail"]>()
-      .mockResolvedValue(undefined),
   };
-}
-
-function priceIdFor({ plan, interval }: PlanSelection): string {
-  return interval === "year" ? `pri_${plan}_year` : `pri_${plan}`;
-}
-
-function mockMembers(members: number): void {
-  mockRepositories.teamMember.countForTeam.mockResolvedValue(members);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetPriceId.mockImplementation((key) => Promise.resolve(priceIdFor(key)));
+  mockGetCheckoutPriceId.mockResolvedValue("pri_team");
   mockRepositories.team.findById.mockResolvedValue(baseTeam);
   mockRepositories.user.findById.mockResolvedValue(baseUser);
   mockRepositories.billingAddress.findByTeam.mockResolvedValue(baseAddress);
@@ -242,18 +167,6 @@ beforeEach(() => {
   mockRepositories.teamSubscription.update.mockResolvedValue(baseSubscription);
   mockRepositories.teamSubscription.updateIfNoNewerEvent.mockResolvedValue(true);
   mockRepositories.teamSubscription.updateIfUnchanged.mockResolvedValue(true);
-  mockRepositories.teamSubscription.updateWhilePendingEmpty.mockResolvedValue(true);
-  mockRepositories.teamSubscription.updateWhilePendingFilled.mockResolvedValue(true);
-  mockRepositories.teamMember.findOwnerWithUser.mockResolvedValue(owner);
-  mockRepositories.teamInvite.countUnexpiredPendingForTeam.mockResolvedValue(0);
-  mockMembers(1);
-  mockRunSequential.mockImplementation(async (callback) => {
-    if (typeof callback === "function") {
-      return callback(mockTx);
-    }
-
-    return callback;
-  });
 });
 
 describe("TeamPlanBillingService.createCheckout", () => {
@@ -262,11 +175,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
     deps.paddle.isConfigured.mockReturnValue(false);
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "team", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({
       status: httpStatus.BAD_GATEWAY,
       message: errors.PAYMENT_PROVIDER_UNAVAILABLE,
@@ -274,16 +183,12 @@ describe("TeamPlanBillingService.createCheckout", () => {
     expect(deps.paddle.createSubscriptionTransaction).not.toHaveBeenCalled();
   });
 
-  it("throws 502 and opens no checkout when Paddle holds no price for the plan", async () => {
+  it("throws 502 and opens no checkout and reports it when Paddle holds no price that matches the plan", async () => {
     const deps = makeDeps();
-    mockGetPriceId.mockResolvedValue(undefined);
+    mockGetCheckoutPriceId.mockResolvedValue(undefined);
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "business", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({
       status: httpStatus.BAD_GATEWAY,
       message: errors.PAYMENT_PROVIDER_UNAVAILABLE,
@@ -293,14 +198,10 @@ describe("TeamPlanBillingService.createCheckout", () => {
 
   it("throws 502 and reports the phase when the price catalog cannot be read", async () => {
     const deps = makeDeps();
-    mockGetPriceId.mockRejectedValue(new PaddleProviderError("unavailable", "paddle down"));
+    mockGetCheckoutPriceId.mockRejectedValue(new PaddleProviderError("unavailable", "paddle down"));
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "team", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({
       status: httpStatus.BAD_GATEWAY,
       message: errors.PAYMENT_PROVIDER_UNAVAILABLE,
@@ -319,11 +220,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
     mockRepositories.team.findById.mockResolvedValue(null);
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "team", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({ status: httpStatus.NOT_FOUND, message: errors.NOT_FOUND });
   });
 
@@ -334,11 +231,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
     );
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "team", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({
       status: httpStatus.BAD_GATEWAY,
       message: errors.PAYMENT_PROVIDER_UNAVAILABLE,
@@ -356,11 +249,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
     deps.paddle.createSubscriptionTransaction.mockRejectedValue(new Error("boom"));
 
     await expect(
-      new TeamPlanBillingService(deps).createCheckout(
-        TEAM_ID,
-        { plan: "team", interval: "month" },
-        buyer,
-      ),
+      new TeamPlanBillingService(deps).createCheckout(TEAM_ID, buyer),
     ).rejects.toMatchObject({
       status: httpStatus.INTERNAL_SERVER_ERROR,
       message: errors.INTERNAL_SERVER_ERROR,
@@ -372,12 +261,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
   });
 });
 
-const clearedSlot = {
-  pendingPlan: null,
-  pendingBillingInterval: null,
-  pendingCancel: false,
-  pendingEffectiveAt: null,
-};
+const clearedSlot = { pendingCancel: false, pendingEffectiveAt: null };
 
 function live(overrides: Partial<TeamSubscription> = {}): void {
   mockRepositories.teamSubscription.findByTeamId.mockResolvedValue({
@@ -386,161 +270,7 @@ function live(overrides: Partial<TeamSubscription> = {}): void {
   });
 }
 
-function lastRecordedData(): unknown {
-  return mockRepositories.teamSubscription.updateIfNoNewerEvent.mock.lastCall?.[2];
-}
-
 const PENDING_AT = new Date("2026-08-01T00:00:00.000Z");
-
-describe("TeamPlanBillingService.changePlan on an active subscription", () => {
-  it("stamps an upgrade with the time it called Paddle, so a webhook that landed meanwhile wins", async () => {
-    const calledAt = new Date("2026-07-10T12:00:00.000Z");
-    vi.useFakeTimers({ now: calledAt });
-
-    try {
-      const deps = makeDeps();
-      live();
-
-      await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "business");
-
-      expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledWith(
-        "ts_1",
-        calledAt,
-        expect.objectContaining({ plan: "business", lastPaddleEventAt: calledAt }),
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("writes nothing more once a newer webhook already mirrors the upgrade", async () => {
-    const deps = makeDeps();
-    live();
-    mockRepositories.teamSubscription.updateIfNoNewerEvent.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "business");
-
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledTimes(1);
-    expect(mockRepositories.teamSubscription.update).not.toHaveBeenCalled();
-  });
-
-  it("refuses a downgrade while members plus pending invites exceed the smaller plan's member cap", async () => {
-    const deps = makeDeps();
-    live({ plan: "business" });
-    mockMembers(4);
-    mockRepositories.teamInvite.countUnexpiredPendingForTeam.mockResolvedValue(2);
-
-    await expect(
-      new TeamPlanBillingService(deps).changePlan(TEAM_ID, "team"),
-    ).rejects.toMatchObject({
-      status: httpStatus.CONFLICT,
-      message: errors.PLAN_MEMBER_CAP_EXCEEDED,
-    });
-    expect(mockRepositories.teamSubscription.updateWhilePendingEmpty).not.toHaveBeenCalled();
-  });
-
-  it("upgrades a trialing subscription to the plan's price without billing, the only mode Paddle takes then", async () => {
-    const deps = makeDeps();
-    live({ status: "trialing" });
-
-    await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "business");
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_business",
-      prorationBillingMode: "do_not_bill",
-    });
-  });
-
-  it("rejects when another writer schedules a pending change first", async () => {
-    const deps = makeDeps();
-    live({ plan: "business" });
-    mockRepositories.teamSubscription.updateWhilePendingEmpty.mockResolvedValueOnce(false);
-
-    await expect(
-      new TeamPlanBillingService(deps).changePlan(TEAM_ID, "team"),
-    ).rejects.toMatchObject({
-      status: httpStatus.CONFLICT,
-      message: errors.PENDING_CHANGE_SCHEDULED,
-    });
-  });
-
-  it("rejects a downgrade once a re-read shows the plan is no longer above the target", async () => {
-    const deps = makeDeps();
-    mockRepositories.teamSubscription.findByTeamId
-      .mockResolvedValueOnce({ ...baseSubscription, plan: "business" })
-      .mockResolvedValueOnce({ ...baseSubscription, plan: "team" });
-
-    await expect(
-      new TeamPlanBillingService(deps).changePlan(TEAM_ID, "team"),
-    ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.CONFLICT });
-    expect(mockRepositories.teamSubscription.updateWhilePendingEmpty).not.toHaveBeenCalled();
-  });
-
-  it.each(["active", "trialing"] as const)(
-    "rejects switching to the plan a %s team is already on",
-    async (status) => {
-      const deps = makeDeps();
-      live({ status });
-
-      await expect(
-        new TeamPlanBillingService(deps).changePlan(TEAM_ID, "team"),
-      ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.CONFLICT });
-      expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-      expect(mockRepositories.teamSubscription.update).not.toHaveBeenCalled();
-    },
-  );
-
-  it("throws 409 for a subscription that is not self-serve", async () => {
-    const deps = makeDeps();
-    live({ plan: "enterprise" });
-
-    await expect(
-      new TeamPlanBillingService(deps).changePlan(TEAM_ID, "business"),
-    ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.CONFLICT });
-  });
-});
-
-describe("TeamPlanBillingService.changeInterval to annual", () => {
-  it("mirrors the period end Paddle answers with after the switch", async () => {
-    const periodEnd = new Date("2027-07-08T00:00:00.000Z");
-    const deps = makeDeps();
-    live();
-    deps.paddle.updateSubscription.mockResolvedValue({
-      ...makeSummary(),
-      currentPeriodEnd: periodEnd,
-    });
-
-    await new TeamPlanBillingService(deps).changeInterval(TEAM_ID, "year");
-
-    expect(lastRecordedData()).toMatchObject({ currentPeriodEnd: periodEnd });
-  });
-});
-
-describe("TeamPlanBillingService.changeInterval on an active subscription", () => {
-  it("rejects the switch to monthly once a re-read shows the subscription already bills monthly", async () => {
-    const deps = makeDeps();
-    mockRepositories.teamSubscription.findByTeamId
-      .mockResolvedValueOnce({ ...baseSubscription, billingInterval: "year" })
-      .mockResolvedValueOnce({ ...baseSubscription, billingInterval: "month" });
-
-    await expect(
-      new TeamPlanBillingService(deps).changeInterval(TEAM_ID, "month"),
-    ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.CONFLICT });
-    expect(mockRepositories.teamSubscription.updateWhilePendingEmpty).not.toHaveBeenCalled();
-  });
-});
-
-describe("TeamPlanBillingService.changeInterval refusals", () => {
-  it("throws 409 when the subscription is paused", async () => {
-    const deps = makeDeps();
-    live({ status: "paused" });
-
-    await expect(
-      new TeamPlanBillingService(deps).changeInterval(TEAM_ID, "year"),
-    ).rejects.toMatchObject({ status: httpStatus.CONFLICT, message: errors.CONFLICT });
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-  });
-});
 
 describe("TeamPlanBillingService.cancel", () => {
   it("still writes the scheduled cancel when a newer webhook landed while Paddle was called", async () => {
@@ -551,8 +281,6 @@ describe("TeamPlanBillingService.cancel", () => {
     await new TeamPlanBillingService(deps).cancel(TEAM_ID);
 
     expect(mockRepositories.teamSubscription.update).toHaveBeenCalledExactlyOnceWith("ts_1", {
-      pendingPlan: null,
-      pendingBillingInterval: null,
       pendingCancel: true,
       pendingEffectiveAt: PENDING_AT,
     });
@@ -569,6 +297,28 @@ describe("TeamPlanBillingService.cancel", () => {
       "ts_1",
       expect.any(Date),
       expect.objectContaining({ pendingEffectiveAt: baseSubscription.currentPeriodEnd }),
+    );
+  });
+
+  it("keeps the stored period when Paddle's answer carries none", async () => {
+    const deps = makeDeps();
+    live();
+    deps.paddle.cancelSubscription.mockResolvedValue({
+      ...makeSummary({ effectiveAt: PENDING_AT }),
+      currentPeriodEnd: null,
+      currentPeriodStart: null,
+    });
+
+    await new TeamPlanBillingService(deps).cancel(TEAM_ID);
+
+    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
+      "ts_1",
+      expect.any(Date),
+      {
+        lastPaddleEventAt: expect.any(Date),
+        pendingCancel: true,
+        pendingEffectiveAt: PENDING_AT,
+      },
     );
   });
 
@@ -592,13 +342,13 @@ describe("TeamPlanBillingService.cancel", () => {
   });
 });
 
-describe("TeamPlanBillingService.clearPendingChange", () => {
+describe("TeamPlanBillingService.undoCancel", () => {
   it("still clears the slot when a newer webhook landed while the cancel was taken back", async () => {
     const deps = makeDeps();
     live({ pendingCancel: true, pendingEffectiveAt: PENDING_AT });
     mockRepositories.teamSubscription.updateIfNoNewerEvent.mockResolvedValueOnce(false);
 
-    await new TeamPlanBillingService(deps).clearPendingChange(TEAM_ID);
+    await new TeamPlanBillingService(deps).undoCancel(TEAM_ID);
 
     expect(mockRepositories.teamSubscription.update).toHaveBeenCalledExactlyOnceWith(
       "ts_1",
@@ -608,9 +358,9 @@ describe("TeamPlanBillingService.clearPendingChange", () => {
 });
 
 describe("TeamPlanBillingService.getPaymentMethodLink", () => {
-  it("mints the link for a sales-managed plan, which is billed by the same card", async () => {
+  it("mints the link while a payment is overdue, so the card can be replaced", async () => {
     const deps = makeDeps();
-    live({ plan: "enterprise" });
+    live({ status: "past_due" });
 
     await expect(
       new TeamPlanBillingService(deps).getPaymentMethodLink(TEAM_ID, "u_1"),
@@ -713,653 +463,21 @@ describe("TeamPlanBillingService.getPaymentMethodLink", () => {
 });
 
 const NOW = new Date("2026-07-31T23:15:00.000Z");
-const ONE_HOUR_AHEAD = new Date("2026-08-01T00:15:00.000Z");
-const AFTER_RENEWAL = new Date("2026-07-31T23:00:00.000Z");
-const PERIOD_END = new Date("2026-09-01T00:00:00.000Z");
+const CANCEL_DUE_AT = new Date("2026-07-31T23:00:00.000Z");
 
-function due(...overrides: Array<Partial<TeamSubscription>>): TeamSubscription[] {
+function due(...overrides: Array<Partial<TeamSubscription>>): void {
   const rows = overrides.map((override, index) => ({
     ...baseSubscription,
     id: `ts_${index + 1}`,
     teamId: `t_${index + 1}`,
     paddleSubscriptionId: `sub_${index + 1}`,
-    pendingEffectiveAt: baseSubscription.currentPeriodEnd,
+    pendingCancel: true,
+    pendingEffectiveAt: CANCEL_DUE_AT,
     ...override,
   }));
 
   mockRepositories.teamSubscription.listDuePendingChanges.mockResolvedValue(rows);
-  mockRepositories.teamSubscription.findByTeamId.mockImplementation((teamId) =>
-    Promise.resolve(rows.find((row) => row.teamId === teamId) ?? null),
-  );
-
-  return rows;
 }
-
-const switchToMonthly: Partial<TeamSubscription> = {
-  billingInterval: "year",
-  pendingBillingInterval: "month",
-};
-
-describe("TeamPlanBillingService.applyDuePendingChanges", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ now: NOW });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("swaps a downgrade due before the renewal to the target's standard price, unbilled", async () => {
-    const deps = makeDeps();
-    deps.paddle.updateSubscription.mockResolvedValue({
-      ...makeSummary(),
-      currentPeriodStart: baseSubscription.currentPeriodStart,
-      currentPeriodEnd: baseSubscription.currentPeriodEnd,
-    });
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockGetPriceId).toHaveBeenCalledExactlyOnceWith({
-      plan: "team",
-      interval: "month",
-    });
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(
-      mockRepositories.teamSubscription.updateWhilePendingFilled,
-    ).toHaveBeenCalledExactlyOnceWith("ts_1", clearedSlot);
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
-      "ts_1",
-      NOW,
-      {
-        plan: "team",
-        billingInterval: "month",
-        lastPaddleEventAt: NOW,
-        currentPeriodStart: baseSubscription.currentPeriodStart,
-        currentPeriodEnd: baseSubscription.currentPeriodEnd,
-      },
-    );
-  });
-
-  it("claims the applied change by clearing the slot before it writes the new plan", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    const claimOrder =
-      mockRepositories.teamSubscription.updateWhilePendingFilled.mock.invocationCallOrder[0] ?? 0;
-    const recordOrder =
-      mockRepositories.teamSubscription.updateIfNoNewerEvent.mock.invocationCallOrder[0] ?? 0;
-    expect(claimOrder).toBeGreaterThan(0);
-    expect(claimOrder).toBeLessThan(recordOrder);
-  });
-
-  it("prorates a downgrade the cron reaches only after the renewal billed the old plan", async () => {
-    const deps = makeDeps();
-    deps.paddle.updateSubscription.mockResolvedValue({
-      ...makeSummary(),
-      currentPeriodStart: AFTER_RENEWAL,
-      currentPeriodEnd: PERIOD_END,
-    });
-    due({ plan: "business", pendingPlan: "team", pendingEffectiveAt: AFTER_RENEWAL });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "prorated_immediately",
-    });
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenLastCalledWith(
-      "ts_1",
-      NOW,
-      expect.objectContaining({
-        plan: "team",
-        currentPeriodStart: AFTER_RENEWAL,
-        currentPeriodEnd: PERIOD_END,
-      }),
-    );
-  });
-
-  it("keeps the annual cycle for a downgrade scheduled on an annual subscription", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", billingInterval: "year", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_team_year",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenLastCalledWith(
-      "ts_1",
-      NOW,
-      expect.objectContaining({ plan: "team", billingInterval: "year" }),
-    );
-  });
-
-  it("switches a due annual subscription to the plan's monthly standard price", async () => {
-    const deps = makeDeps();
-    due(switchToMonthly);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockGetPriceId).toHaveBeenCalledExactlyOnceWith({
-      plan: "team",
-      interval: "month",
-    });
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
-      "ts_1",
-      NOW,
-      {
-        plan: "team",
-        billingInterval: "month",
-        lastPaddleEventAt: NOW,
-        currentPeriodStart: baseSubscription.currentPeriodStart,
-        currentPeriodEnd: baseSubscription.currentPeriodEnd,
-      },
-    );
-  });
-
-  it("bills a switch to monthly prorated even before the renewal, so the new month is paid", async () => {
-    const deps = makeDeps();
-    due(switchToMonthly);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "prorated_immediately",
-    });
-  });
-
-  it("switches a trialing annual subscription to monthly unbilled, so the trial ends on the monthly price", async () => {
-    const deps = makeDeps();
-    due({ ...switchToMonthly, status: "trialing" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "do_not_bill",
-    });
-  });
-
-  it("applies a cycle switch without a fit check, even for a team over its plan's caps", async () => {
-    const deps = makeDeps();
-    mockMembers(6);
-    due(switchToMonthly);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockRepositories.teamMember.countForTeam).not.toHaveBeenCalled();
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledTimes(1);
-    expect(mockRepositories.teamSubscription.update).not.toHaveBeenCalled();
-  });
-
-  it("drops a downgrade whose member cap the team has outgrown and keeps its plan", async () => {
-    const deps = makeDeps();
-    mockMembers(6);
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateWhilePendingFilled).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledExactlyOnceWith(
-      "ts_1",
-      baseSubscription.updatedAt,
-      clearedSlot,
-    );
-  });
-
-  it("reports a dropped downgrade to error tracking and emails the owner that it didn't apply", async () => {
-    const deps = makeDeps();
-    mockMembers(6);
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Scheduled downgrade dropped: the team does not fit the plan",
-      }),
-      {
-        extra: {
-          phase: "team_plan_pending_drop",
-          teamId: "t_1",
-          paddleSubscriptionId: "sub_1",
-          plan: "team",
-          currentPlan: "business",
-        },
-      },
-    );
-    expect(mockRepositories.team.findById).toHaveBeenCalledWith("t_1");
-    expect(mockRepositories.teamMember.findOwnerWithUser).toHaveBeenCalledWith("t_1");
-    expect(deps.sendDowngradeDroppedEmail).toHaveBeenCalledExactlyOnceWith({
-      toEmail: "owner@example.com",
-      teamName: "Alpha",
-      teamSlug: "alpha",
-      plan: "team",
-      currentPlan: "business",
-      effectiveAt: baseSubscription.currentPeriodEnd,
-    });
-  });
-
-  it("neither reports nor emails a drop another overlapping run already made", async () => {
-    const deps = makeDeps();
-    mockMembers(6);
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamSubscription.updateIfUnchanged.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).not.toHaveBeenCalled();
-    expect(deps.sendDowngradeDroppedEmail).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    { missing: "team", setup: () => mockRepositories.team.findById.mockResolvedValue(null) },
-    {
-      missing: "owner",
-      setup: () => mockRepositories.teamMember.findOwnerWithUser.mockResolvedValue(null),
-    },
-  ])(
-    "still reports a dropped downgrade but emails nobody when the $missing is gone",
-    async ({ setup }) => {
-      const deps = makeDeps();
-      mockMembers(6);
-      due({ plan: "business", pendingPlan: "team" });
-      setup();
-
-      await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-      expect(mockReportError).toHaveBeenCalledWith(
-        expect.any(Error),
-        expect.objectContaining({
-          extra: expect.objectContaining({ phase: "team_plan_pending_drop" }),
-        }),
-      );
-      expect(deps.sendDowngradeDroppedEmail).not.toHaveBeenCalled();
-    },
-  );
-
-  it("reports a failed drop email under the run's own phase and keeps the slot cleared", async () => {
-    const deps = makeDeps();
-    mockMembers(6);
-    due({ plan: "business", pendingPlan: "team" });
-    deps.sendDowngradeDroppedEmail.mockRejectedValueOnce(new Error("resend down"));
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledWith(
-      "ts_1",
-      baseSubscription.updatedAt,
-      clearedSlot,
-    );
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "resend down" }),
-      expect.objectContaining({
-        extra: expect.objectContaining({ phase: "team_plan_pending_apply" }),
-      }),
-    );
-  });
-
-  it.each([
-    [
-      "whose slot the owner cleared while the batch was running",
-      { ...baseSubscription, pendingPlan: null, pendingEffectiveAt: null },
-    ],
-    ["that is gone by the time it is re-read", null],
-  ])("does nothing for a row %s", async (_case, reread) => {
-    const deps = makeDeps();
-    due({ pendingPlan: "solo" });
-    mockRepositories.teamSubscription.findByTeamId.mockResolvedValue(reread);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.update).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateWhilePendingFilled).not.toHaveBeenCalled();
-  });
-
-  it("writes the scheduled plan before Paddle hears of it, so adds meet its smaller caps", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    const pinned = mockRepositories.teamSubscription.updateIfUnchanged.mock;
-    expect(pinned.calls[0]).toEqual(["ts_1", baseSubscription.updatedAt, { plan: "team" }]);
-    expect(pinned.invocationCallOrder[0]).toBeLessThan(
-      deps.paddle.updateSubscription.mock.invocationCallOrder[0] ?? 0,
-    );
-  });
-
-  it("leaves Paddle alone when an overlapping run or the owner changed the row before the pin", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamSubscription.updateIfUnchanged.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.update).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateWhilePendingFilled).not.toHaveBeenCalled();
-  });
-
-  it("restores the plan, unbilled, when the team outgrew the scheduled plan while Paddle switched it", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(1, "sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(2, "sub_1", {
-      priceId: "pri_business",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(lastRecordedData()).toMatchObject({
-      plan: "business",
-      billingInterval: "month",
-      lastPaddleEventAt: NOW,
-    });
-  });
-
-  it("reports and emails a downgrade it restored because the team no longer fit after applying", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.any(Error),
-      expect.objectContaining({
-        extra: expect.objectContaining({
-          phase: "team_plan_pending_drop",
-          plan: "team",
-          currentPlan: "business",
-        }),
-      }),
-    );
-    expect(deps.sendDowngradeDroppedEmail).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ plan: "team", currentPlan: "business" }),
-    );
-    const restoreOrder = deps.paddle.updateSubscription.mock.invocationCallOrder[1] ?? 0;
-    const emailOrder = deps.sendDowngradeDroppedEmail.mock.invocationCallOrder[0] ?? 0;
-    expect(restoreOrder).toBeLessThan(emailOrder);
-  });
-
-  it("neither reports a drop nor emails when the applied downgrade still fits", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).not.toHaveBeenCalled();
-    expect(deps.sendDowngradeDroppedEmail).not.toHaveBeenCalled();
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledTimes(1);
-  });
-
-  it("restores the plan prorated when a post-renewal downgrade turns out too small", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team", pendingEffectiveAt: AFTER_RENEWAL });
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(2, "sub_1", {
-      priceId: "pri_business",
-      prorationBillingMode: "prorated_immediately",
-    });
-  });
-
-  it("restores the current plan's standard price when the owner clears the slot mid-flight", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamSubscription.updateWhilePendingFilled.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(1, "sub_1", {
-      priceId: "pri_team",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(2, "sub_1", {
-      priceId: "pri_business",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
-      "ts_1",
-      NOW,
-      {
-        plan: "business",
-        billingInterval: "month",
-        lastPaddleEventAt: NOW,
-        currentPeriodStart: baseSubscription.currentPeriodStart,
-        currentPeriodEnd: baseSubscription.currentPeriodEnd,
-      },
-    );
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Pending change was cleared while it was being applied" }),
-      {
-        extra: {
-          phase: "team_plan_pending_restore",
-          teamId: "t_1",
-          paddleSubscriptionId: "sub_1",
-        },
-      },
-    );
-  });
-
-  it("neither reports a drop nor emails when it restores a change the owner cleared mid-flight", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockRepositories.teamSubscription.updateWhilePendingFilled.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.sendDowngradeDroppedEmail).not.toHaveBeenCalled();
-    expect(mockReportError).not.toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        extra: expect.objectContaining({ phase: "team_plan_pending_drop" }),
-      }),
-    );
-  });
-
-  it("puts the annual price back, prorated, when the owner clears a switch to monthly mid-flight", async () => {
-    const deps = makeDeps();
-    due(switchToMonthly);
-    mockRepositories.teamSubscription.updateWhilePendingFilled.mockResolvedValueOnce(false);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(2, "sub_1", {
-      priceId: "pri_team_year",
-      prorationBillingMode: "prorated_immediately",
-    });
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
-      "ts_1",
-      NOW,
-      expect.objectContaining({ plan: "team", billingInterval: "year" }),
-    );
-  });
-
-  it("drops the schedule of a subscription no longer on a self-serve plan", async () => {
-    const deps = makeDeps();
-    due({ plan: "enterprise", pendingPlan: "solo" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledWith(
-      "ts_1",
-      baseSubscription.updatedAt,
-      clearedSlot,
-    );
-  });
-
-  it("reports a due change Paddle holds no standard price for, and leaves the row", async () => {
-    const deps = makeDeps();
-    due({ plan: "business", pendingPlan: "team" });
-    mockGetPriceId.mockResolvedValue(undefined);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateWhilePendingFilled).not.toHaveBeenCalled();
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "PaddleProviderError" }),
-      expect.objectContaining({
-        extra: expect.objectContaining({ phase: "team_plan_pending_apply" }),
-      }),
-    );
-  });
-
-  it("leaves a switch to monthly in place for the next run when Paddle refuses it", async () => {
-    const deps = makeDeps();
-    deps.paddle.updateSubscription.mockRejectedValue(
-      new PaddleProviderError("unavailable", "subscription_locked_renewal"),
-    );
-    due(switchToMonthly);
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockRepositories.teamSubscription.update).toHaveBeenCalledExactlyOnceWith("ts_1", {
-      plan: "team",
-    });
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledTimes(1);
-    expect(mockRepositories.teamSubscription.updateWhilePendingFilled).not.toHaveBeenCalled();
-    expect(mockReportError).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "PaddleProviderError" }),
-      expect.objectContaining({
-        extra: expect.objectContaining({ phase: "team_plan_pending_apply" }),
-      }),
-    );
-  });
-
-  it("leaves the billing period alone when Paddle answers without one", async () => {
-    const deps = makeDeps();
-    deps.paddle.updateSubscription.mockResolvedValue({
-      ...makeSummary(),
-      currentPeriodStart: null,
-      currentPeriodEnd: null,
-    });
-    due({ pendingPlan: "solo" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledWith(
-      "ts_1",
-      NOW,
-      {
-        plan: "solo",
-        billingInterval: "month",
-        lastPaddleEventAt: NOW,
-      },
-    );
-  });
-
-  it.each(["canceled", "paused"] as const)(
-    "drops the schedule of a subscription that is %s",
-    async (status) => {
-      const deps = makeDeps();
-      due({ status, pendingPlan: "solo" });
-
-      await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-      expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-      expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledWith(
-        "ts_1",
-        baseSubscription.updatedAt,
-        clearedSlot,
-      );
-    },
-  );
-
-  it("drops a schedule that names neither a plan nor a cycle to switch to", async () => {
-    const deps = makeDeps();
-    due({ pendingPlan: null, pendingBillingInterval: null });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledWith(
-      "ts_1",
-      baseSubscription.updatedAt,
-      clearedSlot,
-    );
-  });
-
-  it("drops a schedule whose target has no self-serve price to swap to", async () => {
-    const deps = makeDeps();
-    due({ pendingPlan: "enterprise" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).toHaveBeenCalledWith(
-      "ts_1",
-      baseSubscription.updatedAt,
-      clearedSlot,
-    );
-  });
-
-  it("neither reports nor emails a schedule it drops for not naming a self-serve change", async () => {
-    const deps = makeDeps();
-    due({ pendingPlan: "enterprise" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).not.toHaveBeenCalled();
-    expect(deps.sendDowngradeDroppedEmail).not.toHaveBeenCalled();
-  });
-
-  it("reports a failed row and keeps applying the rest of the cycle", async () => {
-    const deps = makeDeps();
-    deps.paddle.updateSubscription
-      .mockRejectedValueOnce(new PaddleProviderError("unavailable", "paddle down"))
-      .mockResolvedValueOnce(makeSummary());
-    due({ pendingPlan: "solo" }, { plan: "business", pendingPlan: "team" });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(mockReportError).toHaveBeenCalledWith(expect.any(Error), {
-      extra: {
-        phase: "team_plan_pending_apply",
-        teamId: TEAM_ID,
-        paddleSubscriptionId: "sub_1",
-      },
-    });
-    expect(mockRepositories.teamSubscription.update).toHaveBeenCalledExactlyOnceWith("ts_1", {
-      plan: "team",
-    });
-    const pinnedFirstRow = mockRepositories.teamSubscription.updateIfUnchanged.mock.calls
-      .filter(([id]) => id === "ts_1")
-      .map(([, , data]) => data);
-    expect(pinnedFirstRow).toEqual([{ plan: "solo" }]);
-    expect(
-      mockRepositories.teamSubscription.updateWhilePendingFilled,
-    ).toHaveBeenCalledExactlyOnceWith("ts_2", clearedSlot);
-    expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenLastCalledWith(
-      "ts_2",
-      NOW,
-      expect.objectContaining({ plan: "team" }),
-    );
-  });
-});
-
-const CANCEL_DUE_AT = new Date("2026-07-31T23:00:00.000Z");
 
 function canceledSummary(): PaddleSubscriptionSummary {
   return {
@@ -1371,7 +489,7 @@ function canceledSummary(): PaddleSubscriptionSummary {
   };
 }
 
-describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellation", () => {
+describe("TeamPlanBillingService.applyDuePendingChanges", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW });
   });
@@ -1380,31 +498,21 @@ describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellati
     vi.useRealTimers();
   });
 
-  it("leaves a cancellation that is not due yet for a later run", async () => {
+  it("asks only for the cancellations that are due now", async () => {
     const deps = makeDeps();
-    due({ pendingCancel: true, pendingEffectiveAt: ONE_HOUR_AHEAD });
 
     await new TeamPlanBillingService(deps).applyDuePendingChanges();
 
+    expect(mockRepositories.teamSubscription.listDuePendingChanges).toHaveBeenCalledExactlyOnceWith(
+      NOW,
+    );
     expect(deps.paddle.getSubscription).not.toHaveBeenCalled();
-    expect(deps.cancelTeamSubscription).not.toHaveBeenCalled();
-    expect(mockRepositories.teamSubscription.updateIfUnchanged).not.toHaveBeenCalled();
-  });
-
-  it("never swaps the price of a subscription whose cancellation is pending", async () => {
-    const deps = makeDeps();
-    due({ pendingCancel: true, pendingEffectiveAt: CANCEL_DUE_AT });
-
-    await new TeamPlanBillingService(deps).applyDuePendingChanges();
-
-    expect(deps.paddle.updateSubscription).not.toHaveBeenCalled();
-    expect(mockGetPriceId).not.toHaveBeenCalled();
   });
 
   it("restricts the team as the lost cancel webhook would once Paddle shows it canceled", async () => {
     const deps = makeDeps();
     deps.paddle.getSubscription.mockResolvedValue(canceledSummary());
-    due({ pendingCancel: true, pendingEffectiveAt: CANCEL_DUE_AT });
+    due({});
 
     await new TeamPlanBillingService(deps).applyDuePendingChanges();
 
@@ -1427,7 +535,7 @@ describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellati
   it("clears a due cancellation that was taken back in Paddle", async () => {
     const deps = makeDeps();
     deps.paddle.getSubscription.mockResolvedValue(makeSummary(null));
-    due({ pendingCancel: true, pendingEffectiveAt: CANCEL_DUE_AT });
+    due({});
 
     await new TeamPlanBillingService(deps).applyDuePendingChanges();
 
@@ -1442,7 +550,7 @@ describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellati
   it("leaves a due cancellation Paddle still has scheduled for a later run", async () => {
     const deps = makeDeps();
     deps.paddle.getSubscription.mockResolvedValue(makeSummary({ effectiveAt: CANCEL_DUE_AT }));
-    due({ pendingCancel: true, pendingEffectiveAt: CANCEL_DUE_AT });
+    due({});
 
     await new TeamPlanBillingService(deps).applyDuePendingChanges();
 
@@ -1453,7 +561,7 @@ describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellati
   it("reports a due cancellation Paddle holds no subscription for, and leaves the row", async () => {
     const deps = makeDeps();
     deps.paddle.getSubscription.mockResolvedValue(null);
-    due({ pendingCancel: true, pendingEffectiveAt: CANCEL_DUE_AT });
+    due({});
 
     await new TeamPlanBillingService(deps).applyDuePendingChanges();
 
@@ -1471,5 +579,26 @@ describe("TeamPlanBillingService.applyDuePendingChanges for a pending cancellati
     );
     expect(deps.cancelTeamSubscription).not.toHaveBeenCalled();
     expect(mockRepositories.teamSubscription.updateIfUnchanged).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed row and keeps settling the rest", async () => {
+    const deps = makeDeps();
+    deps.paddle.getSubscription
+      .mockRejectedValueOnce(new PaddleProviderError("unavailable", "paddle down"))
+      .mockResolvedValueOnce(canceledSummary());
+    due({}, {});
+
+    await new TeamPlanBillingService(deps).applyDuePendingChanges();
+
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(expect.any(Error), {
+      extra: {
+        phase: "team_plan_pending_apply",
+        teamId: "t_1",
+        paddleSubscriptionId: "sub_1",
+      },
+    });
+    expect(deps.cancelTeamSubscription).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ teamId: "t_2" }),
+    );
   });
 });

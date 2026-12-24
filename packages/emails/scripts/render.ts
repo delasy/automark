@@ -11,7 +11,6 @@ import { EmailVerification } from "../src/templates/EmailVerification.js";
 import { MagicLink } from "../src/templates/MagicLink.js";
 import { PasswordChanged } from "../src/templates/PasswordChanged.js";
 import { PasswordReset } from "../src/templates/PasswordReset.js";
-import { PlanDowngradeDropped } from "../src/templates/PlanDowngradeDropped.js";
 import { TeamInvite } from "../src/templates/TeamInvite.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -72,12 +71,6 @@ const templates: readonly TemplateSpec[] = [
     fileName: "team-invite.ts",
     htmlConst: "teamInviteHtml",
     textConst: "teamInviteText",
-  },
-  {
-    component: PlanDowngradeDropped,
-    fileName: "plan-downgrade-dropped.ts",
-    htmlConst: "planDowngradeDroppedHtml",
-    textConst: "planDowngradeDroppedText",
   },
 ];
 

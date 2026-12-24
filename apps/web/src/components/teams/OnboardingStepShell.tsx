@@ -4,7 +4,6 @@ import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoTile } from "../LogoTile";
-import { stepWidths, type OnboardingStepWidth } from "./onboarding-step-width";
 
 export interface OnboardingStepBack {
   label: string;
@@ -13,7 +12,6 @@ export interface OnboardingStepBack {
 
 interface OnboardingStepShellProps {
   back?: OnboardingStepBack;
-  card?: boolean;
   children: ReactNode;
   description: string;
   footer?: ReactNode;
@@ -23,7 +21,6 @@ interface OnboardingStepShellProps {
   onSkip?: () => void;
   skipPending?: boolean;
   stickyFooter?: boolean;
-  width?: OnboardingStepWidth;
 }
 
 interface OnboardingStepNavProps {
@@ -65,7 +62,6 @@ function OnboardingStepNav({
 
 export function OnboardingStepShell({
   back,
-  card = true,
   children,
   description,
   footer,
@@ -75,13 +71,12 @@ export function OnboardingStepShell({
   onSkip,
   skipPending = false,
   stickyFooter = false,
-  width = "md",
 }: Readonly<OnboardingStepShellProps>) {
   const hasNav = back !== undefined || onSkip !== undefined || navAction !== undefined;
 
   return (
     <div className="flex min-h-full w-full items-center justify-center px-4 pt-6 pb-30">
-      <div className={cn("flex w-full min-w-0 flex-col gap-7", stepWidths[width])}>
+      <div className="flex w-full max-w-md min-w-0 flex-col gap-7">
         <div className="flex flex-col items-center gap-4 text-center">
           {lead ?? <LogoTile className="size-9" />}
 
@@ -93,12 +88,7 @@ export function OnboardingStepShell({
           </div>
         </div>
 
-        <div
-          className={cn(
-            "flex flex-col",
-            card ? "gap-4 rounded-card bg-bg-elevated p-5 inset-ring inset-ring-border" : "gap-7",
-          )}
-        >
+        <div className="flex flex-col gap-4 rounded-card bg-bg-elevated p-5 inset-ring inset-ring-border">
           {children}
         </div>
 

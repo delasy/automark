@@ -1,0 +1,8 @@
+import { hugleadPlan } from "@huglead/shared/constants";
+import { formatCurrency } from "@huglead/shared/utils";
+
+export const PLAN_PRICE = formatCurrency(hugleadPlan.PRICE.amount, {
+  currency: hugleadPlan.PRICE.currency,
+});
+
+export const PLAN_MONTHLY_PRICE = `${PLAN_PRICE} a ${hugleadPlan.INTERVAL}`;

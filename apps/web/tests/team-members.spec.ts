@@ -1,4 +1,4 @@
-import { emails, httpStatus, routes, time } from "@huglead/shared/constants";
+import { httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   INVITE_RESEND_THROTTLE_MS,
   TeamInviteResponseSchema,
@@ -6,7 +6,6 @@ import {
 } from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import * as z from "zod";
-import { planStatusLabels } from "../src/lib/plan-display.util";
 import { expect, test, webOrigin } from "./fixtures";
 import { seedConsentCookie } from "./support/consent";
 import { expectNotFoundPage } from "./support/not-found";
@@ -18,24 +17,12 @@ import {
   rowActionsButton,
   rowMenuItem,
 } from "./support/row-menu";
-import { seedTeamSubscriptionViaApi } from "./support/team-subscription";
-import {
-  addTeammate,
-  inviteTokenViaApi,
-  removeTeammate,
-  signUpThrowawayAccount,
-  type Teammate,
-} from "./support/teammate";
+import { addTeammate, removeTeammate, type Teammate } from "./support/teammate";
 import { dismissTooltip, expectTooltip } from "./support/tooltip";
 import { uniqueSlug } from "./support/unique";
 
-const OWNER_MEMBER_CAP_MESSAGE =
-  "Your Team plan includes 5 members. Upgrade to Business for up to 25 members.";
-const ADMIN_MEMBER_CAP_MESSAGE =
-  "This team's Team plan includes 5 members. Ask your team owner to upgrade to Business for up to 25 members.";
-const READ_ONLY_PLAN_NOTICE = "Only the team owner can change the plan.";
-const PLAN_ACTION_BUTTON =
-  /^(?:Change plan|Switch to (?:annual|monthly)|Update payment method|Cancel subscription)/u;
+const SUBSCRIPTION_ACTION =
+  /^(?:Subscribe|Update payment method|Keep subscription|Cancel subscription)$/u;
 const RESEND_COOLDOWN_HINT = "Wait a minute before resending";
 
 function inviteEmail(prefix: string): string {
@@ -58,11 +45,6 @@ async function deleteTeam(apiRequest: APIRequestContext, teamId: string): Promis
   expect(res.status(), `deleting the team failed: ${await res.text()}`).toBe(httpStatus.OK);
 }
 
-async function leaveTeam(apiRequest: APIRequestContext, teamId: string): Promise<void> {
-  const res = await apiRequest.post(`/api/teams/${teamId}/leave`);
-  expect(res.status(), `leaving the team failed: ${await res.text()}`).toBe(httpStatus.OK);
-}
-
 async function inviteViaApi(
   apiRequest: APIRequestContext,
   teamId: string,
@@ -75,16 +57,6 @@ async function inviteViaApi(
   expect(res.status(), `inviting ${email} failed: ${await res.text()}`).toBe(httpStatus.CREATED);
   const body = TeamInviteResponseSchema.parse(await res.json());
   return body.data.id;
-}
-
-async function fillWithInvites(
-  apiRequest: APIRequestContext,
-  teamId: string,
-  count: number,
-): Promise<void> {
-  for (let index = 0; index < count; index += 1) {
-    await inviteViaApi(apiRequest, teamId, inviteEmail(`tm-cap-${index}`), "member");
-  }
 }
 
 const RosterSchema = z.object({
@@ -113,15 +85,6 @@ function resendItem(page: Page, email: string) {
 async function openInviteModal(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Invite member", exact: true }).click();
   await expect(page.getByRole("heading", { level: 4, name: "Invite member" })).toBeVisible();
-}
-
-async function submitRefusedInvite(page: Page, email: string): Promise<void> {
-  await openInviteModal(page);
-
-  await page.getByLabel("Email").fill(email);
-  const sendButton = page.getByRole("button", { name: "Send invite" });
-  await expect(sendButton).toBeEnabled();
-  await sendButton.click();
 }
 
 async function pickRole(page: Page, mate: Teammate, role: "Admin" | "Member"): Promise<void> {
@@ -326,88 +289,6 @@ test.describe("Team members page (authenticated, owner)", () => {
     }
   });
 
-  test("refuses an invite past the Team plan's member cap under the Email field, with a link to Billing", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tm-cap-owner");
-    const teamId = await createTeam(apiRequest, "Member Cap Team", slug);
-    const refusedEmail = inviteEmail("tm-cap-refused");
-    const emailField = page.getByLabel("Email");
-
-    try {
-      await fillWithInvites(apiRequest, teamId, 4);
-
-      await test.step("the owner invites a sixth member", async () => {
-        await page.goto(routes.teamMembers(slug));
-        await submitRefusedInvite(page, refusedEmail);
-      });
-
-      await expect(emailField, "the email field should be marked invalid").toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
-      await expect(emailField).toHaveAccessibleDescription(OWNER_MEMBER_CAP_MESSAGE);
-      await expect(page.locator("[data-sonner-toast]"), "no toast should be shown").toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Contact sales", exact: true })).toHaveCount(0);
-      await expect(emailField, "the typed email should be kept").toHaveValue(refusedEmail);
-
-      const roster = await rosterViaApi(apiRequest, teamId);
-      expect(roster.members, "the roster should keep only the owner").toHaveLength(1);
-      expect(roster.invites, "the roster should keep the four earlier invites").toHaveLength(4);
-      expect(roster.invites.map((invite) => invite.email)).not.toContain(refusedEmail);
-
-      await test.step("the owner follows the Billing link", async () => {
-        await page.getByRole("link", { name: "Open Billing", exact: true }).click();
-        await expect(page).toHaveURL(new RegExp(`${routes.teamBilling(slug)}$`, "u"));
-      });
-    } finally {
-      await deleteTeam(apiRequest, teamId);
-    }
-  });
-
-  test("refuses an invite past the Business plan's member cap under the Email field, with a link to sales", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tm-cap-business");
-    const teamId = await createTeam(apiRequest, "Business Cap Team", slug);
-    const refusedEmail = inviteEmail("tm-cap-refused");
-    const dialog = page.getByRole("dialog", { name: "Invite member" });
-    const emailField = dialog.getByLabel("Email");
-
-    try {
-      await seedTeamSubscriptionViaApi(apiRequest, teamId, { plan: "business", status: "active" });
-      await fillWithInvites(apiRequest, teamId, 24);
-
-      await test.step("the owner invites a twenty-sixth member", async () => {
-        await page.goto(routes.teamMembers(slug));
-        await submitRefusedInvite(page, refusedEmail);
-      });
-
-      await expect(emailField, "the email field should be marked invalid").toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
-      await expect(
-        dialog.getByRole("link", { name: "Open Billing", exact: true }),
-        "no self-serve plan sits above Business",
-      ).toHaveCount(0);
-
-      const roster = await rosterViaApi(apiRequest, teamId);
-      expect(roster.members, "the roster should keep only the owner").toHaveLength(1);
-      expect(roster.invites, "the roster should keep the 24 earlier invites").toHaveLength(24);
-      expect(roster.invites.map((invite) => invite.email)).not.toContain(refusedEmail);
-
-      await expect(
-        dialog.getByRole("link", { name: "Contact sales", exact: true }),
-        "Contact sales should email the sales team",
-      ).toHaveAttribute("href", `mailto:${emails.sales}`);
-    } finally {
-      await deleteTeam(apiRequest, teamId);
-    }
-  });
-
   test("an owner promotes a teammate to Admin and back, and the teammate's own session follows", async ({
     apiRequest,
     browser,
@@ -481,16 +362,12 @@ test.describe("Team members page (authenticated, owner)", () => {
           new RegExp(`${routes.teamBilling(slug)}$`, "u"),
         );
         await expect(
-          matePage.getByText(READ_ONLY_PLAN_NOTICE, { exact: true }),
-          "an admin should see the plan read-only",
+          matePage.getByRole("heading", { level: 3, name: /^\$100 a month · renews on /u }),
+          "an admin should see the subscription's state",
         ).toBeVisible();
         await expect(
-          matePage.getByText(planStatusLabels.active, { exact: true }),
-          "an admin should still see the team's active plan",
-        ).toBeVisible();
-        await expect(
-          matePage.getByRole("button", { name: PLAN_ACTION_BUTTON }),
-          "an admin should not be offered plan actions",
+          matePage.getByRole("button", { name: SUBSCRIPTION_ACTION }),
+          "an admin should not be offered subscription actions",
         ).toHaveCount(0);
       });
 
@@ -574,62 +451,6 @@ test.describe("Team members page (authenticated, owner)", () => {
       await mateContext?.close();
       await mate?.apiRequest.dispose();
       await deleteTeam(apiRequest, teamId);
-    }
-  });
-});
-
-test.describe("Team members page (authenticated, admin)", () => {
-  test("refuses an invite past the Team plan's member cap under the Email field and tells an admin to ask the owner", async ({
-    apiRequest,
-    page,
-    testUser,
-  }) => {
-    const ownerRequest = await signUpThrowawayAccount();
-    const slug = uniqueSlug("tm-cap-admin");
-    let joinedTeamId: string | undefined;
-    const emailField = page.getByLabel("Email");
-
-    try {
-      const teamId = await createTeam(ownerRequest, "Admin Cap Team", slug);
-
-      const adminInviteId = await inviteViaApi(ownerRequest, teamId, testUser.email, "admin");
-      const token = await inviteTokenViaApi(ownerRequest, adminInviteId);
-      const accepted = await apiRequest.post(`/api/invites/${token}/accept`);
-      expect(accepted.status(), `accepting the admin invite failed: ${await accepted.text()}`).toBe(
-        httpStatus.OK,
-      );
-      joinedTeamId = teamId;
-
-      await fillWithInvites(ownerRequest, teamId, 3);
-
-      await test.step("the admin invites a sixth member", async () => {
-        await page.goto(routes.teamMembers(slug));
-        await submitRefusedInvite(page, inviteEmail("tm-cap-refused"));
-      });
-
-      await expect(emailField, "the email field should be marked invalid").toHaveAttribute(
-        "aria-invalid",
-        "true",
-      );
-      await expect(emailField).toHaveAccessibleDescription(ADMIN_MEMBER_CAP_MESSAGE);
-      await expect(page.locator("[data-sonner-toast]"), "no toast should be shown").toHaveCount(0);
-      await expect(
-        page.getByRole("link", { name: "Open Billing" }),
-        "an admin should not be sent to billing",
-      ).toHaveCount(0);
-      await expect(page.getByRole("link", { name: "Contact sales", exact: true })).toHaveCount(0);
-
-      const roster = await rosterViaApi(ownerRequest, teamId);
-      expect(roster.members, "the roster should keep the owner and the admin").toHaveLength(2);
-      expect(roster.invites, "the roster should keep the three earlier invites").toHaveLength(3);
-    } finally {
-      try {
-        if (joinedTeamId !== undefined) {
-          await leaveTeam(apiRequest, joinedTeamId);
-        }
-      } finally {
-        await ownerRequest.dispose();
-      }
     }
   });
 });
