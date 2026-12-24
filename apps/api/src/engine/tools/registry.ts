@@ -9,6 +9,7 @@ export const toolLoaders: ReadonlyArray<ToolLoader> = [
   async () => (await import("./update-template.tool.js")).updateTemplateTool,
   async () => (await import("./record-outcomes.tool.js")).recordOutcomesTool,
   async () => (await import("./get-report.tool.js")).getReportTool,
+  async () => (await import("./get-playbook.tool.js")).getPlaybookTool,
 ];
 
 export async function loadTools(loaders: ReadonlyArray<ToolLoader> = toolLoaders): Promise<Tool[]> {
