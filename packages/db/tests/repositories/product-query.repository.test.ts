@@ -63,6 +63,32 @@ describe("ProductQueryRepository on D1", () => {
       { gradedCount: 8, leadCount: 2, lastLeadAt: SECOND },
     ]);
   });
+
+  it("knows whether a live search of a ready product started after a moment", async () => {
+    await seedTeam(d1.client, "t_2");
+    await seedProduct(d1.client, "p_ready", "t_1", { status: "ready" });
+    await seedProduct(d1.client, "p_building", "t_1", { status: "building" });
+    await seedProduct(d1.client, "p_paused", "t_1", { status: "paused" });
+    await seedProduct(d1.client, "p_other_team", "t_2", { status: "ready" });
+    await seedQuery(d1.client, "q_2");
+    const start = async (productId: string, now: Date, queryId = "q_1", teamId = "t_1") =>
+      subscriptions().subscribe({ now, productId, queryId, teamId });
+    const started = async (productId?: string) =>
+      subscriptions().hasStartedForReadyProduct({ productId, startedAfter: SECOND, teamId: "t_1" });
+
+    await start("p_ready", SECOND);
+    await start("p_ready", THIRD, "q_2");
+    await subscriptions().drop({ productId: "p_ready", queryId: "q_2", now: THIRD });
+    await start("p_building", THIRD);
+    await start("p_paused", THIRD);
+    await start("p_other_team", THIRD, "q_1", "t_2");
+    await expect(started()).resolves.toBe(false);
+
+    await start("p_ready", THIRD, "q_2");
+    await expect(started()).resolves.toBe(true);
+    await expect(started("p_ready")).resolves.toBe(true);
+    await expect(started("p_building")).resolves.toBe(false);
+  });
 });
 
 const DAY_MS = 86_400_000;

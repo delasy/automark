@@ -1,6 +1,7 @@
 import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { areFirstSearchesRunning } from "../profile/searches.js";
 import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import {
@@ -35,6 +36,7 @@ const FOUND_STEPS: Record<LeadStatus, string> = {
 interface Situation {
   counts: Record<LeadStatus, number>;
   found: boolean;
+  searching: boolean;
   status: LeadStatus;
 }
 
@@ -43,7 +45,7 @@ function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[
   return best === undefined ? null : { ...best, why_channel: lead.channelReason };
 }
 
-function describeSituation({ counts, found, status }: Situation): ToolResult {
+function describeSituation({ counts, found, searching, status }: Situation): ToolResult {
   if (found) {
     return { status: "found", next_step: FOUND_STEPS[status] };
   }
@@ -60,6 +62,14 @@ function describeSituation({ counts, found, status }: Situation): ToolResult {
       ...LEADS_IN_PREPARATION,
       next_step:
         "Tell the founder that leads are being prepared, and call list_leads again in a minute.",
+    };
+  }
+
+  if (status === "ready" && searching) {
+    return {
+      ...LEADS_IN_PREPARATION,
+      next_step:
+        "Tell the founder that the first searches are running, and call list_leads again in a minute.",
     };
   }
 
@@ -99,7 +109,7 @@ export const listLeadsTool = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
   handler: async ({ teamId }, { days, limit, product_id: productId, skip, status }) => {
-    const [products, leads, templates, counts] = await Promise.all([
+    const [products, leads, templates, counts, searching] = await Promise.all([
       repositories.product.listByTeamId(teamId),
       repositories.lead.list({
         changedAfter: days === undefined ? undefined : new Date(Date.now() - days * time.ONE_DAY),
@@ -111,6 +121,7 @@ export const listLeadsTool = defineTool({
       }),
       repositories.messageTemplate.listByTeamId(teamId),
       repositories.lead.countByStatus(teamId, productId),
+      areFirstSearchesRunning(teamId, productId),
     ]);
 
     if (productId !== undefined && !products.some(({ id }) => id === productId)) {
@@ -130,6 +141,7 @@ export const listLeadsTool = defineTool({
     const { next_step: nextStep, ...situation } = describeSituation({
       counts,
       found: page.length > 0,
+      searching,
       status,
     });
 

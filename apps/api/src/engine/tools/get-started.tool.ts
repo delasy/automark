@@ -1,10 +1,17 @@
-import { repositories, type Product } from "@huglead/db";
+import { type LeadStatus, type Product, repositories } from "@huglead/db";
 import * as z from "zod";
 import { teamPlanService } from "../../services/index.js";
+import { areFirstSearchesRunning } from "../profile/searches.js";
 import { isBuildStalled } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
 
-function nextStepFor(products: readonly Product[], leadsReady: number): string {
+interface Standing {
+  leads: Record<LeadStatus, number>;
+  products: readonly Product[];
+  searching: boolean;
+}
+
+function nextStepFor({ leads, products, searching }: Standing): string {
   if (products.length === 0) {
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
@@ -17,8 +24,8 @@ function nextStepFor(products: readonly Product[], leadsReady: number): string {
     return `Ask the founder what ${undescribed.url} sells and to whom, then call set_product with the same website and that description.`;
   }
 
-  if (leadsReady > 0) {
-    return `Call list_leads and show the founder the leads that are ready: ${String(leadsReady)}.`;
+  if (leads.ready > 0) {
+    return `Call list_leads and show the founder the leads that are ready: ${String(leads.ready)}.`;
   }
 
   if (products.some(({ status }) => status === "building")) {
@@ -27,6 +34,14 @@ function nextStepFor(products: readonly Product[], leadsReady: number): string {
 
   if (products.every(({ status }) => status === "paused")) {
     return "Tell the founder that no new leads arrive while the product is paused.";
+  }
+
+  if (leads.new > 0) {
+    return "Tell the founder that leads were found and their messages are being written, and call list_leads in a minute.";
+  }
+
+  if (searching) {
+    return "Tell the founder that the first searches are running, and call list_leads in a minute.";
   }
 
   return "Tell the founder that nothing is waiting right now, and call get_started again tomorrow.";
@@ -41,9 +56,10 @@ export const getStarted = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: false,
   handler: async ({ teamId }) => {
-    const [products, leads] = await Promise.all([
+    const [products, leads, searching] = await Promise.all([
       repositories.product.listByTeamId(teamId),
       repositories.lead.countByStatus(teamId),
+      areFirstSearchesRunning(teamId),
       teamPlanService.assertTeamAccessible(teamId),
     ]);
 
@@ -56,7 +72,7 @@ export const getStarted = defineTool({
         status,
       })),
       leads_ready: leads.ready,
-      next_step: nextStepFor(products, leads.ready),
+      next_step: nextStepFor({ leads, products, searching }),
     };
   },
 });

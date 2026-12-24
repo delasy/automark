@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import * as z from "zod";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { getLeadTool } from "../../src/engine/tools/get-lead.tool.js";
 import { listLeadsTool } from "../../src/engine/tools/list-leads.tool.js";
@@ -10,7 +11,9 @@ import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { seedLead, seedTemplates, storedLead } from "../helpers/engine-leads.js";
 import {
   newSignal,
+  phraseQuery,
   resetEngine,
+  seedReadySubscriber,
   seedSubscriber,
   type Subscriber,
 } from "../helpers/engine-source.js";
@@ -210,6 +213,45 @@ describe("list_leads on D1 (integration)", () => {
       more: false,
       preparing: 0,
       next_step: expect.stringMatching(/keeps searching.*tomorrow\.$/),
+    });
+  });
+
+  it("says that the first searches are running, for 15 minutes and only while no lead is ready", async () => {
+    const searching = await seedReadySubscriber("searching");
+    const { id: quietId } = await prisma.product.create({
+      data: {
+        teamId: searching.teamId,
+        url: "https://quiet.example",
+        name: "quiet",
+        status: "ready",
+        competitors: [],
+        painPoints: [],
+        exclusions: [],
+      },
+    });
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
+    const nothingNew = { status: "no_leads", next_step: expect.stringMatching(/tomorrow\.$/) };
+    await subscribeProduct(phraseQuery(searching, "late invoices"), minutesAgo(14));
+
+    await expect(listLeads(searching)).resolves.toEqual({
+      status: "working",
+      check_again_in_seconds: 60,
+      leads: [],
+      more: false,
+      preparing: 0,
+      next_step: expect.stringMatching(/first searches are running.*list_leads again in a minute/),
+    });
+    await expect(listLeads(searching, { product_id: quietId })).resolves.toMatchObject(nothingNew);
+    await expect(listLeads(searching, { status: "won" })).resolves.toMatchObject(nothingNew);
+
+    await prisma.productQuery.updateMany({ data: { subscribedAt: minutesAgo(15) } });
+    await expect(listLeads(searching)).resolves.toMatchObject(nothingNew);
+
+    await prisma.productQuery.updateMany({ data: { subscribedAt: minutesAgo(1) } });
+    await seedLead(searching, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
+    await expect(listLeads(searching, { days: 1 })).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: expect.stringContaining("earlier leads exist"),
     });
   });
 
