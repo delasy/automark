@@ -10,4 +10,5 @@ export const jobHandlers: JobHandlers = {
   "query.poll": async () => (await import("./jobs/run-query.job.js")).pollQueryJob,
   "query.collect": async () => (await import("./jobs/run-query.job.js")).collectQueryJob,
   "signals.grade": async () => (await import("./jobs/grade-signals.job.js")).gradeSignalsJob,
+  "lead.enrich": async () => (await import("./jobs/enrich-lead.job.js")).enrichLeadJob,
 };

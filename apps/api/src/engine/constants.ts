@@ -18,6 +18,7 @@ export const engineConstants = {
   lowGradeRetentionMs: time.THIRTY_DAYS,
   dropQueryAfterMs: time.ONE_WEEK,
   personRefreshMs: 3 * time.THIRTY_DAYS,
+  personMatchThreshold: 80,
   dueQueriesPerTick: 500,
   monitorStopsPerTick: 20,
 } as const;

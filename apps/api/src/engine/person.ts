@@ -20,6 +20,9 @@ const PROFILE_PATH_SEGMENTS: ReadonlyMap<string, number> = new Map([
   [X_HOST, 1],
 ]);
 
+const PERSON_PROFILE = /^https:\/\/(?:linkedin\.com\/in|x\.com)\/[^/]+$/;
+const COMPANY_KEY = /^(?:company:|https:\/\/linkedin\.com\/(?!in(?:\/|$)))./;
+
 function profileHost(url: URL): string {
   const host = hostWithoutWww(url);
   return host.endsWith(`.${LINKEDIN_HOST}`) ? LINKEDIN_HOST : (HOST_ALIASES.get(host) ?? host);
@@ -78,15 +81,27 @@ export function personKey({
   return companyDomain ? `company:${companyDomain}` : `signal:${id}`;
 }
 
+export function isPersonProfile(canonicalUrl: string): boolean {
+  return PERSON_PROFILE.test(canonicalUrl);
+}
+
+export function isCompanyKey(key: string): boolean {
+  return COMPANY_KEY.test(key);
+}
+
+export async function removedProfilesOf(profileUrls: readonly string[]): Promise<Set<string>> {
+  const urls = [...new Set(profileUrls)];
+  const removed = await repositories.removedPerson.findExisting(urls.map(profileHash));
+
+  return new Set(urls.filter((url) => removed.has(profileHash(url))));
+}
+
 export async function removedAuthorsOf(
   signals: readonly Pick<Signal, "authorProfileUrl">[],
 ): Promise<Set<string>> {
-  const authors = new Set(
+  return removedProfilesOf(
     signals.map(({ authorProfileUrl }) => authorProfileUrl).filter((url) => url !== null),
   );
-  const removed = await repositories.removedPerson.findExisting([...authors].map(profileHash));
-
-  return new Set([...authors].filter((url) => removed.has(profileHash(url))));
 }
 
 export async function removePerson(profileUrl: string): Promise<void> {
