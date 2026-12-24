@@ -10,7 +10,7 @@ import { engineConstants } from "./constants.js";
 import type { QueryDescription } from "./fingerprint.js";
 import { isMissingKey, reportMissingKey } from "./missing-key.js";
 import { planSearches } from "./profile/plan-searches.js";
-import { liveOf } from "./profile/searches.js";
+import { liveOf, markDropped } from "./profile/searches.js";
 import { reportFailure } from "./report-failure.js";
 import { signalSources, type SignalSources } from "./sources/registry.js";
 import { subscribeProduct } from "./subscriptions.js";
@@ -100,13 +100,7 @@ async function replaceSearchesOf(productId: string, context: ReplaceContext): Pr
   }
 
   const subscriptions = await repositories.productQuery.listByProductId(productId);
-  const planned = await planOrReport(
-    product,
-    subscriptions.map((subscription) =>
-      claimed.has(subscription.queryId) ? { ...subscription, droppedAt: now } : subscription,
-    ),
-    plan,
-  );
+  const planned = await planOrReport(product, markDropped(subscriptions, claimed, now), plan);
 
   if (planned === null) {
     return;

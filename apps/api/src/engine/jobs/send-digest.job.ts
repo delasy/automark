@@ -1,9 +1,4 @@
-import {
-  type LeadWithContext,
-  repositories,
-  type SignalGradeWithSignal,
-  type SignalSource,
-} from "@huglead/db";
+import { type LeadWithContext, repositories, type SignalGradeWithSignal } from "@huglead/db";
 import type { NewLead } from "@huglead/emails";
 import { time } from "@huglead/shared/constants";
 import { claimOnce, releaseClaim } from "../../lib/claims.js";
@@ -14,16 +9,10 @@ import { digestWindow } from "../digest.js";
 import type { EngineMessageOf } from "../messages.js";
 import { reportMissingKey } from "../missing-key.js";
 import { reportFailure } from "../report-failure.js";
+import { sourceNames } from "../source-names.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 
 const NAME_MAX_LENGTH = 80;
-
-const sourceNames: Record<SignalSource, string> = {
-  linkedin: "LinkedIn",
-  reddit: "Reddit",
-  web: "the web",
-  x: "X",
-};
 
 function nameOf({ person, topSignal }: LeadWithContext, source: string): string {
   const name =
