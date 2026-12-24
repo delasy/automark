@@ -1,4 +1,4 @@
-import { cn, PlainInput, type PlainInputProps } from "@automark/ui";
+import { cn, PlainInput, type PlainInputProps } from "@huglead/ui";
 
 export interface AuthFieldProps extends Omit<PlainInputProps, "size"> {
   error?: string;

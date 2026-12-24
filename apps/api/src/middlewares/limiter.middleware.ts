@@ -1,5 +1,5 @@
-import { errors, httpStatus, storageKeys, time } from "@automark/shared/constants";
-import { toErrorResponseDto } from "@automark/shared/dtos";
+import { errors, httpStatus, storageKeys, time } from "@huglead/shared/constants";
+import { toErrorResponseDto } from "@huglead/shared/dtos";
 import type { Context, MiddlewareHandler } from "hono";
 import { rateLimiter } from "hono-rate-limiter";
 import { getConnInfo } from "hono/cloudflare-workers";

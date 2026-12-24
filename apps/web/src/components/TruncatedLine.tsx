@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionHint, cn } from "@automark/ui";
+import { ActionHint, cn } from "@huglead/ui";
 import { useTruncatedText } from "../hooks/useTruncatedText";
 import { ListHintTrigger, type ListHintHandle } from "./ListHint";
 

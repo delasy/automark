@@ -34,11 +34,11 @@ afterEach(() => {
   }
 });
 
-describe("@automark/db/node with LOCAL_D1_PERSIST_PATH", () => {
+describe("@huglead/db/node with LOCAL_D1_PERSIST_PATH", () => {
   it(
     "writes the local D1 database under that path instead of the checkout's state",
     async () => {
-      const dir = mkdtempSync(path.join(tmpdir(), "automark-db-persist-"));
+      const dir = mkdtempSync(path.join(tmpdir(), "huglead-db-persist-"));
       persistDir = dir;
       vi.stubEnv("LOCAL_D1_PERSIST_PATH", dir);
       vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", undefined);

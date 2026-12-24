@@ -20,7 +20,7 @@ output "static_assets_bucket" {
 }
 
 output "cdn_url" {
-  description = "CDN_URL for the dev api (https://dev.cdn.automark.example, no trailing slash)."
+  description = "CDN_URL for the dev api (https://dev.cdn.huglead.example, no trailing slash)."
   value       = module.static_assets.cdn_url
 }
 

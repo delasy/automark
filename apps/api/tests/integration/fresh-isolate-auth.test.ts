@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -52,7 +52,7 @@ describe("the api Worker on a fresh isolate", () => {
   }
 
   beforeEach(async () => {
-    scratchDir = mkdtempSync(path.join(tmpdir(), "automark-api-isolate-"));
+    scratchDir = mkdtempSync(path.join(tmpdir(), "huglead-api-isolate-"));
     cpSync(localD1Copies().template, path.join(scratchDir, "v3"), { recursive: true });
     vi.stubEnv("WRANGLER_REGISTRY_PATH", path.join(scratchDir, "registry"));
     worker = await unstable_dev(path.join(API_DIR, "src", "index.ts"), {

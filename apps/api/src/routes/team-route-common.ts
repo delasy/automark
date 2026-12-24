@@ -1,6 +1,6 @@
-import type { TeamRole, TeamWithViewerAccess, TeamWithViewerRole } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema, toTeamDto, type TeamDto } from "@automark/shared/dtos";
+import type { TeamRole, TeamWithViewerAccess, TeamWithViewerRole } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema, toTeamDto, type TeamDto } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
 import { teamNeedsOnboarding, teamPlanService } from "../services/team-plan.service.js";

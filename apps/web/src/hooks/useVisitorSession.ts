@@ -1,6 +1,6 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { authClient } from "../lib/auth-client";

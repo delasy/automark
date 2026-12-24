@@ -1,4 +1,4 @@
-import { storageKeys } from "@automark/shared/constants";
+import { storageKeys } from "@huglead/shared/constants";
 import { createHash } from "node:crypto";
 import { magicLinkSend } from "../constants/rate-limiter.constant.js";
 import { env } from "../env.js";

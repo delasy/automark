@@ -1,6 +1,6 @@
-import { emails } from "@automark/shared/constants";
+import { emails } from "@huglead/shared/constants";
 
-export const PRIVACY_CONTENT = `This Privacy Policy explains how Automark ("Automark", "we", "us" or "our") collects, uses and shares personal information when you use our website and product (the "Service").
+export const PRIVACY_CONTENT = `This Privacy Policy explains how Huglead ("Huglead", "we", "us" or "our") collects, uses and shares personal information when you use our website and product (the "Service").
 
 This is placeholder text. Replace it with a policy reviewed for your product before you launch.
 
@@ -43,8 +43,8 @@ We may update this policy. When we do, we change the "Last updated" date above.
 Questions about this policy go to ${emails.privacy}.
 `;
 
-export const PRIVACY_TITLE = "Automark Privacy Policy";
-export const PRIVACY_PAGE_TITLE = "Privacy Policy · Automark";
+export const PRIVACY_TITLE = "Huglead Privacy Policy";
+export const PRIVACY_PAGE_TITLE = "Privacy Policy · Huglead";
 export const PRIVACY_PAGE_DESCRIPTION =
-  "How Automark collects, uses and shares personal information, and the choices you have.";
+  "How Huglead collects, uses and shares personal information, and the choices you have.";
 export const PRIVACY_LAST_UPDATED = "December 22, 2026";

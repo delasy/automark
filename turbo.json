@@ -19,7 +19,7 @@
       "env": ["NODE_ENV"],
       "passThroughEnv": ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "CI"]
     },
-    "@automark/emails#build": {
+    "@huglead/emails#build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", "src/generated/**"],
       "inputs": ["scripts/**", "src/**", "!src/generated/**", "tsconfig*.json", "package.json"],
@@ -58,10 +58,10 @@
     "test": {
       "dependsOn": ["^build", "db:generate"]
     },
-    "@automark/web#test": {
-      "dependsOn": ["@automark/rpc#build", "@automark/shared#build", "@automark/ui#build"]
+    "@huglead/web#test": {
+      "dependsOn": ["@huglead/rpc#build", "@huglead/shared#build", "@huglead/ui#build"]
     },
-    "@automark/emails#test": {
+    "@huglead/emails#test": {
       "dependsOn": ["build"]
     },
     "test:e2e": {
@@ -70,16 +70,16 @@
       "env": ["NODE_ENV"],
       "passThroughEnv": ["CI", "PLAYWRIGHT_BROWSERS_PATH", "WEB_PORT"]
     },
-    "@automark/web#test:e2e": {
+    "@huglead/web#test:e2e": {
       "cache": false,
-      "dependsOn": ["build", "@automark/api#build"],
+      "dependsOn": ["build", "@huglead/api#build"],
       "env": ["NODE_ENV"],
       "passThroughEnv": ["CI", "PLAYWRIGHT_BROWSERS_PATH", "WEB_PORT"]
     },
     "type-check": {
       "dependsOn": ["^build", "db:generate"]
     },
-    "@automark/emails#type-check": {
+    "@huglead/emails#type-check": {
       "dependsOn": ["build"]
     }
   }

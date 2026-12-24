@@ -1,10 +1,10 @@
-import { repositories } from "@automark/db";
-import { httpStatus, time, type BillingInterval } from "@automark/shared/constants";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { repositories } from "@huglead/db";
+import { httpStatus, time, type BillingInterval } from "@huglead/shared/constants";
 import {
   SeedTeamSubscriptionE2eBodySchema,
   type SeedTeamSubscriptionE2eBody,
-} from "@automark/shared/validators";
-import type { OpenAPIHono } from "@hono/zod-openapi";
+} from "@huglead/shared/validators";
 import { env } from "../env.js";
 import {
   requireE2eFixtureAccess,

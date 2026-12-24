@@ -1,7 +1,7 @@
 "use client";
 
-import { createClient, type RpcClient, type RpcFetch } from "@automark/rpc";
-import { isBrowserFetchFailure } from "@automark/shared/utils";
+import { createClient, type RpcClient, type RpcFetch } from "@huglead/rpc";
+import { isBrowserFetchFailure } from "@huglead/shared/utils";
 import { createContext, use, useMemo, type ReactNode } from "react";
 import { clientEnv } from "../env/client";
 import { reportConnectionSuspect } from "../lib/connection-monitor";

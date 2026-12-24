@@ -1,8 +1,8 @@
 "use client";
 
-import { emails } from "@automark/shared/constants";
-import type { TeamPlanStatusDto } from "@automark/shared/dtos";
-import { Link } from "@automark/ui";
+import { emails } from "@huglead/shared/constants";
+import type { TeamPlanStatusDto } from "@huglead/shared/dtos";
+import { Link } from "@huglead/ui";
 import { PlanNotice } from "./PlanNotice";
 
 const SUPPORT_HREF = `mailto:${emails.support}`;

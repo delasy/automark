@@ -1,7 +1,7 @@
 "use client";
 
-import type { PlanUsage, TeamPlanKey } from "@automark/shared/constants";
-import { Button, Presence } from "@automark/ui";
+import type { PlanUsage, TeamPlanKey } from "@huglead/shared/constants";
+import { Button, Presence } from "@huglead/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../../hooks/useAfterDone";

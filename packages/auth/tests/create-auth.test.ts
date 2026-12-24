@@ -1,5 +1,5 @@
-import { chunkBoundParameters } from "@automark/db";
-import { httpStatus } from "@automark/shared/constants";
+import { chunkBoundParameters } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";

@@ -1,4 +1,4 @@
-import { resolveLinkRel } from "@automark/shared/utils";
+import { resolveLinkRel } from "@huglead/shared/utils";
 import type { ComponentPropsWithoutRef } from "react";
 import { marketingInlineLinkClassName } from "./marketing-type.constant";
 

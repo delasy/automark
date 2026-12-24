@@ -1,4 +1,4 @@
-import { CROSS_ACCOUNT_TEST_USER, ONBOARDING_TEST_USER, TEST_USERS } from "@automark/db/constants";
+import { CROSS_ACCOUNT_TEST_USER, ONBOARDING_TEST_USER, TEST_USERS } from "@huglead/db/constants";
 import { planPrices } from "./plan.constant.js";
 
 export const e2e = {
@@ -7,7 +7,7 @@ export const e2e = {
   CROSS_ACCOUNT_TEST_USER,
   ONBOARDING_TEST_USER,
   PLAN_PRICES: planPrices,
-  TEAM_FIXTURE_ACCESS_HEADER: "x-automark-e2e-team-access",
+  TEAM_FIXTURE_ACCESS_HEADER: "x-huglead-e2e-team-access",
   TEAM_FIXTURE_ACCESS_VALUE: "subscribed-team",
   TEST_USERS,
 } as const;

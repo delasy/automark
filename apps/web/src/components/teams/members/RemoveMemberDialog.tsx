@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamRosterActiveDto } from "@automark/shared/dtos";
+import type { TeamRosterActiveDto } from "@huglead/shared/dtos";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../hooks/useAfterDone";
 import { useRemoveMember } from "../../../hooks/useRemoveMember";

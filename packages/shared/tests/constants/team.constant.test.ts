@@ -44,7 +44,7 @@ describe("reservedTeamSlugs", () => {
   });
 
   it("leaves an ordinary team slug free", () => {
-    expect(isReservedTeamSlug("automark")).toBe(false);
+    expect(isReservedTeamSlug("huglead")).toBe(false);
     expect(isReservedTeamSlug("learn-more")).toBe(false);
   });
 });

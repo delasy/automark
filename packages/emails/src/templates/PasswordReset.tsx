@@ -11,14 +11,14 @@ export function PasswordReset(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="reset your automark password"
+      footerLinkLabel="huglead.example"
+      preview="reset your huglead password"
     >
       <Text style={heading}>reset your password</Text>
 
       <Text style={paragraph}>
-        we received a request to reset the password for your automark account. click the button
-        below to choose a new password.
+        we received a request to reset the password for your huglead account. click the button below
+        to choose a new password.
       </Text>
 
       <Text style={paragraph}>

@@ -10,11 +10,11 @@ const CHECKOUT_D1_DIR = fileURLToPath(new URL("../../../.wrangler/state/v3/d1", 
 export default function setup(project: TestProject): () => void {
   if (!existsSync(CHECKOUT_D1_DIR)) {
     throw new Error(
-      `No local D1 at ${CHECKOUT_D1_DIR}: run db:migrate:dev and db:seed in @automark/db first`,
+      `No local D1 at ${CHECKOUT_D1_DIR}: run db:migrate:dev and db:seed in @huglead/db first`,
     );
   }
 
-  const root = mkdtempSync(path.join(tmpdir(), "automark-api-d1-"));
+  const root = mkdtempSync(path.join(tmpdir(), "huglead-api-d1-"));
   const copies: LocalD1Copies = { root, template: path.join(root, "template") };
   cpSync(CHECKOUT_D1_DIR, path.join(copies.template, "d1"), { recursive: true });
   project.provide("localD1", copies);

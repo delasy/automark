@@ -10,7 +10,7 @@ variable "cloudflare_account_id" {
 
 variable "cloudflare_zone_id" {
   type        = string
-  description = "Cloudflare zone ID for the automark.example apex domain."
+  description = "Cloudflare zone ID for the huglead.example apex domain."
 
   validation {
     condition     = can(regex("^[0-9a-f]{32}$", var.cloudflare_zone_id))
@@ -38,42 +38,42 @@ variable "github_repository" {
 variable "web_hostname" {
   type        = string
   description = "Public hostname for the web app. A worker custom domain binds it straight to the web worker; there is no origin server behind it."
-  default     = "automark.example"
+  default     = "huglead.example"
 }
 
 variable "api_hostname" {
   type        = string
   description = "Public hostname for the API and its WebSocket upgrades. A worker custom domain binds it straight to the api worker."
-  default     = "api.automark.example"
+  default     = "api.huglead.example"
 }
 
 variable "web_worker_name" {
   type        = string
   description = "Worker script name serving web_hostname. Must match the `name` in apps/web/wrangler.jsonc — wrangler owns the script, Terraform only attaches the hostname to it."
-  default     = "automark-web"
+  default     = "huglead-web"
 }
 
 variable "api_worker_name" {
   type        = string
   description = "Worker script name serving api_hostname. Must match the `name` in apps/api/wrangler.jsonc — wrangler owns the script (and its Durable Object, D1 and KV bindings), Terraform only attaches the hostname to it."
-  default     = "automark-api"
+  default     = "huglead-api"
 }
 
 variable "cdn_hostname" {
   type        = string
-  description = "Public hostname for the static-asset CDN bucket. CDN_URL is \"https://<cdn_hostname>\". This value is also the cdn_domain of the cdn-response-headers module, so it defines the domain whose responses get X-Robots-Tag, X-Content-Type-Options and the sandboxing Content-Security-Policy for the whole zone — dev's bucket is covered only because dev.cdn.automark.example is a subdomain of it. The validation below therefore pins this to the parent host rather than mirroring the rule's expression: any deeper value would serve prod correctly while narrowing cdn_domain until the other environments' hostnames fall outside the rule."
-  default     = "cdn.automark.example"
+  description = "Public hostname for the static-asset CDN bucket. CDN_URL is \"https://<cdn_hostname>\". This value is also the cdn_domain of the cdn-response-headers module, so it defines the domain whose responses get X-Robots-Tag, X-Content-Type-Options and the sandboxing Content-Security-Policy for the whole zone — dev's bucket is covered only because dev.cdn.huglead.example is a subdomain of it. The validation below therefore pins this to the parent host rather than mirroring the rule's expression: any deeper value would serve prod correctly while narrowing cdn_domain until the other environments' hostnames fall outside the rule."
+  default     = "cdn.huglead.example"
 
   validation {
-    condition     = var.cdn_hostname == "cdn.automark.example"
-    error_message = "cdn_hostname must be exactly \"cdn.automark.example\", the parent host. It feeds the cdn-response-headers module as cdn_domain, and that ruleset is the automark.example zone's single response-header entrypoint, so prod's value alone defines the coverage for every environment's CDN host in the shared zone: the rule matches that domain and its subdomains (http.host eq \"cdn.automark.example\" or ends_with(http.host, \".cdn.automark.example\")), and every other environment sits on a subdomain of it (dev is \"dev.cdn.automark.example\") with no ruleset of its own. Pinning the parent is what guarantees they stay covered. A deeper host (\"foo.cdn.automark.example\") would leave prod covered while dropping every sibling hostname out of the rule, and a host outside the domain (\"evilcdn.automark.example\", \"assets.automark.example\") would drop them all — each still planning and applying cleanly in BOTH environments while the buckets serve user-uploaded avatars with no X-Robots-Tag, no X-Content-Type-Options, and no sandboxing Content-Security-Policy. Moving the CDN to a different parent domain means moving every environment's hostname with it and updating this check and dev's together."
+    condition     = var.cdn_hostname == "cdn.huglead.example"
+    error_message = "cdn_hostname must be exactly \"cdn.huglead.example\", the parent host. It feeds the cdn-response-headers module as cdn_domain, and that ruleset is the huglead.example zone's single response-header entrypoint, so prod's value alone defines the coverage for every environment's CDN host in the shared zone: the rule matches that domain and its subdomains (http.host eq \"cdn.huglead.example\" or ends_with(http.host, \".cdn.huglead.example\")), and every other environment sits on a subdomain of it (dev is \"dev.cdn.huglead.example\") with no ruleset of its own. Pinning the parent is what guarantees they stay covered. A deeper host (\"foo.cdn.huglead.example\") would leave prod covered while dropping every sibling hostname out of the rule, and a host outside the domain (\"evilcdn.huglead.example\", \"assets.huglead.example\") would drop them all — each still planning and applying cleanly in BOTH environments while the buckets serve user-uploaded avatars with no X-Robots-Tag, no X-Content-Type-Options, and no sandboxing Content-Security-Policy. Moving the CDN to a different parent domain means moving every environment's hostname with it and updating this check and dev's together."
   }
 }
 
 variable "d1_database_name" {
   type        = string
   description = "Name of the production D1 database. It must match the `database_name` of the d1_databases binding in packages/db/wrangler.jsonc, because that is the name `wrangler d1 migrations apply` and `wrangler d1 export` are given in CI."
-  default     = "automark"
+  default     = "huglead"
 }
 
 variable "d1_primary_location_hint" {

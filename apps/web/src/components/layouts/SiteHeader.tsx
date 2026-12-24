@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { cn, Link } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { cn, Link } from "@huglead/ui";
 import { LogoLockup } from "../LogoLockup";
 import {
   marketingContainerClassName,
@@ -34,7 +34,7 @@ export function SiteHeader({ currentPath }: Readonly<SiteHeaderProps>) {
           className={cn(marketingContainerClassName, "flex h-full items-center gap-2")}
         >
           <Link
-            aria-label="Automark home"
+            aria-label="Huglead home"
             className={cn(
               "mr-3 flex shrink-0 items-center rounded-md sm:mr-6",
               marketingPhoneTargetClassName,

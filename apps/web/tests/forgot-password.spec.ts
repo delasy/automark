@@ -1,5 +1,5 @@
-import { httpStatus, routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
+import { httpStatus, routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
@@ -103,7 +103,7 @@ test.describe("Password reset by email (guest)", () => {
       await page.getByRole("link", { name: "continue to log in", exact: true }).click();
       await expect(page).toHaveURL((url) => url.pathname === routes.login);
       await expect(
-        page.getByRole("heading", { name: "log in to your Automark account", exact: true }),
+        page.getByRole("heading", { name: "log in to your Huglead account", exact: true }),
       ).toBeVisible();
     });
 

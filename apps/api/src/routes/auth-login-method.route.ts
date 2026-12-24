@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema, LoginMethodResponseSchema } from "@automark/shared/dtos";
-import { LoginMethodBodySchema } from "@automark/shared/validators";
+import { httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema, LoginMethodResponseSchema } from "@huglead/shared/dtos";
+import { LoginMethodBodySchema } from "@huglead/shared/validators";
 import { authLimiter } from "../middlewares/limiter.middleware.js";
 import type { AccountService } from "../services/account.service.js";
 import type { AppEnv, RouteHandler } from "./route-common.js";

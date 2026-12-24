@@ -5,9 +5,9 @@ import type {
   PlanUsage,
   SelfServeTeamPlanKey,
   TeamPlanKey,
-} from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
-import { Presence } from "@automark/ui";
+} from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
+import { Presence } from "@huglead/ui";
 import { useState } from "react";
 import { PlanActionButton } from "./PlanActionButton";
 import { PlanChangeDialog } from "./PlanChangeDialog";

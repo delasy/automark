@@ -1,7 +1,7 @@
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { billingIntervals, routes } from "@automark/shared/constants";
-import type { PlanIntervalPricesDto, TeamPlanPriceDto } from "@automark/shared/dtos";
-import { Button, cn, Heading, Text } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { billingIntervals, routes } from "@huglead/shared/constants";
+import type { PlanIntervalPricesDto, TeamPlanPriceDto } from "@huglead/shared/dtos";
+import { Button, cn, Heading, Text } from "@huglead/ui";
 import { SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import {

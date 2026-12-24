@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import { AnalyticsLoader } from "../components/analytics/AnalyticsLoader";

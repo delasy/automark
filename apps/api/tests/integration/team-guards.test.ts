@@ -1,5 +1,5 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { ErrorResponse, TeamRosterResponse } from "@automark/shared/dtos";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { ErrorResponse, TeamRosterResponse } from "@huglead/shared/dtos";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const TAG = `team-guards-${randomUUID().slice(0, 8)}`;
 const teamIds: string[] = [];

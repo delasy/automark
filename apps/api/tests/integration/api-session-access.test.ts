@@ -1,6 +1,6 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
-import type { SetPasswordBody } from "@automark/shared/validators";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
+import type { SetPasswordBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
@@ -8,7 +8,7 @@ import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 import { isUuidSchema, sampleAccepted } from "../helpers/zod-sample.js";
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const PASSWORD = "Session-access-1!";
 const NOT_A_UUID = "not-a-uuid";

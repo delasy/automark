@@ -28,7 +28,7 @@ export function isPossibleTeamSlug(value: string): boolean {
 const TEAM_NAME_DESCRIPTION = "The team's display name, without < or > or a link.";
 
 const TEAM_SLUG_DESCRIPTION =
-  "The team's handle in its Automark page URLs. A slug another team uses, or a reserved one, " +
+  "The team's handle in its Huglead page URLs. A slug another team uses, or a reserved one, " +
   "fails the call.";
 
 export const CreateTeamBodySchema = z.object({

@@ -1,8 +1,8 @@
 export const emails = {
-  hello: "hello@automark.example",
-  helloSender: "hello@mail.automark.example",
-  legal: "legal@automark.example",
-  privacy: "privacy@automark.example",
-  sales: "sales@automark.example",
-  support: "support@automark.example",
+  hello: "hello@huglead.example",
+  helloSender: "hello@mail.huglead.example",
+  legal: "legal@huglead.example",
+  privacy: "privacy@huglead.example",
+  sales: "sales@huglead.example",
+  support: "support@huglead.example",
 } as const;

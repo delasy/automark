@@ -1,11 +1,11 @@
-import { repositories } from "@automark/db";
+import { repositories } from "@huglead/db";
 import {
   avatarLimits,
   avatarMediaTypeExtensions,
   isAvatarMediaType,
   time,
-} from "@automark/shared/constants";
-import type { AvatarPresignBody } from "@automark/shared/validators";
+} from "@huglead/shared/constants";
+import type { AvatarPresignBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";

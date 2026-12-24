@@ -1,4 +1,4 @@
-import { disconnectDatabase, prisma } from "@automark/db/node";
+import { disconnectDatabase, prisma } from "@huglead/db/node";
 
 export async function warmDatabase(): Promise<void> {
   await prisma.$queryRaw`SELECT 1`;

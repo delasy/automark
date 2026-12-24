@@ -1,6 +1,6 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { unwrapJson } from "../lib/api-response";

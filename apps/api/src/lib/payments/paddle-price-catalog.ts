@@ -1,5 +1,5 @@
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { billingIntervals, e2e, selfServePlanKeys } from "@automark/shared/constants";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { billingIntervals, e2e, selfServePlanKeys } from "@huglead/shared/constants";
 import { teamPlan as teamPlanConstants } from "../../constants/team-plan.constant.js";
 import { env } from "../../env.js";
 import { reportError } from "../error-reporting.js";

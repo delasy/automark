@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingAddressDto } from "@automark/shared/dtos";
-import { Button, cn } from "@automark/ui";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
+import { Button, cn } from "@huglead/ui";
 import { countryName } from "./countries";
 
 function formatLocality(address: BillingAddressDto): string {

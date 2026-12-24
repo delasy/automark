@@ -1,5 +1,5 @@
 {
-  "extends": "@automark/typescript-config/node.json",
+  "extends": "@huglead/typescript-config/node.json",
   "compilerOptions": {
     "noEmit": true,
     "composite": false,

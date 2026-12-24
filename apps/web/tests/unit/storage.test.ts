@@ -11,7 +11,7 @@ import {
 
 vi.mock("../../src/lib/error-reporting");
 
-const KEY = "automark_test_key";
+const KEY = "huglead_test_key";
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();

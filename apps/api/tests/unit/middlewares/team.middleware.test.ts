@@ -1,5 +1,5 @@
-import type { TeamAccessProjection, TeamRole } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
+import type { TeamAccessProjection, TeamRole } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";

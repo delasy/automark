@@ -1,5 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
 import type { DurableObjectNamespace, DurableObjectStub } from "@cloudflare/workers-types";
+import { httpStatus } from "@huglead/shared/constants";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";

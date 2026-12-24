@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorMessage, Field, Input, Label } from "@automark/ui";
+import { ErrorMessage, Field, Input, Label } from "@huglead/ui";
 import { useChangePassword } from "../../hooks/useChangePassword";
 import { NewPasswordFields } from "./NewPasswordFields";
 

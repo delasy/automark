@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 const marketingGlassFillClassName = cn(
   "bg-glass backdrop-blur-md",

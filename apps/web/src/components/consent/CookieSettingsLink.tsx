@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@automark/ui";
+import { Button } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useConsent } from "./ConsentProvider";
 

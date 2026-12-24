@@ -27,7 +27,7 @@ export {
   TeamPlan,
   TeamRole,
   TeamSubscriptionStatus,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 export * from "@prisma/client";
 export * from "./constants.js";
 export * from "./d1-client.js";

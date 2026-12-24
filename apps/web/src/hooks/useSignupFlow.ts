@@ -1,11 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   analyticsEvents,
   type AnalyticsSignupFailureReason,
   type SignupStep,
-} from "@automark/shared/constants";
-import { zodResolver } from "@hookform/resolvers/zod";
+} from "@huglead/shared/constants";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";

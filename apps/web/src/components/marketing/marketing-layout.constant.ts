@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const marketingContainerClassName = cn("@container mx-auto w-full max-w-324 px-6");
 

@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const ROSTER_ROW_CLASS = cn(
   "flex flex-wrap items-center gap-x-3 gap-y-2 p-3 pl-4",

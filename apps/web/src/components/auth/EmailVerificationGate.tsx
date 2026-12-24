@@ -1,7 +1,7 @@
 "use client";
 
-import { analyticsEvents, routes } from "@automark/shared/constants";
-import { Button, Link, Text } from "@automark/ui";
+import { analyticsEvents, routes } from "@huglead/shared/constants";
+import { Button, Link, Text } from "@huglead/ui";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useResendVerification, type ResendStatus } from "../../hooks/useResendVerification";
 import { useSession } from "../../hooks/useSession";
@@ -80,7 +80,7 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-6">
       <div className="flex w-full max-w-[400px] flex-col">
-        <Link aria-label="Automark home" className="mb-8 flex items-center" href={routes.home}>
+        <Link aria-label="Huglead home" className="mb-8 flex items-center" href={routes.home}>
           <LogoLockup />
         </Link>
 

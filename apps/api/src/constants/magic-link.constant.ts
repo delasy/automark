@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 
 export const magicLink = {
   SEND_PATH: "/api/auth/sign-in/magic-link",

@@ -1,7 +1,7 @@
 "use client";
 
-import type { LinkProps } from "@automark/ui";
-import { Link } from "@automark/ui";
+import type { LinkProps } from "@huglead/ui";
+import { Link } from "@huglead/ui";
 import { useRouter } from "next/navigation";
 
 type HoverPrefetchLinkProps = Omit<LinkProps, "href" | "onFocus" | "onMouseEnter" | "prefetch"> & {

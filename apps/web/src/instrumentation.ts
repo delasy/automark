@@ -1,5 +1,5 @@
-import { createErrorReporter } from "@automark/shared/error-tracking";
-import { time } from "@automark/shared/time";
+import { createErrorReporter } from "@huglead/shared/error-tracking";
+import { time } from "@huglead/shared/time";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Instrumentation } from "next";
 import { clientEnv } from "./env/client";

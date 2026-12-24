@@ -1,5 +1,5 @@
-import { authStorageStatePath, e2e, e2eBaseTeamSlug, httpStatus } from "@automark/shared/constants";
-import { TeamListResponseSchema, TeamResponseSchema, type TeamDto } from "@automark/shared/dtos";
+import { authStorageStatePath, e2e, e2eBaseTeamSlug, httpStatus } from "@huglead/shared/constants";
+import { TeamListResponseSchema, TeamResponseSchema, type TeamDto } from "@huglead/shared/dtos";
 import type { APIRequestContext } from "@playwright/test";
 import { request as apiRequest, expect, test as setup } from "@playwright/test";
 import { apiBaseUrl, webOrigin } from "./fixtures";

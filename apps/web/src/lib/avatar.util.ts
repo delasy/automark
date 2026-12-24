@@ -1,6 +1,6 @@
-import type { AvatarMediaType } from "@automark/shared/constants";
-import { avatarLimits, isAvatarMediaType } from "@automark/shared/constants";
-import { formatBytes } from "@automark/shared/utils";
+import type { AvatarMediaType } from "@huglead/shared/constants";
+import { avatarLimits, isAvatarMediaType } from "@huglead/shared/constants";
+import { formatBytes } from "@huglead/shared/utils";
 
 export const avatarAcceptAttribute = "image/png,image/jpeg,image/webp";
 

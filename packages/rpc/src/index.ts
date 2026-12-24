@@ -1,7 +1,7 @@
-import type { AppType } from "@automark/api/app-type";
+import type { AppType } from "@huglead/api/app-type";
 import { hc } from "hono/client";
 
-export type { AppType } from "@automark/api/app-type";
+export type { AppType } from "@huglead/api/app-type";
 export type { ClientResponse } from "hono/client";
 export type { SuccessStatusCode } from "hono/utils/http-status";
 

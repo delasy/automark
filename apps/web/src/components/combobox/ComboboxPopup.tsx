@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@automark/ui";
+import { Input } from "@huglead/ui";
 import {
   type KeyboardEvent,
   type ReactNode,

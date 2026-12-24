@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import type { IncomingMessage } from "node:http";
 import { Agent, request as httpsRequest } from "node:https";

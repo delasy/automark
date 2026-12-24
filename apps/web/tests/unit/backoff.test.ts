@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { withJitter } from "../../src/lib/backoff";

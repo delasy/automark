@@ -1,4 +1,4 @@
-import { errors, httpStatus } from "@automark/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { Hono } from "hono";
 import { requestId } from "hono/request-id";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

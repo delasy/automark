@@ -1,4 +1,4 @@
-import type { E2eEmail } from "@automark/shared/dtos";
+import type { E2eEmail } from "@huglead/shared/dtos";
 
 const E2E_OUTBOX_CAPACITY = 500;
 

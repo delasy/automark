@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Text } from "@automark/ui";
+import { Button, Text } from "@huglead/ui";
 
 interface LoadErrorRetryProps {
   message: string;

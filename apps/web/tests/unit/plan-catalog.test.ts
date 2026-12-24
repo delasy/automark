@@ -1,5 +1,5 @@
-import { httpStatus, planKeys } from "@automark/shared/constants";
-import type { PlanCatalogEntryDto } from "@automark/shared/dtos";
+import { httpStatus, planKeys } from "@huglead/shared/constants";
+import type { PlanCatalogEntryDto } from "@huglead/shared/dtos";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPlanCatalog } from "../../src/lib/plan-catalog";
 

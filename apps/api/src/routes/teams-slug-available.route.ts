@@ -1,8 +1,8 @@
-import { httpStatus, time } from "@automark/shared/constants";
-import { SlugAvailableResponseSchema } from "@automark/shared/dtos";
-import { SlugAvailableQuerySchema } from "@automark/shared/validators";
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { SlugAvailableResponseSchema } from "@huglead/shared/dtos";
+import { SlugAvailableQuerySchema } from "@huglead/shared/validators";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";

@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { LegalDocument } from "../../../components/legal/LegalDocument";
 import {

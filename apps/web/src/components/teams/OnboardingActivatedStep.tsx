@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
 import { redirect } from "next/navigation";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";

@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 export const marketingReadingColumnClassName = cn("max-w-170");
 

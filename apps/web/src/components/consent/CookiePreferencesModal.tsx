@@ -1,7 +1,7 @@
 "use client";
 
-import type { ButtonStatus } from "@automark/ui";
-import { cn, Modal, Switch, Text } from "@automark/ui";
+import type { ButtonStatus } from "@huglead/ui";
+import { cn, Modal, Switch, Text } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../hooks/useAfterDone";
 import type { ConsentCategory, ConsentChoices } from "../../lib/consent";

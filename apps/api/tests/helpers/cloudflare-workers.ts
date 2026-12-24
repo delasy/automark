@@ -1,4 +1,3 @@
-import { httpStatus } from "@automark/shared/constants";
 import type {
   D1Database,
   DurableObjectId,
@@ -8,6 +7,7 @@ import type {
   ExecutionContext,
   RateLimit,
 } from "@cloudflare/workers-types";
+import { httpStatus } from "@huglead/shared/constants";
 import { vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { WorkerBindings } from "../../src/bindings.js";

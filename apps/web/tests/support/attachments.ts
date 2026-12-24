@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import type { Page } from "@playwright/test";
 
 const R2_STORAGE_GLOB = "https://*.r2.cloudflarestorage.com/**";

@@ -1,4 +1,4 @@
-import { queryKeys } from "@automark/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
 import type { InvalidateOptions, QueryClient } from "@tanstack/react-query";
 
 export function invalidateTeamsData(

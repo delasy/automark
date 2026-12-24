@@ -73,7 +73,7 @@ function migratedClasses(migrations: readonly Migration[]): Set<string> {
 
 const { cronExpressions } = await import("../../src/cron.js");
 const entry: Record<string, unknown> = await import("../../src/index.js");
-const stateEntry: Record<string, unknown> = await import("@automark/state-worker");
+const stateEntry: Record<string, unknown> = await import("@huglead/state-worker");
 
 const api = wranglerConfig("../../wrangler.jsonc");
 const state = wranglerConfig("../../../state-worker/wrangler.jsonc");

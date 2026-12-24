@@ -11,13 +11,13 @@ export function ChangeEmailVerification(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="confirm your new email address for automark"
+      footerLinkLabel="huglead.example"
+      preview="confirm your new email address for huglead"
     >
       <Text style={heading}>confirm your new email</Text>
 
       <Text style={paragraph}>
-        you requested to change the email on your automark account to this address. click the button
+        you requested to change the email on your huglead account to this address. click the button
         below to confirm the change.
       </Text>
 

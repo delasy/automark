@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { Button, cn, Link, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Button, cn, Link, Text } from "@huglead/ui";
 import { useEffect, useRef } from "react";
 
 interface CookieConsentPopupProps {

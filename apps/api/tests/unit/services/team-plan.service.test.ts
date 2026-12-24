@@ -1,5 +1,5 @@
-import type { Team, TeamAccessProjection, TeamSubscription } from "@automark/db";
-import { errors, httpStatus, planLimits } from "@automark/shared/constants";
+import type { Team, TeamAccessProjection, TeamSubscription } from "@huglead/db";
+import { errors, httpStatus, planLimits } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,7 +21,7 @@ const { mockRepositories } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   repositories: mockRepositories,
 }));
 
@@ -55,8 +55,8 @@ const baseSubscription: TeamSubscription = {
 
 const baseTeam: Team = {
   id: "t_1",
-  name: "Automark",
-  slug: "automark",
+  name: "Huglead",
+  slug: "huglead",
   onboardingPlan: null,
   onboardingBillingInterval: null,
   createdAt: new Date("2026-06-01T00:00:00.000Z"),

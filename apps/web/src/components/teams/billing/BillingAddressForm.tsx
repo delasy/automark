@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingAddressDto } from "@automark/shared/dtos";
-import { Input, LabeledField } from "@automark/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
+import { Input, LabeledField } from "@huglead/ui";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ChangelogCard } from "@automark/shared/changelog";
-import { ActionHint, ButtonIcon, cn } from "@automark/ui";
 import { Bars3Icon } from "@heroicons/react/24/outline";
+import type { ChangelogCard } from "@huglead/shared/changelog";
+import { ActionHint, ButtonIcon, cn } from "@huglead/ui";
 import { useRef, type ReactNode } from "react";
 import { useOverlayDialog } from "../../hooks/useOverlayDialog";
 import { useSidebarCollapsed } from "../../hooks/useSidebarCollapsed";

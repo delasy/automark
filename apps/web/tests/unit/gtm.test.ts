@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { createContext, runInContext } from "node:vm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildConsentInitScript, buildGtmLoaderScript, resolveGtmConfig } from "../../src/lib/gtm";
@@ -91,7 +91,7 @@ function runInPage(script: string, cookie: string): PageResult {
 }
 
 function consentCookie(value: unknown): string {
-  return `automark-consent=${encodeURIComponent(JSON.stringify(value))}`;
+  return `huglead-consent=${encodeURIComponent(JSON.stringify(value))}`;
 }
 
 describe("resolveGtmConfig", () => {
@@ -127,7 +127,7 @@ describe("buildConsentInitScript", () => {
   });
 
   it("defaults to granted in an opt-out region", () => {
-    expect(runInPage(script, "other=1; automark-consent-region=opt-out").calls).toEqual([
+    expect(runInPage(script, "other=1; huglead-consent-region=opt-out").calls).toEqual([
       ["consent", "default", GRANTED],
     ]);
   });
@@ -166,8 +166,8 @@ describe("buildConsentInitScript", () => {
       consentCookie({ ...valid, v: 0 }),
       consentCookie({ ...valid, analytics: "yes" }),
       consentCookie(null),
-      "automark-consent=%7Bnot-json",
-      "automark-consent",
+      "huglead-consent=%7Bnot-json",
+      "huglead-consent",
     ];
 
     for (const cookie of cookies) {

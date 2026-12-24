@@ -1,6 +1,6 @@
-import { planKeys, time } from "@automark/shared/constants";
-import type { PlanCatalogEntryDto } from "@automark/shared/dtos";
-import { PlanCatalogResponseSchema } from "@automark/shared/dtos";
+import { planKeys, time } from "@huglead/shared/constants";
+import type { PlanCatalogEntryDto } from "@huglead/shared/dtos";
+import { PlanCatalogResponseSchema } from "@huglead/shared/dtos";
 import { clientEnv } from "../env/client";
 import { reportError } from "./error-reporting";
 

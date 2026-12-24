@@ -1,18 +1,18 @@
-import { markHandled } from "@automark/async-utils";
+import { markHandled } from "@huglead/async-utils";
 import type {
   TeamSubscription,
   TeamSubscriptionCreate,
   TeamSubscriptionStatus,
   TeamSubscriptionUpdate,
-} from "@automark/db";
-import { repositories, runNonAtomicSequence } from "@automark/db";
+} from "@huglead/db";
+import { repositories, runNonAtomicSequence } from "@huglead/db";
 import {
   serverAnalyticsEvents,
   storageKeys,
   time,
   type ServerAnalyticsEventName,
   type ServerAnalyticsEventProperties,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";
 import { claimOnce, readClaim, releaseClaim } from "../lib/claims.js";
 import { reportError } from "../lib/error-reporting.js";

@@ -1,6 +1,6 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { safeGetItem, safeRemoveItem, safeSetItem } from "../lib/storage";
 import { teamPlanActivationPendingKey } from "../lib/storage-keys";

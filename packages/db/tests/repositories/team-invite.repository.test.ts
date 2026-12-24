@@ -13,7 +13,7 @@ const ACCEPTED_AT = new Date("2026-03-02T10:00:00.000Z");
 
 async function seedInviters(): Promise<void> {
   await seedUser(d1.client, "u_ada", { name: "Ada" });
-  await seedTeam(d1.client, "t_1", { name: "Automark" });
+  await seedTeam(d1.client, "t_1", { name: "Huglead" });
   await seedTeam(d1.client, "t_2", { name: "Other" });
 }
 
@@ -50,12 +50,12 @@ describe("TeamInviteRepository on D1", () => {
     expect(await invites.findByIdWithInviterAndTeam("i_1")).toEqual({
       ...created,
       invitedBy: { id: "u_ada", name: "Ada" },
-      team: { name: "Automark" },
+      team: { name: "Huglead" },
     });
     expect(await invites.findByToken("token_i_1")).toEqual({
       ...created,
       invitedBy: { name: "Ada" },
-      team: { name: "Automark" },
+      team: { name: "Huglead" },
     });
 
     expect(await invites.update("i_1", { role: "member" })).toMatchObject({ role: "member" });

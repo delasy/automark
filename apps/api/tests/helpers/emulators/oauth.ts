@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 
 const PAGE_PREVIEW_LENGTH = 300;
 

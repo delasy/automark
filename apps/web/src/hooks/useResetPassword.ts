@@ -1,7 +1,7 @@
 "use client";
 
-import { ResetPasswordBodySchema, type ResetPasswordBody } from "@automark/shared/validators";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ResetPasswordBodySchema, type ResetPasswordBody } from "@huglead/shared/validators";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { resetPassword } from "../lib/auth-client";

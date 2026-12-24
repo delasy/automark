@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@automark/ui";
+import { Button } from "@huglead/ui";
 import { FormSubmitRow } from "../../forms/FormSubmitRow";
 
 export type BillingAddressFormVariant = "continue" | "save";

@@ -1,4 +1,4 @@
-bucket = "automark-tfstate"
+bucket = "huglead-tfstate"
 key    = "dev/cloudflare.tfstate"
 region = "auto"
 

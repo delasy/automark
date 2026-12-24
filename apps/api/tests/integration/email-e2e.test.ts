@@ -1,5 +1,5 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema, SuccessResponseSchema } from "@automark/shared/dtos";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema, SuccessResponseSchema } from "@huglead/shared/dtos";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const UNVERIFIED_PATH = "/api/e2e/users/me/email-unverified";
 const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };

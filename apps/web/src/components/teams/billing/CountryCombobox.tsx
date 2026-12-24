@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import { useCombobox, useComboboxPopup } from "../../../hooks/useCombobox";
 import { ComboboxMatch } from "../../combobox/ComboboxMatch";
 import { ComboboxShell } from "../../combobox/ComboboxShell";

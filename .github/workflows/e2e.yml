@@ -60,10 +60,10 @@ jobs:
           restore-keys: ${{ runner.os }}-nextjs-ci-
 
       - name: Build the api and state servers and web's workspace dependencies
-        run: bun run turbo run build --filter='@automark/web^...' --filter=@automark/api --filter=@automark/state-worker
+        run: bun run turbo run build --filter='@huglead/web^...' --filter=@huglead/api --filter=@huglead/state-worker
 
       - name: Build web without its type-check task, which checks and next build already cover
-        run: bun run turbo run build --filter=@automark/web --only
+        run: bun run turbo run build --filter=@huglead/web --only
 
       - name: Pack the build outputs for the shards
         run: |

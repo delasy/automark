@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
@@ -110,7 +110,7 @@ function listPrices(): AsyncIterable<CatalogPrice> {
 }
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { derivedUuid } = await import("../../src/lib/idempotency.js");
 
 const PERIOD_START = "2026-07-01T00:00:00.000000Z";

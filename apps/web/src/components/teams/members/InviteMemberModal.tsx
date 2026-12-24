@@ -1,10 +1,10 @@
 "use client";
 
-import type { AssignableTeamRole, TeamRole } from "@automark/shared/dtos";
-import { InviteMemberBodySchema } from "@automark/shared/validators";
-import { ErrorMessage, Field, Input, Label, TextLink } from "@automark/ui";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { AssignableTeamRole, TeamRole } from "@huglead/shared/dtos";
+import { InviteMemberBodySchema } from "@huglead/shared/validators";
+import { ErrorMessage, Field, Input, Label, TextLink } from "@huglead/ui";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useAfterDone } from "../../../hooks/useAfterDone";

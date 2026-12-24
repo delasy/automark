@@ -38,41 +38,41 @@ CHECKOUT_KEY=$(checkout_key_from "$CHECKOUT_ROOT" "$MAIN_ROOT") \
   || fatal "could not derive a checkout identity for $CHECKOUT_ROOT"
 CHECKOUT_NAME=$(printf '%s' "$CHECKOUT_KEY" | LC_ALL=C tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
 
-PROJECT="automark-$CHECKOUT_NAME"
+PROJECT="huglead-$CHECKOUT_NAME"
 DEV_COMPOSE_FILE="$CHECKOUT_ROOT/docker-compose.yml"
 [ -f "$DEV_COMPOSE_FILE" ] || fatal "$DEV_COMPOSE_FILE not found"
 
-export AUTOMARK_MAIN_ROOT="$MAIN_ROOT"
-export AUTOMARK_CHECKOUT_ROOT="$CHECKOUT_ROOT"
-AUTOMARK_UID=$(id -u)
-AUTOMARK_GID=$(id -g)
-export AUTOMARK_UID AUTOMARK_GID
-AUTOMARK_DEV_IMAGE="automark-dev:$(sha256_hex < "$CHECKOUT_ROOT/Dockerfile.dev" | cut -c1-12)"
-export AUTOMARK_DEV_IMAGE
+export HUGLEAD_MAIN_ROOT="$MAIN_ROOT"
+export HUGLEAD_CHECKOUT_ROOT="$CHECKOUT_ROOT"
+HUGLEAD_UID=$(id -u)
+HUGLEAD_GID=$(id -g)
+export HUGLEAD_UID HUGLEAD_GID
+HUGLEAD_DEV_IMAGE="huglead-dev:$(sha256_hex < "$CHECKOUT_ROOT/Dockerfile.dev" | cut -c1-12)"
+export HUGLEAD_DEV_IMAGE
 
-AUTOMARK_AWS_DIR="$HOME/.aws"
-EMPTY_MOUNT_DIR="$HOME/.cache/automark/empty-mount"
-[ -d "$AUTOMARK_AWS_DIR" ] || { mkdir -p "$EMPTY_MOUNT_DIR"; AUTOMARK_AWS_DIR="$EMPTY_MOUNT_DIR"; }
-export AUTOMARK_AWS_DIR
+HUGLEAD_AWS_DIR="$HOME/.aws"
+EMPTY_MOUNT_DIR="$HOME/.cache/huglead/empty-mount"
+[ -d "$HUGLEAD_AWS_DIR" ] || { mkdir -p "$EMPTY_MOUNT_DIR"; HUGLEAD_AWS_DIR="$EMPTY_MOUNT_DIR"; }
+export HUGLEAD_AWS_DIR
 
 DEV_RUNNING=0
 TAB=$(printf '\t')
 
 while IFS="$TAB" read -r ps_name ps_image; do
   case "$ps_name" in
-    "$PROJECT-dev-1") if [ "$ps_image" = "$AUTOMARK_DEV_IMAGE" ]; then DEV_RUNNING=1; fi ;;
+    "$PROJECT-dev-1") if [ "$ps_image" = "$HUGLEAD_DEV_IMAGE" ]; then DEV_RUNNING=1; fi ;;
   esac
 done < <(docker ps --format '{{.Names}}\t{{.Image}}' 2>/dev/null || true)
 
 if [ "$DEV_RUNNING" != "1" ]; then
-  for volume in automark-bun-cache automark-pw-browsers automark-tf-plugin-cache; do
+  for volume in huglead-bun-cache huglead-pw-browsers huglead-tf-plugin-cache; do
     docker volume inspect "$volume" >/dev/null 2>&1 || docker volume create "$volume" >/dev/null
   done
 
-  if ! docker image inspect "$AUTOMARK_DEV_IMAGE" >/dev/null 2>&1; then
-    log "building dev image $AUTOMARK_DEV_IMAGE (one-off for this Dockerfile.dev revision)"
-    docker build -t "$AUTOMARK_DEV_IMAGE" - < "$CHECKOUT_ROOT/Dockerfile.dev" 1>&2 \
-      || fatal "docker build of $AUTOMARK_DEV_IMAGE failed"
+  if ! docker image inspect "$HUGLEAD_DEV_IMAGE" >/dev/null 2>&1; then
+    log "building dev image $HUGLEAD_DEV_IMAGE (one-off for this Dockerfile.dev revision)"
+    docker build -t "$HUGLEAD_DEV_IMAGE" - < "$CHECKOUT_ROOT/Dockerfile.dev" 1>&2 \
+      || fatal "docker build of $HUGLEAD_DEV_IMAGE failed"
   fi
 
   docker compose -p "$PROJECT" -f "$DEV_COMPOSE_FILE" up -d 1>&2 \

@@ -1,9 +1,9 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
-import type { ButtonStatus } from "@automark/ui";
-import { Presence } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
+import type { ButtonStatus } from "@huglead/ui";
+import { Presence } from "@huglead/ui";
 import { useState } from "react";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { billingIntervalLabels } from "../../../../lib/plan-display.util";

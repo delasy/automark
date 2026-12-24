@@ -1,4 +1,4 @@
-import { changelogItems } from "@automark/shared/changelog";
+import { changelogItems } from "@huglead/shared/changelog";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { changelogMonthLabel, groupChangelogByMonth } from "../../src/lib/changelog.util";
 
@@ -27,7 +27,7 @@ describe("groupChangelogByMonth", () => {
 
 describe("groupChangelogByMonth with several items", () => {
   afterEach(() => {
-    vi.doUnmock("@automark/shared/changelog");
+    vi.doUnmock("@huglead/shared/changelog");
     vi.resetModules();
   });
 
@@ -45,7 +45,7 @@ describe("groupChangelogByMonth with several items", () => {
     ];
 
     vi.resetModules();
-    vi.doMock("@automark/shared/changelog", () => ({ changelogItems: items }));
+    vi.doMock("@huglead/shared/changelog", () => ({ changelogItems: items }));
     const isolated = await import("../../src/lib/changelog.util");
 
     expect(isolated.groupChangelogByMonth()).toEqual([

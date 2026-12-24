@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
+import { routes } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
 import type { Locator, Page, Request } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
@@ -32,8 +32,8 @@ const SERVER_RENDERED_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
 ];
 
 const REDUCED_MOTION_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
-  { heading: "log in to your Automark account", route: routes.login },
-  { heading: "create your Automark account", route: routes.signup },
+  { heading: "log in to your Huglead account", route: routes.login },
+  { heading: "create your Huglead account", route: routes.signup },
   ...SERVER_RENDERED_AUTH_STEPS,
 ];
 
@@ -58,7 +58,7 @@ async function stepPose(element: Locator): Promise<StepPose> {
 }
 
 function loginHeading(page: Page): Locator {
-  return page.getByRole("heading", { name: "log in to your Automark account", exact: true });
+  return page.getByRole("heading", { name: "log in to your Huglead account", exact: true });
 }
 
 function emailField(page: Page): Locator {

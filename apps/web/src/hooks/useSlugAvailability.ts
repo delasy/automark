@@ -1,7 +1,7 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
-import { teamSlugSchema } from "@automark/shared/validators";
+import { queryKeys } from "@huglead/shared/constants";
+import { teamSlugSchema } from "@huglead/shared/validators";
 import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

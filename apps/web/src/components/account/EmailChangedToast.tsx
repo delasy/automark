@@ -1,6 +1,6 @@
 "use client";
 
-import { accountQueryParams, routes } from "@automark/shared/constants";
+import { accountQueryParams, routes } from "@huglead/shared/constants";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";

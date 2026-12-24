@@ -1,7 +1,7 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { isAnalyticsFunnelPath, withReturnPath } from "@automark/shared/utils";
+import { routes } from "@huglead/shared/constants";
+import { isAnalyticsFunnelPath, withReturnPath } from "@huglead/shared/utils";
 import { redirect, RedirectType, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useClearClientSession } from "../hooks/useClearClientSession";

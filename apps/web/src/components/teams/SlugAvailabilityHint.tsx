@@ -1,7 +1,7 @@
 "use client";
 
-import { ErrorMessage, MonoLabel, Text } from "@automark/ui";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
+import { ErrorMessage, MonoLabel, Text } from "@huglead/ui";
 import type { SlugStatus } from "../../hooks/useSlugAvailability";
 
 interface SlugAvailabilityHintProps {
@@ -10,12 +10,12 @@ interface SlugAvailabilityHintProps {
 }
 
 export function SlugAvailabilityHint({ slug, status }: Readonly<SlugAvailabilityHintProps>) {
-  const teamUrl = <span className="font-mono">{`automark.example/${slug}`}</span>;
+  const teamUrl = <span className="font-mono">{`huglead.example/${slug}`}</span>;
 
   if (status.state === "idle") {
     return (
       <Text className="text-xs text-fg-muted">
-        Your team&apos;s URL: <span className="font-mono">automark.example/your-team</span>
+        Your team&apos;s URL: <span className="font-mono">huglead.example/your-team</span>
       </Text>
     );
   }

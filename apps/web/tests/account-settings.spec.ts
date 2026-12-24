@@ -1,4 +1,4 @@
-import { accountQueryParams, httpStatus, routes, time } from "@automark/shared/constants";
+import { accountQueryParams, httpStatus, routes, time } from "@huglead/shared/constants";
 import type { Locator, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import {
@@ -605,7 +605,7 @@ test.describe("Account settings — changing email (new account)", () => {
       await test.step("open the new address's link while signed out", async () => {
         await page.goto(await latestEmailLink(apiRequest, newEmail, "change-email-verification"));
         await expect(
-          page.getByRole("heading", { name: "log in to your Automark account" }),
+          page.getByRole("heading", { name: "log in to your Huglead account" }),
         ).toBeVisible();
         await expect(
           page,

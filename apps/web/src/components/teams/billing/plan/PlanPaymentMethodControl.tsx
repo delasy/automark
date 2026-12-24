@@ -8,7 +8,7 @@ import { PlanActionButton } from "./PlanActionButton";
 import { getPaymentMethodErrorMessage } from "./plan.util";
 
 const PAYMENT_METHOD_HINT =
-  "Card details are entered on our payment provider's secure page and never reach Automark.";
+  "Card details are entered on our payment provider's secure page and never reach Huglead.";
 
 interface PlanPaymentMethodControlProps {
   teamId: string;

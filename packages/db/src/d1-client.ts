@@ -1,5 +1,5 @@
-import { once } from "@automark/async-utils";
 import type { D1Database } from "@cloudflare/workers-types";
+import { once } from "@huglead/async-utils";
 import { PrismaD1 } from "@prisma/adapter-d1";
 import { PrismaClient } from "@prisma/client";
 
@@ -66,7 +66,7 @@ function instrumentDriver(driver: D1Driver): D1Driver {
 function memoizedAdapter(): () => Promise<D1Adapter> {
   return once(async () => {
     if (source === null) {
-      throw new Error("No D1 source registered: call useD1Binding or import @automark/db/node");
+      throw new Error("No D1 source registered: call useD1Binding or import @huglead/db/node");
     }
 
     return source();

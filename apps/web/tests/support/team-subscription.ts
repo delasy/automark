@@ -1,5 +1,5 @@
-import { e2e } from "@automark/shared/constants";
-import type { SeedTeamSubscriptionE2eBody } from "@automark/shared/validators";
+import { e2e } from "@huglead/shared/constants";
+import type { SeedTeamSubscriptionE2eBody } from "@huglead/shared/validators";
 import type { APIRequestContext, Page, Request } from "@playwright/test";
 import { ACTIVATION_POLL_TIMEOUT_MS } from "../../src/hooks/useTeamPlanActivationPending";
 import { teamPlanActivationPendingKey } from "../../src/lib/storage-keys";

@@ -1,4 +1,4 @@
-import { ActionHint, cn } from "@automark/ui";
+import { ActionHint, cn } from "@huglead/ui";
 
 type StatusTone = "danger" | "neutral" | "success" | "warning";
 

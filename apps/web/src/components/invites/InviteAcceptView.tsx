@@ -1,15 +1,15 @@
 "use client";
 
-import { errors, httpStatus, routes } from "@automark/shared/constants";
-import type { TeamInvitePreviewDto } from "@automark/shared/dtos";
-import { withReturnPath } from "@automark/shared/utils";
-import { Button, Heading, Text } from "@automark/ui";
 import {
   ArrowPathIcon,
   CheckCircleIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
 } from "@heroicons/react/24/outline";
+import { errors, httpStatus, routes } from "@huglead/shared/constants";
+import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
+import { withReturnPath } from "@huglead/shared/utils";
+import { Button, Heading, Text } from "@huglead/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { httpStatus, time } from "@automark/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import type { MiddlewareHandler } from "hono";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";

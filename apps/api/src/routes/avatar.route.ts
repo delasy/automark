@@ -1,10 +1,10 @@
-import { errors, httpStatus, time } from "@automark/shared/constants";
+import { errors, httpStatus, time } from "@huglead/shared/constants";
 import {
   AvatarMutationResponseSchema,
   AvatarPresignResponseSchema,
   ErrorResponseSchema,
-} from "@automark/shared/dtos";
-import { AvatarConfirmBodySchema, AvatarPresignBodySchema } from "@automark/shared/validators";
+} from "@huglead/shared/dtos";
+import { AvatarConfirmBodySchema, AvatarPresignBodySchema } from "@huglead/shared/validators";
 import {
   AvatarObjectMediaTypeError,
   AvatarObjectMissingError,

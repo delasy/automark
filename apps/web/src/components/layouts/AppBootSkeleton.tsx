@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 const BAR = cn("skeleton rounded-sm");
 const NAV_ROW_WIDTHS = [

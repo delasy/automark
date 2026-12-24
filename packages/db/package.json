@@ -1,5 +1,5 @@
 {
-  "name": "@automark/db",
+  "name": "@huglead/db",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -24,17 +24,17 @@
     "prisma"
   ],
   "dependencies": {
-    "@automark/async-utils": "workspace:*",
-    "@automark/storage-values": "workspace:*",
+    "@huglead/async-utils": "workspace:*",
+    "@huglead/storage-values": "workspace:*",
     "@prisma/adapter-d1": "7.10.1",
     "@prisma/client": "7.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@automark/eslint-config": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
-    "@automark/vitest-config": "workspace:*",
     "@cloudflare/workers-types": "^5.20261025.1",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
+    "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "better-auth": "1.7.27",
@@ -50,14 +50,14 @@
   },
   "scripts": {
     "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo",
-    "db:export": "wrangler d1 export automark --remote",
+    "db:export": "wrangler d1 export huglead --remote",
     "db:generate": "prisma generate --config=prisma/prisma.config.ts",
     "db:migrate:create": "tsx scripts/create-migration.ts",
-    "db:migrate:deploy": "wrangler d1 migrations apply automark --remote",
-    "db:migrate:dev": "wrangler d1 migrations apply automark --local --persist-to ../../.wrangler/state",
+    "db:migrate:deploy": "wrangler d1 migrations apply huglead --remote",
+    "db:migrate:dev": "wrangler d1 migrations apply huglead --local --persist-to ../../.wrangler/state",
     "db:mint-login-link": "tsx scripts/mint-login-link.ts",
     "db:seed": "prisma db seed --config=prisma/prisma.config.ts",
-    "db:sql": "wrangler d1 execute automark --local --persist-to ../../.wrangler/state",
+    "db:sql": "wrangler d1 execute huglead --local --persist-to ../../.wrangler/state",
     "db:user": "tsx scripts/upsert-user.ts",
     "dev": "tsc -p tsconfig.build.json --composite false --incremental --tsBuildInfoFile dist/tsconfig.build.tsbuildinfo --watch",
     "lint": "bun lint --no-script",

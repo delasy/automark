@@ -1,6 +1,6 @@
-import { routes } from "@automark/shared/constants";
-import { Button, Heading, Text } from "@automark/ui";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import { Button, Heading, Text } from "@huglead/ui";
 import { InviteShell } from "./InviteShell";
 
 export function InviteNotFound() {

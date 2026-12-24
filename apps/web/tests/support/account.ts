@@ -1,4 +1,4 @@
-import { e2e } from "@automark/shared/constants";
+import { e2e } from "@huglead/shared/constants";
 import type { APIRequestContext } from "@playwright/test";
 import { apiBaseUrl, expect, webOrigin } from "../fixtures";
 import { e2eCdnUrl } from "../web-servers";

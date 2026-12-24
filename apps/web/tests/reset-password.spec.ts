@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import { expect, test } from "./fixtures";
 
 const RESET_GENERIC_ERROR = "couldn't reset your password, try again.";

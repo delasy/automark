@@ -5,8 +5,8 @@ import {
   type BillingInterval,
   type SelfServeTeamPlanKey,
   type TeamPlanKey,
-} from "@automark/shared/constants";
-import type { BillingDto, TeamDto, TeamPlanDto } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import type { BillingDto, TeamDto, TeamPlanDto } from "@huglead/shared/dtos";
 import {
   resolveOnboardingSetup,
   type OnboardingSetupOutcome,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { BillingInterval } from "@automark/shared/constants";
+import type { BillingInterval } from "@huglead/shared/constants";
 import { useTeamPlanMutation, type TeamPlanMutationVars } from "./useTeamPlanMutation";
 
 interface ChangeTeamBillingIntervalVars extends TeamPlanMutationVars {

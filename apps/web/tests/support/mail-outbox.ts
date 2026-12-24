@@ -1,9 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
-import {
-  E2eEmailListResponseSchema,
-  type E2eEmail,
-  type E2eEmailKind,
-} from "@automark/shared/dtos";
+import { httpStatus } from "@huglead/shared/constants";
+import { E2eEmailListResponseSchema, type E2eEmail, type E2eEmailKind } from "@huglead/shared/dtos";
 import type { APIRequestContext } from "@playwright/test";
 import { expect } from "../fixtures";
 

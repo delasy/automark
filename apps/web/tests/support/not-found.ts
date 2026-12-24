@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 const NOT_FOUND_HEADING = "Nothing lives at this URL";
-const NOT_FOUND_TITLE = "Page not found · Automark";
+const NOT_FOUND_TITLE = "Page not found · Huglead";
 
 export async function expectNotFoundPage(page: Page): Promise<void> {
   await expect(page).not.toHaveURL(/\/login$/);

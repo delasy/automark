@@ -1,4 +1,4 @@
-import { testMaxWorkers, workerTestAliases } from "@automark/vitest-config";
+import { testMaxWorkers, workerTestAliases } from "@huglead/vitest-config";
 import { config as loadDotenv } from "dotenv";
 import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";

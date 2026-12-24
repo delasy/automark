@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Text } from "@automark/ui";
 import { ArrowUpTrayIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { Button, Text } from "@huglead/ui";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useRemoveAvatar } from "../../hooks/useRemoveAvatar";

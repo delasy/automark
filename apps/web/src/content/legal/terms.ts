@@ -1,6 +1,6 @@
-import { emails } from "@automark/shared/constants";
+import { emails } from "@huglead/shared/constants";
 
-export const TERMS_CONTENT = `These Terms of Service ("Terms") govern your access to and use of Automark (the "Service"), operated by Automark ("Automark", "we", "us" or "our").
+export const TERMS_CONTENT = `These Terms of Service ("Terms") govern your access to and use of Huglead (the "Service"), operated by Huglead ("Huglead", "we", "us" or "our").
 
 This is placeholder text. Replace it with terms reviewed for your product before you launch.
 
@@ -41,7 +41,7 @@ We may update these Terms. When we do, we change the "Last updated" date above.
 Questions about these Terms go to ${emails.legal}.
 `;
 
-export const TERMS_TITLE = "Automark Terms of Service";
-export const TERMS_PAGE_TITLE = "Terms of Service · Automark";
-export const TERMS_PAGE_DESCRIPTION = "The terms that govern your use of Automark.";
+export const TERMS_TITLE = "Huglead Terms of Service";
+export const TERMS_PAGE_TITLE = "Terms of Service · Huglead";
+export const TERMS_PAGE_DESCRIPTION = "The terms that govern your use of Huglead.";
 export const TERMS_LAST_UPDATED = "December 22, 2026";

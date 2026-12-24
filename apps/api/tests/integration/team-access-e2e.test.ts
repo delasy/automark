@@ -1,5 +1,5 @@
-import type { TeamSubscription } from "@automark/db";
-import { e2e, httpStatus, time } from "@automark/shared/constants";
+import type { TeamSubscription } from "@huglead/db";
+import { e2e, httpStatus, time } from "@huglead/shared/constants";
 import {
   BillingIntervalSchema,
   TeamPlanKeySchema,
@@ -7,8 +7,8 @@ import {
   type SuccessResponse,
   type TeamDto,
   type TeamListResponse,
-} from "@automark/shared/dtos";
-import type { SeedTeamSubscriptionE2eBody } from "@automark/shared/validators";
+} from "@huglead/shared/dtos";
+import type { SeedTeamSubscriptionE2eBody } from "@huglead/shared/validators";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +25,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const ownerEmail = `e2e-seams-owner-${randomUUID()}@example.com`;
 const slugPrefix = `s${randomUUID().slice(0, 6)}`;

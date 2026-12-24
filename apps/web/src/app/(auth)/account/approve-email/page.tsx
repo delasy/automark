@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ApproveEmailChangeFlow } from "../../../../components/auth/ApproveEmailChangeFlow";
 
 export const metadata: Metadata = {
-  title: "approve email change · automark",
+  title: "approve email change · huglead",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };

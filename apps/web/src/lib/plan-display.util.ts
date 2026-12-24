@@ -1,16 +1,12 @@
-import type {
-  BillingInterval,
-  SelfServeTeamPlanKey,
-  TeamPlanKey,
-} from "@automark/shared/constants";
-import { emails, planLimits } from "@automark/shared/constants";
+import type { BillingInterval, SelfServeTeamPlanKey, TeamPlanKey } from "@huglead/shared/constants";
+import { emails, planLimits } from "@huglead/shared/constants";
 import type {
   PlanCatalogEntryDto,
   PlanIntervalPricesDto,
   TeamPlanPriceDto,
   TeamPlanStatusDto,
-} from "@automark/shared/dtos";
-import { countLabel, formatCurrency } from "@automark/shared/utils";
+} from "@huglead/shared/dtos";
+import { countLabel, formatCurrency } from "@huglead/shared/utils";
 
 export const planStatusLabels: Readonly<Record<TeamPlanStatusDto, string>> = {
   active: "active",

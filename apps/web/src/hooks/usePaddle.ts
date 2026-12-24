@@ -4,7 +4,7 @@ import {
   paddleCheckoutAnalyticsEvents,
   type AnalyticsEventProperties,
   type CheckoutAnalyticsEventName,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import {
   CheckoutEventNames,
   initializePaddle,

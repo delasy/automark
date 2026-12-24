@@ -1,4 +1,4 @@
-import type { TeamSubscriptionStatus } from "@automark/db";
+import type { TeamSubscriptionStatus } from "@huglead/db";
 import * as z from "zod";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";

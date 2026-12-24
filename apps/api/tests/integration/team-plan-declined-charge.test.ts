@@ -1,10 +1,7 @@
-import type { TeamSubscription } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
-import type { ErrorResponse } from "@automark/shared/dtos";
-import type {
-  ChangeTeamBillingIntervalBody,
-  ChangeTeamPlanBody,
-} from "@automark/shared/validators";
+import type { TeamSubscription } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import type { ErrorResponse } from "@huglead/shared/dtos";
+import type { ChangeTeamBillingIntervalBody, ChangeTeamPlanBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -31,7 +28,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma, repositories } = await import("@automark/db");
+const { prisma, repositories } = await import("@huglead/db");
 
 const PADDLE_API_HOSTS: ReadonlySet<string> = new Set(["api.paddle.com", "sandbox-api.paddle.com"]);
 const SUBSCRIPTION_ID = `sub_declined_${randomUUID().slice(0, 8)}`;

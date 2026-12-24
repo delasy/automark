@@ -13,14 +13,14 @@ export function EmailChanged(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="your automark email was changed"
+      footerLinkLabel="huglead.example"
+      preview="your huglead email was changed"
     >
       <Text style={heading}>your email was changed</Text>
 
       <Text style={paragraph}>
-        your automark email was changed to {NEW_EMAIL_TOKEN}. this address no longer signs in to
-        your account. if this was you, no action is needed.
+        your huglead email was changed to {NEW_EMAIL_TOKEN}. this address no longer signs in to your
+        account. if this was you, no action is needed.
       </Text>
 
       <SecurityContactParagraph />

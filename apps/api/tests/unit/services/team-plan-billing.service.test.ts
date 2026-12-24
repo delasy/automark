@@ -6,8 +6,8 @@ import type {
   TeamMemberWithUser,
   TeamSubscription,
   User,
-} from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
+} from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { PlanPriceKey } from "../../../src/lib/payments/paddle-price-catalog.js";
@@ -73,7 +73,7 @@ const { mockRunSequential } = vi.hoisted(() => ({
   mockRunSequential: vi.fn<(run: (tx: unknown) => Promise<unknown>) => Promise<unknown>>(),
 }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   runNonAtomicSequence: mockRunSequential,
   prisma: mockPrisma,
   Prisma: {
@@ -132,7 +132,7 @@ const baseTeam: Team = {
 const baseAddress: BillingAddress = {
   id: "ba_1",
   teamId: TEAM_ID,
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   line2: null,

@@ -23,8 +23,8 @@ const { mockUseD1Binding, loadedModules, handlerFailure, settle, reportedTags, R
     };
   });
 
-vi.mock("@automark/db", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@automark/db")>()),
+vi.mock("@huglead/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@huglead/db")>()),
   useD1Binding: mockUseD1Binding,
 }));
 

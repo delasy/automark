@@ -1,5 +1,5 @@
-import { Heading, Text } from "@automark/ui";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
+import { Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface AccessLockedNoticeProps {

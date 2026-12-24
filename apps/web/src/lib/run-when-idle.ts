@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 
 const IDLE_TIMEOUT_MS = 2 * time.ONE_SECOND;
 const FALLBACK_DELAY_MS = 200;

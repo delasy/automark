@@ -1,9 +1,9 @@
-import { e2e, httpStatus } from "@automark/shared/constants";
+import { e2e, httpStatus } from "@huglead/shared/constants";
 import {
   InviteTokenResponseSchema,
   TeamInviteResponseSchema,
   type AssignableTeamRole,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import { request, type APIRequestContext } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, webOrigin } from "../fixtures";

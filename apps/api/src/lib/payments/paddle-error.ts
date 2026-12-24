@@ -1,4 +1,4 @@
-import { errors, httpStatus } from "@automark/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { HTTPException } from "hono/http-exception";
 import { reportError } from "../error-reporting.js";
 import { PaddleProviderError } from "./paddle-provider.js";

@@ -2,7 +2,7 @@ import {
   BillingIntervalSchema,
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { planKeys, selfServePlanKeys } from "../../src/constants/plan.constant.js";

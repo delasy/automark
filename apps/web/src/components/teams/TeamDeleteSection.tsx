@@ -1,8 +1,8 @@
 "use client";
 
-import type { TeamDto } from "@automark/shared/dtos";
-import { Button, cn, Presence, Text } from "@automark/ui";
 import { TrashIcon } from "@heroicons/react/24/outline";
+import type { TeamDto } from "@huglead/shared/dtos";
+import { Button, cn, Presence, Text } from "@huglead/ui";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../hooks/useAfterDone";

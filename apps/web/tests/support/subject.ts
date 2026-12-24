@@ -1,5 +1,5 @@
-import { e2e, httpStatus, time } from "@automark/shared/constants";
-import { TeamResponseSchema } from "@automark/shared/dtos";
+import { e2e, httpStatus, time } from "@huglead/shared/constants";
+import { TeamResponseSchema } from "@huglead/shared/dtos";
 import {
   request,
   type APIRequestContext,

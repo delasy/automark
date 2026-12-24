@@ -22,7 +22,7 @@ Improve real-user performance without removing important design or functionality
 2. Separate PageSpeed lab data from field Core Web Vitals; one run is never conclusive.
 3. Inspect the route before editing: Server and Client Component boundaries, the LCP element and its request chain, images, fonts, CSS, third-party scripts, hydration and main-thread work, layout-shift sources.
 4. Make the smallest change that removes the measured bottleneck, by user impact: LCP, INP, CLS, then bytes and cache efficiency. UI changes follow `ui-craft.md`.
-5. Verify: `./dx.sh bun run turbo run type-check lint build --filter=@automark/web`; a change to OpenNext config, caching or images also needs `./dx.sh bun run turbo run cf:build --filter=@automark/web`, the build that deploys.
+5. Verify: `./dx.sh bun run turbo run type-check lint build --filter=@huglead/web`; a change to OpenNext config, caching or images also needs `./dx.sh bun run turbo run cf:build --filter=@huglead/web`, the build that deploys.
 6. Retest production with the same profile after it ships; compare medians across several runs.
 
 ## Guardrails

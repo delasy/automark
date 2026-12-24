@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@automark/db";
+import type { PrismaClient } from "@huglead/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPrisma, mockReportError } = await vi.hoisted(async () => {
@@ -9,7 +9,7 @@ const { mockPrisma, mockReportError } = await vi.hoisted(async () => {
   };
 });
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   prisma: mockPrisma,
 }));
 

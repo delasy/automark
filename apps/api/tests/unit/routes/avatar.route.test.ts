@@ -1,11 +1,11 @@
-import { errors, httpStatus } from "@automark/shared/constants";
+import { OpenAPIHono } from "@hono/zod-openapi";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import type {
   AvatarMutationResponse,
   AvatarPresignResponse,
   ErrorResponse,
-} from "@automark/shared/dtos";
-import type { AvatarConfirmBody, AvatarPresignBody } from "@automark/shared/validators";
-import { OpenAPIHono } from "@hono/zod-openapi";
+} from "@huglead/shared/dtos";
+import type { AvatarConfirmBody, AvatarPresignBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";

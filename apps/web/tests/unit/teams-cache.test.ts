@@ -1,4 +1,4 @@
-import { queryKeys } from "@automark/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { invalidateTeamsData } from "../../src/lib/teams-cache";

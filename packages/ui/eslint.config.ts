@@ -1,3 +1,3 @@
-import config from "@automark/eslint-config/react";
+import config from "@huglead/eslint-config/react";
 
 export default config;

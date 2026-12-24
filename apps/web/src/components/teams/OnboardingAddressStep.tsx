@@ -1,6 +1,6 @@
 "use client";
 
-import type { BillingAddressDto } from "@automark/shared/dtos";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import type { BillingAddressFormValues } from "./billing/billing-address-form-schema";
 import { BillingAddressForm } from "./billing/BillingAddressForm";

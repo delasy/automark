@@ -1,6 +1,6 @@
-import { billing } from "@automark/shared/constants";
-import type { BillingAddressDto } from "@automark/shared/dtos";
-import { refineSafeName, type UpdateBillingAddressBody } from "@automark/shared/validators";
+import { billing } from "@huglead/shared/constants";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
+import { refineSafeName, type UpdateBillingAddressBody } from "@huglead/shared/validators";
 import * as z from "zod";
 
 export const BillingAddressFormSchema = z.object({

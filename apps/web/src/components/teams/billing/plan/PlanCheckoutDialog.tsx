@@ -1,8 +1,8 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto } from "@automark/shared/dtos";
-import { Heading, Modal } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
+import { Heading, Modal } from "@huglead/ui";
 import { useId } from "react";
 import { DialogCloseButton } from "../../../DialogCloseButton";
 import { PlanCheckoutPanel } from "./PlanCheckoutPanel";

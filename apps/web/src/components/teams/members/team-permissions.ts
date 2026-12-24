@@ -1,4 +1,4 @@
-import type { AssignableTeamRole, TeamRole } from "@automark/shared/dtos";
+import type { AssignableTeamRole, TeamRole } from "@huglead/shared/dtos";
 
 export function canManageTeam(role: TeamRole): boolean {
   return role === "owner" || role === "admin";

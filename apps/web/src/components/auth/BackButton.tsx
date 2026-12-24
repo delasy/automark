@@ -1,5 +1,5 @@
-import { Button } from "@automark/ui";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { Button } from "@huglead/ui";
 
 interface BackButtonProps {
   label: string;

@@ -1,4 +1,4 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import type { BrowserContext, Cookie } from "@playwright/test";
 import { apiBaseUrl, expect, webOrigin } from "../fixtures";
 

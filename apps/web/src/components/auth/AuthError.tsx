@@ -1,4 +1,4 @@
-import { cn, Text } from "@automark/ui";
+import { cn, Text } from "@huglead/ui";
 
 interface AuthErrorProps {
   className?: string;

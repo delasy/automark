@@ -1,6 +1,6 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import { useSyncExternalStore } from "react";
 import { createTickClock } from "../lib/tick-clock";
 

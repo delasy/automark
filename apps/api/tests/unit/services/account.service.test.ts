@@ -1,6 +1,6 @@
-import type { Account, PrismaClient, User } from "@automark/db";
-import { httpStatus, routes } from "@automark/shared/constants";
-import { postSignInPath, withReturnPath } from "@automark/shared/utils";
+import type { Account, PrismaClient, User } from "@huglead/db";
+import { httpStatus, routes } from "@huglead/shared/constants";
+import { postSignInPath, withReturnPath } from "@huglead/shared/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type UserWithAccounts = User & {
@@ -26,7 +26,7 @@ const {
   };
 });
 
-vi.mock("@automark/db", () => ({ prisma: mockPrisma }));
+vi.mock("@huglead/db", () => ({ prisma: mockPrisma }));
 
 vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../src/lib/error-reporting.js")>()),
@@ -34,7 +34,7 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 vi.mock("../../../src/env.js", () => ({
-  env: { BASE_URL: "https://api.automark.example", APP_URL: "https://automark.example" },
+  env: { BASE_URL: "https://api.huglead.example", APP_URL: "https://huglead.example" },
 }));
 
 vi.mock("../../../src/lib/auth-google-revoke.js", () => ({
@@ -56,7 +56,7 @@ function makeUser(overrides: Partial<UserWithAccounts> = {}): UserWithAccounts {
   return {
     id: "u_1",
     name: "Alice",
-    email: "alice@automark.com",
+    email: "alice@huglead.com",
     emailVerified: true,
     image: null,
     lastTeamId: null,
@@ -100,7 +100,7 @@ describe("AccountService.resolveLoginMethod", () => {
     mockHandler.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 
     const result = await new AccountService().resolveLoginMethod(
-      "alice@automark.com",
+      "alice@huglead.com",
       new Headers(),
     );
 
@@ -108,14 +108,14 @@ describe("AccountService.resolveLoginMethod", () => {
     expect(mockHandler).toHaveBeenCalledTimes(1);
 
     const request = mockHandler.mock.calls[0]?.[0];
-    expect(request?.url).toBe("https://api.automark.example/api/auth/sign-in/magic-link");
+    expect(request?.url).toBe("https://api.huglead.example/api/auth/sign-in/magic-link");
     expect(request?.method).toBe("POST");
     expect(request?.headers.get("content-type")).toBe("application/json");
     expect(await request?.text()).toBe(
       JSON.stringify({
-        email: "alice@automark.com",
-        callbackURL: `https://automark.example${routes.dashboard}`,
-        errorCallbackURL: `https://automark.example${routes.login}`,
+        email: "alice@huglead.com",
+        callbackURL: `https://huglead.example${routes.dashboard}`,
+        errorCallbackURL: `https://huglead.example${routes.login}`,
       }),
     );
   });
@@ -127,7 +127,7 @@ describe("AccountService.resolveLoginMethod", () => {
     mockHandler.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 
     const result = await new AccountService().resolveLoginMethod(
-      "alice@automark.com",
+      "alice@huglead.com",
       new Headers(),
     );
 
@@ -142,7 +142,7 @@ describe("AccountService.resolveLoginMethod", () => {
     );
 
     const result = await new AccountService().resolveLoginMethod(
-      "alice@automark.com",
+      "alice@huglead.com",
       new Headers(),
     );
 
@@ -161,7 +161,7 @@ describe("AccountService.resolveLoginMethod", () => {
     mockHandler.mockRejectedValueOnce(new Error("network down"));
 
     const result = await new AccountService().resolveLoginMethod(
-      "alice@automark.com",
+      "alice@huglead.com",
       new Headers(),
     );
 
@@ -174,12 +174,12 @@ describe("AccountService.resolveLoginMethod", () => {
     mockPrisma.user.findUnique.mockResolvedValueOnce(makeUser({ accounts: [] }));
     mockHandler.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 
-    await new AccountService().resolveLoginMethod("alice@automark.com", new Headers(), returnPath);
+    await new AccountService().resolveLoginMethod("alice@huglead.com", new Headers(), returnPath);
 
     expect(JSON.parse((await mockHandler.mock.calls[0]?.[0]?.text()) ?? "")).toEqual({
-      email: "alice@automark.com",
-      callbackURL: `https://automark.example${postSignInPath(returnPath)}`,
-      errorCallbackURL: `https://automark.example${withReturnPath(routes.login, returnPath)}`,
+      email: "alice@huglead.com",
+      callbackURL: `https://huglead.example${postSignInPath(returnPath)}`,
+      errorCallbackURL: `https://huglead.example${withReturnPath(routes.login, returnPath)}`,
     });
   });
 
@@ -188,7 +188,7 @@ describe("AccountService.resolveLoginMethod", () => {
     mockHandler.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 
     const requestHeaders = new Headers({ cookie: "session=abc", "content-length": "10" });
-    await new AccountService().resolveLoginMethod("alice@automark.com", requestHeaders);
+    await new AccountService().resolveLoginMethod("alice@huglead.com", requestHeaders);
 
     const forwarded = mockHandler.mock.calls[0]?.[0]?.headers;
     expect(forwarded?.get("cookie")).toBe("session=abc");

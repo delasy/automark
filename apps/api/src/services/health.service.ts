@@ -1,4 +1,4 @@
-import { prisma } from "@automark/db";
+import { prisma } from "@huglead/db";
 import { reportError } from "../lib/error-reporting.js";
 
 export interface ReadinessResult {

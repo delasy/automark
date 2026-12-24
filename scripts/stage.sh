@@ -25,7 +25,7 @@ declared=$(awk '{print $2}' <<<"$line")
 if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
   forward=CLOUDFLARE_API_TOKEN
   [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || forward+=,CLOUDFLARE_ACCOUNT_ID
-  out=$(DX_FORWARD=$forward ./dx.sh bun run --cwd packages/db wrangler d1 execute automark --remote --json \
+  out=$(DX_FORWARD=$forward ./dx.sh bun run --cwd packages/db wrangler d1 execute huglead --remote --json \
     --command 'SELECT COUNT(*) AS n FROM "user"' 2>/dev/null)
   users=$(jq -r '.[0].results[0].n // empty' <<<"$out" 2>/dev/null)
   if [[ "$users" =~ ^[0-9]+$ ]]; then

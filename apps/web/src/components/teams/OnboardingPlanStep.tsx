@@ -4,8 +4,8 @@ import {
   analyticsEvents,
   type BillingInterval,
   type SelfServeTeamPlanKey,
-} from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
+} from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";

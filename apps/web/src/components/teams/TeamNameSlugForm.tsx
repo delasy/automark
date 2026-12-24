@@ -1,9 +1,9 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { teamNameSchema, teamSlugSchema, type UpdateTeamBody } from "@automark/shared/validators";
-import { Field, Input, Label } from "@automark/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { routes } from "@huglead/shared/constants";
+import { teamNameSchema, teamSlugSchema, type UpdateTeamBody } from "@huglead/shared/validators";
+import { Field, Input, Label } from "@huglead/ui";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";

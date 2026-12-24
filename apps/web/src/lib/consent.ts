@@ -1,14 +1,14 @@
-import { time } from "@automark/shared/constants";
+import { time } from "@huglead/shared/constants";
 import Cookies from "js-cookie";
 import * as z from "zod";
 
 const SECONDS_PER_DAY = time.ONE_DAY / time.ONE_SECOND;
 
-export const CONSENT_COOKIE_NAME = "automark-consent";
+export const CONSENT_COOKIE_NAME = "huglead-consent";
 export const CONSENT_VERSION = 1;
 export const CONSENT_COOKIE_MAX_AGE_SECONDS = 365 * SECONDS_PER_DAY;
 
-export const CONSENT_REGION_COOKIE_NAME = "automark-consent-region";
+export const CONSENT_REGION_COOKIE_NAME = "huglead-consent-region";
 export const CONSENT_REGION_OPT_OUT_VALUE = "opt-out";
 const CONSENT_REGION_ENDPOINT = "/api/consent-region";
 const CONSENT_REGION_OPT_IN_VALUE = "opt-in";

@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { cn } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { cn } from "@huglead/ui";
 
 export interface SiteNavLink {
   href: string;

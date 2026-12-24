@@ -1,4 +1,4 @@
-import { e2e, errors, httpStatus } from "@automark/shared/constants";
+import { e2e, errors, httpStatus } from "@huglead/shared/constants";
 import {
   TeamRosterResponseSchema,
   type ErrorResponse,
@@ -8,12 +8,12 @@ import {
   type TeamListResponse,
   type TeamMembershipResponse,
   type TeamResponse,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import {
   teamSlugSchema,
   type CreateTeamBody,
   type UpdateTeamBody,
-} from "@automark/shared/validators";
+} from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +30,7 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 
 const ownerEmail = `teams-owner-${randomUUID()}@example.com`;
 const outsiderEmail = `teams-outsider-${randomUUID()}@example.com`;

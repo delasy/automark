@@ -1,7 +1,7 @@
 "use client";
 
-import { queryKeys, time } from "@automark/shared/constants";
-import type { TeamSuggestionDto } from "@automark/shared/dtos";
+import { queryKeys, time } from "@huglead/shared/constants";
+import type { TeamSuggestionDto } from "@huglead/shared/dtos";
 import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

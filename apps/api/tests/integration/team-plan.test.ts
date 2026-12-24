@@ -1,10 +1,6 @@
-import type { TeamSubscription } from "@automark/db";
-import type {
-  BillingInterval,
-  SelfServeTeamPlanKey,
-  TeamPlanKey,
-} from "@automark/shared/constants";
-import { errors, httpStatus, planLimits, selfServePlanKeys } from "@automark/shared/constants";
+import type { TeamSubscription } from "@huglead/db";
+import type { BillingInterval, SelfServeTeamPlanKey, TeamPlanKey } from "@huglead/shared/constants";
+import { errors, httpStatus, planLimits, selfServePlanKeys } from "@huglead/shared/constants";
 import type {
   ErrorResponse,
   PlanCatalogResponse,
@@ -12,13 +8,13 @@ import type {
   TeamPaymentMethodLinkResponse,
   TeamPlanCheckoutResponse,
   TeamPlanResponse,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import type {
   ChangeTeamBillingIntervalBody,
   ChangeTeamPlanBody,
   SelectOnboardingPlanBody,
   TeamPlanCheckoutBody,
-} from "@automark/shared/validators";
+} from "@huglead/shared/validators";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -103,7 +99,7 @@ vi.mock("@paddle/paddle-node-sdk", async (importOriginal) => {
 });
 
 const { app } = await import("../../src/app.js");
-const { prisma, repositories } = await import("@automark/db");
+const { prisma, repositories } = await import("@huglead/db");
 const { ApiError: PaddleApiError } = await import("@paddle/paddle-node-sdk");
 
 const ownerEmail = `plan-owner-${randomUUID()}@example.com`;
@@ -382,7 +378,7 @@ const deleteReq: RequestInit = { method: "DELETE" };
 const postReq: RequestInit = { method: "POST" };
 
 const billingAddress = {
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   city: "San Francisco",

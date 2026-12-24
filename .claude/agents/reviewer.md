@@ -15,7 +15,7 @@ One pass, one reply. The brief gives the diff path (`.factory/{name}/diffs/<labe
 3. **Rules.** Read `.claude/guidance/shared-rule.md` and the rule file for each area the diff touches (`backend-rule.md`, `frontend-rule.md`, `infra-rule.md`, `performance-rule.md`). A violation quotes the rule verbatim.
 4. **Performance.** N+1 D1 queries, Durable Object wake-ups on a request path, Worker bundle weight, client bundle weight, per-request rendering of a public page.
 5. **UI craft**, when the diff touches `.tsx` or `.css` under `apps/web/src` or `packages/ui/src`: hold it to `ui-craft.md` and the spec's `Screens` blocks. Read the part's shots in `.factory/{name}/shots/` when present. Run React Doctor on the changed React files: `./dx.sh bun run react-doctor --yes --no-score --blocking none --json --json-out <diff path minus .diff>.react-doctor.json <files>`, keeping diagnostics on changed lines.
-6. **Maintainability.** KISS, YAGNI, dead code, needless indirection, a helper that already exists elsewhere, names and HTTP statuses that surprise (`httpStatus.NAME` from `@automark/shared/constants`).
+6. **Maintainability.** KISS, YAGNI, dead code, needless indirection, a helper that already exists elsewhere, names and HTTP statuses that surprise (`httpStatus.NAME` from `@huglead/shared/constants`).
 7. **Duplication**, when the diff adds 30 or more lines of `.ts` or `.tsx`: `./dx.sh bun run check:duplication`, then `./scripts/jscpd-filter.sh <diff path>`, then `rm -rf .jscpd`. A pair touching the diff counts: over 20 lines high, 10 to 20 medium, 5 to 9 low.
 
 A re-review checks that each previous blocker and high is fixed or rightly rejected, and reviews only what the fix changed.

@@ -1,6 +1,6 @@
-import type * as Constants from "@automark/shared/constants";
-import { emails, errors, httpStatus, queryKeys } from "@automark/shared/constants";
-import type { TeamRole } from "@automark/shared/dtos";
+import type * as Constants from "@huglead/shared/constants";
+import { emails, errors, httpStatus, queryKeys } from "@huglead/shared/constants";
+import type { TeamRole } from "@huglead/shared/dtos";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/lib/api-response";
@@ -146,13 +146,13 @@ describe("getPlanCapNotice", () => {
 
 describe("with an uncapped self-serve plan", () => {
   afterEach(() => {
-    vi.doUnmock("@automark/shared/constants");
+    vi.doUnmock("@huglead/shared/constants");
     vi.resetModules();
   });
 
   it("offers unlimited members on the next plan", async () => {
     vi.resetModules();
-    vi.doMock("@automark/shared/constants", async (importOriginal) => {
+    vi.doMock("@huglead/shared/constants", async (importOriginal) => {
       const actual = await importOriginal<typeof Constants>();
       const planLimits = { ...actual.planLimits, business: { members: null } };
 
@@ -173,15 +173,15 @@ describe("with an uncapped self-serve plan", () => {
 
 describe("planLimitUpgradeLink", () => {
   it("links billing, sales or nothing", () => {
-    expect(planLimitUpgradeLink("billing", "automark")).toEqual({
-      href: "/automark/settings/billing",
+    expect(planLimitUpgradeLink("billing", "huglead")).toEqual({
+      href: "/huglead/settings/billing",
       label: OPEN_BILLING_LABEL,
     });
-    expect(planLimitUpgradeLink("sales", "automark")).toEqual({
+    expect(planLimitUpgradeLink("sales", "huglead")).toEqual({
       href: `mailto:${emails.sales}`,
       label: "Contact sales",
     });
-    expect(planLimitUpgradeLink("none", "automark")).toBeNull();
+    expect(planLimitUpgradeLink("none", "huglead")).toBeNull();
   });
 });
 

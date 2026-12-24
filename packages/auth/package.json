@@ -1,5 +1,5 @@
 {
-  "name": "@automark/auth",
+  "name": "@huglead/auth",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -15,16 +15,16 @@
     "dist"
   ],
   "dependencies": {
-    "@automark/shared": "workspace:*",
+    "@huglead/shared": "workspace:*",
     "better-auth": "1.7.27",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@automark/db": "workspace:*",
-    "@automark/eslint-config": "workspace:*",
-    "@automark/typescript-config": "workspace:*",
-    "@automark/vitest-config": "workspace:*",
     "@cloudflare/workers-types": "^5.20261025.1",
+    "@huglead/db": "workspace:*",
+    "@huglead/eslint-config": "workspace:*",
+    "@huglead/typescript-config": "workspace:*",
+    "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^10.13.0",

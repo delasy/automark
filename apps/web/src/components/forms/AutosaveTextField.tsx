@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorMessage, Field, Input, Label } from "@automark/ui";
+import { ErrorMessage, Field, Input, Label } from "@huglead/ui";
 import type { KeyboardEvent } from "react";
 import type { Autosave } from "../../hooks/useAutosave";
 import { AutosaveStatus } from "./AutosaveStatus";

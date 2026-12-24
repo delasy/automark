@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 
 const FIELD_WIDTHS = ["w-full", "w-full", "w-2/3"] as const;
 

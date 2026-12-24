@@ -26,7 +26,7 @@ const isReleaseOnly = () => {
 
 const checkCommand = () => {
   if (isReleaseOnly()) {
-    return "bun run turbo run type-check lint --filter=@automark/shared";
+    return "bun run turbo run type-check lint --filter=@huglead/shared";
   }
   return "bun run check:pre-commit";
 };

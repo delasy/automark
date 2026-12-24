@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { hashPassword } from "better-auth/crypto";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -21,7 +21,7 @@ import { authorizeWithEmulator } from "../../helpers/emulators/oauth.js";
 delete process.env.POSTHOG_KEY;
 
 const { app } = await import("../../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../../src/env.js");
 
 const { google } = emulators();

@@ -1,6 +1,6 @@
 "use client";
 
-import { ActionHint, Button, Chip } from "@automark/ui";
+import { ActionHint, Button, Chip } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface PlanActionButtonProps {

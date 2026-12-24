@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamRosterInvitedDto } from "@automark/shared/dtos";
+import type { TeamRosterInvitedDto } from "@huglead/shared/dtos";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../hooks/useAfterDone";
 import { useRevokeInvite } from "../../../hooks/useRevokeInvite";

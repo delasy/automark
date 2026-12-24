@@ -12,13 +12,13 @@ export function PasswordChanged(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="your automark password was changed"
+      footerLinkLabel="huglead.example"
+      preview="your huglead password was changed"
     >
       <Text style={heading}>your password was changed</Text>
 
       <Text style={paragraph}>
-        the password for your automark account was just changed. if this was you, no action is
+        the password for your huglead account was just changed. if this was you, no action is
         needed.
       </Text>
 

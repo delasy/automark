@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import { expect, test } from "./fixtures";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -21,7 +21,7 @@ test.describe("landing page", () => {
     await page.goto(routes.home);
 
     const header = page.getByRole("navigation", { name: "Primary" });
-    await expect(header.getByRole("link", { name: "Automark home" })).toHaveAttribute(
+    await expect(header.getByRole("link", { name: "Huglead home" })).toHaveAttribute(
       "href",
       routes.home,
     );
@@ -56,7 +56,7 @@ test.describe("landing page", () => {
       "href",
       routes.changelog,
     );
-    await expect(page.getByRole("contentinfo")).toContainText("Automark");
+    await expect(page.getByRole("contentinfo")).toContainText("Huglead");
   });
 
   test("sends the hero sign up call to action to the signup page", async ({ page }) => {

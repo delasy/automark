@@ -1,4 +1,4 @@
-import { httpStatus, storageKeys } from "@automark/shared/constants";
+import { httpStatus, storageKeys } from "@huglead/shared/constants";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";

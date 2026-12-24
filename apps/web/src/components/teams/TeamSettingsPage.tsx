@@ -1,6 +1,6 @@
 "use client";
 
-import { MonoLabel, Text } from "@automark/ui";
+import { MonoLabel, Text } from "@huglead/ui";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 import { AccountSection } from "../account/AccountSection";
 import { canManageTeam } from "./members/team-permissions";

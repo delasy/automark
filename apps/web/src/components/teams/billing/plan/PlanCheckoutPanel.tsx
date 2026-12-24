@@ -1,10 +1,10 @@
 "use client";
 
-import type { BillingInterval, SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { planLabels } from "@automark/shared/constants";
-import type { SelfServePlanPricesDto, TeamPlanPriceDto } from "@automark/shared/dtos";
-import { formatCurrency } from "@automark/shared/utils";
-import { cn, Heading, Text } from "@automark/ui";
+import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { planLabels } from "@huglead/shared/constants";
+import type { SelfServePlanPricesDto, TeamPlanPriceDto } from "@huglead/shared/dtos";
+import { formatCurrency } from "@huglead/shared/utils";
+import { cn, Heading, Text } from "@huglead/ui";
 import dynamic from "next/dynamic";
 import { useId } from "react";
 import type { CheckoutAnalyticsContext } from "../../../../hooks/usePaddle";

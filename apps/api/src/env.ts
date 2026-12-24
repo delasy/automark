@@ -1,5 +1,5 @@
-import { parseEnv } from "@automark/db";
-import { ERROR_ENVIRONMENTS } from "@automark/shared/error-tracking";
+import { parseEnv } from "@huglead/db";
+import { ERROR_ENVIRONMENTS } from "@huglead/shared/error-tracking";
 import * as z from "zod";
 
 const TURNSTILE_TEST_SECRETS: ReadonlySet<string> = new Set([

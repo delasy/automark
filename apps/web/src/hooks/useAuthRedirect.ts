@@ -1,7 +1,7 @@
 "use client";
 
-import { authQueryParams } from "@automark/shared/constants";
-import { postSignInPath, safeReturnPath } from "@automark/shared/utils";
+import { authQueryParams } from "@huglead/shared/constants";
+import { postSignInPath, safeReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
 
 interface AuthRedirect {

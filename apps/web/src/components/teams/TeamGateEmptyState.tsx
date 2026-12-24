@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { Heading, Link, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Heading, Link, Text } from "@huglead/ui";
 
 export function TeamGateEmptyState() {
   return (

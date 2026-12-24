@@ -11,7 +11,7 @@ Build the scope your brief names, completely, in the working tree. The brief giv
 ## Before editing
 
 1. Read `.claude/guidance/shared-rule.md`, the rule file for each area you touch (`backend-rule.md` for `apps/api`, `apps/state-worker` and `packages/*` except `ui` and `iac`; `frontend-rule.md` for `apps/web` and `packages/ui`; `infra-rule.md` for `packages/iac`, `.github/`, Dockerfiles and wrangler configs), `performance-rule.md` for app code, `ui-craft.md` for UI, and `stage.md` for test depth.
-2. Find the closest existing route, service, repository, page or spec and extend its pattern. Api routes are `apps/api/src/routes/*.route.ts`; the web reaches them through the `@automark/rpc` client types.
+2. Find the closest existing route, service, repository, page or spec and extend its pattern. Api routes are `apps/api/src/routes/*.route.ts`; the web reaches them through the `@huglead/rpc` client types.
 
 ## Build
 

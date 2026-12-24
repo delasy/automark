@@ -1,7 +1,7 @@
 "use client";
 
-import { httpStatus, queryKeys } from "@automark/shared/constants";
-import type { TeamInvitePreviewDto } from "@automark/shared/dtos";
+import { httpStatus, queryKeys } from "@huglead/shared/constants";
+import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

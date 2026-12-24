@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@automark/ui";
 import { Tooltip } from "@base-ui/react/tooltip";
+import { cn } from "@huglead/ui";
 import { useState, type ReactNode } from "react";
 import { hasTruncatedText } from "../hooks/useTruncatedText";
 import { HINT_POPUP_CLASS } from "./hint-popup";

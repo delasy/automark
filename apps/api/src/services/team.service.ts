@@ -7,11 +7,11 @@ import type {
   TeamSubscription,
   TeamWithViewerAccess,
   TeamWithViewerRole,
-} from "@automark/db";
-import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@automark/db";
-import { errors, httpStatus, isReservedTeamSlug, limits } from "@automark/shared/constants";
-import type { SlugUnavailableReason, TeamSuggestionDto } from "@automark/shared/dtos";
-import { teamSlugSchema } from "@automark/shared/validators";
+} from "@huglead/db";
+import { repositories, runNonAtomicSequence, TeamRole as TeamRoleEnum } from "@huglead/db";
+import { errors, httpStatus, isReservedTeamSlug, limits } from "@huglead/shared/constants";
+import type { SlugUnavailableReason, TeamSuggestionDto } from "@huglead/shared/dtos";
+import { teamSlugSchema } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";

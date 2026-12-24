@@ -1,4 +1,4 @@
-import { cn, Subheading, Text } from "@automark/ui";
+import { cn, Subheading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { InfoPopover } from "../InfoPopover";
 

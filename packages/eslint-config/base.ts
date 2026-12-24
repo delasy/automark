@@ -76,7 +76,7 @@ const DURATION: RestrictedSyntax[] = [
       "BinaryExpression[operator='*'][right.raw=/^1_?000$/][left.type='BinaryExpression'][left.operator='*'][left.right.raw='60']:not([left.left.type='Literal'])",
     ].join(", ")})`,
     message:
-      "Write durations with `time.*` from `@automark/shared/constants`, never hand-multiplied units (.claude/guidance/shared-rule.md).",
+      "Write durations with `time.*` from `@huglead/shared/constants`, never hand-multiplied units (.claude/guidance/shared-rule.md).",
   },
 ];
 
@@ -96,7 +96,7 @@ const HTTP_STATUS: RestrictedSyntax[] = [
       `CallExpression[callee.property.name='toHaveProperty'][arguments.0.value=${STATUS_SUBJECT}] > Literal[raw=${STATUS}]`,
     ].join(", ")})`,
     message:
-      "Write HTTP statuses as `httpStatus.NAME` from `@automark/shared/constants`, never a bare number (.claude/guidance/shared-rule.md).",
+      "Write HTTP statuses as `httpStatus.NAME` from `@huglead/shared/constants`, never a bare number (.claude/guidance/shared-rule.md).",
   },
 ];
 
@@ -105,7 +105,7 @@ const CLASS_NAME: RestrictedSyntax[] = [
     selector:
       "JSXAttribute[name.name='className'] > JSXExpressionContainer > :matches(ConditionalExpression, LogicalExpression, TemplateLiteral:not([expressions.length=0]), BinaryExpression[operator='+'], CallExpression[callee.property.name='join'])",
     message:
-      "Compose a conditional or computed `className` with `cn` from `@automark/ui` (.claude/guidance/frontend-rule.md).",
+      "Compose a conditional or computed `className` with `cn` from `@huglead/ui` (.claude/guidance/frontend-rule.md).",
   },
 ];
 

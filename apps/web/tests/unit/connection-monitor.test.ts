@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
-import { httpStatus, time } from "@automark/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type ConnectionMonitorModule = typeof import("../../src/lib/connection-monitor");
 
-const API_URL = "https://api.automark.test";
+const API_URL = "https://api.huglead.test";
 const GRACE_MS = 3 * time.ONE_SECOND;
 const SLEEP_MS = time.TEN_MINUTES;
 
 vi.mock("../../src/env/client", () => ({
-  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.automark.test" },
+  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.huglead.test" },
 }));
 
 interface ProbeCall {

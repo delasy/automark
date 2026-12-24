@@ -1,5 +1,5 @@
-import type { BillingAddress, PaddleAddress, Team, User } from "@automark/db";
-import { errors, httpStatus } from "@automark/shared/constants";
+import type { BillingAddress, PaddleAddress, Team, User } from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
 import type { PaddleProvider } from "../../../src/lib/payments/paddle-provider.js";
@@ -25,7 +25,7 @@ const { mockRepositories, mockReportError } = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
-vi.mock("@automark/db", () => ({ repositories: mockRepositories }));
+vi.mock("@huglead/db", () => ({ repositories: mockRepositories }));
 vi.mock("../../../src/lib/payments/paddle-provider.js", () => ({
   PaddleProviderError: class PaddleProviderError extends Error {
     public constructor(
@@ -69,7 +69,7 @@ const buyer = { id: "u_1", email: "buyer@example.com", name: "Buyer" };
 const baseAddress: BillingAddress = {
   id: "ba_1",
   teamId: "t_1",
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   line2: null,

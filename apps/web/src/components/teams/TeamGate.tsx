@@ -1,6 +1,6 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { useTeams } from "../../hooks/useTeams";

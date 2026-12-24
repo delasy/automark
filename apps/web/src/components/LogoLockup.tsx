@@ -1,4 +1,4 @@
-import { cn } from "@automark/ui";
+import { cn } from "@huglead/ui";
 import { brandWordmark } from "../lib/brand";
 import { LogoTile } from "./LogoTile";
 

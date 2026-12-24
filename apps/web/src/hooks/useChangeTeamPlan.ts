@@ -1,6 +1,6 @@
 "use client";
 
-import type { SelfServeTeamPlanKey } from "@automark/shared/constants";
+import type { SelfServeTeamPlanKey } from "@huglead/shared/constants";
 import { useTeamPlanMutation, type TeamPlanMutationVars } from "./useTeamPlanMutation";
 
 interface ChangeTeamPlanVars extends TeamPlanMutationVars {

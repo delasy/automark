@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import type { LookupAddress, LookupOptions } from "node:dns";
 import { EventEmitter } from "node:events";

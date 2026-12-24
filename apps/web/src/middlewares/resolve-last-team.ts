@@ -1,5 +1,5 @@
-import type { RpcClient } from "@automark/rpc";
-import { httpStatus, routes } from "@automark/shared/constants";
+import type { RpcClient } from "@huglead/rpc";
+import { httpStatus, routes } from "@huglead/shared/constants";
 import { cookies } from "next/headers";
 import { createServerApiClient } from "../lib/api-client";
 import { ApiError, unwrapJson } from "../lib/api-response";

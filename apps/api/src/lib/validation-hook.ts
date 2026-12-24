@@ -1,6 +1,6 @@
-import { errors, httpStatus } from "@automark/shared/constants";
-import { toErrorResponseDto } from "@automark/shared/dtos";
 import type { Hook } from "@hono/zod-openapi";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import { toErrorResponseDto } from "@huglead/shared/dtos";
 import type { AppEnv } from "./factory.js";
 
 export const validationDefaultHook: Hook<unknown, AppEnv, string, Response | undefined> = (

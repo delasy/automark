@@ -1,6 +1,6 @@
-import { httpStatus } from "@automark/shared/constants";
-import { ErrorResponseSchema } from "@automark/shared/dtos";
-import { readJsonBodyOrNull } from "@automark/shared/utils";
+import { httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema } from "@huglead/shared/dtos";
+import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import type { Context } from "hono";
 import { routePath } from "hono/route";
 import { env } from "../env.js";

@@ -1,4 +1,4 @@
-import { httpStatus, serverAnalyticsEvents } from "@automark/shared/constants";
+import { httpStatus, serverAnalyticsEvents } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import type { PosthogCapture, ResolvePosthogCapture } from "../../../src/lib/posthog.js";

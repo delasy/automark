@@ -7,8 +7,8 @@ import {
   ErrorScope,
   isBrowserNoiseError,
   type ReportOptions,
-} from "@automark/shared/error-tracking";
-import { time } from "@automark/shared/time";
+} from "@huglead/shared/error-tracking";
+import { time } from "@huglead/shared/time";
 import * as z from "zod";
 
 export interface BrowserReporting {

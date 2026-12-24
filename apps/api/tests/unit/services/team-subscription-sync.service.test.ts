@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient, TeamMember, TeamSubscription } from "@automark/db";
-import type { ServerAnalyticsEventName } from "@automark/shared/constants";
+import type { Prisma, PrismaClient, TeamMember, TeamSubscription } from "@huglead/db";
+import type { ServerAnalyticsEventName } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlanSelection } from "../../../src/lib/payments/paddle-price-catalog.js";
 import type {
@@ -80,7 +80,7 @@ const {
   mockReleaseClaim: vi.fn<(key: string) => Promise<void>>(),
 }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   prisma: mockPrisma,
   repositories: mockRepositories,
   runNonAtomicSequence: mockRunSequential,

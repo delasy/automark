@@ -6,9 +6,9 @@ import type {
   TeamCapAccessProjection,
   TeamPlan,
   TeamSubscription,
-} from "@automark/db";
-import { repositories } from "@automark/db";
-import type { PlanCapResource } from "@automark/shared/constants";
+} from "@huglead/db";
+import { repositories } from "@huglead/db";
+import type { PlanCapResource } from "@huglead/shared/constants";
 import {
   accessibleSubscriptionStatuses,
   errors,
@@ -16,12 +16,12 @@ import {
   httpStatus,
   planLimits,
   planRank,
-} from "@automark/shared/constants";
+} from "@huglead/shared/constants";
 import type {
   ScheduledPlanDowngradeInput,
   TeamAccessStateDto,
   TeamPlanViewInput,
-} from "@automark/shared/dtos";
+} from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 
 export interface TeamCapPlan {

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, cn, Text } from "@automark/ui";
 import { ClockIcon } from "@heroicons/react/24/outline";
+import { Button, cn, Text } from "@huglead/ui";
 import { PLAN_ROW_SPLIT_CLASS } from "./plan-card-styles";
 import type { PendingChangeSummary } from "./plan.util";
 

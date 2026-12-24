@@ -1,5 +1,5 @@
-import { routes } from "@automark/shared/constants";
-import { Button, cn, Heading, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { Button, cn, Heading, Text } from "@huglead/ui";
 import { MinimalPageShell } from "../components/layouts/MinimalPageShell";
 import { MarketingHeaderBand } from "../components/marketing/MarketingHeaderBand";
 import {

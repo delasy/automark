@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { httpStatus } from "../../src/constants/http-status.constant.js";
 import { forwardToPosthog } from "../../src/utils/posthog-proxy.util.js";
 
-const ORIGIN = "https://automark.example";
+const ORIGIN = "https://huglead.example";
 const POSTHOG_KEY = "phc_key";
 
 const OVERSIZED_BODY_BYTES = 8 * 1024 * 1024 + 1;
@@ -278,7 +278,7 @@ describe("forwardToPosthog", () => {
 
     it("never forwards the visitor's cookies", async () => {
       const request = eventRequest({
-        headers: { cookie: "better-auth.session_token=secret; automark-consent=x" },
+        headers: { cookie: "better-auth.session_token=secret; huglead-consent=x" },
       });
       expect(request.headers.get("cookie")).not.toBeNull();
 
@@ -304,8 +304,8 @@ describe("forwardToPosthog", () => {
     });
 
     it("lets the upstream URL set Host instead of the site's host", async () => {
-      const request = eventRequest({ headers: { host: "automark.example" } });
-      expect(request.headers.get("host")).toBe("automark.example");
+      const request = eventRequest({ headers: { host: "huglead.example" } });
+      expect(request.headers.get("host")).toBe("huglead.example");
 
       await forward(request);
 

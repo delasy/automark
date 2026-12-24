@@ -12,8 +12,8 @@ interface DurableObjectClass {
 }
 
 const NAMESPACE_LOADERS: Record<string, () => Promise<DurableObjectClass>> = {
-  CLAIMS: async () => (await import("@automark/state-worker")).ClaimsDO,
-  RATE_LIMITER: async () => (await import("@automark/state-worker")).RateLimiterDO,
+  CLAIMS: async () => (await import("@huglead/state-worker")).ClaimsDO,
+  RATE_LIMITER: async () => (await import("@huglead/state-worker")).RateLimiterDO,
 };
 
 const served = new Map<string, Promise<DurableObjectInstance>>();

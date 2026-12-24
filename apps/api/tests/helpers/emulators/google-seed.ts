@@ -5,11 +5,11 @@ import type { GoogleEmulatorContext, GoogleSeededUser } from "./context.js";
 const GOOGLE_SIGN_IN_CALLBACK_PATH = "/api/auth/callback/google";
 
 const SIGN_IN_USER: GoogleSeededUser = {
-  email: "ada@automark-emulated.test",
+  email: "ada@huglead-emulated.test",
   name: "Ada Emulated",
 };
 const UNKNOWN_USER: GoogleSeededUser = {
-  email: "stranger@automark-emulated.test",
+  email: "stranger@huglead-emulated.test",
   name: "Stranger Emulated",
 };
 
@@ -28,7 +28,7 @@ function googleSeed(input: GoogleSeedInput): SeedConfig {
         {
           client_id: input.clientId,
           client_secret: input.clientSecret,
-          name: "Automark",
+          name: "Huglead",
           redirect_uris: [new URL(GOOGLE_SIGN_IN_CALLBACK_PATH, input.apiBaseUrl).toString()],
         },
       ],

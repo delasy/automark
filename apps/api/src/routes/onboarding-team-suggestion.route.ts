@@ -1,5 +1,5 @@
-import { httpStatus, time } from "@automark/shared/constants";
-import { TeamSuggestionResponseSchema } from "@automark/shared/dtos";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { TeamSuggestionResponseSchema } from "@huglead/shared/dtos";
 import { teamService } from "../services/index.js";
 import type { AppEnv, RouteHandler } from "./route-common.js";
 import { createRoute, requireUser, userLimiter } from "./route-common.js";

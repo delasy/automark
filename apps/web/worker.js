@@ -1,4 +1,4 @@
-import { forwardToPosthog } from "@automark/shared/utils";
+import { forwardToPosthog } from "@huglead/shared/utils";
 import openNextWorker from "./.open-next/worker.js";
 import { withRscCacheControl } from "./src/lib/rsc-cache-control.ts";
 

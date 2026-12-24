@@ -1,8 +1,8 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { fromBase64Url } from "@automark/shared/utils";
-import { Button, Text } from "@automark/ui";
+import { routes } from "@huglead/shared/constants";
+import { fromBase64Url } from "@huglead/shared/utils";
+import { Button, Text } from "@huglead/ui";
 import * as z from "zod";
 import { useApproveEmailChange } from "../../hooks/useApproveEmailChange";
 import { EMAIL_CHANGE_LINK_INVALID_MESSAGE } from "../../lib/email-change-link-errors";
@@ -77,10 +77,10 @@ function ApprovalRequest({ approving, newEmail, onApprove }: Readonly<ApprovalRe
         <AuthHeading
           subtitle={
             newEmail === null ? (
-              "Someone asked to move this Automark account to a new email address."
+              "Someone asked to move this Huglead account to a new email address."
             ) : (
               <>
-                Someone asked to move this Automark account to{" "}
+                Someone asked to move this Huglead account to{" "}
                 <span className="font-medium text-fg">{newEmail}</span>.
               </>
             )

@@ -1,5 +1,5 @@
-import { httpStatus, time } from "@automark/shared/constants";
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
 import type { AppEnv } from "../lib/factory.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
 import { ipLimiter } from "../middlewares/limiter.middleware.js";

@@ -1,5 +1,5 @@
-import { createClient } from "@automark/rpc";
-import { httpStatus } from "@automark/shared/constants";
+import { createClient } from "@huglead/rpc";
+import { httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
@@ -14,7 +14,7 @@ const message = fc.string({ minLength: 1 });
 
 function answeredBy(response: Response) {
   return () =>
-    createClient("https://api.automark.example", {
+    createClient("https://api.huglead.example", {
       fetch: () => Promise.resolve(response),
     }).api.teams.$get();
 }

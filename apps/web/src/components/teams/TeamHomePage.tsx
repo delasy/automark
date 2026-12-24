@@ -1,6 +1,6 @@
 "use client";
 
-import { Heading, Text } from "@automark/ui";
+import { Heading, Text } from "@huglead/ui";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 
 export function TeamHomePage() {

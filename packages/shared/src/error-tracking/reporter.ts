@@ -66,7 +66,7 @@ const MAX_STRING_LENGTH = 1024;
 
 const TRUNCATION_MARK = "…";
 
-const LIB_NAME = "automark-error-tracking";
+const LIB_NAME = "huglead-error-tracking";
 
 function clampString(text: string): string {
   return text.length <= MAX_STRING_LENGTH

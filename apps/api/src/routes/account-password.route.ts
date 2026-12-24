@@ -1,6 +1,6 @@
-import { httpStatus, time } from "@automark/shared/constants";
-import { ErrorResponseSchema, SuccessResponseSchema } from "@automark/shared/dtos";
-import { SetPasswordBodySchema } from "@automark/shared/validators";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { ErrorResponseSchema, SuccessResponseSchema } from "@huglead/shared/dtos";
+import { SetPasswordBodySchema } from "@huglead/shared/validators";
 import type { AccountService } from "../services/account.service.js";
 import type { AppEnv, RouteHandler } from "./route-common.js";
 import { createRoute, requireUser, userLimiter } from "./route-common.js";

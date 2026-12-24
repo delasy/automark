@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import type { Context, Input } from "hono";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";

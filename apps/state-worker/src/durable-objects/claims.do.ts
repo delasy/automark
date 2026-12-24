@@ -3,7 +3,7 @@ import {
   durableObjectPayload,
   durableObjectReply,
   durableObjectUnknownAction,
-} from "@automark/shared/utils";
+} from "@huglead/shared/utils";
 import { DurableObject } from "cloudflare:workers";
 import * as z from "zod";
 

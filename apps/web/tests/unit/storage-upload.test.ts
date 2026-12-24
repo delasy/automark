@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { putToStorage } from "../../src/lib/storage-upload";
 

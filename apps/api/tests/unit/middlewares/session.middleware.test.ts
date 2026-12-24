@@ -1,5 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
-import { ErrorScope } from "@automark/shared/error-tracking";
+import { httpStatus } from "@huglead/shared/constants";
+import { ErrorScope } from "@huglead/shared/error-tracking";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";

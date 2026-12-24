@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Presence } from "@automark/ui";
 import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
+import { Button, Presence } from "@huglead/ui";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../hooks/useAfterDone";

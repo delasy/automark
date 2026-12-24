@@ -1,4 +1,4 @@
-import { httpStatus } from "@automark/shared/constants";
+import { httpStatus } from "@huglead/shared/constants";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../src/lib/api-response";
 import { updateUser } from "../../src/lib/auth-client";

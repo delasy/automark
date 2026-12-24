@@ -1,6 +1,6 @@
 "use client";
 
-import type { TeamDto } from "@automark/shared/dtos";
+import type { TeamDto } from "@huglead/shared/dtos";
 import { type ReactNode, useEffect } from "react";
 import { useAfterPageData } from "../../hooks/useAfterPageData";
 import { useMarkTeamSeen } from "../../hooks/useMarkTeamSeen";

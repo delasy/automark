@@ -1,5 +1,5 @@
-import { httpStatus, routes, time } from "@automark/shared/constants";
-import { TeamListResponseSchema, type TeamDto, type TeamResponse } from "@automark/shared/dtos";
+import { httpStatus, routes, time } from "@huglead/shared/constants";
+import { TeamListResponseSchema, type TeamDto, type TeamResponse } from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, test, webOrigin } from "./fixtures";
 import { seedConsentCookie } from "./support/consent";

@@ -1,8 +1,8 @@
 "use client";
 
-import { time } from "@automark/shared/constants";
-import { cn, prefersReducedMotion } from "@automark/ui";
 import { SignalSlashIcon } from "@heroicons/react/24/outline";
+import { time } from "@huglead/shared/constants";
+import { cn, prefersReducedMotion } from "@huglead/ui";
 import {
   type CSSProperties,
   type TransitionEvent,

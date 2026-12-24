@@ -36,7 +36,7 @@ export type { ErrorCode } from "./error.constant.js";
 export { httpStatus } from "./http-status.constant.js";
 export { limits } from "./limits.constant.js";
 export type { LimitKey } from "./limits.constant.js";
-export { AUTOMARK_LINK_DOMAIN, partnerLinkDomains } from "./link-rel.constant.js";
+export { HUGLEAD_LINK_DOMAIN, partnerLinkDomains } from "./link-rel.constant.js";
 export {
   accessibleSubscriptionStatuses,
   billingIntervals,

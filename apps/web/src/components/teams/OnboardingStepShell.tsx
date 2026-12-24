@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, cn, Heading, Text } from "@automark/ui";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
+import { Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoTile } from "../LogoTile";
 import { stepWidths, type OnboardingStepWidth } from "./onboarding-step-width";

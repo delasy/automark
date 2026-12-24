@@ -1,7 +1,7 @@
-import type { SelfServeTeamPlanKey } from "@automark/shared/constants";
-import { planLabels } from "@automark/shared/constants";
-import type { PlanIntervalPricesDto } from "@automark/shared/dtos";
-import { cn, Text } from "@automark/ui";
+import type { SelfServeTeamPlanKey } from "@huglead/shared/constants";
+import { planLabels } from "@huglead/shared/constants";
+import type { PlanIntervalPricesDto } from "@huglead/shared/dtos";
+import { cn, Text } from "@huglead/ui";
 import { PRICING_RECOMMENDED_LABEL } from "../../content/marketing-copy";
 import { marketingPlanCardClassName } from "../marketing/marketing-plan-card.constant";
 import {

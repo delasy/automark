@@ -3,7 +3,7 @@ import {
   TeamPlanKeySchema,
   TeamPlanStatusSchema,
   TeamRoleSchema,
-} from "@automark/storage-values";
+} from "@huglead/storage-values";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { teamAccessSelect, TeamRepository } from "../../src/repositories/team.repository.js";
@@ -62,15 +62,15 @@ describe("TeamRepository.createForOwnerWithinLimit on D1", () => {
     await seedUser(d1.client, "u_1");
 
     const team = await teams().createForOwnerWithinLimit(
-      { id: "t_new", name: "Automark", slug: "automark" },
+      { id: "t_new", name: "Huglead", slug: "huglead" },
       "u_1",
       1,
     );
 
     expect(team).toMatchObject({
       id: "t_new",
-      name: "Automark",
-      slug: "automark",
+      name: "Huglead",
+      slug: "huglead",
       deletedAt: null,
     });
     await expect(memberTeamIds("u_1")).resolves.toEqual(["t_new"]);
@@ -134,16 +134,16 @@ describe("TeamRepository.createForOwnerWithinLimit on D1", () => {
 
   it("returns null and inserts nothing when a live team already holds the slug", async () => {
     await seedUser(d1.client, "u_1");
-    await seedTeam(d1.client, "t_taken", { slug: "automark" });
+    await seedTeam(d1.client, "t_taken", { slug: "huglead" });
 
     await expect(
       teams().createForOwnerWithinLimit(
-        { id: "t_new", name: "Automark", slug: "automark" },
+        { id: "t_new", name: "Huglead", slug: "huglead" },
         "u_1",
         3,
       ),
     ).resolves.toBeNull();
-    await expect(d1.client.team.count({ where: { slug: "automark" } })).resolves.toBe(1);
+    await expect(d1.client.team.count({ where: { slug: "huglead" } })).resolves.toBe(1);
   });
 });
 
@@ -453,23 +453,23 @@ describe("TeamRepository.listWithAccessAndLastTeamForUser on D1", () => {
 
 describe("TeamRepository slugs on D1", () => {
   it("counts live teams holding a slug, optionally leaving out the team being edited", async () => {
-    await seedTeam(d1.client, "t_a", { slug: "automark" });
+    await seedTeam(d1.client, "t_a", { slug: "huglead" });
     await seedTeam(d1.client, "t_b", {
-      slug: "automark",
+      slug: "huglead",
       deletedAt: new Date("2026-10-01T00:00:00.000Z"),
     });
 
-    await expect(teams().countActiveBySlug("automark", undefined)).resolves.toBe(1);
-    await expect(teams().countActiveBySlug("automark", "t_a")).resolves.toBe(0);
+    await expect(teams().countActiveBySlug("huglead", undefined)).resolves.toBe(1);
+    await expect(teams().countActiveBySlug("huglead", "t_a")).resolves.toBe(0);
   });
 
   it("finds membership only for a member of the live team holding the slug", async () => {
     await seedUser(d1.client, "u_member");
     await seedUser(d1.client, "u_former");
     await seedUser(d1.client, "u_outsider");
-    await seedTeam(d1.client, "t_live", { slug: "automark" });
+    await seedTeam(d1.client, "t_live", { slug: "huglead" });
     await seedTeam(d1.client, "t_gone", {
-      slug: "automark",
+      slug: "huglead",
       deletedAt: new Date("2026-10-01T00:00:00.000Z"),
     });
     await seedTeam(d1.client, "t_other", { slug: "other" });
@@ -477,9 +477,9 @@ describe("TeamRepository slugs on D1", () => {
     await seedMember(d1.client, "t_gone", "u_former", "owner");
     await seedMember(d1.client, "t_other", "u_outsider", "owner");
 
-    await expect(teams().isMemberBySlug("automark", "u_member")).resolves.toBe(true);
-    await expect(teams().isMemberBySlug("automark", "u_former")).resolves.toBe(false);
-    await expect(teams().isMemberBySlug("automark", "u_outsider")).resolves.toBe(false);
+    await expect(teams().isMemberBySlug("huglead", "u_member")).resolves.toBe(true);
+    await expect(teams().isMemberBySlug("huglead", "u_former")).resolves.toBe(false);
+    await expect(teams().isMemberBySlug("huglead", "u_outsider")).resolves.toBe(false);
     await expect(teams().isMemberBySlug("nobody", "u_member")).resolves.toBe(false);
   });
 

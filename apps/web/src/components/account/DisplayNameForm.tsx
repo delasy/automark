@@ -1,6 +1,6 @@
 "use client";
 
-import { UpdateProfileNameBodySchema } from "@automark/shared/validators";
+import { UpdateProfileNameBodySchema } from "@huglead/shared/validators";
 import { checkWithSchema, useAutosave } from "../../hooks/useAutosave";
 import { ApiError, getErrorMessage } from "../../lib/api-response";
 import { reportError } from "../../lib/error-reporting";

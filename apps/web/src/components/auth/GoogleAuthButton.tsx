@@ -1,8 +1,8 @@
 "use client";
 
-import { GOOGLE_PROVIDER_ID } from "@automark/shared/constants";
-import { withReturnPath } from "@automark/shared/utils";
-import { Button, GoogleLogo } from "@automark/ui";
+import { GOOGLE_PROVIDER_ID } from "@huglead/shared/constants";
+import { withReturnPath } from "@huglead/shared/utils";
+import { Button, GoogleLogo } from "@huglead/ui";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useAuthRedirect } from "../../hooks/useAuthRedirect";

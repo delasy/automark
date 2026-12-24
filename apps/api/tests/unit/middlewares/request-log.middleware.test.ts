@@ -1,4 +1,4 @@
-import { errors, httpStatus } from "@automark/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -304,7 +304,7 @@ describe("requestLog error-scope tag", () => {
   it("tags a 5xx's error report with the X-Request-Id the response carries", async () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
     const app = makeApp();
-    const request = new Request(`https://api.automark.test/api/boom`);
+    const request = new Request(`https://api.huglead.test/api/boom`);
 
     const res = await withErrorScope(async () => app.fetch(request));
 

@@ -1,4 +1,4 @@
-import { httpStatus, storageKeys, time } from "@automark/shared/constants";
+import { httpStatus, storageKeys, time } from "@huglead/shared/constants";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";

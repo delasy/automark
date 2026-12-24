@@ -1,5 +1,5 @@
-import type { TeamSubscriptionUpdate } from "@automark/db";
-import { time } from "@automark/shared/constants";
+import type { TeamSubscriptionUpdate } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
 
 const PENDING_CHANGE_INTERVAL_MS = time.FIVE_MINUTES;
 

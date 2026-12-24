@@ -1,5 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
-import type { ChangeEmailBody, LoginMethodBody } from "@automark/shared/validators";
+import { httpStatus } from "@huglead/shared/constants";
+import type { ChangeEmailBody, LoginMethodBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -9,7 +9,7 @@ import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { fakePosthogIngest } from "../helpers/posthog-ingest.js";
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@automark/db");
+const { prisma } = await import("@huglead/db");
 const { emailService } = await import("../../src/services/email.service.js");
 const { magicLinkSendThrottle } = await import("../../src/lib/magic-link-throttle.js");
 const { changeEmailVerificationThrottle } = await import("../../src/lib/change-email-throttle.js");

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ClientResponse, RpcClient, SuccessStatusCode } from "@automark/rpc";
-import { queryKeys } from "@automark/shared/constants";
-import type { TeamPlanDto, TeamPlanResponse } from "@automark/shared/dtos";
+import type { ClientResponse, RpcClient, SuccessStatusCode } from "@huglead/rpc";
+import { queryKeys } from "@huglead/shared/constants";
+import type { TeamPlanDto, TeamPlanResponse } from "@huglead/shared/dtos";
 import { useMutation, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { invalidateTeamPlanOnCapError } from "../lib/plan-limit.util";

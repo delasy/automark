@@ -1,7 +1,7 @@
 "use client";
 
-import type { TeamDto } from "@automark/shared/dtos";
-import { Button } from "@automark/ui";
+import type { TeamDto } from "@huglead/shared/dtos";
+import { Button } from "@huglead/ui";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useOnboardingTeamSuggestion } from "../../hooks/useOnboardingTeamSuggestion";
 import { useTeamDetailsForm } from "../../hooks/useTeamDetailsForm";

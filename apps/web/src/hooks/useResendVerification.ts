@@ -1,6 +1,6 @@
 "use client";
 
-import { postSignInPath } from "@automark/shared/utils";
+import { postSignInPath } from "@huglead/shared/utils";
 import { useCallback, useEffect, useState } from "react";
 import { sendVerificationEmail } from "../lib/auth-client";
 import { currentPagePath } from "../lib/current-page-path";

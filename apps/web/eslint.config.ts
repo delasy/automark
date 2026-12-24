@@ -1,4 +1,4 @@
-import config from "@automark/eslint-config/next";
+import config from "@huglead/eslint-config/next";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig(config, {

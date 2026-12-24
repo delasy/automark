@@ -1,9 +1,9 @@
-import type { Team } from "@automark/db";
-import { TeamRoleSchema } from "@automark/storage-values";
+import type { Team } from "@huglead/db";
+import { TeamRoleSchema } from "@huglead/storage-values";
 import * as z from "zod";
 import { TeamAccessStateSchema, type TeamAccessStateDto } from "./team-plan.dto.js";
 
-export { TeamRoleSchema } from "@automark/storage-values";
+export { TeamRoleSchema } from "@huglead/storage-values";
 
 export type TeamRole = z.infer<typeof TeamRoleSchema>;
 
@@ -13,7 +13,7 @@ export type AssignableTeamRole = z.infer<typeof AssignableTeamRoleSchema>;
 
 export const TeamSchema = z.object({
   accessState: TeamAccessStateSchema.describe(
-    "Whether the team can use Automark fully or is restricted.",
+    "Whether the team can use Huglead fully or is restricted.",
   ),
   createdAt: z.string().describe("When the team was created."),
   id: z.uuid().describe("The team's id."),

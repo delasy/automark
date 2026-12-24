@@ -1,4 +1,4 @@
-import { routes } from "@automark/shared/constants";
+import { routes } from "@huglead/shared/constants";
 
 export function teamSwitchHref(pathname: string, activeSlug: string, nextSlug: string): string {
   const segments = pathname.split("/").filter((segment) => segment.length > 0);

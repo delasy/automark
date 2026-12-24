@@ -1,5 +1,5 @@
-import { team } from "@automark/shared/constants";
-import { isPossibleTeamSlug, slugifyTeamName, teamNameSchema } from "@automark/shared/validators";
+import { team } from "@huglead/shared/constants";
+import { isPossibleTeamSlug, slugifyTeamName, teamNameSchema } from "@huglead/shared/validators";
 
 const MAX_SLUG_VARIANT = 99;
 

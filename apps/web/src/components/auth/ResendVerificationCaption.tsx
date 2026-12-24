@@ -1,4 +1,4 @@
-import { Button, Text } from "@automark/ui";
+import { Button, Text } from "@huglead/ui";
 import type { UseResendVerificationResult } from "../../hooks/useResendVerification";
 
 interface ResendVerificationCaptionProps {

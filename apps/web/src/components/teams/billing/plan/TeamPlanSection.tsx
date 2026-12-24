@@ -1,8 +1,8 @@
 "use client";
 
-import { queryKeys, type TeamPlanKey } from "@automark/shared/constants";
-import type { TeamPlanDto } from "@automark/shared/dtos";
-import { Text } from "@automark/ui";
+import { queryKeys, type TeamPlanKey } from "@huglead/shared/constants";
+import type { TeamPlanDto } from "@huglead/shared/dtos";
+import { Text } from "@huglead/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSession } from "../../../../hooks/useSession";

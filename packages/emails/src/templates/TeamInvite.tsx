@@ -14,13 +14,13 @@ export function TeamInvite(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="you've been invited to a team on automark"
+      footerLinkLabel="huglead.example"
+      preview="you've been invited to a team on huglead"
     >
       <Text style={heading}>you&apos;ve been invited to {TEAM_NAME_TOKEN}</Text>
 
       <Text style={paragraph}>
-        {INVITER_NAME_TOKEN} invited you to join the {TEAM_NAME_TOKEN} team on automark as a{" "}
+        {INVITER_NAME_TOKEN} invited you to join the {TEAM_NAME_TOKEN} team on huglead as a{" "}
         {ROLE_TOKEN}. click the button below to accept the invitation and get started.
       </Text>
 

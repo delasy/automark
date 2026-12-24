@@ -1,4 +1,4 @@
-import type { Account } from "@automark/db";
+import type { Account } from "@huglead/db";
 import { revokeGoogleToken } from "./auth-google-revoke.js";
 import { reportError } from "./error-reporting.js";
 

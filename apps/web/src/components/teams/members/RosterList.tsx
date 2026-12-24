@@ -1,7 +1,7 @@
 "use client";
 
-import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@automark/shared/dtos";
-import { cn, Presence } from "@automark/ui";
+import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@huglead/shared/dtos";
+import { cn, Presence } from "@huglead/ui";
 import { useState } from "react";
 import { ListHint, useListHint } from "../../ListHint";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";

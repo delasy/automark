@@ -1,6 +1,6 @@
 import "../lib/zod-config";
 
-import { ERROR_ENVIRONMENTS } from "@automark/shared/error-tracking";
+import { ERROR_ENVIRONMENTS } from "@huglead/shared/error-tracking";
 import * as z from "zod";
 
 const clientSchema = z.object({

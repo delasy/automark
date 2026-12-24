@@ -1,7 +1,7 @@
 "use client";
 
-import { queryKeys } from "@automark/shared/constants";
-import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@automark/shared/dtos";
+import { queryKeys } from "@huglead/shared/constants";
+import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@huglead/shared/dtos";
 import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";

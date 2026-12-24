@@ -11,13 +11,13 @@ export function MagicLink(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="automark.example"
-      preview="your automark login link"
+      footerLinkLabel="huglead.example"
+      preview="your huglead login link"
     >
-      <Text style={heading}>log in to automark</Text>
+      <Text style={heading}>log in to huglead</Text>
 
       <Text style={paragraph}>
-        click the button below to log in to your automark account. this link will expire shortly and
+        click the button below to log in to your huglead account. this link will expire shortly and
         can only be used once.
       </Text>
 

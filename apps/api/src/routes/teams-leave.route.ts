@@ -1,11 +1,11 @@
-import { httpStatus, time } from "@automark/shared/constants";
+import type { RouteHandler } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
+import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
   SuccessResponseSchema,
   toSuccessResponseDto,
-} from "@automark/shared/dtos";
-import type { RouteHandler } from "@hono/zod-openapi";
-import { createRoute } from "@hono/zod-openapi";
+} from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";

@@ -1,5 +1,5 @@
-import { httpStatus } from "@automark/shared/constants";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { httpStatus } from "@huglead/shared/constants";
 import { describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
 import {

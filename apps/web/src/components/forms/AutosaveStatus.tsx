@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@automark/ui";
 import { CheckIcon } from "@heroicons/react/24/outline";
+import { cn } from "@huglead/ui";
 import type { AutosavePhase } from "../../hooks/useAutosave";
 
 const SAVING_LABEL = "Saving…";

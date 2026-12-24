@@ -6,7 +6,7 @@ import { UpdateBillingAddressBodySchema } from "../../src/validators/billing.val
 import { paddedText } from "./text-contract.js";
 
 const baseBody: UpdateBillingAddressBody = {
-  name: "Automark Inc",
+  name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
   line2: null,
@@ -29,7 +29,7 @@ describe("UpdateBillingAddressBodySchema", () => {
   it("rejects a billing name containing angle brackets", () => {
     const result = UpdateBillingAddressBodySchema.safeParse({
       ...baseBody,
-      name: "<Automark Inc>",
+      name: "<Huglead Inc>",
     });
 
     expect(result.success).toBe(false);

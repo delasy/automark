@@ -1,8 +1,8 @@
 "use client";
 
-import { routes } from "@automark/shared/constants";
-import { Button, cn, Text } from "@automark/ui";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
+import { Button, cn, Text } from "@huglead/ui";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 
 export function ReactivateTeamBanner() {

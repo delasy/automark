@@ -88,7 +88,7 @@ jobs:
           echo "::remove-matcher owner=eslint-compact::"
 
       - name: Type-check & lint
-        run: bun run turbo run type-check lint --filter='!@automark/iac'
+        run: bun run turbo run type-check lint --filter='!@huglead/iac'
 
       - name: Type-check scripts
         run: bun run type-check:scripts
@@ -131,7 +131,7 @@ jobs:
 
       - name: Build database dependencies
         if: steps.select.outputs.d1 != 'false'
-        run: bun run turbo run build --filter=@automark/db
+        run: bun run turbo run build --filter=@huglead/db
 
       - name: Apply migrations to the local D1 database
         if: steps.select.outputs.d1 != 'false'
@@ -157,16 +157,16 @@ jobs:
           SOLO_CHANGED_FILTERS: ${{ steps.select.outputs.solo_changed_filters }}
           SOLO_FULL_FILTERS: ${{ steps.select.outputs.solo_full_filters }}
         run: |
-          # @automark/web's unit suite runs after the others, never beside them: batched, its cold
+          # @huglead/web's unit suite runs after the others, never beside them: batched, its cold
           # module loading times out slow beforeAll hooks. In select mode, SOLO_SUITE in
           # scripts/ci-test-select.ts splits it out into the SOLO_* filters below.
           if [ "$MODE" != select ]; then
-            bun run turbo run test '--filter=!@automark/web' --concurrency=100% -- --retry=2 --includeTaskLocation
-            bun run turbo run test --filter=@automark/web
+            bun run turbo run test '--filter=!@huglead/web' --concurrency=100% -- --retry=2 --includeTaskLocation
+            bun run turbo run test --filter=@huglead/web
             exit 0
           fi
 
-          # Each list is space-separated words read into an array: --filter=@automark/<name>,
+          # Each list is space-separated words read into an array: --filter=@huglead/<name>,
           # or <workspace dir>:<test file> in OUT_OF_PROCESS_TESTS.
           read -ra full_filters <<<"$FULL_FILTERS"
           read -ra changed_filters <<<"$CHANGED_FILTERS"

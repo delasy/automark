@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { onboardingSteps, routes } from "../../src/constants/route.constant.js";
 
-const ORIGIN = "https://automark.test";
+const ORIGIN = "https://huglead.test";
 
 const slug = fc.stringMatching(/^[a-z0-9][a-z0-9-]{0,30}$/);
 const anyId = fc.string({ minLength: 1 });

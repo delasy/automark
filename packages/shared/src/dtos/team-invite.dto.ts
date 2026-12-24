@@ -1,4 +1,4 @@
-import type { TeamInvitePreview, TeamInviteWithInviter, TeamMemberWithUser } from "@automark/db";
+import type { TeamInvitePreview, TeamInviteWithInviter, TeamMemberWithUser } from "@huglead/db";
 import * as z from "zod";
 import { time } from "../constants/time.constant.js";
 import { AssignableTeamRoleSchema, TeamRoleSchema, type AssignableTeamRole } from "./team.dto.js";

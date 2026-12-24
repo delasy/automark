@@ -3,8 +3,8 @@ import type {
   RenderedEmail,
   RenderEmailChangedParams,
   RenderPlanDowngradeDroppedParams,
-} from "@automark/emails";
-import { httpStatus } from "@automark/shared/constants";
+} from "@huglead/emails";
+import { httpStatus } from "@huglead/shared/constants";
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -92,12 +92,12 @@ const {
   mockEnv: {
     E2E: false,
     RESEND_API_KEY: "re_test_key" as string | undefined,
-    APP_URL: "https://automark.example",
-    CDN_URL: "https://dev.cdn.automark.example",
+    APP_URL: "https://huglead.example",
+    CDN_URL: "https://dev.cdn.huglead.example",
   },
 }));
 
-vi.mock("@automark/emails", () => ({
+vi.mock("@huglead/emails", () => ({
   renderChangeEmailConfirmationEmail: mockRenderChangeEmailConfirmationEmail,
   renderChangeEmailVerificationEmail: mockRenderChangeEmailVerificationEmail,
   renderEmailChangedEmail: mockRenderEmailChangedEmail,
@@ -109,12 +109,12 @@ vi.mock("@automark/emails", () => ({
   renderPlanDowngradeDroppedEmail: mockRenderPlanDowngradeDroppedEmail,
 }));
 
-vi.mock("@automark/shared/constants", async (importOriginal) => ({
-  httpStatus: (await importOriginal<typeof import("@automark/shared/constants")>()).httpStatus,
+vi.mock("@huglead/shared/constants", async (importOriginal) => ({
+  httpStatus: (await importOriginal<typeof import("@huglead/shared/constants")>()).httpStatus,
   emails: {
-    hello: "hello@automark.example",
-    helloSender: "hello@mail.automark.example",
-    support: "support@automark.example",
+    hello: "hello@huglead.example",
+    helloSender: "hello@mail.huglead.example",
+    support: "support@huglead.example",
   },
   planLabels: { solo: "Solo", team: "Team", business: "Business", enterprise: "Enterprise" },
   routes: {
@@ -166,17 +166,17 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   mockEnv.E2E = false;
   mockEnv.RESEND_API_KEY = "re_test_key";
-  mockEnv.APP_URL = "https://automark.example";
-  mockEnv.CDN_URL = "https://dev.cdn.automark.example";
+  mockEnv.APP_URL = "https://huglead.example";
+  mockEnv.CDN_URL = "https://dev.cdn.huglead.example";
   mockRenderMagicLinkEmail.mockReturnValue({
-    subject: "Your Automark login link",
-    html: "<p>log in at https://automark.example/api/auth/magic-link/verify?token=m</p>",
-    text: "log in at https://automark.example/api/auth/magic-link/verify?token=m",
+    subject: "Your Huglead login link",
+    html: "<p>log in at https://huglead.example/api/auth/magic-link/verify?token=m</p>",
+    text: "log in at https://huglead.example/api/auth/magic-link/verify?token=m",
   });
   mockRenderPasswordChangedEmail.mockReturnValue({
     subject: "Your password was changed",
-    html: "<p>your password was changed, contact support@automark.example</p>",
-    text: "your password was changed, contact support@automark.example",
+    html: "<p>your password was changed, contact support@huglead.example</p>",
+    text: "your password was changed, contact support@huglead.example",
   });
   mockRenderPlanDowngradeDroppedEmail.mockReturnValue({
     subject: "Alpha stays on Business",
@@ -191,7 +191,7 @@ afterEach(() => {
 });
 
 const downgrade = {
-  toEmail: "owner@automark.com",
+  toEmail: "owner@huglead.com",
   teamName: "Alpha",
   teamSlug: "alpha",
   plan: "team",
@@ -206,8 +206,8 @@ describe("EmailService constructor", () => {
     fetchMock.mockResolvedValueOnce(resendAccepted());
 
     await new EmailService().sendMagicLink(
-      "alice@automark.com",
-      "https://api.automark.example/login-link",
+      "alice@huglead.com",
+      "https://api.huglead.example/login-link",
     );
 
     expect(lastSend().headers.get("Authorization")).toBe("Bearer re_test_key");
@@ -218,8 +218,8 @@ describe("EmailService constructor", () => {
     vi.spyOn(console, "log").mockReturnValue(undefined);
 
     await new EmailService().sendMagicLink(
-      "alice@automark.com",
-      "https://api.automark.example/login-link",
+      "alice@huglead.com",
+      "https://api.huglead.example/login-link",
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -229,63 +229,63 @@ describe("EmailService constructor", () => {
     {
       method: "sendChangeEmailConfirmation",
       render: mockRenderChangeEmailConfirmationEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com", "new@automark.com"],
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com", "new@huglead.com"],
       send: (service: EmailServiceInstance) =>
         service.sendChangeEmailConfirmation(
-          "alice@automark.com",
-          "new@automark.com",
-          "https://api.automark.example/verify",
+          "alice@huglead.com",
+          "new@huglead.com",
+          "https://api.huglead.example/verify",
         ),
     },
     {
       method: "sendChangeEmailVerification",
       render: mockRenderChangeEmailVerificationEmail,
-      recipient: "new@automark.com",
-      typed: ["new@automark.com"],
+      recipient: "new@huglead.com",
+      typed: ["new@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendChangeEmailVerification("new@automark.com", "https://automark.example/verify"),
+        service.sendChangeEmailVerification("new@huglead.com", "https://huglead.example/verify"),
     },
     {
       method: "sendEmailChanged",
       render: mockRenderEmailChangedEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com", "new@automark.com"],
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com", "new@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendEmailChanged("alice@automark.com", "new@automark.com"),
+        service.sendEmailChanged("alice@huglead.com", "new@huglead.com"),
     },
     {
       method: "sendEmailVerification",
       render: mockRenderEmailVerificationEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com"],
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendEmailVerification("alice@automark.com", "https://api.automark.example/verify"),
+        service.sendEmailVerification("alice@huglead.com", "https://api.huglead.example/verify"),
     },
     {
       method: "sendMagicLink",
       render: mockRenderMagicLinkEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com"],
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendMagicLink("alice@automark.com", "https://api.automark.example/login-link"),
+        service.sendMagicLink("alice@huglead.com", "https://api.huglead.example/login-link"),
     },
     {
       method: "sendPasswordReset",
       render: mockRenderPasswordResetEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com"],
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendPasswordReset("alice@automark.com", "https://automark.example/reset-password"),
+        service.sendPasswordReset("alice@huglead.com", "https://huglead.example/reset-password"),
     },
     {
       method: "sendTeamInvite",
       render: mockRenderTeamInviteEmail,
-      recipient: "invitee@automark.com",
-      typed: ["invitee@automark.com"],
+      recipient: "invitee@huglead.com",
+      typed: ["invitee@huglead.com"],
       send: (service: EmailServiceInstance) =>
         service.sendTeamInvite({
-          toEmail: "invitee@automark.com",
+          toEmail: "invitee@huglead.com",
           token: "tok_1",
           teamName: "Alpha",
           inviterName: "Olivia",
@@ -295,16 +295,16 @@ describe("EmailService constructor", () => {
     {
       method: "sendPlanDowngradeDropped",
       render: mockRenderPlanDowngradeDroppedEmail,
-      recipient: "owner@automark.com",
-      typed: ["owner@automark.com"],
+      recipient: "owner@huglead.com",
+      typed: ["owner@huglead.com"],
       send: (service: EmailServiceInstance) => service.sendPlanDowngradeDropped(downgrade),
     },
     {
       method: "sendPasswordChanged",
       render: mockRenderPasswordChangedEmail,
-      recipient: "alice@automark.com",
-      typed: ["alice@automark.com"],
-      send: (service: EmailServiceInstance) => service.sendPasswordChanged("alice@automark.com"),
+      recipient: "alice@huglead.com",
+      typed: ["alice@huglead.com"],
+      send: (service: EmailServiceInstance) => service.sendPasswordChanged("alice@huglead.com"),
     },
   ])(
     "$method sends nothing and logs only a hashed recipient when no API key is configured",
@@ -332,8 +332,8 @@ describe("EmailService Resend transport", () => {
 
     await expect(
       new EmailService().sendMagicLink(
-        "alice@automark.com",
-        "https://api.automark.example/login-link",
+        "alice@huglead.com",
+        "https://api.huglead.example/login-link",
       ),
     ).resolves.toBeUndefined();
   });
@@ -345,8 +345,8 @@ describe("EmailService Resend transport", () => {
 
     await expect(
       new EmailService().sendMagicLink(
-        "alice@automark.com",
-        "https://api.automark.example/login-link",
+        "alice@huglead.com",
+        "https://api.huglead.example/login-link",
       ),
     ).rejects.toThrow("Resend send failed (application_error): HTTP 502");
   });
@@ -361,8 +361,8 @@ describe("EmailService Resend transport", () => {
 
     await expect(
       new EmailService().sendMagicLink(
-        "alice@automark.com",
-        "https://api.automark.example/login-link",
+        "alice@huglead.com",
+        "https://api.huglead.example/login-link",
       ),
     ).rejects.toThrow("Resend send failed (application_error): HTTP 500");
   });
@@ -372,8 +372,8 @@ describe("EmailService Resend transport", () => {
     fetchMock.mockRejectedValueOnce(networkError);
 
     const sent = new EmailService().sendMagicLink(
-      "alice@automark.com",
-      "https://api.automark.example/login-link",
+      "alice@huglead.com",
+      "https://api.huglead.example/login-link",
     );
 
     await expect(sent).rejects.toThrow(
@@ -409,7 +409,7 @@ describe("EmailService.sendPasswordChanged", () => {
     );
 
     await expect(
-      new EmailService().sendPasswordChanged("alice@automark.com"),
+      new EmailService().sendPasswordChanged("alice@huglead.com"),
     ).resolves.toBeUndefined();
 
     expect(mockReportError).toHaveBeenCalledWith(
@@ -423,9 +423,9 @@ describe("EmailService.sendPasswordChanged", () => {
   it("hashes the recipient in the error-report extra, never logging the raw address", async () => {
     fetchMock.mockRejectedValueOnce(new Error("network down"));
 
-    await new EmailService().sendPasswordChanged("alice@automark.com");
+    await new EmailService().sendPasswordChanged("alice@huglead.com");
 
-    const recipientHash = createHash("sha256").update("alice@automark.com").digest("hex");
+    const recipientHash = createHash("sha256").update("alice@huglead.com").digest("hex");
     expect(mockReportError).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({

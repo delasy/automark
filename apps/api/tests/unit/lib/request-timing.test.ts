@@ -1,9 +1,9 @@
-import type { D1QueryObserver } from "@automark/db";
+import type { D1QueryObserver } from "@huglead/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { d1Observers } = vi.hoisted(() => ({ d1Observers: new Array<D1QueryObserver | null>() }));
 
-vi.mock("@automark/db", () => ({
+vi.mock("@huglead/db", () => ({
   observeD1Queries: (observer: D1QueryObserver | null) => {
     d1Observers.push(observer);
   },

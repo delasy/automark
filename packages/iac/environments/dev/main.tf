@@ -1,5 +1,5 @@
 locals {
-  name = "automark-dev"
+  name = "huglead-dev"
 
   worktree_web_origins = [for offset in range(100, 1000) : "http://localhost:${var.dev_port_base + offset}"]
   cors_allowed_origins = concat(["http://localhost:${var.dev_port_base}"], var.cors_allowed_origins, local.worktree_web_origins)

@@ -1,5 +1,5 @@
-import { storageKeys, time } from "@automark/shared/constants";
-import { callDurableObject, type DurableObjectFetchStub } from "@automark/shared/utils";
+import { storageKeys, time } from "@huglead/shared/constants";
+import { callDurableObject, type DurableObjectFetchStub } from "@huglead/shared/utils";
 import * as z from "zod";
 import { bindings, durableObject } from "../bindings.js";
 

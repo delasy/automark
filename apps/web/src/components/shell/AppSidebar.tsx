@@ -1,10 +1,10 @@
 "use client";
 
-import type { ChangelogCard } from "@automark/shared/changelog";
-import { routes } from "@automark/shared/constants";
-import type { TeamDto } from "@automark/shared/dtos";
-import { cn, MonoLabel, Text } from "@automark/ui";
 import { ArrowLeftIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+import type { ChangelogCard } from "@huglead/shared/changelog";
+import { routes } from "@huglead/shared/constants";
+import type { TeamDto } from "@huglead/shared/dtos";
+import { cn, MonoLabel, Text } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useId, type ReactNode, type Ref } from "react";
 import {

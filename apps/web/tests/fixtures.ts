@@ -1,4 +1,4 @@
-import { authStorageStatePath, e2e, type E2ETestUser } from "@automark/shared/constants";
+import { authStorageStatePath, e2e, type E2ETestUser } from "@huglead/shared/constants";
 import { test as base, request, type APIRequestContext } from "@playwright/test";
 import { apiBaseUrl, webOrigin } from "./ports";
 import { seedConsentCookie } from "./support/consent";

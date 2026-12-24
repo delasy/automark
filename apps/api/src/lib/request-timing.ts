@@ -1,4 +1,4 @@
-import { observeD1Queries } from "@automark/db";
+import { observeD1Queries } from "@huglead/db";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export type TimingStage = "d1" | "do" | "membership" | "ratelimit" | "session";

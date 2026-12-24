@@ -23,30 +23,30 @@ step() {
 install_deps() { step install ./dx.sh bun install --frozen-lockfile; }
 generate_client() { step db:generate ./dx.sh bun run --cwd packages/db db:generate; }
 build_packages() {
-  step "package build" ./dx.sh bun run turbo run build --filter='./packages/*' --filter='@automark/api^...'
+  step "package build" ./dx.sh bun run turbo run build --filter='./packages/*' --filter='@huglead/api^...'
 }
 migrate_db() { step migrate ./dx.sh bun run --cwd packages/db db:migrate:dev; }
 
 set_up_new() {
   local environment
 
-  if [ "${AUTOMARK_WT_SKIP_INSTALL:-0}" = 1 ]; then
-    log "AUTOMARK_WT_SKIP_INSTALL=1; skipping dependencies, the package build, Playwright and the local database"
+  if [ "${HUGLEAD_WT_SKIP_INSTALL:-0}" = 1 ]; then
+    log "HUGLEAD_WT_SKIP_INSTALL=1; skipping dependencies, the package build, Playwright and the local database"
   else
     install_deps
     generate_client
     build_packages
     step "Playwright Chromium" ./dx.sh bun run --cwd apps/web playwright install chromium
-    if [ "${AUTOMARK_WT_SKIP_DB:-0}" = 1 ]; then
-      log "AUTOMARK_WT_SKIP_DB=1; skipping the local database"
+    if [ "${HUGLEAD_WT_SKIP_DB:-0}" = 1 ]; then
+      log "HUGLEAD_WT_SKIP_DB=1; skipping the local database"
     else
       migrate_db
       step seed ./dx.sh bun run --cwd packages/db db:seed
     fi
   fi
 
-  if [ "${AUTOMARK_WT_SKIP_TF:-0}" = 1 ]; then
-    log "AUTOMARK_WT_SKIP_TF=1; skipping Terraform initialization"
+  if [ "${HUGLEAD_WT_SKIP_TF:-0}" = 1 ]; then
+    log "HUGLEAD_WT_SKIP_TF=1; skipping Terraform initialization"
     return
   fi
   for environment in dev prod; do

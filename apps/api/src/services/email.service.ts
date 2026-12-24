@@ -9,11 +9,11 @@ import {
   renderPlanDowngradeDroppedEmail,
   renderTeamInviteEmail,
   type RenderedEmail,
-} from "@automark/emails";
-import type { TeamPlanKey } from "@automark/shared/constants";
-import { emails, planLabels, routes } from "@automark/shared/constants";
-import type { AssignableTeamRole } from "@automark/shared/dtos";
-import { readJsonBodyOrNull } from "@automark/shared/utils";
+} from "@huglead/emails";
+import type { TeamPlanKey } from "@huglead/shared/constants";
+import { emails, planLabels, routes } from "@huglead/shared/constants";
+import type { AssignableTeamRole } from "@huglead/shared/dtos";
+import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
 import * as z from "zod";
 import { env } from "../env.js";
@@ -135,7 +135,7 @@ export class EmailService {
     const { subject, html, text } = render();
 
     const payload: ResendSendPayload = {
-      from: `Automark <${emails.helloSender}>`,
+      from: `Huglead <${emails.helloSender}>`,
       to: toEmail,
       reply_to: emails.support,
       subject,
