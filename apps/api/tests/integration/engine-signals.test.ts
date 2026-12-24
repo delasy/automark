@@ -85,13 +85,13 @@ afterAll(async () => {
 });
 
 describe("storing signals on D1 (integration)", () => {
-  it("drops signals older than 14 days or without a web link", async () => {
-    const age = 2 * time.ONE_WEEK;
+  it("drops signals older than 30 days or without a web link", async () => {
+    const daysAgo = (days: number) => new Date(NOW.getTime() - days * time.ONE_DAY);
     const inserted = await storeSignals(
       query,
       [
-        newSignal("just-in-time", { postedAt: new Date(NOW.getTime() - age) }),
-        newSignal("too-old", { postedAt: new Date(NOW.getTime() - age - 1) }),
+        newSignal("just-in-time", { postedAt: daysAgo(29) }),
+        newSignal("too-old", { postedAt: daysAgo(31) }),
         newSignal("undated", { postedAt: new Date(Number.NaN) }),
         newSignal("script", { url: "javascript:alert(1)" }),
         newSignal("relative", { url: "/posts/1" }),

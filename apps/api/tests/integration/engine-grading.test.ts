@@ -168,7 +168,7 @@ describe("grading signals on D1 (integration)", () => {
           : gradeFor(signal, { intent: 20, fit: 50, whyNow: "www.notes.example" }),
       ),
     );
-    const justInTime = new Date(NOW.getTime() - 2 * time.ONE_WEEK);
+    const justInTime = new Date(NOW.getTime() - time.THIRTY_DAYS);
     await storeSignals(
       query,
       [

@@ -7,14 +7,18 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { leadsFound } from "../leads-found.js";
+import { profileConstants } from "../profile/constants.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import {
   askForDescription,
+  isBuildStalled,
   needsDescription,
   NO_PRODUCT,
   productNotFound,
 } from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
+import { describeFewLeads } from "./few-leads.js";
 import {
   describeLead,
   describeMessages,
@@ -28,6 +32,11 @@ const EXCERPT_MAX_LENGTH = 500;
 
 const NOTHING_NEW =
   "Tell the founder that nothing is new and that Huglead keeps searching, and check again tomorrow";
+
+const NOTHING_NEW_YET =
+  "Tell the founder that nothing is new yet and that more searches are running, and call list_leads again in two minutes";
+const MORE_SEARCHES =
+  "Also say that more searches are running, and call list_leads again in two minutes for more.";
 
 const ASK_WHAT_HAPPENED =
   "Ask the founder what has happened with these leads since, and record it with record_outcomes.";
@@ -45,12 +54,13 @@ const FOUND_STEPS: Record<LeadStatus, string> = {
 };
 
 interface Situation {
-  building: boolean;
   counts: Record<LeadStatus, number>;
   found: boolean;
+  productId: string | undefined;
+  products: readonly Product[];
   searching: boolean;
   status: LeadStatus;
-  undescribed: Product | undefined;
+  teamId: string;
 }
 
 function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
@@ -58,26 +68,46 @@ function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[
   return best === undefined ? null : { ...best, why_channel: lead.channelReason };
 }
 
-function describeSituation({
-  building,
+async function describeSituation({
   counts,
   found,
+  productId,
+  products,
   searching,
   status,
-  undescribed,
-}: Situation): ToolResult {
-  if (found) {
-    return { status: "found", next_step: FOUND_STEPS[status] };
+  teamId,
+}: Situation): Promise<ToolResult> {
+  const undescribed = products.find(needsDescription);
+
+  if (!found && undescribed !== undefined) {
+    return { status: "no_leads", next_step: askForDescription(undescribed) };
   }
 
-  if (undescribed !== undefined) {
-    return { status: "no_leads", next_step: askForDescription(undescribed) };
+  const people = leadsFound(counts);
+  const building = products.some(
+    (product) => product.status === "building" && !isBuildStalled(product),
+  );
+  const shortOfLeads =
+    status === "ready" &&
+    people < profileConstants.leadGoal &&
+    !building &&
+    products.some((product) => product.status === "ready");
+  const moreComing = shortOfLeads && searching;
+  const fewLeads =
+    shortOfLeads && !searching ? await describeFewLeads({ counts, productId, teamId }) : null;
+  const few = fewLeads === null ? "" : ` ${fewLeads}`;
+
+  if (found) {
+    return {
+      status: "found",
+      next_step: `${FOUND_STEPS[status]}${moreComing ? ` ${MORE_SEARCHES}` : few}`,
+    };
   }
 
   if (counts[status] > 0) {
     return {
       status: "no_leads",
-      next_step: `${NOTHING_NEW}; earlier leads exist, and list_leads without days and skip shows them.`,
+      next_step: `${moreComing ? NOTHING_NEW_YET : NOTHING_NEW}; earlier leads exist, and list_leads without days and skip shows them.${few}`,
     };
   }
 
@@ -92,8 +122,7 @@ function describeSituation({
   if (status === "ready" && counts.new > 0) {
     return {
       ...LEADS_IN_PREPARATION,
-      next_step:
-        "Tell the founder that leads are being prepared, and call list_leads again in a minute.",
+      next_step: `Tell the founder that leads are being prepared, and call list_leads again in a minute.${few}`,
     };
   }
 
@@ -101,11 +130,14 @@ function describeSituation({
     return {
       ...LEADS_IN_PREPARATION,
       next_step:
-        "Tell the founder that the first searches are running, and call list_leads again in a minute.",
+        "Tell the founder that searches are running, and call list_leads again in a minute.",
     };
   }
 
-  return { status: "no_leads", next_step: `${NOTHING_NEW}.` };
+  return {
+    status: "no_leads",
+    next_step: fewLeads !== null && people === 0 ? fewLeads : `${NOTHING_NEW}.${few}`,
+  };
 }
 
 export const listLeadsTool = defineTool({
@@ -170,14 +202,14 @@ export const listLeadsTool = defineTool({
       ({ leadId }) => leadId,
     );
 
-    const asked = products.filter(({ id }) => productId === undefined || id === productId);
-    const { next_step: nextStep, ...situation } = describeSituation({
-      building: asked.some((product) => product.status === "building"),
+    const { next_step: nextStep, ...situation } = await describeSituation({
       counts,
       found: page.length > 0,
+      productId,
+      products: products.filter(({ id }) => productId === undefined || id === productId),
       searching,
       status,
-      undescribed: asked.find(needsDescription),
+      teamId,
     });
 
     return {

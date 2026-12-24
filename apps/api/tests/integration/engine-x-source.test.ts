@@ -23,10 +23,10 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
 const FIRST_SEARCH = `alternative to orbit since_time:${String(
-  (NOW.getTime() - time.ONE_WEEK) / time.ONE_SECOND,
+  (NOW.getTime() - time.THIRTY_DAYS) / time.ONE_SECOND,
 )}`;
 const AN_HOUR_LATER_SEARCH = `alternative to orbit since_time:${String(
-  (NOW.getTime() + time.ONE_HOUR - time.ONE_WEEK) / time.ONE_SECOND,
+  (NOW.getTime() + time.ONE_HOUR - time.THIRTY_DAYS) / time.ONE_SECOND,
 )}`;
 const TREG_URL = "https://treg.to/call/anyapi.x.search.posts";
 const TEXT = "Any alternative to Orbit for a two-person studio?";
@@ -120,7 +120,8 @@ describe("polling X on D1 (integration)", () => {
       ],
       "page-2",
     );
-    answerSocialData(FIRST_SEARCH, [tweet("997")], "page-3", "page-2");
+    const reworded = tweet("997", { full_text: "Which tool could replace Orbit?" });
+    answerSocialData(FIRST_SEARCH, [reworded], "page-3", "page-2");
     answerSocialData(FIRST_SEARCH, [tweet("996")], "page-4", "page-3");
 
     await expect(poll(query)).resolves.toBe("acknowledged");
@@ -159,7 +160,7 @@ describe("polling X on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it("keeps the first page when the second fails, and reads the week again next time", async () => {
+  it("keeps the first page when the second fails, and reads the whole first look again next time", async () => {
     const query = await subscribeX();
     await prisma.signalQuery.update({ where: { id: query.id }, data: { cursor: "page-9" } });
     answerSocialData(FIRST_SEARCH, [tweet("999")], "page-2");
@@ -210,7 +211,7 @@ describe("switching X to its backup on D1 (integration)", () => {
     expect(primary).toHaveLength(3);
     expect(backup).toHaveLength(1);
     await expect(backup[0]?.json()).resolves.toEqual({
-      query: "alternative to orbit since:2026-12-17",
+      query: "alternative to orbit since:2026-11-24",
       queryType: "Latest",
       limit: 20,
     });

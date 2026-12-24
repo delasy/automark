@@ -12,6 +12,7 @@ export interface SubscribeInput extends QueryDescription {
 interface Subscription {
   created: boolean;
   query: SignalQuery;
+  subscribed: boolean;
 }
 
 export async function subscribeProduct(
@@ -29,7 +30,10 @@ export async function subscribeProduct(
   });
   const target = { now, productId: product.id, queryId: found.id };
 
-  await repositories.productQuery.subscribe({ ...target, teamId: product.teamId });
+  const subscribed = await repositories.productQuery.subscribe({
+    ...target,
+    teamId: product.teamId,
+  });
   const reactivated = await repositories.signalQuery.activateIfStopped(found.id, now);
   const query: SignalQuery = reactivated ? { ...found, status: "active", nextRunAt: now } : found;
 
@@ -39,5 +43,5 @@ export async function subscribeProduct(
     await dispatchQueries([query], now);
   }
 
-  return { created, query };
+  return { created, query, subscribed };
 }

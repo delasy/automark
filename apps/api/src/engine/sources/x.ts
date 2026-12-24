@@ -5,7 +5,8 @@ import { usageRecorder } from "../usage.js";
 import { tweetSearch } from "../vendors/socialdata.js";
 import { tregClient } from "../vendors/treg.js";
 import type { SignalSourceAdapter } from "./adapter.js";
-import { containsPhrase, searchWords } from "./phrase-check.js";
+import { searchWords } from "./phrase-check.js";
+import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
 import {
   isNewerPost,
@@ -82,7 +83,7 @@ export const adapter: SignalSourceAdapter = {
 
     const { phrase } = spec;
     const newestId = OptionalPostIdSchema.parse(cursor);
-    const firstLook = new Date(Date.now() - engineConstants.firstLookBackMs);
+    const firstLook = new Date(Date.now() - engineConstants.firstLookBackMs.x);
     const { isComplete, posts } = await readPosts(query, {
       words: searchWords(phrase),
       since: newestId === null ? firstLook : since,
@@ -95,7 +96,7 @@ export const adapter: SignalSourceAdapter = {
 
     return {
       signals: posts
-        .filter((post) => isNewerPost(post.id, newestId) && containsPhrase(post.text, phrase))
+        .filter((post) => isNewerPost(post.id, newestId) && matchesPhrase(phrase, post.text))
         .map((post) => toXSignal(post, kind)),
       cursor: isComplete ? newestRead : newestId,
       usage: ALREADY_RECORDED,

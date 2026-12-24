@@ -1,4 +1,4 @@
-import type { Prisma, SignalSource } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ProductQueryRepository } from "../../src/repositories/product-query.repository.js";
 import {
@@ -29,8 +29,10 @@ beforeEach(async () => {
 
 describe("ProductQueryRepository on D1", () => {
   it("subscribes once, drops once and revives a dropped subscription", async () => {
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: SECOND });
+    const subscribe = async (now: Date) =>
+      subscriptions().subscribe({ ...PAIR, teamId: "t_1", now });
+    await expect(subscribe(FIRST)).resolves.toBe(true);
+    await expect(subscribe(SECOND)).resolves.toBe(false);
 
     const [live, ...others] = await subscriptions().listByProductId("p_1");
     expect(others).toEqual([]);
@@ -47,10 +49,18 @@ describe("ProductQueryRepository on D1", () => {
       { droppedAt: SECOND },
     ]);
 
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: THIRD });
+    await expect(subscribe(THIRD)).resolves.toBe(true);
     await expect(subscriptions().listByProductId("p_1")).resolves.toMatchObject([
       { id: live?.id, droppedAt: null, subscribedAt: THIRD },
     ]);
+  });
+
+  it("drops a search only while it has the number of leads asked for", async () => {
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
+    await subscriptions().recordGrades({ ...PAIR, graded: 0, leads: 1, now: SECOND });
+
+    await expect(subscriptions().drop({ ...PAIR, leadCount: 0, now: THIRD })).resolves.toBe(false);
+    await expect(subscriptions().drop({ ...PAIR, leadCount: 1, now: THIRD })).resolves.toBe(true);
   });
 
   it("adds up grades and moves the last lead only when there was one", async () => {
@@ -111,17 +121,17 @@ const CLAIM = { claimedAt: daysAgo(6), limits: LIMITS, now: NOW };
 interface JudgedSearch {
   grade?: Partial<Prisma.SignalGradeUncheckedCreateInput>;
   product?: Partial<Prisma.ProductUncheckedCreateInput>;
-  source?: SignalSource;
+  query?: Partial<Prisma.SignalQueryUncheckedCreateInput>;
   subscription?: Partial<Prisma.ProductQueryUncheckedCreateInput>;
   teamId?: string;
 }
 
 async function seedJudged(
   id: string,
-  { grade, product, source = "reddit", subscription, teamId = "t_paying" }: JudgedSearch = {},
+  { grade, product, query, subscription, teamId = "t_paying" }: JudgedSearch = {},
 ): Promise<void> {
   await seedProduct(d1.client, id, teamId, { status: "ready", ...product });
-  await seedQuery(d1.client, id, { source });
+  await seedQuery(d1.client, id, query);
   await d1.client.productQuery.create({
     data: { productId: id, queryId: id, teamId, subscribedAt: daysAgo(7), ...subscription },
   });
@@ -159,8 +169,8 @@ describe("dead searches on D1", () => {
       dropped: { subscription: { droppedAt: daysAgo(1) }, product: { status: "paused" } },
     };
     const unfair: Record<string, JudgedSearch> = {
-      silent_source: { source: "x" },
-      source_that_never_ran: { source: "web" },
+      silent_source: { query: { source: "x" } },
+      source_that_never_ran: { query: { source: "web" } },
       paused: { product: { status: "paused" } },
       building: { product: { status: "building" } },
       lapsed: { teamId: "t_lapsed" },
@@ -229,5 +239,62 @@ describe("dead searches on D1", () => {
 
     const dropped = await d1.client.productQuery.findMany({ where: { droppedAt: NOW } });
     expect(dropped.map(({ queryId }) => queryId)).toEqual(["q_dead"]);
+  });
+});
+
+describe("searches for buyers on D1", () => {
+  it("are the live phrase searches of ready products, with how far each one is", async () => {
+    const ran = { lastRunAt: NOW };
+    const subscription = { gradedCount: 5, leadCount: 1 };
+    const listed: Record<string, JudgedSearch> = {
+      no_posts: { query: ran },
+      graded: { grade: { gradedAt: NOW }, query: { ...ran, source: "x" }, subscription },
+      grade_of_other_search: { grade: { queryId: "q_1" }, query: { ...ran, source: "linkedin" } },
+      never_ran: {},
+      never_ran_with_stored_post: { grade: { gradedAt: null } },
+      not_fully_graded: { grade: { gradedAt: null }, query: ran },
+    };
+    const others: Record<string, JudgedSearch> = {
+      on_the_web: { query: { ...ran, source: "web" } },
+      rival: {
+        query: {
+          ...ran,
+          source: "linkedin",
+          spec: { type: "competitor", domain: "rival.example", linkedinUrl: "https://a.example" },
+        },
+      },
+      dropped: { query: ran, subscription: { droppedAt: NOW } },
+      paused: { product: { status: "paused" }, query: ran },
+      building: { product: { status: "building" }, query: ran },
+      lapsed: { query: ran, teamId: "t_lapsed" },
+      of_other_team: { query: ran, teamId: "t_other" },
+    };
+    await seedTeam(d1.client, "t_paying");
+    await seedSubscription(d1.client, "t_paying");
+    await seedTeam(d1.client, "t_other");
+    await seedSubscription(d1.client, "t_other");
+    await seedTeam(d1.client, "t_lapsed");
+    await seedSubscription(d1.client, "t_lapsed", { status: "canceled" });
+
+    for (const [id, search] of Object.entries({ ...listed, ...others })) {
+      await seedJudged(id, search);
+    }
+
+    const list = async (teamId: string, productId?: string) =>
+      subscriptions().listBuyerSearches({ productId, teamId });
+    const found = await list("t_paying");
+
+    expect(Object.fromEntries(found.map(({ progress, queryId }) => [queryId, progress]))).toEqual({
+      no_posts: "finished",
+      graded: "finished",
+      grade_of_other_search: "finished",
+      never_ran: "not_run",
+      never_ran_with_stored_post: "not_run",
+      not_fully_graded: "grading",
+    });
+    await expect(list("t_paying", "graded")).resolves.toEqual([
+      { ...subscription, progress: "finished", queryId: "graded", source: "x" },
+    ]);
+    await expect(list("t_lapsed")).resolves.toEqual([]);
   });
 });

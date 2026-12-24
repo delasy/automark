@@ -1,17 +1,20 @@
 import { type LeadStatus, type Product, repositories } from "@huglead/db";
 import * as z from "zod";
 import { teamPlanService } from "../../services/index.js";
+import { leadsFound } from "../leads-found.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import { askForDescription, needsDescription } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
+import { describeFewLeads } from "./few-leads.js";
 
 interface Standing {
   leads: Record<LeadStatus, number>;
   products: readonly Product[];
   searching: boolean;
+  teamId: string;
 }
 
-function nextStepFor({ leads, products, searching }: Standing): string {
+async function nextStepFor({ leads, products, searching, teamId }: Standing): Promise<string> {
   if (products.length === 0) {
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
@@ -39,7 +42,11 @@ function nextStepFor({ leads, products, searching }: Standing): string {
   }
 
   if (searching) {
-    return "Tell the founder that the first searches are running, and call list_leads in a minute.";
+    return "Tell the founder that searches are running, and call list_leads in a minute.";
+  }
+
+  if (leadsFound(leads) === 0) {
+    return describeFewLeads({ counts: leads, teamId });
   }
 
   return "Tell the founder that nothing is waiting right now, and call get_started again tomorrow.";
@@ -70,7 +77,7 @@ export const getStarted = defineTool({
         status,
       })),
       leads_ready: leads.ready,
-      next_step: nextStepFor({ leads, products, searching }),
+      next_step: await nextStepFor({ leads, products, searching, teamId }),
     };
   },
 });

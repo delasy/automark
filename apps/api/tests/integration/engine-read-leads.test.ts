@@ -1,4 +1,11 @@
-import { prisma, repositories, type SignalGrade } from "@huglead/db";
+import {
+  type BuyerSearch,
+  prisma,
+  type ProductStatus,
+  repositories,
+  type SignalGrade,
+  type SignalSource,
+} from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -8,7 +15,7 @@ import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { getLeadTool } from "../../src/engine/tools/get-lead.tool.js";
 import { listLeadsTool } from "../../src/engine/tools/list-leads.tool.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
-import { seedLead, seedTemplates, storedLead } from "../helpers/engine-leads.js";
+import { seedLead, seedLeads, seedTemplates, storedLead } from "../helpers/engine-leads.js";
 import {
   newSignal,
   phraseQuery,
@@ -17,6 +24,11 @@ import {
   seedSubscriber,
   type Subscriber,
 } from "../helpers/engine-source.js";
+
+interface SearchSeed {
+  phrase?: string;
+  progress?: BuyerSearch["progress"];
+}
 
 const LeadsSchema = z.looseObject({
   leads: z.array(z.looseObject({ lead_id: z.string() })),
@@ -33,6 +45,9 @@ const MESSAGES = {
 };
 
 const READY = { status: "ready", channel: "reply", messages: MESSAGES } as const;
+const FOUND_ONLY = expect.stringMatching(
+  /^Show the founder each lead.*record_outcomes after sending\.$/,
+);
 const NOTHING_NEW = { status: "no_leads", next_step: expect.stringMatching(/tomorrow\.$/) };
 
 async function call(
@@ -59,13 +74,44 @@ function daysAgo(days: number): Date {
   return new Date(Date.now() - days * time.ONE_DAY);
 }
 
-async function addQuietProduct({ teamId }: Subscriber): Promise<Subscriber> {
+function minutesAgo(minutes: number): Date {
+  return new Date(Date.now() - minutes * time.ONE_MINUTE);
+}
+
+async function addSearch(
+  product: Subscriber,
+  source: SignalSource,
+  { phrase = "late invoices", progress = "finished" }: SearchSeed = {},
+): Promise<void> {
+  const { id: productId, teamId } = product;
+  const search = { ...phraseQuery(product, phrase), source };
+  const { query } = await subscribeProduct(search, minutesAgo(6));
+
+  if (progress !== "not_run") {
+    await prisma.signalQuery.update({
+      where: { id: query.id },
+      data: { lastRunAt: minutesAgo(5) },
+    });
+  }
+
+  if (progress === "grading") {
+    const { id: signalId } = await prisma.signal.create({
+      data: { ...newSignal(randomUUID()), source },
+    });
+    await prisma.signalGrade.create({ data: { productId, queryId: query.id, signalId, teamId } });
+  }
+}
+
+async function addQuietProduct(
+  { teamId }: Subscriber,
+  status: ProductStatus = "ready",
+): Promise<Subscriber> {
   return prisma.product.create({
     data: {
       teamId,
       url: "https://quiet.example",
       name: "quiet",
-      status: "ready",
+      status,
       competitors: [],
       painPoints: [],
       exclusions: [],
@@ -227,15 +273,15 @@ describe("list_leads on D1 (integration)", () => {
       leads: [],
       more: false,
       preparing: 0,
-      next_step: expect.stringMatching(/keeps searching.*tomorrow\.$/),
+      next_step: expect.stringMatching(/no phrase is watched on.*update_tracking\.$/),
     });
   });
 
-  it("says that the first searches are running, for 15 minutes and only while no lead is ready", async () => {
+  it("says for 5 minutes after the newest search started that searches are running", async () => {
     const searching = await seedReadySubscriber("searching");
     const { id: quietId } = await addQuietProduct(searching);
-    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
-    await subscribeProduct(phraseQuery(searching, "late invoices"), minutesAgo(14));
+    await subscribeProduct(phraseQuery(searching, "late invoices"), minutesAgo(9));
+    await subscribeProduct(phraseQuery(searching, "unpaid invoices"), minutesAgo(4));
 
     await expect(listLeads(searching)).resolves.toEqual({
       status: "working",
@@ -243,20 +289,133 @@ describe("list_leads on D1 (integration)", () => {
       leads: [],
       more: false,
       preparing: 0,
-      next_step: expect.stringMatching(/first searches are running.*list_leads again in a minute/),
+      next_step: expect.stringMatching(/searches are running.*list_leads again in a minute/),
     });
-    await expect(listLeads(searching, { product_id: quietId })).resolves.toMatchObject(NOTHING_NEW);
+    await expect(listLeads(searching, { product_id: quietId })).resolves.toMatchObject({
+      status: "no_leads",
+    });
     await expect(listLeads(searching, { status: "won" })).resolves.toMatchObject(NOTHING_NEW);
 
-    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(15) } });
-    await expect(listLeads(searching)).resolves.toMatchObject(NOTHING_NEW);
+    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(5) } });
+    await expect(listLeads(searching)).resolves.toMatchObject({ status: "no_leads" });
+  });
 
-    await prisma.productQuery.updateMany({ data: { createdAt: minutesAgo(1) } });
-    await seedLead(searching, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
-    await expect(listLeads(searching, { days: 1 })).resolves.toMatchObject({
-      status: "no_leads",
-      next_step: expect.stringContaining("earlier leads exist"),
+  it("shows the ready leads and says that more searches are running, while there are fewer than 10", async () => {
+    const product = await seedReadySubscriber("acme");
+    await subscribeProduct(phraseQuery(product, "late invoices"), minutesAgo(1));
+    const { id } = await seedLead(product, {
+      lead: { ...READY, statusChangedAt: daysAgo(2) },
     });
+
+    const answer = await listLeads(product);
+    expect(idsOf(answer)).toEqual([id]);
+    expect(answer.next_step).toMatch(
+      /^Show the founder each lead.*more searches are running.*list_leads again in two minutes/,
+    );
+    await expect(listLeads(product, { days: 1 })).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: expect.stringMatching(
+        /more searches are running.*again in two minutes; earlier leads exist/,
+      ),
+    });
+
+    await seedLeads(product, 9, "new");
+    await expect(listLeads(product)).resolves.toMatchObject({ next_step: FOUND_ONLY });
+  });
+
+  it("says how many people were found, and offers more to search for, once searches ended with 1 to 9 leads", async () => {
+    const product = await seedReadySubscriber("acme");
+    const { id: pausedId } = await addQuietProduct(product, "paused");
+    await addSearch(product, "reddit");
+    await seedLead(product, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
+    await seedLeads(product, 3, "rejected");
+    const few = (people: string) =>
+      expect.stringMatching(
+        new RegExp(
+          `found ${people} so far, that few people may be asking.*right now.*keeps searching.*competitors or the words.*update_tracking\\.$`,
+        ),
+      );
+
+    const one = await listLeads(product);
+    expect(one).toMatchObject({ status: "found", next_step: few("1 person") });
+    expect(one.next_step).toMatch(/^Show the founder each lead/);
+    await expect(listLeads(product, { days: 1 })).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: few("1 person"),
+    });
+
+    await prisma.lead.updateMany({ where: { status: "ready" }, data: { status: "won" } });
+    await expect(listLeads(product)).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: few("1 person"),
+    });
+    await expect(listLeads(product, { status: "won" })).resolves.toMatchObject({
+      next_step: "There is nothing left to do for these leads.",
+    });
+
+    await seedLeads(product, 8, "new");
+    await expect(listLeads(product)).resolves.toMatchObject({
+      status: "working",
+      next_step: few("9 people"),
+    });
+
+    await seedLeads(product, 1, "contacted");
+    await expect(listLeads(product)).resolves.toMatchObject({
+      next_step: expect.stringMatching(/being prepared.*again in a minute\.$/),
+    });
+
+    await seedLead({ id: pausedId, teamId: product.teamId }, { lead: READY });
+    await expect(listLeads(product, { product_id: pausedId })).resolves.toMatchObject({
+      next_step: FOUND_ONLY,
+    });
+  });
+
+  it("names the sources that are down instead of saying that few people ask", async () => {
+    const product = await seedReadySubscriber("acme");
+    await addSearch(product, "reddit", { progress: "not_run" });
+    await addSearch(product, "x", { progress: "not_run" });
+    await addSearch(product, "linkedin");
+    await seedLeads(product, 2, "contacted");
+    const nextStep = async () => (await listLeads(product)).next_step;
+
+    await expect(nextStep()).resolves.toMatch(
+      /found 2 people so far, that the searches on Reddit and X have not finished yet and that Huglead keeps trying\.$/,
+    );
+
+    await prisma.signalQuery.updateMany({ data: { lastRunAt: minutesAgo(5) } });
+    await addSearch(product, "x", { phrase: "unpaid invoices", progress: "not_run" });
+    await expect(nextStep()).resolves.toMatch(
+      /found 2 people so far, that few people may be asking/,
+    );
+  });
+
+  it("says that nobody was found only on sources with no search still being graded", async () => {
+    const product = await seedReadySubscriber("acme");
+    const { id: pausedId } = await addQuietProduct(product, "paused");
+    const expectStep = async (step: RegExp) =>
+      expect(listLeads(product)).resolves.toMatchObject({
+        status: "no_leads",
+        next_step: expect.stringMatching(step),
+      });
+    await addSearch(product, "web");
+    await addSearch(product, "reddit");
+    await addSearch(product, "reddit", { phrase: "unpaid invoices", progress: "grading" });
+
+    await expectStep(/that the searches on Reddit have not finished yet.*keeps trying/);
+
+    await addSearch(product, "x");
+    await addSearch(product, "linkedin", { progress: "not_run" });
+    await expectStep(/that nobody was found asking for this on X in the last 30 days/);
+
+    await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
+    await prisma.signalQuery.updateMany({ data: { lastRunAt: minutesAgo(5) } });
+    await expectStep(
+      /that nobody was found asking for this on Reddit, X or LinkedIn in the last 30 days.*keeps searching.*competitors or the words.*update_tracking\.$/,
+    );
+
+    await seedLeads(product, 1, "rejected");
+    await expectStep(/that nobody else was found asking for this on Reddit, X or LinkedIn/);
+    await expect(listLeads(product, { product_id: pausedId })).resolves.toMatchObject(NOTHING_NEW);
   });
 
   it("says that the website is still being read, and then asks what the product sells", async () => {
@@ -274,17 +433,21 @@ describe("list_leads on D1 (integration)", () => {
       status: "no_leads",
       next_step: expect.stringMatching(/https:\/\/set-up\.example.*set_product.*same website/),
     };
+    const fewLeads = {
+      status: "no_leads",
+      next_step: expect.stringMatching(/no phrase is watched on.*update_tracking\.$/),
+    };
 
     await expect(listLeads(setUp)).resolves.toEqual(stillReading);
     await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toEqual(stillReading);
-    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(NOTHING_NEW);
+    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(fewLeads);
 
-    await prisma.product.update({
-      where: { id: setUp.id },
-      data: { updatedAt: new Date(Date.now() - 10 * time.ONE_MINUTE) },
-    });
+    await prisma.product.update({ where: { id: setUp.id }, data: { updatedAt: minutesAgo(10) } });
     await expect(listLeads(setUp)).resolves.toMatchObject(asksWhatItSells);
-    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(NOTHING_NEW);
+    await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toMatchObject(
+      asksWhatItSells,
+    );
+    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(fewLeads);
 
     await prisma.product.update({
       where: { id: setUp.id },

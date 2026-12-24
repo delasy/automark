@@ -1,10 +1,12 @@
 import { MessageChannel, type Product, repositories } from "@huglead/db";
+import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
 import { lookUpCompetitors } from "../profile/competitors.js";
+import { profileConstants } from "../profile/constants.js";
 import { templateOrDefault } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
-import { liveOf, watchedCompetitor } from "../profile/searches.js";
+import { isBuyerSearch, liveOf, watchedCompetitor } from "../profile/searches.js";
 import { writeProfile } from "../profile/write-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
@@ -83,6 +85,20 @@ async function startSearches(product: Product, sources: SignalSources): Promise<
   }
 }
 
+async function queueSecondRound({ id: productId, updatedAt }: Product): Promise<void> {
+  const live = liveOf(await repositories.productQuery.listByProductId(productId));
+  const queryIds = live
+    .filter(({ createdAt, query }) => createdAt >= updatedAt && isBuyerSearch(query))
+    .map(({ queryId }) => queryId);
+
+  if (queryIds.length > 0) {
+    await enqueue(
+      { type: "searches.extend", productId, round: 2, queryIds },
+      { delaySeconds: profileConstants.roundPauseSeconds },
+    );
+  }
+}
+
 export async function buildProfileJob(
   { productId }: EngineMessageOf<"profile.build">,
   sources: SignalSources = signalSources,
@@ -100,5 +116,9 @@ export async function buildProfileJob(
   }
 
   await startSearches(product, sources);
-  await repositories.product.updateIfUnchanged(product, { status: "ready" });
+
+  if (await isStillCurrent(product)) {
+    await queueSecondRound(product);
+    await repositories.product.updateIfUnchanged(product, { status: "ready" });
+  }
 }

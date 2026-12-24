@@ -19,6 +19,9 @@ const NOW = new Date("2026-12-24T12:00:00.000Z");
 const ENDPOINT = "harvestapi.linkedin.post.search";
 const ACTOR_URL =
   "https://api.apify.com/v2/actors/harvestapi~linkedin-post-search/run-sync-get-dataset-items?timeout=90&maxTotalChargeUsd=0.06";
+const FIRST_LOOK = "sortBy=relevance&postedLimit=month";
+const DAY_LOOK = "sortBy=date&postedLimit=24h";
+const WEEK_LOOK = "sortBy=date&postedLimit=week";
 const TEXT = "We are looking for an alternative to Orbit.";
 const POSTED_AT = "2026-12-20T09:15:00.000Z";
 
@@ -44,13 +47,13 @@ function post(id: string, data: object = {}) {
   };
 }
 
-function answerTreg(postedLimit: string, answer: () => Response): Request[] {
-  const search = `search=alternative+to+orbit&sortBy=date&postedLimit=${postedLimit}&page=1`;
+function answerTreg(look: string, answer: () => Response): Request[] {
+  const search = `search=alternative+to+orbit&${look}&page=1`;
   return answerFetch(`https://treg.to/call/${ENDPOINT}?${search}`, answer);
 }
 
-function findPosts(postedLimit: string, elements: object[]): Request[] {
-  return answerTreg(postedLimit, () =>
+function findPosts(look: string, elements: object[]): Request[] {
+  return answerTreg(look, () =>
     Response.json(
       { elements, status: httpStatus.OK, cost: 0.5 },
       { headers: { "X-Treg-Cost-Micro": "4000" } },
@@ -94,9 +97,10 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
   it("stores the matching posts of one page, by a person or by a company page", async () => {
     const query = await subscribeLinkedIn();
     const { nextRunAt } = await storedQuery(query);
-    const requests = findPosts("week", [
+    const requests = findPosts(FIRST_LOOK, [
       post("71"),
       post("72", {
+        content: "Which tool could replace Orbit?",
         author: {
           type: "company",
           name: "Example Works",
@@ -145,6 +149,7 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
           authorHeadline: null,
           companyName: "Example Works",
           companyDomain: null,
+          text: "Which tool could replace Orbit?",
         },
       ],
     );
@@ -157,7 +162,7 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
   it("stores an author without a link under the profile of their handle, until they are removed", async () => {
     const query = await subscribeLinkedIn();
     const author = { type: "profile", name: "Robin Example", publicIdentifier: "Robin-Example" };
-    findPosts("week", [
+    findPosts(FIRST_LOOK, [
       post("71", { author }),
       post("72", { author: { ...author, linkedinUrl: "robin-example" } }),
     ]);
@@ -171,39 +176,53 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
 
     await expect(removePerson(profileUrl)).resolves.toMatchObject({ signals: 2 });
     vi.setSystemTime(NOW.getTime() + time.ONE_DAY);
-    findPosts("week", [post("73", { author }), post("74")]);
+    findPosts(WEEK_LOOK, [post("73", { author }), post("74")]);
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual([]);
   });
 
-  it("asks for the last day only when that covers everything since the last run and its overlap", async () => {
+  it("asks for the month's most relevant posts first and after a long gap, else for the newest of a window that covers everything since the last run and its overlap", async () => {
     const query = await subscribeLinkedIn();
-    const week = findPosts("week", []);
-    const day = answerTreg("24h", () => Response.json({ status: httpStatus.NOT_FOUND }));
-    await poll(query);
-    expect(week).toHaveLength(1);
+    const month = findPosts(FIRST_LOOK, []);
+    const week = findPosts(WEEK_LOOK, []);
+    const day = answerTreg(DAY_LOOK, () => Response.json({ status: httpStatus.NOT_FOUND }));
+    const pollAfter = async (gapMs: number) => {
+      vi.setSystemTime(Date.now() + gapMs);
+      await expect(poll(query)).resolves.toBe("acknowledged");
 
-    const latestCoveredRun = NOW.getTime() + time.ONE_DAY - time.ONE_HOUR;
-    vi.setSystemTime(latestCoveredRun);
-    await expect(poll(query)).resolves.toBe("acknowledged");
-    expect(day).toHaveLength(1);
+      return { day: day.length, week: week.length, month: month.length };
+    };
+    const overlap = time.ONE_HOUR;
 
-    vi.setSystemTime(latestCoveredRun + time.ONE_DAY - time.ONE_HOUR + 1);
-    await expect(poll(query)).resolves.toBe("acknowledged");
-    expect(week).toHaveLength(2);
-    expect(day).toHaveLength(1);
+    await expect(pollAfter(0)).resolves.toEqual({ day: 0, week: 0, month: 1 });
+    await expect(pollAfter(time.ONE_DAY - overlap)).resolves.toEqual({ day: 1, week: 0, month: 1 });
+    await expect(pollAfter(time.ONE_DAY - overlap + 1)).resolves.toEqual({
+      day: 1,
+      week: 1,
+      month: 1,
+    });
+    await expect(pollAfter(time.ONE_WEEK - overlap)).resolves.toEqual({
+      day: 1,
+      week: 2,
+      month: 1,
+    });
+    await expect(pollAfter(time.ONE_WEEK - overlap + 1)).resolves.toEqual({
+      day: 1,
+      week: 2,
+      month: 2,
+    });
   });
 });
 
 describe("switching LinkedIn phrases to their backup on D1 (integration)", () => {
   it("serves an outage from Apify, then returns to treg, storing each post once", async () => {
     const query = await subscribeLinkedIn();
-    findPosts("week", [post("71")]);
+    findPosts(FIRST_LOOK, [post("71")]);
     await poll(query);
 
     const outage = NOW.getTime() + time.ONE_DAY;
     vi.setSystemTime(outage);
-    const failed = answerTreg("week", () =>
+    const failed = answerTreg(WEEK_LOOK, () =>
       Response.json(
         { elements: null, status: httpStatus.SERVICE_UNAVAILABLE, error: "down" },
         {
@@ -254,7 +273,7 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
     });
 
     vi.setSystemTime(outage + time.ONE_HOUR);
-    const recovered = findPosts("24h", [post("72"), post("74")]);
+    const recovered = findPosts(DAY_LOOK, [post("72"), post("74")]);
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(recovered).toHaveLength(1);
     expect(backup).toHaveLength(1);
@@ -266,16 +285,20 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
     { code: "platform_daily_cap_reached", status: httpStatus.TOO_MANY_REQUESTS },
   ])("moves to Apify at once when treg refuses with $code", async ({ code, status }) => {
     const query = await subscribeLinkedIn();
-    answerTreg("week", () =>
+    answerTreg(FIRST_LOOK, () =>
       Response.json(
         { detail: { error: code, message: "Top up" } },
         { status, headers: { "X-Treg-Error": "1" } },
       ),
     );
-    answerApify([post("71")]);
+    const backup = answerApify([post("71")]);
 
     await expect(poll(query)).resolves.toBe("acknowledged");
 
+    await expect(backup[0]?.json()).resolves.toMatchObject({
+      postedLimit: "month",
+      sortBy: "relevance",
+    });
     await expect(storedIds()).resolves.toEqual(["post:71"]);
     expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
       extra: { source: "linkedin", provider: "treg", code },

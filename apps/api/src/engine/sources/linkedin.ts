@@ -2,7 +2,6 @@ import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
-import { engineConstants } from "../constants.js";
 import { usageRecorder } from "../usage.js";
 import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
@@ -14,10 +13,12 @@ import {
   searchLinkedInThroughTreg,
   tregEngagerReader,
 } from "./linkedin-treg.js";
-import { containsPhrase, searchWords } from "./phrase-check.js";
+import { searchWords } from "./phrase-check.js";
+import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
 
 const POST_MIN_AGE_MS = 2 * time.ONE_DAY;
+const POST_MAX_AGE_MS = time.ONE_WEEK;
 const MAX_POSTS_PER_POLL = 10;
 const MAX_BACKUP_POSTS_PER_POLL = 3;
 
@@ -52,14 +53,20 @@ const providers: SourceProviders = {
   backupSecret: "APIFY_TOKEN",
 };
 
+function searchWindow(since: Date): Omit<LinkedInSearch, "words"> {
+  const ageMs = Date.now() - since.getTime();
+
+  if (ageMs > time.ONE_WEEK) {
+    return { sortBy: "relevance", postedLimit: "month" };
+  }
+
+  return { sortBy: "date", postedLimit: ageMs <= time.ONE_DAY ? "24h" : "week" };
+}
+
 async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Promise<NewSignal[]> {
   const recordUsage = usageRecorder({ queryId: query.id });
   const treg = tregClient(query, recordUsage);
-  const fitsInOneDay = Date.now() - since.getTime() <= time.ONE_DAY;
-  const search: LinkedInSearch = {
-    words: searchWords(phrase),
-    postedLimit: fitsInOneDay ? "24h" : "week",
-  };
+  const search: LinkedInSearch = { words: searchWords(phrase), ...searchWindow(since) };
   const posts = await switchProviders(providers, {
     primary: async () => searchLinkedInThroughTreg(search, treg),
     backup: async () => searchLinkedInThroughApify(search, recordUsage),
@@ -68,14 +75,14 @@ async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Prom
   });
 
   return posts
-    .filter(({ content }) => containsPhrase(content, phrase))
+    .filter(({ content }) => matchesPhrase(phrase, content))
     .map((post) => toLinkedInSignal(post, query.kind));
 }
 
 function duePosts(posts: readonly CompetitorPost[], cursor: string | null): CompetitorPost[] {
   const now = Date.now();
   const latest = new Date(now - POST_MIN_AGE_MS);
-  const earliest = new Date(now - engineConstants.firstLookBackMs);
+  const earliest = new Date(now - POST_MAX_AGE_MS);
   const lastFinished = PublishedAtCursorSchema.parse(cursor);
 
   return posts

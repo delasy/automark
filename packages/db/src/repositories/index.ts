@@ -80,6 +80,7 @@ export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.re
 export { PersonRepository, type PersonData } from "./person.repository.js";
 export {
   ProductQueryRepository,
+  type BuyerSearch,
   type DeadSearchLimits,
   type ProductQueryWithQuery,
 } from "./product-query.repository.js";
