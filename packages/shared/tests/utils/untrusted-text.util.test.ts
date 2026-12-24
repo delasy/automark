@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { cleanUntrustedText } from "../../../src/engine/untrusted-text.js";
+import { cleanUntrustedText } from "../../src/utils/untrusted-text.util.js";
 
 const tagCharacters = String.fromCodePoint(0xe0069, 0xe0067, 0xe006e);
 

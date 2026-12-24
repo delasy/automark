@@ -1,22 +1,31 @@
 import { chunkBoundParameters } from "@huglead/db";
-import { httpStatus } from "@huglead/shared/constants";
+import { httpStatus, routes, time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import {
+  answerConsent,
+  API_ORIGIN,
   APP_ORIGIN,
   approvalPageClick,
+  askToConnect,
   Browser,
+  connectAssistant,
+  ConsentDecisionSchema,
   COOKIE_DOMAIN,
   createAuthHarness,
   EMAIL_CHANGE_APPROVAL_PAGE,
   EMAIL_CHANGED_URL,
   HOSTED_AVATAR_URL_PREFIX,
+  NEW_PASSWORD,
+  newVerifier,
   PASSWORD,
   passwordResetToken,
+  refreshAssistant,
   resetPassword,
   uniqueEmail,
+  type Assistant,
   type AuthHarness,
   type AuthHarnessOptions,
 } from "./support/auth-harness.js";
@@ -33,6 +42,7 @@ const SESSION_COLUMNS = 8;
 const STALE_SESSION_ID_SORTING_FIRST = "0000-stale";
 
 const ErrorBodySchema = z.object({ code: z.string() });
+const OauthErrorSchema = z.object({ error: z.string() });
 
 interface GoogleProfile {
   sub: string;
@@ -57,6 +67,7 @@ afterAll(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -90,6 +101,38 @@ async function sessionCount(email: string): Promise<number> {
 
 async function errorCode(res: Response): Promise<string> {
   return ErrorBodySchema.parse(await res.json()).code;
+}
+
+async function signIn(auth: AuthHarness, email: string, password: string): Promise<Browser> {
+  const browser = new Browser(auth.auth);
+  const res = await browser.post("/sign-in/email", { email, password });
+  expect(res.status).toBe(httpStatus.OK);
+
+  return browser;
+}
+
+async function openMagicLink(auth: AuthHarness, email: string): Promise<Browser> {
+  const browser = new Browser(auth.auth);
+  await browser.post("/sign-in/magic-link", { email });
+  await browser.get(auth.outbox.magicLink.find((it) => it.to === email)?.url ?? "");
+  expect(await browser.storedSessionEmail()).toBe(email);
+
+  return browser;
+}
+
+async function expectDisconnected(
+  auth: AuthHarness,
+  assistant: Assistant,
+  owner: Browser,
+): Promise<void> {
+  const refreshed = await refreshAssistant(auth, assistant);
+
+  expect(refreshed.status).toBe(httpStatus.BAD_REQUEST);
+  expect(OauthErrorSchema.parse(await refreshed.json()).error).toBe("invalid_grant");
+
+  const asked = await askToConnect(owner, assistant.clientId, newVerifier());
+
+  expect(`${asked.origin}${asked.pathname}`).toBe(`${APP_ORIGIN}${routes.oauthConsent}`);
 }
 
 function googleIdToken(profile: GoogleProfile): string {
@@ -299,6 +342,27 @@ describe("password change", () => {
 
     expect(res.status).toBe(httpStatus.OK);
     expect(auth.outbox.passwordChanged).toEqual([]);
+  });
+});
+
+describe("a browser that a password reset signed out", () => {
+  it("cannot outlive its cached session by updating the profile", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    await resetPassword(auth, await passwordResetToken(auth, email));
+    const resetAt = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    vi.setSystemTime(resetAt + 50 * time.ONE_SECOND);
+    const updated = await browser.post("/update-user", { name: "Renamed User" });
+    vi.setSystemTime(resetAt + 100 * time.ONE_SECOND);
+
+    expect(await browser.sessionEmail()).toBeNull();
+    expect(updated.status).toBe(httpStatus.UNAUTHORIZED);
+    expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).name).toBe(
+      "Test User",
+    );
   });
 });
 
@@ -784,6 +848,19 @@ describe("email change", () => {
     expect(await database.prisma.user.count({ where: { email } })).toBe(1);
   });
 
+  it("disconnects the account's assistants once the email moves", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+    const requester = await requestEmailChange(auth, email, newEmail);
+
+    await requester.get(await approvedVerificationUrl(auth, newEmail));
+
+    expect(await requester.storedSessionEmail()).toBe(newEmail);
+    await expectDisconnected(auth, assistant, requester);
+  });
+
   it("voids every password reset link sent to the old address once the email moves", async () => {
     const auth = harness();
     const email = await signedUpUser(auth);
@@ -877,5 +954,194 @@ describe("Google sign-in", () => {
     });
 
     expect(res.status).toBe(httpStatus.NOT_FOUND);
+  });
+});
+
+describe("Better Auth's own per-address limits", () => {
+  it("leave the OAuth addresses to the api and still hold elsewhere", async () => {
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+    const { rateLimit } = await auth.auth.$context;
+    rateLimit.enabled = true;
+    rateLimit.max = 1;
+
+    const secondStatus = async (call: () => Promise<Response>): Promise<number> => {
+      await call();
+      return (await call()).status;
+    };
+
+    const oauthStatuses = [
+      await secondStatus(() => browser.postForm("/oauth2/token", { grant_type: "refresh_token" })),
+      await secondStatus(() => browser.post("/oauth2/register", {})),
+      await secondStatus(() => browser.get("/oauth2/authorize")),
+      await secondStatus(() => browser.get("/jwks")),
+      await secondStatus(() => browser.get(`${API_ORIGIN}/.well-known/oauth-protected-resource`)),
+      await secondStatus(() =>
+        browser.get(`${API_ORIGIN}/.well-known/oauth-protected-resource/mcp`),
+      ),
+    ];
+
+    expect(oauthStatuses).not.toContain(httpStatus.TOO_MANY_REQUESTS);
+    expect(await secondStatus(() => browser.get("/get-session"))).toBe(
+      httpStatus.TOO_MANY_REQUESTS,
+    );
+  });
+});
+
+describe("OAuth client management", () => {
+  it("is refused to a signed-in person", async () => {
+    const auth = harness();
+    const browser = new Browser(auth.auth);
+    const email = uniqueEmail("client-manager");
+    expect((await signUp(browser, email)).status).toBe(httpStatus.OK);
+
+    const res = await browser.post("/oauth2/create-client", {
+      redirect_uris: ["https://assistant.example/callback"],
+    });
+
+    expect(res.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await database.prisma.oauthClient.count({ where: { user: { email } } })).toBe(0);
+  });
+});
+
+describe("cancelling an assistant's request", () => {
+  it("answers the assistant with access_denied, also when the session is due for renewal", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const owner = await signIn(auth, email, PASSWORD);
+    const { clientId } = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+    await database.prisma.oauthConsent.deleteMany({ where: { user: { email } } });
+    const consentPage = await askToConnect(owner, clientId, newVerifier());
+    await database.prisma.session.updateMany({
+      where: { user: { email } },
+      data: { expiresAt: new Date(Date.now() + time.ONE_DAY) },
+    });
+
+    const cancelled = await answerConsent(owner, consentPage, false);
+
+    const { url } = ConsentDecisionSchema.parse(await cancelled.json());
+    expect(new URL(url).searchParams.get("error")).toBe("access_denied");
+    expect(await database.prisma.oauthConsent.count({ where: { user: { email } } })).toBe(0);
+  });
+});
+
+describe("a connected assistant", () => {
+  it("is disconnected by a password reset", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+
+    const reset = await resetPassword(auth, await passwordResetToken(auth, email));
+
+    expect(reset.status).toBe(httpStatus.OK);
+    await expectDisconnected(auth, assistant, await signIn(auth, email, NEW_PASSWORD));
+  });
+
+  it("cannot be connected again by a browser that was signed in before the reset", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const intruder = await signIn(auth, email, PASSWORD);
+    const assistant = await connectAssistant(auth, intruder);
+    await resetPassword(auth, await passwordResetToken(auth, email));
+
+    const consentPage = await askToConnect(intruder, assistant.clientId, newVerifier());
+    const agreed = await answerConsent(intruder, consentPage, true);
+
+    expect(agreed.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await database.prisma.oauthConsent.count({ where: { user: { email } } })).toBe(0);
+    await expectDisconnected(auth, assistant, await signIn(auth, email, NEW_PASSWORD));
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["/oauth2/update-consent", { update: { scopes: ["openid"] } }],
+    ["/oauth2/delete-consent", {}],
+  ])("keeps its new consent when that browser calls %s", async (path, body) => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const intruder = await signIn(auth, email, PASSWORD);
+    await resetPassword(auth, await passwordResetToken(auth, email));
+    await connectAssistant(auth, await signIn(auth, email, NEW_PASSWORD));
+    const consent = await database.prisma.oauthConsent.findFirstOrThrow({
+      where: { user: { email } },
+    });
+
+    const res = await intruder.post(path, { id: consent.id, ...body });
+
+    expect(res.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await database.prisma.oauthConsent.findUnique({ where: { id: consent.id } })).toEqual(
+      consent,
+    );
+  });
+
+  it.each<[string, string, Record<string, unknown>, string]>([
+    [
+      "a password change that signs out the other devices",
+      "/change-password",
+      { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: true },
+      NEW_PASSWORD,
+    ],
+    ["signing out everywhere", "/revoke-sessions", {}, PASSWORD],
+    ["signing out every other device", "/revoke-other-sessions", {}, PASSWORD],
+  ])("is disconnected by %s", async (_action, path, body, password) => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+
+    const res = await (await signIn(auth, email, PASSWORD)).post(path, body);
+
+    expect(res.status).toBe(httpStatus.OK);
+    await expectDisconnected(auth, assistant, await signIn(auth, email, password));
+  });
+
+  it("is disconnected when the mailbox owner first proves an address someone else signed up with, though that person had signed out", async () => {
+    stubExternalServices(null);
+    const auth = harness({ e2e: false });
+    const email = uniqueEmail("squatted");
+    const squatter = new Browser(auth.auth);
+    await signUp(squatter, email, {}, { "x-captcha-response": "good-token" });
+    const assistant = await connectAssistant(auth, squatter);
+    await squatter.post("/sign-out", {});
+    expect(await sessionCount(email)).toBe(0);
+
+    const owner = await openMagicLink(auth, email);
+
+    await expectDisconnected(auth, assistant, owner);
+  });
+
+  it("stays connected when a request that would disconnect it is refused", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const owner = await signIn(auth, email, PASSWORD);
+    const assistant = await connectAssistant(auth, owner);
+
+    const wrongPassword = await owner.post("/change-password", {
+      currentPassword: "not-the-password",
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: true,
+    });
+    await owner.post("/sign-out", {});
+    const signedOut = await owner.post("/revoke-sessions", {});
+
+    expect(wrongPassword.status).toBe(httpStatus.BAD_REQUEST);
+    expect(signedOut.status).toBe(httpStatus.UNAUTHORIZED);
+    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
+  });
+
+  it("stays connected through a sign-out, a magic-link sign-in and a password change that keeps the other devices", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const assistant = await connectAssistant(auth, browser);
+
+    await browser.post("/sign-out", {});
+    const owner = await openMagicLink(auth, email);
+    const changed = await owner.post("/change-password", {
+      currentPassword: PASSWORD,
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: false,
+    });
+
+    expect(changed.status).toBe(httpStatus.OK);
+    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
   });
 });
