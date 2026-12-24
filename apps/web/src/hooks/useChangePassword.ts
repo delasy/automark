@@ -30,7 +30,7 @@ export function useChangePassword() {
       const { error } = await changePassword({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
-        revokeOtherSessions: false,
+        revokeOtherSessions: true,
       });
 
       if (error) {
@@ -38,7 +38,9 @@ export function useChangePassword() {
         return;
       }
 
-      toast.success("Password updated");
+      toast.success("Password updated", {
+        description: "Other devices are signed out. Reconnect your assistants.",
+      });
       form.reset(DEFAULT_VALUES);
     } finally {
       setSubmitting(false);

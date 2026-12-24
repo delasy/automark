@@ -99,6 +99,15 @@ async function sessionCount(email: string): Promise<number> {
   return database.prisma.session.count({ where: { user: { email } } });
 }
 
+async function storedSessionIds(email: string): Promise<string[]> {
+  const sessions = await database.prisma.session.findMany({
+    where: { user: { email } },
+    select: { id: true },
+  });
+
+  return sessions.map(({ id }) => id);
+}
+
 async function errorCode(res: Response): Promise<string> {
   return ErrorBodySchema.parse(await res.json()).code;
 }
@@ -330,6 +339,44 @@ describe("password change", () => {
     });
     expect(relogin.status).toBe(httpStatus.OK);
     expect(auth.outbox.passwordChanged).toEqual([]);
+  });
+
+  it("that signs out the other devices gives the browser that made it a new session and ends every other one", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const otherDevice = await signIn(auth, email, PASSWORD);
+    const sessionsBefore = await storedSessionIds(email);
+
+    const res = await browser.post("/change-password", {
+      currentPassword: PASSWORD,
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: true,
+    });
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(await browser.storedSessionEmail()).toBe(email);
+    expect(await otherDevice.storedSessionEmail()).toBeNull();
+    const sessionsAfter = await storedSessionIds(email);
+    expect(sessionsAfter).toHaveLength(1);
+    expect(sessionsBefore).not.toContain(sessionsAfter[0]);
+  });
+
+  it("refused for a wrong current password signs out no device", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const otherDevice = await signIn(auth, email, PASSWORD);
+
+    const res = await browser.post("/change-password", {
+      currentPassword: "not-the-password",
+      newPassword: NEW_PASSWORD,
+      revokeOtherSessions: true,
+    });
+
+    expect(res.status).toBe(httpStatus.BAD_REQUEST);
+    expect(await browser.storedSessionEmail()).toBe(email);
+    expect(await otherDevice.storedSessionEmail()).toBe(email);
   });
 
   it("sends no change notice for other authenticated account updates", async () => {
