@@ -4,6 +4,8 @@ import type { VendorAnswer } from "./vendor-request.js";
 
 const ReportedStatusSchema = z.object({ status: z.int().min(httpStatus.BAD_REQUEST) });
 
+export const OptionalTextSchema = z.string().nullable().catch(null);
+
 export function reportedStatus({ body }: VendorAnswer): number | null {
   const parsed = ReportedStatusSchema.safeParse(body);
   return parsed.success ? parsed.data.status : null;

@@ -1,22 +1,13 @@
 import { prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enqueue } from "../../src/engine/enqueue.js";
 import { profileHash, removePerson } from "../../src/engine/person.js";
 import { type SourceProviders, switchProviders } from "../../src/engine/sources/provider-switch.js";
-import { signalSources } from "../../src/engine/sources/registry.js";
-import { type SubscribeInput, subscribeProduct } from "../../src/engine/subscriptions.js";
+import type { SubscribeInput } from "../../src/engine/subscriptions.js";
 import { VendorError } from "../../src/engine/vendor-error.js";
 import { env } from "../../src/env.js";
-import { sentJobs } from "../helpers/cloudflare-workers.js";
-import { outcomes } from "../helpers/engine-batch.js";
-import {
-  deliverQueryJobs,
-  phraseQuery,
-  resetEngine,
-  seedSubscriber,
-  storedQuery,
-} from "../helpers/engine-source.js";
+import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
+import { resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => ({
@@ -91,44 +82,11 @@ function answerTreg(items: object[]): Request[] {
   );
 }
 
-async function subscribeX(spec?: SubscribeInput["spec"]): Promise<SignalQuery> {
-  const product = await seedSubscriber("subscriber");
-  const phrase = phraseQuery(product, 'Alternative to "Orbit"');
-  const { query } = await subscribeProduct(
-    { ...phrase, source: "x", spec: spec ?? phrase.spec },
-    NOW,
-    signalSources,
-  );
-  sentJobs.length = 0;
-
-  return query;
+async function subscribeX(
+  spec: SubscribeInput["spec"] = { type: "phrase", phrase: 'Alternative to "Orbit"' },
+): Promise<SignalQuery> {
+  return subscribeTo("x", spec);
 }
-
-async function poll({ id }: SignalQuery) {
-  outcomes.clear();
-  await enqueue({ type: "query.poll", queryId: id });
-  await deliverQueryJobs(signalSources);
-
-  const [outcome] = outcomes.values();
-  return outcome;
-}
-
-async function pollTimes(count: number, query: SignalQuery) {
-  const results = [];
-
-  for (let index = 0; index < count; index += 1) {
-    results.push(await poll(query));
-  }
-
-  return results;
-}
-
-async function storedIds(): Promise<string[]> {
-  const signals = await prisma.signal.findMany({ orderBy: { externalId: "asc" } });
-  return signals.map(({ externalId }) => externalId);
-}
-
-const RETRIED = { retryAfterSeconds: 30 };
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });

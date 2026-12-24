@@ -1,9 +1,9 @@
 import type { SignalKind } from "@huglead/db";
 import * as z from "zod";
+import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 import type { NewSignal } from "./adapter.js";
 
 const PostIdSchema = z.string().regex(/^\d+$/);
-const OptionalTextSchema = z.string().nullable().catch(null);
 
 export const OptionalPostIdSchema = PostIdSchema.nullable().catch(null);
 
