@@ -175,6 +175,46 @@ describe("SignalGradeRepository on D1", () => {
     ]);
   });
 
+  it("lists a product's scored grades without a lead until they are linked to one", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_1");
+    await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4", "s_5"]);
+    await grades().createPending(PENDING);
+    await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_1" });
+    await seedLead(d1.client, "l_2", { teamId: "t_1", productId: "p_1" });
+    const scored = [
+      ["p_1", "s_1", 70],
+      ["p_1", "s_2", 69],
+      ["p_1", "s_3", 90],
+      ["p_1", "s_5", 95],
+      ["p_2", "s_1", 80],
+    ] as const;
+
+    for (const [productId, signalId, score] of scored) {
+      await grades().complete(await gradeId(productId, signalId), { gradedAt: NOW, score });
+    }
+
+    const wanted = { minScore: 70, productId: "p_1", signalIds: ["s_1", "s_2", "s_3", "s_4"] };
+    const unlinked = await grades().listUnlinked(wanted);
+    expect(unlinked.map(({ score, signal }) => [signal.id, score]).toSorted()).toEqual([
+      ["s_1", 70],
+      ["s_3", 90],
+    ]);
+
+    await grades().linkToLead([await gradeId("p_1", "s_1")], "l_1");
+    await grades().linkToLead(
+      unlinked.map(({ id }) => id),
+      "l_2",
+    );
+
+    await expect(grades().listUnlinked(wanted)).resolves.toEqual([]);
+    const linked = await grades().listByLeadIds(["l_1", "l_2"]);
+    expect(linked.map(({ leadId, signalId }) => [signalId, leadId])).toEqual([
+      ["s_3", "l_2"],
+      ["s_1", "l_1"],
+    ]);
+  });
+
   it("lists the grades behind the given leads, highest score first", async () => {
     await subscribe("p_1", "t_1");
     await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4"]);

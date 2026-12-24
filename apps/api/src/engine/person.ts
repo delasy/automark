@@ -78,6 +78,17 @@ export function personKey({
   return companyDomain ? `company:${companyDomain}` : `signal:${id}`;
 }
 
+export async function removedAuthorsOf(
+  signals: readonly Pick<Signal, "authorProfileUrl">[],
+): Promise<Set<string>> {
+  const authors = new Set(
+    signals.map(({ authorProfileUrl }) => authorProfileUrl).filter((url) => url !== null),
+  );
+  const removed = await repositories.removedPerson.findExisting([...authors].map(profileHash));
+
+  return new Set([...authors].filter((url) => removed.has(profileHash(url))));
+}
+
 export async function removePerson(profileUrl: string): Promise<void> {
   const canonicalUrl = canonicalProfileUrl(profileUrl);
 

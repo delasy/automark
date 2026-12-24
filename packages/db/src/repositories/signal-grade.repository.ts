@@ -5,6 +5,8 @@ import { collectChunked, countChunked } from "../d1-columns.js";
 
 export type SignalGradeWithSignal = Prisma.SignalGradeGetPayload<{ include: { signal: true } }>;
 
+export type ScoredGradeWithSignal = SignalGradeWithSignal & { score: number };
+
 export type PendingGrade = Pick<SignalGrade, "id" | "productId" | "signalId">;
 
 export interface SignalGradeResult {
@@ -24,6 +26,12 @@ interface CreatePendingInput {
   productId?: string;
   queryId: string;
   signalIds?: readonly string[];
+}
+
+interface ListUnlinkedInput {
+  minScore: number;
+  productId: string;
+  signalIds: readonly string[];
 }
 
 interface ListUnqueuedInput {
@@ -49,6 +57,26 @@ export interface SignalGradeRepositoryParams {
 
 function scoreOf(grade: SignalGrade): number {
   return grade.score ?? -1;
+}
+
+function hasScore(grade: SignalGradeWithSignal): grade is ScoredGradeWithSignal {
+  return grade.score !== null;
+}
+
+async function updateByIds(
+  ids: readonly string[],
+  where: Prisma.SignalGradeWhereInput,
+  data: Prisma.SignalGradeUncheckedUpdateManyInput,
+  tx: SignalGradeRepositoryParams,
+): Promise<void> {
+  await countChunked(ids, async (chunk) => {
+    const { count } = await tx.signalGrade.updateMany({
+      where: { ...where, id: { in: chunk } },
+      data,
+    });
+
+    return count;
+  });
 }
 
 export class SignalGradeRepository {
@@ -102,28 +130,14 @@ export class SignalGradeRepository {
     now: Date,
     tx: SignalGradeRepositoryParams = this.prisma,
   ): Promise<void> {
-    await countChunked(ids, async (chunk) => {
-      const { count } = await tx.signalGrade.updateMany({
-        where: { id: { in: chunk } },
-        data: { queuedAt: now },
-      });
-
-      return count;
-    });
+    await updateByIds(ids, {}, { queuedAt: now }, tx);
   }
 
   public async release(
     ids: readonly string[],
     tx: SignalGradeRepositoryParams = this.prisma,
   ): Promise<void> {
-    await countChunked(ids, async (chunk) => {
-      const { count } = await tx.signalGrade.updateMany({
-        where: { id: { in: chunk }, gradedAt: null },
-        data: { queuedAt: null },
-      });
-
-      return count;
-    });
+    await updateByIds(ids, { gradedAt: null }, { queuedAt: null }, tx);
   }
 
   public async listUngraded(
@@ -146,6 +160,28 @@ export class SignalGradeRepository {
   ): Promise<boolean> {
     const { count } = await tx.signalGrade.updateMany({ where: { id, gradedAt: null }, data });
     return count > 0;
+  }
+
+  public async listUnlinked(
+    { minScore, productId, signalIds }: ListUnlinkedInput,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<ScoredGradeWithSignal[]> {
+    const grades = await collectChunked(signalIds, async (chunk) =>
+      tx.signalGrade.findMany({
+        where: { productId, signalId: { in: chunk }, score: { gte: minScore }, leadId: null },
+        include: { signal: true },
+      }),
+    );
+
+    return grades.filter(hasScore);
+  }
+
+  public async linkToLead(
+    ids: readonly string[],
+    leadId: string,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await updateByIds(ids, { leadId: null }, { leadId }, tx);
   }
 
   public async listByLeadIds(

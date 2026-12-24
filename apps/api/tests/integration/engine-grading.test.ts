@@ -1,14 +1,15 @@
-import { type Prisma, prisma, type SignalQuery } from "@huglead/db";
+import { type Prisma, prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { enqueue } from "../../src/engine/enqueue.js";
+import { profileHash, removePerson } from "../../src/engine/person.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
-import { sentJobs } from "../helpers/cloudflare-workers.js";
+import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import {
   deliverQueryJobs,
@@ -18,10 +19,18 @@ import {
   phraseQuery,
   resetEngine,
   seedSubscriber,
+  storedQuery,
   type Subscriber,
 } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
-import { answerGrades, askedTexts, COMPLETIONS_URL, gradeFor } from "../helpers/grader.js";
+import {
+  type AnsweredGrade,
+  answerGrades,
+  askedTexts,
+  COMPLETIONS_URL,
+  gradeFor,
+  type GraderRequest,
+} from "../helpers/grader.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => ({
   mockReportError: vi.fn(),
@@ -68,12 +77,41 @@ async function storedGrades() {
   return new Map(rows.map((row) => [row.signal.externalId, row]));
 }
 
-async function gradedCount(): Promise<number> {
-  const row = await prisma.productQuery.findUniqueOrThrow({
+async function storedSubscription() {
+  return prisma.productQuery.findUniqueOrThrow({
     where: { productId_queryId: { productId: product.id, queryId: query.id } },
   });
+}
 
-  return row.gradedCount;
+async function gradedCount(): Promise<number> {
+  return (await storedSubscription()).gradedCount;
+}
+
+async function storedLeads() {
+  return prisma.lead.findMany({
+    where: { productId: product.id },
+    include: { events: true, topSignal: true },
+    orderBy: [{ topScore: "desc" }, { personKey: "asc" }],
+  });
+}
+
+async function storedState() {
+  return {
+    grades: await storedGrades(),
+    leads: await storedLeads(),
+    query: await storedQuery(query),
+    subscription: await storedSubscription(),
+    usage: await prisma.providerUsage.findMany(),
+  };
+}
+
+function answerByText(grades: Record<string, Partial<AnsweredGrade>>): GraderRequest[] {
+  return answerGrades((signals) =>
+    signals.flatMap((signal) => {
+      const grade = grades[signal.untrusted_text];
+      return grade === undefined ? [] : [gradeFor(signal, grade)];
+    }),
+  );
 }
 
 async function seedLeads(
@@ -113,6 +151,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -245,6 +284,7 @@ describe("grading signals on D1 (integration)", () => {
       expect.anything(),
     );
     await expect(gradedCount()).resolves.toBe(18);
+    await expect(storedLeads()).resolves.toHaveLength(18);
 
     for (let attempt = 2; attempt <= 3; attempt += 1) {
       await consumeEngineBatch(batchOf(delivery(`attempt-${String(attempt)}`, job, attempt)));
@@ -343,7 +383,239 @@ describe("grading signals on D1 (integration)", () => {
 
     await deliverGradeJobs();
 
-    expect((await storedGrades()).get("a")).toMatchObject({ queryId: null, score: 86 });
+    expect((await storedGrades()).get("a")).toMatchObject({
+      leadId: expect.any(String),
+      queryId: null,
+      score: 86,
+    });
     expect([...outcomes.values()]).toEqual(["acknowledged"]);
+  });
+});
+
+describe("turning grades into leads on D1 (integration)", () => {
+  const PROFILE_URL = "https://x.com/robin_orbit";
+
+  it("makes a lead of each grade of 70 or more, once however often it is delivered", async () => {
+    const requests = answerByText({
+      strong: { intent: 90, fit: 80 },
+      enough: { intent: 70, fit: 70 },
+      short: { intent: 69, fit: 70 },
+    });
+    await prisma.signalQuery.update({ where: { id: query.id }, data: { runsSinceLead: 4 } });
+    await storeSignals(
+      query,
+      ["strong", "enough", "short"].map((text) => newSignal(text, { text })),
+      NOW,
+    );
+    const [job] = sentJobs;
+
+    await deliverGradeJobs();
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([
+      { topScore: 86, status: "new", topSignal: { externalId: "strong" } },
+      { topScore: 70, status: "new", topSignal: { externalId: "enough" } },
+    ]);
+    expect(leads.map(({ events }) => events.map(({ type }) => type))).toEqual([
+      ["created"],
+      ["created"],
+    ]);
+    const grades = await storedGrades();
+    expect(["strong", "enough"].map((id) => grades.get(id)?.leadId)).toEqual(
+      leads.map(({ id }) => id),
+    );
+    expect(grades.get("short")).toMatchObject({ score: 69, leadId: null });
+    expect(new Set(sentJobs)).toEqual(
+      new Set(leads.map(({ id }) => ({ type: "lead.enrich", leadId: id }))),
+    );
+    expect(sentJobs).toHaveLength(2);
+    await expect(storedQuery(query)).resolves.toMatchObject({
+      leadCount: 2,
+      lastLeadAt: expect.any(Date),
+      runsSinceLead: 0,
+    });
+    await expect(storedSubscription()).resolves.toMatchObject({
+      gradedCount: 3,
+      leadCount: 2,
+      lastLeadAt: expect.any(Date),
+    });
+
+    const before = await storedState();
+    sentJobs.length = 0;
+    await consumeEngineBatch(batchOf(delivery("again", job, 2)));
+
+    await expect(storedState()).resolves.toEqual(before);
+    expect(sentJobs).toEqual([]);
+    expect(requests).toHaveLength(1);
+    expect([...outcomes.values()]).toEqual(["acknowledged", "acknowledged"]);
+  });
+
+  it("keeps one lead per person, with their best signal, in one batch or several", async () => {
+    answerByText({
+      first: { intent: 70, fit: 70 },
+      better: { intent: 90, fit: 80 },
+      best: { intent: 100, fit: 90 },
+      weaker: { intent: 80, fit: 80 },
+    });
+    const byRobin = (text: string) => newSignal(text, { text, authorProfileUrl: PROFILE_URL });
+
+    await deliverSignals([byRobin("first"), byRobin("better")]);
+    await expect(storedLeads()).resolves.toMatchObject([
+      { topScore: 86, topSignal: { externalId: "better" } },
+    ]);
+    expect(sentJobs.splice(0)).toHaveLength(1);
+    await deliverSignals([byRobin("best")]);
+    sentJobs.length = 0;
+    await deliverSignals([byRobin("weaker")]);
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([
+      {
+        personKey: PROFILE_URL,
+        topScore: 96,
+        topSignal: { externalId: "best" },
+        events: [{ type: "created" }],
+      },
+    ]);
+    const grades = [...(await storedGrades()).values()];
+    expect(grades.map(({ leadId }) => leadId)).toEqual(Array.from(grades, () => leads[0]?.id));
+    await expect(storedQuery(query)).resolves.toMatchObject({ leadCount: 1 });
+    await expect(storedSubscription()).resolves.toMatchObject({ gradedCount: 4, leadCount: 1 });
+  });
+
+  it("sends a lead on after a failed send without asking the model again", async () => {
+    const requests = answerGrades();
+    await storeSignals(query, [newSignal("a")], NOW);
+    const [job] = sentJobs;
+    failNextSend(new Error("queue unavailable"));
+
+    await deliverGradeJobs();
+
+    expect([...outcomes.values()]).toEqual([{ retryAfterSeconds: 30 }]);
+    expect((await storedGrades()).get("a")).toMatchObject({ score: 86, leadId: null });
+
+    await consumeEngineBatch(batchOf(delivery("again", job, 2)));
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([{ events: [{ type: "created" }] }]);
+    expect(sentJobs).toEqual([{ type: "lead.enrich", leadId: leads[0]?.id }]);
+    expect((await storedGrades()).get("a")).toMatchObject({ leadId: leads[0]?.id });
+    expect(requests).toHaveLength(1);
+    await expect(storedQuery(query)).resolves.toMatchObject({ leadCount: 1 });
+  });
+
+  it("finishes the leads of stored grades when the model call fails", async () => {
+    answerByText({ graded: {} });
+    await storeSignals(
+      query,
+      ["graded", "unanswered"].map((text) => newSignal(text, { text })),
+      NOW,
+    );
+    const [job] = sentJobs;
+    failNextSend(new Error("queue unavailable"));
+    await deliverGradeJobs();
+    answerFetch(COMPLETIONS_URL, () =>
+      Response.json({ error: { code: 402 } }, { status: httpStatus.PAYMENT_REQUIRED }),
+    );
+
+    await consumeEngineBatch(batchOf(delivery("again", job, 2)));
+
+    const [lead] = await storedLeads();
+    expect(sentJobs).toEqual([{ type: "lead.enrich", leadId: lead?.id }]);
+    expect(mockReportError).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: httpStatus.PAYMENT_REQUIRED }),
+      expect.anything(),
+    );
+  });
+
+  it("raises the score of a contacted or rejected lead and leaves the rest alone", async () => {
+    answerGrades();
+    const messages = { direct: { subject: null, text: "Invented draft", templateVersion: 1 } };
+    const statuses = ["contacted", "rejected"] as const;
+    const profileOf = (status: string) => `https://x.com/${status}_orbit`;
+
+    for (const status of statuses) {
+      await seedLeads(status, 1, () => ({ status, personKey: profileOf(status), messages }));
+    }
+
+    const before = await storedLeads();
+
+    await deliverSignals(
+      statuses.map((status) => newSignal(status, { authorProfileUrl: profileOf(status) })),
+    );
+
+    const after = await storedLeads();
+    expect(before.map(({ topScore }) => topScore)).toEqual([80, 80]);
+    expect(after).toHaveLength(2);
+    expect(after).toMatchObject(
+      before.map(({ id, status, statusChangedAt }) => ({
+        id,
+        status,
+        statusChangedAt,
+        messages,
+        events: [],
+        topScore: 86,
+        topSignal: { externalId: status },
+      })),
+    );
+    expect(sentJobs).toEqual([]);
+  });
+
+  it.each([
+    ["before grading", () => repositories.removedPerson.add(profileHash(PROFILE_URL))],
+    [
+      "while the model grades",
+      () => {
+        answerGrades(async (signals) => {
+          await removePerson(PROFILE_URL);
+          return signals.map((signal) => gradeFor(signal));
+        });
+      },
+    ],
+    [
+      "while their lead is made",
+      () => {
+        const { lead, removedPerson } = repositories;
+        const upsertForPerson = lead.upsertForPerson.bind(lead);
+        vi.spyOn(lead, "upsertForPerson").mockImplementation(async (...input) => {
+          await removedPerson.add(profileHash(PROFILE_URL));
+          return upsertForPerson(...input);
+        });
+      },
+    ],
+  ])("keeps no lead of a person removed %s", async (_, remove) => {
+    answerGrades();
+    await storeSignals(
+      query,
+      [newSignal("theirs", { authorProfileUrl: PROFILE_URL }), newSignal("someone-else")],
+      NOW,
+    );
+    await remove();
+
+    await deliverGradeJobs();
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([{ topSignal: { externalId: "someone-else" } }]);
+    expect(sentJobs).toEqual([{ type: "lead.enrich", leadId: leads[0]?.id }]);
+    await expect(prisma.signal.count({ where: { externalId: "theirs" } })).resolves.toBe(0);
+    expect([...outcomes.values()]).toEqual(["acknowledged"]);
+  });
+
+  it("keeps no lead of a person removed while making the leads fails", async () => {
+    answerGrades();
+    const { lead, removedPerson, signal } = repositories;
+    const upsertForPerson = lead.upsertForPerson.bind(lead);
+    vi.spyOn(lead, "upsertForPerson").mockImplementationOnce(async (...input) => {
+      await removedPerson.add(profileHash(PROFILE_URL));
+      await upsertForPerson(...input);
+      await signal.deleteByAuthorProfileUrl(PROFILE_URL);
+      throw new Error("database unavailable");
+    });
+
+    await deliverSignals([newSignal("theirs", { authorProfileUrl: PROFILE_URL })]);
+
+    await expect(storedLeads()).resolves.toEqual([]);
+    expect(sentJobs).toEqual([]);
+    expect([...outcomes.values()]).toEqual([{ retryAfterSeconds: 30 }]);
   });
 });

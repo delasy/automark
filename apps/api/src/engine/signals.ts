@@ -3,7 +3,7 @@ import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
 import { type EngineMessageOf, MAX_SIGNALS_PER_GRADE } from "./messages.js";
-import { canonicalProfileUrl, profileHash } from "./person.js";
+import { canonicalProfileUrl, removedAuthorsOf } from "./person.js";
 import type { NewSignal } from "./sources/adapter.js";
 import { cleanUntrustedText } from "./untrusted-text.js";
 import { parseWebUrl } from "./web-url.js";
@@ -58,15 +58,6 @@ function toStorable(signal: NewSignal, postedAfter: Date): NewSignal | null {
     companyName: cleanField(signal.companyName),
     companyDomain: cleanField(signal.companyDomain),
   };
-}
-
-async function removedAuthorsOf(signals: readonly NewSignal[]): Promise<Set<string>> {
-  const authors = new Set(
-    signals.map(({ authorProfileUrl }) => authorProfileUrl).filter((url) => url !== null),
-  );
-  const removed = await repositories.removedPerson.findExisting([...authors].map(profileHash));
-
-  return new Set([...authors].filter((url) => removed.has(profileHash(url))));
 }
 
 async function deleteSignalsBy(authors: ReadonlySet<string>): Promise<void> {

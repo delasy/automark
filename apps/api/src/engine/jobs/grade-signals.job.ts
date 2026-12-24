@@ -7,6 +7,7 @@ import {
   type SignalGradeWithSignal,
 } from "@huglead/db";
 import { engineConstants } from "../constants.js";
+import { createLeads } from "../grading/create-leads.js";
 import { findFilterReason } from "../grading/free-filters.js";
 import { gradeSignals, type ModelGrade, type RejectedExample } from "../grading/grader.js";
 import type { EngineMessageOf } from "../messages.js";
@@ -145,6 +146,7 @@ export async function gradeSignalsJob({
 
   await repositories.signalGrade.release(unanswered.map(({ id }) => id));
   await countGrades(productId, [...filtered, ...graded], now);
+  await createLeads({ now, productId, signalIds });
 
   if (answer.status === "rejected") {
     if (!isMissingKey(answer.reason)) {
