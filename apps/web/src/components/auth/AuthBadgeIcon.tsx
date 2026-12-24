@@ -1,25 +1,42 @@
-import { CheckIcon, EnvelopeOpenIcon } from "@heroicons/react/24/outline";
+import {
+  CheckIcon,
+  ClockIcon,
+  EnvelopeIcon,
+  EnvelopeOpenIcon,
+  ExclamationTriangleIcon,
+} from "@heroicons/react/24/outline";
 import { cn } from "@huglead/ui";
+import type { ComponentType } from "react";
 
-type AuthBadgeKind = "check" | "mail-open";
+type AuthBadgeKind = "check" | "clock" | "failed" | "mail" | "mail-open" | "warning";
+
+interface AuthBadgeStyle {
+  icon: ComponentType<{ className?: string }>;
+  tone: string;
+}
+
+const BADGE_STYLES: Readonly<Record<AuthBadgeKind, AuthBadgeStyle>> = {
+  check: { icon: CheckIcon, tone: cn("bg-success-tint text-success") },
+  clock: { icon: ClockIcon, tone: cn("bg-warning-tint text-warning-ink") },
+  failed: { icon: ExclamationTriangleIcon, tone: cn("bg-danger-tint text-danger") },
+  mail: { icon: EnvelopeIcon, tone: cn("bg-accent-wash text-accent") },
+  "mail-open": { icon: EnvelopeOpenIcon, tone: cn("bg-accent-wash text-accent") },
+  warning: { icon: ExclamationTriangleIcon, tone: cn("bg-warning-tint text-warning-ink") },
+};
 
 interface AuthBadgeIconProps {
+  className?: string;
   kind: AuthBadgeKind;
 }
 
-export function AuthBadgeIcon({ kind }: Readonly<AuthBadgeIconProps>) {
+export function AuthBadgeIcon({ className, kind }: Readonly<AuthBadgeIconProps>) {
+  const { icon: Icon, tone } = BADGE_STYLES[kind];
+
   return (
     <span
-      className={cn(
-        "inline-flex size-9 items-center justify-center rounded-full",
-        "bg-accent-tint text-accent-ink inset-ring inset-ring-accent-line",
-      )}
+      className={cn("mb-5 flex size-13 items-center justify-center rounded-[28%]", tone, className)}
     >
-      {kind === "check" ? (
-        <CheckIcon className="size-[18px]" />
-      ) : (
-        <EnvelopeOpenIcon className="size-[18px]" />
-      )}
+      <Icon className="size-6.5" />
     </span>
   );
 }

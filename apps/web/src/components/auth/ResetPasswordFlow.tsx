@@ -22,19 +22,18 @@ export function ResetPasswordFlow() {
   if (!hasToken) {
     return (
       <AuthStep autoFocus={false} stepKey="reset-invalid">
+        <AuthBadgeIcon kind="clock" />
         <AuthHeading
-          subtitle="this reset link is invalid or has expired. request a new one to continue."
-          title="reset link expired"
+          subtitle="This reset link is invalid or has expired. Request a new one to continue."
+          title="Reset link expired"
         />
-        <div className="mt-6">
-          <Button
-            className="w-full"
-            href={withReturnPath(routes.forgotPassword, returnPath)}
-            size="lg"
-          >
-            request a new link
-          </Button>
-        </div>
+        <Button
+          className="w-full"
+          href={withReturnPath(routes.forgotPassword, returnPath)}
+          size="lg"
+        >
+          Request a new link
+        </Button>
       </AuthStep>
     );
   }
@@ -43,17 +42,13 @@ export function ResetPasswordFlow() {
     return (
       <AuthStep autoFocus={false} stepKey="reset-done">
         <AuthBadgeIcon kind="check" />
-        <div className="mt-4">
-          <AuthHeading
-            subtitle="you can now log in with your new password."
-            title="password updated"
-          />
-        </div>
-        <div className="mt-6">
-          <Button className="w-full" href={withReturnPath(routes.login, returnPath)} size="lg">
-            continue to log in
-          </Button>
-        </div>
+        <AuthHeading
+          subtitle="You can now log in with your new password."
+          title="Password updated"
+        />
+        <Button className="w-full" href={withReturnPath(routes.login, returnPath)} size="lg">
+          Continue to log in
+        </Button>
       </AuthStep>
     );
   }
@@ -61,30 +56,31 @@ export function ResetPasswordFlow() {
   return (
     <AuthStep stepKey="reset-form">
       <AuthHeading
-        subtitle="choose a strong password you don't use elsewhere."
-        title="set a new password"
+        subtitle="Choose a strong password you don't use elsewhere."
+        title="Set a new password"
       />
-      <div className="mt-6 flex flex-col gap-4" onKeyDown={enterAdvances(submit)}>
+      <div className="flex flex-col gap-4" onKeyDown={enterAdvances(submit)}>
         <AuthField
           autoComplete="new-password"
           error={form.formState.errors.password?.message}
-          label="new password"
-          placeholder="at least 8 characters"
+          label="New password"
+          placeholder="At least 8 characters"
           type="password"
           {...form.register("password")}
         />
         <AuthField
           autoComplete="new-password"
           error={form.formState.errors.confirm?.message}
-          label="confirm password"
-          placeholder="re-enter password"
+          label="Confirm password"
+          placeholder="Re-enter password"
           type="password"
           {...form.register("confirm")}
         />
-        <Button className="w-full" disabled={isSubmitting} onClick={submit} size="lg">
-          {isSubmitting ? "updating…" : "set new password"}
+        <Button className="mt-1 w-full" disabled={isSubmitting} onClick={submit} size="lg">
+          {isSubmitting ? "Updating…" : "Set new password"}
         </Button>
       </div>
+
       <AuthError message={error} />
     </AuthStep>
   );

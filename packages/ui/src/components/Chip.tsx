@@ -3,7 +3,7 @@ import { cn, touchTarget } from "../utils.js";
 import { pressMotion } from "./button-styles.js";
 import { trimToCap } from "./cap-trim.js";
 
-type ChipColor = "neutral" | "accent" | "danger" | "warning";
+type ChipColor = "neutral" | "accent" | "danger" | "success" | "warning";
 
 interface BaseChipProps {
   children: ReactNode;
@@ -26,22 +26,16 @@ interface ChipAsButton
 export type ChipProps = ChipAsSpan | ChipAsButton;
 
 const BASE_STYLES = cn(
-  "inline-flex shrink-0 items-center gap-1 rounded-chip font-mono text-xs/4 font-medium",
-  "whitespace-nowrap inset-ring [&_svg]:size-3 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center gap-1 rounded-chip px-2 text-chip/4.5 font-medium",
+  "whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0",
 );
 
 const colorStyles: Record<ChipColor, string> = {
-  neutral: cn("bg-bg-elevated text-fg-muted inset-ring-border-strong"),
-  accent: cn("bg-accent-tint text-accent-ink inset-ring-accent-line"),
-  danger: cn("bg-danger-tint text-danger-ink inset-ring-danger-line"),
-  warning: cn("bg-warning-tint text-warning-ink inset-ring-warning-line"),
-};
-
-const hoverStyles: Record<ChipColor, string> = {
-  neutral: cn("hover:bg-bg-hover hover:text-fg"),
-  accent: cn("hover:bg-accent-tint-hover"),
-  danger: cn("hover:bg-danger-tint-hover"),
-  warning: cn("hover:bg-warning-tint-hover"),
+  neutral: cn("bg-bg-chip text-fg-soft"),
+  accent: cn("bg-accent-tint text-accent-ink"),
+  danger: cn("bg-danger-tint text-danger-ink"),
+  success: cn("bg-success-tint text-success-ink"),
+  warning: cn("bg-warning-tint text-warning-ink"),
 };
 
 export function Chip(props: Readonly<ChipProps>) {
@@ -49,7 +43,7 @@ export function Chip(props: Readonly<ChipProps>) {
 
   if (props.onClick === undefined) {
     return (
-      <span className={cn(BASE_STYLES, "h-5 px-1.5", colorStyles[color], props.className)}>
+      <span className={cn(BASE_STYLES, "h-5.5", colorStyles[color], props.className)}>
         {trimToCap(props.children)}
       </span>
     );
@@ -61,12 +55,11 @@ export function Chip(props: Readonly<ChipProps>) {
     <button
       className={cn(
         BASE_STYLES,
-        "h-6 cursor-pointer px-2",
+        "h-6 cursor-pointer hover:brightness-97",
         pressMotion,
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         touchTarget,
         colorStyles[color],
-        hoverStyles[color],
         className,
       )}
       onClick={onClick}

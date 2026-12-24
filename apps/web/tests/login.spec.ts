@@ -3,8 +3,15 @@ import { withReturnPath } from "@huglead/shared/utils";
 import type { Locator, Page, Request } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
+import { startAssistant, type Assistant, type AssistantProtocol } from "./support/assistant";
 import { recordHydrationErrors } from "./support/hydration";
-import { submitLoginForm } from "./support/subject";
+import {
+  disposeSubjects,
+  signUpSubject,
+  subjectTag,
+  submitLoginForm,
+  type Subject,
+} from "./support/subject";
 
 const GOOGLE_SIGN_IN = /accounts\.google\.com/u;
 const GOOGLE_UNREGISTERED_ERROR = "signup_disabled";
@@ -14,12 +21,14 @@ const GoogleReturnBodySchema = z.object({ callbackURL: z.string(), errorCallback
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
 const NOT_REGISTERED =
-  "this account isn't registered. sign up first, or log in another way and connect Google in your account settings.";
+  "This account isn't registered. Sign up first, or log in another way and connect Google in your account settings.";
 
-const NO_ACCOUNT = "no account found for this email, sign up instead.";
-const GENERIC_LOGIN_ERROR = "email or password are incorrect.";
-const INVALID_EMAIL = "enter a valid email";
-const EMAIL_FIELD_NAME = /^(work )?email\b/u;
+const NO_ACCOUNT = "No account found for this email, sign up instead.";
+const GENERIC_LOGIN_ERROR = "Email or password are incorrect.";
+const INVALID_EMAIL = "Enter a valid email";
+const EMAIL_FIELD_NAME = /^(Work email|Email)\b/u;
+
+const ASSISTANT_PROTOCOLS: ReadonlyArray<AssistantProtocol> = ["auto", "legacy"];
 
 interface AuthFirstStep {
   heading: string;
@@ -27,13 +36,13 @@ interface AuthFirstStep {
 }
 
 const SERVER_RENDERED_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
-  { heading: "reset your password", route: routes.forgotPassword },
-  { heading: "check your inbox", route: routes.loginLinkSent },
+  { heading: "Reset your password", route: routes.forgotPassword },
+  { heading: "Check your inbox", route: routes.loginLinkSent },
 ];
 
 const REDUCED_MOTION_AUTH_STEPS: ReadonlyArray<AuthFirstStep> = [
-  { heading: "log in to your Huglead account", route: routes.login },
-  { heading: "create your Huglead account", route: routes.signup },
+  { heading: "Log in to your Huglead account", route: routes.login },
+  { heading: "Create your Huglead account", route: routes.signup },
   ...SERVER_RENDERED_AUTH_STEPS,
 ];
 
@@ -58,7 +67,7 @@ async function stepPose(element: Locator): Promise<StepPose> {
 }
 
 function loginHeading(page: Page): Locator {
-  return page.getByRole("heading", { name: "log in to your Huglead account", exact: true });
+  return page.getByRole("heading", { name: "Log in to your Huglead account", exact: true });
 }
 
 function emailField(page: Page): Locator {
@@ -66,10 +75,10 @@ function emailField(page: Page): Locator {
 }
 
 async function submitEmailStep(page: Page, email: string): Promise<void> {
-  await page.getByRole("button", { name: "continue with email", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email", exact: true }).click();
   await expect(emailField(page), "the email step should start empty").toHaveValue("");
   await emailField(page).fill(email);
-  await page.getByRole("button", { name: "continue", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 function isGoogleSignInRequest(request: Request): boolean {
@@ -87,7 +96,7 @@ test.describe("Login page (guest)", () => {
     await page.goto(routes.login);
 
     await expect(loginHeading(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "continue with email" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with email" })).toBeVisible();
     expect(hydrationErrors, "the login page should hydrate cleanly").toEqual([]);
   });
 
@@ -96,7 +105,7 @@ test.describe("Login page (guest)", () => {
     await page.goto(routes.login);
 
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
-    await page.getByRole("button", { name: "continue with Google" }).click();
+    await page.getByRole("button", { name: "Continue with Google" }).click();
 
     const request = await googleRedirect;
     expect(request.url(), "the button should send the browser to Google").toContain(
@@ -117,7 +126,7 @@ test.describe("Login page (guest)", () => {
         const signInRequest = page.waitForRequest(isGoogleSignInRequest);
         const googleRedirect = page.waitForRequest(GOOGLE_SIGN_IN);
 
-        await page.getByRole("button", { name: "continue with Google", exact: true }).click();
+        await page.getByRole("button", { name: "Continue with Google", exact: true }).click();
         await googleRedirect;
 
         return GoogleReturnBodySchema.parse((await signInRequest).postDataJSON());
@@ -176,23 +185,23 @@ test.describe("Login page (guest)", () => {
 
     await test.step("enter the email", async () => {
       await submitEmailStep(page, testUser.email);
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
       await expect(page.getByText(testUser.email)).toBeVisible();
     });
 
     await test.step("go back to edit the email", async () => {
-      await page.getByRole("button", { name: "back to email", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+      await page.getByRole("button", { name: "Back to email", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
       await expect(emailField(page), "editing should keep the typed email").toHaveValue(
         testUser.email,
       );
-      await page.getByRole("button", { name: "continue", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
     });
 
     await test.step("enter the password and sign in", async () => {
-      await page.getByLabel("password", { exact: true }).fill(testUser.password);
-      await page.getByRole("button", { name: "sign in", exact: true }).click();
+      await page.getByLabel("Password", { exact: true }).fill(testUser.password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page, "a paid account should land on connect").toHaveURL(
         (url) => url.pathname === routes.connect,
       );
@@ -207,42 +216,42 @@ test.describe("Login page (guest)", () => {
 
     await test.step("enter the email", async () => {
       await submitEmailStep(page, testUser.email);
-      await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
     });
 
     await test.step("follow forgot password?", async () => {
-      await page.getByRole("link", { name: "forgot password?", exact: true }).click();
+      await page.getByRole("link", { name: "Forgot password?", exact: true }).click();
 
       await expect(page).toHaveURL((url) => url.pathname === routes.forgotPassword);
       await expect(
-        page.getByRole("heading", { name: "reset your password", exact: true }),
+        page.getByRole("heading", { name: "Reset your password", exact: true }),
       ).toBeVisible();
       await expect(
         emailField(page),
         "the reset form should carry the email from login",
       ).toHaveValue(testUser.email);
       await expect(
-        page.getByRole("button", { name: "send reset link", exact: true }),
+        page.getByRole("button", { name: "Send reset link", exact: true }),
       ).toBeVisible();
     });
   });
 
   test("a malformed email shows the error line and marks the field invalid", async ({ page }) => {
     await page.goto(routes.login);
-    await page.getByRole("button", { name: "continue with email", exact: true }).click();
+    await page.getByRole("button", { name: "Continue with email", exact: true }).click();
 
     await expect(emailField(page)).toHaveValue("");
     await expect(page.getByText(INVALID_EMAIL, { exact: true })).toHaveCount(0);
 
     await emailField(page).fill("not-an-email");
-    await page.getByRole("button", { name: "continue", exact: true }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
 
     await expect(page.getByText(INVALID_EMAIL, { exact: true })).toBeVisible();
     await expect(emailField(page), "the field should be marked invalid").toHaveAttribute(
       "aria-invalid",
       "true",
     );
-    await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
   });
 
   test("an unknown email shows the no-account error instead of the login-link screen", async ({
@@ -253,7 +262,7 @@ test.describe("Login page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: NO_ACCOUNT })).toBeVisible();
     await expect(page, "an unknown email should stay on login").toHaveURL(/\/login$/);
-    await expect(page.getByRole("heading", { name: "what's your email?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What's your email?" })).toBeVisible();
   });
 
   test("shows the generic error for incorrect credentials and stays on login", async ({
@@ -265,6 +274,123 @@ test.describe("Login page (guest)", () => {
 
     await expect(page.getByRole("alert").filter({ hasText: GENERIC_LOGIN_ERROR })).toBeVisible();
     await expect(page, "a wrong password should stay on login").toHaveURL(/\/login$/);
+  });
+});
+
+test.describe("Login page (sent by an assistant)", () => {
+  const assistantName = "E2E Assistant";
+  let assistant: Assistant;
+  let unpaid: Subject;
+
+  test.beforeEach(async ({ context }) => {
+    await context.clearCookies();
+    assistant = await startAssistant(assistantName);
+    unpaid = await signUpSubject(subjectTag(), "Unpaid");
+  });
+
+  test.afterEach(async () => {
+    await assistant.close();
+    await disposeSubjects([unpaid]);
+  });
+
+  async function returnedParams(page: Page): Promise<URLSearchParams> {
+    await expect(page).toHaveURL((url) => `${url.origin}${url.pathname}` === assistant.returnUrl);
+
+    const { searchParams } = new URL(page.url());
+    expect(searchParams.get("state"), "the assistant should get its own state back").toBe(
+      assistant.state,
+    );
+    return searchParams;
+  }
+
+  test("signs in and answers it: cancel, start an expired request again, switch to an account without a plan, allow, and the assistant works", async ({
+    page,
+    testUser,
+  }) => {
+    const consentHeading = page.getByRole("heading", {
+      name: `Connect ${assistantName} to Huglead`,
+      exact: true,
+    });
+    const allow = page.getByRole("button", { name: "Allow", exact: true });
+    const askForSignIn = assistant.requestUrl({ max_age: "0", prompt: "login" });
+
+    await test.step("open the assistant's link signed out, log in, and land on its request", async () => {
+      await page.goto(askForSignIn);
+      await expect(loginHeading(page)).toBeVisible();
+      await submitLoginForm(page, testUser.email, testUser.password);
+
+      await expect(consentHeading).toBeVisible();
+      await expect(page.getByText(testUser.email, { exact: true })).toBeVisible();
+      await expect(page.getByText("an app on this computer", { exact: true })).toBeVisible();
+    });
+
+    await test.step("cancel, and the assistant hears the request was denied", async () => {
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+      const params = await returnedParams(page);
+      expect(params.get("error")).toBe("access_denied");
+      expect(params.has("code")).toBe(false);
+    });
+
+    await test.step("answer a request whose signature no longer holds, and start it again", async () => {
+      await page.goto(askForSignIn);
+      await expect(consentHeading, "a cancelled request should be asked again").toBeVisible();
+
+      const expired = new URL(page.url());
+      expired.searchParams.set("exp", "1");
+      await page.goto(expired.href);
+      await allow.click();
+      await expect(page.getByRole("heading", { name: "This request expired" })).toBeVisible();
+
+      await page.getByRole("link", { name: "Try again", exact: true }).click();
+      await expect(consentHeading).toBeVisible();
+    });
+
+    await test.step("switch account, and the same request offers checkout first", async () => {
+      await page.getByRole("button", { name: "Switch account", exact: true }).click();
+      await expect(loginHeading(page)).toBeVisible();
+      await submitLoginForm(page, unpaid.email, unpaid.password);
+
+      await expect(consentHeading).toBeVisible();
+      await expect(page.getByText(unpaid.email, { exact: true })).toBeVisible();
+      await expect(allow).toHaveCount(0);
+
+      const checkout = page.getByRole("link", { name: "Continue to checkout", exact: true });
+      const target = new URL((await checkout.getAttribute("href")) ?? "", webOrigin);
+      const next = new URL(target.searchParams.get("next") ?? "", webOrigin);
+      expect(target.pathname).toBe(routes.onboarding);
+      expect(next.pathname, "checkout should come back to the request").toBe(routes.oauthSignIn);
+      expect(next.searchParams.get("state")).toBe(assistant.state);
+    });
+
+    await test.step("skip checkout with a double-click, which agrees to nothing yet", async () => {
+      await page.getByRole("button", { name: "Connect now, pay later", exact: true }).dblclick();
+      await expect(allow).toBeEnabled();
+      await expect(consentHeading).toBeVisible();
+    });
+
+    await test.step("allow, and the assistant receives a code", async () => {
+      await allow.click();
+
+      const params = await returnedParams(page);
+      expect(params.get("code"), "the assistant should receive a code").toBeTruthy();
+      expect(params.has("error")).toBe(false);
+      await assistant.finishSignIn(params);
+    });
+
+    for (const protocol of ASSISTANT_PROTOCOLS) {
+      await test.step(`the assistant lists the tools and gets a checkout link (${protocol} protocol)`, async () => {
+        const client = await assistant.open(protocol);
+        const { tools } = await client.listTools();
+
+        expect(tools.map(({ name }) => name)).toContain("get_started");
+        expect(await assistant.answerFrom(client, "get_started")).toMatchObject({
+          checkout_url: `${webOrigin}${routes.onboarding}`,
+          plan: "none",
+        });
+        await client.close();
+      });
+    }
   });
 });
 

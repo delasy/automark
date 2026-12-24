@@ -50,8 +50,11 @@ export interface MenuPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
 }
 
 const toneStyles: Record<MenuItemTone, string> = {
-  danger: cn("text-danger-ink hover:bg-danger-tint focus-visible:bg-danger-tint"),
-  default: cn("text-fg hover:bg-bg-popover-hover focus-visible:bg-bg-popover-hover"),
+  danger: cn("text-danger hover:bg-danger-note focus-visible:bg-danger-note"),
+  default: cn(
+    "text-fg hover:bg-bg-popover-hover focus-visible:bg-bg-popover-hover",
+    "[&>[data-slot=icon]]:text-sidebar-icon",
+  ),
   muted: cn(
     "text-fg-muted hover:bg-bg-popover-hover hover:text-fg",
     "focus-visible:bg-bg-popover-hover focus-visible:text-fg",
@@ -69,12 +72,13 @@ export function MenuItem(props: Readonly<MenuItemProps>) {
   const selected = props.selected === true;
 
   const classes = cn(
-    "flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm/5 no-underline",
+    "flex min-h-9 w-full items-center gap-2.5 rounded-control-sm px-2.5 py-2 text-left text-sm/5",
+    "no-underline [&>[data-slot=icon]]:size-4.5 [&>[data-slot=icon]]:shrink-0",
     "transition-colors duration-150 ease-quick pointer-coarse:min-h-11",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
     "disabled:pointer-events-none disabled:opacity-45",
     toneStyles[props.tone ?? "default"],
-    selected ? "text-fg" : "",
+    selected ? "bg-accent-wash font-medium text-fg" : "",
     props.className,
   );
 
@@ -82,7 +86,9 @@ export function MenuItem(props: Readonly<MenuItemProps>) {
     <>
       {props.children}
       {selected ? (
-        <CheckIcon aria-hidden="true" className="ml-auto size-4 shrink-0 text-accent-ink" />
+        <span className="ml-auto flex shrink-0">
+          <CheckIcon aria-hidden="true" className="size-4 text-accent" />
+        </span>
       ) : null}
     </>
   );
@@ -127,7 +133,7 @@ export function MenuPanel({
   return (
     <div
       className={cn(
-        "absolute z-50 flex flex-col gap-0.5 rounded-card bg-bg-popover p-1 shadow-popover",
+        "absolute z-50 flex flex-col gap-px rounded-menu bg-bg-popover p-1.5 shadow-popover",
         open ? "animate-popover-in" : "animate-popover-out",
         sideStyles[side],
         className,

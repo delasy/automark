@@ -72,8 +72,6 @@ export const CHANGELOG_COPY: MarketingPageCopy = {
   intro: "New features, improvements and fixes.",
 };
 
-export const CHANGELOG_EYEBROW = "Changelog";
-
 export const CONNECT_COPY: MarketingPageCopy = {
   title: "Connect Huglead to Claude, ChatGPT, Gemini, Antigravity or Grok",
   description:
@@ -87,8 +85,6 @@ export const PRICING_COPY: MarketingPageCopy = {
   description: `Huglead is one plan at ${PLAN_MONTHLY_PRICE} with everything included and no usage limits. Cancel any time.`,
   heading: "One plan. Everything included.",
 };
-
-export const PRICING_EYEBROW = "Pricing";
 
 export const PRICING_INCLUDED: readonly string[] = [
   "Leads from Reddit, X, LinkedIn and news",

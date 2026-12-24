@@ -28,6 +28,7 @@ export function KeepSubscriptionAction({ teamId }: Readonly<KeepSubscriptionActi
       color="neutral"
       disabled={keepSubscription.isPending}
       onClick={handleKeep}
+      size="strip"
       variant="outline"
     >
       {keepSubscription.isPending ? "Keeping…" : "Keep subscription"}

@@ -25,6 +25,21 @@ const MONTH_ABBREVIATIONS = [
   "Dec",
 ];
 
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 const instant = fc.date({
   max: new Date("2099-12-31T23:59:59.999Z"),
   min: new Date("1971-01-01T00:00:00.000Z"),
@@ -47,6 +62,8 @@ function localRendering(value: Date): Record<DatetimeStyle, string> {
     date,
     datetime: `${date}, ${twelveHour}`,
     dayClock: `${MONTH_ABBREVIATIONS[value.getMonth()]} ${value.getDate()}, ${clock}`,
+    long: `${MONTH_NAMES[value.getMonth()]} ${value.getDate()}, ${value.getFullYear()}`,
+    medium: `${MONTH_ABBREVIATIONS[value.getMonth()]} ${value.getDate()}, ${value.getFullYear()}`,
     time: twelveHour,
   };
 }
@@ -59,7 +76,15 @@ describe("formatDatetime", () => {
 
         expect(formatDatetime(value.toISOString())).toBe(expected.date);
         expect(formatDatetime(value.getTime())).toBe(expected.date);
-        for (const style of ["date", "time", "datetime", "clock", "dayClock"] as const) {
+        for (const style of [
+          "date",
+          "long",
+          "medium",
+          "time",
+          "datetime",
+          "clock",
+          "dayClock",
+        ] as const) {
           expect(formatDatetime(value.toISOString(), style)).toBe(expected[style]);
         }
       }),
@@ -100,6 +125,14 @@ describe("formatDatetime (date-only input)", () => {
   it("renders a bare YYYY-MM-DD date at UTC midnight for the datetime style", async () => {
     const utils = await loadInTimeZone(BEHIND_UTC);
     expect(utils.formatDatetime("2026-07-30", "datetime")).toBe("2026-07-30, 12:00 a.m.");
+  });
+
+  it("spells out a bare YYYY-MM-DD date's own day for the long style behind and ahead of UTC", async () => {
+    const behind = await loadInTimeZone(BEHIND_UTC);
+    const ahead = await loadInTimeZone(AHEAD_OF_UTC);
+
+    expect(behind.formatDatetime("2026-12-01", "long")).toBe("December 1, 2026");
+    expect(ahead.formatDatetime("2026-12-31", "long")).toBe("December 31, 2026");
   });
 
   it("still formats a timestamp that carries a time in the local timezone", async () => {

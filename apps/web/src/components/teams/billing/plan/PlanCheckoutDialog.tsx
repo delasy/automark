@@ -1,8 +1,9 @@
 "use client";
 
-import { Heading, Modal } from "@huglead/ui";
+import { Modal } from "@huglead/ui";
 import { useId } from "react";
-import { DialogCloseButton } from "../../../DialogCloseButton";
+import { DialogBody, DialogHeader } from "../../../DialogLayout";
+import { DIALOG_WIDTH_CHECKOUT } from "../../../dialog-width";
 import { PlanCheckoutPanel } from "./PlanCheckoutPanel";
 
 interface PlanCheckoutDialogProps {
@@ -19,17 +20,12 @@ export function PlanCheckoutDialog({
   const titleId = useId();
 
   return (
-    <Modal labelledBy={titleId} onClose={onCancel} width="max-w-lg">
-      <div className="flex shrink-0 justify-end px-4 pt-4">
-        <Heading className="sr-only" id={titleId} level={4}>
-          Checkout
-        </Heading>
-        <DialogCloseButton onClick={onCancel} />
-      </div>
+    <Modal labelledBy={titleId} onClose={onCancel} width={DIALOG_WIDTH_CHECKOUT}>
+      <DialogHeader onClose={onCancel} title="Checkout" titleId={titleId} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
+      <DialogBody>
         <PlanCheckoutPanel onCompleted={onCompleted} transactionId={transactionId} />
-      </div>
+      </DialogBody>
     </Modal>
   );
 }

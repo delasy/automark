@@ -13,6 +13,8 @@ export const routes = {
   invite: (token: string) => `/invite/${token}`,
   login: "/login",
   loginLinkSent: "/login-link-sent",
+  oauthConsent: "/oauth/consent",
+  oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
   onboardingTeam: (teamId: string) => `/onboarding?team=${encodeURIComponent(teamId)}`,
   pricing: "/pricing",

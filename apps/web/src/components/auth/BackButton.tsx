@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { Button } from "@huglead/ui";
 
 interface BackButtonProps {
@@ -9,13 +9,13 @@ interface BackButtonProps {
 export function BackButton({ label, onClick }: Readonly<BackButtonProps>) {
   return (
     <Button
-      className="gap-1 self-start font-mono tracking-[0.08em] uppercase"
+      className="mb-4.5 flex self-start"
       color="neutral"
       onClick={onClick}
-      size="xs"
+      size="sm"
       variant="link"
     >
-      <ArrowLeftIcon className="size-3" />
+      <ChevronLeftIcon />
       {label}
     </Button>
   );

@@ -10,16 +10,22 @@ import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
 
 interface OnboardingSetupProps {
+  onRetryLoad: () => void;
   team: TeamDto;
 }
 
-export function OnboardingSetup({ team }: Readonly<OnboardingSetupProps>) {
+export function OnboardingSetup({ onRetryLoad, team }: Readonly<OnboardingSetupProps>) {
   const [editingAddress, setEditingAddress] = useState(false);
   const setup = useOnboardingSetupOutcome(team, editingAddress);
-  const { address, outcome } = setup;
+  const { address, outcome, retryLoad } = setup;
 
   const handleAddressSaved = useCallback(() => setEditingAddress(false), []);
   const handleEditAddress = useCallback(() => setEditingAddress(true), []);
+
+  const handleRetryLoad = useCallback(() => {
+    onRetryLoad();
+    retryLoad();
+  }, [onRetryLoad, retryLoad]);
 
   if (setup.loading) {
     return <OnboardingSetupSkeleton />;
@@ -30,7 +36,7 @@ export function OnboardingSetup({ team }: Readonly<OnboardingSetupProps>) {
       <OnboardingErrorStep
         description="Check your connection and try again."
         heading="We couldn't load your checkout"
-        onRetry={setup.onRetryLoad}
+        onRetry={handleRetryLoad}
       />
     );
   }

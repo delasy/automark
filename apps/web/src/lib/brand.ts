@@ -1,5 +1,4 @@
 export const brandName = "Huglead";
-export const brandWordmark = "huglead";
 export const brandHeadline = "Find people ready to buy, from inside your AI assistant";
 export const brandTitle = `${brandName} - ${brandHeadline}`;
 

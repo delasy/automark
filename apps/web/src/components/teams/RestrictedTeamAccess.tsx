@@ -5,6 +5,7 @@ import { Link, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useCanSwitchTeams } from "../../hooks/useTeams";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
+import { AppPage } from "../shell/AppPage";
 import { AccessLockedNotice } from "./AccessLockedNotice";
 import { LeaveTeamButton } from "./members/LeaveTeamButton";
 
@@ -24,10 +25,12 @@ export function RestrictedTeamAccessGuard({ children }: Readonly<RestrictedTeamA
 
 export function RestrictedTeamAccessMessage() {
   return (
-    <TeamAccessLockedMessage
-      heading="Access restricted"
-      reason="The subscription isn't active. Please contact the owner."
-    />
+    <AppPage title="Home">
+      <TeamAccessLockedMessage
+        heading="Access restricted"
+        reason="The subscription isn't active. Please contact the owner."
+      />
+    </AppPage>
   );
 }
 
@@ -42,16 +45,16 @@ function TeamAccessLockedMessage({ heading, reason }: Readonly<TeamAccessLockedM
 
   return (
     <AccessLockedNotice heading={heading} reason={reason}>
-      <Text className="text-sm text-fg-muted">
+      <Text className="mt-3.5 mb-5 text-card/5.5 text-balance text-fg-muted">
         {canSwitchTeams
           ? "You can choose another team from the switcher or continue to your "
           : "You can continue to your "}
-        <Link className="underline underline-offset-2" href={routes.account}>
+        <Link className="font-medium" href={routes.account}>
           Account
         </Link>
         .
       </Text>
-      {team.viewerRole === "owner" ? null : <LeaveTeamButton teamId={team.id} />}
+      {team.viewerRole === "owner" ? null : <LeaveTeamButton size="md" teamId={team.id} />}
     </AccessLockedNotice>
   );
 }

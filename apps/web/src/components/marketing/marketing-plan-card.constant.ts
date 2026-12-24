@@ -3,6 +3,5 @@ import { marketingSurfaceClassName } from "./marketing-surface.constant";
 
 export const marketingPlanCardClassName = cn(
   marketingSurfaceClassName,
-  "flex flex-col p-5 lg:p-6",
-  "[&_.font-display]:font-sans [&_.font-display]:font-semibold",
+  "flex flex-col rounded-dialog p-5 md:rounded-feature md:p-7",
 );

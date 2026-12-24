@@ -1,49 +1,31 @@
-import { ActionHint, cn } from "@huglead/ui";
+import { cn } from "@huglead/ui";
 
 type StatusTone = "danger" | "neutral" | "success" | "warning";
 
 export interface StatusDisplay {
   label: string;
-  pulse?: boolean;
   tone: StatusTone;
 }
 
 interface StatusDotProps {
   display: StatusDisplay;
-  hint?: boolean;
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {
   danger: cn("bg-danger"),
-  neutral: cn("bg-fg-muted"),
-  success: cn("bg-accent"),
+  neutral: cn("bg-fg-subtle"),
+  success: cn("bg-success-dot"),
   warning: cn("bg-warning"),
 };
 
-const DOT_FRAME_CLASS = cn("h-4 w-2 shrink-0 items-center");
-
-export function StatusDot({ display, hint = true }: Readonly<StatusDotProps>) {
-  const dot = (
-    <>
+export function StatusDot({ display }: Readonly<StatusDotProps>) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.75 text-label/5 text-fg-soft">
       <i
         aria-hidden="true"
-        className={cn(
-          "size-2 rounded-full",
-          TONE_CLASS[display.tone],
-          display.pulse === true && "motion-safe:animate-pulse",
-        )}
+        className={cn("size-1.75 shrink-0 rounded-full", TONE_CLASS[display.tone])}
       />
-      <span className="sr-only">{` ${display.label} `}</span>
-    </>
-  );
-
-  if (!hint) {
-    return <span className={cn("inline-flex", DOT_FRAME_CLASS)}>{dot}</span>;
-  }
-
-  return (
-    <ActionHint className={DOT_FRAME_CLASS} hint={display.label}>
-      {dot}
-    </ActionHint>
+      {display.label}
+    </span>
   );
 }

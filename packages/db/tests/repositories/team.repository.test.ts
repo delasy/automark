@@ -7,7 +7,14 @@ import {
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { teamAccessSelect, TeamRepository } from "../../src/repositories/team.repository.js";
-import { seedMember, seedTeam, seedUser } from "../helpers/d1-fixtures.js";
+import {
+  seedLead,
+  seedMember,
+  seedProduct,
+  seedSubscription,
+  seedTeam,
+  seedUser,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -517,5 +524,36 @@ describe("TeamRepository writes on D1", () => {
     await expect(d1.client.team.findUnique({ where: { id: "t_1" } })).resolves.toMatchObject({
       deletedAt: expect.any(Date),
     });
+  });
+});
+
+describe("TeamRepository.listPayingIdsWithLeads on D1", () => {
+  it("lists each paying team with a lead of the window and the statuses once", async () => {
+    const createdSince = new Date("2026-06-01T07:00:00.000Z");
+    const createdBefore = new Date("2026-06-02T07:00:00.000Z");
+    const cases = [
+      { id: "t_two_leads", leads: [{ createdAt: createdSince }, { createdAt: createdSince }] },
+      { id: "t_late", leads: [{ createdAt: createdBefore }] },
+      { id: "t_won", leads: [{ createdAt: createdSince, status: "won" }] },
+      { id: "t_none", leads: [] },
+      { id: "t_lapsed", leads: [{ createdAt: createdSince }], status: "canceled" },
+      { id: "t_deleted", leads: [{ createdAt: createdSince }], deletedAt: createdSince },
+    ] as const;
+
+    for (const { id, leads, ...state } of cases) {
+      await seedTeam(d1.client, id, { deletedAt: "deletedAt" in state ? state.deletedAt : null });
+      await seedSubscription(d1.client, id, {
+        status: "status" in state ? state.status : "past_due",
+      });
+      await seedProduct(d1.client, id, id);
+
+      for (const [index, lead] of leads.entries()) {
+        await seedLead(d1.client, `${id}_${String(index)}`, { teamId: id, productId: id }, lead);
+      }
+    }
+
+    await expect(
+      teams().listPayingIdsWithLeads({ createdBefore, createdSince, statuses: ["new", "ready"] }),
+    ).resolves.toEqual(["t_two_leads"]);
   });
 });

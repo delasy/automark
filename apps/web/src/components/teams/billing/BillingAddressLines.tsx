@@ -13,7 +13,7 @@ interface BillingAddressLinesProps {
 
 export function BillingAddressLines({ address }: Readonly<BillingAddressLinesProps>) {
   return (
-    <address className="flex min-w-0 flex-col text-sm/5 wrap-break-word text-fg-muted not-italic">
+    <address className="flex min-w-0 flex-col gap-0.5 text-row/5.25 wrap-break-word text-fg-soft not-italic">
       <span className="font-medium text-fg">{address.name}</span>
       <span>{address.line1}</span>
       {address.line2 === null || address.line2 === "" ? null : <span>{address.line2}</span>}

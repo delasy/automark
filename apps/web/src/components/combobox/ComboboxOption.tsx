@@ -20,13 +20,15 @@ export function ComboboxOption({
   selected,
 }: Readonly<ComboboxOptionProps>) {
   return (
-    <li className="[contain-intrinsic-size:auto_2rem] [content-visibility:auto]">
+    <li className="[contain-intrinsic-size:auto_2.25rem] [content-visibility:auto]">
       <button
         aria-selected={selected}
         className={cn(
-          "flex min-h-8 w-full items-center justify-between gap-2 rounded-md px-2 py-1.5",
+          "flex min-h-9 w-full items-center justify-between gap-2.5 rounded-control-sm px-2.5 py-2",
           "text-left text-sm/5 text-fg transition-colors duration-150 ease-quick outline-none",
+          "pointer-coarse:min-h-11",
           highlighted ? "bg-bg-popover-hover" : null,
+          selected ? "bg-accent-wash font-medium" : null,
         )}
         onClick={onSelect}
         onMouseEnter={onHighlight}
@@ -34,7 +36,7 @@ export function ComboboxOption({
         type="button"
       >
         {children}
-        {selected ? <CheckIcon className="size-4 shrink-0 text-accent-ink" /> : null}
+        {selected ? <CheckIcon className="size-4 shrink-0 text-accent" /> : null}
       </button>
     </li>
   );

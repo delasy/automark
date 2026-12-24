@@ -143,7 +143,7 @@ test.describe("Team members page (authenticated, owner)", () => {
       });
 
       await expect(
-        invitedRow(page, email).getByText(/^invited by /u),
+        invitedRow(page, email).getByText(/^Invited by /u),
         "the pending invite should join the roster",
       ).toBeVisible();
       await expect(
@@ -215,7 +215,7 @@ test.describe("Team members page (authenticated, owner)", () => {
       await test.step("the owner opens the roster with a fresh admin invite", async () => {
         await page.goto(routes.teamMembers(slug));
         await expect(row.getByText("Admin", { exact: true })).toBeVisible();
-        await expect(row.getByText(/^invited by /u)).toBeVisible();
+        await expect(row.getByText(/^Invited by /u)).toBeVisible();
         await expect(row.getByText("Expired", { exact: true })).toHaveCount(0);
       });
 
@@ -284,6 +284,14 @@ test.describe("Team members page (authenticated, owner)", () => {
         );
         await expect(resend, "Resend should come back without a reload").toBeEnabled();
       });
+
+      await test.step("the owner chooses Resend, and the keyboard stays on the invite's menu", async () => {
+        const answered = page.waitForResponse(`**/api/teams/${teamId}/invites/*/resend`);
+        await resend.click();
+        await answered;
+        await expect(rowActionsButton(invitedRow(page, email), email)).toBeEnabled();
+        await expect(rowActionsButton(invitedRow(page, email), email)).toBeFocused();
+      });
     } finally {
       await deleteTeam(apiRequest, teamId);
     }
@@ -341,7 +349,7 @@ test.describe("Team members page (authenticated, owner)", () => {
           "an owner should not be able to leave",
         ).toHaveCount(0);
         await expect(rowActionsButton(ownerRow), "an owner should not be removable").toHaveCount(0);
-        await expectRowMenuItems(page, teammate.name, ["Remove"]);
+        await expectRowMenuItems(page, teammate.name, ["Remove member"]);
       });
 
       await test.step("the owner makes the teammate an Admin", async () => {
@@ -419,13 +427,13 @@ test.describe("Team members page (authenticated, owner)", () => {
         await expect(matePage.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
       });
 
-      await test.step("the owner finds Remove in the teammate's menu", async () => {
+      await test.step("the owner finds Remove member in the teammate's menu", async () => {
         await page.goto(routes.teamMembers(slug));
-        await expectRowMenuItems(mateRow, teammate.name, ["Remove"]);
+        await expectRowMenuItems(mateRow, teammate.name, ["Remove member"]);
       });
 
       await test.step("the owner removes the teammate", async () => {
-        await chooseRowMenuItem(mateRow, teammate.name, "Remove");
+        await chooseRowMenuItem(mateRow, teammate.name, "Remove member");
         const dialog = page.getByRole("dialog", { name: "Remove this member" });
         await expect(dialog).toBeVisible();
         await dialog.getByRole("button", { name: "Remove member", exact: true }).click();
@@ -433,6 +441,10 @@ test.describe("Team members page (authenticated, owner)", () => {
       });
 
       await expect(mateRow, "the removed teammate should leave the roster").toHaveCount(0);
+      await expect(
+        page.getByRole("list", { name: "Members", exact: true }),
+        "focus should move on from the row that left",
+      ).toBeFocused();
       const roster = await rosterViaApi(apiRequest, teamId);
       expect(
         roster.members.map((member) => member.userId),

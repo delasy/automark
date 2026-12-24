@@ -25,4 +25,24 @@ describe("ProviderUsageRepository on D1", () => {
       { ...usage, productId: null },
     ]);
   });
+
+  it("adds up the cost since a moment, that moment included, beyond 32 bits", async () => {
+    const midnight = new Date("2026-06-02T00:00:00.000Z");
+    const repository = new ProviderUsageRepository(d1.client);
+    const spend = async (createdAt: string, costMicros: number) =>
+      repository.create({
+        provider: "apify",
+        operation: "posts",
+        units: 1,
+        costMicros,
+        createdAt: new Date(createdAt),
+      });
+    await expect(repository.costMicrosSince(midnight)).resolves.toBe(0);
+
+    await spend("2026-06-01T23:59:59.999Z", 7);
+    await spend("2026-06-02T00:00:00.000Z", 2_000_000_000);
+    await spend("2026-06-02T18:30:00.000Z", 2_000_000_001);
+
+    await expect(repository.costMicrosSince(midnight)).resolves.toBe(4_000_000_001);
+  });
 });

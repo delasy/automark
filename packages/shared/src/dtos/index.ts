@@ -78,7 +78,6 @@ export type {
   TeamPlanCheckoutResultDto,
   TeamPlanDto,
   TeamPlanResponse,
-  TeamPlanStatusDto,
   TeamPlanViewInput,
 } from "./team-plan.dto.js";
 export {

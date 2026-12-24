@@ -18,7 +18,8 @@ type ButtonIconVariant =
   | "danger-hover"
   | "outline"
   | "overlay"
-  | "row";
+  | "row"
+  | "sky";
 type ButtonIconShape = "round";
 
 interface BaseButtonIconProps {
@@ -53,14 +54,16 @@ interface ButtonIconAsLink
 
 export type ButtonIconProps = ButtonIconAsButton | ButtonIconAsLink;
 
+const iconStyles = cn("[&_[data-slot=icon]]:size-4.5");
+
 const sizeStyles: Record<ButtonIconSize, string> = {
   inline: cn("rounded-sm px-1"),
-  "2xs": cn("size-5 rounded-md"),
-  xs: cn("size-6 rounded-md"),
-  sm: cn("size-7 rounded-md"),
-  base: cn("size-8 rounded-md"),
-  md: cn("size-9 rounded-md"),
-  lg: cn("size-11 rounded-lg"),
+  "2xs": cn("size-5 rounded-chip"),
+  xs: cn("size-6 rounded-chip"),
+  sm: cn("size-7 rounded-control-sm", iconStyles),
+  base: cn("size-8 rounded-control-sm", iconStyles),
+  md: cn("size-9 rounded-control-sm", iconStyles),
+  lg: cn("size-11 rounded-control-lg", iconStyles),
 };
 
 const quietHover = cn("hover:bg-bg-hover hover:text-fg active:bg-bg-press active:text-fg");
@@ -73,16 +76,15 @@ const variantStyles: Record<ButtonIconVariant, string> = {
     "hover:bg-danger-tint hover:text-danger-ink",
     "active:bg-danger-tint-hover active:text-danger-ink",
   ),
-  elevated: cn(
-    "bg-bg-control text-fg shadow-control ring ring-border-strong hover:bg-bg-control-hover",
-  ),
+  elevated: cn("bg-bg-control text-fg shadow-control hover:bg-bg-control-hover"),
   outline: cn(
-    "bg-bg-control inset-ring inset-ring-border-strong",
+    "bg-bg-control shadow-control",
     "hover:bg-bg-control-hover hover:text-fg active:bg-bg-control-hover active:text-fg",
   ),
-  overlay: cn("rounded-full bg-fg text-bg hover:bg-fg-step active:bg-fg-step [&_svg]:size-3"),
+  overlay: cn("rounded-full bg-fg text-bg hover:bg-fg-soft active:bg-fg-soft [&_svg]:size-3"),
   plain: quietHover,
   row: cn("hover:bg-bg-press hover:text-fg active:bg-bg-press active:text-fg"),
+  sky: cn("text-sidebar-muted", quietHover),
 };
 
 const activeStyles: Record<ButtonIconVariant, string> = {
@@ -90,11 +92,12 @@ const activeStyles: Record<ButtonIconVariant, string> = {
   bare: cn("text-fg"),
   bordered: cn("bg-bg-press text-fg"),
   "danger-hover": cn("bg-danger-tint text-danger-ink"),
-  elevated: cn("text-accent-ink ring-accent-line"),
+  elevated: cn("text-accent"),
   outline: cn("bg-bg-press text-fg"),
-  overlay: cn("bg-fg-step"),
+  overlay: cn("bg-fg-soft"),
   plain: cn("bg-bg-press text-fg"),
   row: cn("bg-bg-press text-fg"),
+  sky: cn("bg-bg-press text-fg"),
 };
 
 function revealStyles(revealed: boolean | undefined, collapsible: boolean): string {

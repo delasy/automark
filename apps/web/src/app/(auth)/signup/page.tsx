@@ -6,17 +6,17 @@ import { SignupFlow } from "../../../components/auth/SignupFlow";
 import { canonicalPageMetadata } from "../../../lib/site-url";
 
 export const metadata: Metadata = {
-  title: "create your account · huglead",
-  description: "create your huglead account and connect your assistant.",
+  title: "Create your account · Huglead",
+  description: "Create your Huglead account and connect your assistant.",
   ...canonicalPageMetadata(routes.signup),
 };
 
 const GOOGLE_ERROR_MESSAGES = {
   account_not_linked:
-    "an account with this email already exists — log in and connect Google in account settings.",
+    "An account with this email already exists. Log in and connect Google in account settings.",
 } as const;
 
-const GOOGLE_ERROR_FALLBACK = "couldn't sign up with Google, try again.";
+const GOOGLE_ERROR_FALLBACK = "Couldn't sign up with Google, try again.";
 
 export default function SignupPage() {
   return (

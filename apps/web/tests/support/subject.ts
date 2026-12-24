@@ -150,18 +150,18 @@ export async function sessionImageViaApi(apiRequest: APIRequestContext): Promise
 }
 
 export async function submitLoginForm(page: Page, email: string, password: string): Promise<void> {
-  await page.getByRole("button", { name: "continue with email", exact: true }).click();
+  await page.getByRole("button", { name: "Continue with email", exact: true }).click();
 
   const emailField = page.locator('input[name="email"]');
   await expect(emailField).toHaveValue("");
   await emailField.fill(email);
-  await page.getByRole("button", { name: "continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByRole("heading", { name: "enter your password" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Enter your password" })).toBeVisible();
   const passwordField = page.locator('input[name="password"]');
   await expect(passwordField).toHaveValue("");
   await passwordField.fill(password);
-  await page.getByRole("button", { name: "sign in" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 export async function signInStatusViaApi(email: string, password: string): Promise<number> {

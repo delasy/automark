@@ -1,31 +1,32 @@
 "use client";
 
-import { cn, Text } from "@huglead/ui";
 import dynamic from "next/dynamic";
 import type { CheckoutAnalyticsContext } from "../../../../hooks/usePaddle";
+import { PaddleCheckoutLoading } from "../../../paddle/PaddleCheckoutLoading";
 
 const PaddleCheckoutFrame = dynamic(
   () => import("../../../paddle/PaddleCheckoutFrame").then((module) => module.PaddleCheckoutFrame),
-  { loading: () => <Text className="text-sm text-fg-muted">Loading checkout…</Text>, ssr: false },
+  { loading: () => <PaddleCheckoutLoading />, ssr: false },
 );
 
 interface PlanPaymentFrameProps {
   analytics?: CheckoutAnalyticsContext;
-  className?: string;
+  frameClassName?: string;
   onCompleted: () => void;
   transactionId: string;
 }
 
 export function PlanPaymentFrame({
   analytics,
-  className,
+  frameClassName,
   onCompleted,
   transactionId,
 }: Readonly<PlanPaymentFrameProps>) {
   return (
-    <div aria-label="Payment details" className={cn("overflow-x-auto", className)} role="group">
+    <div aria-label="Payment details" className="min-w-0" role="group">
       <PaddleCheckoutFrame
         analytics={analytics}
+        frameClassName={frameClassName}
         onCompleted={onCompleted}
         transactionId={transactionId}
       />

@@ -12,7 +12,7 @@ import {
   type Subject,
 } from "./support/subject";
 
-const LOGIN_HEADING = "log in to your Huglead account";
+const LOGIN_HEADING = "Log in to your Huglead account";
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
 const PASSWORD_PROVIDER_ID = "credential";
@@ -51,7 +51,7 @@ test.describe("Login link sent page (guest)", () => {
   test("the back-to-login link routes to the login page", async ({ page }) => {
     await page.goto(routes.loginLinkSent);
 
-    await page.getByRole("link", { name: "back to login", exact: true }).click();
+    await page.getByRole("link", { name: "Back to login", exact: true }).click();
 
     await expect(page, "back to login should open the login page").toHaveURL(/\/login$/);
     await expect(page.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
@@ -137,20 +137,20 @@ test.describe("Login by emailed link back to a page (guest)", () => {
     await test.step("open account settings signed out, and ask for a login link", async () => {
       await page.goto(RETURN_PAGE);
       await expect(loginHeading(page)).toBeVisible();
-      await page.getByRole("button", { name: "continue with email", exact: true }).click();
+      await page.getByRole("button", { name: "Continue with email", exact: true }).click();
       const emailField = page.locator('input[name="email"]');
       await expect(emailField).toHaveValue("");
       await emailField.fill(subject.email);
-      await page.getByRole("button", { name: "continue", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
     });
 
     await test.step("the sent page keeps the page, and so does its link back to login", async () => {
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       await expect(page).toHaveURL(
         (url) =>
           url.pathname === routes.loginLinkSent && url.searchParams.get("next") === RETURN_PAGE,
       );
-      await expect(page.getByRole("link", { name: "back to login", exact: true })).toHaveAttribute(
+      await expect(page.getByRole("link", { name: "Back to login", exact: true })).toHaveAttribute(
         "href",
         "/login?next=%2Faccount%3Ftab%3Done",
       );

@@ -4,10 +4,12 @@ import {
   renderEmailChangedEmail,
   renderEmailVerificationEmail,
   renderMagicLinkEmail,
+  renderNewLeadsEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
   renderTeamInviteEmail,
   type RenderedEmail,
+  type RenderNewLeadsParams,
 } from "@huglead/emails";
 import { emails } from "@huglead/shared/constants";
 import type { AssignableTeamRole } from "@huglead/shared/dtos";
@@ -29,11 +31,22 @@ const ResendErrorBodySchema = z.object({
 
 type ResendErrorBody = z.infer<typeof ResendErrorBodySchema>;
 
+const invitedRoleText: Readonly<Record<AssignableTeamRole, string>> = {
+  admin: "an Admin",
+  member: "a Member",
+};
+
 function hashRecipient(toEmail: string): string {
   return createHash("sha256").update(toEmail).digest("hex");
 }
 
+export type SendNewLeadsParams = Omit<RenderNewLeadsParams, "appUrl" | "cdnUrl"> & {
+  toEmail: string;
+};
+
 interface SendRenderedOptions {
+  headers?: Record<string, string>;
+  hideErrorDetail?: boolean;
   outbox?: Omit<E2eEmailRecord, "to">;
 }
 
@@ -44,19 +57,25 @@ interface ResendSendPayload {
   subject: string;
   html: string;
   text: string;
+  headers?: Record<string, string>;
 }
 
-async function toResendSendError(response: Response): Promise<Error> {
+async function toResendSendError(response: Response, hideDetail: boolean): Promise<Error> {
   const body = await readJsonBodyOrNull(response);
   const parsed = ResendErrorBodySchema.safeParse(body);
   const error: ResendErrorBody = parsed.success ? parsed.data : {};
   const name = error.name ?? RESEND_FALLBACK_ERROR_NAME;
-  const message = error.message ?? `HTTP ${String(response.status)}`;
+  const detail = hideDetail ? undefined : error.message;
+  const message = detail ?? `HTTP ${String(response.status)}`;
 
   return new Error(`Resend send failed (${name}): ${message}`);
 }
 
-async function postResendEmail(apiKey: string, payload: ResendSendPayload): Promise<void> {
+async function postResendEmail(
+  apiKey: string,
+  payload: ResendSendPayload,
+  hideErrorDetail: boolean,
+): Promise<void> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
@@ -78,7 +97,7 @@ async function postResendEmail(apiKey: string, payload: ResendSendPayload): Prom
   }
 
   if (!response.ok) {
-    throw await toResendSendError(response);
+    throw await toResendSendError(response, hideErrorDetail);
   }
 
   await response.body?.cancel();
@@ -128,9 +147,10 @@ export class EmailService {
       subject,
       html,
       text,
+      headers: options.headers,
     };
 
-    await postResendEmail(apiKey, payload);
+    await postResendEmail(apiKey, payload, options.hideErrorDetail === true);
   }
 
   public async sendChangeEmailConfirmation(
@@ -232,8 +252,23 @@ export class EmailService {
         acceptUrl: `${env.APP_URL}/invite/${params.token}`,
         teamName: params.teamName,
         inviterName: params.inviterName,
-        role: params.role,
+        role: invitedRoleText[params.role],
       }),
+    );
+  }
+
+  public async sendNewLeads({ toEmail, ...params }: SendNewLeadsParams): Promise<void> {
+    await this.sendRendered(
+      "new leads",
+      toEmail,
+      () => renderNewLeadsEmail({ appUrl: env.APP_URL, cdnUrl: env.CDN_URL, ...params }),
+      {
+        headers: {
+          "List-Unsubscribe": `<${params.unsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+        hideErrorDetail: true,
+      },
     );
   }
 

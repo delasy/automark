@@ -94,6 +94,28 @@ export class SignalRepository {
     );
   }
 
+  public async deleteWithoutLead(
+    storedBefore: Date,
+    limit: number,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<number> {
+    const deleted = await tx.$queryRaw(Prisma.sql`
+      DELETE FROM "signal" WHERE "id" IN (
+        SELECT s."id" FROM "signal" s
+        WHERE s."createdAt" < ${storedBefore}
+          AND NOT EXISTS (SELECT 1 FROM "lead" l WHERE l."topSignalId" = s."id")
+          AND NOT EXISTS (
+            SELECT 1 FROM "signal_grade" g WHERE g."signalId" = s."id" AND g."leadId" IS NOT NULL
+          )
+        ORDER BY s."createdAt" ASC
+        LIMIT ${limit}
+      )
+      RETURNING "id"
+    `);
+
+    return parseRawRows("deleteWithoutLead", IdRowSchema, deleted).length;
+  }
+
   public async deleteByAuthorProfileUrl(
     profileUrl: string,
     tx: SignalRepositoryParams = this.prisma,

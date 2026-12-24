@@ -4,6 +4,7 @@ import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn } from "../d1-columns.js";
+import { payingTeam } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type Lead = Omit<LeadRow, "messages"> & { messages: LeadMessages };
@@ -20,8 +21,10 @@ export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> &
 };
 
 export interface LeadListInput {
+  changedAfter?: Date;
   limit: number;
   productId?: string;
+  skip?: number;
   statuses: readonly LeadStatus[];
   teamId: string;
 }
@@ -32,6 +35,22 @@ interface RecentLeadsInput {
   statuses: readonly LeadStatus[];
 }
 
+export interface LeadWindow {
+  createdBefore: Date;
+  createdSince: Date;
+  statuses: readonly LeadStatus[];
+}
+
+interface TopLeadsInput extends LeadWindow {
+  limit: number;
+  teamId: string;
+}
+
+interface TopLeads {
+  count: number;
+  leads: LeadWithContext[];
+}
+
 interface UpsertedLead {
   lead: Lead;
   created: boolean;
@@ -40,6 +59,13 @@ interface UpsertedLead {
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
+
+export function leadsInWindow({ createdBefore, createdSince, statuses }: LeadWindow) {
+  return {
+    createdAt: { gte: createdSince, lt: createdBefore },
+    status: { in: [...statuses] },
+  } satisfies Prisma.LeadWhereInput;
+}
 
 function decodeMessages(value: unknown): LeadMessages {
   return decodeJsonColumn("lead.messages", LeadMessagesSchema, value);
@@ -62,6 +88,7 @@ function toUpdateData(data: LeadUpdate): Prisma.LeadUncheckedUpdateManyInput {
 }
 
 export interface LeadDelegate {
+  count(args: { where: Prisma.LeadWhereInput }): Promise<number>;
   findFirst<T extends Prisma.LeadFindFirstArgs>(
     args: Prisma.SelectSubset<T, Prisma.LeadFindFirstArgs>,
   ): Promise<Prisma.LeadGetPayload<T> | null>;
@@ -138,17 +165,39 @@ export class LeadRepository {
   }
 
   public async list(
-    { limit, productId, statuses, teamId }: LeadListInput,
+    { changedAfter, limit, productId, skip, statuses, teamId }: LeadListInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext[]> {
     const rows = await tx.lead.findMany({
-      where: { teamId, productId, status: { in: [...statuses] } },
+      where: {
+        teamId,
+        productId,
+        status: { in: [...statuses] },
+        statusChangedAt: { gte: changedAfter },
+      },
+      include: leadContext,
+      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      skip,
+      take: limit,
+    });
+
+    return rows.map(withDecodedMessages);
+  }
+
+  public async listTopOfPayingTeam(
+    { limit, teamId, ...window }: TopLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<TopLeads> {
+    const where = { ...leadsInWindow(window), team: payingTeam, teamId };
+    const count = await tx.lead.count({ where });
+    const rows = await tx.lead.findMany({
+      where,
       include: leadContext,
       orderBy: [{ topScore: "desc" }, { createdAt: "desc" }],
       take: limit,
     });
 
-    return rows.map(withDecodedMessages);
+    return { count, leads: rows.map(withDecodedMessages) };
   }
 
   public async listRecentByStatus(
@@ -180,6 +229,7 @@ export class LeadRepository {
 
   public async countByStatus(
     teamId: string,
+    productId?: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<Record<LeadStatus, number>> {
     const counts: Record<LeadStatus, number> = {
@@ -191,8 +241,13 @@ export class LeadRepository {
       won: 0,
       rejected: 0,
     };
+    const ofProduct =
+      productId === undefined ? Prisma.empty : Prisma.sql`AND "productId" = ${productId}`;
     const counted = await tx.$queryRaw(Prisma.sql`
-      SELECT "status", count(*) AS "leads" FROM "lead" WHERE "teamId" = ${teamId} GROUP BY "status"
+      SELECT "status", count(*) AS "leads"
+      FROM "lead"
+      WHERE "teamId" = ${teamId} ${ofProduct}
+      GROUP BY "status"
     `);
 
     for (const { status, leads } of parseRawRows("countByStatus", StatusCountRowSchema, counted)) {

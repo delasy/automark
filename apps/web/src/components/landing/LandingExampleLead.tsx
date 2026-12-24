@@ -1,7 +1,6 @@
 import { Chip, cn, Heading, Text } from "@huglead/ui";
 import { LANDING_EXAMPLE } from "../../content/marketing-copy";
 import { marketingSurfaceClassName } from "../marketing/marketing-surface.constant";
-import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
 import { MarketingSplitBlock } from "../marketing/MarketingSplitBlock";
 
 interface LeadFactProps {
@@ -26,9 +25,7 @@ export function LandingExampleLead() {
       <article className={cn(marketingSurfaceClassName, "flex flex-col gap-6 p-5 sm:p-6")}>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <Heading className={marketingHeadingClassName(20)} level={3}>
-              {person}
-            </Heading>
+            <Heading level={3}>{person}</Heading>
             <Text className="mt-1 text-fg-muted">
               {role}, {company}
             </Text>

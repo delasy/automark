@@ -20,7 +20,7 @@ export function MarketingSplitBlock({
   return (
     <section
       aria-labelledby={headingId}
-      className="grid gap-x-12 gap-y-5 border-t border-border py-10 md:grid-cols-3"
+      className="grid gap-x-12 gap-y-5 border-t border-border-sky py-10 md:grid-cols-3"
       id={id}
     >
       <div className="flex min-w-0 flex-col gap-2">

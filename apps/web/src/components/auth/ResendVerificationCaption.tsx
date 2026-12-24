@@ -6,11 +6,11 @@ interface ResendVerificationCaptionProps {
 }
 
 interface CaptionCopy {
-  action: string;
+  action: string | null;
   lead: string;
 }
 
-const IDLE_COPY: CaptionCopy = { action: "send it again", lead: "didn't get it? check spam, or" };
+const IDLE_COPY: CaptionCopy = { action: "send it again", lead: "Didn't get it? Check spam, or" };
 
 function captionCopy({ cooldown, status }: UseResendVerificationResult): CaptionCopy {
   if (status === "sending") {
@@ -18,11 +18,11 @@ function captionCopy({ cooldown, status }: UseResendVerificationResult): Caption
   }
 
   if (status === "error") {
-    return { action: "try again", lead: "couldn't resend," };
+    return { action: "try again", lead: "Couldn't resend," };
   }
 
   if (cooldown > 0) {
-    return { action: `resend available in ${cooldown}s`, lead: "verification email sent." };
+    return { action: null, lead: `Verification email sent. Resend available in ${cooldown}s` };
   }
 
   return IDLE_COPY;
@@ -31,22 +31,25 @@ function captionCopy({ cooldown, status }: UseResendVerificationResult): Caption
 export function ResendVerificationCaption({
   resendVerification,
 }: Readonly<ResendVerificationCaptionProps>) {
-  const { cooldown, resend, status } = resendVerification;
-  const copy = captionCopy(resendVerification);
+  const { resend, status } = resendVerification;
+  const { action, lead } = captionCopy(resendVerification);
 
   return (
-    <Text aria-live="polite" className="m-0 text-xs text-fg-muted">
-      {copy.lead}{" "}
-      <Button
-        color="strong"
-        disabled={cooldown > 0 || status === "sending"}
-        onClick={resend}
-        touchTarget={false}
-        variant="inline"
-      >
-        {copy.action}
-      </Button>
-      .
+    <Text aria-live="polite" className="mt-5.5 text-center text-fg-muted">
+      {lead}
+      {action === null ? null : (
+        <>
+          {" "}
+          <Button
+            disabled={status === "sending"}
+            onClick={resend}
+            touchTarget={false}
+            variant="inline"
+          >
+            {action}
+          </Button>
+        </>
+      )}
     </Text>
   );
 }

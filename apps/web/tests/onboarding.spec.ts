@@ -344,11 +344,11 @@ test.describe("Checkout on the way to a page (guest)", () => {
       await expect(page).toHaveURL(
         (url) => url.pathname === routes.login && url.searchParams.get("next") === ACCOUNT_CHECKOUT,
       );
-      await page.getByRole("link", { name: "sign up", exact: true }).click();
+      await page.getByRole("link", { name: "Sign up", exact: true }).click();
       await enterEmailStep(page, email);
       await enterProfileStep(page, "E2E Return Founder");
       await acceptAndCreate(page);
-      await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     });
 
     await test.step("open the verification link, save the address and reload", async () => {

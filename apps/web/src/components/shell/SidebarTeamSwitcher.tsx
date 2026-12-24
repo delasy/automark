@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
+import { ChevronUpDownIcon } from "@heroicons/react/24/outline";
 import type { TeamDto } from "@huglead/shared/dtos";
 import { ActionHint, Button, cn, MenuItem, MenuPanel, useDismissable } from "@huglead/ui";
 import { usePathname } from "next/navigation";
@@ -33,21 +33,16 @@ function TeamSwitcherRow({ active, href, onNavigate, team }: Readonly<TeamSwitch
     <ActionHint className="flex flex-col" hint={truncated ? team.name : null}>
       <MenuItem
         aria-current={active ? "true" : undefined}
-        className={cn(active ? "text-fg" : null)}
+        className="gap-2"
         href={href}
         onClick={onNavigate}
         ref={ref}
-        tone="muted"
+        selected={active}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate font-medium" data-truncates="">
-            {team.name}
-          </span>
-          <TeamAccessChip accessState={team.accessState} />
+        <span className="min-w-0 flex-1 truncate" data-truncates="">
+          {team.name}
         </span>
-        {active ? (
-          <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-accent-ink" />
-        ) : null}
+        <TeamAccessChip accessState={team.accessState} />
       </MenuItem>
     </ActionHint>
   );
@@ -78,7 +73,7 @@ export function SidebarTeamSwitcher({
         <Button
           aria-expanded={open}
           className={cn(
-            "h-11 w-full min-w-0 justify-start gap-2.5 px-2",
+            "h-11 w-full min-w-0 justify-start gap-2.5 pr-2.5 pl-2",
             collapsed ? "justify-center" : null,
           )}
           color="neutral"
@@ -87,23 +82,23 @@ export function SidebarTeamSwitcher({
           ref={trigger.ref}
           variant="plain"
         >
-          <LogoTile className="size-5.5" />
+          <LogoTile />
 
           {collapsed ? null : (
             <>
               <span
-                className="min-w-0 flex-1 truncate text-left text-dense/4 font-semibold text-fg"
+                className="min-w-0 flex-1 truncate text-left text-card/5 font-semibold text-fg"
                 data-truncates=""
               >
                 {activeTeam.name}
               </span>
-              <ChevronUpDownIcon className="size-4 flex-shrink-0 text-fg-subtle" />
+              <ChevronUpDownIcon />
             </>
           )}
         </Button>
       </ActionHint>
 
-      <MenuPanel className="top-full right-0 left-0 z-30 mt-1" open={open}>
+      <MenuPanel className="top-full left-0 z-30 mt-1 w-66 origin-top-left" open={open}>
         {teams?.map((team) => (
           <TeamSwitcherRow
             active={team.id === activeTeam.id}

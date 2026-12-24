@@ -99,4 +99,22 @@ describe("the api Worker on a fresh isolate", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  it(
+    "answers requests that arrive while the first one is still starting sign-in",
+    async () => {
+      const [issuer, openId, teams] = await Promise.all(
+        [
+          "/.well-known/oauth-authorization-server/api/auth",
+          "/api/auth/.well-known/openid-configuration",
+          "/api/teams",
+        ].map((path) => fetchWithin(path, {}, COLD_START_TIMEOUT_MS)),
+      );
+
+      expect(issuer?.status).toBe(httpStatus.OK);
+      expect(openId?.status).toBe(httpStatus.OK);
+      expect(teams?.status).toBe(httpStatus.UNAUTHORIZED);
+    },
+    TEST_TIMEOUT_MS,
+  );
 });

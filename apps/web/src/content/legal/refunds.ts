@@ -12,7 +12,6 @@ Later monthly payments are not refunded, except where the law gives you a right 
 Email ${emails.support} from your account's address. Paddle returns the money to your original payment method.
 `;
 
-export const REFUNDS_EYEBROW = "Refund policy";
 export const REFUNDS_TITLE = `Your first payment is refundable for ${FIRST_PAYMENT_REFUND_DAYS} days`;
 export const REFUNDS_PAGE_TITLE = "Refund Policy · Huglead";
 export const REFUNDS_PAGE_DESCRIPTION = `Huglead refunds your first payment in full when you ask within ${FIRST_PAYMENT_REFUND_DAYS} days. What happens to later payments, and how to ask.`;

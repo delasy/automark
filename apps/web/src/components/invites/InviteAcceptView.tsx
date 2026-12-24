@@ -1,16 +1,19 @@
 "use client";
 
-import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { httpStatus, routes } from "@huglead/shared/constants";
 import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
 import { withReturnPath } from "@huglead/shared/utils";
-import { Button, Heading, Text } from "@huglead/ui";
+import { Button, Text } from "@huglead/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
 import { getErrorMessage } from "../../lib/api-response";
 import { signOut } from "../../lib/auth-client";
+import { AuthHeading } from "../auth/AuthHeading";
+import { LogoTile } from "../LogoTile";
+import { Note } from "../Note";
 import { ROLE_LABELS } from "../teams/members/team-permissions";
 import { InviteShell } from "./InviteShell";
 
@@ -56,17 +59,12 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
 
   return (
     <InviteShell>
-      <div className="flex flex-col gap-1.5">
-        <Heading level={3}>Join {invite.teamName}</Heading>
-        {invite.alreadyAccepted ? null : (
-          <Text className="text-fg-muted">
-            <span className="text-fg">{invite.inviterName}</span> invited{" "}
-            <span className="font-mono wrap-anywhere text-fg">{invite.email}</span> to join as a{" "}
-            <span className="text-fg">{ROLE_LABELS[invite.role]}</span>.
-          </Text>
-        )}
-      </div>
-
+      <LogoTile className="mb-5 size-13" />
+      <AuthHeading
+        level={3}
+        subtitle={<InviteSummary invite={invite} />}
+        title={`Join ${invite.teamName}`}
+      />
       <InviteAction
         invite={invite}
         isPending={acceptInvite.isPending}
@@ -75,6 +73,26 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
         token={token}
       />
     </InviteShell>
+  );
+}
+
+interface InviteSummaryProps {
+  invite: TeamInvitePreviewDto;
+}
+
+function InviteSummary({ invite }: Readonly<InviteSummaryProps>) {
+  const invitedEmail = <strong className="font-medium text-fg">{invite.email}</strong>;
+
+  if (invite.alreadyAccepted) {
+    return <>This invitation has already been accepted by {invitedEmail}.</>;
+  }
+
+  return (
+    <>
+      <strong className="font-medium text-fg">{invite.inviterName}</strong> invited {invitedEmail}{" "}
+      to join as {invite.role === "admin" ? "an" : "a"}{" "}
+      <strong className="font-medium text-fg">{ROLE_LABELS[invite.role]}</strong>.
+    </>
   );
 }
 
@@ -94,7 +112,7 @@ function InviteAction({
   token,
 }: Readonly<InviteActionProps>) {
   if (invite.alreadyAccepted) {
-    return <AcceptedNotice email={invite.email} isAuthed={sessionUser !== null} />;
+    return <AcceptedAction isAuthed={sessionUser !== null} />;
   }
 
   if (invite.expired) {
@@ -112,8 +130,8 @@ function InviteAction({
   }
 
   return (
-    <Button disabled={isPending} onClick={onAccept}>
-      <CheckCircleIcon className="size-4" />
+    <Button className="w-full" disabled={isPending} onClick={onAccept} size="lg">
+      <CheckCircleIcon />
       {isPending ? "Joining…" : "Accept invitation"}
     </Button>
   );
@@ -121,33 +139,31 @@ function InviteAction({
 
 function ExpiredNotice() {
   return (
-    <div className="flex flex-col gap-3">
-      <Text className="text-fg-muted">
+    <>
+      <Text className="mb-4.5 text-row/5.25 text-fg-soft">
         This invitation has expired. Ask the team to resend it, then open the new link.
       </Text>
-      <Button href={routes.home} variant="outline">
+      <Button className="w-full" href={routes.home} size="lg" variant="outline">
         Go home
       </Button>
-    </div>
+    </>
   );
 }
 
-interface AcceptedNoticeProps {
-  email: string;
+interface AcceptedActionProps {
   isAuthed: boolean;
 }
 
-function AcceptedNotice({ email, isAuthed }: Readonly<AcceptedNoticeProps>) {
+function AcceptedAction({ isAuthed }: Readonly<AcceptedActionProps>) {
   return (
-    <div className="flex flex-col gap-3">
-      <Text className="text-fg-muted">
-        This invitation has already been accepted by{" "}
-        <span className="font-mono text-fg">{email}</span>.
-      </Text>
-      <Button href={isAuthed ? routes.home : routes.login} variant="outline">
-        {isAuthed ? "Go home" : "Log in"}
-      </Button>
-    </div>
+    <Button
+      className="w-full"
+      href={isAuthed ? routes.home : routes.login}
+      size="lg"
+      variant="outline"
+    >
+      {isAuthed ? "Go home" : "Log in"}
+    </Button>
   );
 }
 
@@ -168,19 +184,15 @@ function MismatchNotice({ inviteEmail, sessionEmail, token }: Readonly<MismatchN
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2 rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
-        <ExclamationTriangleIcon className="mt-0.5 size-4 flex-shrink-0 text-danger-ink" />
-        <Text className="text-fg-muted">
-          You&apos;re logged in as{" "}
-          <span className="font-mono wrap-anywhere text-fg">{sessionEmail}</span>. Log in as the
-          invited address to accept.
-        </Text>
-      </div>
-      <Button disabled={switching} onClick={handleSwitch}>
+    <>
+      <Note className="mb-4" tone="warning">
+        You&apos;re logged in as <b className="font-semibold">{sessionEmail}</b>. Log in as the
+        invited address to accept.
+      </Note>
+      <Button className="w-full" disabled={switching} onClick={handleSwitch} size="lg">
         {switching ? "Switching…" : "Switch account"}
       </Button>
-    </div>
+    </>
   );
 }
 
@@ -192,8 +204,15 @@ interface LoggedOutActionsProps {
 function LoggedOutActions({ email, token }: Readonly<LoggedOutActionsProps>) {
   return (
     <div className="flex flex-col gap-2.5">
-      <Button href={buildAuthHref(routes.login, token, email)}>Log in to accept</Button>
-      <Button href={buildAuthHref(routes.signup, token, email)} variant="outline">
+      <Button className="w-full" href={buildAuthHref(routes.login, token, email)} size="lg">
+        Log in to accept
+      </Button>
+      <Button
+        className="w-full"
+        href={buildAuthHref(routes.signup, token, email)}
+        size="lg"
+        variant="outline"
+      >
         Create an account
       </Button>
     </div>

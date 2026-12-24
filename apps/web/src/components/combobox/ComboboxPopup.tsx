@@ -80,7 +80,7 @@ export function ComboboxPopup({
 
   return createPortal(
     <div
-      className="fixed z-200 rounded-card bg-bg-popover p-1 shadow-popover motion-safe:animate-popover-in"
+      className="fixed z-200 rounded-menu bg-bg-popover p-1.5 shadow-popover motion-safe:animate-popover-in"
       ref={popupRef}
       style={{
         bottom: coords.above ? coords.offset : undefined,
@@ -92,7 +92,7 @@ export function ComboboxPopup({
       <Input
         aria-label={searchLabel}
         autoComplete="off"
-        className="mb-2"
+        className="mb-1.5"
         onChange={(event) => onQueryChange(event.target.value)}
         onKeyDown={onKeyDown}
         placeholder={searchPlaceholder}
@@ -106,11 +106,11 @@ export function ComboboxPopup({
         ref={viewportRef}
         style={{ maxHeight: coords.listMaxHeight }}
       >
-        <ul ref={listRef} role="listbox">
+        <ul className="flex flex-col gap-px" ref={listRef} role="listbox">
           {hasResults ? (
             children
           ) : (
-            <li className="px-2 py-1.5 text-sm/5 text-fg-muted">No matches</li>
+            <li className="px-2.5 py-2 text-sm/5 text-fg-muted">No matches</li>
           )}
         </ul>
       </div>

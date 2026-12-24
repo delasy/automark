@@ -1,42 +1,36 @@
 import { cn, Subheading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { InfoPopover } from "../InfoPopover";
 
 interface AccountSectionProps {
   children: ReactNode;
   description?: string;
-  info?: string;
   title: string;
+  wide?: boolean;
 }
 
 export function AccountSection({
   children,
   description,
-  info,
   title,
+  wide = false,
 }: Readonly<AccountSectionProps>) {
   return (
-    <div className="@container">
-      <section
-        className={cn(
-          "grid gap-x-10 gap-y-5 border-t border-border py-8",
-          "@xl:grid-cols-[200px_minmax(0,1fr)]",
-        )}
-      >
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-1">
-            <Subheading level={5} className="text-sm">
-              {title}
-            </Subheading>
+    <section
+      className={cn(
+        "grid gap-x-10 gap-y-3.5 border-t border-border p-4.5 first:border-t-0",
+        "sm:gap-y-4.5 sm:px-7 sm:py-6.5 @4xl:grid-cols-[18.75rem_minmax(0,1fr)]",
+      )}
+    >
+      <div className="flex flex-col gap-0.75 sm:gap-1">
+        <Subheading className="text-base/5.5 font-semibold sm:text-prose/5.5" level={5}>
+          {title}
+        </Subheading>
+        {description === undefined ? null : <Text className="text-fg-muted">{description}</Text>}
+      </div>
 
-            {info === undefined ? null : <InfoPopover topic={title}>{info}</InfoPopover>}
-          </div>
-
-          {description === undefined ? null : <Text className="text-fg-muted">{description}</Text>}
-        </div>
-
-        <div className="flex flex-col gap-6">{children}</div>
-      </section>
-    </div>
+      <div className={cn("flex min-w-0 flex-col gap-4", wide ? "max-w-180" : "max-w-140")}>
+        {children}
+      </div>
+    </section>
   );
 }

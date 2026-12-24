@@ -1,6 +1,6 @@
 "use client";
 
-import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
+import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { ButtonIcon, cn, MenuPanel, prefersReducedMotion, useDismissable } from "@huglead/ui";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ListHintTrigger, type ListHintHandle } from "./ListHint";
@@ -31,6 +31,7 @@ export function RowActionsMenu({
 }: Readonly<RowActionsMenuProps>) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
 
   useDismissable(open, close, panelRef);
@@ -42,8 +43,15 @@ export function RowActionsMenu({
   }, [open]);
 
   const choose: ChooseRowAction = (action) => () => {
+    triggerRef.current?.focus({ preventScroll: true });
     setOpen(false);
     action?.();
+  };
+
+  const toggle = () => {
+    if (!busy) {
+      setOpen((prev) => !prev);
+    }
   };
 
   return (
@@ -53,16 +61,18 @@ export function RowActionsMenu({
           active={open}
           aria-expanded={open}
           aria-label={`Actions for ${name}`}
-          disabled={busy}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={toggle}
+          ref={triggerRef}
+          size="base"
+          softDisabled={busy}
         >
-          <EllipsisVerticalIcon className="size-4" />
+          <EllipsisHorizontalIcon className="size-4" />
         </ButtonIcon>
       </ListHintTrigger>
 
       <MenuPanel
         className={cn(
-          "top-full right-0 mt-1 w-max min-w-40 origin-top-right scroll-mb-4",
+          "top-full right-0 mt-1 w-max min-w-46 origin-top-right scroll-mb-4",
           "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4",
         )}
         onAnimationEnd={(event) => {

@@ -4,8 +4,6 @@ import * as z from "zod";
 
 export { TeamPlanStatusSchema } from "@huglead/storage-values";
 
-export type TeamPlanStatusDto = z.infer<typeof TeamPlanStatusSchema>;
-
 export const TeamAccessStateSchema = z.enum(["normal", "restricted"]);
 
 export type TeamAccessStateDto = z.infer<typeof TeamAccessStateSchema>;

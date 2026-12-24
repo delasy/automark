@@ -10,12 +10,11 @@ import { MarketingSplitBlock } from "../marketing/MarketingSplitBlock";
 export function LandingClosing() {
   return (
     <MarketingSplitBlock id="price" name={PLAN_MONTHLY_PRICE}>
-      <Text className="text-lg/7 text-fg-muted">{LANDING_PRICE.terms}</Text>
+      <Text className="text-lg/7 text-fg-soft">{LANDING_PRICE.terms}</Text>
 
       <div className="flex items-center gap-5">
         <Button
           className={marketingPhoneTargetClassName}
-          cta
           href={routes.signup}
           size="lg"
           {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_closing" })}

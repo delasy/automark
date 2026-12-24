@@ -60,23 +60,20 @@ export function CookieConsentPopup({
       ref={panelRef}
       aria-label="Cookie consent"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 bg-bg-elevated shadow-popover",
+        "fixed inset-x-0 bottom-0 z-50 bg-bg shadow-popover",
         "px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
-        "sm:inset-x-auto sm:right-4 sm:bottom-[max(1rem,env(safe-area-inset-bottom))]",
-        "sm:w-88 sm:rounded-lg sm:p-4",
-        "flex flex-col gap-3",
+        "sm:inset-x-auto sm:right-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))]",
+        "sm:w-95 sm:rounded-dialog sm:p-5",
+        "flex flex-col gap-3.5",
         "motion-safe:animate-consent-in",
       )}
     >
       <div className="flex flex-col gap-1">
-        <span className="font-mono text-xs tracking-label text-fg-muted uppercase">Cookies</span>
+        <span className="text-prose/5.5 font-semibold text-fg">Cookies</span>
 
         <Text className="text-fg-muted">
           We use cookies for analytics and to remember your preferences. See our{" "}
-          <Link
-            className="text-fg underline underline-offset-2 transition-colors hover:text-fg-muted"
-            href={routes.privacy}
-          >
+          <Link className="font-medium" href={routes.privacy}>
             privacy policy
           </Link>
           .
@@ -85,7 +82,7 @@ export function CookieConsentPopup({
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button
-          className={cn("mr-auto", ACTION_CLASS)}
+          className={cn("mr-auto -ml-3", ACTION_CLASS)}
           color="neutral"
           onClick={onCustomize}
           onFocus={preloadPreferencesModal}

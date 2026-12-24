@@ -49,7 +49,7 @@ export class TeamPlanService {
     };
   }
 
-  public async assertTeamAccessible(teamId: string, tx: Prisma.TransactionClient): Promise<void> {
+  public async assertTeamAccessible(teamId: string, tx?: Prisma.TransactionClient): Promise<void> {
     const subscription = await repositories.teamSubscription.findByTeamId(teamId, tx);
 
     if (toAccessState(subscription) === "restricted") {

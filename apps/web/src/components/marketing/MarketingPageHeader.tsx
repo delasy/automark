@@ -1,32 +1,30 @@
-import type { ReactNode } from "react";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { MarketingPageCopy } from "../../content/marketing-copy";
-import { type MarketingHeaderBandElement, MarketingHeaderBand } from "./MarketingHeaderBand";
-import { MarketingHeaderCopy } from "./MarketingHeaderCopy";
+import { marketingHeadingClassName } from "./marketing-type.constant";
 
 interface MarketingPageHeaderProps {
-  actions?: ReactNode;
-  as?: MarketingHeaderBandElement;
+  centered?: boolean;
   copy: MarketingPageCopy;
-  eyebrow?: string;
-  introClassName?: string;
 }
 
 export function MarketingPageHeader({
-  actions,
-  as,
+  centered = false,
   copy,
-  eyebrow,
-  introClassName,
 }: Readonly<MarketingPageHeaderProps>) {
   return (
-    <MarketingHeaderBand as={as}>
-      <MarketingHeaderCopy
-        actions={actions}
-        eyebrow={eyebrow}
-        heading={copy.heading}
-        intro={copy.intro}
-        introClassName={introClassName}
-      />
-    </MarketingHeaderBand>
+    <header className={cn("flex flex-col", centered ? "items-center text-center" : "")}>
+      <Heading
+        className={cn(marketingHeadingClassName(36, centered ? 52 : 46), "max-w-150")}
+        level={1}
+      >
+        {copy.heading}
+      </Heading>
+
+      {copy.intro === undefined ? null : (
+        <Text className="mt-2.5 text-base/6 text-pretty text-fg-soft md:mt-3.5 md:text-lg/6.75">
+          {copy.intro}
+        </Text>
+      )}
+    </header>
   );
 }

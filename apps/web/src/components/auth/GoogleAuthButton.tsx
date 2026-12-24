@@ -6,9 +6,10 @@ import { Button, GoogleLogo } from "@huglead/ui";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { useAuthRedirect } from "../../hooks/useAuthRedirect";
+import { getReadableMessage } from "../../lib/api-response";
 import { signIn } from "../../lib/auth-client";
 
-const GOOGLE_ERROR_FALLBACK = "couldn't continue with Google, try again.";
+const GOOGLE_ERROR_FALLBACK = "Couldn't continue with Google, try again.";
 
 interface GoogleAuthButtonProps {
   errorCallbackPath: string;
@@ -41,7 +42,7 @@ export function GoogleAuthButton({
 
     if (error) {
       setRedirecting(false);
-      toast.error(error.message ?? GOOGLE_ERROR_FALLBACK);
+      toast.error(getReadableMessage(error.message, GOOGLE_ERROR_FALLBACK));
     }
   }, [errorCallbackPath, onStart, redirectTo, requestSignUp, returnPath]);
 
@@ -54,7 +55,7 @@ export function GoogleAuthButton({
       size="lg"
       variant="outline"
     >
-      <GoogleLogo className="size-4" />
+      <GoogleLogo className="size-4.25 text-fg-soft" />
       {label}
     </Button>
   );

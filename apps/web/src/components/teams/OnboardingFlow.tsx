@@ -2,7 +2,7 @@
 
 import type { TeamDto } from "@huglead/shared/dtos";
 import { redirect } from "next/navigation";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useRef } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";
 import { useTeamPlanActivationPending } from "../../hooks/useTeamPlanActivationPending";
 import { landingRoute } from "../../lib/landing-route";
@@ -15,11 +15,12 @@ const OnboardingSetup = lazy(() =>
 );
 
 interface OnboardingCheckoutProps {
+  onRetryLoad: () => void;
   returnPath: string;
   team: TeamDto;
 }
 
-function OnboardingCheckout({ returnPath, team }: Readonly<OnboardingCheckoutProps>) {
+function OnboardingCheckout({ onRetryLoad, returnPath, team }: Readonly<OnboardingCheckoutProps>) {
   const { isPending: activationPending } = useTeamPlanActivationPending(team.id);
   const finishingActivation = activationPending && team.accessState === "normal";
 
@@ -29,12 +30,16 @@ function OnboardingCheckout({ returnPath, team }: Readonly<OnboardingCheckoutPro
 
   return (
     <Suspense fallback={<OnboardingSetupSkeleton />}>
-      <OnboardingSetup key={team.id} team={team} />
+      <OnboardingSetup key={team.id} onRetryLoad={onRetryLoad} team={team} />
     </Suspense>
   );
 }
 
-function OnboardingContent() {
+interface OnboardingContentProps {
+  onRetryLoad: () => void;
+}
+
+function OnboardingContent({ onRetryLoad }: Readonly<OnboardingContentProps>) {
   const flow = useOnboardingFlow();
 
   switch (flow.status) {
@@ -43,23 +48,38 @@ function OnboardingContent() {
         <OnboardingErrorStep
           description="Nothing has been charged. Check your connection and try again."
           heading="We couldn't prepare your account"
-          onRetry={flow.onRetry}
+          onRetry={() => {
+            onRetryLoad();
+            flow.onRetry();
+          }}
         />
       );
     case "pending":
       return <OnboardingSetupSkeleton />;
     case "ready":
-      return <OnboardingCheckout returnPath={flow.returnPath} team={flow.team} />;
+      return (
+        <OnboardingCheckout
+          onRetryLoad={onRetryLoad}
+          returnPath={flow.returnPath}
+          team={flow.team}
+        />
+      );
   }
 }
 
 export function OnboardingFlow() {
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const handleRetryLoad = useCallback(() => {
+    contentRef.current?.focus();
+  }, []);
+
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-dvh shrink-0 flex-col">
       <OnboardingTopBar />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <OnboardingContent />
+      <div className="flex flex-1 flex-col outline-none" ref={contentRef} tabIndex={-1}>
+        <OnboardingContent onRetryLoad={handleRetryLoad} />
       </div>
     </div>
   );

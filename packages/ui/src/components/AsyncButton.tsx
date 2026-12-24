@@ -31,7 +31,6 @@ interface AsyncButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>,
   doneLabel: ReactNode;
   failedLabel: ReactNode;
   holdDone: boolean;
-  iconClassName: string;
   status: ButtonStatus;
 }
 
@@ -58,17 +57,14 @@ function faceContent(face: Face, props: Readonly<AsyncButtonProps>): ReactNode {
     case "success":
       return (
         <>
-          <CheckIcon aria-hidden="true" className={cn("shrink-0", props.iconClassName)} />
+          <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
           {trimToCap(props.doneLabel)}
         </>
       );
     case "error":
       return (
         <>
-          <ExclamationCircleIcon
-            aria-hidden="true"
-            className={cn("shrink-0", props.iconClassName)}
-          />
+          <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           {trimToCap(props.failedLabel)}
         </>
       );
@@ -87,7 +83,6 @@ export function AsyncButton(props: Readonly<AsyncButtonProps>) {
     doneLabel: _doneLabel,
     failedLabel: _failedLabel,
     holdDone,
-    iconClassName: _iconClassName,
     onClick,
     status,
     ...rest
@@ -142,8 +137,10 @@ export function AsyncButton(props: Readonly<AsyncButtonProps>) {
         className,
         face === "success"
           ? cn(
-              "bg-accent-tint text-accent-ink inset-ring inset-ring-accent-line",
-              "hover:bg-accent-tint hover:text-accent-ink",
+              "bg-success-tint text-success-ink shadow-none ring-0",
+              "hover:bg-success-tint hover:text-success-ink",
+              "not-aria-busy:aria-disabled:bg-success-tint",
+              "not-aria-busy:aria-disabled:text-success-ink",
               heldDone ? "cursor-default aria-disabled:opacity-100" : "",
             )
           : "",
@@ -157,14 +154,14 @@ export function AsyncButton(props: Readonly<AsyncButtonProps>) {
           aria-hidden="true"
           className={cn(
             faceClassName,
-            "animate-face-out pointer-events-none absolute inset-0 motion-reduce:hidden",
+            "pointer-events-none absolute inset-0 animate-swap-out motion-reduce:hidden",
           )}
           key={`exit-${swap.key}`}
         >
           {swap.previous.content}
         </span>
       )}
-      <span className={cn(faceClassName, swap.key === 0 ? "" : "animate-face-in")} key={swap.key}>
+      <span className={cn(faceClassName, swap.key === 0 ? "" : "animate-swap-in")} key={swap.key}>
         {content}
       </span>
     </button>

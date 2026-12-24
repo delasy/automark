@@ -6,8 +6,8 @@ import { ConnectClosing } from "../../../components/connect/ConnectClosing";
 import { ConnectHeader } from "../../../components/connect/ConnectHeader";
 import { MinimalPageShell } from "../../../components/layouts/MinimalPageShell";
 import { SiteHeaderAuthButtons } from "../../../components/layouts/SiteHeaderAuthButtons";
+import { SiteHeaderMenuLogin } from "../../../components/layouts/SiteHeaderMenuLogin";
 import { VisitorSwitch } from "../../../components/layouts/VisitorSwitch";
-import { marketingPhoneTargetClassName } from "../../../components/marketing/marketing-layout.constant";
 import { MarketingSplitBlock } from "../../../components/marketing/MarketingSplitBlock";
 import { CONNECT_ASSISTANTS } from "../../../content/connect-assistants";
 import { CONNECT_COPY } from "../../../content/marketing-copy";
@@ -21,14 +21,7 @@ export const metadata: Metadata = {
 
 function AccountButton() {
   return (
-    <Button
-      className={marketingPhoneTargetClassName}
-      color="neutral"
-      cta
-      href={routes.account}
-      size="sm"
-      variant="outline"
-    >
+    <Button color="neutral" href={routes.account} variant="outline">
       Account
     </Button>
   );
@@ -37,11 +30,12 @@ function AccountButton() {
 export default function ConnectPage() {
   return (
     <MinimalPageShell
+      className="max-w-240 pt-6 pb-12 md:pt-16 md:pb-20"
       currentPath={routes.connect}
       headerActions={
         <VisitorSwitch signedIn={<AccountButton />} signedOut={<SiteHeaderAuthButtons />} />
       }
-      maxWidthClass="max-w-5xl"
+      headerMenuActions={<VisitorSwitch signedIn={null} signedOut={<SiteHeaderMenuLogin />} />}
     >
       <ConnectHeader />
 

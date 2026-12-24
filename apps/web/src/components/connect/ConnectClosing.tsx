@@ -20,14 +20,13 @@ export function ConnectClosing() {
           <div className="mt-4 flex items-center gap-4">
             <Button
               className={marketingPhoneTargetClassName}
-              cta
               href={routes.signup}
               size="lg"
               {...analyticsCtaAttributes({ cta: "sign_up", location: "connect_page" })}
             >
               {SIGNUP_CTA_LABEL}
             </Button>
-            <Text className="text-fg-muted">{PLAN_MONTHLY_PRICE}</Text>
+            <Text className="text-fg-soft">{PLAN_MONTHLY_PRICE}</Text>
           </div>
         }
       />

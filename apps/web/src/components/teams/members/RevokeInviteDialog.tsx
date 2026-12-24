@@ -12,16 +12,23 @@ import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
 interface RevokeInviteDialogProps {
   invite: TeamRosterInvitedDto;
   onClose: () => void;
+  onRevoked: () => void;
   teamId: string;
 }
 
-export function RevokeInviteDialog({ invite, onClose, teamId }: Readonly<RevokeInviteDialogProps>) {
+export function RevokeInviteDialog({
+  invite,
+  onClose,
+  onRevoked,
+  teamId,
+}: Readonly<RevokeInviteDialogProps>) {
   const revokeInvite = useRevokeInvite();
   const { afterDone } = useAfterDone(onClose);
 
   const handleRevoke = async () => {
     try {
       await revokeInvite.mutateAsync({ teamId, inviteId: invite.id });
+      onRevoked();
       afterDone("Invite revoked");
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to revoke invite", INVITE_ERROR_MESSAGES));
@@ -33,8 +40,8 @@ export function RevokeInviteDialog({ invite, onClose, teamId }: Readonly<RevokeI
       confirmLabel="Revoke invite"
       description={
         <>
-          The invite link sent to <span className="font-mono text-fg">{invite.email}</span> stops
-          working.
+          The invite link sent to{" "}
+          <span className="font-medium wrap-anywhere text-fg">{invite.email}</span> stops working.
         </>
       }
       doneLabel="Revoked"

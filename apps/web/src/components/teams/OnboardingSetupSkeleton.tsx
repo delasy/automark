@@ -1,38 +1,39 @@
 import { cn } from "@huglead/ui";
 import { LogoTile } from "../LogoTile";
+import {
+  stepCardClassName,
+  stepColumnClassName,
+  stepPageClassName,
+  stepTileClassName,
+} from "./OnboardingStepShell";
 
-const FIELD_WIDTHS = ["w-full", "w-full", "w-2/3"] as const;
-
-const BAR = cn("skeleton rounded-sm");
-
-function CardZones() {
-  return (
-    <div className="flex flex-col gap-4 rounded-card bg-bg-elevated p-5 inset-ring inset-ring-border">
-      {FIELD_WIDTHS.map((width, index) => (
-        <span className={cn("skeleton h-9 rounded-md", width)} key={index} />
-      ))}
-    </div>
-  );
-}
+const BAR = cn("skeleton block rounded-chip");
+const LABEL_WIDTHS = [cn("w-24"), cn("w-16")] as const;
 
 export function OnboardingSetupSkeleton() {
   return (
-    <div className="flex min-h-full w-full items-center justify-center px-4 pt-6 pb-30">
-      <div aria-hidden="true" className="flex w-full max-w-md flex-col gap-7">
-        <div className="flex flex-col items-center gap-4">
-          <LogoTile className="size-9" />
+    <div className={stepPageClassName}>
+      <div aria-hidden="true" className={stepColumnClassName}>
+        <LogoTile className={stepTileClassName} />
 
-          <div className="flex w-full flex-col items-center gap-1.5">
-            <div className="flex h-8 w-full items-center justify-center">
-              <span className={cn(BAR, "h-6 w-56 max-w-full")} />
+        <span className="flex h-8.5 items-center sm:h-9">
+          <span className={cn(BAR, "h-6 w-56")} />
+        </span>
+        <span className="mt-2 mb-4.5 flex h-11.5 w-full items-center justify-center sm:mb-7 sm:h-6">
+          <span className={cn(BAR, "h-3.5 w-80 max-w-full")} />
+        </span>
+
+        <div className={cn(stepCardClassName, "flex flex-col gap-4")}>
+          {LABEL_WIDTHS.map((width) => (
+            <div className="flex flex-col gap-1.75" key={width}>
+              <span className="flex h-5 items-center">
+                <span className={cn(BAR, "h-3", width)} />
+              </span>
+              <span className="skeleton block h-10.5 w-full rounded-control max-sm:h-11" />
             </div>
-            <div className="flex h-5.5 w-full items-center justify-center">
-              <span className={cn(BAR, "h-3 w-72 max-w-full")} />
-            </div>
-          </div>
+          ))}
+          <span className="skeleton mt-1.5 block h-11 w-full rounded-control-lg" />
         </div>
-
-        <CardZones />
       </div>
     </div>
   );

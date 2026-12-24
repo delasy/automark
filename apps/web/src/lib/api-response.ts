@@ -1,4 +1,5 @@
 import type { ClientResponse, SuccessStatusCode } from "@huglead/rpc";
+import { errors } from "@huglead/shared/constants";
 import type { ErrorResponse } from "@huglead/shared/dtos";
 import { ErrorResponseSchema } from "@huglead/shared/dtos";
 import { isBrowserFetchFailure, readJsonBodyOrNull, type JsonBody } from "@huglead/shared/utils";
@@ -71,6 +72,12 @@ export async function unwrapJson<F extends UnwrapCall>(
   return (await response.json()) as SuccessJsonData<F>;
 }
 
+const errorCodes: ReadonlySet<string> = new Set(Object.values(errors));
+
+export function getReadableMessage(message: string | undefined, fallback: string): string {
+  return message === undefined || errorCodes.has(message) ? fallback : message;
+}
+
 export type StatusMessages = Readonly<Record<number, string>>;
 
 export function getErrorMessage(
@@ -90,5 +97,5 @@ export function getErrorMessage(
     return fallback;
   }
 
-  return err instanceof Error ? err.message : fallback;
+  return err instanceof Error ? getReadableMessage(err.message, fallback) : fallback;
 }

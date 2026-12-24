@@ -51,16 +51,16 @@ export function NewPasswordFields<T extends PasswordFormValues>({
         ) : null}
       </Field>
 
-      <div className="flex justify-end">
-        <Button
-          color="neutral"
-          disabled={isSubmitting || !form.formState.isValid}
-          type="submit"
-          variant="outline"
-        >
-          {isSubmitting ? submittingLabel : submitLabel}
-        </Button>
-      </div>
+      <Button
+        className="self-start max-sm:w-full"
+        color="neutral"
+        disabled={isSubmitting || !form.formState.isValid}
+        size="dialog"
+        type="submit"
+        variant="outline"
+      >
+        {isSubmitting ? submittingLabel : submitLabel}
+      </Button>
     </>
   );
 }

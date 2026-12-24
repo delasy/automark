@@ -2,17 +2,21 @@
 
 import { EnvelopeIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { TeamRosterInvitedDto } from "@huglead/shared/dtos";
-import { Chip, cn, MenuItem, MonoLabel, Text } from "@huglead/ui";
+import { Chip, cn, MenuItem } from "@huglead/ui";
 import { toast } from "sonner";
 import { useBeforeDeadline } from "../../../hooks/useBeforeDeadline";
 import { useResendInvite } from "../../../hooks/useResendInvite";
 import { getErrorMessage } from "../../../lib/api-response";
 import { ListHintTrigger, type ListHintHandle } from "../../ListHint";
 import { RowActionsMenu } from "../../RowActionsMenu";
+import { TruncatedListLine } from "../../TruncatedLine";
 import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
 import {
-  ROSTER_CONTROLS_CLASS,
+  ROSTER_ACTION_CLASS,
+  ROSTER_AVATAR_CLASS,
   ROSTER_NAME_CLASS,
+  ROSTER_PERSON_CLASS,
+  ROSTER_ROLE_CLASS,
   ROSTER_ROW_CLASS,
   ROSTER_SUB_CLASS,
 } from "./roster-styles";
@@ -24,6 +28,7 @@ interface RosterInvitedRowProps {
   actionHint: ListHintHandle;
   canManage: boolean;
   invite: TeamRosterInvitedDto;
+  nameHint: ListHintHandle;
   onRevoke: (invite: TeamRosterInvitedDto) => void;
   teamId: string;
 }
@@ -32,6 +37,7 @@ export function RosterInvitedRow({
   actionHint,
   canManage,
   invite,
+  nameHint,
   onRevoke,
   teamId,
 }: Readonly<RosterInvitedRowProps>) {
@@ -58,55 +64,51 @@ export function RosterInvitedRow({
       <span
         aria-hidden="true"
         className={cn(
-          "inline-grid size-9 shrink-0 place-items-center rounded-lg bg-bg-hover text-fg-muted",
-          "outline -outline-offset-1 outline-border-strong outline-dashed",
+          ROSTER_AVATAR_CLASS,
+          "inline-grid place-items-center bg-accent-wash text-accent",
         )}
       >
-        <EnvelopeIcon className="size-4" />
+        <EnvelopeIcon className="size-4.5" />
       </span>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Text className={cn(ROSTER_NAME_CLASS, "truncate")}>{invite.email}</Text>
-        <MonoLabel className={cn(ROSTER_SUB_CLASS, "truncate")}>
-          invited by {invite.invitedBy.name}
-        </MonoLabel>
+      <div className={ROSTER_PERSON_CLASS}>
+        <TruncatedListLine className={ROSTER_NAME_CLASS} handle={nameHint} text={invite.email} />
+        <TruncatedListLine
+          className={ROSTER_SUB_CLASS}
+          handle={nameHint}
+          text={`Invited by ${invite.invitedBy.name}`}
+        />
       </div>
 
-      <div className={cn(ROSTER_CONTROLS_CLASS, "flex-wrap")}>
-        <span className="flex flex-wrap items-center gap-2">
-          <Chip>{ROLE_LABELS[invite.role]}</Chip>
-          {invite.expired ? <Chip color="danger">Expired</Chip> : null}
-        </span>
+      <div className={ROSTER_ROLE_CLASS}>
+        <Chip>{ROLE_LABELS[invite.role]}</Chip>
+        {invite.expired ? <Chip color="danger">Expired</Chip> : null}
+      </div>
 
-        {canManage ? (
-          <span className="flex justify-end">
-            <RowActionsMenu
-              actionHint={actionHint}
-              busy={resendInvite.isPending}
-              name={invite.email}
-            >
-              {(choose) => (
-                <>
-                  <ListHintTrigger
-                    handle={actionHint}
-                    hint={coolingDown ? RESEND_COOLDOWN_HINT : null}
-                  >
-                    <MenuItem disabled={coolingDown} onClick={choose(() => void handleResend())}>
-                      <PaperAirplaneIcon className="size-4 text-fg-muted" />
-                      Resend
-                    </MenuItem>
-                  </ListHintTrigger>
-
-                  <MenuItem onClick={choose(() => onRevoke(invite))} tone="danger">
-                    <XMarkIcon className="size-4" />
-                    Revoke invite
+      {canManage ? (
+        <div className={ROSTER_ACTION_CLASS}>
+          <RowActionsMenu actionHint={actionHint} busy={resendInvite.isPending} name={invite.email}>
+            {(choose) => (
+              <>
+                <ListHintTrigger
+                  handle={actionHint}
+                  hint={coolingDown ? RESEND_COOLDOWN_HINT : null}
+                >
+                  <MenuItem disabled={coolingDown} onClick={choose(() => void handleResend())}>
+                    <PaperAirplaneIcon />
+                    Resend
                   </MenuItem>
-                </>
-              )}
-            </RowActionsMenu>
-          </span>
-        ) : null}
-      </div>
+                </ListHintTrigger>
+
+                <MenuItem onClick={choose(() => onRevoke(invite))} tone="danger">
+                  <XMarkIcon />
+                  Revoke invite
+                </MenuItem>
+              </>
+            )}
+          </RowActionsMenu>
+        </div>
+      ) : null}
     </li>
   );
 }

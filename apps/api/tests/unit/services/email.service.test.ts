@@ -2,6 +2,7 @@ import type {
   RenderChangeEmailConfirmationParams,
   RenderedEmail,
   RenderEmailChangedParams,
+  RenderNewLeadsParams,
 } from "@huglead/emails";
 import { httpStatus } from "@huglead/shared/constants";
 import { createHash } from "node:crypto";
@@ -26,6 +27,7 @@ const {
   mockRenderEmailChangedEmail,
   mockRenderEmailVerificationEmail,
   mockRenderMagicLinkEmail,
+  mockRenderNewLeadsEmail,
   mockRenderPasswordResetEmail,
   mockRenderPasswordChangedEmail,
   mockRenderTeamInviteEmail,
@@ -84,6 +86,7 @@ const {
       text: string;
     }
   >(),
+  mockRenderNewLeadsEmail: vi.fn<(params: RenderNewLeadsParams) => RenderedEmail>(),
   mockReportError: vi.fn(),
   mockEnv: {
     E2E: false,
@@ -99,6 +102,7 @@ vi.mock("@huglead/emails", () => ({
   renderEmailChangedEmail: mockRenderEmailChangedEmail,
   renderEmailVerificationEmail: mockRenderEmailVerificationEmail,
   renderMagicLinkEmail: mockRenderMagicLinkEmail,
+  renderNewLeadsEmail: mockRenderNewLeadsEmail,
   renderPasswordResetEmail: mockRenderPasswordResetEmail,
   renderPasswordChangedEmail: mockRenderPasswordChangedEmail,
   renderTeamInviteEmail: mockRenderTeamInviteEmail,
@@ -270,6 +274,19 @@ describe("EmailService constructor", () => {
           teamName: "Alpha",
           inviterName: "Olivia",
           role: "member",
+        }),
+    },
+    {
+      method: "sendNewLeads",
+      render: mockRenderNewLeadsEmail,
+      recipient: "owner@huglead.com",
+      typed: ["owner@huglead.com", "Ada Invented"],
+      send: (service: EmailServiceInstance) =>
+        service.sendNewLeads({
+          toEmail: "owner@huglead.com",
+          count: 1,
+          leads: [{ name: "Ada Invented", source: "Reddit", url: null, whyNow: null }],
+          unsubscribeUrl: "https://api.huglead.com/api/email/unsubscribe/u_1?token=t",
         }),
     },
     {

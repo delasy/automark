@@ -1,6 +1,7 @@
-import { Link, Text } from "react-email";
+import { Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
-import { button, heading, paragraph } from "../styles.js";
+import { EmailButton } from "../EmailButton.js";
+import { heading, note, paragraph } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
@@ -12,24 +13,20 @@ export function MagicLink(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.com"
-      preview="your huglead login link"
+      preview="Your Huglead login link."
     >
-      <Text style={heading}>log in to huglead</Text>
+      <Text style={heading}>Log in to Huglead</Text>
 
       <Text style={paragraph}>
-        click the button below to log in to your huglead account. this link will expire shortly and
+        Click the button below to log in to your Huglead account. This link will expire shortly and
         can only be used once.
       </Text>
 
-      <Text style={paragraph}>
-        <Link href={LOGIN_URL_TOKEN} style={button}>
-          log in
-        </Link>
-      </Text>
+      <EmailButton href={LOGIN_URL_TOKEN} label="Log in" />
 
-      <Text style={paragraph}>
-        if you didn&apos;t request this, you can safely ignore this email — no one can log in
-        without the link above.
+      <Text style={note}>
+        If you didn&apos;t request this, you can safely ignore this email. No one can log in without
+        the link above.
       </Text>
     </BaseEmailLayout>
   );

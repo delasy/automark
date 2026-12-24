@@ -52,7 +52,6 @@ export function TeamPlanSection({ teamId }: Readonly<TeamPlanSectionProps>) {
       <LoadErrorRetry
         message="We couldn't load your subscription."
         onRetry={() => void plan.refetch()}
-        retrying={plan.isFetching}
       />
     );
   }

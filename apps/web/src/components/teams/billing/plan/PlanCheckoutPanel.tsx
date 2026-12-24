@@ -18,17 +18,21 @@ export function PlanCheckoutPanel({
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <Heading id={headingId} level={4}>
+      <div className="flex flex-col gap-1.25 rounded-card bg-accent-wash px-4.5 pt-3.5 pb-4.5">
+        <Heading className="text-lead/5.75" id={headingId} level={4}>
           Subscribe to Huglead
         </Heading>
 
-        <Text className="text-sm text-pretty text-fg-muted">
+        <Text className="text-pretty text-fg-soft">
           {PLAN_MONTHLY_PRICE}, plus tax. Billed today, then every month until you cancel.
         </Text>
       </div>
 
-      <PlanPaymentFrame onCompleted={onCompleted} transactionId={transactionId} />
+      <PlanPaymentFrame
+        frameClassName="max-[24rem]:-mx-3"
+        onCompleted={onCompleted}
+        transactionId={transactionId}
+      />
     </section>
   );
 }

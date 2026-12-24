@@ -12,8 +12,8 @@ interface SidebarNavProps {
   onNavigate: () => void;
 }
 
-const CONNECT_ICON = <LinkIcon className="size-4 shrink-0" />;
-const BILLING_ICON = <CreditCardIcon className="size-4 shrink-0" />;
+const CONNECT_ICON = <LinkIcon className="size-4.5 shrink-0" />;
+const BILLING_ICON = <CreditCardIcon className="size-4.5 shrink-0" />;
 
 function canOpenBilling({ accessState, viewerRole }: TeamDto): boolean {
   return viewerRole === "owner" || (accessState === "normal" && canManageTeam(viewerRole));

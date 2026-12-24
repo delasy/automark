@@ -18,8 +18,8 @@ import {
 
 export function PricingPlanCard() {
   return (
-    <div className={cn(marketingPlanCardClassName, "max-w-md gap-6")}>
-      <Heading className={marketingHeadingClassName(56, 64)} level={2}>
+    <div className={cn(marketingPlanCardClassName, "w-full max-w-md gap-6 self-center")}>
+      <Heading className={marketingHeadingClassName(36, 52)} level={2}>
         {PLAN_PRICE}{" "}
         <span className="text-lg font-normal tracking-normal text-fg-muted">
           / {hugleadPlan.INTERVAL}
@@ -29,7 +29,7 @@ export function PricingPlanCard() {
       <ul className="flex flex-col gap-2.5">
         {PRICING_INCLUDED.map((line) => (
           <li className="flex items-start gap-2.5" key={line}>
-            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-ink" />
+            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
             <Text as="span" className="text-sm/5 text-fg">
               {line}
             </Text>
@@ -40,7 +40,6 @@ export function PricingPlanCard() {
       <div className="flex flex-col gap-3">
         <Button
           className={cn("w-full", marketingPhoneTargetClassName)}
-          cta
           href={routes.signup}
           {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card" })}
         >

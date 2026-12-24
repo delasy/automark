@@ -21,7 +21,6 @@ import {
   chooseRowMenuItem,
   expectRowMenuItems,
   expectStatus,
-  expectStatusWithTooltip,
   rowActionsButton,
 } from "./support/row-menu";
 import { cacheSession, lapseSessionCache } from "./support/session-cache";
@@ -110,10 +109,6 @@ function changeEmailDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: "Change email" });
 }
 
-function dialogCloseButton(dialog: Locator): Locator {
-  return dialog.getByRole("button", { name: "Close", exact: true });
-}
-
 async function openChangeEmailDialog(page: Page): Promise<Locator> {
   await emailSection(page).getByRole("button", { name: "Change email", exact: true }).click();
 
@@ -137,7 +132,6 @@ async function requestEmailChange(
   await expect(dialog.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
   await expect(dialog.getByText(currentEmail, { exact: true })).toBeVisible();
   await expect(dialog.getByText(newEmail, { exact: true })).toBeVisible();
-  await expect(dialogCloseButton(dialog), "Done is the sent step's one way out").toHaveCount(0);
   await dialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(dialog).toBeHidden();
 }
@@ -373,7 +367,7 @@ test.describe("Account settings page (authenticated)", () => {
 });
 
 test.describe("Account settings — email section (authenticated)", () => {
-  test("the Change email dialog refuses an invalid address and the current one, offers no Close button, and Cancel or a backdrop click close it", async ({
+  test("the Change email dialog refuses an invalid address and the current one, and Close, Cancel or a backdrop click close it", async ({
     page,
     testUser,
   }) => {
@@ -384,7 +378,6 @@ test.describe("Account settings — email section (authenticated)", () => {
     await test.step("open the dialog", async () => {
       await page.goto(routes.account);
       await openChangeEmailDialog(page);
-      await expect(dialogCloseButton(dialog), "Cancel is the form's way out").toHaveCount(0);
     });
 
     await test.step("an invalid address cannot be sent", async () => {
@@ -403,6 +396,12 @@ test.describe("Account settings — email section (authenticated)", () => {
 
     await test.step("Cancel closes the dialog", async () => {
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog).toBeHidden();
+    });
+
+    await test.step("reopen it and use the close button", async () => {
+      await openChangeEmailDialog(page);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
       await expect(dialog).toBeHidden();
     });
 
@@ -515,7 +514,7 @@ test.describe("Account settings — changing email (new account)", () => {
           emailSection(page).getByText(newEmail, { exact: true }),
           "account settings should show the new email",
         ).toBeVisible();
-        await expectStatusWithTooltip(emailSection(page), "Verified");
+        await expectStatus(emailSection(page), "Verified");
       });
 
       await test.step("the new email signs in and the old one no longer does", async () => {
@@ -609,7 +608,7 @@ test.describe("Account settings — changing email (new account)", () => {
       await test.step("open the new address's link while signed out", async () => {
         await page.goto(await latestEmailLink(apiRequest, newEmail, "change-email-verification"));
         await expect(
-          page.getByRole("heading", { name: "log in to your Huglead account" }),
+          page.getByRole("heading", { name: "Log in to your Huglead account" }),
         ).toBeVisible();
         await expect(
           page,
@@ -858,7 +857,7 @@ test.describe("Account settings — connected accounts (authenticated)", () => {
     const connect = google.getByRole("button", { name: "Connect", exact: true });
     await expect(connect).toBeEnabled();
     await expect(google, "Google should be one row of the list").toHaveCount(1);
-    await expectStatusWithTooltip(google, "Not connected");
+    await expectStatus(google, "Not connected");
     await expect(rowActionsButton(google), "an unlinked Google has no menu").toHaveCount(0);
 
     const googleRedirect = page.waitForRequest(/accounts\.google\.com/);
@@ -950,7 +949,7 @@ test.describe("Account settings — Google-linked account (new account)", () => 
         await page.goto(routes.account);
         await expect(menu).toBeEnabled();
         await expect(connect).toHaveCount(0);
-        await expectStatusWithTooltip(google, "Connected");
+        await expectStatus(google, "Connected");
         await expectRowMenuItems(google, "Google", ["Disconnect"]);
       });
 
@@ -958,6 +957,7 @@ test.describe("Account settings — Google-linked account (new account)", () => 
         await chooseRowMenuItem(google, "Google", "Disconnect");
         await expect(page.getByText("Google disconnected", { exact: true })).toBeVisible();
         await expect(connect, "the row should offer Connect once Google is gone").toBeEnabled();
+        await expect(connect, "focus should move on from the menu that left").toBeFocused();
         await expect(menu).toHaveCount(0);
         await expectStatus(google, "Not connected");
       });

@@ -1,22 +1,25 @@
 "use client";
 
-import { useRef } from "react";
-import { useTurnstile } from "../../hooks/useTurnstile";
+import { useImperativeHandle, useRef, type Ref } from "react";
+import { useTurnstile, type TurnstileHandle } from "../../hooks/useTurnstile";
 
 interface TurnstileWidgetProps {
   onError: () => void;
   onToken: (token: string) => void;
+  ref?: Ref<TurnstileHandle>;
 }
 
-export function TurnstileWidget({ onError, onToken }: Readonly<TurnstileWidgetProps>) {
+export function TurnstileWidget({ onError, onToken, ref }: Readonly<TurnstileWidgetProps>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  useTurnstile({
+  const { reset } = useTurnstile({
     containerRef,
     enabled: true,
     onError,
     onToken,
   });
+
+  useImperativeHandle(ref, () => ({ reset }), [reset]);
 
   return (
     <div className="@container">

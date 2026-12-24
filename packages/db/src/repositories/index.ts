@@ -2,8 +2,10 @@ import type { Prisma } from "@prisma/client";
 import { AccountRepository } from "./account.repository.js";
 import { BillingAddressRepository } from "./billing-address.repository.js";
 import { LeadEventRepository } from "./lead-event.repository.js";
+import { LeadReportRepository } from "./lead-report.repository.js";
 import { LeadRepository } from "./lead.repository.js";
 import { MessageTemplateRepository } from "./message-template.repository.js";
+import { OauthConsentRepository } from "./oauth-consent.repository.js";
 import { PaddleAddressRepository } from "./paddle-address.repository.js";
 import { PersonRepository } from "./person.repository.js";
 import { ProductQueryRepository } from "./product-query.repository.js";
@@ -27,7 +29,9 @@ export function createRepositories(client: Prisma.TransactionClient) {
     billingAddress: new BillingAddressRepository(client),
     lead: new LeadRepository(client),
     leadEvent: new LeadEventRepository(client),
+    leadReport: new LeadReportRepository(client),
     messageTemplate: new MessageTemplateRepository(client),
+    oauthConsent: new OauthConsentRepository(client),
     paddleAddress: new PaddleAddressRepository(client),
     person: new PersonRepository(client),
     product: new ProductRepository(client),
@@ -51,20 +55,31 @@ export { AccountRepository } from "./account.repository.js";
 export { BillingAddressRepository, type BillingAddress } from "./billing-address.repository.js";
 export { LeadEventRepository } from "./lead-event.repository.js";
 export {
+  LeadReportRepository,
+  type LeadOutcomeCounts,
+  type SentMessage,
+} from "./lead-report.repository.js";
+export {
   LeadRepository,
   type Lead,
   type LeadListInput,
   type LeadUpdate,
   type LeadUpsert,
+  type LeadWindow,
   type LeadWithContext,
 } from "./lead.repository.js";
 export {
   MessageTemplateRepository,
   type MessageTemplateCreate,
 } from "./message-template.repository.js";
+export { OauthConsentRepository } from "./oauth-consent.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
-export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";
+export {
+  ProductQueryRepository,
+  type DeadSearchLimits,
+  type ProductQueryWithQuery,
+} from "./product-query.repository.js";
 export {
   ProductRepository,
   type Product,

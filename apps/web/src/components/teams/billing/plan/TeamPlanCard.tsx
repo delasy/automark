@@ -130,7 +130,7 @@ export function TeamPlanCard({
           <TeamPlanHeadline state={state} />
         </Heading>
 
-        <Text className="text-sm text-pretty text-fg-muted empty:hidden">
+        <Text className="text-pretty text-fg-muted empty:hidden">
           <TeamPlanDetail
             activationTimedOut={activationTimedOut}
             canManage={canManage}

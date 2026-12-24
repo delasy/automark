@@ -1,14 +1,15 @@
 "use client";
 
 import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@huglead/shared/dtos";
-import { cn, Presence } from "@huglead/ui";
-import { useState } from "react";
+import { Presence } from "@huglead/ui";
+import { useEffect, useRef, useState } from "react";
 import { ListHint, useListHint } from "../../ListHint";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
 import { RevokeInviteDialog } from "./RevokeInviteDialog";
 import { RosterActiveRow } from "./RosterActiveRow";
 import { RosterEmptyState } from "./RosterEmptyState";
 import { RosterInvitedRow } from "./RosterInvitedRow";
+import { RosterPanel } from "./RosterPanel";
 
 interface RosterListProps {
   canManage: boolean;
@@ -27,8 +28,21 @@ export function RosterList({
 }: Readonly<RosterListProps>) {
   const [removing, setRemoving] = useState<TeamRosterActiveDto | null>(null);
   const [revoking, setRevoking] = useState<TeamRosterInvitedDto | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const rowRemovedRef = useRef(false);
   const nameHint = useListHint();
   const actionHint = useListHint();
+
+  const markRowRemoved = () => {
+    rowRemovedRef.current = true;
+  };
+
+  useEffect(() => {
+    if (removing === null && revoking === null && rowRemovedRef.current) {
+      rowRemovedRef.current = false;
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [removing, revoking]);
 
   return (
     <>
@@ -36,12 +50,7 @@ export function RosterList({
         <RosterEmptyState />
       ) : (
         <>
-          <ul
-            className={cn(
-              "grid grid-cols-1 divide-y divide-border rounded-card inset-ring inset-ring-border",
-              "sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
-            )}
-          >
+          <RosterPanel listRef={listRef}>
             {members.map((member) => (
               <RosterActiveRow
                 actionHint={actionHint}
@@ -61,11 +70,12 @@ export function RosterList({
                 canManage={canManage}
                 invite={invite}
                 key={invite.id}
+                nameHint={nameHint}
                 onRevoke={setRevoking}
                 teamId={teamId}
               />
             ))}
-          </ul>
+          </RosterPanel>
 
           <ListHint handle={nameHint} whenTruncated />
           <ListHint handle={actionHint} />
@@ -74,13 +84,23 @@ export function RosterList({
 
       <Presence>
         {removing === null ? null : (
-          <RemoveMemberDialog member={removing} onClose={() => setRemoving(null)} teamId={teamId} />
+          <RemoveMemberDialog
+            member={removing}
+            onClose={() => setRemoving(null)}
+            onRemoved={markRowRemoved}
+            teamId={teamId}
+          />
         )}
       </Presence>
 
       <Presence>
         {revoking === null ? null : (
-          <RevokeInviteDialog invite={revoking} onClose={() => setRevoking(null)} teamId={teamId} />
+          <RevokeInviteDialog
+            invite={revoking}
+            onClose={() => setRevoking(null)}
+            onRevoked={markRowRemoved}
+            teamId={teamId}
+          />
         )}
       </Presence>
     </>

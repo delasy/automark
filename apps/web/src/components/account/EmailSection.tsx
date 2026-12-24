@@ -19,11 +19,11 @@ export function EmailSection({ email, emailVerified }: Readonly<EmailSectionProp
 
   return (
     <AccountSection description="Used to sign in and for account notices." title="Email address">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Text className="flex min-w-0 items-center gap-x-2">
-          <span className="min-w-0 wrap-anywhere">{email}</span>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-x-3 gap-y-0.5 sm:flex-row sm:items-center">
+          <Text className="min-w-0 text-row/5 font-medium wrap-anywhere">{email}</Text>
           <StatusDot display={emailVerified ? VERIFIED_DISPLAY : UNVERIFIED_DISPLAY} />
-        </Text>
+        </div>
 
         <Button color="neutral" onClick={() => setModalOpen(true)} size="sm" variant="outline">
           Change email

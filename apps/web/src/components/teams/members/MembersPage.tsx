@@ -6,11 +6,19 @@ import { useState } from "react";
 import { useSession } from "../../../hooks/useSession";
 import { useTeamRoster } from "../../../hooks/useTeamRoster";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";
-import { TeamSettingsLayout } from "../TeamSettingsLayout";
+import { AppPage } from "../../shell/AppPage";
 import { InviteMemberModal } from "./InviteMemberModal";
 import { MembersSkeleton } from "./MembersSkeleton";
 import { RosterList } from "./RosterList";
 import { canManageTeam } from "./team-permissions";
+
+function InviteLabel() {
+  return (
+    <span className="[text-box:trim-both_cap_alphabetic]">
+      Invite<span className="max-sm:hidden"> member</span>
+    </span>
+  );
+}
 
 export function MembersPage() {
   const team = useActiveTeam();
@@ -23,12 +31,12 @@ export function MembersPage() {
   const canManage = canManageTeam(team.viewerRole);
 
   return (
-    <TeamSettingsLayout
+    <AppPage
       action={
         canManage ? (
-          <Button className="whitespace-nowrap" onClick={() => setInviteOpen(true)} type="button">
-            <UserPlusIcon className="size-4" />
-            Invite member
+          <Button aria-label="Invite member" onClick={() => setInviteOpen(true)} type="button">
+            <UserPlusIcon />
+            <InviteLabel />
           </Button>
         ) : null
       }
@@ -37,8 +45,8 @@ export function MembersPage() {
       {isPending ? <MembersSkeleton /> : null}
 
       {loadFailed ? (
-        <div className="rounded-md py-12 text-center inset-ring inset-ring-border">
-          <Text className="text-fg-muted">
+        <div className="rounded-panel bg-bg px-6 py-12 text-center shadow-panel" role="alert">
+          <Text className="text-card/5.5 text-fg-soft">
             We couldn&apos;t load the member list. Try refreshing the page.
           </Text>
         </div>
@@ -59,6 +67,6 @@ export function MembersPage() {
           <InviteMemberModal onClose={() => setInviteOpen(false)} teamId={team.id} />
         ) : null}
       </Presence>
-    </TeamSettingsLayout>
+    </AppPage>
   );
 }

@@ -6,14 +6,10 @@ export interface SiteNavLink {
   label: string;
 }
 
-interface SitePrimaryLink extends SiteNavLink {
-  footerOnPhone?: boolean;
-}
-
-export const SITE_PRIMARY_LINKS: ReadonlyArray<SitePrimaryLink> = [
-  { footerOnPhone: true, href: routes.pricing, label: "Pricing" },
+export const SITE_PRIMARY_LINKS: ReadonlyArray<SiteNavLink> = [
+  { href: routes.pricing, label: "Pricing" },
   { href: routes.connect, label: "Connect" },
-  { footerOnPhone: true, href: routes.changelog, label: "Changelog" },
+  { href: routes.changelog, label: "Changelog" },
 ];
 
 export const SITE_MAIN_ID = "main";

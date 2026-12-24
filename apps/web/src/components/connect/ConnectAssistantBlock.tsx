@@ -7,7 +7,7 @@ interface ConnectAssistantBlockProps {
   assistant: ConnectAssistant;
 }
 
-const asideClassName = cn("text-sm/5.5 text-fg-muted");
+const asideClassName = cn("text-sm/5.5 text-fg-soft");
 
 export function ConnectAssistantBlock({ assistant }: Readonly<ConnectAssistantBlockProps>) {
   const { guide, id, limits, name, note, steps } = assistant;

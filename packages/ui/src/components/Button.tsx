@@ -22,7 +22,6 @@ interface BaseButtonProps {
   children?: ReactNode;
   className?: string;
   color?: ButtonColor;
-  cta?: boolean;
   insetFocus?: boolean;
   shape?: ButtonShape;
   size?: ButtonSize;
@@ -73,7 +72,6 @@ export function Button(props: Readonly<ButtonProps>) {
   const classes = buttonClassName({
     className: props.className,
     color,
-    cta: props.cta === true,
     insetFocus: props.insetFocus === true,
     shape: props.shape,
     size,
@@ -87,7 +85,6 @@ export function Button(props: Readonly<ButtonProps>) {
       children,
       className: _cn,
       color: _c,
-      cta: _cta,
       doneLabel: _d,
       failedLabel: _f,
       holdDone: _h,
@@ -114,7 +111,6 @@ export function Button(props: Readonly<ButtonProps>) {
     children,
     className: _cn,
     color: _c,
-    cta: _cta,
     doneLabel,
     failedLabel,
     holdDone,
@@ -141,7 +137,6 @@ export function Button(props: Readonly<ButtonProps>) {
         doneLabel={doneLabel ?? children}
         failedLabel={failedLabel ?? children}
         holdDone={holdDone === true}
-        iconClassName={size === "xs" ? "size-3" : "size-4"}
         status={status}
         type={type ?? "button"}
       >

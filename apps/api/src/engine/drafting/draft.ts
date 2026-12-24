@@ -1,0 +1,83 @@
+import {
+  repositories,
+  type LeadWithContext,
+  type MessageTemplate,
+  type Product,
+  type SignalGradeWithSignal,
+} from "@huglead/db";
+import { leadChannels, type LeadChannel } from "./channels.js";
+import type { WrittenMessages } from "./write-messages.js";
+
+export interface MessageTask extends LeadChannel {
+  template: MessageTemplate;
+}
+
+export interface LeadDraft {
+  grade: SignalGradeWithSignal | undefined;
+  lead: LeadWithContext;
+  product: Product;
+  tasks: MessageTask[];
+  templates: MessageTemplate[];
+}
+
+function messageTasks(lead: LeadWithContext, templates: readonly MessageTemplate[]): MessageTask[] {
+  return leadChannels(lead).flatMap((channel) => {
+    const template = templates.find((candidate) => candidate.channel === channel.channel);
+    const written = lead.messages[channel.channel];
+
+    return template === undefined || written?.templateVersion === template.version
+      ? []
+      : [{ ...channel, template }];
+  });
+}
+
+export async function prepareDraft(leadId: string): Promise<LeadDraft | null> {
+  const lead = await repositories.lead.findById(leadId);
+
+  if (lead === null || (lead.status !== "new" && lead.status !== "ready")) {
+    return null;
+  }
+
+  const [product, templates, grades] = await Promise.all([
+    repositories.product.findById(lead.productId),
+    repositories.messageTemplate.listByProductId(lead.productId),
+    repositories.signalGrade.listByLeadIds([lead.id]),
+  ]);
+  const tasks = messageTasks(lead, templates);
+
+  if (product === null || (tasks.length === 0 && lead.status === "ready")) {
+    return null;
+  }
+
+  const grade = grades.find(({ signalId }) => signalId === lead.topSignalId);
+  return { grade, lead, product, tasks, templates };
+}
+
+export async function saveDraft(
+  { lead }: LeadDraft,
+  { best, messages: written }: WrittenMessages,
+): Promise<void> {
+  const data = {
+    messages: { ...lead.messages, ...written },
+    ...(lead.channel === null ? best : null),
+  };
+
+  if (lead.status === "ready") {
+    if (best !== null) {
+      await repositories.lead.updateIfStatus(lead.id, ["ready"], data);
+    }
+
+    return;
+  }
+
+  if (await repositories.lead.updateIfStatus(lead.id, ["new"], { ...data, status: "ready" })) {
+    await repositories.leadEvent.append({ teamId: lead.teamId, leadId: lead.id, type: "ready" });
+  }
+}
+
+export async function hasNewerTemplate({ product, templates }: LeadDraft): Promise<boolean> {
+  const versions = new Map(templates.map(({ channel, version }) => [channel, version]));
+  const current = await repositories.messageTemplate.listByProductId(product.id);
+
+  return current.some(({ channel, version }) => versions.get(channel) !== version);
+}

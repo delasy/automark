@@ -1,3 +1,4 @@
+import { keepBlocks } from "./blocks.js";
 import {
   changeEmailConfirmationHtml,
   changeEmailConfirmationText,
@@ -9,6 +10,7 @@ import {
 import { emailChangedHtml, emailChangedText } from "./generated/email-changed.js";
 import { emailVerificationHtml, emailVerificationText } from "./generated/email-verification.js";
 import { magicLinkHtml, magicLinkText } from "./generated/magic-link.js";
+import { newLeadsHtml, newLeadsText } from "./generated/new-leads.js";
 import { passwordChangedHtml, passwordChangedText } from "./generated/password-changed.js";
 import { passwordResetHtml, passwordResetText } from "./generated/password-reset.js";
 import { teamInviteHtml, teamInviteText } from "./generated/team-invite.js";
@@ -20,11 +22,13 @@ const TOKENS = {
   cdnUrl: "{{cdnUrl}}",
   inviterName: "{{inviterName}}",
   loginUrl: "{{loginUrl}}",
+  moreCount: "{{moreCount}}",
   newEmail: "{{newEmail}}",
   resetUrl: "{{resetUrl}}",
   role: "{{role}}",
   supportEmail: "{{supportEmail}}",
   teamName: "{{teamName}}",
+  unsubscribeUrl: "{{unsubscribeUrl}}",
   verifyUrl: "{{verifyUrl}}",
 } as const;
 
@@ -249,6 +253,79 @@ export function renderTeamInviteEmail(params: RenderTeamInviteParams): RenderedE
       ...replacements,
       [TOKENS.teamName, params.teamName],
       [TOKENS.inviterName, params.inviterName],
+    ]),
+  };
+}
+
+export interface NewLead {
+  name: string;
+  source: string;
+  url: string | null;
+  whyNow: string | null;
+}
+
+export interface RenderNewLeadsParams {
+  appUrl: string;
+  cdnUrl: string;
+  count: number;
+  leads: readonly NewLead[];
+  unsubscribeUrl: string;
+}
+
+const LEAD_SLOTS = 3;
+const LINE_BREAKS_AND_CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+const EXTRA_BLANK_LINES = /\n{3,}/g;
+
+function onOneLine(value: string): string {
+  return value.replace(LINE_BREAKS_AND_CONTROLS, " ");
+}
+
+function leadBlocks({ url, whyNow }: NewLead, index: number): string[] {
+  const slot = String(index + 1);
+
+  return [
+    `lead${slot}`,
+    ...(whyNow === null ? [] : [`whyNow${slot}`]),
+    ...(url === null ? [] : [`link${slot}`]),
+  ];
+}
+
+function leadReplacements(
+  { name, source, url, whyNow }: NewLead,
+  index: number,
+  show: (value: string) => string,
+): Replacement[] {
+  const slot = String(index + 1);
+
+  return [
+    [`{{name${slot}}}`, show(name)],
+    [`{{source${slot}}}`, source],
+    [`{{url${slot}}}`, show(url ?? "")],
+    [`{{whyNow${slot}}}`, show(whyNow ?? "")],
+  ];
+}
+
+export function renderNewLeadsEmail(params: RenderNewLeadsParams): RenderedEmail {
+  const leads = params.leads.slice(0, LEAD_SLOTS);
+  const moreCount = params.count - leads.length;
+  const blocks = new Set([...leads.flatMap(leadBlocks), ...(moreCount > 0 ? ["more"] : [])]);
+  const replacements: readonly Replacement[] = [
+    [TOKENS.appUrl, params.appUrl],
+    [TOKENS.cdnUrl, params.cdnUrl],
+    [TOKENS.moreCount, String(moreCount)],
+    [TOKENS.unsubscribeUrl, params.unsubscribeUrl],
+  ];
+  const showInHtml = (value: string): string => escapeHtml(onOneLine(value));
+
+  return {
+    subject: params.count === 1 ? "1 new lead" : `${String(params.count)} new leads`,
+    html: replaceTokens(keepBlocks(newLeadsHtml, blocks), [
+      ...replacements,
+      ...leads.flatMap((lead, index) => leadReplacements(lead, index, showInHtml)),
+    ]),
+    text: replaceTokens(keepBlocks(newLeadsText, blocks).replace(EXTRA_BLANK_LINES, "\n\n"), [
+      ...replacements,
+      ...leads.flatMap((lead, index) => leadReplacements(lead, index, onOneLine)),
     ]),
   };
 }

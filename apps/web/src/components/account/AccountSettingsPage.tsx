@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { useSession } from "../../hooks/useSession";
 import { emailChangeLinkErrorMessages } from "../../lib/email-change-link-errors";
 import { AuthErrorToast } from "../auth/AuthErrorToast";
-import { AccountPageLayout } from "./AccountPageLayout";
+import { AppPage } from "../shell/AppPage";
 import { ConnectedAccountsSection } from "./ConnectedAccountsSection";
 import { EmailChangedToast } from "./EmailChangedToast";
 import { EmailSection } from "./EmailSection";
 import { PasswordSection } from "./PasswordSection";
 import { ProfileSection } from "./ProfileSection";
+import { SectionPanel } from "./SectionPanel";
 
 const ACCOUNT_ERROR_MESSAGES = {
   ...emailChangeLinkErrorMessages,
@@ -25,7 +26,7 @@ export function AccountSettingsPage() {
   const user = session.data?.user;
 
   return (
-    <AccountPageLayout title="Account settings">
+    <AppPage title="Account settings">
       <Suspense fallback={null}>
         <EmailChangedToast />
         <AuthErrorToast
@@ -36,7 +37,7 @@ export function AccountSettingsPage() {
       </Suspense>
 
       {user !== undefined ? (
-        <div className="mt-4.5">
+        <SectionPanel>
           <ProfileSection image={user.image} key={`profile-${user.image ?? ""}`} name={user.name} />
 
           <EmailSection
@@ -48,8 +49,8 @@ export function AccountSettingsPage() {
           <PasswordSection />
 
           <ConnectedAccountsSection />
-        </div>
+        </SectionPanel>
       ) : null}
-    </AccountPageLayout>
+    </AppPage>
   );
 }

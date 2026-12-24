@@ -13,12 +13,12 @@ export function PasswordChanged(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.com"
-      preview="your huglead password was changed"
+      preview="Your Huglead password was changed."
     >
-      <Text style={heading}>your password was changed</Text>
+      <Text style={heading}>Your password was changed</Text>
 
       <Text style={paragraph}>
-        the password for your huglead account was just changed. if this was you, no action is
+        The password for your Huglead account was just changed. If this was you, no action is
         needed.
       </Text>
 

@@ -43,7 +43,7 @@ test.describe("Email verification gate (new account)", () => {
     browser,
   }) => {
     const { context, page } = await openSubjectPage(browser, subject);
-    const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
+    const gateHeading = page.getByRole("heading", { name: "Verify your email", exact: true });
     const teamHeading = (scope: Page) =>
       scope.getByRole("heading", { name: "Huglead works inside your assistant", exact: true });
     const blockedPage = `${routes.teamHome(team.slug)}?tab=members`;
@@ -61,10 +61,10 @@ test.describe("Email verification gate (new account)", () => {
       const sentBefore = (await verificationLinks(apiRequest, subject.email)).length;
 
       await test.step("resend the verification email", async () => {
-        const resend = page.getByRole("button", { name: "resend verification email" });
+        const resend = page.getByRole("button", { name: "Resend verification email" });
         await resend.click();
         await expect(
-          page.getByRole("button", { name: /^resend available in \d+s$/u }),
+          page.getByRole("button", { name: /^Resend available in \d+s$/u }),
           "a sent email should start the resend cooldown",
         ).toBeDisabled();
       });
@@ -89,7 +89,7 @@ test.describe("Email verification gate (new account)", () => {
           (url) => `${url.pathname}${url.search}` === blockedPage,
         );
         await expect(
-          linkTab.getByRole("heading", { name: "verify your email", exact: true }),
+          linkTab.getByRole("heading", { name: "Verify your email", exact: true }),
         ).toHaveCount(0);
         await linkTab.close();
       });
@@ -109,9 +109,9 @@ test.describe("Email verification gate (new account)", () => {
     browser,
   }) => {
     const { context, page } = await openSubjectPage(browser, subject);
-    const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
+    const gateHeading = page.getByRole("heading", { name: "Verify your email", exact: true });
     const loginHeading = page.getByRole("heading", {
-      name: "log in to your Huglead account",
+      name: "Log in to your Huglead account",
       exact: true,
     });
 
@@ -124,7 +124,7 @@ test.describe("Email verification gate (new account)", () => {
       });
 
       await test.step("log out", async () => {
-        await page.getByRole("button", { name: "log out", exact: true }).click();
+        await page.getByRole("button", { name: "Log out", exact: true }).click();
         await expect(page).toHaveURL((url) => url.pathname === routes.login);
         await expect(loginHeading).toBeVisible();
       });

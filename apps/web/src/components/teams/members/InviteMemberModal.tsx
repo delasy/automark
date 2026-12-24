@@ -59,7 +59,7 @@ export function InviteMemberModal({ onClose, teamId }: Readonly<InviteMemberModa
       onClose={onClose}
       onSubmit={onSubmit}
       status={inviteMember.status}
-      submitIcon={<PaperAirplaneIcon aria-hidden="true" className="size-4" />}
+      submitIcon={<PaperAirplaneIcon aria-hidden="true" className="max-sm:hidden" />}
       submitLabel={inviteMember.isPending ? "Sending…" : "Send invite"}
       title="Invite member"
     >
@@ -80,7 +80,9 @@ export function InviteMemberModal({ onClose, teamId }: Readonly<InviteMemberModa
         <Controller
           control={form.control}
           name="role"
-          render={({ field }) => <RoleSelect onChange={field.onChange} value={field.value} />}
+          render={({ field }) => (
+            <RoleSelect onChange={field.onChange} value={field.value} variant="box" />
+          )}
         />
       </Field>
     </ModalFormShell>

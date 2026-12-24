@@ -13,8 +13,8 @@ export interface OnboardingSetupOutcomeState {
   address: BillingAddressDto | null;
   loadFailed: boolean;
   loading: boolean;
-  onRetryLoad: () => void;
   outcome: OnboardingSetupOutcome;
+  retryLoad: () => void;
   startActivationPending: () => void;
 }
 
@@ -34,9 +34,7 @@ export function useOnboardingSetupOutcome(
     data: plan,
     isPending: planPending,
     refetch: refetchPlan,
-  } = useTeamPlan(team.id, {
-    activationPollPace,
-  });
+  } = useTeamPlan(team.id, { activationPollPace });
   const {
     data: billing,
     isPending: billingPending,
@@ -53,22 +51,27 @@ export function useOnboardingSetupOutcome(
     teamId: team.id,
   });
 
-  const onRetryLoad = useCallback(() => {
-    void refetchPlan();
-    void refetchBilling();
-  }, [refetchBilling, refetchPlan]);
+  const retryLoad = useCallback(() => {
+    if (plan === undefined) {
+      void refetchPlan();
+    }
+
+    if (billing === undefined) {
+      void refetchBilling();
+    }
+  }, [billing, plan, refetchBilling, refetchPlan]);
 
   return {
     activationTimedOut,
     address,
     loadFailed: plan === undefined || billing === undefined,
     loading: planPending || billingPending,
-    onRetryLoad,
     outcome: resolveOnboardingSetup({
       confirming: activated || activationPending,
       editingAddress,
       hasAddress: address !== null,
     }),
+    retryLoad,
     startActivationPending,
   };
 }

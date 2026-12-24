@@ -45,7 +45,7 @@ export function ConnectUrl() {
         )}
       >
         <code
-          className="min-w-0 font-mono text-lg/7 font-medium wrap-anywhere text-fg sm:text-2xl/8"
+          className="min-w-0 font-sans text-lg/7 font-medium wrap-anywhere text-fg sm:text-2xl/8"
           ref={urlRef}
         >
           {MCP_URL}
@@ -53,7 +53,6 @@ export function ConnectUrl() {
 
         <Button
           className={cn("max-sm:w-full sm:min-w-28", marketingPhoneTargetClassName)}
-          cta
           doneLabel={COPIED_LABEL}
           onClick={() => void handleCopy()}
           size="lg"
@@ -63,7 +62,7 @@ export function ConnectUrl() {
         </Button>
       </div>
 
-      <Text className={cn(outcome === "refused" ? "text-fg-muted" : "sr-only")} role="status">
+      <Text className={cn(outcome === "refused" ? "text-fg-soft" : "sr-only")} role="status">
         {outcomeMessages[outcome]}
       </Text>
     </div>

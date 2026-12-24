@@ -6,10 +6,10 @@ type Level = 1 | 2 | 3 | 4 | 5 | 6;
 export type HeadingProps = Omit<ComponentProps<"h1">, "color"> & { level: Level };
 
 const sizeByLevel: Record<Level, string> = {
-  1: cn("font-display text-3xl/9 font-medium tracking-tight"),
-  2: cn("font-display text-2xl/8 font-medium tracking-tight"),
-  3: cn("font-display text-xl/7 font-medium tracking-display"),
-  4: cn("text-lg/6 font-semibold tracking-title"),
+  1: cn("text-3xl/9 font-semibold tracking-heading"),
+  2: cn("text-2xl/8 font-semibold tracking-heading"),
+  3: cn("text-xl/7 font-semibold tracking-snug"),
+  4: cn("text-lg/6 font-semibold tracking-snug"),
   5: cn("text-base/6 font-semibold tracking-snug"),
   6: cn("text-sm/5 font-semibold"),
 };

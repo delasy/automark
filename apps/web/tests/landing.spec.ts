@@ -59,6 +59,36 @@ test.describe("landing page", () => {
     );
   });
 
+  test("a phone gets the header links in a menu that Escape, a tap outside or a choice closes", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(routes.home);
+
+    const header = page.getByRole("navigation", { name: "Primary" });
+    const menuButton = header.getByRole("button", { name: "Open menu" });
+    const pricing = header.getByRole("link", { name: "Pricing" });
+    await expect(pricing).toHaveCount(0);
+
+    await menuButton.click();
+    await expect(pricing).toBeVisible();
+    await expect(header.getByRole("link", { name: "Connect" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Changelog" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(pricing).toHaveCount(0);
+
+    await menuButton.click();
+    await page.getByRole("heading", { name: "How it works" }).click();
+    await expect(pricing).toHaveCount(0);
+
+    await menuButton.click();
+    await pricing.click();
+    await expect(page).toHaveURL(routes.pricing);
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("links the footer to the legal pages, pricing and the changelog", async ({ page }) => {
     await page.goto(routes.home);
 

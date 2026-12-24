@@ -63,6 +63,7 @@ export function BillingAddressForm({
     compute: (value) => value.trim().length > 0,
   });
 
+  const fieldSize = variant === "continue" ? "roomy" : "md";
   const expanded = variant === "continue" || address !== null || hasLine1Text;
 
   useEffect(() => {
@@ -96,6 +97,7 @@ export function BillingAddressForm({
           autoComplete="name"
           id={FIELD_ID.name}
           placeholder="Cardholder or company name"
+          size={fieldSize}
           type="text"
           {...form.register("name")}
         />
@@ -106,6 +108,7 @@ export function BillingAddressForm({
           autoComplete="address-line1"
           id={FIELD_ID.line1}
           placeholder="Start typing your street address"
+          size={fieldSize}
           type="text"
           {...form.register("line1")}
         />
@@ -122,16 +125,18 @@ export function BillingAddressForm({
               autoComplete="address-line2"
               id={FIELD_ID.line2}
               placeholder="Apartment, suite, etc. (optional)"
+              size={fieldSize}
               type="text"
               {...form.register("line2")}
             />
           </LabeledField>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-3.5 gap-y-4 min-[30rem]:grid-cols-2">
             <LabeledField error={errors.city?.message} htmlFor={FIELD_ID.city} label="City">
               <Input
                 autoComplete="address-level2"
                 id={FIELD_ID.city}
+                size={fieldSize}
                 type="text"
                 {...form.register("city")}
               />
@@ -142,20 +147,22 @@ export function BillingAddressForm({
               htmlFor={FIELD_ID.state}
               label={
                 <>
-                  State or region <span className="font-normal text-fg-muted">Optional</span>
+                  State or region{" "}
+                  <span className="ml-0.5 text-dense/none font-normal text-fg-muted">Optional</span>
                 </>
               }
             >
               <Input
                 autoComplete="address-level1"
                 id={FIELD_ID.state}
+                size={fieldSize}
                 type="text"
                 {...form.register("state")}
               />
             </LabeledField>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-x-3.5 gap-y-4 min-[30rem]:grid-cols-2">
             <LabeledField
               error={errors.postalCode?.message}
               htmlFor={FIELD_ID.postalCode}
@@ -164,6 +171,7 @@ export function BillingAddressForm({
               <Input
                 autoComplete="postal-code"
                 id={FIELD_ID.postalCode}
+                size={fieldSize}
                 type="text"
                 {...form.register("postalCode")}
               />
@@ -186,6 +194,7 @@ export function BillingAddressForm({
                     invalid={errors.country?.message !== undefined}
                     onBlur={field.onBlur}
                     onChange={field.onChange}
+                    size={fieldSize}
                     value={field.value}
                   />
                 )}

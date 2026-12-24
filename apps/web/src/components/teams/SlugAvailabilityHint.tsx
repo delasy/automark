@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
-import { ErrorMessage, MonoLabel, Text } from "@huglead/ui";
+import { ErrorMessage, Text } from "@huglead/ui";
 import type { SlugStatus } from "../../hooks/useSlugAvailability";
 
 interface SlugAvailabilityHintProps {
@@ -10,32 +10,40 @@ interface SlugAvailabilityHintProps {
 }
 
 export function SlugAvailabilityHint({ slug, status }: Readonly<SlugAvailabilityHintProps>) {
-  const teamUrl = <span className="font-mono">{`huglead.com/${slug}`}</span>;
+  const teamUrl = `huglead.com/${slug}`;
 
   if (status.state === "idle") {
     return (
-      <Text className="text-xs text-fg-muted">
-        Your team&apos;s URL: <span className="font-mono">huglead.com/your-team</span>
+      <Text className="text-label/5 wrap-anywhere text-fg-muted">
+        Your team&apos;s URL: huglead.com/your-team
       </Text>
     );
   }
 
   if (status.state === "checking") {
-    return <MonoLabel className="text-xs text-fg-muted uppercase">checking…</MonoLabel>;
+    return <Text className="text-label/5 text-fg-muted">Checking…</Text>;
   }
 
   if (status.state === "available") {
     return (
-      <Text className="flex items-start gap-1.5 text-xs/4 text-accent-ink">
-        <CheckCircleIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
-        <span className="min-w-0">{teamUrl} is available</span>
+      <Text className="flex items-start gap-1.5 text-label/5 text-success">
+        <CheckCircleIcon aria-hidden="true" className="mt-px size-4.25 shrink-0" />
+        <span className="min-w-0 wrap-anywhere">{`${teamUrl} is available`}</span>
       </Text>
     );
   }
 
   if (status.state === "invalid") {
-    return <ErrorMessage match>Use lowercase letters, numbers and single hyphens.</ErrorMessage>;
+    return (
+      <ErrorMessage className="text-label/5" match>
+        Use lowercase letters, numbers and single hyphens.
+      </ErrorMessage>
+    );
   }
 
-  return <ErrorMessage match>{teamUrl} is taken. Try another.</ErrorMessage>;
+  return (
+    <ErrorMessage className="text-label/5 wrap-anywhere" match>
+      {`${teamUrl} is taken. Try another.`}
+    </ErrorMessage>
+  );
 }

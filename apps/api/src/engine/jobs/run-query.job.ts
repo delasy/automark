@@ -2,6 +2,8 @@ import { repositories, type SignalQuery } from "@huglead/db";
 import { reportMessage } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import type { EngineMessageOf } from "../messages.js";
+import { adjustPace } from "../pace.js";
+import { reportFailure } from "../report-failure.js";
 import { storeSignals } from "../signals.js";
 import type { PollResult, SignalSourceModule } from "../sources/adapter.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
@@ -50,11 +52,12 @@ async function runQuery(
 
     await usageRecorder({ queryId })(result.usage);
     const newSignals = await storeSignals(query, result.signals, startedAt);
-    await repositories.signalQuery.completeRun(queryId, {
+    const completed = await repositories.signalQuery.completeRun(queryId, {
       cursor: result.cursor,
       newSignals,
       startedAt,
     });
+    await reportFailure("engine_pace", () => adjustPace(completed));
   } catch (err) {
     await repositories.signalQuery.recordFailure(queryId);
     throw err;

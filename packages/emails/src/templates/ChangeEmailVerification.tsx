@@ -1,6 +1,7 @@
-import { Link, Text } from "react-email";
+import { Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
-import { button, heading, paragraph } from "../styles.js";
+import { EmailButton } from "../EmailButton.js";
+import { heading, note, paragraph } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
@@ -12,23 +13,19 @@ export function ChangeEmailVerification(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.com"
-      preview="confirm your new email address for huglead"
+      preview="Confirm your new email address for Huglead."
     >
-      <Text style={heading}>confirm your new email</Text>
+      <Text style={heading}>Confirm your new email</Text>
 
       <Text style={paragraph}>
-        you requested to change the email on your huglead account to this address. click the button
+        You requested to change the email on your Huglead account to this address. Click the button
         below to confirm the change.
       </Text>
 
-      <Text style={paragraph}>
-        <Link href={VERIFY_URL_TOKEN} style={button}>
-          confirm new email
-        </Link>
-      </Text>
+      <EmailButton href={VERIFY_URL_TOKEN} label="Confirm new email" />
 
-      <Text style={paragraph}>
-        if you didn&apos;t request this, you can safely ignore this email — your email won&apos;t
+      <Text style={note}>
+        If you didn&apos;t request this, you can safely ignore this email. Your email won&apos;t
         change unless you click the button above.
       </Text>
     </BaseEmailLayout>

@@ -2,7 +2,7 @@ import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { MinimalPageShell } from "../../../components/layouts/MinimalPageShell";
 import { PricingHeader } from "../../../components/pricing/PricingHeader";
-import { PricingPlansSection } from "../../../components/pricing/PricingPlansSection";
+import { PricingPlanCard } from "../../../components/pricing/PricingPlanCard";
 import { PRICING_COPY } from "../../../content/marketing-copy";
 import { canonicalPageMetadata } from "../../../lib/site-url";
 
@@ -14,9 +14,14 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <MinimalPageShell currentPath={routes.pricing} maxWidthClass="max-w-5xl">
+    <MinimalPageShell
+      className="max-w-270 pt-6 pb-12 md:pt-16 md:pb-20"
+      currentPath={routes.pricing}
+    >
       <PricingHeader />
-      <PricingPlansSection />
+      <div className="mt-8 flex flex-col md:mt-11">
+        <PricingPlanCard />
+      </div>
     </MinimalPageShell>
   );
 }

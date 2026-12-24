@@ -7,6 +7,7 @@ import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { useCancelTeamPlan } from "../../../../hooks/useCancelTeamPlan";
 import { failedLabel } from "../../../../lib/async-labels";
 import { HumanDateText } from "../../../HumanDate";
+import { DIALOG_WIDTH_WIDE } from "../../../dialog-width";
 import { ConfirmDialog } from "../../members/ConfirmDialog";
 import { getSubscriptionErrorMessage } from "./plan.util";
 
@@ -45,7 +46,7 @@ export function CancelSubscriptionAction({
   return (
     <>
       {canCancel && periodEnd !== null ? (
-        <Button className="max-sm:-ml-3.5" color="neutral" onClick={handleOpen} variant="plain">
+        <Button color="danger" onClick={handleOpen} size="strip" variant="outline">
           Cancel subscription
         </Button>
       ) : null}
@@ -67,6 +68,7 @@ export function CancelSubscriptionAction({
             pendingLabel="Canceling…"
             status={cancelSubscription.status}
             title="Cancel your subscription?"
+            width={DIALOG_WIDTH_WIDE}
           />
         ) : null}
       </Presence>

@@ -1,16 +1,18 @@
 "use client";
 
-import { Button, Text } from "@huglead/ui";
+import { Button, cn } from "@huglead/ui";
 import { useEffect, useState } from "react";
-import { useColorScheme } from "../../hooks/useColorScheme";
 import {
   PADDLE_CHECKOUT_FRAME_CLASS,
   usePaddle,
   type CheckoutAnalyticsContext,
 } from "../../hooks/usePaddle";
+import { Note } from "../Note";
+import { PaddleCheckoutLoading } from "./PaddleCheckoutLoading";
 
 interface PaddleCheckoutFrameProps {
   analytics?: CheckoutAnalyticsContext;
+  frameClassName?: string;
   onCompleted: () => void;
   transactionId: string;
 }
@@ -36,11 +38,11 @@ function reloadPage(): void {
 
 export function PaddleCheckoutFrame({
   analytics,
+  frameClassName,
   onCompleted,
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
   const { closeCheckout, isConfigured, isReady, loadFailed, openCheckout } = usePaddle();
-  const theme = useColorScheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export function PaddleCheckoutFrame({
       analytics,
       onClosed: () => {},
       onCompleted,
-      theme,
+      theme: "light",
       transactionId,
     });
 
@@ -61,26 +63,32 @@ export function PaddleCheckoutFrame({
     return () => {
       closeCheckout();
     };
-  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, theme, transactionId]);
+  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, transactionId]);
 
   const blockedMessage = getBlockedMessage({ failed: failed || loadFailed, isConfigured });
 
-  return (
-    <div className="flex flex-col gap-3">
-      {blockedMessage !== null ? (
-        <>
-          <div className="rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
-            <Text className="text-sm text-fg-muted">{blockedMessage}</Text>
-          </div>
-          <Button className="self-start" onClick={reloadPage} size="sm">
+  if (blockedMessage !== null) {
+    return (
+      <Note
+        action={
+          <Button color="neutral" onClick={reloadPage} size="sm" variant="outline">
             Try again
           </Button>
-        </>
-      ) : !isReady ? (
-        <Text className="text-sm text-fg-muted">Loading checkout…</Text>
-      ) : (
-        <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
-      )}
+        }
+        tone="danger"
+      >
+        {blockedMessage}
+      </Note>
+    );
+  }
+
+  if (!isReady) {
+    return <PaddleCheckoutLoading />;
+  }
+
+  return (
+    <div className={cn("overflow-x-auto", frameClassName)}>
+      <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <MinimalPageShell currentPath={routes.home} maxWidthClass="max-w-5xl">
+    <MinimalPageShell className="max-w-240 pb-12 md:pb-20" currentPath={routes.home}>
       <LandingHero />
       <LandingSteps />
       <LandingExampleLead />

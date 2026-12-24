@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { brandDescription, brandName, brandWordmark } from "./brand";
+import { brandDescription, brandName } from "./brand";
 
 export const appLayoutMetadata: Metadata = {
-  title: { default: brandWordmark, template: `%s · ${brandWordmark}` },
+  title: { default: brandName, template: `%s · ${brandName}` },
   description: brandDescription,
 };
 
 export const appPageMetadata: Metadata = {
-  title: brandWordmark,
+  title: brandName,
   description: brandDescription,
 };
 

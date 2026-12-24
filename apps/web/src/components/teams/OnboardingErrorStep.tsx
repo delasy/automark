@@ -14,7 +14,7 @@ export function OnboardingErrorStep({
 }: Readonly<OnboardingErrorStepProps>) {
   return (
     <OnboardingStepShell description={description} heading={heading}>
-      <Button className="w-full" onClick={onRetry}>
+      <Button className="w-full" onClick={onRetry} size="lg">
         Try again
       </Button>
     </OnboardingStepShell>

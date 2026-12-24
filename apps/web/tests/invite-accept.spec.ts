@@ -154,7 +154,7 @@ test.describe("Accepting an invite (existing account)", () => {
         rowActionsButton(row, invitee.name),
         "an active member can be removed by the owner",
       ).toBeVisible();
-      await expectRowMenuItems(row, invitee.name, ["Remove"]);
+      await expectRowMenuItems(row, invitee.name, ["Remove member"]);
       await expect(
         page.getByRole("listitem").filter({ hasText: invitee.email }).filter({
           hasText: "invited by",
@@ -199,14 +199,14 @@ test.describe("Accepting an invite (existing account)", () => {
           url.searchParams.get("email") === invitee.email,
       );
       await expect(
-        page.getByRole("heading", { name: "enter your password", exact: true }),
+        page.getByRole("heading", { name: "Enter your password", exact: true }),
       ).toBeVisible();
       await expect(page.getByText(invitee.email, { exact: true })).toBeVisible();
     });
 
     await test.step("sign in, return to the invite, accept and join", async () => {
-      await page.getByLabel("password", { exact: true }).fill(invitee.password);
-      await page.getByRole("button", { name: "sign in", exact: true }).click();
+      await page.getByLabel("Password", { exact: true }).fill(invitee.password);
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).toHaveURL((url) => url.pathname === routes.invite(token));
       await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
       await expectJoined(page, team);
@@ -241,7 +241,7 @@ test.describe("Accepting an invite (existing account)", () => {
             url.searchParams.get("email") === invitee.email,
         );
         await expect(
-          page.getByRole("heading", { name: "enter your password", exact: true }),
+          page.getByRole("heading", { name: "Enter your password", exact: true }),
         ).toBeVisible();
         await expect(page.getByText(invitee.email, { exact: true })).toBeVisible();
       });
@@ -316,27 +316,27 @@ test.describe("Invite accept page (guest)", () => {
       await test.step("open the invite and choose to create an account", async () => {
         await page.goto(routes.invite(token));
         await page.getByRole("link", { name: "Create an account" }).click();
-        await expect(page.getByRole("heading", { name: "set up your profile" })).toBeVisible();
-        await expect(page.getByRole("button", { name: /^back\b/u })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: "Set up your profile" })).toBeVisible();
+        await expect(page.getByRole("button", { name: /^Back\b/u })).toHaveCount(0);
       });
 
       await test.step("enter a name and password", async () => {
         const nameField = page.getByRole("textbox", { name: NAME_FIELD_NAME });
         await expect(nameField).toHaveValue("");
         await nameField.fill("E2E Invitee");
-        await page.getByLabel("password", { exact: true }).fill("super-secret-12345");
-        await page.getByRole("button", { name: "continue", exact: true }).click();
+        await page.getByLabel("Password", { exact: true }).fill("super-secret-12345");
+        await page.getByRole("button", { name: "Continue", exact: true }).click();
       });
 
       await test.step("accept the terms and create the account", async () => {
-        await expect(page.getByRole("heading", { name: "review & accept" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
         await page.getByRole("checkbox", { name: TERMS_CHECKBOX_NAME }).check();
 
-        const createButton = page.getByRole("button", { name: "create account", exact: true });
+        const createButton = page.getByRole("button", { name: "Create account", exact: true });
         await expect(createButton).toBeEnabled();
         await createButton.click();
 
-        await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       });
 
       await test.step("accept the invite and land on the team with no checkout", async () => {

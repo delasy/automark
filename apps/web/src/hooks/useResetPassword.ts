@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { resetPassword } from "../lib/auth-client";
 
-export const RESET_GENERIC_ERROR = "couldn't reset your password, try again.";
+export const RESET_GENERIC_ERROR = "Couldn't reset your password, try again.";
 
 const DEFAULT_VALUES: ResetPasswordBody = { confirm: "", password: "" };
 

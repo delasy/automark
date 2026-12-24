@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
 import { Button, Presence } from "@huglead/ui";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,10 +12,11 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { MEMBER_ERROR_MESSAGES } from "./invite-error-messages";
 
 interface LeaveTeamButtonProps {
+  size?: "md" | "sm";
   teamId: string;
 }
 
-export function LeaveTeamButton({ teamId }: Readonly<LeaveTeamButtonProps>) {
+export function LeaveTeamButton({ size = "sm", teamId }: Readonly<LeaveTeamButtonProps>) {
   const leaveTeam = useLeaveTeam();
   const exitTeam = useExitTeam(teamId, { pruneOnUnmount: leaveTeam.isSuccess });
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -37,8 +37,7 @@ export function LeaveTeamButton({ teamId }: Readonly<LeaveTeamButtonProps>) {
 
   return (
     <>
-      <Button color="danger" onClick={() => setConfirmLeave(true)} size="sm" variant="outline">
-        <ArrowRightStartOnRectangleIcon className="size-4" />
+      <Button color="danger" onClick={() => setConfirmLeave(true)} size={size} variant="outline">
         Leave team
       </Button>
 
