@@ -1,0 +1,103 @@
+apps/api/tests/unit/engine/fingerprint.test.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 15,62-63
+  s_6e495c8c920885::t_27941f5bf166f6 64-65
+apps/api/src/engine/grading/free-filters.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 27-38,64,87-91
+apps/api/tests/integration/engine-replace-searches.test.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 230
+apps/api/src/engine/dispatcher.ts
+  s_6e495c8c920885::t_ae9c4530de4594 106-110
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_6e495c8c920885::t_2c9444a426abdd 143-152,174-191
+  s_6e495c8c920885::t_4d43356832dc55 141-142,192-193
+apps/api/src/engine/report-failure.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 1,3-7,11
+apps/api/src/engine/signals.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 102-107
+apps/api/tests/helpers/grader.ts
+  s_6e495c8c920885::t_bd2743f6cbd047 23,30-38
+apps/api/tests/integration/engine-grading.test.ts
+  s_6e495c8c920885::t_57a8556b56cfeb 7,13,360-372,646-705,707-774
+  s_6e495c8c920885::t_2c3a9e5cc9b81f 706
+  s_6e495c8c920885::t_94c1935796d266 775
+apps/api/tests/unit/cron.test.ts
+  s_6e495c8c920885::t_ae9c4530de4594 10,16,22,28,39-42,47,92,95,106-107
+apps/api/src/cron.ts
+  s_6e495c8c920885::t_ae9c4530de4594 3,5,48-55
+apps/api/tests/integration/engine-web-monitors.test.ts
+  s_6e495c8c920885::t_57a8556b56cfeb 10-11,15,18,37,336-337,343-352,354-464,467-485
+  s_6e495c8c920885::t_2c3a9e5cc9b81f 338-342,353,465-466
+  s_6e495c8c920885::t_ab2000932c2d63 486
+packages/db/src/repositories/signal-query.repository.ts
+  s_6e495c8c920885::t_2c9444a426abdd 197-204
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 73-76
+apps/api/src/engine/sources/phrase-match.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 1,17,21
+apps/api/src/engine/replace-searches.ts
+  s_6e495c8c920885::t_e1b918dd334386 150-152
+  s_6e495c8c920885::t_70aa8d98e7d96b 71-78
+apps/api/tests/helpers/engine-profile.ts
+  s_6e495c8c920885::t_57a8556b56cfeb 15
+apps/api/src/engine/sources/phrase-check.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 1,12-13
+apps/api/src/engine/profile/competitors.ts
+  s_6e495c8c920885::t_e1b918dd334386 29
+  s_6e495c8c920885::t_bd2743f6cbd047 6,24,30-31,36,43-44,50-73,79,86,100-122
+  s_6e495c8c920885::t_cffacdce313b10 123
+apps/api/src/engine/fingerprint.ts
+  s_6e495c8c920885::t_70aa8d98e7d96b 24-29
+apps/api/src/engine/sources/web.ts
+  s_6e495c8c920885::t_ae9c4530de4594 7,60
+apps/api/src/engine/grading/name-company.ts
+  s_6e495c8c920885::t_bd2743f6cbd047 1-32
+apps/api/src/engine/sources/web-monitor-check.ts
+  s_6e495c8c920885::t_ae9c4530de4594 1,35-40,80-88,90,92-96,98-101,103-105,107,111,113,115-118,123,131,140-142,144-155
+  s_6e495c8c920885::t_d2f59aed648f4c 2-34,41-43,45-46,48-53,55,61-79,89,91,97,102,106,108-110,112,114,119-122,124-130,132-136,138-139,143,156-162
+  s_6e495c8c920885::t_bd2743f6cbd047 44,47,54,56-60,137
+apps/api/src/engine/grading/grader.ts
+  s_6e495c8c920885::t_bd2743f6cbd047 5-6,9,45,66,101,112-113,163-179,205,209
+apps/api/scripts/labelled-posts.ts
+  s_6e495c8c920885::t_27b752db07233e 10,680
+apps/api/tests/helpers/web-monitors.ts
+  s_6e495c8c920885::t_ae9c4530de4594 3,22,24-26,83-95,99-103,106-107,112-115,119-121
+  s_6e495c8c920885::t_57a8556b56cfeb 23,104-105,108-111,116-118
+  s_6e495c8c920885::t_8b69f5ba3d026f 122
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_6e495c8c920885::t_bd2743f6cbd047 13,109-140,172
+apps/api/src/engine/sources/adapter.ts
+  s_6e495c8c920885::t_ae9c4530de4594 35
+packages/db/tests/repositories/signal.repository.test.ts
+  s_6e495c8c920885::t_2c9444a426abdd 22,46,49,52,81-96
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_6e495c8c920885::t_bd2743f6cbd047 88,98-105,214-227
+  s_6e495c8c920885::t_9e9ad13ad84159 228-229
+apps/api/src/engine/sources/web-monitor.ts
+  s_6e495c8c920885::t_ae9c4530de4594 20,23,25,47,52-61,76,85
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_6e495c8c920885::t_2c9444a426abdd 257-268
+packages/db/src/repositories/signal.repository.ts
+  s_6e495c8c920885::t_2c9444a426abdd 41-44,53-61,71-88,124-129
+  s_6e495c8c920885::t_73fb7fe2572580 130-131
+apps/api/scripts/compare-graders.ts
+  s_6e495c8c920885::t_27b752db07233e 87-90,98
+packages/db/src/repositories/signal-grade.repository.ts
+  s_6e495c8c920885::t_2c9444a426abdd 124,144-151
+  s_6e495c8c920885::t_74e1833a727bf1 152-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1163ed4c3ae2167a49aad08cfc419556eec79d7",
+  "prompts": {},
+  "sessions": {
+    "s_6e495c8c920885": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ccd88e4-2826-4be1-b39d-5e31559dc8f5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
