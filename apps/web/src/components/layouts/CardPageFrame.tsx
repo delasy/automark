@@ -11,7 +11,7 @@ interface CardPageFrameProps {
 
 export function CardPageFrame({ children, className }: Readonly<CardPageFrameProps>) {
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-x-clip">
+    <main className="relative flex min-h-dvh shrink-0 flex-col overflow-x-clip">
       <Peaks className="absolute bottom-0 left-1/2 w-full min-w-360 -translate-x-1/2 max-sm:hidden" />
 
       <div className="relative flex h-16 shrink-0 items-center px-4 sm:h-20 sm:px-8">

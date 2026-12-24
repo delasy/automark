@@ -91,7 +91,6 @@ function renderPage({ button, heading, text }: PageCopy): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${heading} · Huglead</title>
-<link rel="stylesheet" href="${PAGE_FONT}">
 <style>${PAGE_STYLE}</style>
 </head>
 <body>
@@ -101,6 +100,7 @@ ${PAGE_LOGO}
 <p>${text}</p>
 ${form}
 </main>
+<link rel="stylesheet" href="${PAGE_FONT}">
 </body>
 </html>
 `;
