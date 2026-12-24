@@ -94,7 +94,7 @@ export function CurrentPlanSummary({ actions, children, plan }: Readonly<Current
             <MetaLine items={buildMetaItems(plan, now)} variant="wrap" />
           </div>
 
-          <PlanPriceStack align="end" interval={interval} plan={plan.plan} price={price} />
+          <PlanPriceStack interval={interval} plan={plan.plan} price={price} />
         </div>
 
         {actions === undefined ? null : (

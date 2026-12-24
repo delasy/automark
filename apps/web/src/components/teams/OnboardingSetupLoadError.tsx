@@ -21,9 +21,12 @@ export function OnboardingSetupLoadError({
     <OnboardingStepShell
       description="Your team is saved and nothing has been charged."
       heading={heading}
+      width="details"
     >
       {retry === undefined ? (
-        <Text className="text-fg-soft">Refresh the page to try again.</Text>
+        <Text className="text-center text-card/5.5 text-fg-soft">
+          Refresh the page to try again.
+        </Text>
       ) : (
         <LoadErrorRetry message={retry.message} onRetry={retry.onRetry} retrying={retry.retrying} />
       )}

@@ -86,11 +86,11 @@ describe("plan prices", () => {
   });
 
   it("describes the price unit", () => {
-    expect(formatPlanPriceUnit("team", MONTHLY)).toBe("per team / month");
-    expect(formatPlanPriceUnit("enterprise", null)).toBe("custom pricing");
-    expect(formatPlanPriceUnit("solo", null)).toBe("price unavailable");
-    expect(formatPlanCyclePriceUnit("team", ANNUAL)).toBe("flat, per team");
-    expect(formatPlanCyclePriceUnit("enterprise", null)).toBe("custom pricing");
+    expect(formatPlanPriceUnit("team", MONTHLY)).toBe("Per team, per month");
+    expect(formatPlanPriceUnit("enterprise", null)).toBe("Custom pricing");
+    expect(formatPlanPriceUnit("solo", null)).toBe("Price unavailable");
+    expect(formatPlanCyclePriceUnit("team", ANNUAL)).toBe("Flat, per team");
+    expect(formatPlanCyclePriceUnit("enterprise", null)).toBe("Custom pricing");
   });
 });
 

@@ -20,7 +20,11 @@ export function OnboardingActivatedStep({
   }
 
   return (
-    <OnboardingStepShell description="Your subscription is live." heading="Your team is ready">
+    <OnboardingStepShell
+      description="Your subscription is live."
+      heading="Your team is ready"
+      width="activating"
+    >
       <OnboardingStepLoader label="Opening your team…" />
     </OnboardingStepShell>
   );

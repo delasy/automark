@@ -10,43 +10,57 @@ import {
   planIntervalSuffixes,
 } from "../../../../lib/plan-display.util";
 
-type PlanPriceStackAlign = "end" | "start";
-
-const ALIGN_CLASS: Readonly<Record<PlanPriceStackAlign, string>> = {
-  end: cn("flex flex-col items-end gap-0.5"),
-  start: cn("flex flex-col"),
-};
-
-interface PlanPriceStackProps {
-  align: PlanPriceStackAlign;
+interface PlanPriceProps {
   interval: BillingInterval;
-  mutedSuffix?: boolean;
   plan: TeamPlanKey | null;
   price: TeamPlanPriceDto | null;
 }
 
-export function PlanPriceStack({
-  align,
-  interval,
-  mutedSuffix = false,
-  plan,
-  price,
-}: Readonly<PlanPriceStackProps>) {
+interface PlanCardPriceProps extends PlanPriceProps {
+  className?: string;
+}
+
+export function PlanPriceStack({ interval, plan, price }: Readonly<PlanPriceProps>) {
   return (
-    <div className={ALIGN_CLASS[align]}>
-      {mutedSuffix && price !== null ? (
-        <span className="text-2xl font-semibold text-fg">
-          {formatPlanPrice(plan, price)}
-          <span className="text-sm font-normal tracking-body text-fg-muted">
-            {planIntervalSuffixes[interval]}
-          </span>
-        </span>
-      ) : (
-        <span className="text-2xl font-semibold text-fg">
-          {formatPlanCyclePrice(plan, price, interval)}
-        </span>
-      )}
+    <div className="flex flex-col items-end gap-0.5">
+      <span className="text-2xl font-semibold text-fg">
+        {formatPlanCyclePrice(plan, price, interval)}
+      </span>
       <span className="text-dense text-fg-muted">{formatPlanCyclePriceUnit(plan, price)}</span>
+    </div>
+  );
+}
+
+export function PlanCardPrice({ className, interval, plan, price }: Readonly<PlanCardPriceProps>) {
+  const unit = formatPlanCyclePriceUnit(plan, price);
+
+  if (price === null) {
+    return (
+      <span
+        className={cn(
+          "text-sm/7.25 font-medium text-fg-muted md:text-lead-sm/10.5 md:text-fg-soft",
+          className,
+        )}
+      >
+        {unit}
+      </span>
+    );
+  }
+
+  return (
+    <div className={cn("flex flex-col items-end md:items-start", className)}>
+      <span
+        className={cn(
+          "flex items-baseline gap-0.75 text-heading-24 font-semibold tracking-heading text-fg",
+          "md:text-heading-38 md:tracking-hero",
+        )}
+      >
+        {formatPlanPrice(plan, price)}
+        <span className="text-sm font-normal tracking-body text-fg-muted md:text-card">
+          {planIntervalSuffixes[interval]}
+        </span>
+      </span>
+      <span className="mt-0.5 text-sm/5 text-fg-muted max-md:hidden">{unit}</span>
     </div>
   );
 }

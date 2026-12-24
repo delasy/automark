@@ -16,13 +16,14 @@ const TONE_STYLES: Readonly<Record<NoteTone, NoteToneStyle>> = {
 };
 
 interface NoteProps {
+  action?: ReactNode;
   children: ReactNode;
   className?: string;
   role?: "alert" | "note";
   tone: NoteTone;
 }
 
-export function Note({ children, className, role = "note", tone }: Readonly<NoteProps>) {
+export function Note({ action, children, className, role = "note", tone }: Readonly<NoteProps>) {
   const { box, icon: Icon } = TONE_STYLES[tone];
 
   return (
@@ -32,6 +33,7 @@ export function Note({ children, className, role = "note", tone }: Readonly<Note
     >
       <Icon className="size-4.75 shrink-0" />
       <Text className="min-w-0 flex-1 text-pretty wrap-anywhere text-current">{children}</Text>
+      {action}
     </div>
   );
 }

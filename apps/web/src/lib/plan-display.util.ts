@@ -45,7 +45,7 @@ export const priceUnavailableLabel = "Price unavailable";
 
 export const recommendedPlan: SelfServeTeamPlanKey = "team";
 
-export const recommendedPlanBadge = "recommended";
+export const recommendedPlanBadge = "Recommended";
 
 export const planIntervalSuffixes: Readonly<Record<BillingInterval, string>> = {
   month: "/mo",
@@ -108,10 +108,10 @@ export function formatPlanPriceUnit(
   price: TeamPlanPriceDto | null,
 ): string {
   if (price === null) {
-    return plan === "enterprise" ? "custom pricing" : "price unavailable";
+    return plan === "enterprise" ? "Custom pricing" : priceUnavailableLabel;
   }
 
-  return "per team / month";
+  return "Per team, per month";
 }
 
 export function formatPlanCyclePriceUnit(
@@ -122,7 +122,7 @@ export function formatPlanCyclePriceUnit(
     return formatPlanPriceUnit(plan, price);
   }
 
-  return "flat, per team";
+  return "Flat, per team";
 }
 
 export function formatPlanMemberCap(plan: TeamPlanKey): string {

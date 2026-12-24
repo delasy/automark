@@ -1,5 +1,6 @@
 "use client";
 
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { Button, Text } from "@huglead/ui";
 
 interface LoadErrorRetryProps {
@@ -11,10 +12,11 @@ interface LoadErrorRetryProps {
 export function LoadErrorRetry({ message, onRetry, retrying }: Readonly<LoadErrorRetryProps>) {
   return (
     <div
-      className="flex items-center justify-between gap-3 rounded-card bg-bg px-3.5 py-3 shadow-panel"
+      className="flex items-center gap-2.75 rounded-note bg-bg-elevated px-3.5 py-3"
       role="alert"
     >
-      <Text className="text-fg-muted">{message}</Text>
+      <ExclamationTriangleIcon className="size-4.75 shrink-0 text-fg-muted" />
+      <Text className="min-w-0 flex-1 text-pretty text-fg-soft">{message}</Text>
       <Button
         color="neutral"
         onClick={onRetry}

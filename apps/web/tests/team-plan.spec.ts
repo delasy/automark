@@ -69,7 +69,7 @@ const TRIAL_INTRO = "Each plan is free for 7 days. A card is required; nothing i
 const USED_TRIAL_INTRO =
   "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose is " +
   "billed today.";
-const ENTERPRISE_ROW = "Enterprise · 25+ members, SSO, SLA";
+const ENTERPRISE_ROW = "Enterprise: 25+ members, SSO, SLA";
 const CHECKOUT_TRANSACTION_ID = "txn_e2e_team_plan";
 
 const RENEWS: Readonly<Record<BillingInterval, string>> = {

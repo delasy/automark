@@ -45,6 +45,8 @@
   --text-heading-44--line-height: 2.9375rem;
   --text-heading-40: 2.5rem;
   --text-heading-40--line-height: 2.625rem;
+  --text-heading-38: 2.375rem;
+  --text-heading-38--line-height: 2.625rem;
   --text-heading-36: 2.25rem;
   --text-heading-36--line-height: 2.5rem;
   --text-heading-28: 1.75rem;
@@ -136,6 +138,7 @@
   --shadow-segment: 0 1px 2px rgb(28 60 122 / 0.18);
   --shadow-nav: 0 1px 2px rgb(28 60 122 / 0.14);
   --shadow-thumb: 0 1px 2px rgb(14 28 51 / 0.3);
+  --shadow-selected: 0 0 0 2px var(--color-accent), 0 20px 40px -20px rgb(22 86 240 / 0.45);
   --shadow-feature: 0 24px 48px -16px rgb(22 86 240 / 0.5);
   --shadow-window:
     0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 8px rgb(255 255 255 / 0.34),

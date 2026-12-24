@@ -13,17 +13,21 @@ import {
   formatPlanCyclePrice,
   formatPlanMemberCap,
 } from "../../../../lib/plan-display.util";
+import { PaddleCheckoutLoading } from "../../../paddle/PaddleCheckoutLoading";
 import { SummaryList, type SummaryRow } from "../../SummaryList";
 import { getCheckoutTerms, type PlanCheckoutOffer, resolveSelfServePlanPrice } from "./plan.util";
 
 const PaddleCheckoutFrame = dynamic(
   () => import("../../../paddle/PaddleCheckoutFrame").then((module) => module.PaddleCheckoutFrame),
-  { loading: () => <Text className="text-sm text-fg-muted">Loading checkout…</Text>, ssr: false },
+  { loading: () => <PaddleCheckoutLoading />, ssr: false },
 );
+
+const PAYMENT_HEADING = "Payment details";
+
+const STEP_CARD_CLASS = cn("rounded-feature bg-bg p-4.5 shadow-panel sm:p-7");
 
 interface PlanCheckoutPanelProps {
   analytics?: CheckoutAnalyticsContext;
-  frameClassName?: string;
   interval: BillingInterval;
   offer: PlanCheckoutOffer;
   onCompleted: () => void;
@@ -84,7 +88,6 @@ function buildCheckoutSummary({
 
 export function PlanCheckoutPanel({
   analytics,
-  frameClassName,
   interval,
   offer,
   onCompleted,
@@ -94,11 +97,12 @@ export function PlanCheckoutPanel({
   transactionId,
 }: Readonly<PlanCheckoutPanelProps>) {
   const headingId = useId();
+  const paymentHeadingId = useId();
   const price = resolveSelfServePlanPrice(plan, prices, interval);
 
   if (price === null) {
     return (
-      <Text className="text-sm text-fg-muted">
+      <Text className={cn("text-fg-soft", stepSummary ? STEP_CARD_CLASS : null)}>
         The renewal price is unavailable right now. Close checkout and try again.
       </Text>
     );
@@ -107,24 +111,49 @@ export function PlanCheckoutPanel({
   const summary = buildCheckoutSummary({ interval, offer, plan, price, stepSummary });
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <Heading id={headingId} level={4}>
-        {summary.heading}
-      </Heading>
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        stepSummary ? "grid gap-3.5 lg:grid-cols-[22.5rem_minmax(0,1fr)]" : "flex flex-col gap-4",
+      )}
+    >
+      <div
+        className={cn(
+          "flex flex-col gap-4",
+          stepSummary ? "rounded-feature bg-accent-wash p-4.5 ring ring-accent/14 sm:p-7" : null,
+        )}
+      >
+        <Heading className={cn(stepSummary ? "mb-0.75" : null)} id={headingId} level={4}>
+          {summary.heading}
+        </Heading>
 
-      <SummaryList emphasizeTotal={stepSummary} rows={summary.rows} total={summary.total} />
+        <SummaryList emphasizeTotal={stepSummary} rows={summary.rows} total={summary.total} />
 
-      <Text className={cn("text-fg-muted", stepSummary ? "text-xs" : "text-sm")}>
-        {getCheckoutTerms(offer, interval)}
-      </Text>
+        <Text
+          className={cn(
+            "text-label/5 text-pretty text-fg-muted",
+            stepSummary ? "mt-auto pt-1 lg:pt-5" : null,
+          )}
+        >
+          {getCheckoutTerms(offer, interval)}
+        </Text>
+      </div>
 
       <div
-        aria-label="Payment details"
-        className={cn("overflow-x-auto", frameClassName)}
+        aria-label={stepSummary ? undefined : PAYMENT_HEADING}
+        aria-labelledby={stepSummary ? paymentHeadingId : undefined}
+        className={cn("min-w-0", stepSummary ? STEP_CARD_CLASS : null)}
         role="group"
       >
+        {stepSummary ? (
+          <Heading className="mb-4.5" id={paymentHeadingId} level={4}>
+            {PAYMENT_HEADING}
+          </Heading>
+        ) : null}
+
         <PaddleCheckoutFrame
           analytics={analytics}
+          frameClassName={stepSummary ? "max-sm:-mx-4.5" : undefined}
           onCompleted={onCompleted}
           transactionId={transactionId}
         />

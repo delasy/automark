@@ -33,13 +33,7 @@ export function PlanCardAction({
 }: Readonly<PlanCardActionProps>) {
   if (currentPlan !== null && plan === currentPlan) {
     return (
-      <Button
-        className={cn("w-full", className)}
-        color="neutral"
-        disabled
-        size="sm"
-        variant="outline"
-      >
+      <Button className={cn("w-full", className)} color="neutral" disabled variant="outline">
         Current plan
       </Button>
     );
@@ -51,7 +45,6 @@ export function PlanCardAction({
         className={cn("w-full", className)}
         color="neutral"
         href={CONTACT_SALES_HREF}
-        size="sm"
         variant="outline"
       >
         <ChatBubbleLeftRightIcon className="size-4 shrink-0" />
@@ -68,7 +61,6 @@ export function PlanCardAction({
       color={accent ? "primary" : "neutral"}
       disabled={disabled || busy}
       onClick={() => onSelect(plan)}
-      size="sm"
       variant={accent ? "solid" : "outline"}
     >
       {busy

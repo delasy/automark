@@ -27,13 +27,15 @@ export function OnboardingTeamDetails({ onSaved, team }: Readonly<OnboardingTeam
     <OnboardingStepShell
       description="Name your team and choose its URL. You can change both later in team settings."
       heading={team === undefined ? "Create your team" : "Team details"}
+      width="details"
     >
-      <form className="flex flex-col gap-4" onSubmit={controller.onSubmit}>
+      <form className="flex flex-col gap-4.5" onSubmit={controller.onSubmit}>
         <CreateTeamFields controller={controller} />
 
         <Button
-          className="w-full"
+          className="mt-1 w-full"
           disabled={controller.isBlocked}
+          size="lg"
           softDisabled={controller.isInvalid}
           type="submit"
         >

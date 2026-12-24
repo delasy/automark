@@ -9,17 +9,20 @@ export function PlanEnterpriseRow() {
   return (
     <div
       className={cn(
-        "flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-2 self-center",
-        "rounded-card px-4 py-3 inset-ring inset-ring-border",
+        "flex w-full items-center justify-between gap-3 rounded-panel bg-bg/75 ring ring-border-sky",
+        "py-3 pr-3 pl-4.5 md:py-3.5 md:pr-3.5 md:pl-5",
       )}
     >
-      <Text className="min-w-0 text-sm text-fg-muted">
-        <strong className="font-medium text-fg">{planLabels.enterprise}</strong>
-        {` · ${enterpriseOfferSummary}`}
+      <Text className="min-w-0 text-row/5 text-fg-soft">
+        <strong className="font-semibold text-fg">{planLabels.enterprise}</strong>
+        <span className="max-md:hidden">: </span>
+        <span className="max-md:block max-md:text-label/5 max-md:text-fg-muted">
+          {enterpriseOfferSummary}
+        </span>
       </Text>
 
       <Button color="neutral" href={CONTACT_SALES_HREF} size="sm" variant="outline">
-        <EnvelopeIcon className="size-4" />
+        <EnvelopeIcon />
         Contact
       </Button>
     </div>

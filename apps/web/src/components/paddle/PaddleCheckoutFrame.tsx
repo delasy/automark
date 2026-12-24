@@ -1,15 +1,18 @@
 "use client";
 
-import { Text } from "@huglead/ui";
+import { cn } from "@huglead/ui";
 import { useEffect, useState } from "react";
 import {
   PADDLE_CHECKOUT_FRAME_CLASS,
   usePaddle,
   type CheckoutAnalyticsContext,
 } from "../../hooks/usePaddle";
+import { Note } from "../Note";
+import { PaddleCheckoutLoading } from "./PaddleCheckoutLoading";
 
 interface PaddleCheckoutFrameProps {
   analytics?: CheckoutAnalyticsContext;
+  frameClassName?: string;
   onCompleted: () => void;
   transactionId: string;
 }
@@ -29,6 +32,7 @@ function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageStat
 
 export function PaddleCheckoutFrame({
   analytics,
+  frameClassName,
   onCompleted,
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
@@ -57,17 +61,17 @@ export function PaddleCheckoutFrame({
 
   const blockedMessage = getBlockedMessage({ failed, isConfigured });
 
+  if (blockedMessage !== null) {
+    return <Note tone="danger">{blockedMessage}</Note>;
+  }
+
+  if (!isReady) {
+    return <PaddleCheckoutLoading />;
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      {blockedMessage !== null ? (
-        <div className="rounded-note bg-danger-note px-3.5 py-3">
-          <Text className="text-danger-ink">{blockedMessage}</Text>
-        </div>
-      ) : !isReady ? (
-        <Text className="text-sm text-fg-muted">Loading checkout…</Text>
-      ) : (
-        <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
-      )}
+    <div className={cn("overflow-x-auto", frameClassName)}>
+      <div className={PADDLE_CHECKOUT_FRAME_CLASS} />
     </div>
   );
 }

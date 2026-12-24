@@ -34,7 +34,13 @@ export function BillingAddressSubmit({
   }
 
   return (
-    <Button className="w-full" disabled={isPending} softDisabled={!isValid} type="submit">
+    <Button
+      className="mt-1.5 w-full"
+      disabled={isPending}
+      size="lg"
+      softDisabled={!isValid}
+      type="submit"
+    >
       {isPending ? "Saving…" : "Continue to payment"}
     </Button>
   );

@@ -2,112 +2,201 @@ import { selfServePlanKeys } from "@huglead/shared/constants";
 import { cn } from "@huglead/ui";
 import type { OnboardingSetupStep } from "../../lib/onboarding-setup";
 import { LogoTile } from "../LogoTile";
-import { stepWidths, type OnboardingStepWidth } from "./onboarding-step-width";
+import { stepWidths } from "./onboarding-step-width";
+import {
+  stepCardClassName,
+  stepColumnClassName,
+  stepPageClassName,
+  stepTileClassName,
+} from "./OnboardingStepShell";
 
-const FIELD_WIDTHS = ["w-full", "w-full", "w-2/3"] as const;
+const BAR = cn("skeleton block rounded-chip");
+const FIELD_BOX = cn("skeleton block h-10.5 w-full rounded-control max-sm:h-11");
+const SUBMIT_BOX = cn("skeleton block h-11 w-full rounded-control-lg");
 
-const FEATURE_ROW_WIDTHS = [cn("w-4/5"), cn("w-3/4"), cn("w-2/3")] as const;
-
-const BAR = cn("skeleton rounded-sm");
-
-interface SetupSkeletonLayout {
-  back: boolean;
-  width: OnboardingStepWidth;
-}
-
-const STEP_LAYOUTS: Readonly<Record<OnboardingSetupStep, SetupSkeletonLayout>> = {
-  address: { back: true, width: "md" },
-  payment: { back: true, width: "md" },
-  plan: { back: true, width: "xl" },
-};
-
-const UNKNOWN_STEP_LAYOUT: SetupSkeletonLayout = { back: false, width: "md" };
+const FULL_ROW_LABELS = [cn("w-28"), cn("w-24"), cn("w-24")] as const;
+const HALF_ROW_LABELS = [cn("w-10"), cn("w-26"), cn("w-20"), cn("w-14")] as const;
+const SUMMARY_ROWS = [cn("w-20"), cn("w-16"), cn("w-10"), cn("w-16")] as const;
 
 interface OnboardingSetupSkeletonProps {
   step: OnboardingSetupStep | null;
 }
 
+interface FieldZoneProps {
+  labelWidth: string;
+}
+
+function FieldZone({ labelWidth }: Readonly<FieldZoneProps>) {
+  return (
+    <div className="flex flex-col gap-1.75">
+      <span className="flex h-5 items-center">
+        <span className={cn(BAR, "h-3", labelWidth)} />
+      </span>
+      <span className={FIELD_BOX} />
+    </div>
+  );
+}
+
+function PlanCardZone() {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-[minmax(0,1fr)_auto] content-start gap-x-3 rounded-dialog bg-bg p-4.5",
+        "shadow-panel md:grid-cols-1 md:p-6",
+      )}
+    >
+      <span className="flex h-7.25 items-center md:h-6">
+        <span className={cn(BAR, "h-4 w-16")} />
+      </span>
+      <span className="flex h-7.25 items-center md:mt-3.5 md:h-10.5">
+        <span className={cn(BAR, "h-5 w-16 md:h-7.5 md:w-28")} />
+      </span>
+      <span className="mt-0.5 flex h-5 items-center max-md:hidden">
+        <span className={cn(BAR, "h-3 w-22")} />
+      </span>
+      <span className="col-span-full mt-1 flex h-5 items-center md:mt-3">
+        <span className={cn(BAR, "h-3 w-44 max-w-full")} />
+      </span>
+      <span
+        className={cn(
+          "col-span-full mt-1 flex h-5 items-center justify-between",
+          "md:my-4.5 md:h-11 md:border-y md:border-border",
+        )}
+      >
+        <span className={cn(BAR, "h-3 w-14")} />
+        <span className={cn(BAR, "h-3 w-4")} />
+      </span>
+      <span className={cn("skeleton col-span-full h-9 w-full rounded-control max-md:mt-3.5")} />
+    </div>
+  );
+}
+
 function PlanZones() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-center">
-        <span className="skeleton h-10 w-60 rounded-note" />
-      </div>
+    <>
+      <span className="skeleton mx-auto mb-4 block h-10 w-66 rounded-note md:mb-5.5" />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3 md:gap-3.5">
         {selfServePlanKeys.map((plan) => (
-          <div className="flex flex-col gap-4 rounded-panel bg-bg p-4 shadow-panel" key={plan}>
-            <div className="flex h-5 items-center">
-              <span className={cn(BAR, "h-3.5 w-16")} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <div className="flex flex-col gap-0.5">
-                <div className="flex h-8 items-center">
-                  <span className={cn(BAR, "h-6 w-28")} />
-                </div>
-                <div className="flex h-4 items-center">
-                  <span className={cn(BAR, "h-3 w-20")} />
-                </div>
-              </div>
-              <div className="flex h-5 items-center">
-                <span className={cn(BAR, "h-3.5 w-40 max-w-full")} />
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5 border-t border-border pt-3">
-              {FEATURE_ROW_WIDTHS.map((width) => (
-                <div className="flex h-4 items-center" key={width}>
-                  <span className={cn(BAR, "h-3", width)} />
-                </div>
-              ))}
-            </div>
-            <span className="skeleton mt-auto h-8 w-full rounded-control-sm" />
-          </div>
+          <PlanCardZone key={plan} />
         ))}
       </div>
 
-      <div className="flex h-5 items-center justify-center">
-        <span className={cn(BAR, "h-3.5 w-64 max-w-full")} />
+      <div
+        className={cn(
+          "mt-3 flex h-16.5 items-center justify-between rounded-panel bg-bg/75 pr-3 pl-4.5",
+          "ring ring-border-sky md:mt-3.5 md:h-15 md:pr-3.5 md:pl-5",
+        )}
+      >
+        <span className={cn(BAR, "h-3.5 w-44 md:w-60")} />
+        <span className="skeleton block h-8 w-24 rounded-control-sm" />
+      </div>
+    </>
+  );
+}
+
+function AddressZones() {
+  return (
+    <div className={cn(stepCardClassName, "flex flex-col gap-4")}>
+      {FULL_ROW_LABELS.map((labelWidth, index) => (
+        <FieldZone key={index} labelWidth={labelWidth} />
+      ))}
+      <div className="grid gap-x-3.5 gap-y-4 min-[30rem]:grid-cols-2">
+        {HALF_ROW_LABELS.map((labelWidth) => (
+          <FieldZone key={labelWidth} labelWidth={labelWidth} />
+        ))}
+      </div>
+      <span className={cn(SUBMIT_BOX, "mt-1.5")} />
+    </div>
+  );
+}
+
+function PaymentZones() {
+  return (
+    <div className="grid gap-3.5 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
+      <div className="flex flex-col rounded-feature bg-accent-wash p-4.5 ring ring-accent/14 sm:p-7">
+        <span className="mb-4.75 flex h-6 items-center">
+          <span className={cn(BAR, "h-4.5 w-40")} />
+        </span>
+        <div className="flex flex-col gap-3.5">
+          {SUMMARY_ROWS.map((labelWidth, index) => (
+            <span className="flex h-5 items-center justify-between" key={index}>
+              <span className={cn(BAR, "h-3", labelWidth)} />
+              <span className={cn(BAR, "h-3 w-14")} />
+            </span>
+          ))}
+          <span className="flex items-center justify-between border-t border-border-sky pt-3.5">
+            <span className={cn(BAR, "h-3.5 w-40")} />
+            <span className={cn(BAR, "h-4.5 w-16")} />
+          </span>
+        </div>
+        <span className="mt-auto flex flex-col gap-2 pt-5">
+          <span className={cn(BAR, "h-3 w-full")} />
+          <span className={cn(BAR, "h-3 w-full")} />
+          <span className={cn(BAR, "h-3 w-2/3")} />
+        </span>
+      </div>
+
+      <div className={cn(stepCardClassName, "min-h-132 sm:min-h-137")}>
+        <span className="flex h-6 items-center">
+          <span className={cn(BAR, "h-4.5 w-34")} />
+        </span>
       </div>
     </div>
   );
 }
 
-function CardZones() {
+function UnknownStepZones() {
   return (
-    <div className="flex flex-col gap-4 rounded-panel bg-bg p-6 shadow-panel">
-      {FIELD_WIDTHS.map((width, index) => (
-        <span className={cn("skeleton h-10 rounded-control", width)} key={index} />
-      ))}
+    <div className={cn(stepCardClassName, "flex flex-col gap-4")}>
+      <FieldZone labelWidth="w-24" />
+      <FieldZone labelWidth="w-16" />
+      <span className={cn(SUBMIT_BOX, "mt-1.5")} />
     </div>
   );
 }
 
+function StepZones({ step }: Readonly<OnboardingSetupSkeletonProps>) {
+  switch (step) {
+    case "address":
+      return <AddressZones />;
+    case "payment":
+      return <PaymentZones />;
+    case "plan":
+      return <PlanZones />;
+    case null:
+      return <UnknownStepZones />;
+  }
+}
+
 export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkeletonProps>) {
-  const layout = step === null ? UNKNOWN_STEP_LAYOUT : STEP_LAYOUTS[step];
-  const isPlanStep = step === "plan";
-
   return (
-    <div className="flex w-full flex-1 items-center justify-center px-4 pt-6 pb-30">
-      <div
-        aria-hidden="true"
-        className={cn("flex w-full flex-col gap-7", stepWidths[layout.width])}
-      >
-        <div className="flex flex-col items-center gap-4">
-          <LogoTile className="size-12" />
+    <div className={stepPageClassName}>
+      <div aria-hidden="true" className={cn(stepColumnClassName, stepWidths[step ?? "details"])}>
+        <LogoTile className={stepTileClassName} />
 
-          <div className="flex w-full flex-col items-center gap-1.5">
-            <div className="flex h-8 w-full items-center justify-center">
-              <span className={cn(BAR, "h-6 w-56 max-w-full")} />
-            </div>
-            <div className="flex h-5.5 w-full items-center justify-center">
-              <span className={cn(BAR, "h-3 w-72 max-w-full")} />
-            </div>
-          </div>
+        <span className="flex h-8.5 items-center sm:h-9">
+          <span className={cn(BAR, "h-6 w-56")} />
+        </span>
+        <span
+          className={cn(
+            "mt-2 mb-4.5 flex h-5.75 w-full items-center justify-center sm:mb-7 sm:h-6",
+            step === "payment" ? "h-11.5 sm:h-12" : null,
+            step === "plan" ? "h-11.5" : null,
+          )}
+        >
+          <span className={cn(BAR, "h-3.5 w-80 max-w-full")} />
+        </span>
+
+        <div className="w-full">
+          <StepZones step={step} />
         </div>
 
-        {isPlanStep ? <PlanZones /> : <CardZones />}
-
-        {layout.back ? <span className="skeleton h-8 w-40 self-center rounded-control-sm" /> : null}
+        {step === null ? null : (
+          <span className="mt-3 flex h-9 items-center sm:mt-4.5">
+            <span className={cn(BAR, "h-3.5 w-36")} />
+          </span>
+        )}
       </div>
     </div>
   );
