@@ -43,8 +43,6 @@ export async function fetchAssistant(clientId: string): Promise<Assistant | null
   throw new ApiError("Couldn't load the assistant", error.status);
 }
 
-// The auth client opens the answer's address by itself. Opening it here as well would hand the
-// assistant its one-time code twice.
 export async function sendConsentDecision(
   accept: boolean,
   signedRequest: string,

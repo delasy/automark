@@ -36,7 +36,6 @@ const presses: ReadonlyArray<[string, Press]> = [
   ["touch", pointerPress("touch", 7)],
   ["pen", pointerPress("pen", 8)],
   [
-    // A button pressed while another is held sends mouse events but no pointer events.
     "second mouse button",
     {
       end: () => send(new MouseEvent("mouseup", { bubbles: true, button: 0 })),

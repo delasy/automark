@@ -4,5 +4,4 @@ const OPENING =
 const HABITS =
   "An answer that says working is not finished: look again when it tells you to. Tools that write take lists, so report several outcomes in one call. When a write is blocked, keep going with the tools that read.";
 
-// Some assistants keep only the first 512 characters, so the opening has to stand alone.
 export const MCP_INSTRUCTIONS = `${OPENING} ${HABITS}`;

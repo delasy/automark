@@ -35,7 +35,6 @@ export function useConsentDecision(): UseConsentDecisionResult {
         toast.success("Continue in your app. You can close this page.");
       }
 
-      // The session guard sends a person whose session has ended to sign in and back here.
       if (result === "signedOut") {
         await refetchSession(FRESH_SESSION);
       }

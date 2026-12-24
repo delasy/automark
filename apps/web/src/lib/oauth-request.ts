@@ -35,7 +35,6 @@ export function isWebAddress(address: string): boolean {
 function returnDestination(redirectUri: string): string {
   const { host, hostname, protocol } = new URL(redirectUri);
 
-  // Some app links open any website, as googlechromes://<host> does, so the host is shown here too.
   if (!isWebAddress(redirectUri)) {
     return `${THIS_COMPUTER} (${protocol}//${host})`;
   }
@@ -63,7 +62,6 @@ export function readConsentRequest(query: URLSearchParams): ConsentRequest | nul
   };
 }
 
-// The person has just signed in, so asking for a fresh sign-in again would loop for ever.
 export function authorizeUrl(query: URLSearchParams): string | null {
   if ((query.get("client_id") ?? "") === "") {
     return null;

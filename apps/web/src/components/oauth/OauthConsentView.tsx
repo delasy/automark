@@ -87,7 +87,6 @@ function ConsentQuestion({
     }
   };
 
-  // Soft-disabled while guarding, so that a keyboard user who comes back keeps their focus.
   return (
     <>
       <div className="flex flex-col gap-3">

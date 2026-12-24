@@ -13,7 +13,6 @@ const DecisionBodySchema = z.object({ accept: z.boolean(), oauth_query: z.string
 
 const browser = { location: { href: "" } };
 
-// The auth client keeps the fetch it finds when its module loads.
 const api = vi.hoisted(() => {
   const mock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", mock);

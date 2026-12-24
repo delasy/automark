@@ -11,7 +11,6 @@ const LAZY_MODULES = [
   "src/services/index.ts",
 ];
 
-// The app loads on the first request, whatever its route, so what it loads later is checked too.
 const LAZY_IN_APP_MODULES = ["src/mcp/handler.ts"];
 
 const EAGER_IMPORT_KINDS: ReadonlySet<string> = new Set(["import-statement", "require-call"]);

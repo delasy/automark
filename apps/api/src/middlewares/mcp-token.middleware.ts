@@ -16,9 +16,6 @@ const UNKNOWN_USER_CHALLENGE = `Bearer error="invalid_token", resource_metadata=
 
 const TokenClaimsSchema = z.object({ sub: z.string(), azp: z.string(), iat: z.number() });
 
-// A token stays valid for an hour, but a password reset or "sign out everywhere" has to end it at
-// once. Those delete the person's consents, so a token counts only with a consent at least as old as
-// itself: connecting the same assistant again must not revive the old one. `iat` is in whole seconds.
 async function findTokenUser(claims: unknown): Promise<User | null> {
   const token = TokenClaimsSchema.safeParse(claims);
 

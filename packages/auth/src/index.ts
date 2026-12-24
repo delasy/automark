@@ -274,8 +274,6 @@ export async function deletePasswordResetTokens(
   });
 }
 
-// Run this after the sessions are gone: a code can be traded only while its session exists. The
-// consents go too, or a link to the same assistant would reconnect it without asking the person.
 async function disconnectAssistants(
   prisma: Pick<PrismaClient, "oauthConsent" | "oauthRefreshToken">,
   userId: string,
@@ -286,10 +284,6 @@ async function disconnectAssistants(
   ]);
 }
 
-// For routes that trust the cookie cache, where a session outlives its row. A browser that a password
-// reset signed out could put back the consent the reset deleted, or keep renewing the cache through
-// a profile update. Renewing the session here would make the OAuth provider's own hook answer with
-// the authorize step, so "Cancel" would ask again.
 async function requireStoredSession(ctx: GenericEndpointContext): Promise<void> {
   const session = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
 
@@ -631,8 +625,6 @@ export const createAuth = (config: AuthConfig) => {
           },
         },
         update: {
-          // A magic link updates the user only when it first proves the address, which also drops
-          // every session and login that whoever signed up with it had.
           after: async (user, context) => {
             if (context?.path === MAGIC_LINK_VERIFY_PATH) {
               await disconnectAssistants(config.prisma, user.id);

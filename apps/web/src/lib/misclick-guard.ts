@@ -19,10 +19,6 @@ function keyPress({ code }: KeyboardEvent): string {
   return `key ${code}`;
 }
 
-// Another page can put this one under a click or a key press meant for something else. The guard
-// lasts until this page has been in front for a moment, and a press counts only when all of it
-// comes after that: the release of any other press starts the guard over before the browser turns
-// it into a click. Only the timer ends the guard, so an event that never comes can't hold it up.
 export function createMisclickGuard(): MisclickGuard {
   let guarding = true;
 
@@ -30,7 +26,6 @@ export function createMisclickGuard(): MisclickGuard {
     const begunAfterGuard = new Set<string>();
     const listening = new AbortController();
     const { signal } = listening;
-    // Capturing, because a toast or a menu may keep its presses to itself.
     const everyPress = { capture: true, signal };
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -83,7 +78,6 @@ export function createMisclickGuard(): MisclickGuard {
     window.addEventListener("keyup", (event) => endPress(keyPress(event)), everyPress);
     window.addEventListener("pointerdown", (event) => startPress(pointerPress(event)), everyPress);
     window.addEventListener("pointerup", (event) => endPress(pointerPress(event)), everyPress);
-    // A mouse button pressed while another is held sends no pointer events of its own.
     window.addEventListener("mousedown", (event) => startPress(mousePress(event)), everyPress);
     window.addEventListener("mouseup", (event) => endPress(mousePress(event)), everyPress);
     restart();
