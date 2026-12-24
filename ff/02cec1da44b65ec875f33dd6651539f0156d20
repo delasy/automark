@@ -1,0 +1,44 @@
+apps/api/src/engine/profile/search-phrase.ts
+  s_3ce92ed4432ebe::t_81bb4b86ac863e 1-17
+apps/api/src/engine/profile/team-product.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 12,28-51,86,88,96,105
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 603-606,613
+  s_3ce92ed4432ebe::t_7be8a0f664403d 4,47,325,345-348,352,576-578,581-583,587-589,592-602,607-612,614-637
+apps/api/src/engine/tools/get-product.tool.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 9
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_3ce92ed4432ebe::t_36790a21c149db 54
+  s_3ce92ed4432ebe::t_14292a8a8fd5dc 361,368,392-408
+  s_3ce92ed4432ebe::t_4c0d3e48da5bcd 1-53,55-360,362-367,369-391,409-497
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 5,9-10,12-19,22-24,26-27,31-32,35,46,49,52,61,66-68,71-94
+  s_3ce92ed4432ebe::t_14292a8a8fd5dc 8,50-51,53-59,65,69-70
+apps/api/src/engine/tools/set-product.tool.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 94
+apps/api/src/engine/profile/plan-searches.ts
+  s_3ce92ed4432ebe::t_81bb4b86ac863e 1-14,16-43,48-52,54-90,92-111,113-117,119-121,127-141,143-161,163-175,177-185,187-212,218-220,222-235,237
+  s_3ce92ed4432ebe::t_1b93076019c20e 15,44-47,53,91,112,118,122-126,142,162,176,186,213-217,221,236
+apps/api/src/engine/profile/constants.ts
+  s_3ce92ed4432ebe::t_1b93076019c20e 21-24
+apps/api/tests/helpers/engine-profile.ts
+  s_3ce92ed4432ebe::t_2b1f440c102c03 6,16-18,26-28,67-76,96-110,112,114-117,159,163
+apps/api/tests/unit/engine/profile/search-phrase.test.ts
+  s_3ce92ed4432ebe::t_4f04b47289d2c4 1-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff02cec1da44b65ec875f33dd6651539f0156d20",
+  "prompts": {},
+  "sessions": {
+    "s_3ce92ed4432ebe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3261c881-559c-4b52-ada9-f3b31eff0565",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
