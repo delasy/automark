@@ -6,6 +6,7 @@ interface VendorErrorDetails {
   code?: string | null;
   status?: number | null;
   retryAfterSeconds?: number | null;
+  cause?: unknown;
 }
 
 export class VendorError extends Error {
@@ -20,7 +21,7 @@ export class VendorError extends Error {
   public readonly retryAfterSeconds: number | null;
 
   public constructor(message: string, details: VendorErrorDetails) {
-    super(message);
+    super(message, { cause: details.cause });
     this.name = "VendorError";
     this.provider = details.provider;
     this.retryable = details.retryable;
