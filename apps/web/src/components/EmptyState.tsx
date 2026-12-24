@@ -12,19 +12,17 @@ interface EmptyStateProps {
 
 export function EmptyState({ action, body, icon: Icon, title }: Readonly<EmptyStateProps>) {
   return (
-    <div className="flex flex-col items-center gap-5 rounded-panel bg-bg px-6 py-12 text-center shadow-panel">
-      <span className="grid size-10 place-items-center rounded-card bg-accent-tint text-accent-ink">
-        <Icon className="size-5" />
+    <div className="flex flex-col items-center rounded-panel bg-bg px-6 py-12 text-center shadow-panel">
+      <span className="mb-4.5 flex size-14 items-center justify-center rounded-dialog bg-accent-wash">
+        <Icon className="size-6.75 text-accent" />
       </span>
 
-      <div className="flex flex-col items-center gap-1.5">
-        <Heading className="text-base/5" level={4}>
-          {title}
-        </Heading>
-        <Text className="max-w-104 text-sm/5 text-balance text-fg-muted">{body}</Text>
-      </div>
+      <Heading className="text-lead/5.75" level={4}>
+        {title}
+      </Heading>
+      <Text className="mt-1.5 max-w-104 text-row/5.25 text-balance text-fg-muted">{body}</Text>
 
-      {action}
+      {action === undefined ? null : <div className="mt-5">{action}</div>}
     </div>
   );
 }

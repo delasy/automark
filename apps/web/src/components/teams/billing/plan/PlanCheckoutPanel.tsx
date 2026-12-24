@@ -109,6 +109,16 @@ export function PlanCheckoutPanel({
   }
 
   const summary = buildCheckoutSummary({ interval, offer, plan, price, stepSummary });
+  const terms = (
+    <Text
+      className={cn(
+        "text-label/5 text-pretty text-fg-muted",
+        stepSummary ? "mt-auto pt-1 lg:pt-5" : null,
+      )}
+    >
+      {getCheckoutTerms(offer, interval)}
+    </Text>
+  );
 
   return (
     <section
@@ -119,25 +129,26 @@ export function PlanCheckoutPanel({
     >
       <div
         className={cn(
-          "flex flex-col gap-4",
-          stepSummary ? "rounded-feature bg-accent-wash p-4.5 ring ring-accent/14 sm:p-7" : null,
+          "flex flex-col bg-accent-wash",
+          stepSummary
+            ? "gap-4 rounded-feature p-4.5 ring ring-accent/14 sm:p-7"
+            : "gap-3.75 rounded-card px-4.5 pt-3.5 pb-4.5",
         )}
       >
-        <Heading className={cn(stepSummary ? "mb-0.75" : null)} id={headingId} level={4}>
+        <Heading
+          className={cn(stepSummary ? "mb-0.75" : "text-lead/5.75")}
+          id={headingId}
+          level={4}
+        >
           {summary.heading}
         </Heading>
 
-        <SummaryList emphasizeTotal={stepSummary} rows={summary.rows} total={summary.total} />
+        <SummaryList rows={summary.rows} tone="accent" total={summary.total} />
 
-        <Text
-          className={cn(
-            "text-label/5 text-pretty text-fg-muted",
-            stepSummary ? "mt-auto pt-1 lg:pt-5" : null,
-          )}
-        >
-          {getCheckoutTerms(offer, interval)}
-        </Text>
+        {stepSummary ? terms : null}
       </div>
+
+      {stepSummary ? null : terms}
 
       <div
         aria-label={stepSummary ? undefined : PAYMENT_HEADING}
@@ -153,7 +164,7 @@ export function PlanCheckoutPanel({
 
         <PaddleCheckoutFrame
           analytics={analytics}
-          frameClassName={stepSummary ? "max-sm:-mx-4.5" : undefined}
+          frameClassName={cn(stepSummary ? "max-sm:-mx-4.5" : "max-[24rem]:-mx-3")}
           onCompleted={onCompleted}
           transactionId={transactionId}
         />

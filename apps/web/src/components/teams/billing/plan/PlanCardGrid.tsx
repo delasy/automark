@@ -90,6 +90,8 @@ export function PlanCardGrid({
       {selfServePlanKeys.map((plan) => {
         const fitHint = getPlanFitHint(plan, usage);
         const price = resolveSelfServePlanPrice(plan, prices, interval);
+        const current = plan === currentPlan;
+        const highlighted = plan === highlightedPlan;
 
         return (
           <PlanCard
@@ -99,14 +101,14 @@ export function PlanCardGrid({
                 busyLabel={busyLabel}
                 currentPlan={currentPlan}
                 disabled={disabled || fitHint !== null || price === null}
-                emphasis={resolveEmphasis(actionEmphasis, plan === highlightedPlan)}
+                emphasis={resolveEmphasis(actionEmphasis, highlighted)}
                 onSelect={onSelect}
                 plan={plan}
                 selectionLabel={selectionLabel}
               />
             }
-            current={currentPlan !== null && plan === currentPlan}
-            highlighted={plan === highlightedPlan}
+            current={current}
+            highlighted={highlighted || current}
             hint={resolveHint({ changeTiming, currentPlan, fitHint, plan })}
             interval={interval}
             key={plan}

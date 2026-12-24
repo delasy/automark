@@ -59,6 +59,9 @@
   --text-heading-24--line-height: 1.8125rem;
   --text-heading-20: 1.25rem;
   --text-heading-20--line-height: 1.625rem;
+  --text-heading-19: 1.1875rem;
+  --text-heading-19--line-height: 1.625rem;
+  --text-heading-19--letter-spacing: var(--tracking-snug);
 
   --color-bg: #ffffff;
   --color-bg-page: #f6f9ff;
@@ -85,6 +88,7 @@
   --color-fg-muted: #56657e;
   --color-fg-subtle: #66758f;
   --color-fg-faint: #7686a0;
+  --color-fg-on-ink: #b9c8e4;
   --color-border: #e4eaf4;
   --color-border-strong: #cfd9ea;
   --color-border-sky: rgb(28 60 122 / 0.12);
@@ -138,6 +142,7 @@
     0 12px 32px -16px rgb(28 60 122 / 0.2);
   --shadow-popover: 0 0 0 1px rgb(28 60 122 / 0.1), 0 24px 64px -20px rgb(28 60 122 / 0.38);
   --shadow-modal: 0 32px 80px -16px rgb(8 20 48 / 0.5);
+  --shadow-notice: 0 20px 48px -12px rgb(8 20 48 / 0.55);
   --shadow-drawer: 24px 0 60px -20px rgb(8 20 48 / 0.5);
   --shadow-solid: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 2px rgb(11 44 122 / 0.3);
   --shadow-solid-danger: inset 0 1px 0 rgb(255 255 255 / 0.2);

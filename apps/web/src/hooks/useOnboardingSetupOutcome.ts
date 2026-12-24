@@ -30,6 +30,7 @@ export interface OnboardingSetupOutcomeState {
   loading: boolean;
   outcome: OnboardingSetupOutcome;
   plan: TeamPlanDto | undefined;
+  retryLoad: () => void;
   selectedInterval: BillingInterval;
   selectedPlan: SelfServeTeamPlanKey | null;
   startActivationPending: () => void;
@@ -63,6 +64,14 @@ export function useOnboardingSetupOutcome(
   const { activePlan, selectedInterval, selectedPlan } = toOnboardingSelection(plan.data);
   const loading = plan.isPending || billing.isPending;
 
+  const retryLoad = () => {
+    for (const query of [plan, billing]) {
+      if (query.data === undefined) {
+        void query.refetch();
+      }
+    }
+  };
+
   const outcome = resolveOnboardingSetup({
     activated: plan.data?.accessState === "normal",
     hasAddress: billing.data?.address != null,
@@ -86,6 +95,7 @@ export function useOnboardingSetupOutcome(
     loading,
     outcome,
     plan: plan.data,
+    retryLoad,
     selectedInterval,
     selectedPlan,
     startActivationPending,

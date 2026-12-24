@@ -9,6 +9,7 @@ interface RoleSelectProps {
   disabled?: boolean;
   onChange: (role: AssignableTeamRole) => void;
   value: AssignableTeamRole;
+  variant?: "box" | "row";
 }
 
 const OPTIONS = ASSIGNABLE_ROLE_OPTIONS.map((option) => ({
@@ -25,12 +26,13 @@ export function RoleSelect({
   disabled,
   onChange,
   value,
+  variant = "row",
 }: Readonly<RoleSelectProps>) {
   return (
     <Select
-      alignItemWithTrigger
+      alignItemWithTrigger={variant === "row"}
       aria-label={ariaLabel}
-      className={cn(touchTarget, "md:w-29")}
+      className={cn(touchTarget, variant === "row" ? "md:w-29" : null)}
       disabled={disabled}
       onValueChange={(next) => {
         if (isAssignableRole(next)) {
@@ -38,9 +40,9 @@ export function RoleSelect({
         }
       }}
       options={OPTIONS}
-      size="sm"
+      size={variant === "row" ? "sm" : "md"}
       value={value}
-      variant="row"
+      variant={variant}
     />
   );
 }

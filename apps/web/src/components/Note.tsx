@@ -4,9 +4,11 @@ import type { ComponentType, ReactNode } from "react";
 
 export type NoteTone = "accent" | "danger" | "neutral" | "warning";
 
+type NoteIcon = ComponentType<{ className?: string }>;
+
 interface NoteToneStyle {
   box: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: NoteIcon;
   iconColor: string | null;
 }
 
@@ -38,6 +40,7 @@ interface NoteProps {
   "aria-label"?: string;
   children: ReactNode;
   className?: string;
+  icon?: NoteIcon;
   role?: "alert" | "note";
   tone: NoteTone;
 }
@@ -47,10 +50,12 @@ export function Note({
   "aria-label": ariaLabel,
   children,
   className,
+  icon,
   role = "note",
   tone,
 }: Readonly<NoteProps>) {
-  const { box, icon: Icon, iconColor } = TONE_STYLES[tone];
+  const { box, icon: toneIcon, iconColor } = TONE_STYLES[tone];
+  const Icon = icon ?? toneIcon;
 
   return (
     <div

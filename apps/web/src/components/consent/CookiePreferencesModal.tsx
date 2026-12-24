@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { useAfterDone } from "../../hooks/useAfterDone";
 import type { ConsentCategory, ConsentChoices } from "../../lib/consent";
 import { DialogActions, DialogBody, DialogHeader } from "../DialogLayout";
+import { DIALOG_WIDTH_WIDE } from "../dialog-width";
 
 interface ConsentCategoryRowDefinition {
   category: ConsentCategory | null;
@@ -63,7 +64,7 @@ export function CookiePreferencesModal({
   };
 
   return (
-    <Modal labelledBy={titleId} onClose={onClose} width="max-w-120">
+    <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH_WIDE}>
       <DialogHeader
         description="Choose which cookie categories we may use. Essential cookies are always on."
         onClose={onClose}

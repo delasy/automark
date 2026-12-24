@@ -5,6 +5,7 @@ import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { Modal } from "@huglead/ui";
 import { useId } from "react";
 import { DialogBody, DialogHeader } from "../../../DialogLayout";
+import { DIALOG_WIDTH_CHECKOUT } from "../../../dialog-width";
 import { PlanCheckoutPanel } from "./PlanCheckoutPanel";
 import type { PlanCheckoutOffer } from "./plan.util";
 
@@ -30,7 +31,7 @@ export function PlanCheckoutDialog({
   const titleId = useId();
 
   return (
-    <Modal labelledBy={titleId} onClose={onCancel} width="max-w-lg">
+    <Modal labelledBy={titleId} onClose={onCancel} width={DIALOG_WIDTH_CHECKOUT}>
       <DialogHeader onClose={onCancel} title="Plan checkout" titleId={titleId} />
 
       <DialogBody>

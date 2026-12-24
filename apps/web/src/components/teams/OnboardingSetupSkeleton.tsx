@@ -85,7 +85,7 @@ function PlanZones() {
 
       <div
         className={cn(
-          "mt-3 flex h-16.5 items-center justify-between rounded-panel bg-bg/75 pr-3 pl-4.5",
+          "mt-3 flex h-16 items-center justify-between rounded-panel bg-bg/75 pr-3 pl-4.5",
           "ring ring-border-sky md:mt-3.5 md:h-15 md:pr-3.5 md:pl-5",
         )}
       >
@@ -126,7 +126,7 @@ function PaymentZones() {
               <span className={cn(BAR, "h-3 w-14")} />
             </span>
           ))}
-          <span className="flex items-center justify-between border-t border-border-sky pt-3.5">
+          <span className="flex items-center justify-between border-t border-accent/14 pt-3.5">
             <span className="flex h-6 items-center">
               <span className={cn(BAR, "h-3.5 w-40")} />
             </span>

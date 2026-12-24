@@ -1,12 +1,12 @@
 "use client";
 
 import { routes } from "@huglead/shared/constants";
-import { Text } from "@huglead/ui";
 import { redirect } from "next/navigation";
 import { useTeamBilling } from "../../../hooks/useTeamBilling";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";
 import { AccountSection } from "../../account/AccountSection";
 import { SectionPanel } from "../../account/SectionPanel";
+import { LoadErrorNote } from "../../LoadErrorNote";
 import { AppPage } from "../../shell/AppPage";
 import { canManageTeam } from "../members/team-permissions";
 import { BillingAddressSection } from "./BillingAddressSection";
@@ -38,11 +38,9 @@ export function BillingPage() {
           {isPending ? <BillingSkeleton /> : null}
 
           {loadFailed ? (
-            <div className="rounded-md py-12 text-center inset-ring inset-ring-border">
-              <Text className="text-fg-muted">
-                We couldn&apos;t load billing for this team. Try refreshing the page.
-              </Text>
-            </div>
+            <LoadErrorNote>
+              We couldn&apos;t load billing for this team. Try refreshing the page.
+            </LoadErrorNote>
           ) : null}
 
           {data !== undefined ? (

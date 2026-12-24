@@ -25,14 +25,17 @@ const BADGE_STYLES: Readonly<Record<AuthBadgeKind, AuthBadgeStyle>> = {
 };
 
 interface AuthBadgeIconProps {
+  className?: string;
   kind: AuthBadgeKind;
 }
 
-export function AuthBadgeIcon({ kind }: Readonly<AuthBadgeIconProps>) {
+export function AuthBadgeIcon({ className, kind }: Readonly<AuthBadgeIconProps>) {
   const { icon: Icon, tone } = BADGE_STYLES[kind];
 
   return (
-    <span className={cn("mb-5 flex size-13 items-center justify-center rounded-[28%]", tone)}>
+    <span
+      className={cn("mb-5 flex size-13 items-center justify-center rounded-[28%]", tone, className)}
+    >
       <Icon className="size-6.5" />
     </span>
   );

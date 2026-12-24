@@ -21,12 +21,13 @@ export function PlanChangeSummary({
 }: Readonly<PlanChangeSummaryProps>) {
   return (
     <SummaryList
-      className="rounded-md bg-bg-elevated p-4 inset-ring inset-ring-border"
+      className="rounded-card bg-bg-elevated px-4 pt-4.75 pb-4"
       rows={[
         { label: "Current plan", value: planLabels[currentPlan] },
         { label: "New plan", value: planLabels[target] },
       ]}
       total={{ label: "Flat team price", value: formatPlanCyclePrice(target, price, interval) }}
+      tone="neutral"
     />
   );
 }

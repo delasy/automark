@@ -55,9 +55,6 @@ export type { SelectOption, SelectProps } from "./components/Select.js";
 export { Heading, Subheading } from "./components/Heading.js";
 export type { HeadingProps } from "./components/Heading.js";
 
-export { MonoLabel } from "./components/MonoLabel.js";
-export type { MonoLabelElement, MonoLabelProps } from "./components/MonoLabel.js";
-
 export { Code, Strong, Text, TextLink } from "./components/Text.js";
 export type { TextElement, TextLinkProps, TextProps } from "./components/Text.js";
 

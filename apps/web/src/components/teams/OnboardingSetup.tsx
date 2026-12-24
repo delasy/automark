@@ -56,11 +56,18 @@ export function OnboardingSetup({
   }
 
   if (plan === undefined) {
-    return <OnboardingSetupLoadError heading="We couldn't load your plan" />;
+    return (
+      <OnboardingSetupLoadError heading="We couldn't load your plan" onRetry={setup.retryLoad} />
+    );
   }
 
   if (billing === undefined) {
-    return <OnboardingSetupLoadError heading="We couldn't load your billing address" />;
+    return (
+      <OnboardingSetupLoadError
+        heading="We couldn't load your billing address"
+        onRetry={setup.retryLoad}
+      />
+    );
   }
 
   if (outcome === "activated") {

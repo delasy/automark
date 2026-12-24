@@ -62,7 +62,8 @@ export function DialogFooter({ children }: Readonly<DialogFooterProps>) {
   return (
     <div
       className={cn(
-        "flex shrink-0 items-center justify-end gap-2 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col",
+        "flex shrink-0 items-center justify-end gap-2",
+        "max-sm:grid max-sm:auto-cols-[minmax(min-content,1fr)] max-sm:grid-flow-col",
         "border-t border-border bg-bg-dialog-footer px-5 py-3.5 sm:px-6",
       )}
     >

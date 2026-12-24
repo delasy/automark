@@ -33,8 +33,8 @@ export function RevokeInviteDialog({ invite, onClose, teamId }: Readonly<RevokeI
       confirmLabel="Revoke invite"
       description={
         <>
-          The invite link sent to <span className="font-mono text-fg">{invite.email}</span> stops
-          working.
+          The invite link sent to{" "}
+          <span className="font-medium wrap-anywhere text-fg">{invite.email}</span> stops working.
         </>
       }
       doneLabel="Revoked"

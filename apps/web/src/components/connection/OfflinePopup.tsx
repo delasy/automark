@@ -15,21 +15,15 @@ import {
 import { toast } from "sonner";
 import { useStore } from "zustand";
 import { connectionMonitorStore, isConnectionMonitorRunning } from "../../lib/connection-monitor";
-import {
-  MOBILE_VIEWPORT_OFFSET_PX,
-  TOAST_WIDTH_PX,
-  toastContentClassName,
-  toastDescriptionClassName,
-  toastIconClassName,
-  toastSurfaceClassName,
-  toastTitleClassName,
-  VIEWPORT_OFFSET_PX,
-} from "../toast-styles.constant";
+import { MOBILE_VIEWPORT_OFFSET_PX } from "../toast-styles.constant";
 
 const OFFLINE_TITLE = "You're offline";
 const OFFLINE_DESCRIPTION = "Changes won't be saved until your connection is back.";
 const RECONNECTING_DESCRIPTION = "Reconnecting…";
 const BACK_ONLINE = "Back online";
+
+const POPUP_WIDTH_PX = 400;
+const POPUP_TOP_PX = 18;
 
 const EXIT_MS = 260;
 const EXIT_FALLBACK_MS = EXIT_MS + 100;
@@ -41,12 +35,12 @@ type PopupGeometryStyle = CSSProperties & Record<PopupGeometryVar, string>;
 
 const POPUP_SIDE_GEOMETRY = {
   "--popup-inset": `${MOBILE_VIEWPORT_OFFSET_PX}px`,
-  "--popup-width": `${TOAST_WIDTH_PX}px`,
+  "--popup-width": `${POPUP_WIDTH_PX}px`,
 };
 
 const VIEWPORT_TOP_STYLE: PopupGeometryStyle = {
   ...POPUP_SIDE_GEOMETRY,
-  "--popup-top": `${VIEWPORT_OFFSET_PX}px`,
+  "--popup-top": `${POPUP_TOP_PX}px`,
   "--popup-top-mobile": `${MOBILE_VIEWPORT_OFFSET_PX}px`,
 };
 
@@ -184,8 +178,8 @@ function OfflinePopupCard({ closing, onExited, onHeightChange }: Readonly<Offlin
     >
       <div
         className={cn(
-          toastSurfaceClassName,
-          "pointer-events-auto max-w-(--popup-width)",
+          "pointer-events-auto flex w-full max-w-(--popup-width) items-center gap-3.25 rounded-panel",
+          "bg-fg py-3 pr-4 pl-3 shadow-notice",
           "transition-[translate,opacity] duration-340 ease-arrival",
           "starting:-translate-y-full starting:opacity-0",
           "data-closing:-translate-y-full data-closing:opacity-0",
@@ -195,15 +189,15 @@ function OfflinePopupCard({ closing, onExited, onHeightChange }: Readonly<Offlin
         onTransitionEnd={handleTransitionEnd}
         ref={cardRef}
       >
-        <span className={toastIconClassName}>
-          <SignalSlashIcon aria-hidden="true" className="size-4.5 text-warning-ink" />
+        <span className="flex size-9.5 shrink-0 items-center justify-center rounded-note bg-bg/12">
+          <SignalSlashIcon aria-hidden="true" className="size-5 text-bg" />
         </span>
-        <div className={toastContentClassName}>
-          <p className={toastTitleClassName} role="alert">
+        <div className="min-w-0 flex-1">
+          <p className="text-row/5.25 font-semibold text-bg" role="alert">
             {OFFLINE_TITLE}
             <span className="sr-only"> {OFFLINE_DESCRIPTION}</span>
           </p>
-          <p aria-hidden="true" className={cn(toastDescriptionClassName, "grid")}>
+          <p aria-hidden="true" className="grid text-label/5 text-fg-on-ink">
             <span className={descriptionLineClassName(!reconnecting, swapped)} inert={reconnecting}>
               {OFFLINE_DESCRIPTION}
             </span>

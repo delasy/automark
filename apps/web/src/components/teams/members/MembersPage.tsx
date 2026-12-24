@@ -45,8 +45,8 @@ export function MembersPage() {
       {isPending ? <MembersSkeleton /> : null}
 
       {loadFailed ? (
-        <div className="rounded-panel bg-bg py-12 text-center shadow-panel">
-          <Text className="text-fg-muted">
+        <div className="rounded-panel bg-bg px-6 py-12 text-center shadow-panel" role="alert">
+          <Text className="text-card/5.5 text-fg-soft">
             We couldn&apos;t load the member list. Try refreshing the page.
           </Text>
         </div>

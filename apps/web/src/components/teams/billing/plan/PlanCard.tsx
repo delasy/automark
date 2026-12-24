@@ -71,7 +71,7 @@ export function PlanCard({
       <div className="col-span-full flex flex-col gap-2.5 max-md:mt-3.5 md:row-start-5">
         {action}
         {hint === null ? null : (
-          <Text className="text-dense/4.5 text-pretty text-fg-muted">{hint}</Text>
+          <Text className="text-dense/4.75 text-pretty text-fg-muted">{hint}</Text>
         )}
       </div>
     </div>

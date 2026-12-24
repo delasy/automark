@@ -366,7 +366,7 @@ test.describe("Team members page (authenticated, owner)", () => {
       expect(roster.invites.map((invite) => invite.email)).not.toContain(refusedEmail);
 
       await test.step("the owner follows the Billing link", async () => {
-        await page.getByRole("link", { name: "Open Billing", exact: true }).click();
+        await page.getByRole("link", { name: "Open billing", exact: true }).click();
         await expect(page).toHaveURL(new RegExp(`${routes.teamBilling(slug)}$`, "u"));
       });
     } finally {
@@ -398,7 +398,7 @@ test.describe("Team members page (authenticated, owner)", () => {
         "true",
       );
       await expect(
-        dialog.getByRole("link", { name: "Open Billing", exact: true }),
+        dialog.getByRole("link", { name: "Open billing", exact: true }),
         "no self-serve plan sits above Business",
       ).toHaveCount(0);
 
@@ -711,7 +711,7 @@ test.describe("Team members page (authenticated, admin)", () => {
       await expect(emailField).toHaveAccessibleDescription(ADMIN_MEMBER_CAP_MESSAGE);
       await expect(page.locator("[data-sonner-toast]"), "no toast should be shown").toHaveCount(0);
       await expect(
-        page.getByRole("link", { name: "Open Billing" }),
+        page.getByRole("link", { name: "Open billing" }),
         "an admin should not be sent to billing",
       ).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Contact sales", exact: true })).toHaveCount(0);

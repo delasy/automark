@@ -2,13 +2,13 @@
 
 import { queryKeys, type TeamPlanKey } from "@huglead/shared/constants";
 import type { TeamPlanDto } from "@huglead/shared/dtos";
-import { Text } from "@huglead/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useSession } from "../../../../hooks/useSession";
 import { useTeamBilling } from "../../../../hooks/useTeamBilling";
 import { hasLiveSubscription, useTeamPlan } from "../../../../hooks/useTeamPlan";
 import { useTeamPlanActivationPending } from "../../../../hooks/useTeamPlanActivationPending";
+import { LoadErrorNote } from "../../../LoadErrorNote";
 import { CurrentPlanSummarySkeleton } from "./CurrentPlanSummarySkeleton";
 import { TeamPlanCheckout } from "./TeamPlanCheckout";
 import { TeamPlanSubscribed } from "./TeamPlanSubscribed";
@@ -57,11 +57,9 @@ export function TeamPlanSection({ teamId }: Readonly<TeamPlanSectionProps>) {
 
   if (plan.data === undefined) {
     return (
-      <div className="rounded-md py-12 text-center inset-ring inset-ring-border">
-        <Text className="text-fg-muted">
-          We couldn&apos;t load the plan for this team. Try refreshing the page.
-        </Text>
-      </div>
+      <LoadErrorNote>
+        We couldn&apos;t load the plan for this team. Try refreshing the page.
+      </LoadErrorNote>
     );
   }
 

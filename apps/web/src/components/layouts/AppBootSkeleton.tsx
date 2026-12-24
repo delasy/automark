@@ -1,6 +1,6 @@
 import { cn } from "@huglead/ui";
 
-const BAR = cn("skeleton rounded-sm");
+const BAR = cn("skeleton rounded-chip");
 
 export function AppBootSkeleton() {
   return (

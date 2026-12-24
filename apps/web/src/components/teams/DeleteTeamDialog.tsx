@@ -20,8 +20,9 @@ export function DeleteTeamDialog({
     <DeleteConfirmDialog
       description={
         <>
-          This permanently removes <span className="font-mono text-fg">{teamName}</span> for all of
-          its members.
+          This permanently removes{" "}
+          <span className="font-medium wrap-anywhere text-fg">{teamName}</span> for all of its
+          members.
         </>
       }
       entityLabel="team"

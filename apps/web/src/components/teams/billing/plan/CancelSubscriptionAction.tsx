@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { useCancelTeamPlan } from "../../../../hooks/useCancelTeamPlan";
+import { DIALOG_WIDTH_WIDE } from "../../../dialog-width";
 import { ConfirmDialog } from "../../members/ConfirmDialog";
 import { getCancelPlanConfirmCopy, getPlanMutationErrorMessage } from "./plan.util";
 
@@ -76,6 +77,7 @@ export function CancelSubscriptionAction({
             pendingLabel={cancelCopy.pendingLabel}
             status={cancelSubscription.status}
             title={cancelCopy.title}
+            width={DIALOG_WIDTH_WIDE}
           />
         ) : null}
       </Presence>

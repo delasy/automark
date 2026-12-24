@@ -12,7 +12,7 @@ import { Modal } from "@huglead/ui";
 import { useId, useState } from "react";
 import { useAfterDone } from "../../../../hooks/useAfterDone";
 import { DialogActions, DialogBody, DialogHeader } from "../../../DialogLayout";
-import { DIALOG_WIDTH } from "../../../dialog-width";
+import { DIALOG_WIDTH_PLANS, DIALOG_WIDTH_WIDE } from "../../../dialog-width";
 import { PlanCardGrid } from "./PlanCardGrid";
 import { PlanChangeSummary } from "./PlanChangeSummary";
 import { PlanEnterpriseRow } from "./PlanEnterpriseRow";
@@ -95,7 +95,7 @@ export function PlanChangeDialog({
     <Modal
       labelledBy={titleId}
       onClose={handleClose}
-      width={copy === null ? "max-w-260" : DIALOG_WIDTH}
+      width={copy === null ? DIALOG_WIDTH_PLANS : DIALOG_WIDTH_WIDE}
     >
       <DialogHeader
         closeDisabled={busy}
@@ -122,7 +122,7 @@ export function PlanChangeDialog({
               usage={usage}
             />
 
-            <PlanEnterpriseRow />
+            <PlanEnterpriseRow variant="inset" />
           </>
         ) : (
           <PlanChangeSummary

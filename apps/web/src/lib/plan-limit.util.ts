@@ -34,7 +34,7 @@ export interface PlanCapRefusal {
   scheduledDowngrade: ScheduledPlanDowngradeDto | null;
 }
 
-export const OPEN_BILLING_LABEL = "Open Billing";
+export const OPEN_BILLING_LABEL = "Open billing";
 
 const UNKNOWN_PLAN_CAP_REFUSAL: PlanCapRefusal = { plan: null, scheduledDowngrade: null };
 

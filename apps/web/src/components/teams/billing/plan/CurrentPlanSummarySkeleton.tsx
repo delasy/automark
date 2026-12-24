@@ -10,8 +10,8 @@ import {
 } from "./plan-card-styles";
 
 const BAR = cn("skeleton block rounded-chip");
-const ACTION_WIDTHS = [cn("sm:w-28"), cn("sm:w-60")];
-const STRIP_WIDTHS = [cn("sm:w-47"), cn("sm:w-36")];
+const ACTION_WIDTHS = [cn("sm:w-27.5"), cn("sm:w-58.5")];
+const STRIP_WIDTHS = [cn("sm:w-50.5"), cn("sm:w-37")];
 
 export function CurrentPlanSummarySkeleton() {
   return (

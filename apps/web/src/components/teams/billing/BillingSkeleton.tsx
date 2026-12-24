@@ -12,7 +12,7 @@ export function BillingSkeleton() {
           </span>
         ))}
       </div>
-      <span className="skeleton h-8 w-17 shrink-0 rounded-control-sm" />
+      <span className="skeleton h-8 w-18 shrink-0 rounded-control-sm" />
     </div>
   );
 }
