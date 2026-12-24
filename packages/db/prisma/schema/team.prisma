@@ -12,9 +12,15 @@ model Team {
   billingAddress  BillingAddress?
   invites         TeamInvite[]
   lastForUsers    User[]            @relation("UserLastTeam")
+  leadEvents      LeadEvent[]
+  leads           Lead[]
   members         TeamMember[]
   paddleAddresses PaddleAddress[]
+  productQueries  ProductQuery[]
+  products        Product[]
+  signalGrades    SignalGrade[]
   subscription    TeamSubscription?
+  templates       MessageTemplate[]
 
   @@unique([slug], where: { deletedAt: null }, map: "team_slug_active_key")
 

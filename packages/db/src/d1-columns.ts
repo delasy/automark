@@ -11,6 +11,22 @@ export const D1DateSchema = z.union([z.string(), z.number(), z.date()]).transfor
   return date;
 });
 
+export function decodeJsonColumn<T>(column: string, schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+
+  if (!parsed.success) {
+    throw new Error(`${column} holds an unexpected value: ${parsed.error.message}`);
+  }
+
+  return parsed.data;
+}
+
+const StringListSchema = z.array(z.string());
+
+export function decodeStringList(column: string, value: unknown): string[] {
+  return decodeJsonColumn(column, StringListSchema, value);
+}
+
 export const D1_MAX_BOUND_PARAMETERS = 100;
 const PARAMETER_BUDGET = 80;
 
@@ -35,4 +51,16 @@ export async function collectChunked<TValue, TRow>(
 ): Promise<TRow[]> {
   const pages = await Promise.all(chunkBoundParameters(values).map((chunk) => run(chunk)));
   return pages.flat();
+}
+
+export async function countChunked<T>(
+  values: readonly T[],
+  run: (chunk: T[]) => Promise<number>,
+  parametersPerValue = 1,
+): Promise<number> {
+  const counts = await Promise.all(
+    chunkBoundParameters(values, parametersPerValue).map((chunk) => run(chunk)),
+  );
+
+  return counts.reduce((total, count) => total + count, 0);
 }

@@ -24,9 +24,17 @@ export async function runNonAtomicSequence<T>(
 
 export {
   BillingInterval,
+  LeadEventType,
+  LeadStatus,
+  MessageChannel,
+  ProductStatus,
+  SignalKind,
+  SignalQueryStatus,
+  SignalSource,
   TeamPlan,
   TeamRole,
   TeamSubscriptionStatus,
+  UsageProvider,
 } from "@huglead/storage-values";
 export * from "@prisma/client";
 export * from "./constants.js";
@@ -35,6 +43,8 @@ export * from "./d1-columns.js";
 export * from "./parse-env.js";
 export * from "./repositories/index.js";
 
+export type { Product } from "./repositories/product.repository.js";
+export type { SignalQuery } from "./repositories/signal-query.repository.js";
 export type { TeamInvite } from "./repositories/team-invite.repository.js";
 export type { TeamMember } from "./repositories/team-member.repository.js";
 export type {

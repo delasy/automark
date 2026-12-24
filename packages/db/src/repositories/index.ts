@@ -2,6 +2,14 @@ import type { Prisma } from "@prisma/client";
 import { AccountRepository } from "./account.repository.js";
 import { BillingAddressRepository } from "./billing-address.repository.js";
 import { PaddleAddressRepository } from "./paddle-address.repository.js";
+import { ProductQueryRepository } from "./product-query.repository.js";
+import { ProductRepository } from "./product.repository.js";
+import { ProviderHealthRepository } from "./provider-health.repository.js";
+import { ProviderUsageRepository } from "./provider-usage.repository.js";
+import { RemovedPersonRepository } from "./removed-person.repository.js";
+import { SignalGradeRepository } from "./signal-grade.repository.js";
+import { SignalQueryRepository } from "./signal-query.repository.js";
+import { SignalRepository } from "./signal.repository.js";
 import { SystemRepository } from "./system.repository.js";
 import { TeamInviteRepository } from "./team-invite.repository.js";
 import { TeamMemberRepository } from "./team-member.repository.js";
@@ -14,6 +22,14 @@ export function createRepositories(client: Prisma.TransactionClient) {
     account: new AccountRepository(client),
     billingAddress: new BillingAddressRepository(client),
     paddleAddress: new PaddleAddressRepository(client),
+    product: new ProductRepository(client),
+    productQuery: new ProductQueryRepository(client),
+    providerHealth: new ProviderHealthRepository(client),
+    providerUsage: new ProviderUsageRepository(client),
+    removedPerson: new RemovedPersonRepository(client),
+    signal: new SignalRepository(client),
+    signalGrade: new SignalGradeRepository(client),
+    signalQuery: new SignalQueryRepository(client),
     system: new SystemRepository(client),
     team: new TeamRepository(client),
     teamInvite: new TeamInviteRepository(client),
@@ -26,6 +42,28 @@ export function createRepositories(client: Prisma.TransactionClient) {
 export { AccountRepository } from "./account.repository.js";
 export { BillingAddressRepository, type BillingAddress } from "./billing-address.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
+export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";
+export {
+  ProductRepository,
+  type Product,
+  type ProductCreate,
+  type ProductUpdate,
+} from "./product.repository.js";
+export { ProviderHealthRepository } from "./provider-health.repository.js";
+export { ProviderUsageRepository } from "./provider-usage.repository.js";
+export { RemovedPersonRepository } from "./removed-person.repository.js";
+export {
+  SignalGradeRepository,
+  type PendingGrade,
+  type SignalGradeResult,
+  type SignalGradeWithSignal,
+} from "./signal-grade.repository.js";
+export {
+  SignalQueryRepository,
+  type SignalQuery,
+  type SignalQueryCreate,
+} from "./signal-query.repository.js";
+export { SignalRepository, type SignalCreate } from "./signal.repository.js";
 export { SystemRepository } from "./system.repository.js";
 export {
   TeamInviteRepository,

@@ -1,0 +1,28 @@
+model ProviderUsage {
+  id         String        @id @default(uuid())
+  provider   UsageProvider
+  operation  String
+  units      Int
+  costMicros Int
+  queryId    String?
+  productId  String?
+  createdAt  DateTime      @default(now())
+
+  product Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  query   SignalQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([productId, createdAt])
+  @@index([queryId, createdAt])
+  @@map("provider_usage")
+}
+
+enum UsageProvider {
+  context_dev
+  socialdata
+  treg
+  apify
+  openrouter
+
+  @@map("usage_provider")
+}

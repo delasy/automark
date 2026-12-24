@@ -1,0 +1,47 @@
+model Signal {
+  id               String       @id @default(uuid())
+  source           SignalSource
+  externalId       String
+  kind             SignalKind
+  url              String
+  authorName       String?
+  authorHandle     String?
+  authorProfileUrl String?
+  authorHeadline   String?
+  companyName      String?
+  companyDomain    String?
+  text             String
+  parentUrl        String?
+  postedAt         DateTime
+  createdAt        DateTime     @default(now())
+
+  grades   SignalGrade[]
+  queries  QuerySignal[]
+  topLeads Lead[]
+
+  @@unique([source, externalId])
+  @@index([authorProfileUrl])
+  @@index([createdAt])
+  @@map("signal")
+}
+
+enum SignalSource {
+  reddit
+  x
+  linkedin
+  web
+
+  @@map("signal_source")
+}
+
+enum SignalKind {
+  asking
+  complaining
+  describing
+  engaging
+  hiring
+  funding
+  launch
+
+  @@map("signal_kind")
+}
