@@ -18,6 +18,6 @@ variable "variables" {
 variable "secrets" {
   type        = map(string)
   sensitive   = true
-  description = "GitHub Actions secrets, name => value, published to the environment and to the repository."
+  description = "GitHub Actions secrets, name => value, published to the environment."
   default     = {}
 }
