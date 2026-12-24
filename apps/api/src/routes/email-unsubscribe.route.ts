@@ -1,17 +1,31 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { isDigestUnsubscribeToken, turnDigestOff } from "../engine/digest-opt-out.js";
+import {
+  isDigestOff,
+  isDigestUnsubscribeToken,
+  turnDigestOff,
+  turnDigestOn,
+} from "../engine/digest-opt-out.js";
 import type { AppEnv } from "../lib/factory.js";
 import { ipLimiter } from "../middlewares/limiter.middleware.js";
 
+type PageAction = "turnOff" | "turnOn";
+
 interface PageCopy {
-  button?: string;
+  action?: PageAction;
   heading: string;
   text: string;
 }
 
 const UNSUBSCRIBE_PATH = "/api/email/unsubscribe/:userId";
 const PAGE_HEADERS = { "Cache-Control": "no-store" };
+const TURN_ON_BODY = "daily_email=on";
+
+const pageButtons: Readonly<Record<PageAction, string>> = {
+  turnOff: '<button type="submit">Turn it off</button>',
+  turnOn:
+    '<button class="quiet" type="submit" name="daily_email" value="on">Turn it back on</button>',
+};
 
 const PAGE_FONT =
   "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap";
@@ -68,6 +82,8 @@ button {
   width: 100%;
 }
 button:hover { background: var(--accent-hover); }
+button.quiet { background: #fff; box-shadow: 0 0 0 1px rgb(28 60 122 / 0.13), 0 1px 2px rgb(28 60 122 / 0.08); color: var(--fg); }
+button.quiet:hover { background: #f8fafe; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 640px) {
   body { justify-content: center; padding: 80px 24px; }
@@ -79,11 +95,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
 `;
 
-function renderPage({ button, heading, text }: PageCopy): string {
-  const form =
-    button === undefined
-      ? ""
-      : `<form method="post"><button type="submit">${button}</button></form>`;
+function renderPage({ action, heading, text }: PageCopy): string {
+  const form = action === undefined ? "" : `<form method="post">${pageButtons[action]}</form>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -107,14 +120,20 @@ ${form}
 }
 
 const confirmPage = renderPage({
-  button: "Turn it off",
+  action: "turnOff",
   heading: "Turn off the daily email?",
   text: "You'll stop getting the short email about new leads. They keep arriving in your assistant.",
 });
 
 const turnedOffPage = renderPage({
+  action: "turnOn",
   heading: "The daily email is off",
   text: "New leads keep arriving in your assistant.",
+});
+
+const turnedOnPage = renderPage({
+  heading: "The daily email is on",
+  text: "You'll get it on days with new leads.",
 });
 
 const badLinkPage = renderPage({
@@ -123,17 +142,28 @@ const badLinkPage = renderPage({
 });
 
 export function registerEmailUnsubscribeRoutes(app: OpenAPIHono<AppEnv>): void {
-  app.get(UNSUBSCRIBE_PATH, ipLimiter(time.ONE_MINUTE, 60), (c) =>
-    isDigestUnsubscribeToken(c.req.param("userId"), c.req.query("token"))
-      ? c.html(confirmPage, httpStatus.OK, PAGE_HEADERS)
-      : c.html(badLinkPage, httpStatus.UNAUTHORIZED, PAGE_HEADERS),
-  );
+  app.get(UNSUBSCRIBE_PATH, ipLimiter(time.ONE_MINUTE, 60), async (c) => {
+    const userId = c.req.param("userId");
+
+    if (!isDigestUnsubscribeToken(userId, c.req.query("token"))) {
+      return c.html(badLinkPage, httpStatus.UNAUTHORIZED, PAGE_HEADERS);
+    }
+
+    const page = (await isDigestOff(userId)) ? turnedOffPage : confirmPage;
+
+    return c.html(page, httpStatus.OK, PAGE_HEADERS);
+  });
 
   app.post(UNSUBSCRIBE_PATH, ipLimiter(time.ONE_MINUTE, 60), async (c) => {
     const userId = c.req.param("userId");
 
     if (!isDigestUnsubscribeToken(userId, c.req.query("token"))) {
       return c.html(badLinkPage, httpStatus.UNAUTHORIZED, PAGE_HEADERS);
+    }
+
+    if ((await c.req.text()) === TURN_ON_BODY) {
+      await turnDigestOn(userId);
+      return c.html(turnedOnPage, httpStatus.OK, PAGE_HEADERS);
     }
 
     await turnDigestOff(userId);

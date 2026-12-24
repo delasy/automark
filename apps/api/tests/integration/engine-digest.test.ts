@@ -301,6 +301,11 @@ describe("the daily email on D1 (integration)", () => {
     await deliver([product.teamId], 2);
     await deliver([product.teamId], 3);
     await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
+    const key = `engine:digest:${product.teamId}:2026-06-20`;
+    expect([...refused, ...requests].map(({ headers }) => headers.get("idempotency-key"))).toEqual([
+      key,
+      key,
+    ]);
   });
 
   it("sends nothing and tries again while the opt-out cannot be read", async () => {
@@ -336,7 +341,7 @@ describe("the daily email on D1 (integration)", () => {
 });
 
 describe("/api/email/unsubscribe/:userId (integration)", () => {
-  it("shows a page on GET, and turns the email off for all the person's teams on POST", async () => {
+  it("shows a page on GET, turns the email off for all the person's teams on POST, and back on", async () => {
     const owner = await seedOwner();
     const other = await seedOwner();
     const teams = [
@@ -369,27 +374,34 @@ describe("/api/email/unsubscribe/:userId (integration)", () => {
     expect(page).toContain('<form method="post">');
     await expect(claims.readClaim(`engine:digest-off:${owner.id}`)).resolves.toBeNull();
 
-    const oneClick = async (): Promise<Response> =>
+    const post = async (body: string, origin: string): Promise<Response> =>
       app.request(link, {
         method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          origin: "https://mail.example",
-        },
-        body: "List-Unsubscribe=One-Click",
+        headers: { "content-type": "application/x-www-form-urlencoded", origin },
+        body,
       });
+    const oneClick = async (): Promise<Response> =>
+      post("List-Unsubscribe=One-Click", "https://mail.example");
     const first = await oneClick();
     const second = await oneClick();
     expect([first.status, second.status]).toEqual([httpStatus.OK, httpStatus.OK]);
     const turnedOff = await first.text();
     expect(turnedOff).toContain("The daily email is off");
-    expect(turnedOff).not.toContain("<form");
+    expect(turnedOff).toMatch(/<button[^>]* name="daily_email" value="on">Turn it back on</u);
     await expect(second.text()).resolves.toBe(turnedOff);
+    await expect((await app.request(link)).text()).resolves.toBe(turnedOff);
 
     requests.length = 0;
     vi.setSystemTime(TOMORROW);
     await deliver(teamIds);
     await expect(onlyEmail()).resolves.toMatchObject({ to: other.email });
+
+    requests.length = 0;
+    const turnedOn = await post("daily_email=on", env.BASE_URL);
+    expect(turnedOn.status).toBe(httpStatus.OK);
+    await expect(turnedOn.text()).resolves.toContain("The daily email is on");
+    await deliver(teamIds, 2);
+    expect((await sentEmails()).map(({ to }) => to)).toEqual([owner.email, owner.email]);
   });
 
   it.each([

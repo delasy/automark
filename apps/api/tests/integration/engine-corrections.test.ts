@@ -50,22 +50,26 @@ function companyPage(name: string): string {
 }
 
 async function seedProduct(website = "acme.example"): Promise<Product> {
-  return repositories.product.create({
-    teamId: team.teamId,
-    url: `https://${website}`,
-    name: "Acme",
-    offer: "Reminds late payers",
-    icp: "Owners of small design studios",
-    voice: "Warm and direct",
-    competitors: [],
-    painPoints: ["clients pay late", "chasing is awkward"],
-    exclusions: ["agencies"],
-    status: "ready",
+  const { id } = await prisma.product.create({
+    data: {
+      teamId: team.teamId,
+      url: `https://${website}`,
+      name: "Acme",
+      offer: "Reminds late payers",
+      icp: "Owners of small design studios",
+      voice: "Warm and direct",
+      competitors: [],
+      painPoints: ["clients pay late", "chasing is awkward"],
+      exclusions: ["agencies"],
+      status: "ready",
+    },
   });
+
+  return storedProduct(id);
 }
 
-async function storedProduct(): Promise<Product> {
-  const stored = await repositories.product.findById(product.id);
+async function storedProduct(id = product.id): Promise<Product> {
+  const stored = await repositories.product.findById(id);
 
   if (stored === null) {
     throw new Error("The product is gone");
@@ -455,6 +459,52 @@ describe("update_tracking competitors on D1 (integration)", () => {
         { domain: "slow.example", watched: true },
       ],
     });
+  });
+
+  it("keeps a competitor removed that another call removed at the same moment", async () => {
+    await watchCompetitors(competitor("Rival"), competitor("Twin"));
+    const { productQuery } = repositories;
+    const drop = productQuery.drop.bind(productQuery);
+    vi.spyOn(productQuery, "drop").mockImplementationOnce(async (...input) => {
+      await updateTracking({ remove_competitors: ["Twin"] });
+      return drop(...input);
+    });
+
+    await updateTracking({ remove_competitors: ["Rival"] });
+
+    await expect(watching()).resolves.toMatchObject({ competitors: [] });
+    await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(0);
+  });
+
+  it("keeps a competitor that another call added at the same moment, and gives up when it never fits", async () => {
+    answerBrands({
+      "slow.example": { linkedin: companyPage("Slow") },
+      "twin.example": { linkedin: companyPage("Twin") },
+    });
+    const update = repositories.product.updateIfUnchanged.bind(repositories.product);
+    const write = vi.spyOn(repositories.product, "updateIfUnchanged");
+    write.mockImplementationOnce(async (...input) => {
+      await updateTracking({ add_competitors: ["twin.example"] });
+      return update(...input);
+    });
+
+    await updateTracking({ add_competitors: ["slow.example"] });
+
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: "twin.example", watched: true },
+        { domain: "slow.example", watched: true },
+      ],
+    });
+
+    const before = await storedProduct();
+    write.mockClear();
+    write.mockResolvedValue(null);
+    await expect(updateTracking({ remove_competitors: ["twin.example"] })).rejects.toThrow(
+      "kept changing",
+    );
+    expect(write).toHaveBeenCalledTimes(10);
+    await expect(storedProduct()).resolves.toEqual(before);
   });
 
   it("holds at most 6 competitors, after removals made room", async () => {

@@ -105,8 +105,8 @@ export const teamPlanCheckoutRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanCheckoutResponseSchema } },
       description:
-        "Paddle transaction created; open the inline checkout with the returned id. It charges " +
-        "the first month at once.",
+        "Paddle transaction created and the team's earlier unpaid ones canceled; open the inline " +
+        "checkout with the returned id. It charges the first month at once.",
     },
     [httpStatus.BAD_REQUEST]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -117,8 +117,9 @@ export const teamPlanCheckoutRoute = createRoute({
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
       description:
-        "Team already has a live subscription (`CONFLICT`), or Paddle holds one that has not " +
-        "reached the team's record yet (`SUBSCRIPTION_CONFIRMING`)",
+        "Team already has a live subscription (`CONFLICT`), an earlier checkout is paid but has " +
+        "not reached the team's record yet (`SUBSCRIPTION_CONFIRMING`), or its payment is still " +
+        "in progress and may fail (`PAYMENT_IN_PROGRESS`)",
     },
     [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
   },

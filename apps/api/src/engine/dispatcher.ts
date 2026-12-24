@@ -103,6 +103,11 @@ async function stopMonitors(sources: SignalSources): Promise<void> {
   );
 }
 
+export async function checkMonitors(sources: SignalSources = signalSources): Promise<void> {
+  const web = await sources.load("web");
+  await web?.lifecycle?.check?.();
+}
+
 export async function dispatchDueQueries(
   now: Date = new Date(),
   sources: SignalSources = signalSources,

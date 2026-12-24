@@ -19,6 +19,7 @@ export interface TeamPlanBillingDeps {
   paddle: Pick<
     PaddleProvider,
     | "cancelSubscription"
+    | "closeUnpaidTeamCheckouts"
     | "createCustomerPortalSession"
     | "createSubscriptionTransaction"
     | "getSubscription"
@@ -95,13 +96,24 @@ export class TeamPlanBillingService {
     const priceId = await this.callPaddle(() => this.resolvePriceId(), "team_plan_price_lookup");
     const account = await this.deps.paddleAccount.ensureCustomerAndAddress(buyer, team.id, address);
 
-    const alreadyPaid = await this.callPaddle(
-      () => this.deps.paddle.hasOpenTeamSubscription(account.customerId, team.id),
-      "team_plan_subscription_lookup",
+    const earlierCheckout = await this.callPaddle(
+      () => this.deps.paddle.closeUnpaidTeamCheckouts(account.customerId, team.id),
+      "team_plan_close_checkouts",
     );
+
+    const alreadyPaid =
+      earlierCheckout === "paid" ||
+      (await this.callPaddle(
+        () => this.deps.paddle.hasOpenTeamSubscription(account.customerId, team.id),
+        "team_plan_subscription_lookup",
+      ));
 
     if (alreadyPaid) {
       throw new HTTPException(httpStatus.CONFLICT, { message: errors.SUBSCRIPTION_CONFIRMING });
+    }
+
+    if (earlierCheckout === "paying") {
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.PAYMENT_IN_PROGRESS });
     }
 
     const transactionId = await this.callPaddle(

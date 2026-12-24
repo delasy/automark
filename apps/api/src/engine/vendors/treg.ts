@@ -34,6 +34,7 @@ export interface TregRequest<T> {
 }
 
 export interface TregClient {
+  isReplay: () => boolean;
   request<T>(request: TregRequest<T>): Promise<T | null>;
 }
 
@@ -86,7 +87,10 @@ export function tregClient(
   { id, nextRunAt }: Pick<SignalQuery, "id" | "nextRunAt">,
   recordUsage: RecordUsage,
 ): TregClient {
+  let replayed = false;
+
   return {
+    isReplay: () => replayed,
     request: async (request) => {
       const { endpoint, item, maxCostUsd, schema } = request;
       const call = { provider: "treg", operation: endpoint } as const;
@@ -102,6 +106,7 @@ export function tregClient(
         },
         timeoutMs: TIMEOUT_MS,
       });
+      replayed = answer.headers.get("X-Treg-Idempotent-Replay") === "true";
       const costCeiling = answer.ok ? Math.round(maxCostUsd * COST_MICROS_PER_USD) : 0;
       const costMicros = numericHeader(answer.headers, "X-Treg-Cost-Micro") ?? costCeiling;
 
@@ -111,7 +116,8 @@ export function tregClient(
         return null;
       }
 
-      const isFree = costMicros === 0;
+      const paidBefore = numericHeader(answer.headers, "X-Treg-Original-Cost-Micro") ?? 0;
+      const isFree = costMicros === 0 && paidBefore === 0;
       const status = failedStatus(answer);
 
       if (status !== null) {

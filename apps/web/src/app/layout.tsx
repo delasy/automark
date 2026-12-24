@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { AnalyticsLoader } from "../components/analytics/AnalyticsLoader";
 import { ConsentProvider } from "../components/consent/ConsentProvider";
 import { GtmScripts } from "../components/consent/GtmScripts";
+import { InlineScript } from "../components/InlineScript";
 import { clientEnv } from "../env/client";
 import { brandDescription, brandTitle } from "../lib/brand";
 import { sidebarCollapsedScript } from "../lib/sidebar-collapsed";
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: sidebarCollapsedScript }} />
+        <InlineScript html={sidebarCollapsedScript} />
       </head>
 
       <body>

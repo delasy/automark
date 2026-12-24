@@ -54,7 +54,8 @@ describe("removableProfileUrl", () => {
     ["the reader's own Reddit profile", "https://www.reddit.com/user/me/"],
     ["an unknown site", "https://forum.example/user/robin"],
     ["a site that only looks like LinkedIn", "https://linkedin.com.example/in/robin-example"],
-  ])("refuses %s", async (_case, link) => {
+  ])("refuses %s, even when confirmed", async (_case, link) => {
     await expect(removableProfileUrl(link)).resolves.toBeNull();
+    await expect(removableProfileUrl(link, async () => true)).resolves.toBeNull();
   });
 });

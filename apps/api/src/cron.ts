@@ -1,8 +1,10 @@
-import { deleteOldSignals } from "./engine/cleanup.js";
+import { deleteOldSignals, finishRemovals } from "./engine/cleanup.js";
 import { enqueueDigests } from "./engine/digest.js";
-import { dispatchDueQueries } from "./engine/dispatcher.js";
+import { checkMonitors, dispatchDueQueries } from "./engine/dispatcher.js";
 import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js";
+import { releaseOverdueGrades } from "./engine/signals.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
+import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
 import { teamPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
@@ -36,12 +38,28 @@ const cronJobs: Record<string, CronJob[]> = {
       run: () => deleteOldSignals(),
     },
     {
+      name: "engine-finish-removals",
+      run: () => finishRemovals(),
+    },
+    {
       name: "engine-restart-clocks",
       run: () => restartClocks(),
     },
     {
+      name: "engine-release-grades",
+      run: () => releaseOverdueGrades(),
+    },
+    {
+      name: "engine-check-monitors",
+      run: () => checkMonitors(),
+    },
+    {
       name: "engine-digest",
       run: () => enqueueDigests(),
+    },
+    {
+      name: "oauth-client-cleanup",
+      run: () => deleteUnusedOauthClients(),
     },
   ],
 };

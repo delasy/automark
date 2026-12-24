@@ -18,6 +18,8 @@ import {
   installFakeTurnstile,
   issueTurnstileToken,
   recordCaptchas,
+  TURNSTILE_LOAD_ERROR,
+  TURNSTILE_URL,
 } from "./support/turnstile";
 
 const EMAIL_FIELD_NAME = /^(Work email|Email)\b/u;
@@ -113,6 +115,26 @@ test.describe("Forgot password page (guest)", () => {
       fakeTurnstileToken(2),
       fakeTurnstileToken(3),
     ]);
+  });
+
+  test("a blocked Turnstile script says so, and pressing Enter keeps the message", async ({
+    page,
+  }) => {
+    const loadError = page.getByRole("alert").filter({ hasText: TURNSTILE_LOAD_ERROR });
+    const emailField = page.getByRole("textbox", { name: EMAIL_FIELD_NAME });
+
+    await page.route(TURNSTILE_URL, (route) => route.abort());
+    await page.goto(routes.forgotPassword);
+    await expect(loadError).toBeVisible();
+
+    await emailField.fill(`e2e-no-account-${subjectTag()}@example.com`);
+    await emailField.press("Enter");
+    await emailField.clear();
+    await expect(
+      page.getByText("Enter a valid email"),
+      "the field is checked on typing only once Enter has submitted the form",
+    ).toBeVisible();
+    await expect(loadError).toBeVisible();
   });
 
   test("the back link returns to the login page", async ({ page }) => {

@@ -20,6 +20,11 @@ export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> &
   messages?: LeadMessages;
 };
 
+type LeadOutcomeState = Pick<
+  Lead,
+  "id" | "rejectionReason" | "sentChannel" | "sentText" | "status"
+>;
+
 export interface LeadListInput {
   changedAfter?: Date;
   limit: number;
@@ -277,6 +282,38 @@ export class LeadRepository {
     });
 
     return count > 0;
+  }
+
+  public async updateIfOutcomeUnchanged(
+    { id, rejectionReason, sentChannel, sentText, status }: LeadOutcomeState,
+    data: LeadUpdate,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.lead.updateMany({
+      where: { id, rejectionReason, sentChannel, sentText, status },
+      data: toUpdateData(data),
+    });
+
+    return count > 0;
+  }
+
+  public async saveReadyMessages(
+    id: string,
+    messages: LeadMessages,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<void> {
+    const now = new Date();
+
+    for (const [channel, message] of Object.entries(decodeMessages(messages))) {
+      await tx.$executeRaw(Prisma.sql`
+        UPDATE "lead"
+        SET "messages" = json_set("messages", ${`$.${channel}`}, json(${JSON.stringify(message)})),
+          "updatedAt" = ${now}
+        WHERE "id" = ${id} AND "status" = 'ready'
+          AND coalesce(json_extract("messages", ${`$.${channel}.templateVersion`}), 0)
+            < ${message.templateVersion}
+      `);
+    }
   }
 
   public async countByProfileUrl(

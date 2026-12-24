@@ -3,7 +3,7 @@ import { collectChunked } from "../d1-columns.js";
 
 export interface RemovedPersonDelegate {
   findMany(args: {
-    where: { profileHash: { in: string[] } };
+    where: Prisma.RemovedPersonWhereInput;
     select: { profileHash: true };
   }): Promise<{ profileHash: string }[]>;
 }
@@ -37,6 +37,18 @@ export class RemovedPersonRepository {
         select: { profileHash: true },
       }),
     );
+
+    return new Set(rows.map((row) => row.profileHash));
+  }
+
+  public async listHashesSince(
+    since: Date,
+    tx: RemovedPersonRepositoryParams = this.prisma,
+  ): Promise<Set<string>> {
+    const rows = await tx.removedPerson.findMany({
+      where: { createdAt: { gte: since } },
+      select: { profileHash: true },
+    });
 
     return new Set(rows.map((row) => row.profileHash));
   }

@@ -26,7 +26,7 @@ Append this to every brief:
 Each subagent runs the gates for what it touched, and fixes what they report:
 
 - Every touched workspace: `./dx.sh bun run turbo run type-check lint --filter=<pkg>`.
-- Tests it added or changed: `./dx.sh bun run --cwd <workspace> test <files>`; Playwright specs: `./dx.sh bun run build`, then `./dx.sh bun run --cwd apps/web playwright test <files>` (it boots its own servers on the dev ports, so stop any dev stack first).
+- Tests it added or changed: `./dx.sh bun run --cwd <workspace> vitest run <files>` (the `test` script adds coverage, whose thresholds fail on a partial run); Playwright specs: `./dx.sh bun run build`, then `./dx.sh bun run --cwd apps/web playwright test <files>` (it boots its own servers on the dev ports, so stop any dev stack first).
 - `packages/iac`: `./dx.sh bun run --cwd packages/iac format`, then `./dx.sh bun run turbo run type-check --filter=@huglead/iac`; `$S/tf-apply.sh --plan-only {name}` when a plan matters.
 - Workflows: `./dx.sh actionlint -pyflakes=`. Shell scripts: `./dx.sh shellcheck <files>` and `bash -n`.
 - The commit hook (`commit-push.sh`) then runs type-check, lint and the affected unit tests; CI runs the rest.

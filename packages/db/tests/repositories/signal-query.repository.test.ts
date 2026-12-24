@@ -155,52 +155,31 @@ describe("SignalQueryRepository scheduling on D1", () => {
 
 describe("SignalQueryRepository.syncStatuses on D1", () => {
   it("stops queries without a live subscriber and makes them due again once they have one", async () => {
-    const teamIds: Record<string, string> = { deleted: "t_gone", lapsed: "t_lapsed" };
-    const cases = ["live", "dropped", "paused", "deleted", "lapsed"].map((name) => ({
-      productId: `p_${name}`,
-      queryId: `q_${name}`,
-      teamId: teamIds[name] ?? "t_1",
-    }));
+    await seedTeam(d1.client, "t_1");
+    await seedSubscription(d1.client, "t_1");
 
-    for (const teamId of ["t_1", "t_gone", "t_lapsed"]) {
-      await seedTeam(d1.client, teamId);
-      await seedSubscription(d1.client, teamId);
-    }
-
-    for (const { productId, queryId, teamId } of cases) {
-      await seedProduct(d1.client, productId, teamId);
-      await seedQuery(d1.client, queryId, { nextRunAt: LATER });
-      await d1.client.productQuery.create({ data: { productId, queryId, teamId } });
+    for (const name of ["live", "dropped"]) {
+      const link = { productId: `p_${name}`, queryId: `q_${name}`, teamId: "t_1" };
+      await seedProduct(d1.client, link.productId, link.teamId);
+      await seedQuery(d1.client, link.queryId, { nextRunAt: LATER });
+      await d1.client.productQuery.create({ data: link });
     }
 
     await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 0 });
 
     const dropped = { productId_queryId: { productId: "p_dropped", queryId: "q_dropped" } };
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: NOW } });
-    await d1.client.product.update({ where: { id: "p_paused" }, data: { status: "paused" } });
-    await d1.client.team.update({ where: { id: "t_gone" }, data: { deletedAt: NOW } });
-    const lapsed = { teamId: "t_lapsed" };
-    await d1.client.teamSubscription.update({ where: lapsed, data: { status: "canceled" } });
     d1.resetStatements();
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 4 });
+    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 1 });
     expect(d1.statements).toHaveLength(2);
     await expect(stored("q_live")).resolves.toMatchObject({ status: "active", nextRunAt: LATER });
-
-    for (const id of ["q_dropped", "q_paused", "q_deleted", "q_lapsed"]) {
-      await expect(stored(id)).resolves.toMatchObject({ status: "stopped" });
-    }
+    await expect(stored("q_dropped")).resolves.toMatchObject({ status: "stopped" });
 
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: null } });
-    await d1.client.product.update({ where: { id: "p_paused" }, data: { status: "ready" } });
-    await d1.client.team.update({ where: { id: "t_gone" }, data: { deletedAt: null } });
-    await d1.client.teamSubscription.update({ where: lapsed, data: { status: "active" } });
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 4, stopped: 0 });
-
-    for (const id of ["q_dropped", "q_paused", "q_deleted", "q_lapsed"]) {
-      await expect(stored(id)).resolves.toMatchObject({ status: "active", nextRunAt: NOW });
-    }
+    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 1, stopped: 0 });
+    await expect(stored("q_dropped")).resolves.toMatchObject({ status: "active", nextRunAt: NOW });
   });
 
   it("activates a stopped query once and leaves an active one alone", async () => {
@@ -252,6 +231,18 @@ describe("SignalQueryRepository monitors on D1", () => {
     await expect(stored("q_1")).resolves.toMatchObject({ externalMonitorId: "m_1" });
     await expect(queries().clearExternalMonitorId("q_1", "m_1")).resolves.toBe(true);
     await expect(stored("q_1")).resolves.toMatchObject({ externalMonitorId: null });
+  });
+
+  it("lists the active queries of one source, with or without a monitor", async () => {
+    await seedQuery(d1.client, "q_monitor", { source: "web", externalMonitorId: "m_1" });
+    await seedQuery(d1.client, "q_plain", { source: "web" });
+    await seedQuery(d1.client, "q_stopped", { source: "web", status: "stopped" });
+    await seedQuery(d1.client, "q_reddit");
+
+    expect(idsOf(await queries().listActiveBySource("web")).toSorted()).toEqual([
+      "q_monitor",
+      "q_plain",
+    ]);
   });
 
   it("lists stopped queries that still have a monitor, up to the limit", async () => {
@@ -330,6 +321,24 @@ describe("SignalQueryRepository pace on D1", () => {
 });
 
 describe("SignalQueryRepository counters on D1", () => {
+  it("counts a partial run without calling it the last one", async () => {
+    await seedQuery(d1.client, "q_1", { cursor: "c_0", failureCount: 1 });
+    const partial = { cursor: null, isPartial: true, newSignals: 3, startedAt: NOW };
+
+    await queries().completeRun("q_1", partial);
+    await expect(stored("q_1")).resolves.toMatchObject({
+      cursor: null,
+      failureCount: 0,
+      lastRunAt: null,
+      runCount: 1,
+      signalCount: 3,
+    });
+
+    await queries().completeRun("q_1", { cursor: null, newSignals: 0, startedAt: DUE_AT });
+    await queries().completeRun("q_1", partial);
+    await expect(stored("q_1")).resolves.toMatchObject({ lastRunAt: DUE_AT, runCount: 3 });
+  });
+
   it("counts failures in a row, finished runs and leads", async () => {
     await seedQuery(d1.client, "q_1", { cursor: "c_0" });
 

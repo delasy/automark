@@ -21,6 +21,14 @@ export function isBuildStalled({ status, updatedAt }: Product): boolean {
   );
 }
 
+export function needsDescription(product: Product): boolean {
+  return product.status === "needs_description" || isBuildStalled(product);
+}
+
+export function askForDescription({ url }: Product): string {
+  return `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
+}
+
 export function profileOf(product: Product) {
   return {
     name: product.name,

@@ -10,6 +10,7 @@ const ACTOR_OWNER = "harvestapi";
 const COST_MICROS_PER_ITEM = 2000;
 const COST_MICROS_PER_EMPTY_RUN = 1000;
 const RUN_TIMEOUT_SECONDS = 90;
+const RUN_FAILED_CODE = "run-failed";
 const TIMEOUT_MS = RUN_TIMEOUT_SECONDS * time.ONE_SECOND + time.TEN_SECONDS;
 
 const ItemCountSchema = z
@@ -46,7 +47,7 @@ export async function runActor<T>(
 
   if (!answer.ok) {
     const code = ErrorBodySchema.safeParse(answer.body).data?.error.type;
-    throw statusError(call, answer, { code });
+    throw statusError(call, answer, { code, retryable: code === RUN_FAILED_CODE });
   }
 
   const count = ItemCountSchema.parse(answer.body);

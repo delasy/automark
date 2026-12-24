@@ -1,10 +1,17 @@
-import { type Lead, MessageChannel } from "@huglead/db";
+import {
+  type Lead,
+  MessageChannel,
+  type Person,
+  type Product,
+  type Signal,
+  type SignalGradeWithSignal,
+} from "@huglead/db";
 import * as z from "zod";
-import { usageRecorder } from "../usage.js";
+import type { RecordUsage } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { draftingConstants, templatePlaceholders } from "./constants.js";
-import type { LeadDraft, MessageTask } from "./draft.js";
+import type { MessageTask } from "./draft.js";
 import {
   checkedReason,
   checkMessage,
@@ -13,6 +20,19 @@ import {
 } from "./message-check.js";
 
 export type RefusalReason = MessageProblem | "invalid_response";
+
+type WriterPerson = Pick<Person, "company" | "name" | "role">;
+type WriterPost = Pick<
+  Signal,
+  "authorHeadline" | "authorName" | "companyName" | "kind" | "postedAt" | "source" | "text"
+>;
+
+export interface WriterDraft {
+  grade: Pick<SignalGradeWithSignal, "kind" | "whyNow"> | undefined;
+  lead: { person: WriterPerson | null; topSignal: WriterPost | null };
+  product: Pick<Product, "name" | "offer" | "voice">;
+  tasks: readonly MessageTask[];
+}
 
 interface PendingMessage extends MessageTask {
   problems: RefusalReason[];
@@ -31,6 +51,7 @@ export interface WrittenMessages {
 }
 
 export interface WriteOptions {
+  recordUsage: RecordUsage;
   timeoutMs: number;
   tries: number;
 }
@@ -88,7 +109,7 @@ const WriterAnswerSchema = z.object({
 
 type WriterAnswer = z.infer<typeof WriterAnswerSchema>;
 
-function describePost({ grade, lead: { topSignal } }: LeadDraft) {
+function describePost({ grade, lead: { topSignal } }: WriterDraft) {
   if (topSignal === null) {
     return null;
   }
@@ -102,7 +123,7 @@ function describePost({ grade, lead: { topSignal } }: LeadDraft) {
   };
 }
 
-function writerInput(draft: LeadDraft, pending: readonly PendingMessage[]): string {
+function writerInput(draft: WriterDraft, pending: readonly PendingMessage[]): string {
   const { person, topSignal } = draft.lead;
   const { name, offer, voice } = draft.product;
 
@@ -126,9 +147,9 @@ function writerInput(draft: LeadDraft, pending: readonly PendingMessage[]): stri
 }
 
 async function askWriter(
-  draft: LeadDraft,
+  draft: WriterDraft,
   pending: readonly PendingMessage[],
-  timeoutMs: number,
+  { recordUsage, timeoutMs }: WriteOptions,
 ): Promise<WriterAnswer | null> {
   try {
     return await completeStructured(
@@ -145,7 +166,7 @@ async function askWriter(
         reasoningEffort: "low",
         timeoutMs,
       },
-      usageRecorder({ productId: draft.product.id }),
+      recordUsage,
     );
   } catch (err) {
     if (err instanceof VendorError && err.code === "invalid_response") {
@@ -157,7 +178,7 @@ async function askWriter(
 }
 
 function messageRules(
-  { lead, product }: LeadDraft,
+  { lead, product }: WriterDraft,
   { channel, maxLength, template }: MessageTask,
 ): MessageRules {
   return { channel, maxLength, postText: lead.topSignal?.text ?? "", product, template };
@@ -165,7 +186,7 @@ function messageRules(
 
 function reviewAnswer(
   answer: WriterAnswer | null,
-  draft: LeadDraft,
+  draft: WriterDraft,
   pending: readonly PendingMessage[],
 ): ReviewedAnswer {
   if (answer === null) {
@@ -196,7 +217,7 @@ function reviewAnswer(
 }
 
 function bestChannel(
-  draft: LeadDraft,
+  draft: WriterDraft,
   messages: WrittenMessages["messages"],
   answer: WriterAnswer | null,
 ): WrittenMessages["best"] {
@@ -215,8 +236,8 @@ function bestChannel(
 }
 
 export async function writeMessages(
-  draft: LeadDraft,
-  { timeoutMs, tries }: WriteOptions,
+  draft: WriterDraft,
+  options: WriteOptions,
 ): Promise<WrittenMessages> {
   let messages: WrittenMessages["messages"] = {};
   let pending: PendingMessage[] = draft.tasks.map((task) => ({ ...task, problems: [] }));
@@ -224,8 +245,8 @@ export async function writeMessages(
   let failure: VendorError | null = null;
 
   try {
-    for (let attempt = 0; attempt < tries && pending.length > 0; attempt += 1) {
-      const answer = await askWriter(draft, pending, timeoutMs);
+    for (let attempt = 0; attempt < options.tries && pending.length > 0; attempt += 1) {
+      const answer = await askWriter(draft, pending, options);
       const { accepted, refused } = reviewAnswer(answer, draft, pending);
 
       firstAnswer ??= answer;

@@ -12,7 +12,7 @@ import { answerFetch, routeFetch } from "./fetch-routes.js";
 import { completion, CompletionRequestSchema, COMPLETIONS_URL } from "./openrouter.js";
 
 const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
-const BRAND_URL = "https://api.context.dev/v1/brand";
+export const BRAND_URL = "https://api.context.dev/v1/brand";
 
 type AnswerInput = (input: unknown) => Promise<unknown>;
 type ModelAnswer = AnswerInput | Record<string, unknown> | Response;

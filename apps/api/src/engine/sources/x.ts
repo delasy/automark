@@ -1,5 +1,6 @@
 import type { SignalQuery } from "@huglead/db";
 import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { engineConstants } from "../constants.js";
 import { usageRecorder } from "../usage.js";
 import { tweetSearch } from "../vendors/socialdata.js";
 import { tregClient } from "../vendors/treg.js";
@@ -19,6 +20,7 @@ import { searchSocialData } from "./x-socialdata.js";
 import { searchXThroughTreg } from "./x-treg.js";
 
 const FIRST_RUN_PAGES = 3;
+const MAX_FIRST_READS = 3;
 const ALREADY_RECORDED = { ...tweetSearch, units: 0, costMicros: 0 };
 
 const providers: SourceProviders = {
@@ -27,7 +29,12 @@ const providers: SourceProviders = {
   backupSecret: "TREG_TOKEN",
 };
 
-async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> {
+interface ReadPosts {
+  isComplete: boolean;
+  posts: XPost[];
+}
+
+async function readPosts(query: SignalQuery, search: XSearch): Promise<ReadPosts> {
   const recordUsage = usageRecorder({ queryId: query.id });
   const treg = tregClient(query, recordUsage);
   const maxPages = search.newestId === null ? FIRST_RUN_PAGES : 1;
@@ -49,7 +56,7 @@ async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> 
       }
 
       reportError(err, { extra: { phase: "x_next_page", queryId: query.id, page } });
-      break;
+      return { isComplete: false, posts };
     }
 
     posts.push(...answer.posts);
@@ -60,13 +67,13 @@ async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> 
     }
   }
 
-  return posts;
+  return { isComplete: true, posts };
 }
 
 export const adapter: SignalSourceAdapter = {
   source: "x",
   poll: async (query, since) => {
-    const { cursor, id, kind, spec } = query;
+    const { cursor, id, kind, runCount, spec } = query;
 
     if (spec.type === "competitor") {
       reportMessage("X query skipped: X is searched by phrase only", "warning", {
@@ -77,16 +84,24 @@ export const adapter: SignalSourceAdapter = {
 
     const { phrase } = spec;
     const newestId = OptionalPostIdSchema.parse(cursor);
-    const posts = await readPosts(query, { words: searchWords(phrase), since, newestId });
+    const firstLook = new Date(Date.now() - engineConstants.firstLookBackMs.x);
+    const { isComplete, posts } = await readPosts(query, {
+      words: searchWords(phrase),
+      since: newestId === null ? firstLook : since,
+      newestId,
+    });
+    const isPartial = !isComplete && runCount + 1 < MAX_FIRST_READS;
+    const newestRead = posts.reduce(
+      (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
+      newestId,
+    );
 
     return {
       signals: posts
         .filter((post) => isNewerPost(post.id, newestId) && matchesPhrase(phrase, post.text))
         .map((post) => toXSignal(post, kind)),
-      cursor: posts.reduce(
-        (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
-        newestId,
-      ),
+      cursor: isPartial ? newestId : newestRead,
+      isPartial,
       usage: ALREADY_RECORDED,
     };
   },

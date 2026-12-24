@@ -38,7 +38,7 @@ export interface ContextDevClient {
   request<T>(request: ContextDevRequest<T>): Promise<T>;
 }
 
-function creditsUsed({ body, headers }: VendorAnswer): number {
+function creditsUsed({ body, headers }: Pick<VendorAnswer, "body" | "headers">): number {
   const fromHeader = numericHeader(headers, "X-Credits-Used");
 
   if (fromHeader !== null) {
@@ -53,17 +53,19 @@ export function contextDevClient(recordUsage: RecordUsage): ContextDevClient {
   return {
     request: async ({ operation, method, path, body, schema, timeoutMs = DEFAULT_TIMEOUT_MS }) => {
       const call = { provider: "context_dev", operation } as const;
+      const recordCredits = async (credits: number): Promise<void> =>
+        recordUsage({ ...call, units: credits, costMicros: credits * COST_MICROS_PER_CREDIT });
       const answer = await sendVendorRequest({
         ...call,
         apiKey: env.CONTEXT_DEV_API_KEY,
         method,
         url: `${BASE_URL}${path}`,
         body,
+        onBrokenBody: async (headers) => recordCredits(creditsUsed({ body: undefined, headers })),
         timeoutMs,
       });
-      const credits = creditsUsed(answer);
 
-      await recordUsage({ ...call, units: credits, costMicros: credits * COST_MICROS_PER_CREDIT });
+      await recordCredits(creditsUsed(answer));
 
       if (!answer.ok) {
         const { error_code: code, request_id: requestId } = ErrorBodySchema.parse(answer.body);

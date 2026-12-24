@@ -1,6 +1,6 @@
 import { httpStatus } from "@huglead/shared/constants";
 import * as z from "zod";
-import { routeFetch } from "./fetch-routes.js";
+import { answerFetch, routeFetch } from "./fetch-routes.js";
 
 const MONITORS_URL = "https://api.context.dev/v1/monitors";
 
@@ -17,6 +17,11 @@ export interface MonitorService {
   created: CreatedMonitor[];
   left: Set<string>;
   requests: string[];
+}
+
+interface ListedMonitorOptions {
+  origin?: string | null;
+  status?: string;
 }
 
 interface MonitorEvidence {
@@ -75,11 +80,44 @@ export function serveMonitors(
 export function serveMonitor(service: MonitorService, id: string): void {
   service.left.add(id);
   routeFetch(`${MONITORS_URL}/${id}`, async (request) => {
-    service.requests.push(`${request.method} ${id}`);
-    return service.left.delete(id)
-      ? Response.json({ id, deleted: true })
-      : vendorFailure(httpStatus.NOT_FOUND, "NOT_FOUND");
+    const isDeletion = request.method === "DELETE";
+
+    service.requests.push(`${request.method} ${id} ${await request.text()}`.trimEnd());
+
+    if (!service.left.has(id)) {
+      return vendorFailure(httpStatus.NOT_FOUND, "NOT_FOUND");
+    }
+
+    if (isDeletion) {
+      service.left.delete(id);
+    }
+
+    return Response.json(isDeletion ? { id, deleted: true } : { id });
   });
+}
+
+export function listedMonitor(
+  id: string,
+  tag: string,
+  { origin = "https://api.huglead.com", status = "active" }: ListedMonitorOptions = {},
+) {
+  const webhook = origin === null ? null : { url: `${origin}/api/webhooks/invented` };
+  return { id, status, tags: [tag], webhook };
+}
+
+type MonitorPage = ReturnType<typeof listedMonitor>[] | Response;
+
+export function serveMonitorPages(...pages: MonitorPage[]): void {
+  for (const [index, page] of pages.entries()) {
+    const cursor = index === 0 ? "" : `&cursor=page-${String(index)}`;
+    const nextCursor = index === pages.length - 1 ? null : `page-${String(index + 1)}`;
+
+    answerFetch(`${MONITORS_URL}?limit=100${cursor}`, () =>
+      page instanceof Response
+        ? page.clone()
+        : Response.json({ data: page, next_cursor: nextCursor }),
+    );
+  }
 }
 
 export function refuseNewMonitors(status: number, code: string): void {

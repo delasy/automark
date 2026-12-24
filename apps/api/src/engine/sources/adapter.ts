@@ -8,6 +8,7 @@ export interface NewSignal {
   authorName: string | null;
   authorHandle: string | null;
   authorProfileUrl: string | null;
+  authorMemberUrl?: string | null;
   authorHeadline: string | null;
   companyName: string | null;
   companyDomain: string | null;
@@ -19,6 +20,7 @@ export interface NewSignal {
 export interface PollResult {
   signals: NewSignal[];
   cursor: string | null;
+  isPartial?: boolean;
   usage: ProviderUsageInput;
 }
 
@@ -31,6 +33,7 @@ export interface SignalSourceAdapter {
 export interface SignalSourceLifecycle {
   start(query: SignalQuery): Promise<void>;
   stop(query: SignalQuery): Promise<void>;
+  check?(): Promise<void>;
 }
 
 export interface SignalSourceModule {

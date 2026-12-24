@@ -3,7 +3,7 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profileHash } from "../../src/engine/person.js";
 import { env } from "../../src/env.js";
-import { poll, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
+import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
 import { resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 
@@ -74,6 +74,19 @@ function tregPage(elements: object[]): Response {
   return Response.json(
     { elements, status: httpStatus.OK },
     { headers: { "X-Treg-Cost-Micro": "4000" } },
+  );
+}
+
+function replayedPage(elements: object[]): Response {
+  return Response.json(
+    { elements, status: httpStatus.OK },
+    {
+      headers: {
+        "X-Treg-Cost-Micro": "0",
+        "X-Treg-Idempotent-Replay": "true",
+        "X-Treg-Original-Cost-Micro": "4000",
+      },
+    },
   );
 }
 
@@ -178,6 +191,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
           authorName: "Kim Example",
           authorHandle: null,
           authorProfileUrl: "https://linkedin.com/in/kim-example",
+          authorMemberUrl: "https://linkedin.com/in/ACoAAExampleKim",
           authorHeadline: "Operations lead at Example Works",
           companyName: null,
           companyDomain: null,
@@ -191,6 +205,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
           url: postUrl("71"),
           authorName: "Sam Example",
           authorProfileUrl: "https://linkedin.com/in/ACoAAExampleSam",
+          authorMemberUrl: "https://linkedin.com/in/ACoAAExampleSam",
           text: `Reacted (LIKE) to ${quote}`,
           parentUrl: postUrl("71"),
           postedAt: new Date(daysAgo(3)),
@@ -289,6 +304,26 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
     ]);
   });
 
+  it("reads past a post whose people all hide who they are", async () => {
+    const query = await subscribeCompetitor();
+    answerPosts(() => tregPage([post("71", daysAgo(4)), post("72", daysAgo(3))]));
+    answerPeople("comments", "71", () =>
+      tregPage([comment("c71", { id: "", name: "LinkedIn Member", linkedinUrl: null })]),
+    );
+    answerPeople("reactions", "71", () =>
+      tregPage([{ id: "urn:li:fsd_reaction:example", reactionType: "LIKE", actor: null }]),
+    );
+    answerPost("72");
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    await expect(storedIds()).resolves.toEqual(["comment:c72", "reaction:72:ACoAAExampleSam"]);
+    await expect(storedQuery(query)).resolves.toMatchObject({
+      cursor: new Date(daysAgo(3)).toISOString(),
+    });
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
   it("repeats a delivery with the same keys, reading at most ten posts", async () => {
     const query = await subscribeCompetitor();
     await prisma.signalQuery.update({ where: { id: query.id }, data: { cursor: "page-9" } });
@@ -368,6 +403,23 @@ describe("a competitor's LinkedIn posts without treg on D1 (integration)", () =>
       "reaction:73:ACoAAExampleSam",
       "reaction:74:ACoAAExampleSam",
     ]);
+  });
+
+  it("moves to Apify when only the comments are down, though treg replays the posts it sold", async () => {
+    const query = await subscribeCompetitor();
+    const posts = [post("71", daysAgo(3))];
+    const pages = answerPosts(() => (pages.length === 1 ? tregPage(posts) : replayedPage(posts)));
+    const comments = answerPeople("comments", "71", outage);
+    answerActor("linkedin-post-comments", "0.11", [comment("c1", person("Kim"))]);
+    answerActor("linkedin-post-reactions", "0.11", [reaction(person("Sam"))]);
+
+    await expect(pollTimes(3, query)).resolves.toEqual([RETRIED, RETRIED, "acknowledged"]);
+
+    expect(comments).toHaveLength(3);
+    await expect(storedIds()).resolves.toEqual(["comment:c1", "reaction:71:ACoAAExampleSam"]);
+    await expect(repositories.providerHealth.find("treg")).resolves.toMatchObject({
+      suspendedUntil: new Date(NOW.getTime() + time.ONE_HOUR),
+    });
   });
 
   it("opts a person out when treg refuses their profile, and asks nobody about them again", async () => {

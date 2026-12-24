@@ -20,6 +20,7 @@ import {
   HOSTED_AVATAR_URL_PREFIX,
   NEW_PASSWORD,
   newVerifier,
+  OAUTH_ERROR_PAGE,
   PASSWORD,
   passwordResetToken,
   refreshAssistant,
@@ -40,6 +41,7 @@ const STALE_SESSION_EXPIRED_AT = new Date("2026-01-01T00:00:00.000Z");
 const FIND_MANY_DEFAULT_LIMIT = 100;
 const SESSION_COLUMNS = 8;
 const STALE_SESSION_ID_SORTING_FIRST = "0000-stale";
+const LONG_AGO = new Date("2026-01-01T00:00:00.000Z");
 
 const ErrorBodySchema = z.object({ code: z.string() });
 const OauthErrorSchema = z.object({ error: z.string() });
@@ -129,15 +131,19 @@ async function openMagicLink(auth: AuthHarness, email: string): Promise<Browser>
   return browser;
 }
 
+async function expectRefreshRefused(auth: AuthHarness, assistant: Assistant): Promise<void> {
+  const refreshed = await refreshAssistant(auth, assistant);
+
+  expect(refreshed.status).toBe(httpStatus.BAD_REQUEST);
+  expect(OauthErrorSchema.parse(await refreshed.json()).error).toBe("invalid_grant");
+}
+
 async function expectDisconnected(
   auth: AuthHarness,
   assistant: Assistant,
   owner: Browser,
 ): Promise<void> {
-  const refreshed = await refreshAssistant(auth, assistant);
-
-  expect(refreshed.status).toBe(httpStatus.BAD_REQUEST);
-  expect(OauthErrorSchema.parse(await refreshed.json()).error).toBe("invalid_grant");
+  await expectRefreshRefused(auth, assistant);
 
   const asked = await askToConnect(owner, assistant.clientId, newVerifier());
 
@@ -341,7 +347,7 @@ describe("password change", () => {
     expect(auth.outbox.passwordChanged).toEqual([]);
   });
 
-  it("that signs out the other devices gives the browser that made it a new session and ends every other one", async () => {
+  it("gives the browser that made it a new session and ends every other one", async () => {
     const auth = harness();
     const email = await signedUpUser(auth);
     const browser = await signIn(auth, email, PASSWORD);
@@ -351,7 +357,6 @@ describe("password change", () => {
     const res = await browser.post("/change-password", {
       currentPassword: PASSWORD,
       newPassword: NEW_PASSWORD,
-      revokeOtherSessions: true,
     });
 
     expect(res.status).toBe(httpStatus.OK);
@@ -409,6 +414,26 @@ describe("a browser that a password reset signed out", () => {
     expect(updated.status).toBe(httpStatus.UNAUTHORIZED);
     expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).name).toBe(
       "Test User",
+    );
+  });
+
+  it("is signed in again by its verification link, not left with the ended session", async () => {
+    stubExternalServices(null);
+    const auth = harness({ e2e: false });
+    const email = uniqueEmail("human");
+    const browser = new Browser(auth.auth);
+    await signUp(browser, email, {}, { "x-captcha-response": "good-token" });
+    const link = auth.outbox.verification.find((it) => it.to === email);
+    const mailbox = harness();
+    await resetPassword(mailbox, await passwordResetToken(mailbox, email));
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 50 * time.ONE_SECOND });
+    expect(await browser.sessionEmail(), "the ended session should still be cached").toBe(email);
+
+    await browser.get(link?.url ?? "");
+
+    expect(await browser.storedSessionEmail()).toBe(email);
+    expect((await database.prisma.user.findUniqueOrThrow({ where: { email } })).emailVerified).toBe(
+      true,
     );
   });
 });
@@ -716,6 +741,45 @@ describe("email change", () => {
     expect(auth.outbox.changeEmailVerification.filter((it) => it.to === newEmail)).toHaveLength(1);
   });
 
+  it("spends the approval in a browser whose session of another account has ended", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    await requestEmailChange(auth, email, newEmail);
+    const approval = approvalPageClick(approvalLink(auth, newEmail));
+    const otherEmail = uniqueEmail("other");
+    const otherAccount = new Browser(auth.auth);
+    await signUp(otherAccount, otherEmail);
+    await resetPassword(auth, await passwordResetToken(auth, otherEmail));
+
+    const approved = await otherAccount.get(approval);
+    const replay = await new Browser(auth.auth).get(approval);
+
+    expect(approved.status).toBe(httpStatus.OK);
+    expect(replay.status).toBe(httpStatus.UNAUTHORIZED);
+    expect(await errorCode(replay)).toBe("INVALID_TOKEN");
+    expect(auth.outbox.changeEmailVerification.filter((it) => it.to === newEmail)).toHaveLength(1);
+  });
+
+  it("moves the email but signs nobody in when the browser that confirms had its session ended", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const newEmail = uniqueEmail("moved");
+    const requester = await requestEmailChange(auth, email, newEmail);
+    const link = await approvedVerificationUrl(auth, newEmail);
+    await resetPassword(auth, await passwordResetToken(auth, email));
+    const resetAt = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    vi.setSystemTime(resetAt + 50 * time.ONE_SECOND);
+    const confirmed = await requester.get(link);
+    vi.setSystemTime(resetAt + 100 * time.ONE_SECOND);
+
+    expect(confirmed.headers.get("location")).toBe(EMAIL_CHANGED_URL);
+    expect(await database.prisma.user.count({ where: { email: newEmail } })).toBe(1);
+    expect(await requester.sessionEmail()).toBeNull();
+  });
+
   it("moves the email once the owner approves and the new address confirms, then notifies the old address and signs out every other session", async () => {
     const auth = harness();
     const email = await signedUpUser(auth);
@@ -991,6 +1055,13 @@ describe("Google sign-in", () => {
     expect(await browser.sessionEmail()).toBe(profile.email);
   });
 
+  it("ends on the error page when the return from Google has no state", async () => {
+    const res = await new Browser(harness().auth).get("/callback/google?code=google-code");
+
+    expect(res.headers.get("location")?.startsWith(`${OAUTH_ERROR_PAGE}?`)).toBe(true);
+    expect(redirectError(res)).toBe("state_not_found");
+  });
+
   it("offers no Google sign-in when Google OAuth is not configured", async () => {
     stubExternalServices(null);
     const auth = harness({ e2e: true, googleEnabled: false });
@@ -1006,6 +1077,7 @@ describe("Google sign-in", () => {
 
 describe("Better Auth's own per-address limits", () => {
   const ALLOWED_IN_TEN_SECONDS = 3;
+  const LOGIN_LINKS_BETTER_AUTH_ALLOWS = 5;
 
   type Attempt = (headers: Record<string, string>) => Promise<Response>;
 
@@ -1075,6 +1147,20 @@ describe("Better Auth's own per-address limits", () => {
     );
 
     expect(statuses.indexOf(httpStatus.TOO_MANY_REQUESTS)).toBe(ALLOWED_IN_TEN_SECONDS);
+  });
+
+  it("leave login links to the api, which promised them", async () => {
+    const auth = await limitedHarness();
+    const headers = { "cf-connecting-ip": "203.0.113.10" };
+    const visits = Array.from({ length: LOGIN_LINKS_BETTER_AUTH_ALLOWS + 1 }, () => headers);
+
+    const statuses = await statusesOf(
+      async (from) =>
+        new Browser(auth.auth).post("/sign-in/magic-link", { email: uniqueEmail("link") }, from),
+      visits,
+    );
+
+    expect(statuses).toEqual(visits.map(() => httpStatus.OK));
   });
 
   it("leave the OAuth addresses to the api and still hold elsewhere", async () => {
@@ -1194,9 +1280,9 @@ describe("a connected assistant", () => {
 
   it.each<[string, string, Record<string, unknown>, string]>([
     [
-      "a password change that signs out the other devices",
+      "a password change, also one that asks to keep the other devices",
       "/change-password",
-      { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: true },
+      { currentPassword: PASSWORD, newPassword: NEW_PASSWORD, revokeOtherSessions: false },
       NEW_PASSWORD,
     ],
     ["signing out everywhere", "/revoke-sessions", {}, PASSWORD],
@@ -1246,21 +1332,106 @@ describe("a connected assistant", () => {
     expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
   });
 
-  it("stays connected through a sign-out, a magic-link sign-in and a password change that keeps the other devices", async () => {
+  it("keeps the old password when it cannot be disconnected, and the change works on the next try", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const owner = await signIn(auth, email, PASSWORD);
+    const assistant = await connectAssistant(auth, owner);
+    const change = { currentPassword: PASSWORD, newPassword: NEW_PASSWORD };
+    await database.prisma.$executeRaw`
+      CREATE TRIGGER "refuse_disconnect" BEFORE DELETE ON "oauth_consent"
+      BEGIN SELECT RAISE(ABORT, 'refused'); END
+    `;
+
+    try {
+      const failed = await owner.post("/change-password", change);
+
+      expect(failed.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+      expect(auth.outbox.passwordChanged).toEqual([]);
+    } finally {
+      await database.prisma.$executeRaw`DROP TRIGGER "refuse_disconnect"`;
+    }
+
+    const again = await signIn(auth, email, PASSWORD);
+    const changed = await again.post("/change-password", change);
+
+    expect(changed.status).toBe(httpStatus.OK);
+    expect(auth.outbox.passwordChanged).toEqual([email]);
+    await expectDisconnected(auth, assistant, again);
+  });
+
+  it("stays connected through a sign-out and a magic-link sign-in", async () => {
     const auth = harness();
     const email = await signedUpUser(auth);
     const browser = await signIn(auth, email, PASSWORD);
     const assistant = await connectAssistant(auth, browser);
 
     await browser.post("/sign-out", {});
-    const owner = await openMagicLink(auth, email);
-    const changed = await owner.post("/change-password", {
-      currentPassword: PASSWORD,
-      newPassword: NEW_PASSWORD,
-      revokeOtherSessions: false,
+    await openMagicLink(auth, email);
+
+    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
+  });
+
+  it("is disconnected by a password reset that lands in the middle of its refresh", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const browser = await signIn(auth, email, PASSWORD);
+    const assistant = await connectAssistant(auth, browser);
+    await browser.post("/sign-out", {});
+    const resetToken = await passwordResetToken(auth, email);
+    const { adapter } = await auth.auth.$context;
+    const create = adapter.create;
+    vi.spyOn(adapter, "create").mockImplementationOnce(async (row) => {
+      expect((await resetPassword(auth, resetToken)).status).toBe(httpStatus.OK);
+      return create(row);
     });
 
-    expect(changed.status).toBe(httpStatus.OK);
-    expect((await refreshAssistant(auth, assistant)).status).toBe(httpStatus.OK);
+    await expectRefreshRefused(auth, assistant);
+
+    expect(await database.prisma.oauthRefreshToken.count({ where: { user: { email } } })).toBe(0);
+  });
+
+  it("gets no new tokens once its consent is gone", async () => {
+    const auth = harness();
+    const email = await signedUpUser(auth);
+    const assistant = await connectAssistant(auth, await signIn(auth, email, PASSWORD));
+    await database.prisma.oauthConsent.deleteMany({ where: { user: { email } } });
+
+    await expectRefreshRefused(auth, assistant);
+
+    expect(
+      await database.prisma.oauthRefreshToken.count({
+        where: { user: { email }, revoked: null },
+      }),
+    ).toBe(0);
+  });
+
+  it("counts as used on the day it is disconnected, unless its metadata document keeps that date", async () => {
+    const auth = harness();
+    const owner = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const stranger = await signIn(auth, await signedUpUser(auth), PASSWORD);
+    const { clientId: registered } = await connectAssistant(auth, owner);
+    const { clientId: documented } = await connectAssistant(auth, owner);
+    const { clientId: strangers } = await connectAssistant(auth, stranger);
+    const clientIds = [registered, documented, strangers];
+    await database.prisma.oauthClient.updateMany({
+      where: { clientId: { in: clientIds } },
+      data: { updatedAt: LONG_AGO },
+    });
+    await database.prisma.oauthClient.update({
+      where: { clientId: documented },
+      data: { clientDiscoveryId: "cimd" },
+    });
+    const disconnectedAt = Date.now();
+
+    expect((await owner.post("/revoke-sessions", {})).status).toBe(httpStatus.OK);
+
+    const clients = await database.prisma.oauthClient.findMany({
+      where: { clientId: { in: clientIds } },
+    });
+    const updatedAt = new Map(clients.map((client) => [client.clientId, client.updatedAt]));
+    expect(updatedAt.get(registered)?.getTime()).toBeGreaterThanOrEqual(disconnectedAt);
+    expect(updatedAt.get(documented)).toEqual(LONG_AGO);
+    expect(updatedAt.get(strangers)).toEqual(LONG_AGO);
   });
 });

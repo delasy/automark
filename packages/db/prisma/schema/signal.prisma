@@ -7,6 +7,7 @@ model Signal {
   authorName       String?
   authorHandle     String?
   authorProfileUrl String?
+  authorMemberUrl  String?
   authorHeadline   String?
   companyName      String?
   companyDomain    String?
@@ -21,6 +22,7 @@ model Signal {
 
   @@unique([source, externalId])
   @@index([authorProfileUrl])
+  @@index([authorMemberUrl])
   @@index([createdAt])
   @@map("signal")
 }

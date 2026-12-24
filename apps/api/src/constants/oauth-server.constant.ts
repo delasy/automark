@@ -1,3 +1,5 @@
+import { time } from "@huglead/shared/constants";
+
 export const oauthServer = {
   ISSUER_PATH: "/api/auth",
   MCP_PATH: "/mcp",
@@ -11,4 +13,7 @@ export const oauthServer = {
     "/api/auth/oauth2/revoke",
     "/api/auth/oauth2/userinfo",
   ],
+  UNUSED_CLIENT_RETENTION_MS: 3 * time.THIRTY_DAYS,
+  CLIENT_CLEANUP_BATCH_SIZE: 500,
+  CLIENT_CLEANUP_BATCHES_PER_RUN: 50,
 } as const;

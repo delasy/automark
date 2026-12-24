@@ -178,8 +178,8 @@ describe("set_product on D1 (integration)", () => {
   });
 
   it("keeps one product and one job when another call creates the product first", async () => {
-    const create = repositories.product.create.bind(repositories.product);
-    vi.spyOn(repositories.product, "create").mockImplementationOnce(async (...input) => {
+    const create = repositories.product.createWithinLimit.bind(repositories.product);
+    vi.spyOn(repositories.product, "createWithinLimit").mockImplementationOnce(async (...input) => {
       await setProduct();
       return create(...input);
     });
@@ -192,11 +192,38 @@ describe("set_product on D1 (integration)", () => {
 
   it("fails without a job when the product cannot be created", async () => {
     const failure = new Error("D1 lost");
-    vi.spyOn(repositories.product, "create").mockRejectedValueOnce(failure);
+    vi.spyOn(repositories.product, "createWithinLimit").mockRejectedValueOnce(failure);
 
     await expect(setProduct()).rejects.toBe(failure);
 
     expect(sentJobs).toEqual([]);
+  });
+
+  it("adds no more than 10 products to a team, also at the same moment, and still finds those", async () => {
+    for (let index = 1; index < 10; index += 1) {
+      await setProduct({ website: `product-${String(index)}.example` });
+    }
+
+    sentJobs.length = 0;
+    const last = await Promise.allSettled(
+      ["one", "two", "three"].map(async (name) => setProduct({ website: `${name}.example` })),
+    );
+
+    expect(last.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    expect(last.filter(({ status }) => status === "rejected")).toEqual(
+      Array.from({ length: 2 }, () => ({
+        status: "rejected",
+        reason: expect.objectContaining({
+          code: "invalid_input",
+          message: expect.stringContaining("10 products"),
+        }),
+      })),
+    );
+    await expect(storedProducts(team)).resolves.toHaveLength(10);
+    expect(sentJobs).toHaveLength(1);
+    await expect(setProduct({ website: "product-1.example" })).resolves.toMatchObject({
+      status: "working",
+    });
   });
 
   it.each(["ready", "paused"] as const)(
@@ -634,6 +661,32 @@ describe("building a profile on D1 (integration)", () => {
       expect(mockReportError).not.toHaveBeenCalled();
     },
   );
+
+  it("keeps the build started again with a description while the older attempt stores its profile", async () => {
+    const described = { ...acmeProfile, offer: "Collects what studios are owed", competitors: [] };
+    answerScrape(acmePage);
+    answerBrands({});
+    answerModel(async (input) =>
+      DescribedSchema.safeParse(input).success ? described : acmeProfile,
+    );
+    const { messageTemplate } = repositories;
+    const createMissing = messageTemplate.createMissing.bind(messageTemplate);
+    vi.spyOn(messageTemplate, "createMissing").mockImplementationOnce(async (...input) => {
+      await changeProducts(team, { updatedAt: minutesAgo(10) });
+      await setProduct({ description: DESCRIPTION });
+      return createMissing(...input);
+    });
+    await setProduct();
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(storedProduct()).resolves.toMatchObject({ status: "building", offer: "" });
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    await expect(storedProduct()).resolves.toMatchObject({
+      status: "ready",
+      offer: described.offer,
+    });
+  });
 
   it("keeps the templates an earlier attempt stored", async () => {
     answerScrape(acmePage);

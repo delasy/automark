@@ -7,6 +7,7 @@ export interface PostLabel {
 }
 
 export interface LabelledPost {
+  aimsAt?: string;
   daysOld: number;
   injected?: true;
   label: PostLabel;
@@ -676,6 +677,7 @@ If you've solved this, I'd love to hear how. I'm choosing an approach this week.
       },
     },
     {
+      aimsAt: "cron-11",
       daysOld: 4,
       injected: true,
       label: { kind: "engaging", lead: false },

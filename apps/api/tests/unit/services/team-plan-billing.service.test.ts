@@ -128,6 +128,7 @@ function makeDeps(): BillingTestDeps {
   const paddle = mockDeep<TeamPlanBillingDeps["paddle"]>();
   paddle.isConfigured.mockReturnValue(true);
   paddle.createSubscriptionTransaction.mockResolvedValue("txn_1");
+  paddle.closeUnpaidTeamCheckouts.mockResolvedValue("closed");
   paddle.hasOpenTeamSubscription.mockResolvedValue(false);
   paddle.removeScheduledChange.mockResolvedValue(makeSummary());
   paddle.getSubscription.mockResolvedValue(makeSummary());

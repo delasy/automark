@@ -20,6 +20,10 @@ declare global {
 
 type FakeTurnstileIssue = "on-demand" | "on-render";
 
+export const TURNSTILE_LOAD_ERROR =
+  "Couldn't load the human check. Turn off any ad blocker, then reload the page.";
+export const TURNSTILE_URL = "https://challenges.cloudflare.com/**";
+
 const FAKE_TURNSTILE_TOKEN_PREFIX = "e2e-turnstile-token-";
 const CAPTCHA_HEADER = "x-captcha-response";
 

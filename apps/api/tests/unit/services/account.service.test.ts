@@ -1,5 +1,5 @@
 import type { Account, PrismaClient, User } from "@huglead/db";
-import { httpStatus, routes } from "@huglead/shared/constants";
+import { errors, httpStatus, routes } from "@huglead/shared/constants";
 import { postSignInPath, withReturnPath } from "@huglead/shared/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ const {
   mockUnlinkAccount,
   mockRevokeGoogleToken,
   mockReportError,
+  mockTryAcquire,
 } = await vi.hoisted(async () => {
   const { mockDeep } = await import("vitest-mock-extended");
   return {
@@ -23,6 +24,7 @@ const {
     mockUnlinkAccount: vi.fn<(args: unknown) => Promise<unknown>>(),
     mockRevokeGoogleToken: vi.fn<(token: string) => Promise<void>>(),
     mockReportError: vi.fn(),
+    mockTryAcquire: vi.fn<(email: string) => Promise<boolean>>(),
   };
 });
 
@@ -39,6 +41,10 @@ vi.mock("../../../src/env.js", () => ({
 
 vi.mock("../../../src/lib/auth-google-revoke.js", () => ({
   revokeGoogleToken: mockRevokeGoogleToken,
+}));
+
+vi.mock("../../../src/lib/magic-link-throttle.js", () => ({
+  magicLinkSendThrottle: { tryAcquire: mockTryAcquire },
 }));
 
 vi.mock("../../../src/lib/auth.js", () => ({
@@ -90,6 +96,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockTryAcquire.mockResolvedValue(true);
 });
 
 describe("AccountService.resolveLoginMethod", () => {
@@ -133,6 +140,42 @@ describe("AccountService.resolveLoginMethod", () => {
 
     expect(result).toBe("magic_link_sent");
     expect(mockHandler).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, UserWithAccounts | null]>([
+    ["a passwordless account", makeUser({ accounts: [] })],
+    ["no account", null],
+  ])(
+    "refuses an email with %s with 429 once its links run out, sending nothing",
+    async (_who, user) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce(user);
+      mockTryAcquire.mockResolvedValueOnce(false);
+
+      await expect(
+        new AccountService().resolveLoginMethod("alice@huglead.com", new Headers()),
+      ).rejects.toMatchObject({
+        status: httpStatus.TOO_MANY_REQUESTS,
+        message: errors.TOO_MANY_REQUESTS,
+      });
+
+      expect(mockTryAcquire).toHaveBeenCalledExactlyOnceWith("alice@huglead.com");
+      expect(mockHandler).not.toHaveBeenCalled();
+    },
+  );
+
+  it("never counts an email that signs in with a password", async () => {
+    mockPrisma.user.findUnique.mockResolvedValueOnce(
+      makeUser({ accounts: [{ providerId: "credential", password: "hash" }] }),
+    );
+    mockTryAcquire.mockResolvedValue(false);
+
+    const result = await new AccountService().resolveLoginMethod(
+      "alice@huglead.com",
+      new Headers(),
+    );
+
+    expect(result).toBe("password");
+    expect(mockTryAcquire).not.toHaveBeenCalled();
   });
 
   it("reports a non-ok magic-link response to error tracking but still returns magic_link_sent", async () => {

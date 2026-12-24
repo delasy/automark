@@ -9,7 +9,7 @@ import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
 import { Note } from "../Note";
 import { BillingAddressCard } from "./billing/BillingAddressCard";
-import { getCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
+import { getOnboardingCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
 import { PlanPaymentFrame } from "./billing/plan/PlanPaymentFrame";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
@@ -57,7 +57,7 @@ export function OnboardingPaymentStep({
           return;
         }
 
-        setFailure(getCheckoutErrorMessage(err));
+        setFailure(getOnboardingCheckoutErrorMessage(err));
       });
   }, [attempt, onActivationPending, startCheckout, teamId]);
 
@@ -94,7 +94,7 @@ export function OnboardingPaymentStep({
           role="alert"
           tone="danger"
         >
-          {failure} Nothing has been charged.
+          {failure}
         </Note>
       ) : transactionId === null ? (
         <div className="grid min-h-123 place-items-center">

@@ -14,6 +14,7 @@ export const routes = {
   login: "/login",
   loginLinkSent: "/login-link-sent",
   oauthConsent: "/oauth/consent",
+  oauthError: "/oauth/error",
   oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
   onboardingTeam: (teamId: string) => `/onboarding?team=${encodeURIComponent(teamId)}`,

@@ -15,6 +15,7 @@ import {
   seedTeam,
   seedUser,
 } from "../helpers/d1-fixtures.js";
+import { readPlans } from "../helpers/query-plan.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -555,5 +556,19 @@ describe("TeamRepository.listPayingIdsWithLeads on D1", () => {
     await expect(
       teams().listPayingIdsWithLeads({ createdBefore, createdSince, statuses: ["new", "ready"] }),
     ).resolves.toEqual(["t_two_leads"]);
+  });
+
+  it("reads only the leads of the window, not all of a team's leads", async () => {
+    const plans = await readPlans(d1, async () =>
+      teams().listPayingIdsWithLeads({
+        createdBefore: new Date("2026-06-02T07:00:00.000Z"),
+        createdSince: new Date("2026-06-01T07:00:00.000Z"),
+        statuses: ["new", "ready"],
+      }),
+    );
+
+    expect(plans.flat().join("\n")).toContain(
+      "lead_teamId_createdAt_idx (teamId=? AND createdAt>? AND createdAt<?)",
+    );
   });
 });

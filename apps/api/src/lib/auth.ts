@@ -21,7 +21,6 @@ import {
 import { fetchClientMetadataResource } from "./client-metadata.js";
 import { reportError, withErrorScope } from "./error-reporting.js";
 import { derivedUuid } from "./idempotency.js";
-import { magicLinkSendThrottle } from "./magic-link-throttle.js";
 import { capturePosthogEvent } from "./posthog.js";
 import { addRequestLineFields } from "./request-timing.js";
 
@@ -102,16 +101,8 @@ function dispatchEmailChanged({ email, newEmail }: EmailChangedParams): Promise<
   return Promise.resolve();
 }
 
-async function sendThrottledMagicLink({ email, url }: MagicLinkParams): Promise<void> {
-  if (!(await magicLinkSendThrottle.tryAcquire(email))) {
-    return;
-  }
-
-  await emailService.sendMagicLink(email, url);
-}
-
-function dispatchMagicLink(params: MagicLinkParams): Promise<void> {
-  runInBackground(sendThrottledMagicLink(params), { stage: "magic-link-send" });
+function dispatchMagicLink({ email, url }: MagicLinkParams): Promise<void> {
+  runInBackground(emailService.sendMagicLink(email, url), { stage: "magic-link-send" });
 
   return Promise.resolve();
 }
@@ -145,9 +136,11 @@ export const auth = createAuth({
   mcpResource,
   oauthLoginPage: `${env.APP_URL}${routes.oauthSignIn}`,
   oauthConsentPage: `${env.APP_URL}${routes.oauthConsent}`,
+  errorPage: `${env.APP_URL}${routes.oauthError}`,
   fetchClientMetadataResource,
   onUserCreated: reportSignup,
   onSessionUser: (userId) => addRequestLineFields({ userId }),
+  runInBackground: (task) => runInBackground(task, { stage: "auth-background" }),
 });
 
 runInBackground(auth.$context, { stage: "auth-init" });

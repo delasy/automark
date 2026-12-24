@@ -17,11 +17,12 @@ import { EXCLUDED_DOMAINS, toSignal, VendorDateSchema, type WebPage } from "./we
 
 const CREATE = "monitor_create";
 const DELETE = "monitor_delete";
-const LIST = "monitor_list";
+export const LIST = "monitor_list";
 const RUN = "monitor_run";
 const LIMIT_EXCEEDED = "MONITOR_LIMIT_EXCEEDED";
+const QUERY_TAG_PREFIX = "query-";
 
-const MonitorSchema = z.object({ id: z.string().min(1) });
+export const MonitorSchema = z.object({ id: z.string().min(1) });
 const MonitorListSchema = z.object({ data: z.array(MonitorSchema) });
 const DeletedSchema = z.object({ deleted: z.literal(true) });
 
@@ -43,12 +44,21 @@ const MonitorResultsSchema = z.object({
     .nullish(),
 });
 
-function monitorPath(monitorId: string): `/${string}` {
+export function monitorPath(monitorId: string): `/${string}` {
   return `/monitors/${encodeURIComponent(monitorId)}`;
 }
 
 function queryTag(queryId: string): string {
-  return `query-${queryId}`;
+  return `${QUERY_TAG_PREFIX}${queryId}`;
+}
+
+export function taggedQueryId(tags: readonly string[]): string | null {
+  const tag = tags.find((value) => value.startsWith(QUERY_TAG_PREFIX));
+  return tag === undefined ? null : tag.slice(QUERY_TAG_PREFIX.length);
+}
+
+export function isNotFound(err: unknown): boolean {
+  return err instanceof VendorError && err.status === httpStatus.NOT_FOUND;
 }
 
 async function listMonitors(client: ContextDevClient, queryId: string): Promise<string[]> {
@@ -63,7 +73,7 @@ async function listMonitors(client: ContextDevClient, queryId: string): Promise<
   return data.map(({ id }) => id);
 }
 
-async function deleteMonitor(client: ContextDevClient, monitorId: string): Promise<void> {
+export async function deleteMonitor(client: ContextDevClient, monitorId: string): Promise<void> {
   try {
     await client.request({
       operation: DELETE,
@@ -72,7 +82,7 @@ async function deleteMonitor(client: ContextDevClient, monitorId: string): Promi
       schema: DeletedSchema,
     });
   } catch (err) {
-    if (!(err instanceof VendorError) || err.status !== httpStatus.NOT_FOUND) {
+    if (!isNotFound(err)) {
       throw err;
     }
   }

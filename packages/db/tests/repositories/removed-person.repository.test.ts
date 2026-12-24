@@ -17,4 +17,20 @@ describe("RemovedPersonRepository on D1", () => {
       new Set(["hash_removed"]),
     );
   });
+
+  it("lists the hashes added since a date", async () => {
+    const removed = new RemovedPersonRepository(d1.client);
+    const since = new Date("2026-06-01T00:00:00.000Z");
+    await d1.client.removedPerson.createMany({
+      data: [
+        { profileHash: "hash_before", createdAt: new Date(since.getTime() - 1) },
+        { profileHash: "hash_since", createdAt: since },
+      ],
+    });
+    await removed.add("hash_now");
+
+    await expect(removed.listHashesSince(since)).resolves.toEqual(
+      new Set(["hash_now", "hash_since"]),
+    );
+  });
 });
