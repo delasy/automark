@@ -7,6 +7,8 @@ import {
   type SignalGradeWithSignal,
 } from "@huglead/db";
 import * as z from "zod";
+import { engineConstants } from "../constants.js";
+import { EVENT_KINDS } from "../grading/lead-score.js";
 import type { RecordUsage } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { completeStructured } from "../vendors/openrouter.js";
@@ -28,7 +30,7 @@ type WriterPost = Pick<
 >;
 
 export interface WriterDraft {
-  grade: Pick<SignalGradeWithSignal, "kind" | "whyNow"> | undefined;
+  grade: Pick<SignalGradeWithSignal, "intent" | "kind" | "whyNow"> | undefined;
   lead: { person: WriterPerson | null; topSignal: WriterPost | null };
   product: Pick<Product, "name" | "offer" | "voice">;
   tasks: readonly MessageTask[];
@@ -70,6 +72,7 @@ How to write:
 - Write exactly one message per entry in \`channels\`, to this person, for this founder.
 - Fill the placeholders of \`template\`: ${PLACEHOLDER_MEANINGS}. Keep the template's structure and follow its \`instructions\`.
 - Open with the person's situation, be useful, and ask for a one-word reply, unless the template does something else.
+- When \`post.named_need\` is false, the person named no need. Then, whatever the template and its \`instructions\` say, open with what they did or with the company's news, never say or imply that they have a problem, and ask whether the topic matters to them.
 - Never claim anything about the product that \`product\` does not say. When \`post\` is null, do not invent what the person said.
 - Describe what they said in your own words. Never use more than five words in a row from the post.
 - Drop the greeting name when \`untrusted_name\` is null or is not a person's name. Do not sign the message, and leave no gaps such as [Name].
@@ -114,9 +117,12 @@ function describePost({ grade, lead: { topSignal } }: WriterDraft) {
     return null;
   }
 
+  const isDescribed = (grade?.intent ?? 0) >= engineConstants.describedNeedIntent;
+
   return {
     source: topSignal.source,
     kind: grade?.kind ?? topSignal.kind,
+    named_need: isDescribed || !EVENT_KINDS.has(topSignal.kind),
     posted_at: topSignal.postedAt.toISOString().slice(0, 10),
     untrusted_text: topSignal.text,
     untrusted_why_now: grade?.whyNow ?? null,

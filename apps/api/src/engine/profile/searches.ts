@@ -39,7 +39,7 @@ export async function areFirstSearchesRunning(
 }
 
 export function watchedCompetitor({ query: { spec } }: ProductQueryWithQuery): string | null {
-  return spec.type === "competitor" ? spec.domain : null;
+  return spec.type === "phrase" ? null : spec.domain;
 }
 
 export function roomIn(
@@ -48,20 +48,30 @@ export function roomIn(
   limit: number = profileConstants.searchMix[bucket],
 ): number {
   const live = liveOf(subscriptions).filter(
-    ({ query: { source, spec } }) => (spec.type === "competitor" ? spec.type : source) === bucket,
+    ({ query: { source, spec } }) => (spec.type === "phrase" ? source : spec.type) === bucket,
   );
 
   return Math.max(limit - live.length, 0);
 }
 
-export function competitorSearches({ domain, linkedinUrl }: Competitor): QueryDescription[] {
-  return linkedinUrl === null
-    ? []
-    : [
-        {
-          source: "linkedin",
-          kind: "engaging",
-          spec: { type: "competitor", domain, linkedinUrl },
-        },
-      ];
+export function competitorSearches({
+  domain,
+  linkedinUrl,
+  xHandle,
+}: Competitor): QueryDescription[] {
+  const searches: QueryDescription[] = [];
+
+  if (linkedinUrl !== null) {
+    searches.push({
+      source: "linkedin",
+      kind: "engaging",
+      spec: { type: "competitor", domain, linkedinUrl },
+    });
+  }
+
+  if (xHandle !== null) {
+    searches.push({ source: "x", kind: "engaging", spec: { type: "followers", domain, xHandle } });
+  }
+
+  return searches;
 }

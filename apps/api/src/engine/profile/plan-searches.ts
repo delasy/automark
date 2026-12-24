@@ -45,6 +45,7 @@ const COMMON_WORDS: ReadonlySet<string> = new Set(
   ].flatMap((line) => line.split(" ")),
 );
 
+const COMPETITOR_BUCKETS = ["competitor", "followers"] as const;
 const COMPANY_KINDS = ["hiring", "funding", "launch"] as const;
 
 const BuyerSearchesSchema = z.array(z.object({ phrase: z.string(), kind: z.enum(BUYER_KINDS) }));
@@ -83,11 +84,13 @@ function planCompetitors(
   subscriptions: readonly ProductQueryWithQuery[],
 ): QueryDescription[] {
   const known = new Set(subscriptions.map(({ query }) => query.fingerprint));
-
-  return competitors
+  const missing = competitors
     .flatMap(competitorSearches)
-    .filter((search) => !known.has(queryFingerprint(search)))
-    .slice(0, roomIn("competitor", subscriptions));
+    .filter((search) => !known.has(queryFingerprint(search)));
+
+  return COMPETITOR_BUCKETS.flatMap((bucket) =>
+    missing.filter(({ spec }) => spec.type === bucket).slice(0, roomIn(bucket, subscriptions)),
+  );
 }
 
 function distinctiveTerms({ competitors, icp, name, offer, painPoints }: Product): string[] {

@@ -324,7 +324,7 @@ describe("building a profile on D1 (integration)", () => {
   it("turns the website into a profile with templates, and records what every call cost", async () => {
     const scrapes = answerScrape(acmePage);
     const model = answerModel(acmeProfile);
-    answerBrands({ "rival.example": { linkedin: LINKEDIN_PAGE } });
+    answerBrands({ "rival.example": { linkedin: LINKEDIN_PAGE, x: "https://x.com/rival" } });
     await setProduct();
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
@@ -346,6 +346,7 @@ describe("building a profile on D1 (integration)", () => {
             name: "Rival",
             domain: "rival.example",
             linkedin_url: "https://linkedin.com/company/rival",
+            x_handle: "rival",
           },
         ],
       },
@@ -575,8 +576,9 @@ describe("building a profile on D1 (integration)", () => {
           name: "Rival",
           domain: "rival.example",
           linkedinUrl: "https://linkedin.com/company/rival",
+          xHandle: null,
         },
-        { name: "Broken", domain: "broken.example", linkedinUrl: null },
+        { name: "Broken", domain: "broken.example", linkedinUrl: null, xHandle: null },
       ],
     });
     expect(mockReportError).toHaveBeenCalledTimes(1);
@@ -596,6 +598,30 @@ describe("building a profile on D1 (integration)", () => {
 
     await expect(storedProduct()).resolves.toMatchObject({
       competitors: [{ domain: "rival.example", linkedinUrl: null }],
+    });
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a profile", "https://x.com/Rival_HQ", "rival_hq"],
+    ["a profile under the old name", "http://www.twitter.com/rival/?lang=en", "rival"],
+    ["one post", "https://x.com/rival/status/100", null],
+    ["a share link", "https://twitter.com/intent/tweet?text=Rival", null],
+    ["a page of X itself", "https://x.com/home", null],
+    ["no profile", "https://x.com", null],
+    ["a page on another host", "https://evil.example/rival", null],
+    ["a bare handle", "@rival", null],
+    ["nothing", "", null],
+  ])("reads the X handle of a competitor from %s", async (_case, x, xHandle) => {
+    answerScrape(acmePage);
+    answerModel(acmeProfile);
+    answerBrands({ "rival.example": { x } });
+    await setProduct();
+
+    await deliverBuildJobs();
+
+    await expect(storedProduct()).resolves.toMatchObject({
+      competitors: [{ domain: "rival.example", linkedinUrl: null, xHandle }],
     });
     expect(mockReportError).not.toHaveBeenCalled();
   });

@@ -134,6 +134,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
       post: {
         source: "reddit",
         kind: "complaining",
+        named_need: true,
         posted_at: "2026-12-23",
         untrusted_text: "Every month I chase the same three clients.",
         untrusted_why_now: "Lost an evening to reminders.",
@@ -148,6 +149,25 @@ describe("writing a lead's messages on D1 (integration)", () => {
     });
     expect(mockReportMessage).not.toHaveBeenCalled();
     expect(sentJobs).toEqual([]);
+  });
+
+  it.each([
+    ["an engager graded as describing", "engaging", { intent: 69, kind: "describing" }, false],
+    ["news without a graded intent", "funding", {}, false],
+    ["an engager with a problem", "engaging", { intent: 70, kind: "engaging" }, true],
+    ["an asker graded as funding", "asking", { intent: 20, kind: "funding" }, true],
+  ] as const)("tells the writer whether %s named a need", async (_, foundAs, grade, named) => {
+    const lead = await seedWritableLead({ grade, signal: { kind: foundAs } });
+    const calls = serveWriter(
+      writes([
+        { channel: "reply", text: REPLY },
+        { channel: "direct", text: DIRECT },
+      ]),
+    );
+
+    await deliverDraft(lead.id);
+
+    expect(calls[0]?.input).toMatchObject({ post: { named_need: named } });
   });
 
   it("writes to a company without a post or a person", async () => {

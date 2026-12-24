@@ -63,6 +63,8 @@ export const UsageProviderSchema = z.enum([
 export type UsageProvider = z.infer<typeof UsageProviderSchema>;
 export const UsageProvider = UsageProviderSchema.enum;
 
+const XHandleSchema = z.string().regex(/^\w+$/);
+
 export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("phrase"),
@@ -73,6 +75,7 @@ export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
       .regex(/[\p{L}\p{N}]/u),
   }),
   z.object({ type: z.literal("competitor"), domain: z.string().min(1), linkedinUrl: z.url() }),
+  z.object({ type: z.literal("followers"), domain: z.string().min(1), xHandle: XHandleSchema }),
 ]);
 export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;
 
@@ -80,6 +83,7 @@ export const ProductCompetitorSchema = z.object({
   name: z.string().min(1),
   domain: z.string().min(1),
   linkedinUrl: z.url().nullable(),
+  xHandle: XHandleSchema.nullable().default(null),
 });
 export type ProductCompetitor = z.infer<typeof ProductCompetitorSchema>;
 

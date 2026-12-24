@@ -181,6 +181,22 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
     await expect(storedIds()).resolves.toEqual([]);
   });
 
+  it("skips a search that asks for followers on X, without a paid call", async () => {
+    const query = await subscribeTo("linkedin", {
+      type: "followers",
+      domain: "orbit.example",
+      xHandle: "orbit_hq",
+    });
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    await expect(storedIds()).resolves.toEqual([]);
+    await expect(prisma.providerUsage.count()).resolves.toBe(0);
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
+      extra: { queryId: query.id },
+    });
+  });
+
   it("asks for the month's most relevant posts first and after a long gap, else for the newest of a window that covers everything since the last run and its overlap", async () => {
     const query = await subscribeLinkedIn();
     const month = findPosts(FIRST_LOOK, []);

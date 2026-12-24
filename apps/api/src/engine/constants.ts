@@ -2,6 +2,7 @@ import { time } from "@huglead/shared/constants";
 
 export const engineConstants = {
   defaultIntervalMinutes: { reddit: 180, x: 180, linkedin: 1440, web: 1440 },
+  followersIntervalMinutes: 1440,
   fastestIntervalMinutes: { reddit: 60, x: 60, linkedin: 360, web: 1440 },
   intervalStepsMinutes: [1440, 360, 180, 60],
   speedUpWithinRuns: 5,
@@ -20,6 +21,8 @@ export const engineConstants = {
   graderModel: "deepseek/deepseek-v4.1-flash-1214",
   leadScoreThreshold: 70,
   scoreWeights: { intent: 0.6, fit: 0.4 },
+  describedNeedIntent: 70,
+  notBuyerMaxIntent: 10,
   whyNowMaxLength: 140,
   gradeExamplesPerOutcome: 10,
   lowGradeRetentionMs: time.THIRTY_DAYS,

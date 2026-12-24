@@ -8,6 +8,7 @@ import type { SignalSourceAdapter } from "./adapter.js";
 import { searchWords } from "./phrase-check.js";
 import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
+import { pollFollowers } from "./x-followers.js";
 import {
   isNewerPost,
   OptionalPostIdSchema,
@@ -75,8 +76,12 @@ export const adapter: SignalSourceAdapter = {
   poll: async (query, since) => {
     const { cursor, id, kind, runCount, spec } = query;
 
+    if (spec.type === "followers") {
+      return { ...(await pollFollowers(query, spec)), usage: ALREADY_RECORDED };
+    }
+
     if (spec.type === "competitor") {
-      reportMessage("X query skipped: X is searched by phrase only", "warning", {
+      reportMessage("X query skipped: it asks for a LinkedIn page", "warning", {
         extra: { queryId: id },
       });
       return { signals: [], cursor, usage: ALREADY_RECORDED };

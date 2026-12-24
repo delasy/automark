@@ -34,7 +34,7 @@ Huglead collects public posts and public profile details from Reddit, X, LinkedI
 
 - your name and links to your profile;
 - your role and company;
-- the post itself;
+- the post itself, or a public comment, reaction or follow;
 - your work contact details, where found.
 
 ### Why

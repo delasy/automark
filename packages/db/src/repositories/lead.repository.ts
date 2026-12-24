@@ -1,5 +1,5 @@
 import type { LeadMessages, LeadStatus } from "@huglead/storage-values";
-import { LeadMessagesSchema, LeadStatusSchema } from "@huglead/storage-values";
+import { LeadMessagesSchema, LeadStatusSchema, SignalKind } from "@huglead/storage-values";
 import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
@@ -260,6 +260,19 @@ export class LeadRepository {
     }
 
     return counts;
+  }
+
+  public async countWithoutEngagement(
+    productId: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<number> {
+    return tx.lead.count({
+      where: {
+        productId,
+        status: { not: LeadStatusSchema.enum.rejected },
+        NOT: { topSignal: { kind: SignalKind.engaging } },
+      },
+    });
   }
 
   public async update(

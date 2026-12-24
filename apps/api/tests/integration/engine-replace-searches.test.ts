@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dispatchDueQueries } from "../../src/engine/dispatcher.js";
 import type { planSearches } from "../../src/engine/profile/plan-searches.js";
+import { competitorSearches } from "../../src/engine/profile/searches.js";
 import { replaceDeadSearches, restartClocks } from "../../src/engine/replace-searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
@@ -45,6 +46,19 @@ function plannerOf(...phrases: string[]) {
 async function watch(product: Subscriber, phrase: string, since = START): Promise<string> {
   const { query } = await subscribeProduct(phraseQuery(product, phrase), since, sources);
   return query.id;
+}
+
+async function watchRival(product: Subscriber): Promise<void> {
+  const searches = competitorSearches({
+    name: "Rival",
+    domain: "rival.example",
+    linkedinUrl: "https://a.example/rival",
+    xHandle: "rival",
+  });
+
+  for (const search of searches) {
+    await subscribeProduct({ ...search, product }, START, sources);
+  }
 }
 
 async function findLead(product: Subscriber, queryId: string, now: Date): Promise<void> {
@@ -187,12 +201,13 @@ describe("replacing dead searches on D1 (integration)", () => {
     ]);
   });
 
-  it("drops without a replacement only while the product keeps another search", async () => {
+  it("drops without a replacement only while the product keeps another phrase", async () => {
     const covered = await seedReadySubscriber("covered");
     const bare = await seedReadySubscriber("bare");
     await watch(covered, "orbit dead");
     await watch(covered, "orbit young", day(1));
     await watch(bare, "orbit last");
+    await watchRival(bare);
     const plan = plannerOf();
 
     await replaceAt(day(7), plan);

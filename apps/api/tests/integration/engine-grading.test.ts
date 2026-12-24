@@ -810,7 +810,7 @@ describe("naming the company behind a web lead on D1 (integration)", () => {
     await deliverSignals([
       newSignal("long", { kind: "funding", text: `${longName} raised a seed round` }),
     ]);
-    answerCompany("Lumen", { intent: 20 });
+    answerCompany("Lumen", { intent: 20, fit: 50 });
     await deliverSignals([newSignal("weak", LUMEN)]);
     answerCompany("Lumen");
     await deliverSignals([newSignal("known", { ...LUMEN, companyDomain: "lumen.example" })]);
@@ -821,7 +821,7 @@ describe("naming the company behind a web lead on D1 (integration)", () => {
       companyDomain: null,
       companyName: longName,
     });
-    expect(grades.get("weak")).toMatchObject({ score: 44, signal: { companyName: null } });
+    expect(grades.get("weak")).toMatchObject({ score: 62, signal: { companyName: null } });
     expect((await storedLeads()).map(({ personKey }) => personKey)).toContain(
       "company:lumen.example",
     );
