@@ -1,6 +1,8 @@
 import { emails } from "@huglead/shared/constants";
 
-export const PRIVACY_CONTENT = `This policy speaks to two groups of people:
+export const PRIVACY_CONTENT = `Aaron Delasy, an individual, operates Huglead and is responsible for the personal data Huglead collects and uses (the "data controller"). In this policy, "we" and "us" mean Aaron Delasy.
+
+This policy speaks to two groups of people:
 
 - **Customers**, who visit this site or have a Huglead account. Part 1 is for you.
 - **People whose public posts or profiles we find.** Part 2 is for you, and you do not need an account to use it.
@@ -30,7 +32,7 @@ We send account emails, and one short email on days with new leads. You can turn
 
 Huglead collects public posts and public profile details from Reddit, X, LinkedIn, websites and news:
 
-- your name and a link to your profile;
+- your name and links to your profile;
 - your role and company;
 - the post itself;
 - your work contact details, where found.
@@ -47,7 +49,7 @@ The customer whose search found you, and that customer's AI assistant. We do not
 
 Email ${emails.privacy} with a link to your profile. You do not need an account.
 
-We delete the data. We keep only a one-way fingerprint of the profile address, so that you are never stored again.
+We delete the data. We keep only a one-way fingerprint of each profile address we know for you, so that you are never stored again.
 
 ## How long we keep data
 
@@ -74,6 +76,8 @@ We use cookies for sign-in, security and bot protection. With your consent where
 
 You can ask for a copy of your data, have it corrected, deleted or exported, and object to its use. Email ${emails.privacy}.
 
+If you think we handle your data wrongly, you can also complain to the data protection authority where you live or work.
+
 Accounts are deleted by email too. Write to ${emails.support} from your account's address.
 
 ## Changes
@@ -82,7 +86,7 @@ We announce changes to customers by email and update the date at the top of this
 
 ## Contact
 
-Write to ${emails.privacy}.
+Write to Aaron Delasy at ${emails.privacy}.
 `;
 
 export const PRIVACY_TITLE = "Huglead Privacy Policy";

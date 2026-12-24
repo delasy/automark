@@ -17,6 +17,8 @@ import {
   installFakeTurnstile,
   issueTurnstileToken,
   recordCaptchas,
+  TURNSTILE_LOAD_ERROR,
+  TURNSTILE_URL,
 } from "./support/turnstile";
 
 const ALREADY_EXISTS =
@@ -203,6 +205,10 @@ test.describe("Signup page (guest)", () => {
         page.getByText(/Resend available in \d+s$/u),
         "a sent email should start the resend cooldown",
       ).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: "Verification email sent" }),
+        "a sent email should be announced without the countdown",
+      ).toHaveText("Verification email sent");
       await expect
         .poll(() => verificationEmailCount(apiRequest, email), {
           message: "the resend should email a new verification link",
@@ -305,6 +311,44 @@ test.describe("Signup page (guest)", () => {
       fakeTurnstileToken(1),
       fakeTurnstileToken(2),
     ]);
+  });
+
+  test("a blocked Turnstile script says so, and coming back to the review step loads it again", async ({
+    page,
+  }, testInfo) => {
+    const loadError = page.getByRole("alert").filter({ hasText: TURNSTILE_LOAD_ERROR });
+    const reviewHeading = page.getByRole("heading", { name: "Review and accept" });
+    const returnToReview = async () => {
+      await page.getByRole("button", { name: "Back to profile", exact: true }).click();
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(reviewHeading).toBeVisible();
+    };
+
+    await test.step("reach the review step while the script is blocked", async () => {
+      await page.route(TURNSTILE_URL, (route) => route.abort());
+      await page.goto(routes.signup);
+      await enterEmailStep(page, uniqueEmail(testInfo.parallelIndex));
+      await enterProfileStep(page, "E2E Blocked Turnstile Signup");
+      await expect(reviewHeading).toBeVisible();
+      await expect(loadError).toBeVisible();
+    });
+
+    await test.step("return to the review step while a blocker answers with an empty script", async () => {
+      await page.unroute(TURNSTILE_URL);
+      await page.route(TURNSTILE_URL, (route) =>
+        route.fulfill({ body: "", contentType: "text/javascript" }),
+      );
+      await returnToReview();
+      await expect(loadError).toBeVisible();
+    });
+
+    await test.step("return to the review step once the script loads, and create account is enabled", async () => {
+      await page.unroute(TURNSTILE_URL);
+      await returnToReview();
+      await expect(loadError).toHaveCount(0);
+      await page.getByRole("checkbox", { name: TERMS_CHECKBOX_NAME }).check();
+      await expect(createAccountButton(page)).toBeEnabled();
+    });
   });
 
   test("an already-registered email surfaces the specific error, not the generic one", async ({

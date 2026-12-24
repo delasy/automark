@@ -15,15 +15,33 @@ const TURNSTILE_SCRIPT_SRC =
 
 const TURNSTILE_FLEXIBLE_MIN_WIDTH_PX = 300;
 
+export type TurnstileFailure = "challenge" | "load";
+
 interface UseTurnstileArgs {
   containerRef: React.RefObject<HTMLDivElement | null>;
   enabled: boolean;
-  onError: () => void;
+  onError: (failure: TurnstileFailure) => void;
   onToken: (token: string) => void;
 }
 
 export interface TurnstileHandle {
   reset: () => void;
+}
+
+function appendTurnstileScript(): HTMLScriptElement {
+  const script = document.createElement("script");
+  script.src = TURNSTILE_SCRIPT_SRC;
+  script.async = true;
+  script.defer = true;
+  script.addEventListener("error", () => script.remove());
+  script.addEventListener("load", () => {
+    if (window.turnstile === undefined) {
+      script.remove();
+    }
+  });
+  document.head.appendChild(script);
+
+  return script;
 }
 
 export function useTurnstile({
@@ -62,25 +80,27 @@ export function useTurnstile({
       return undefined;
     }
 
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${TURNSTILE_SCRIPT_SRC}"]`,
-    );
+    const script =
+      document.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT_SRC}"]`) ??
+      appendTurnstileScript();
 
-    if (existing) {
-      const handler = () => setScriptReady(true);
-      existing.addEventListener("load", handler);
-      return () => existing.removeEventListener("load", handler);
-    }
+    const handleError = () => onErrorRef.current("load");
+    const handleLoad = () => {
+      if (window.turnstile === undefined) {
+        handleError();
+        return;
+      }
 
-    const handler = () => setScriptReady(true);
-    const script = document.createElement("script");
-    script.src = TURNSTILE_SCRIPT_SRC;
-    script.async = true;
-    script.defer = true;
-    script.addEventListener("load", handler);
-    document.head.appendChild(script);
+      setScriptReady(true);
+    };
 
-    return () => script.removeEventListener("load", handler);
+    script.addEventListener("error", handleError);
+    script.addEventListener("load", handleLoad);
+
+    return () => {
+      script.removeEventListener("error", handleError);
+      script.removeEventListener("load", handleLoad);
+    };
   }, [enabled]);
 
   useEffect(() => {
@@ -103,8 +123,8 @@ export function useTurnstile({
           ? "compact"
           : "flexible",
       callback: (token) => onTokenRef.current(token),
-      "error-callback": () => onErrorRef.current(),
-      "expired-callback": () => onErrorRef.current(),
+      "error-callback": () => onErrorRef.current("challenge"),
+      "expired-callback": () => onErrorRef.current("challenge"),
     });
 
     if (!widgetId) {

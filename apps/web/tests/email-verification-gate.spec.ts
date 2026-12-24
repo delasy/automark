@@ -60,13 +60,29 @@ test.describe("Email verification gate (new account)", () => {
 
       const sentBefore = (await verificationLinks(apiRequest, subject.email)).length;
 
-      await test.step("resend the verification email", async () => {
-        const resend = page.getByRole("button", { name: "Resend verification email" });
-        await resend.click();
+      await test.step("resend while the connection drops, and the button offers a retry", async () => {
+        await page.route(
+          "**/api/auth/send-verification-email",
+          (route) => route.abort("connectionreset"),
+          { times: 1 },
+        );
+        await page.getByRole("button", { name: "Resend verification email" }).click();
         await expect(
-          page.getByRole("button", { name: /^Resend available in \d+s$/u }),
-          "a sent email should start the resend cooldown",
+          page.getByRole("button", { name: "Couldn't resend, try again" }),
+          "a dropped resend should offer a retry",
+        ).toBeEnabled();
+      });
+
+      await test.step("resend the verification email", async () => {
+        await page.getByRole("button", { name: "Couldn't resend, try again" }).click();
+        await expect(
+          page.getByRole("button", { name: "Verification email sent" }),
+          "a sent email should pause resending",
         ).toBeDisabled();
+        await expect(
+          page.getByText(/^Resend available in \d+s$/u),
+          "a sent email should start the resend cooldown",
+        ).toBeVisible();
       });
 
       const verifyLink = await test.step("a new verification link is in the outbox", async () => {

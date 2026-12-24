@@ -13,7 +13,7 @@ import { captureAnalyticsEvent, identifyAnalyticsUser } from "../lib/analytics";
 import { signUp } from "../lib/auth-client";
 import { useAuthRedirect } from "./useAuthRedirect";
 import { useResendVerification, type UseResendVerificationResult } from "./useResendVerification";
-import type { TurnstileHandle } from "./useTurnstile";
+import type { TurnstileFailure, TurnstileHandle } from "./useTurnstile";
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
 import { useSetVisitorSession } from "./useVisitorSession";
 
@@ -58,7 +58,7 @@ interface UseSignupFlowResult {
   form: ReturnType<typeof useForm<SignupValues>>;
   goBack: (to: SignupStep) => void;
   isSubmitting: boolean;
-  onTurnstileError: () => void;
+  onTurnstileError: (failure: TurnstileFailure) => void;
   onTurnstileToken: (token: string) => void;
   redirectTo: string;
   resendVerification: UseResendVerificationResult;
@@ -100,10 +100,13 @@ export function useSignupFlow(): UseSignupFlowResult {
     [invited],
   );
 
-  const handleTurnstileError = useCallback(() => {
-    onTurnstileError();
-    captureFailure("turnstile");
-  }, [captureFailure, onTurnstileError]);
+  const handleTurnstileError = useCallback(
+    (failure: TurnstileFailure) => {
+      onTurnstileError(failure);
+      captureFailure("turnstile");
+    },
+    [captureFailure, onTurnstileError],
+  );
 
   const form = useForm<SignupValues>({
     resolver: zodResolver(SignupSchema),

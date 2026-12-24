@@ -1,5 +1,6 @@
 import { Button, Text } from "@huglead/ui";
 import type { UseResendVerificationResult } from "../../hooks/useResendVerification";
+import { ResendVerificationStatus } from "./ResendVerificationStatus";
 
 interface ResendVerificationCaptionProps {
   resendVerification: UseResendVerificationResult;
@@ -35,21 +36,24 @@ export function ResendVerificationCaption({
   const { action, lead } = captionCopy(resendVerification);
 
   return (
-    <Text aria-live="polite" className="mt-5.5 text-center text-fg-muted">
-      {lead}
-      {action === null ? null : (
-        <>
-          {" "}
-          <Button
-            disabled={status === "sending"}
-            onClick={resend}
-            touchTarget={false}
-            variant="inline"
-          >
-            {action}
-          </Button>
-        </>
-      )}
-    </Text>
+    <>
+      <Text className="mt-5.5 text-center text-fg-muted">
+        {lead}
+        {action === null ? null : (
+          <>
+            {" "}
+            <Button
+              disabled={status === "sending"}
+              onClick={resend}
+              touchTarget={false}
+              variant="inline"
+            >
+              {action}
+            </Button>
+          </>
+        )}
+      </Text>
+      <ResendVerificationStatus status={status} />
+    </>
   );
 }

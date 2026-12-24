@@ -1,10 +1,14 @@
 "use client";
 
 import { useImperativeHandle, useRef, type Ref } from "react";
-import { useTurnstile, type TurnstileHandle } from "../../hooks/useTurnstile";
+import {
+  useTurnstile,
+  type TurnstileFailure,
+  type TurnstileHandle,
+} from "../../hooks/useTurnstile";
 
 interface TurnstileWidgetProps {
-  onError: () => void;
+  onError: (failure: TurnstileFailure) => void;
   onToken: (token: string) => void;
   ref?: Ref<TurnstileHandle>;
 }
