@@ -46,7 +46,7 @@ const liveSubscriber = {
   team: { deletedAt: null },
 } satisfies Prisma.ProductQueryWhereInput;
 
-function decodeSpec(value: unknown): SignalQuerySpec {
+export function decodeSpec(value: unknown): SignalQuerySpec {
   return decodeJsonColumn("signal_query.spec", SignalQuerySpecSchema, value);
 }
 
