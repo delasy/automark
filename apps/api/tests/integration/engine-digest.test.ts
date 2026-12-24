@@ -1,0 +1,425 @@
+import { type Prisma, prisma } from "@huglead/db";
+import { httpStatus, time } from "@huglead/shared/constants";
+import { createHmac, randomUUID } from "node:crypto";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
+import { resetRateLimitFakes, sentJobs } from "../helpers/cloudflare-workers.js";
+import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
+import {
+  newSignal,
+  resetEngine,
+  seedSubscriber,
+  type Subscriber,
+} from "../helpers/engine-source.js";
+import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
+
+const { mockReportError, mockReportMessage } = vi.hoisted(() => {
+  process.env.E2E = "false";
+  process.env.RESEND_API_KEY = "re_digest_test_key";
+  process.env.WEBHOOK_SECRET = "webhook-test-secret";
+
+  return { mockReportError: vi.fn(), mockReportMessage: vi.fn() };
+});
+
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportError: mockReportError,
+  reportMessage: mockReportMessage,
+}));
+
+vi.mock("../../src/lib/claims.js", { spy: true });
+
+const { app } = await import("../../src/app.js");
+const { env } = await import("../../src/env.js");
+const { consumeEngineBatch } = await import("../../src/engine/consumer.js");
+const { enqueueDigests } = await import("../../src/engine/digest.js");
+const claims = await import("../../src/lib/claims.js");
+
+const SECRET = "webhook-test-secret";
+const RESEND_URL = "https://api.resend.com/emails";
+const NOW = new Date("2026-06-20T07:00:05.000Z");
+const TOMORROW = new Date(NOW.getTime() + time.ONE_DAY);
+const USER_ID_PREFIX = "digest-owner-";
+
+const EmailSchema = z.object({
+  to: z.string(),
+  subject: z.string(),
+  html: z.string(),
+  text: z.string(),
+  headers: z.record(z.string(), z.string()),
+});
+
+type Email = z.infer<typeof EmailSchema>;
+
+interface SeededLead extends Partial<Prisma.LeadUncheckedCreateInput> {
+  person?: string;
+  signal?: Partial<Prisma.SignalUncheckedCreateInput>;
+  whyNow?: string;
+}
+
+let requests: Request[];
+
+async function sentEmails(): Promise<Email[]> {
+  return Promise.all(
+    requests.map(async (request) => EmailSchema.parse(await request.clone().json())),
+  );
+}
+
+async function onlyEmail(): Promise<Email> {
+  const [email, ...others] = await sentEmails();
+
+  if (email === undefined || others.length > 0) {
+    throw new Error(`Expected one email, got ${String(requests.length)}`);
+  }
+
+  return email;
+}
+
+function leadRows({ text }: Email): string[] {
+  return text.split("\n\n").slice(1, -4);
+}
+
+async function seedOwner(): Promise<{ id: string; email: string }> {
+  const id = `${USER_ID_PREFIX}${randomUUID()}`;
+  return prisma.user.create({ data: { id, email: `${id}@example.com`, name: "Invented Owner" } });
+}
+
+async function seedOwnedProduct(name: string, userId: string): Promise<Subscriber> {
+  const product = await seedSubscriber(name);
+  await prisma.teamMember.create({ data: { teamId: product.teamId, userId, role: "owner" } });
+
+  return product;
+}
+
+async function seedLead(
+  { id: productId, teamId }: Subscriber,
+  { person, signal, whyNow, ...data }: SeededLead = {},
+): Promise<void> {
+  const key = randomUUID();
+  const topSignal =
+    signal === undefined
+      ? null
+      : await prisma.signal.create({ data: { ...newSignal(key), source: "reddit", ...signal } });
+  const lead = await prisma.lead.create({
+    data: {
+      productId,
+      teamId,
+      personKey: key,
+      topScore: 80,
+      topSignalId: topSignal?.id,
+      messages: {},
+      createdAt: new Date(NOW.getTime() - time.ONE_HOUR),
+      ...data,
+      ...(person === undefined
+        ? {}
+        : {
+            personId: (
+              await prisma.person.create({
+                data: { profileUrl: `https://forum.example/user/${key}`, name: person },
+              })
+            ).id,
+          }),
+    },
+  });
+
+  if (topSignal !== null) {
+    await prisma.signalGrade.create({
+      data: {
+        productId,
+        teamId,
+        signalId: topSignal.id,
+        leadId: lead.id,
+        score: lead.topScore,
+        whyNow,
+      },
+    });
+  }
+}
+
+async function deliver(teamIds: readonly string[], attempt = 1): Promise<void> {
+  await consumeEngineBatch(
+    batchOf(
+      ...teamIds.map((teamId) =>
+        delivery(`${teamId}-${String(attempt)}`, { type: "digest.send", teamId }, attempt),
+      ),
+    ),
+  );
+}
+
+function tokenOf(userId: string, secret = SECRET): string {
+  return createHmac("sha256", secret).update(`digest_unsubscribe:${userId}`).digest("hex");
+}
+
+function unsubscribePath(userId: string, token: string | null = tokenOf(userId)): string {
+  const query = token === null ? "" : `?token=${encodeURIComponent(token)}`;
+  return `/api/email/unsubscribe/${userId}${query}`;
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+  vi.mocked(claims.claimOnce).mockClear();
+  mockReportError.mockClear();
+  mockReportMessage.mockClear();
+  resetRateLimitFakes();
+  await resetEngine();
+  installFetchRoutes();
+  requests = answerFetch(RESEND_URL, () => Response.json({ id: "email-1" }));
+});
+
+afterEach(() => {
+  env.WEBHOOK_SECRET = SECRET;
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+afterAll(async () => {
+  await resetEngine();
+  await prisma.user.deleteMany({ where: { id: { startsWith: USER_ID_PREFIX } } });
+  await prisma.$disconnect();
+});
+
+describe("the daily email on D1 (integration)", () => {
+  it("tells the owner of a paying team once a day how many new leads there are, best first", async () => {
+    const owner = await seedOwner();
+    const product = await seedOwnedProduct("orbit", owner.id);
+    const other = await prisma.product.create({
+      data: {
+        teamId: product.teamId,
+        url: "https://comet.example",
+        name: "comet",
+        competitors: [],
+        painPoints: [],
+        exclusions: [],
+      },
+    });
+    const quiet = await seedOwnedProduct("quiet", owner.id);
+    const lapsed = await seedOwnedProduct("lapsed", owner.id);
+    const deleted = await seedOwnedProduct("deleted", owner.id);
+    const ownerless = await seedSubscriber("ownerless");
+    await prisma.teamSubscription.update({
+      where: { teamId: lapsed.teamId },
+      data: { status: "canceled" },
+    });
+    await prisma.team.update({ where: { id: deleted.teamId }, data: { deletedAt: NOW } });
+    await Promise.all([lapsed, deleted, ownerless].map((team) => seedLead(team)));
+
+    await seedLead(product, { topScore: 99, status: "contacted", person: "Handled Invented" });
+    await seedLead(product, { topScore: 99, status: "rejected", person: "Rejected Invented" });
+    await seedLead(product, {
+      topScore: 95,
+      person: "Ada Invented",
+      signal: { authorName: "ada_the_poster", url: "https://forum.example/posts/ada" },
+      whyNow: "Her trial of Orbit ends on Friday.",
+    });
+    await seedLead(other, {
+      topScore: 90,
+      status: "ready",
+      createdAt: new Date(NOW.getTime() - 2 * time.ONE_HOUR),
+      signal: { source: "x", authorHandle: "@bo_invented", url: "https://x.example/posts/bo" },
+    });
+    await seedLead(product, {
+      topScore: 90,
+      signal: {
+        source: "linkedin",
+        authorName: "Cy <b>Invented</b>",
+        authorHandle: "cy",
+        url: "https://posts.example/cy",
+      },
+      whyNow: "Asked for {{unsubscribeUrl}} &\nmoves on Monday.",
+    });
+    await seedLead(product, { topScore: 71 });
+    await seedLead(product, { topScore: 70 });
+
+    await enqueueDigests();
+    await enqueueDigests();
+    const queued = sentJobs.map((job) => (job.type === "digest.send" ? job.teamId : job.type));
+    const expected = [product.teamId, ownerless.teamId];
+    expect(queued.toSorted()).toEqual([...expected, ...expected].toSorted());
+
+    await deliver([...queued, quiet.teamId, lapsed.teamId, deleted.teamId]);
+
+    const email = await onlyEmail();
+    expect(email).toMatchObject({ to: owner.email, subject: "5 new leads" });
+    expect(leadRows(email)).toEqual([
+      "Ada Invented",
+      "Her trial of Orbit ends on Friday.",
+      "Reddit · open the post https://forum.example/posts/ada",
+      "Cy <b>Invented</b>",
+      "Asked for {{unsubscribeUrl}} & moves on Monday.",
+      "LinkedIn · open the post https://posts.example/cy",
+      "@bo_invented",
+      "X · open the post https://x.example/posts/bo",
+      "and 2 more",
+      "ask your assistant for today's leads",
+    ]);
+    expect(email.html).toContain("Cy &lt;b&gt;Invented&lt;/b&gt;");
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it("names a lead by its company or its source, cuts a long name and copes without a post", async () => {
+    const owner = await seedOwner();
+    const product = await seedOwnedProduct("orbit", owner.id);
+    await seedLead(product, { topScore: 90, person: "Invented ".repeat(20) });
+    await seedLead(product, { topScore: 85, signal: { source: "web", companyName: "Orbit Ltd" } });
+    await seedLead(product, { topScore: 80, signal: { url: "https://forum.example/posts/1" } });
+
+    await deliver([product.teamId]);
+
+    const [longName = "", ...rows] = leadRows(await onlyEmail());
+    expect(longName).toHaveLength(80);
+    expect(longName).toMatch(/^Invented Invented .*…$/);
+    expect(rows).toEqual([
+      "the web",
+      "Orbit Ltd",
+      expect.stringMatching(/^the web · open the post https:/),
+      "someone on Reddit",
+      "Reddit · open the post https://forum.example/posts/1",
+      "ask your assistant for today's leads",
+    ]);
+  });
+
+  it("tries a failed send again, delivers it once, and keeps the address out of the report", async () => {
+    const owner = await seedOwner();
+    const product = await seedOwnedProduct("orbit", owner.id);
+    await seedLead(product);
+    const refused = answerFetch(RESEND_URL, () =>
+      Response.json(
+        { name: "validation_error", message: `${owner.email} is not allowed` },
+        { status: httpStatus.UNPROCESSABLE_CONTENT },
+      ),
+    );
+
+    await deliver([product.teamId]);
+    expect(refused).toHaveLength(1);
+    expect(outcomes.get(`${product.teamId}-1`)).toEqual({ retryAfterSeconds: 30 });
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
+      new Error("Resend send failed (validation_error): HTTP 422"),
+      { extra: { type: "digest.send", attempt: 1 } },
+    );
+
+    requests = answerFetch(RESEND_URL, () => Response.json({ id: "email-1" }));
+    await deliver([product.teamId], 2);
+    await deliver([product.teamId], 3);
+    await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
+  });
+
+  it("sends nothing and tries again while the opt-out cannot be read", async () => {
+    const owner = await seedOwner();
+    const product = await seedOwnedProduct("orbit", owner.id);
+    await seedLead(product);
+    const failure = new Error("claims unavailable");
+    vi.mocked(claims.readClaim).mockRejectedValueOnce(failure);
+
+    await deliver([product.teamId]);
+
+    expect(requests).toHaveLength(0);
+    expect(outcomes.get(`${product.teamId}-1`)).toEqual({ retryAfterSeconds: 30 });
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(failure, expect.anything());
+  });
+
+  it("sends nothing without the secret that signs its link, and reports that once", async () => {
+    const owner = await seedOwner();
+    const teams = [
+      await seedOwnedProduct("orbit", owner.id),
+      await seedOwnedProduct("comet", owner.id),
+    ];
+    await Promise.all(teams.map((team) => seedLead(team)));
+    env.WEBHOOK_SECRET = undefined;
+
+    await deliver(teams.map(({ teamId }) => teamId));
+
+    expect(requests).toHaveLength(0);
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
+      extra: { missing: ["WEBHOOK_SECRET"] },
+    });
+  });
+});
+
+describe("/api/email/unsubscribe/:userId (integration)", () => {
+  it("shows a page on GET, and turns the email off for all the person's teams on POST", async () => {
+    const owner = await seedOwner();
+    const other = await seedOwner();
+    const teams = [
+      await seedOwnedProduct("orbit", owner.id),
+      await seedOwnedProduct("comet", owner.id),
+      await seedOwnedProduct("other", other.id),
+    ];
+    const teamIds = teams.map(({ teamId }) => teamId);
+    await Promise.all(teams.map((team) => seedLead(team)));
+    await Promise.all(teams.map((team) => seedLead(team, { createdAt: NOW })));
+
+    await deliver(teamIds);
+    const emails = await sentEmails();
+    expect(emails.map(({ to }) => to).toSorted()).toEqual(
+      [owner.email, owner.email, other.email].toSorted(),
+    );
+    const link = `${env.BASE_URL}${unsubscribePath(owner.id)}`;
+    const [email] = emails.filter(({ to }) => to === owner.email);
+    expect(email?.headers).toEqual({
+      "List-Unsubscribe": `<${link}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+    expect(email?.html).toContain(`href="${link}"`);
+
+    const opened = await app.request(link);
+    expect(opened.status).toBe(httpStatus.OK);
+    expect(opened.headers.get("cache-control")).toBe("no-store");
+    const page = await opened.text();
+    expect(page).toContain("Turn off the daily email?");
+    expect(page).toContain('<form method="post">');
+    await expect(claims.readClaim(`engine:digest-off:${owner.id}`)).resolves.toBeNull();
+
+    const oneClick = async (): Promise<Response> =>
+      app.request(link, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: "https://mail.example",
+        },
+        body: "List-Unsubscribe=One-Click",
+      });
+    const first = await oneClick();
+    const second = await oneClick();
+    expect([first.status, second.status]).toEqual([httpStatus.OK, httpStatus.OK]);
+    const turnedOff = await first.text();
+    expect(turnedOff).toContain("The daily email is off");
+    expect(turnedOff).not.toContain("<form");
+    await expect(second.text()).resolves.toBe(turnedOff);
+
+    requests.length = 0;
+    vi.setSystemTime(TOMORROW);
+    await deliver(teamIds);
+    await expect(onlyEmail()).resolves.toMatchObject({ to: other.email });
+  });
+
+  it.each([
+    { sent: "no token", token: () => null },
+    { sent: "a wrong token", token: () => "0".repeat(64) },
+    { sent: "another person's token", token: () => tokenOf("someone-else") },
+    { sent: "a token made with another secret", token: (id: string) => tokenOf(id, "other") },
+    { sent: "any token while no secret is set", token: tokenOf, secret: undefined },
+  ])("answers $sent with 401 and changes nothing", async ({ token, ...testCase }) => {
+    const userId = randomUUID();
+    env.WEBHOOK_SECRET = "secret" in testCase ? testCase.secret : SECRET;
+
+    for (const method of ["GET", "POST"]) {
+      const res = await app.request(unsubscribePath(userId, token(userId)), { method });
+
+      expect(res.status).toBe(httpStatus.UNAUTHORIZED);
+      await expect(res.text()).resolves.toContain("This link doesn't work");
+    }
+
+    await expect(claims.readClaim(`engine:digest-off:${userId}`)).resolves.toBeNull();
+  });
+
+  it("answers 500 and reports it when the choice cannot be stored", async () => {
+    const failure = new Error("claims unavailable");
+    vi.mocked(claims.claimOnce).mockRejectedValueOnce(failure);
+
+    const res = await app.request(unsubscribePath(randomUUID()), { method: "POST" });
+
+    expect(res.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+    await expect(res.text()).resolves.not.toContain("The daily email is off");
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+});

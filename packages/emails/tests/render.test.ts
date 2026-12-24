@@ -1,12 +1,18 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { RenderedEmail, RenderPlanDowngradeDroppedParams } from "../src/index.js";
+import type {
+  NewLead,
+  RenderedEmail,
+  RenderNewLeadsParams,
+  RenderPlanDowngradeDroppedParams,
+} from "../src/index.js";
 import {
   renderChangeEmailConfirmationEmail,
   renderChangeEmailVerificationEmail,
   renderEmailChangedEmail,
   renderEmailVerificationEmail,
   renderMagicLinkEmail,
+  renderNewLeadsEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
   renderPlanDowngradeDroppedEmail,
@@ -61,6 +67,27 @@ const TypedArb = fc.oneof(
     ),
   }),
 );
+
+const StrangersTextArb = fc.oneof(
+  TypedArb,
+  fc.string({
+    unit: fc.constantFrom(
+      ...["\r", "\n", "\t", "\u0000", "\u001b", "\u0085", "\u2028", "\u2029"],
+      ...[
+        "{{unsubscribeUrl}}",
+        "{{name2}}",
+        "{{/lead1}}",
+        "{{#more}}",
+        "https://spam.example",
+        "a",
+      ],
+    ),
+  }),
+);
+
+function onOneLine(value: string): string {
+  return value.replaceAll(/[\p{Cc}\u2028\u2029]/gu, " ");
+}
 
 const PlanArb = fc.constantFrom("Free", "Solo", "Team", "Business");
 
@@ -167,6 +194,44 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       typed: [params.teamName],
       subject: [params.plan],
     })),
+  fc
+    .record({
+      appUrl: LinkArb,
+      cdnUrl: LinkArb,
+      leads: fc.array(
+        fc.record({
+          name: StrangersTextArb,
+          source: fc.constantFrom("Reddit", "X", "LinkedIn", "the web"),
+          url: fc.option(LinkArb, { nil: null }),
+          whyNow: fc.option(StrangersTextArb, { nil: null }),
+        }),
+        { minLength: 1, maxLength: 3 },
+      ),
+      more: fc.nat({ max: 40 }),
+      unsubscribeUrl: LinkArb,
+    })
+    .map(({ leads, more, ...urls }) => {
+      const params = { ...urls, count: leads.length + more };
+
+      return {
+        name: "new leads",
+        email: renderNewLeadsEmail({ ...params, leads }),
+        benign: renderNewLeadsEmail({
+          ...params,
+          leads: leads.map((lead) => ({
+            ...lead,
+            name: BENIGN,
+            whyNow: lead.whyNow === null ? null : BENIGN,
+          })),
+        }),
+        cdnUrl: params.cdnUrl,
+        given: [params.appUrl, params.unsubscribeUrl, ...leads.map(({ source }) => source)],
+        typed: leads.flatMap(({ name, url, whyNow }) =>
+          [name, whyNow, url].filter((value) => value !== null).map(onOneLine),
+        ),
+        subject: [String(params.count)],
+      };
+    }),
 );
 
 function escaped(value: string): string {
@@ -257,5 +322,52 @@ describe("renderPlanDowngradeDroppedEmail", () => {
 
     expect(email.html).toContain('href="https://app.example/teams/huglead/billing"');
     expect(email.text).toContain("fit the team within Solo's limits and schedule it again");
+  });
+});
+
+describe("renderNewLeadsEmail", () => {
+  const ada: NewLead = {
+    name: "Ada Invented",
+    source: "Reddit",
+    url: "https://forum.example/posts/1",
+    whyNow: "Her trial of Orbit ends on Friday.",
+  };
+  const bo: NewLead = { name: "Bo Invented", source: "LinkedIn", url: null, whyNow: null };
+  const params: RenderNewLeadsParams = {
+    appUrl,
+    cdnUrl,
+    count: 1,
+    leads: [ada],
+    unsubscribeUrl: "https://api.example/api/email/unsubscribe/user-1?token=abc",
+  };
+  const rowsOf = (email: RenderedEmail): string[] => email.text.split("\n\n").slice(1, -4);
+
+  it("gives each lead its own rows, without one for a missing why-now line or link", () => {
+    const one = renderNewLeadsEmail(params);
+    const many = renderNewLeadsEmail({ ...params, count: 7, leads: [ada, bo, ada] });
+    const adaRows = [
+      "Ada Invented",
+      "Her trial of Orbit ends on Friday.",
+      "Reddit · open the post https://forum.example/posts/1",
+    ];
+
+    expect(one.subject).toBe("1 new lead");
+    expect(rowsOf(one)).toEqual([...adaRows, "ask your assistant for today's leads"]);
+    expect(many.subject).toBe("7 new leads");
+    expect(rowsOf(many)).toEqual([
+      ...adaRows,
+      "Bo Invented",
+      "LinkedIn",
+      ...adaRows,
+      "and 4 more",
+      "ask your assistant for today's leads",
+    ]);
+    expect(many.html).not.toMatch(/<p[^>]*><\/p>/);
+  });
+
+  it("ends with the link that turns it off, directly above the shared footer", () => {
+    expect(renderNewLeadsEmail(params).text.split("\n\n").at(-4)).toBe(
+      `turn off this email ${params.unsubscribeUrl}`,
+    );
   });
 });

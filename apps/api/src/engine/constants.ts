@@ -24,6 +24,8 @@ export const engineConstants = {
   sourceSilentAfterMs: 3 * time.ONE_DAY,
   gradeOverdueAfterMs: time.ONE_DAY,
   productReplansPerTick: 2,
+  digestLeadCount: 3,
+  digestOptOutMs: 10 * time.ONE_YEAR,
   personRefreshMs: 3 * time.THIRTY_DAYS,
   personMatchThreshold: 80,
   dueQueriesPerTick: 500,

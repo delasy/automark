@@ -56,6 +56,7 @@ export {
   type LeadListInput,
   type LeadUpdate,
   type LeadUpsert,
+  type LeadWindow,
   type LeadWithContext,
 } from "./lead.repository.js";
 export {

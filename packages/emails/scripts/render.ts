@@ -9,6 +9,7 @@ import { ChangeEmailVerification } from "../src/templates/ChangeEmailVerificatio
 import { EmailChanged } from "../src/templates/EmailChanged.js";
 import { EmailVerification } from "../src/templates/EmailVerification.js";
 import { MagicLink } from "../src/templates/MagicLink.js";
+import { NewLeads } from "../src/templates/NewLeads.js";
 import { PasswordChanged } from "../src/templates/PasswordChanged.js";
 import { PasswordReset } from "../src/templates/PasswordReset.js";
 import { PlanDowngradeDropped } from "../src/templates/PlanDowngradeDropped.js";
@@ -78,6 +79,12 @@ const templates: readonly TemplateSpec[] = [
     fileName: "plan-downgrade-dropped.ts",
     htmlConst: "planDowngradeDroppedHtml",
     textConst: "planDowngradeDroppedText",
+  },
+  {
+    component: NewLeads,
+    fileName: "new-leads.ts",
+    htmlConst: "newLeadsHtml",
+    textConst: "newLeadsText",
   },
 ];
 

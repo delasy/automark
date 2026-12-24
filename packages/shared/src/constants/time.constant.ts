@@ -20,6 +20,7 @@ export const time = {
   ONE_DAY: 86_400_000,
   ONE_WEEK: 604_800_000,
   THIRTY_DAYS: 2_592_000_000,
+  ONE_YEAR: 31_536_000_000,
 } as const;
 
 export type TimeKey = keyof typeof time;

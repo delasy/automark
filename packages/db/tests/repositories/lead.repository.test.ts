@@ -3,7 +3,14 @@ import type { Prisma } from "@prisma/client";
 import fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LeadRepository, type LeadUpsert } from "../../src/repositories/lead.repository.js";
-import { seedLead, seedPerson, seedProduct, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import {
+  seedLead,
+  seedPerson,
+  seedProduct,
+  seedSignal,
+  seedSubscription,
+  seedTeam,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -217,6 +224,35 @@ describe("LeadRepository reads on D1", () => {
     expect(idsOf(all)).toEqual(["l_product", "l_new", "l_old", "l_low"]);
     expect(all.at(-1)?.topSignal).toMatchObject({ id: "s_1" });
     expect(idsOf(ofProduct)).toEqual(["l_new", "l_old"]);
+  });
+
+  it("counts a paying team's leads of a window and lists the best of them", async () => {
+    const createdSince = new Date("2026-06-01T07:00:00.000Z");
+    const createdBefore = new Date("2026-06-02T07:00:00.000Z");
+    const justBefore = (date: Date): Date => new Date(date.getTime() - 1);
+    const window = { createdBefore, createdSince, statuses: ["new", "ready"] } as const;
+    const top = { ...window, limit: 2, teamId: "t_1" };
+    await seedOwnLead("l_first", { createdAt: createdSince });
+    await seedOwnLead("l_last", { createdAt: justBefore(createdBefore), topSignalId: "s_1" });
+    await seedOwnLead("l_best", { createdAt: createdSince, status: "ready", topScore: 90 });
+    await seedOwnLead("l_early", { createdAt: justBefore(createdSince), topScore: 99 });
+    await seedOwnLead("l_late", { createdAt: createdBefore, topScore: 99 });
+    await seedOwnLead("l_won", { createdAt: createdSince, status: "won", topScore: 99 });
+    await seedLead(
+      d1.client,
+      "l_team",
+      { teamId: "t_2", productId: "p_2" },
+      { createdAt: createdSince },
+    );
+
+    await expect(leads().listTopOfPayingTeam(top)).resolves.toEqual({ count: 0, leads: [] });
+
+    await seedSubscription(d1.client, "t_1");
+    const { count, leads: best } = await leads().listTopOfPayingTeam(top);
+
+    expect(count).toBe(3);
+    expect(idsOf(best)).toEqual(["l_best", "l_last"]);
+    expect(best[1]?.topSignal).toMatchObject({ id: "s_1" });
   });
 
   it("lists a product's latest outcomes, most recently decided first", async () => {

@@ -1,4 +1,5 @@
 import { deleteOldSignals } from "./engine/cleanup.js";
+import { enqueueDigests } from "./engine/digest.js";
 import { dispatchDueQueries } from "./engine/dispatcher.js";
 import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
@@ -37,6 +38,10 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "engine-restart-clocks",
       run: () => restartClocks(),
+    },
+    {
+      name: "engine-digest",
+      run: () => enqueueDigests(),
     },
   ],
 };

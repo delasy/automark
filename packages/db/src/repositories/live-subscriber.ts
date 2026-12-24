@@ -1,14 +1,16 @@
 import { accessibleSubscriptionStatuses } from "@huglead/storage-values";
 import { Prisma } from "@prisma/client";
 
+export const payingTeam = {
+  deletedAt: null,
+  subscription: { status: { in: [...accessibleSubscriptionStatuses] } },
+} satisfies Prisma.TeamWhereInput;
+
 // One rule in two forms: the Prisma filter, and the same condition for raw SQL that reads "product_query" as pq.
 export const liveSubscriber = {
   droppedAt: null,
   product: { status: { not: "paused" } },
-  team: {
-    deletedAt: null,
-    subscription: { status: { in: [...accessibleSubscriptionStatuses] } },
-  },
+  team: payingTeam,
 } satisfies Prisma.ProductQueryWhereInput;
 
 export const liveSubscriberSql = Prisma.sql`(

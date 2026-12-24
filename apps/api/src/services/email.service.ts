@@ -4,11 +4,13 @@ import {
   renderEmailChangedEmail,
   renderEmailVerificationEmail,
   renderMagicLinkEmail,
+  renderNewLeadsEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
   renderPlanDowngradeDroppedEmail,
   renderTeamInviteEmail,
   type RenderedEmail,
+  type RenderNewLeadsParams,
 } from "@huglead/emails";
 import type { TeamPlanKey } from "@huglead/shared/constants";
 import { emails, planLabels, routes } from "@huglead/shared/constants";
@@ -46,7 +48,13 @@ export interface SendPlanDowngradeDroppedParams {
   effectiveAt: Date;
 }
 
+export type SendNewLeadsParams = Omit<RenderNewLeadsParams, "appUrl" | "cdnUrl"> & {
+  toEmail: string;
+};
+
 interface SendRenderedOptions {
+  headers?: Record<string, string>;
+  hideErrorDetail?: boolean;
   outbox?: Omit<E2eEmailRecord, "to">;
 }
 
@@ -57,19 +65,26 @@ interface ResendSendPayload {
   subject: string;
   html: string;
   text: string;
+  headers?: Record<string, string>;
 }
 
-async function toResendSendError(response: Response): Promise<Error> {
+async function toResendSendError(response: Response, hideDetail: boolean): Promise<Error> {
   const body = await readJsonBodyOrNull(response);
   const parsed = ResendErrorBodySchema.safeParse(body);
   const error: ResendErrorBody = parsed.success ? parsed.data : {};
   const name = error.name ?? RESEND_FALLBACK_ERROR_NAME;
-  const message = error.message ?? `HTTP ${String(response.status)}`;
+  // Resend's own message can quote the recipient.
+  const detail = hideDetail ? undefined : error.message;
+  const message = detail ?? `HTTP ${String(response.status)}`;
 
   return new Error(`Resend send failed (${name}): ${message}`);
 }
 
-async function postResendEmail(apiKey: string, payload: ResendSendPayload): Promise<void> {
+async function postResendEmail(
+  apiKey: string,
+  payload: ResendSendPayload,
+  hideErrorDetail: boolean,
+): Promise<void> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
@@ -91,7 +106,7 @@ async function postResendEmail(apiKey: string, payload: ResendSendPayload): Prom
   }
 
   if (!response.ok) {
-    throw await toResendSendError(response);
+    throw await toResendSendError(response, hideErrorDetail);
   }
 
   await response.body?.cancel();
@@ -141,9 +156,10 @@ export class EmailService {
       subject,
       html,
       text,
+      headers: options.headers,
     };
 
-    await postResendEmail(apiKey, payload);
+    await postResendEmail(apiKey, payload, options.hideErrorDetail === true);
   }
 
   public async sendChangeEmailConfirmation(
@@ -261,6 +277,21 @@ export class EmailService {
         currentPlan: planLabels[params.currentPlan],
         date: emailDateFormat.format(params.effectiveAt),
       }),
+    );
+  }
+
+  public async sendNewLeads({ toEmail, ...params }: SendNewLeadsParams): Promise<void> {
+    await this.sendRendered(
+      "new leads",
+      toEmail,
+      () => renderNewLeadsEmail({ appUrl: env.APP_URL, cdnUrl: env.CDN_URL, ...params }),
+      {
+        headers: {
+          "List-Unsubscribe": `<${params.unsubscribeUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
+        hideErrorDetail: true,
+      },
     );
   }
 

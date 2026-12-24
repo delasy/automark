@@ -9,6 +9,7 @@ const {
   mockCaptureException,
   mockDeleteOldSignals,
   mockDispatchDueQueries,
+  mockEnqueueDigests,
   mockReplaceDeadSearches,
   mockRestartClocks,
   mockTeamPlanBillingService,
@@ -16,12 +17,14 @@ const {
   mockCaptureException: vi.fn(),
   mockDeleteOldSignals: vi.fn(async () => undefined),
   mockDispatchDueQueries: vi.fn(async () => undefined),
+  mockEnqueueDigests: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
   mockRestartClocks: vi.fn(async () => undefined),
   mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
 }));
 
 vi.mock("../../src/engine/cleanup.js", () => ({ deleteOldSignals: mockDeleteOldSignals }));
+vi.mock("../../src/engine/digest.js", () => ({ enqueueDigests: mockEnqueueDigests }));
 vi.mock("../../src/engine/dispatcher.js", () => ({ dispatchDueQueries: mockDispatchDueQueries }));
 vi.mock("../../src/engine/replace-searches.js", () => ({
   replaceDeadSearches: mockReplaceDeadSearches,
@@ -69,7 +72,7 @@ describe("runCron", () => {
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
   });
 
-  it("restarts the clocks at 07:00 UTC even when the cleanup fails, and reports it", async () => {
+  it("restarts the clocks and sends the digests at 07:00 UTC even when the cleanup fails, and reports it", async () => {
     const err = new Error("cleanup failed");
     mockDeleteOldSignals.mockRejectedValueOnce(err);
 
@@ -79,6 +82,7 @@ describe("runCron", () => {
       extra: { cron: "0 7 * * *", job: "engine-cleanup" },
     });
     expect(mockRestartClocks).toHaveBeenCalledExactlyOnceWith();
+    expect(mockEnqueueDigests).toHaveBeenCalledExactlyOnceWith();
     expect(mockDispatchDueQueries).not.toHaveBeenCalled();
   });
 
