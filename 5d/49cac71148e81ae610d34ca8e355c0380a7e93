@@ -1,0 +1,54 @@
+apps/api/src/engine/profile/team-product.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 2,5-10,36,43,106-118,125,148-156
+  s_3ce92ed4432ebe::t_8165ed8b6b1d74 157
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 7,51-52,58-59,76-77
+  s_3ce92ed4432ebe::t_fcf40ff2c6150a 53-57
+  s_3ce92ed4432ebe::t_1156b93130944e 78-79
+apps/api/src/engine/profile/change-tracking.ts
+  s_3ce92ed4432ebe::t_da30bbd518d53f 5,8,48,54,58-61,64,69-71,80-81,83-85,87-97,135,142,151-154,157-162,164-248,250-266,270-304
+  s_3ce92ed4432ebe::t_fcf40ff2c6150a 1-4,6-7,9-47,49-53,55-57,62-63,65-68,72-79,82,86,98-134,136-141,143-150,155-156,163,249,267-269,305
+  s_3ce92ed4432ebe::t_748f2e14c4a98a 306
+apps/api/src/engine/tools/registry.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 8-9
+apps/api/src/engine/tools/update-product.tool.ts
+  s_3ce92ed4432ebe::t_da30bbd518d53f 1-91
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_3ce92ed4432ebe::t_da30bbd518d53f 1-72
+apps/api/src/engine/profile/search-phrase.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 1,19-21
+  s_3ce92ed4432ebe::t_3a487597239368 22
+apps/api/src/engine/profile/competitors.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 21,34-39,47,65-68,75,79,113
+apps/api/src/engine/profile/plan-searches.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 13-14,53,78
+apps/api/src/engine/profile/searches.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 1-41
+apps/api/src/engine/tools/get-product.tool.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 2,10
+apps/api/tests/integration/engine-corrections.test.ts
+  s_3ce92ed4432ebe::t_d0575fad94cc98 1-329,331-338,345-544
+  s_3ce92ed4432ebe::t_77fa7539b3e1a8 330,339-344
+apps/api/src/engine/profile/constants.ts
+  s_3ce92ed4432ebe::t_0c8550cf4905a0 18-20,28
+apps/api/tests/helpers/engine-profile.ts
+  s_3ce92ed4432ebe::t_b0259e95f7376f 19-25,127,132,139-148
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_3ce92ed4432ebe::t_1703df0a52fad0 463-503
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d49cac71148e81ae610d34ca8e355c0380a7e93",
+  "prompts": {},
+  "sessions": {
+    "s_3ce92ed4432ebe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3261c881-559c-4b52-ada9-f3b31eff0565",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
