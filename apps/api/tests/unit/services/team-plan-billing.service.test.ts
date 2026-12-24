@@ -10,7 +10,7 @@ import type {
 import { errors, httpStatus } from "@huglead/shared/constants";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
-import type { PlanPriceKey } from "../../../src/lib/payments/paddle-price-catalog.js";
+import type { PlanSelection } from "../../../src/lib/payments/paddle-price-catalog.js";
 import type { PaddleSubscriptionSummary } from "../../../src/lib/payments/paddle-provider.js";
 import type { TeamPlanBillingDeps } from "../../../src/services/team-plan-billing.service.js";
 
@@ -38,15 +38,13 @@ const {
     mockTx: hoistedMockDeep<Prisma.TransactionClient>(),
     PrismaClientKnownRequestError,
     mockReportError: vi.fn(),
-    mockGetPriceId: vi.fn<(key: PlanPriceKey) => Promise<string | undefined>>(),
+    mockGetPriceId: vi.fn<(key: PlanSelection) => Promise<string | undefined>>(),
     mockRepositories: {
       team: { findById: vi.fn<(id: string) => Promise<Team | null>>() },
       user: { findById: vi.fn<(id: string) => Promise<User | null>>() },
       billingAddress: { findByTeam: vi.fn<(teamId: string) => Promise<BillingAddress | null>>() },
       teamMember: {
         countForTeam: vi.fn<(teamId: string, tx?: unknown) => Promise<number>>(),
-        findTrialEligibleTeamIds:
-          vi.fn<(teamIds: string[], tx?: unknown) => Promise<Set<string>>>(),
         findOwnerWithUser: vi.fn<(teamId: string) => Promise<TeamMemberWithUser | null>>(),
       },
       teamInvite: {
@@ -225,9 +223,8 @@ function makeDeps(): BillingTestDeps {
   };
 }
 
-function priceIdFor({ plan, interval, variant }: PlanPriceKey): string {
-  const base = interval === "year" ? `pri_${plan}_year` : `pri_${plan}`;
-  return variant === "trial" ? `${base}_trial` : base;
+function priceIdFor({ plan, interval }: PlanSelection): string {
+  return interval === "year" ? `pri_${plan}_year` : `pri_${plan}`;
 }
 
 function mockMembers(members: number): void {
@@ -237,7 +234,6 @@ function mockMembers(members: number): void {
 beforeEach(() => {
   vi.clearAllMocks();
   mockGetPriceId.mockImplementation((key) => Promise.resolve(priceIdFor(key)));
-  mockRepositories.teamMember.findTrialEligibleTeamIds.mockResolvedValue(new Set([TEAM_ID]));
   mockRepositories.team.findById.mockResolvedValue(baseTeam);
   mockRepositories.user.findById.mockResolvedValue(baseUser);
   mockRepositories.billingAddress.findByTeam.mockResolvedValue(baseAddress);
@@ -278,7 +274,7 @@ describe("TeamPlanBillingService.createCheckout", () => {
     expect(deps.paddle.createSubscriptionTransaction).not.toHaveBeenCalled();
   });
 
-  it("throws 502 when Paddle holds no trial price for the plan", async () => {
+  it("throws 502 and opens no checkout when Paddle holds no price for the plan", async () => {
     const deps = makeDeps();
     mockGetPriceId.mockResolvedValue(undefined);
 
@@ -390,63 +386,11 @@ function live(overrides: Partial<TeamSubscription> = {}): void {
   });
 }
 
-function lastUpdateData(): unknown {
-  return mockRepositories.teamSubscription.update.mock.lastCall?.[1];
-}
-
 function lastRecordedData(): unknown {
   return mockRepositories.teamSubscription.updateIfNoNewerEvent.mock.lastCall?.[2];
 }
 
 const PENDING_AT = new Date("2026-08-01T00:00:00.000Z");
-
-describe("TeamPlanBillingService.changePlan during a trial", () => {
-  it("moves an annual trial back to its annual trial price when it outgrew the downgrade", async () => {
-    const deps = makeDeps();
-    live({ plan: "business", status: "trialing", billingInterval: "year" });
-    mockRepositories.teamMember.countForTeam.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
-
-    await expect(
-      new TeamPlanBillingService(deps).changePlan(TEAM_ID, "solo"),
-    ).rejects.toMatchObject({
-      status: httpStatus.CONFLICT,
-      message: errors.PLAN_MEMBER_CAP_EXCEEDED,
-    });
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(1, "sub_1", {
-      priceId: "pri_solo_year_trial",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(deps.paddle.updateSubscription).toHaveBeenNthCalledWith(2, "sub_1", {
-      priceId: "pri_business_year_trial",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(lastRecordedData()).toMatchObject({ plan: "business", billingInterval: "year" });
-  });
-
-  it("downgrades at once to the target's trial price when the team fits it", async () => {
-    const deps = makeDeps();
-    live({ plan: "business", status: "trialing" });
-
-    await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "solo");
-
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
-      priceId: "pri_solo_trial",
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(mockRepositories.teamSubscription.updateWhilePendingEmpty).not.toHaveBeenCalled();
-  });
-
-  it("puts the plan back when Paddle refuses the downgrade", async () => {
-    const deps = makeDeps();
-    live({ plan: "business", status: "trialing" });
-    deps.paddle.updateSubscription.mockRejectedValueOnce(
-      new PaddleProviderError("failed", "paddle down"),
-    );
-
-    await expect(new TeamPlanBillingService(deps).changePlan(TEAM_ID, "solo")).rejects.toThrow();
-    expect(lastUpdateData()).toEqual({ plan: "business" });
-  });
-});
 
 describe("TeamPlanBillingService.changePlan on an active subscription", () => {
   it("stamps an upgrade with the time it called Paddle, so a webhook that landed meanwhile wins", async () => {
@@ -495,19 +439,16 @@ describe("TeamPlanBillingService.changePlan on an active subscription", () => {
     expect(mockRepositories.teamSubscription.updateWhilePendingEmpty).not.toHaveBeenCalled();
   });
 
-  it("counts pending invites only when scheduling, not for a trial's immediate downgrade", async () => {
+  it("upgrades a trialing subscription to the plan's price without billing, the only mode Paddle takes then", async () => {
     const deps = makeDeps();
-    live({ plan: "business", status: "trialing" });
-    mockMembers(1);
-    mockRepositories.teamInvite.countUnexpiredPendingForTeam.mockResolvedValue(3);
+    live({ status: "trialing" });
 
-    await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "solo");
+    await new TeamPlanBillingService(deps).changePlan(TEAM_ID, "business");
 
-    expect(mockRepositories.teamInvite.countUnexpiredPendingForTeam).not.toHaveBeenCalled();
-    expect(deps.paddle.updateSubscription).toHaveBeenCalledWith(
-      "sub_1",
-      expect.objectContaining({ priceId: "pri_solo_trial" }),
-    );
+    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
+      priceId: "pri_business",
+      prorationBillingMode: "do_not_bill",
+    });
   });
 
   it("rejects when another writer schedules a pending change first", async () => {
@@ -559,20 +500,19 @@ describe("TeamPlanBillingService.changePlan on an active subscription", () => {
   });
 });
 
-const TRIAL_END = new Date("2026-07-08T00:00:00.000Z");
-
-describe("TeamPlanBillingService.changeInterval during a trial", () => {
-  it("mirrors the trial end Paddle keeps after the switch", async () => {
+describe("TeamPlanBillingService.changeInterval to annual", () => {
+  it("mirrors the period end Paddle answers with after the switch", async () => {
+    const periodEnd = new Date("2027-07-08T00:00:00.000Z");
     const deps = makeDeps();
-    live({ status: "trialing" });
+    live();
     deps.paddle.updateSubscription.mockResolvedValue({
       ...makeSummary(),
-      currentPeriodEnd: TRIAL_END,
+      currentPeriodEnd: periodEnd,
     });
 
     await new TeamPlanBillingService(deps).changeInterval(TEAM_ID, "year");
 
-    expect(lastRecordedData()).toMatchObject({ currentPeriodEnd: TRIAL_END });
+    expect(lastRecordedData()).toMatchObject({ currentPeriodEnd: periodEnd });
   });
 });
 
@@ -823,7 +763,6 @@ describe("TeamPlanBillingService.applyDuePendingChanges", () => {
     expect(mockGetPriceId).toHaveBeenCalledExactlyOnceWith({
       plan: "team",
       interval: "month",
-      variant: "standard",
     });
     expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
       priceId: "pri_team",
@@ -911,7 +850,6 @@ describe("TeamPlanBillingService.applyDuePendingChanges", () => {
     expect(mockGetPriceId).toHaveBeenCalledExactlyOnceWith({
       plan: "team",
       interval: "month",
-      variant: "standard",
     });
     expect(mockRepositories.teamSubscription.updateIfNoNewerEvent).toHaveBeenCalledExactlyOnceWith(
       "ts_1",
@@ -935,6 +873,18 @@ describe("TeamPlanBillingService.applyDuePendingChanges", () => {
     expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
       priceId: "pri_team",
       prorationBillingMode: "prorated_immediately",
+    });
+  });
+
+  it("switches a trialing annual subscription to monthly unbilled, so the trial ends on the monthly price", async () => {
+    const deps = makeDeps();
+    due({ ...switchToMonthly, status: "trialing" });
+
+    await new TeamPlanBillingService(deps).applyDuePendingChanges();
+
+    expect(deps.paddle.updateSubscription).toHaveBeenCalledExactlyOnceWith("sub_1", {
+      priceId: "pri_team",
+      prorationBillingMode: "do_not_bill",
     });
   });
 

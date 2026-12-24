@@ -111,7 +111,6 @@ export interface PaddlePriceSummary {
   currency: string;
   billingCycle: PaddlePeriod | null;
   trialPeriod: PaddlePeriod | null;
-  requiresPaymentMethod: boolean;
   quantityMinimum: number;
   quantityMaximum: number;
 }
@@ -335,17 +334,6 @@ export class PaddleProvider {
     }
   }
 
-  public async activateSubscription(subscriptionId: string): Promise<PaddleSubscriptionSummary> {
-    const client = this.requireClient();
-
-    try {
-      const subscription = await client.subscriptions.activate(subscriptionId);
-      return toSubscriptionSummary(subscription);
-    } catch (err) {
-      throw toProviderError(err);
-    }
-  }
-
   public async cancelSubscription(subscriptionId: string): Promise<PaddleSubscriptionSummary> {
     const client = this.requireClient();
 
@@ -501,7 +489,6 @@ function toPriceSummary(price: Price): PaddlePriceSummary | null {
     currency: price.unitPrice.currencyCode,
     billingCycle: toPeriod(price.billingCycle),
     trialPeriod: toPeriod(price.trialPeriod),
-    requiresPaymentMethod: price.trialPeriod?.requiresPaymentMethod === true,
     quantityMinimum: price.quantity.minimum,
     quantityMaximum: price.quantity.maximum,
   };

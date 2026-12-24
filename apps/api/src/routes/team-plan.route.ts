@@ -130,8 +130,8 @@ export const teamPlanGetRoute = createRoute({
       content: { "application/json": { schema: TeamPlanResponseSchema } },
       description:
         "Team plan: plan, status, member count, resolved limits, billing cycle, current period " +
-        "end, pending changes, whether the owner can still start the 7-day trial, and monthly " +
-        "and annual prices. `canManage` is true only for the owner; admins read it read-only.",
+        "end, pending changes, and monthly and annual prices. `canManage` is true only for the " +
+        "owner; admins read it read-only.",
     },
     [httpStatus.FORBIDDEN]: forbiddenResponse,
     [httpStatus.NOT_FOUND]: teamNotFoundResponse,
@@ -175,8 +175,8 @@ export const teamPlanCheckoutRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanCheckoutResponseSchema } },
       description:
-        `${paddleCheckoutOkDescription}. The transaction bills the plan on the chosen cycle: ` +
-        "with the 7-day trial while the owner has not used theirs, else at once.",
+        `${paddleCheckoutOkDescription}. The transaction bills the plan at once, on the chosen ` +
+        "cycle.",
     },
     [httpStatus.BAD_REQUEST]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -259,10 +259,8 @@ export const teamPlanChangeRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanResponseSchema } },
       description:
-        "Plan changed on the current billing cycle. During a trial either direction applies " +
-        "immediately without billing and keeps the original trial end. After the trial an " +
-        "upgrade applies immediately (prorated) and a downgrade is scheduled for the end of the " +
-        "current billing cycle.",
+        "Plan changed on the current billing cycle. An upgrade applies immediately (prorated) " +
+        "and a downgrade is scheduled for the end of the current billing cycle.",
     },
     [httpStatus.PAYMENT_REQUIRED]: paymentDeclinedResponse,
     [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
@@ -270,10 +268,10 @@ export const teamPlanChangeRoute = createRoute({
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
       description:
-        "Team is already on that plan, the subscription is not self-serve, a downgrade or " +
-        "trial-time change targets a plan the team doesn't fit, a scheduled downgrade counting " +
-        "pending invites toward the member cap (`PLAN_MEMBER_CAP_EXCEEDED`), or a change is " +
-        "already scheduled (`PENDING_CHANGE_SCHEDULED`, clear it first)",
+        "Team is already on that plan, the subscription is not self-serve, a downgrade targets " +
+        "a plan the team doesn't fit, pending invites counted toward the member cap " +
+        "(`PLAN_MEMBER_CAP_EXCEEDED`), or a change is already scheduled " +
+        "(`PENDING_CHANGE_SCHEDULED`, clear it first)",
     },
     [httpStatus.BAD_GATEWAY]: providerUnavailableResponse,
   },
@@ -302,10 +300,9 @@ export const teamPlanIntervalChangeRoute = createRoute({
     [httpStatus.OK]: {
       content: { "application/json": { schema: TeamPlanResponseSchema } },
       description:
-        "Billing cycle switched on the current plan. During a trial either direction applies " +
-        "immediately without billing and keeps the original trial end. After the trial monthly " +
-        "to annual applies immediately and charges the annual price less credit for the unused " +
-        "month; annual to monthly is scheduled for the end of the paid year.",
+        "Billing cycle switched on the current plan. Monthly to annual applies immediately and " +
+        "charges the annual price less credit for the unused month; annual to monthly is " +
+        "scheduled for the end of the paid year.",
     },
     [httpStatus.PAYMENT_REQUIRED]: paymentDeclinedResponse,
     [httpStatus.FORBIDDEN]: ownerForbiddenResponse,

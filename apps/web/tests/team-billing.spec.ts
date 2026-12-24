@@ -6,7 +6,6 @@ import { lapseTeamViaApi } from "./support/team-subscription";
 import { uniqueSlug } from "./support/unique";
 
 const ADDRESS_REQUIRED_NOTICE = "Add a billing address in the section below, then pick a plan.";
-const PLAN_SELECT_BUTTON = /^(?:Start 7-day trial|Subscribe)$/u;
 const LONG_COUNTRY_NAME = "South Georgia & South Sandwich Islands";
 
 async function createTeam(
@@ -144,11 +143,11 @@ test.describe("Team billing page (authenticated, owner)", () => {
     const teamId = await createTeam(apiRequest, "Billing Save Team", slug);
     const section = addressSection(page);
     const saveButton = page.getByRole("button", { name: "Save address", exact: true });
-    const planButtons = planSection(page).getByRole("button", { name: PLAN_SELECT_BUTTON });
+    const planButtons = planSection(page).getByRole("button", { name: "Subscribe", exact: true });
     const teamPlanButton = planSection(page)
       .getByRole("listitem")
       .filter({ has: page.getByText("Team", { exact: true }) })
-      .getByRole("button", { name: PLAN_SELECT_BUTTON });
+      .getByRole("button", { name: "Subscribe", exact: true });
     const countryTrigger = page.getByLabel("Country");
 
     try {

@@ -19,20 +19,11 @@ export interface PlanIntervalPrices {
 
 export type SelfServePlanPrices = Readonly<Record<SelfServeTeamPlanKey, PlanIntervalPrices>>;
 
-export type PlanPriceVariant = "trial" | "standard";
-
-const planPriceVariants: ReadonlyArray<PlanPriceVariant> = ["trial", "standard"];
-
 export interface PlanSelection {
   plan: SelfServeTeamPlanKey;
   interval: BillingInterval;
 }
 
-export interface PlanPriceKey extends PlanSelection {
-  variant: PlanPriceVariant;
-}
-
-const TRIAL_DAYS = 7;
 const MINOR_UNITS_PER_UNIT = 100;
 const NO_INTERVAL_PRICES: PlanIntervalPrices = { monthly: null, annual: null };
 
@@ -42,19 +33,16 @@ const NO_PRICES: SelfServePlanPrices = {
   business: NO_INTERVAL_PRICES,
 };
 
-function toLookupKey(key: PlanPriceKey): string {
-  const base = `${key.plan}_${key.interval}`;
-  return key.variant === "trial" ? `${base}_trial` : base;
+function toLookupKey(selection: PlanSelection): string {
+  return `${selection.plan}_${selection.interval}`;
 }
 
-const PLAN_PRICE_KEYS: ReadonlyMap<string, PlanPriceKey> = new Map(
+const PLAN_SELECTIONS: ReadonlyMap<string, PlanSelection> = new Map(
   selfServePlanKeys.flatMap((plan) =>
-    billingIntervals.flatMap((interval) =>
-      planPriceVariants.map((variant): [string, PlanPriceKey] => {
-        const key: PlanPriceKey = { plan, interval, variant };
-        return [toLookupKey(key), key];
-      }),
-    ),
+    billingIntervals.map((interval): [string, PlanSelection] => {
+      const selection: PlanSelection = { plan, interval };
+      return [toLookupKey(selection), selection];
+    }),
   ),
 );
 
@@ -64,27 +52,16 @@ interface CatalogSnapshot {
   selectionsByPriceId: ReadonlyMap<string, PlanSelection>;
 }
 
-function isValidPrice(price: PaddlePriceSummary, key: PlanPriceKey): boolean {
+function isValidPrice(price: PaddlePriceSummary, selection: PlanSelection): boolean {
   const cycle = price.billingCycle;
-  const trial = price.trialPeriod;
-
-  if (cycle === null || cycle.interval !== key.interval || cycle.frequency !== 1) {
-    return false;
-  }
-
-  if (price.quantityMinimum !== 1 || price.quantityMaximum !== 1) {
-    return false;
-  }
-
-  if (key.variant === "standard") {
-    return trial === null;
-  }
 
   return (
-    trial !== null &&
-    trial.interval === "day" &&
-    trial.frequency === TRIAL_DAYS &&
-    price.requiresPaymentMethod
+    cycle !== null &&
+    cycle.interval === selection.interval &&
+    cycle.frequency === 1 &&
+    price.quantityMinimum === 1 &&
+    price.quantityMaximum === 1 &&
+    price.trialPeriod === null
   );
 }
 
@@ -105,9 +82,9 @@ export class PlanPriceCatalog {
     this.read = onceWithTtl(() => this.fetch(), deps.ttlMs);
   }
 
-  public async getPriceId(key: PlanPriceKey): Promise<string | undefined> {
+  public async getPriceId(selection: PlanSelection): Promise<string | undefined> {
     const { value } = await this.read();
-    return value.priceIds.get(toLookupKey(key));
+    return value.priceIds.get(toLookupKey(selection));
   }
 
   public async getPlanSelectionForPriceId(priceId: string): Promise<PlanSelection | undefined> {
@@ -142,26 +119,22 @@ export class PlanPriceCatalog {
     const selectionsByPriceId = new Map<string, PlanSelection>();
 
     for (const price of await this.load()) {
-      const key = PLAN_PRICE_KEYS.get(price.lookupKey);
+      const selection = PLAN_SELECTIONS.get(price.lookupKey);
 
-      if (key === undefined || !isValidPrice(price, key)) {
+      if (selection === undefined || !isValidPrice(price, selection)) {
         continue;
       }
 
-      selectionsByPriceId.set(price.id, { plan: key.plan, interval: key.interval });
+      selectionsByPriceId.set(price.id, selection);
 
       if (!found.has(price.lookupKey)) {
         found.set(price.lookupKey, price);
       }
     }
 
-    const pick = (key: PlanPriceKey) => found.get(toLookupKey(key));
-
     const viewFor = (plan: SelfServeTeamPlanKey, interval: BillingInterval) => {
-      const standard = pick({ plan, interval, variant: "standard" });
-      return standard === undefined || pick({ plan, interval, variant: "trial" }) === undefined
-        ? null
-        : toPriceView(standard);
+      const price = found.get(toLookupKey({ plan, interval }));
+      return price === undefined ? null : toPriceView(price);
     };
 
     const pricesFor = (plan: SelfServeTeamPlanKey): PlanIntervalPrices => ({

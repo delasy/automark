@@ -24,7 +24,7 @@ export function LandingHero() {
             cta
             href={routes.signup}
             size="lg"
-            {...analyticsCtaAttributes({ cta: "start_trial", location: "landing_hero" })}
+            {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
           >
             {SIGNUP_CTA_LABEL}
           </Button>

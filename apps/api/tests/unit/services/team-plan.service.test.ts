@@ -13,7 +13,6 @@ const { mockRepositories } = vi.hoisted(() => ({
     },
     teamMember: {
       countForTeam: vi.fn<(teamId: string, tx?: unknown) => Promise<number>>(),
-      findTrialEligibleTeamIds: vi.fn<(teamIds: string[], tx?: unknown) => Promise<Set<string>>>(),
     },
     teamSubscription: {
       findByTeamId: vi.fn<(teamId: string, tx?: unknown) => Promise<unknown>>(),
@@ -78,7 +77,6 @@ beforeEach(() => {
   });
   mockRepositories.team.findById.mockResolvedValue(baseTeam);
   mockRepositories.teamMember.countForTeam.mockResolvedValue(1);
-  mockRepositories.teamMember.findTrialEligibleTeamIds.mockResolvedValue(new Set());
   mockRepositories.teamSubscription.findByTeamId.mockResolvedValue(null);
 });
 
@@ -177,7 +175,7 @@ describe("TeamPlanService.getCapPlan scheduled downgrade", () => {
     });
   });
 
-  it("holds the caps during a trial too", async () => {
+  it("holds the caps of a trialing subscription too", async () => {
     mockRepositories.team.findCapAccessById.mockResolvedValueOnce(
       capAccess(
         capSubscription({
@@ -324,7 +322,6 @@ describe("TeamPlanService.getEntitlements", () => {
       accessState: "restricted",
       status: null,
       billingInterval: null,
-      trialEligible: false,
       memberCount: 1,
       limits: null,
       currentPeriodStart: null,
@@ -350,7 +347,6 @@ describe("TeamPlanService.getEntitlements", () => {
       accessState: "normal",
       status: "active",
       billingInterval: "month",
-      trialEligible: false,
       memberCount: 3,
       limits: planLimits.team,
       currentPeriodStart: baseSubscription.currentPeriodStart,
@@ -388,12 +384,6 @@ describe("TeamPlanService.getEntitlements", () => {
       cancel: false,
       effectiveAt,
     });
-  });
-
-  it("reports the team as trial-eligible while its owner has never trialed", async () => {
-    mockRepositories.teamMember.findTrialEligibleTeamIds.mockResolvedValueOnce(new Set(["t_1"]));
-
-    expect(await makeService().getEntitlements("t_1")).toMatchObject({ trialEligible: true });
   });
 
   it("reports the onboarding cycle picked with the plan while the team has no subscription", async () => {
@@ -476,24 +466,6 @@ describe("TeamPlanService.getEntitlements", () => {
     await expect(makeService().getEntitlements("t_missing")).rejects.toMatchObject({
       status: httpStatus.NOT_FOUND,
     });
-  });
-});
-
-describe("TeamPlanService.isTrialEligible", () => {
-  it("is true while the team's owner has never started a trial", async () => {
-    mockRepositories.teamMember.findTrialEligibleTeamIds.mockResolvedValueOnce(new Set(["t_1"]));
-
-    expect(await makeService().isTrialEligible("t_1")).toBe(true);
-    expect(mockRepositories.teamMember.findTrialEligibleTeamIds).toHaveBeenCalledWith(
-      ["t_1"],
-      undefined,
-    );
-  });
-
-  it("is false for a team the repository leaves out: its owner used the trial, or it has none", async () => {
-    mockRepositories.teamMember.findTrialEligibleTeamIds.mockResolvedValueOnce(new Set());
-
-    expect(await makeService().isTrialEligible("t_1")).toBe(false);
   });
 });
 

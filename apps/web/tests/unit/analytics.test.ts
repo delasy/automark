@@ -21,7 +21,7 @@ vi.mock("../../src/env/client", () => ({ clientEnv: mocks.env }));
 vi.mock("../../src/lib/posthog-runtime", () => ({ startPosthogRuntime: mocks.start }));
 
 const USER = { email: "ada@example.com", id: "user-1", name: "Ada" };
-const CTA = { cta: "start_trial", location: "landing_hero" } as const;
+const CTA = { cta: "sign_up", location: "landing_hero" } as const;
 
 function fakeRuntime(): AnalyticsRuntime {
   return {

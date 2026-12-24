@@ -11,7 +11,7 @@ import { Presence } from "@huglead/ui";
 import { useState } from "react";
 import { PlanActionButton } from "./PlanActionButton";
 import { PlanChangeDialog } from "./PlanChangeDialog";
-import { getPlanChangeIntro } from "./plan.util";
+import { planChangeIntro } from "./plan.util";
 
 interface PlanChangeControlProps {
   canChange: boolean;
@@ -21,7 +21,6 @@ interface PlanChangeControlProps {
   pending: boolean;
   periodEnd: string | null;
   prices: SelfServePlanPricesDto;
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -33,7 +32,6 @@ export function PlanChangeControl({
   pending,
   periodEnd,
   prices,
-  trialing,
   usage,
 }: Readonly<PlanChangeControlProps>) {
   const [open, setOpen] = useState(false);
@@ -43,7 +41,7 @@ export function PlanChangeControl({
       {canChange ? (
         <PlanActionButton
           disabled={pending}
-          hint={getPlanChangeIntro(trialing)}
+          hint={planChangeIntro}
           onAction={() => setOpen(true)}
           primary
         >
@@ -61,7 +59,6 @@ export function PlanChangeControl({
             pending={pending}
             periodEnd={periodEnd}
             prices={prices}
-            trialing={trialing}
             usage={usage}
           />
         ) : null}

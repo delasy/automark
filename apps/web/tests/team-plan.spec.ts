@@ -51,24 +51,19 @@ const PERIOD_END = utcNoonDaysFromNow(10);
 const PERIOD_END_LABEL = calendarDateText(PERIOD_END);
 const YEAR_END = utcNoonDaysFromNow(365);
 const YEAR_END_LABEL = calendarDateText(YEAR_END);
-const TRIAL_END = new Date(Date.now() + 4 * time.ONE_DAY - time.ONE_HOUR).toISOString();
-const TRIAL_END_LABEL = calendarDateText(TRIAL_END);
-const TRIAL_TIME_LEFT = "4 days left";
 
 const ADDRESS_REQUIRED_NOTICE = "Add a billing address in the section below, then pick a plan.";
 const CHECKOUT_CONFIRMING_NOTICE =
   "Checkout is complete. Team access resumes once the subscription is confirmed.";
 const CHECKOUT_DELAYED_NOTICE =
   "Confirmation is taking longer than expected. This page keeps checking and shows the " +
-  "subscription once it is confirmed. Contact support if it stays like this.";
+  "subscription once it is confirmed. Contact support if it stays like this. Reactivating bills " +
+  "the plan at once.";
 const CANCELED_CHOOSE_PLAN_NOTICE =
   /^This subscription is canceled and team access is restricted\. Choose a plan below/u;
-const START_TRIAL = "Start 7-day trial";
 const SUBSCRIBE = "Subscribe";
-const TRIAL_INTRO = "Each plan is free for 7 days. A card is required; nothing is charged today.";
-const USED_TRIAL_INTRO =
-  "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose is " +
-  "billed today.";
+const PLAN_INTRO = "The plan you choose is billed today.";
+const CHECKOUT_HEADING = /^Subscribe to /u;
 const ENTERPRISE_ROW = "Enterprise · 25+ members, SSO, SLA";
 const CHECKOUT_TRANSACTION_ID = "txn_e2e_team_plan";
 
@@ -77,22 +72,10 @@ const RENEWS: Readonly<Record<BillingInterval, string>> = {
   year: "annually",
 };
 
-const TRIAL_RENEWAL_TERMS: Readonly<Record<BillingInterval, string>> = {
-  month: "Monthly renewal after trial",
-  year: "Annual renewal after trial",
-};
-
-function trialCheckoutTerms(interval: BillingInterval): string {
+function checkoutTerms(interval: BillingInterval): string {
   return (
-    "A card is required; nothing is charged today. Unless you cancel before the trial ends, the " +
-    `plan renews ${RENEWS[interval]} at the flat team price above, plus tax.`
-  );
-}
-
-function usedTrialCheckoutTerms(interval: BillingInterval): string {
-  return (
-    "This team's owner has used their 7-day trial, so the plan is billed today, plus tax. It " +
-    `renews ${RENEWS[interval]} at the flat team price above until you cancel.`
+    `The plan is billed today, plus tax. It renews ${RENEWS[interval]} at the flat team price ` +
+    "above until you cancel."
   );
 }
 
@@ -107,7 +90,7 @@ const CHECKOUT_UNAVAILABLE = "Checkout isn't available right now. Try again in a
 const PLAN_ACTION_BUTTON =
   /^(?:Change plan|Switch to (?:annual|monthly)|Update payment method|Cancel subscription)/u;
 
-const RETIRED_PLAN_COPY = /per user|seat|14-day/iu;
+const RETIRED_PLAN_COPY = /per user|seat|\btrial/iu;
 
 const PAYMENT_METHOD_WRONG_ACCOUNT_MESSAGE =
   "Only the account that bought this plan can update its card. Ask whoever set up billing for " +
@@ -210,7 +193,6 @@ function teamPlanDto(plan: TeamPlanKey | null, overrides: Partial<TeamPlanDto> =
     accessState: plan === null ? "restricted" : "normal",
     status: plan === null ? null : "active",
     billingInterval: plan === null ? null : "month",
-    trialEligible: true,
     memberCount: 1,
     limits: plan === null ? null : planLimits[plan],
     prices: e2e.PLAN_PRICES,
@@ -353,10 +335,6 @@ function planRow(page: Page, label: string): Locator {
     .filter({ has: page.getByText(label, { exact: true }) });
 }
 
-function startTrialButton(page: Page, label: string): Locator {
-  return planRow(page, label).getByRole("button", { name: START_TRIAL, exact: true });
-}
-
 function subscribeButton(page: Page, label: string): Locator {
   return planRow(page, label).getByRole("button", { name: SUBSCRIBE, exact: true });
 }
@@ -440,46 +418,17 @@ async function expectCheckoutDialog(
   const checkout = page.getByRole("dialog", { name: "Plan checkout" });
 
   await expect(
-    checkout.getByRole("heading", { level: 4, name: "Start your 7-day trial" }),
-  ).toBeVisible();
-  await expect(checkout.getByRole("term")).toHaveText([
-    "Selected plan",
-    "Members",
-    "Trial",
-    "Due today",
-    TRIAL_RENEWAL_TERMS[interval],
-  ]);
-  await expect(checkout.getByRole("definition")).toHaveText([
-    card.label,
-    card.members,
-    "7 days",
-    "$0",
-    cyclePrice(card, interval),
-  ]);
-  await expect(checkout.getByText(trialCheckoutTerms(interval))).toBeVisible();
-  await expect(checkout.getByRole("spinbutton")).toHaveCount(0);
-  await expect(checkout.getByText(RETIRED_PLAN_COPY)).toHaveCount(0);
-}
-
-async function expectBilledTodayCheckoutDialog(
-  page: Page,
-  card: PlanCardExpectation,
-  interval: BillingInterval,
-): Promise<void> {
-  const checkout = page.getByRole("dialog", { name: "Plan checkout" });
-
-  await expect(
     checkout.getByRole("heading", { level: 4, name: `Subscribe to ${card.label}` }),
   ).toBeVisible();
-  await expect(checkout.getByRole("heading", { name: "Start your 7-day trial" })).toHaveCount(0);
   await expect(checkout.getByRole("term")).toHaveText(["Selected plan", "Members", "Billed today"]);
   await expect(checkout.getByRole("definition")).toHaveText([
     card.label,
     card.members,
     cyclePrice(card, interval),
   ]);
-  await expect(checkout.getByText(usedTrialCheckoutTerms(interval))).toBeVisible();
-  await expect(checkout.getByText(/nothing is charged today/u)).toHaveCount(0);
+  await expect(checkout.getByText(checkoutTerms(interval))).toBeVisible();
+  await expect(checkout.getByRole("spinbutton")).toHaveCount(0);
+  await expect(checkout.getByText(RETIRED_PLAN_COPY)).toHaveCount(0);
 }
 
 function planCardExpectation(label: string): PlanCardExpectation {
@@ -493,7 +442,7 @@ function planCardExpectation(label: string): PlanCardExpectation {
 }
 
 test.describe("Team plan section — no subscription (authenticated, owner)", () => {
-  test("opens checkout in a dialog at the plan's flat price, with a card-required 7-day trial", async ({
+  test("opens checkout in a dialog at the plan's flat price, billed today", async ({
     apiRequest,
     page,
   }) => {
@@ -505,18 +454,19 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
       await mockBillingAddress(page, teamId, SAVED_ADDRESS);
       await mockPlanCheckout(page, teamId);
 
-      const startTrial = startTrialButton(page, "Team");
+      const subscribe = subscribeButton(page, "Team");
       const checkout = page.getByRole("dialog", { name: "Plan checkout" });
 
       await test.step("the owner opens billing for a team that never subscribed", async () => {
         await page.goto(routes.teamBilling(slug));
-        await expectPlanRows(page, everyPlanRow({ action: START_TRIAL }));
-        await expect(startTrial).toBeEnabled();
+        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE }));
+        await expect(subscribe).toBeEnabled();
+        await expect(planSection(page).getByText(RETIRED_PLAN_COPY)).toHaveCount(0);
       });
 
-      await test.step("the owner starts the Team trial", async () => {
+      await test.step("the owner subscribes to Team", async () => {
         const checkoutRequest = waitForCheckoutRequest(page, teamId);
-        await startTrial.click();
+        await subscribe.click();
         expect((await checkoutRequest).postDataJSON()).toEqual({
           plan: "team",
           interval: "month",
@@ -538,7 +488,7 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
         await expect(checkout).toBeHidden();
         for (const card of PLAN_CARDS) {
           await expect(
-            startTrialButton(page, card.label),
+            subscribeButton(page, card.label),
             "closing checkout should hand every plan button back",
           ).toBeEnabled();
         }
@@ -565,7 +515,7 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
 
       await test.step("the owner opens billing on the monthly cycle", async () => {
         await page.goto(routes.teamBilling(slug));
-        await expect(section.getByText(TRIAL_INTRO, { exact: true })).toBeVisible();
+        await expect(section.getByText(PLAN_INTRO, { exact: true })).toBeVisible();
         await expect(cycle.monthly).toBeChecked();
         await expect(cycle.annual).not.toBeChecked();
         await expect(cycle.annual).toContainText("2 months free");
@@ -575,13 +525,13 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
         await cycle.annual.click();
         await expect(cycle.annual).toBeChecked();
         await expect(cycle.monthly).not.toBeChecked();
-        await expectPlanRows(page, everyPlanRow({ action: START_TRIAL, interval: "year" }));
+        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE, interval: "year" }));
         await expect(
           planList(section).getByText(/\/mo\b/u),
           "no monthly price should remain on Annual",
         ).toHaveCount(0);
         for (const card of PLAN_CARDS) {
-          await expect(startTrialButton(page, card.label)).toBeEnabled();
+          await expect(subscribeButton(page, card.label)).toBeEnabled();
         }
       });
 
@@ -594,56 +544,12 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
         await expect(cycle.annual).toBeChecked();
       });
 
-      await test.step("the owner starts the annual Team trial", async () => {
-        const checkoutRequest = waitForCheckoutRequest(page, teamId);
-        await startTrialButton(page, "Team").click();
-        expect((await checkoutRequest).postDataJSON()).toEqual({ plan: "team", interval: "year" });
-
-        await expectCheckoutDialog(page, planCardExpectation("Team"), "year");
-      });
-    } finally {
-      await deleteTeamIfPresent(apiRequest, teamId);
-    }
-  });
-
-  test("offers an owner who used their trial each plan billed today, on either cycle", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tp-used-trial");
-    const teamId = await createTeam(apiRequest, "Plan Used Trial Team", slug);
-
-    try {
-      await mockTeamPlan(page, teamId, teamPlanDto(null, { trialEligible: false }));
-      await mockBillingAddress(page, teamId, SAVED_ADDRESS);
-      await mockPlanCheckout(page, teamId);
-
-      const section = planSection(page);
-
-      await test.step("the owner opens billing", async () => {
-        await page.goto(routes.teamBilling(slug));
-        await expect(section.getByText(USED_TRIAL_INTRO, { exact: true })).toBeVisible();
-        await expect(section.getByText(TRIAL_INTRO, { exact: true })).toHaveCount(0);
-        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE }));
-        await expect(section.getByRole("button", { name: START_TRIAL, exact: true })).toHaveCount(
-          0,
-        );
-        for (const card of PLAN_CARDS) {
-          await expect(subscribeButton(page, card.label)).toBeEnabled();
-        }
-      });
-
-      await test.step("the owner switches to Annual", async () => {
-        await billingCycleToggle(page).annual.click();
-        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE, interval: "year" }));
-      });
-
       await test.step("the owner subscribes to annual Team", async () => {
         const checkoutRequest = waitForCheckoutRequest(page, teamId);
         await subscribeButton(page, "Team").click();
         expect((await checkoutRequest).postDataJSON()).toEqual({ plan: "team", interval: "year" });
 
-        await expectBilledTodayCheckoutDialog(page, planCardExpectation("Team"), "year");
+        await expectCheckoutDialog(page, planCardExpectation("Team"), "year");
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -665,23 +571,23 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
       const cycle = billingCycleToggle(page);
 
       await page.goto(routes.teamBilling(slug));
-      await expect(startTrialButton(page, "Team")).toBeEnabled();
+      await expect(subscribeButton(page, "Team")).toBeEnabled();
 
-      await test.step("the owner starts the Team trial while checkout is slow", async () => {
-        await startTrialButton(page, "Team").click();
+      await test.step("the owner subscribes to Team while checkout is slow", async () => {
+        await subscribeButton(page, "Team").click();
 
         await expect(team.getByRole("button", { name: OPENING, exact: true })).toBeDisabled();
-        await expect(startTrialButton(page, "Solo")).toBeDisabled();
-        await expect(startTrialButton(page, "Business")).toBeDisabled();
+        await expect(subscribeButton(page, "Solo")).toBeDisabled();
+        await expect(subscribeButton(page, "Business")).toBeDisabled();
         await expect(cycle.monthly, "the cycle should freeze while checkout opens").toBeDisabled();
         await expect(cycle.annual).toBeDisabled();
-        await expect(page.getByRole("heading", { name: "Start your 7-day trial" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: CHECKOUT_HEADING })).toHaveCount(0);
       });
 
       await test.step("the checkout request completes and its dialog opens", async () => {
         checkout.release();
 
-        await expect(page.getByRole("heading", { name: "Start your 7-day trial" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: CHECKOUT_HEADING })).toBeVisible();
         await expect(team.getByRole("button", { name: OPENING, exact: true })).toHaveCount(0);
       });
     } finally {
@@ -703,21 +609,53 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
 
       await page.goto(routes.teamBilling(slug));
 
-      const startTrial = startTrialButton(page, "Solo");
-      await expect(startTrial).toBeEnabled();
+      const subscribe = subscribeButton(page, "Solo");
+      await expect(subscribe).toBeEnabled();
 
-      await test.step("the owner starts the Solo trial and checkout asks for an address", async () => {
-        await startTrial.click();
+      await test.step("the owner subscribes to Solo and checkout asks for an address", async () => {
+        await subscribe.click();
 
         await expect(
           page.getByRole("listitem").filter({ hasText: ADDRESS_REQUIRED_NOTICE }),
         ).toBeVisible();
         await expect(planSection(page).getByText(ADDRESS_REQUIRED_NOTICE)).toBeVisible();
-        await expect(page.getByRole("heading", { name: "Start your 7-day trial" })).toHaveCount(0);
+        await expect(page.getByRole("heading", { name: CHECKOUT_HEADING })).toHaveCount(0);
         for (const card of PLAN_CARDS) {
-          await expect(startTrialButton(page, card.label)).toBeDisabled();
+          await expect(subscribeButton(page, card.label)).toBeDisabled();
         }
       });
+    } finally {
+      await deleteTeamIfPresent(apiRequest, teamId);
+    }
+  });
+
+  test("says checkout is unavailable when the payment provider can't sell the plan, and opens no dialog", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("tp-unavailable");
+    const teamId = await createTeam(apiRequest, "Plan Unavailable Team", slug);
+
+    try {
+      await mockTeamPlan(page, teamId, teamPlanDto(null));
+      await mockBillingAddress(page, teamId, SAVED_ADDRESS);
+      await mockRefusedPlanCheckout(
+        page,
+        teamId,
+        httpStatus.BAD_GATEWAY,
+        errors.PAYMENT_PROVIDER_UNAVAILABLE,
+      );
+
+      await page.goto(routes.teamBilling(slug));
+      await subscribeButton(page, "Team").click();
+
+      await expect(
+        page.getByText("Checkout is unavailable right now. Try again in a moment.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: CHECKOUT_HEADING })).toHaveCount(0);
+      await expect(subscribeButton(page, "Team")).toBeEnabled();
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
     }
@@ -739,16 +677,16 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
 
         await expectPlanRows(page, [
           {
-            action: START_TRIAL,
+            action: SUBSCRIBE,
             hint: "Unavailable: this team has 2 members, and Solo allows 1 member.",
             label: "Solo",
           },
-          { action: START_TRIAL, label: "Team" },
-          { action: START_TRIAL, label: "Business" },
+          { action: SUBSCRIBE, label: "Team" },
+          { action: SUBSCRIBE, label: "Business" },
         ]);
-        await expect(startTrialButton(page, "Solo")).toBeDisabled();
-        await expect(startTrialButton(page, "Team")).toBeEnabled();
-        await expect(startTrialButton(page, "Business")).toBeEnabled();
+        await expect(subscribeButton(page, "Solo")).toBeDisabled();
+        await expect(subscribeButton(page, "Team")).toBeEnabled();
+        await expect(subscribeButton(page, "Business")).toBeEnabled();
       });
 
       await test.step("the owner reopens billing once the team has six members", async () => {
@@ -757,20 +695,20 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
 
         await expectPlanRows(page, [
           {
-            action: START_TRIAL,
+            action: SUBSCRIBE,
             hint: "Unavailable: this team has 6 members, and Solo allows 1 member.",
             label: "Solo",
           },
           {
-            action: START_TRIAL,
+            action: SUBSCRIBE,
             hint: "Unavailable: this team has 6 members, and Team allows 5 members.",
             label: "Team",
           },
-          { action: START_TRIAL, label: "Business" },
+          { action: SUBSCRIBE, label: "Business" },
         ]);
-        await expect(startTrialButton(page, "Solo")).toBeDisabled();
-        await expect(startTrialButton(page, "Team")).toBeDisabled();
-        await expect(startTrialButton(page, "Business")).toBeEnabled();
+        await expect(subscribeButton(page, "Solo")).toBeDisabled();
+        await expect(subscribeButton(page, "Team")).toBeDisabled();
+        await expect(subscribeButton(page, "Business")).toBeEnabled();
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -838,7 +776,7 @@ test.describe("Team plan section — confirming a completed checkout (authentica
           "the pending checkout should outlive the page",
         ).toBeVisible();
         await expect(
-          startTrialButton(page, "Business"),
+          subscribeButton(page, "Business"),
           "a confirming checkout should hold the plan cards",
         ).toBeDisabled();
       });
@@ -866,9 +804,7 @@ test.describe("Team plan section — confirming a completed checkout (authentica
         ).toBeVisible();
         await expect(section.getByText("Business", { exact: true })).toBeVisible();
         await expect(confirmingNotice).toHaveCount(0);
-        await expect(section.getByRole("button", { name: START_TRIAL, exact: true })).toHaveCount(
-          0,
-        );
+        await expect(section.getByRole("button", { name: SUBSCRIBE, exact: true })).toHaveCount(0);
         await teamListRefresh;
         expect(
           billingReads,
@@ -1033,53 +969,6 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
     }
   });
 
-  test("says the card was declined when a trial converts before its annual switch is charged", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tp-trial-annual-declined");
-    const teamId = await createTeam(apiRequest, "Plan Trial Annual Declined Team", slug);
-
-    try {
-      await mockTeamPlan(
-        page,
-        teamId,
-        teamPlanDto("team", { status: "trialing", currentPeriodEnd: PERIOD_END }),
-      );
-      await page.route(`**/api/teams/${teamId}/subscription/interval`, (route) =>
-        route.fulfill({
-          status: httpStatus.PAYMENT_REQUIRED,
-          contentType: "application/json",
-          body: JSON.stringify({ success: false, message: errors.PAYMENT_DECLINED }),
-        }),
-      );
-
-      await page.goto(routes.teamBilling(slug));
-
-      const section = planSection(page);
-      await section.getByRole("button", { name: SWITCH_TO_ANNUAL_BUTTON }).click();
-
-      const dialog = page.getByRole("dialog", { name: "Switch to annual billing" });
-      const confirm = dialog.getByRole("button", { name: "Switch to annual", exact: true });
-      const patch = waitForIntervalRequest(page, teamId);
-      await confirm.click();
-      await patch;
-
-      await expect(
-        page.getByText(
-          "Your card was declined, so the switch to annual billing didn't happen and nothing was " +
-            "charged: this team stays on monthly billing. Update the payment method, then try " +
-            "again.",
-        ),
-      ).toBeVisible();
-      await expect(page.getByText(errors.PAYMENT_DECLINED, { exact: true })).toHaveCount(0);
-      await expect(confirm).toBeEnabled();
-      await expect(section.getByText("$50/mo", { exact: true })).toBeVisible();
-    } finally {
-      await deleteTeamIfPresent(apiRequest, teamId);
-    }
-  });
-
   test("says billing is unavailable, not that the card failed, when the annual switch hits an outage", async ({
     apiRequest,
     page,
@@ -1185,96 +1074,6 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
         section.getByRole("button", { name: SWITCH_TO_MONTHLY_AT_RENEWAL }),
       ).toBeVisible();
       expect(plan.calls).toEqual(["PATCH /subscription/interval", "DELETE /subscription/pending"]);
-    } finally {
-      await deleteTeamIfPresent(apiRequest, teamId);
-    }
-  });
-
-  test("switches a trial's billing cycle both ways at once, at no charge, keeping the trial end", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tp-trial-cycle");
-    const teamId = await createTeam(apiRequest, "Plan Trial Cycle Team", slug);
-
-    try {
-      const plan = await mockTeamPlan(
-        page,
-        teamId,
-        teamPlanDto("team", { status: "trialing", currentPeriodEnd: TRIAL_END }),
-      );
-      const section = planSection(page);
-      const trialMeta = planMeta(section, [
-        `Trial ends ${TRIAL_END_LABEL}`,
-        TRIAL_TIME_LEFT,
-        "1 of 5 members",
-      ]);
-
-      await test.step("the owner opens billing on a monthly trial", async () => {
-        await page.goto(routes.teamBilling(slug));
-        await expect(trialMeta, "a trial should show its end and the time left").toBeVisible();
-        await expect(section.getByText("$50/mo", { exact: true })).toBeVisible();
-      });
-
-      const toAnnual = page.getByRole("dialog", { name: "Switch to annual billing" });
-
-      await test.step("the owner opens Switch to annual", async () => {
-        await section.getByRole("button", { name: SWITCH_TO_ANNUAL_BUTTON }).click();
-        await expect(
-          toAnnual.getByText(
-            `Annual billing applies immediately, at no charge. The trial still ends on ` +
-              `${TRIAL_END_LABEL}, then Team renews at $500/yr.`,
-          ),
-        ).toBeVisible();
-      });
-
-      plan.set(
-        teamPlanDto("team", {
-          status: "trialing",
-          billingInterval: "year",
-          currentPeriodEnd: TRIAL_END,
-        }),
-      );
-
-      await test.step("the owner confirms the switch to annual", async () => {
-        const toAnnualPatch = waitForIntervalRequest(page, teamId);
-        await toAnnual.getByRole("button", { name: "Switch to annual", exact: true }).click();
-        expect((await toAnnualPatch).postDataJSON()).toEqual({ interval: "year" });
-
-        await expect(
-          page.getByText("Trial switched to annual billing. The trial end date is unchanged."),
-        ).toBeVisible();
-        await expect(section.getByText("$500/yr", { exact: true })).toBeVisible();
-        await expect(trialMeta, "the trial end should not move").toBeVisible();
-      });
-
-      const toMonthly = page.getByRole("dialog", { name: "Switch to monthly billing" });
-
-      await test.step("the owner opens Switch to monthly", async () => {
-        await section.getByRole("button", { name: "Switch to monthly", exact: true }).click();
-        await expect(
-          toMonthly.getByText(
-            `Monthly billing applies immediately, at no charge. The trial still ends on ` +
-              `${TRIAL_END_LABEL}, then Team renews at $50/mo.`,
-          ),
-        ).toBeVisible();
-      });
-
-      plan.set(teamPlanDto("team", { status: "trialing", currentPeriodEnd: TRIAL_END }));
-
-      await test.step("the owner confirms the switch to monthly", async () => {
-        const toMonthlyPatch = waitForIntervalRequest(page, teamId);
-        await toMonthly.getByRole("button", { name: "Switch to monthly", exact: true }).click();
-        expect((await toMonthlyPatch).postDataJSON()).toEqual({ interval: "month" });
-
-        await expect(
-          page.getByText("Trial switched to monthly billing. The trial end date is unchanged."),
-        ).toBeVisible();
-        await expect(section.getByText("$50/mo", { exact: true })).toBeVisible();
-        await expect(trialMeta, "the trial end should not move").toBeVisible();
-      });
-      await expect(section.getByRole("button", { name: "Cancel this change" })).toHaveCount(0);
-      expect(plan.calls).toEqual(["PATCH /subscription/interval", "PATCH /subscription/interval"]);
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
     }
@@ -1682,134 +1481,63 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
     }
   });
 
-  test("switches plans during a trial immediately without changing its end or charging today", async ({
+  test("shows a subscription Paddle reports as trialing like an active one, and cancels it at the period end", async ({
     apiRequest,
     page,
   }) => {
-    const slug = uniqueSlug("tp-trial-plan");
-    const teamId = await createTeam(apiRequest, "Plan Trial Change Team", slug);
+    const slug = uniqueSlug("tp-cancel");
+    const teamId = await createTeam(apiRequest, "Plan Cancel Team", slug);
+    const trialing = teamPlanDto("team", { status: "trialing" });
 
     try {
-      const plan = await mockTeamPlan(
-        page,
-        teamId,
-        teamPlanDto("solo", { status: "trialing", currentPeriodEnd: TRIAL_END }),
-      );
-
-      await page.goto(routes.teamBilling(slug));
-
+      const plan = await mockTeamPlan(page, teamId, trialing);
       const section = planSection(page);
-      const trialMeta = planMeta(section, [
-        `Trial ends ${TRIAL_END_LABEL}`,
-        TRIAL_TIME_LEFT,
-        "1 of 1 members",
-      ]);
-      await expect(trialMeta, "a trial should show its end and the time left").toBeVisible();
-      await expectHint(page, section.getByRole("button", { name: "Change plan", exact: true }));
-      await section.getByRole("button", { name: "Change plan" }).click();
 
-      const changeDialog = page.getByRole("dialog");
-      for (const label of ["Team", "Business"]) {
+      await test.step("the owner opens billing", async () => {
+        await page.goto(routes.teamBilling(slug));
+        await expect(section.getByText(planStatusLabels.active, { exact: true })).toBeVisible();
         await expect(
-          cardIn(changeDialog, page, label).getByText("Applies now. No charge during the trial."),
+          planMeta(section, [`Renews ${PERIOD_END_LABEL}`, "1 of 5 members"]),
         ).toBeVisible();
-      }
-      await cardIn(changeDialog, page, "Team")
-        .getByRole("button", { name: "Upgrade", exact: true })
-        .click();
+        await expect(
+          section.getByRole("button", { name: "Update payment method", exact: true }),
+        ).toBeEnabled();
+        await expect(section.getByText(RETIRED_PLAN_COPY)).toHaveCount(0);
+      });
 
-      const dialog = page.getByRole("dialog", { name: "Switch to Team" });
-      await expect(
-        dialog.getByText(
-          `Team and its limits apply immediately, at no charge. The trial still ends on ` +
-            `${TRIAL_END_LABEL}, then renewal is $50/mo.`,
-        ),
-      ).toBeVisible();
+      await test.step("the owner cancels the subscription", async () => {
+        await section.getByRole("button", { name: "Cancel subscription" }).click();
 
-      plan.set(teamPlanDto("team", { status: "trialing", currentPeriodEnd: TRIAL_END }));
+        const dialog = page.getByRole("dialog", { name: "Cancel this subscription" });
+        await expect(
+          dialog.getByText(
+            `Team runs until the end of this billing cycle, on ${PERIOD_END_LABEL}, then team ` +
+              "access is restricted.",
+          ),
+        ).toBeVisible();
 
-      const patch = page.waitForRequest(
-        (request) =>
-          request.url().includes(`/teams/${teamId}/subscription/plan`) &&
-          request.method() === "PATCH",
-      );
-      await dialog.getByRole("button", { name: "Switch to Team" }).click();
-      expect((await patch).postDataJSON()).toEqual({ plan: "team" });
+        plan.set({
+          ...trialing,
+          pendingChange: { plan: null, interval: null, cancel: true, effectiveAt: PERIOD_END },
+        });
+        await dialog.getByRole("button", { name: "Cancel subscription", exact: true }).click();
 
-      await expect(
-        page.getByText("Trial switched to Team. The trial end date is unchanged."),
-      ).toBeVisible();
-      await expect(section.getByText("Team", { exact: true })).toBeVisible();
-      await expect(
-        planMeta(section, [`Trial ends ${TRIAL_END_LABEL}`, TRIAL_TIME_LEFT, "1 of 5 members"]),
-        "the switch should keep the trial end",
-      ).toBeVisible();
+        await expect(
+          page.getByText(
+            "Cancellation scheduled. Team access continues until the end of the billing period.",
+          ),
+        ).toBeVisible();
+        await expect(
+          planMeta(section, [`Access ends on ${PERIOD_END_LABEL}`, "1 of 5 members"]),
+        ).toBeVisible();
+        await expect(section.getByRole("button", { name: "Keep subscription" })).toBeVisible();
+      });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
     }
   });
 
-  test("schedules trial cancellation for the original end with no renewal charge", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tp-trial-cancel");
-    const teamId = await createTeam(apiRequest, "Plan Trial Cancel Team", slug);
-
-    try {
-      const plan = await mockTeamPlan(
-        page,
-        teamId,
-        teamPlanDto("team", { status: "trialing", currentPeriodEnd: TRIAL_END }),
-      );
-
-      await page.goto(routes.teamBilling(slug));
-
-      const section = planSection(page);
-      await section.getByRole("button", { name: "Cancel subscription" }).click();
-
-      const dialog = page.getByRole("dialog", { name: "Cancel renewal after the trial" });
-      await expect(
-        dialog.getByText(
-          `Team remains available until the trial ends, on ${TRIAL_END_LABEL}. There is no ` +
-            `renewal charge. Team access becomes restricted once the cancellation is confirmed.`,
-        ),
-      ).toBeVisible();
-
-      plan.set(
-        teamPlanDto("team", {
-          status: "trialing",
-          currentPeriodEnd: TRIAL_END,
-          pendingChange: {
-            plan: null,
-            interval: null,
-            cancel: true,
-            effectiveAt: TRIAL_END,
-          },
-        }),
-      );
-
-      await dialog.getByRole("button", { name: "Cancel trial renewal" }).click();
-      await expect(
-        page.getByText("Trial renewal canceled. Access continues until the trial ends."),
-      ).toBeVisible();
-      await expect(
-        section.getByText(
-          `The trial ends on ${TRIAL_END_LABEL} and team access becomes restricted. There is ` +
-            `no renewal charge.`,
-        ),
-      ).toBeVisible();
-      await expect(section.getByRole("button", { name: "Keep subscription" })).toBeVisible();
-      await expect(
-        planMeta(section, [`Access ends on ${TRIAL_END_LABEL}`, TRIAL_TIME_LEFT, "1 of 5 members"]),
-        "a canceled trial should show when access ends and the time left",
-      ).toBeVisible();
-    } finally {
-      await deleteTeamIfPresent(apiRequest, teamId);
-    }
-  });
-
-  test("offers a canceled team every plan again as one row each, through a new 7-day trial", async ({
+  test("offers a canceled team every plan again as one row each, billed at once", async ({
     apiRequest,
     page,
   }) => {
@@ -1833,70 +1561,15 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
         await expect(
           section.getByText(
             "This subscription is canceled and team access is restricted. Choose a plan below " +
-              "to start a new subscription.",
+              "to reactivate it. Reactivating bills the plan at once.",
           ),
         ).toBeVisible();
         await expect(section.getByText("canceled", { exact: true })).toBeVisible();
+        await expect(section.getByText(PLAN_INTRO, { exact: true })).toBeVisible();
         await expect(billingCycleToggle(page).monthly).toBeChecked();
-        await expectPlanRows(page, everyPlanRow({ action: START_TRIAL }));
+        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE }));
         await expect(section.getByText(ENTERPRISE_ROW, { exact: true })).toBeVisible();
         await expect(section.getByText(RETIRED_PLAN_COPY)).toHaveCount(0);
-        for (const card of PLAN_CARDS) {
-          await expect(startTrialButton(page, card.label)).toBeEnabled();
-        }
-      });
-
-      await test.step("the owner starts the Business trial", async () => {
-        const checkoutRequest = waitForCheckoutRequest(page, teamId);
-        await startTrialButton(page, "Business").click();
-        expect((await checkoutRequest).postDataJSON()).toEqual({
-          plan: "business",
-          interval: "month",
-        });
-
-        await expectCheckoutDialog(page, planCardExpectation("Business"));
-      });
-    } finally {
-      await deleteTeamIfPresent(apiRequest, teamId);
-    }
-  });
-
-  test("reactivates a canceled team whose owner used their trial with a plan billed at once", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("tp-reactivate-paid");
-    const teamId = await createTeam(apiRequest, "Plan Paid Reactivation Team", slug);
-
-    try {
-      await mockBillingAddress(page, teamId, SAVED_ADDRESS);
-      await mockTeamPlan(
-        page,
-        teamId,
-        teamPlanDto("team", {
-          accessState: "restricted",
-          status: "canceled",
-          trialEligible: false,
-        }),
-      );
-      await mockPlanCheckout(page, teamId);
-
-      const section = planSection(page);
-
-      await test.step("the owner of the restricted team opens billing", async () => {
-        await page.goto(routes.teamBilling(slug));
-
-        await expect(
-          section.getByText(
-            "This subscription is canceled and team access is restricted. Choose a plan below " +
-              "to reactivate it. Reactivating bills the plan at once, with no new trial.",
-          ),
-        ).toBeVisible();
-        await expect(section.getByText(USED_TRIAL_INTRO, { exact: true })).toBeVisible();
-        await expectPlanRows(page, everyPlanRow({ action: SUBSCRIBE }));
-        await expect(section.getByRole("button", { name: START_TRIAL, exact: true })).toHaveCount(
-          0,
-        );
         for (const card of PLAN_CARDS) {
           await expect(subscribeButton(page, card.label)).toBeEnabled();
         }
@@ -1910,7 +1583,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
           interval: "month",
         });
 
-        await expectBilledTodayCheckoutDialog(page, planCardExpectation("Business"), "month");
+        await expectCheckoutDialog(page, planCardExpectation("Business"));
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -2068,7 +1741,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
 });
 
 test.describe("Team plan section — subscribed (authenticated, admin)", () => {
-  test("shows an admin who can't manage the plan its trial end and time left, with no plan actions", async ({
+  test("shows an admin who can't manage the plan its renewal date and members, with no plan actions", async ({
     apiRequest,
     browser,
   }) => {
@@ -2078,12 +1751,12 @@ test.describe("Team plan section — subscribed (authenticated, admin)", () => {
     let mateContext: BrowserContext | undefined;
 
     try {
-      await seedTeamSubscriptionViaApi(apiRequest, teamId, { status: "trialing", plan: "team" });
+      await seedTeamSubscriptionViaApi(apiRequest, teamId, { status: "active", plan: "team" });
       const planRead = await apiRequest.get(`/api/teams/${teamId}/subscription`);
       expect(planRead.ok(), `reading the plan failed: ${await planRead.text()}`).toBe(true);
-      const trialEnd = TeamPlanResponseSchema.parse(await planRead.json()).data.currentPeriodEnd;
-      if (trialEnd === null) {
-        throw new Error("a seeded trial should have an end");
+      const periodEnd = TeamPlanResponseSchema.parse(await planRead.json()).data.currentPeriodEnd;
+      if (periodEnd === null) {
+        throw new Error("a seeded subscription should have a period end");
       }
       const teammate = await addTeammate(apiRequest, teamId);
       mate = teammate;
@@ -2096,16 +1769,12 @@ test.describe("Team plan section — subscribed (authenticated, admin)", () => {
       const matePage = await mateContext.newPage();
       const section = planSection(matePage);
 
-      await test.step("the admin opens billing for the trialing team", async () => {
+      await test.step("the admin opens billing", async () => {
         await matePage.goto(routes.teamBilling(slug));
-        await expect(section.getByText(planStatusLabels.trialing, { exact: true })).toBeVisible();
+        await expect(section.getByText(planStatusLabels.active, { exact: true })).toBeVisible();
         await expect(
-          planMeta(section, [
-            `Trial ends ${calendarDateText(trialEnd)}`,
-            /\d+ days left/u,
-            "2 of 5 members",
-          ]),
-          "a trial should show its end, the time left and the member count",
+          planMeta(section, [`Renews ${calendarDateText(periodEnd)}`, "2 of 5 members"]),
+          "the plan should show its renewal date and the member count",
         ).toBeVisible();
         await expect(
           section.getByRole("button", { name: PLAN_ACTION_BUTTON }),

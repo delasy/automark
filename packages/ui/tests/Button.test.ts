@@ -33,8 +33,8 @@ function renderButton(look: Look, cta: boolean | undefined, link: boolean): stri
 
   return renderToStaticMarkup(
     link
-      ? createElement(Button, { ...props, href: "/pricing" }, "Start 7-day trial")
-      : createElement(Button, props, "Start 7-day trial"),
+      ? createElement(Button, { ...props, href: "/pricing" }, "Sign up")
+      : createElement(Button, props, "Sign up"),
   );
 }
 

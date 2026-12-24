@@ -72,7 +72,7 @@ export function PlanCardBody({ plan, prices }: Readonly<PlanCardBodyProps>) {
           className={cn("w-full", marketingPhoneTargetClassName)}
           cta
           href={routes.signup}
-          {...analyticsCtaAttributes({ cta: "start_trial", location: "pricing_plan_card", plan })}
+          {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card", plan })}
         >
           {SIGNUP_CTA_LABEL}
         </Button>

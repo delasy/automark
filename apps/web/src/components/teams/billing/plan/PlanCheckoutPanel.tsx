@@ -2,19 +2,14 @@
 
 import type { BillingInterval, SelfServeTeamPlanKey } from "@huglead/shared/constants";
 import { planLabels } from "@huglead/shared/constants";
-import type { SelfServePlanPricesDto, TeamPlanPriceDto } from "@huglead/shared/dtos";
-import { formatCurrency } from "@huglead/shared/utils";
+import type { SelfServePlanPricesDto } from "@huglead/shared/dtos";
 import { cn, Heading, Text } from "@huglead/ui";
 import dynamic from "next/dynamic";
 import { useId } from "react";
 import type { CheckoutAnalyticsContext } from "../../../../hooks/usePaddle";
-import {
-  billingIntervalLabels,
-  formatPlanCyclePrice,
-  formatPlanMemberCap,
-} from "../../../../lib/plan-display.util";
-import { SummaryList, type SummaryRow } from "../../SummaryList";
-import { getCheckoutTerms, type PlanCheckoutOffer, resolveSelfServePlanPrice } from "./plan.util";
+import { formatPlanCyclePrice, formatPlanMemberCap } from "../../../../lib/plan-display.util";
+import { SummaryList } from "../../SummaryList";
+import { getCheckoutTerms, resolveSelfServePlanPrice } from "./plan.util";
 
 const PaddleCheckoutFrame = dynamic(
   () => import("../../../paddle/PaddleCheckoutFrame").then((module) => module.PaddleCheckoutFrame),
@@ -25,7 +20,6 @@ interface PlanCheckoutPanelProps {
   analytics?: CheckoutAnalyticsContext;
   frameClassName?: string;
   interval: BillingInterval;
-  offer: PlanCheckoutOffer;
   onCompleted: () => void;
   plan: SelfServeTeamPlanKey;
   prices: SelfServePlanPricesDto;
@@ -33,60 +27,10 @@ interface PlanCheckoutPanelProps {
   transactionId: string;
 }
 
-interface CheckoutSummary {
-  heading: string;
-  rows: ReadonlyArray<SummaryRow>;
-  total: SummaryRow;
-}
-
-interface CheckoutSummaryInput {
-  interval: BillingInterval;
-  offer: PlanCheckoutOffer;
-  plan: SelfServeTeamPlanKey;
-  price: TeamPlanPriceDto;
-  stepSummary: boolean;
-}
-
-function buildCheckoutSummary({
-  interval,
-  offer,
-  plan,
-  price,
-  stepSummary,
-}: CheckoutSummaryInput): CheckoutSummary {
-  const planRows: ReadonlyArray<SummaryRow> = [
-    { label: "Selected plan", value: planLabels[plan] },
-    { label: "Members", value: formatPlanMemberCap(plan) },
-  ];
-  const cyclePrice = formatPlanCyclePrice(plan, price, interval);
-
-  if (offer === "trial") {
-    return {
-      heading: "Start your 7-day trial",
-      rows: [
-        ...planRows,
-        { label: "Trial", value: "7 days" },
-        {
-          label: "Due today",
-          value: formatCurrency(0, { currency: price.currency, minorUnits: stepSummary }),
-        },
-      ],
-      total: { label: `${billingIntervalLabels[interval]} renewal after trial`, value: cyclePrice },
-    };
-  }
-
-  return {
-    heading: `Subscribe to ${planLabels[plan]}`,
-    rows: planRows,
-    total: { label: "Billed today", value: cyclePrice },
-  };
-}
-
 export function PlanCheckoutPanel({
   analytics,
   frameClassName,
   interval,
-  offer,
   onCompleted,
   plan,
   prices,
@@ -99,23 +43,28 @@ export function PlanCheckoutPanel({
   if (price === null) {
     return (
       <Text className="text-sm text-fg-muted">
-        The renewal price is unavailable right now. Close checkout and try again.
+        The price is unavailable right now. Close checkout and try again.
       </Text>
     );
   }
 
-  const summary = buildCheckoutSummary({ interval, offer, plan, price, stepSummary });
-
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       <Heading id={headingId} level={4}>
-        {summary.heading}
+        Subscribe to {planLabels[plan]}
       </Heading>
 
-      <SummaryList emphasizeTotal={stepSummary} rows={summary.rows} total={summary.total} />
+      <SummaryList
+        emphasizeTotal={stepSummary}
+        rows={[
+          { label: "Selected plan", value: planLabels[plan] },
+          { label: "Members", value: formatPlanMemberCap(plan) },
+        ]}
+        total={{ label: "Billed today", value: formatPlanCyclePrice(plan, price, interval) }}
+      />
 
       <Text className={cn("text-fg-muted", stepSummary ? "text-xs" : "text-sm")}>
-        {getCheckoutTerms(offer, interval)}
+        {getCheckoutTerms(interval)}
       </Text>
 
       <div

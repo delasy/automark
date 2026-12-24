@@ -25,7 +25,6 @@ interface BillingIntervalControlProps {
   periodEnd: string | null;
   plan: SelfServeTeamPlanKey;
   prices: SelfServePlanPricesDto;
-  trialing: boolean;
 }
 
 export function BillingIntervalControl({
@@ -36,13 +35,12 @@ export function BillingIntervalControl({
   periodEnd,
   plan,
   prices,
-  trialing,
 }: Readonly<BillingIntervalControlProps>) {
   const [confirming, setConfirming] = useState(false);
   const [status, setStatus] = useState<ButtonStatus>("idle");
   const [heldCopy, setHeldCopy] = useState<PlanConfirmCopy | null>(null);
 
-  const context = { interval, periodEnd, plan, prices, trialing };
+  const context = { interval, periodEnd, plan, prices };
   const target = getIntervalChangeTarget(interval);
   const cycleCopy = getIntervalChangeCopy(context);
   const copy = heldCopy ?? getIntervalChangeConfirmCopy(context);

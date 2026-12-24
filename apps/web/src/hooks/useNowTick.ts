@@ -6,7 +6,7 @@ import { createTickClock } from "../lib/tick-clock";
 
 const clock = createTickClock(time.THIRTY_SECONDS);
 
-export function useNowTick(): number {
+function useNowTick(): number {
   return useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getServerSnapshot);
 }
 

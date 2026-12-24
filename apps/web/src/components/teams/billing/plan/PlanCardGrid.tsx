@@ -15,7 +15,6 @@ import {
   getPlanChangeNote,
   getPlanFitHint,
   type PlanChangeTiming,
-  type PlanCheckoutOffer,
   resolveSelfServePlanPrice,
 } from "./plan.util";
 
@@ -34,6 +33,7 @@ function resolveEmphasis(
 
 interface PlanCardGridProps {
   actionEmphasis?: PlanCardGridEmphasis;
+  billedToday?: boolean;
   busyLabel?: string;
   busyPlan: TeamPlanKey | null;
   changeTiming?: PlanChangeTiming;
@@ -41,7 +41,6 @@ interface PlanCardGridProps {
   disabled: boolean;
   interval: BillingInterval;
   mutedPriceSuffix?: boolean;
-  offer: PlanCheckoutOffer | null;
   onSelect: (plan: SelfServeTeamPlanKey) => void;
   prices: SelfServePlanPricesDto;
   selectedPlan: TeamPlanKey | null;
@@ -70,6 +69,7 @@ function resolveHint({ changeTiming, currentPlan, fitHint, plan }: PlanHintInput
 
 export function PlanCardGrid({
   actionEmphasis = "accent",
+  billedToday,
   busyLabel,
   busyPlan,
   changeTiming,
@@ -77,7 +77,6 @@ export function PlanCardGrid({
   disabled,
   interval,
   mutedPriceSuffix,
-  offer,
   onSelect,
   prices,
   selectedPlan,
@@ -104,12 +103,12 @@ export function PlanCardGrid({
                 selectionLabel={selectionLabel}
               />
             }
+            billedToday={billedToday}
             current={currentPlan !== null && plan === currentPlan}
             hint={resolveHint({ changeTiming, currentPlan, fitHint, plan })}
             interval={interval}
             mutedPriceSuffix={mutedPriceSuffix}
             key={plan}
-            offer={offer}
             plan={plan}
             price={price}
             selected={plan === selectedPlan}

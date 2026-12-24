@@ -13,7 +13,7 @@ export const planStatusLabels: Readonly<Record<TeamPlanStatusDto, string>> = {
   canceled: "canceled",
   past_due: "past due",
   paused: "paused",
-  trialing: "trialing",
+  trialing: "active",
 };
 
 export function formatMemberCount(count: number, cap: number | null): string {

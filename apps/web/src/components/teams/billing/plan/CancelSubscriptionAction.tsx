@@ -14,7 +14,6 @@ interface CancelSubscriptionActionProps {
   periodEnd: string | null;
   planKey: TeamPlanKey;
   teamId: string;
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -23,27 +22,23 @@ export function CancelSubscriptionAction({
   periodEnd,
   planKey,
   teamId,
-  trialing,
   usage,
 }: Readonly<CancelSubscriptionActionProps>) {
   const cancelSubscription = useCancelTeamPlan();
   const [confirming, setConfirming] = useState(false);
   const { afterDone } = useAfterDone(() => setConfirming(false));
-  const cancelCopy = getCancelPlanConfirmCopy(planKey, periodEnd, trialing);
+  const cancelCopy = getCancelPlanConfirmCopy(planKey, periodEnd);
 
   const handleCancelSubscription = async () => {
     try {
       await cancelSubscription.mutateAsync({ teamId });
       afterDone(
-        trialing
-          ? "Trial renewal canceled. Access continues until the trial ends."
-          : "Cancellation scheduled. Team access continues until the end of the billing period.",
+        "Cancellation scheduled. Team access continues until the end of the billing period.",
       );
     } catch (err) {
       toast.error(
         getPlanMutationErrorMessage(err, "Failed to cancel the subscription", {
           plan: planKey,
-          trialing,
           usage,
         }),
       );

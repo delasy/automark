@@ -102,7 +102,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 1. **Cloudflare.** Add `huglead.com` as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
 2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
 3. **Resend.** Verify `mail.huglead.com`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
-4. **Paddle.** Work in a Paddle sandbox account first. Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
+4. **Paddle.** Work in a Paddle sandbox account first. Create one product with a monthly and a yearly recurring price per plan, each charged from the first day. `custom_data.lookup_key` names each price, for example `team_month`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
    - an API key;
    - a client-side token;
    - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.

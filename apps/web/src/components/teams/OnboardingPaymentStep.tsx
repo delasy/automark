@@ -7,17 +7,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
-import {
-  getPlanCheckoutErrorMessage,
-  getPlanCheckoutOffer,
-  getPlanUsage,
-} from "./billing/plan/plan.util";
+import { getPlanCheckoutErrorMessage, getPlanUsage } from "./billing/plan/plan.util";
 import { PlanCheckoutPanel } from "./billing/plan/PlanCheckoutPanel";
 import { PlanNotice } from "./billing/plan/PlanNotice";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
-const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Huglead.";
+const PAYMENT_STEP_INTRO =
+  "Card details go directly to our payment processor and never reach Huglead. The plan is " +
+  "charged when checkout completes.";
 
 interface OnboardingPaymentStepProps {
   activationPending: boolean;
@@ -47,7 +45,6 @@ export function OnboardingPaymentStep({
   const [attempt, setAttempt] = useState(0);
   const startedFor = useRef<string | null>(null);
   const usage = useMemo(() => getPlanUsage(plan), [plan]);
-  const offer = getPlanCheckoutOffer(plan.trialEligible);
   const checkoutAnalytics = useMemo(
     () => ({ plan: selectedPlan, team_id: teamId }),
     [selectedPlan, teamId],
@@ -105,11 +102,7 @@ export function OnboardingPaymentStep({
   return (
     <OnboardingStepShell
       back={{ label: "Back to billing address", onClick: onBack }}
-      description={
-        offer === "trial"
-          ? `${CARD_PRIVACY} The first charge is when the trial ends.`
-          : `${CARD_PRIVACY} The plan is charged when checkout completes.`
-      }
+      description={PAYMENT_STEP_INTRO}
       heading="Add a payment method"
       stickyFooter
     >
@@ -129,7 +122,6 @@ export function OnboardingPaymentStep({
           analytics={checkoutAnalytics}
           frameClassName="max-sm:-mx-5"
           interval={selectedInterval}
-          offer={offer}
           onCompleted={handleCompleted}
           plan={selectedPlan}
           prices={plan.prices}

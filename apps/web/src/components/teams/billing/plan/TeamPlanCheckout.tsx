@@ -18,7 +18,6 @@ import { TeamPlanNotices } from "./TeamPlanNotices";
 import {
   billingAddressRequiredMessage,
   getPlanCheckoutErrorMessage,
-  getPlanCheckoutOffer,
   getPlanUsage,
   isBillingAddressRequiredError,
   planOfferCopy,
@@ -101,8 +100,6 @@ export function TeamPlanCheckout({
   const confirmingCheckout = activationPending && !activationTimedOut;
   const readOnly = !plan.canManage;
   const missingAddress = addressRequired || billing?.address == null;
-  const offer = getPlanCheckoutOffer(plan.trialEligible);
-  const offerCopy = planOfferCopy[offer];
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,14 +108,13 @@ export function TeamPlanCheckout({
         activationTimedOut={activationTimedOut}
         confirmingCheckout={confirmingCheckout}
         missingAddress={missingAddress}
-        offer={offer}
         plan={plan}
         readOnly={readOnly}
       />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Text className="min-w-0 text-sm text-fg-muted">{offerCopy.intro}</Text>
+          <Text className="min-w-0 text-sm text-fg-muted">{planOfferCopy.intro}</Text>
           <BillingIntervalToggle
             disabled={starting !== null || confirmingCheckout}
             onChange={setBillingInterval}
@@ -134,7 +130,7 @@ export function TeamPlanCheckout({
           plans={selfServePlanKeys}
           prices={plan.prices}
           selectedPlan={pending?.plan ?? null}
-          selectionLabel={offerCopy.selectionLabel}
+          selectionLabel={planOfferCopy.selectionLabel}
           usage={usage}
         />
         <PlanEnterpriseRow />
@@ -144,7 +140,6 @@ export function TeamPlanCheckout({
         {pending === null ? null : (
           <PlanCheckoutDialog
             interval={pending.interval}
-            offer={offer}
             onCancel={handleCancel}
             onCompleted={handleCompleted}
             plan={pending.plan}

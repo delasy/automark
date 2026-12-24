@@ -189,6 +189,6 @@ variable "paddle_client_token" {
 
 variable "paddle_team_plan_product_id" {
   type        = string
-  description = "Paddle product id (pro_...) holding the twelve recurring flat team plan prices. The api maps active prices through the lookup_key in custom data: <plan>_<interval> for solo | team | business and month | year, each billed every 1 month or 1 year with no trial, plus a <plan>_<interval>_trial twin carrying a card-required 7-day trial; every price is quantity 1-1. A plan's cycle is offered only while both its prices are valid. Not a secret (a product identifier); published in the api_worker_vars output. Empty disables self-serve plan checkout and plan or cycle changes (they return 502), as does a missing price for the plan and cycle asked for."
+  description = "Paddle product id (pro_...) holding the six recurring flat team plan prices. The api maps active prices through the lookup_key in custom data: <plan>_<interval> for solo | team | business and month | year, each billed every 1 month or 1 year from the first day, quantity 1-1. A plan's cycle is offered only while its price is valid. Not a secret (a product identifier); published in the api_worker_vars output. Empty disables self-serve plan checkout and plan or cycle changes (they return 502), as does a missing price for the plan and cycle asked for."
   default     = ""
 }

@@ -6,11 +6,9 @@ import { Heading, Modal } from "@huglead/ui";
 import { useId } from "react";
 import { DialogCloseButton } from "../../../DialogCloseButton";
 import { PlanCheckoutPanel } from "./PlanCheckoutPanel";
-import type { PlanCheckoutOffer } from "./plan.util";
 
 interface PlanCheckoutDialogProps {
   interval: BillingInterval;
-  offer: PlanCheckoutOffer;
   onCancel: () => void;
   onCompleted: () => void;
   plan: SelfServeTeamPlanKey;
@@ -20,7 +18,6 @@ interface PlanCheckoutDialogProps {
 
 export function PlanCheckoutDialog({
   interval,
-  offer,
   onCancel,
   onCompleted,
   plan,
@@ -41,7 +38,6 @@ export function PlanCheckoutDialog({
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         <PlanCheckoutPanel
           interval={interval}
-          offer={offer}
           onCompleted={onCompleted}
           plan={plan}
           prices={prices}

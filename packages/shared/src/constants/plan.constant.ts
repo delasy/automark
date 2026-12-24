@@ -47,8 +47,7 @@ export interface PlanPrice {
 }
 
 // Placeholder prices for the e2e fixture. Live prices come from the Paddle product
-// PADDLE_TEAM_PLAN_PRODUCT_ID, one price per lookup key `${plan}_${interval}` plus a
-// `${plan}_${interval}_trial` twin with a 7-day trial.
+// PADDLE_TEAM_PLAN_PRODUCT_ID, one price per lookup key `${plan}_${interval}`.
 export const planPrices: Readonly<
   Record<SelfServeTeamPlanKey, Readonly<{ monthly: PlanPrice; annual: PlanPrice }>>
 > = {

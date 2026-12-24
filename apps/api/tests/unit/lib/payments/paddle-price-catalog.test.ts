@@ -41,63 +41,37 @@ function standardPrice(id: string, lookupKey: string, amountMinor: number): Padd
     currency: "USD",
     billingCycle: { interval: "month", frequency: 1 },
     trialPeriod: null,
-    requiresPaymentMethod: false,
     quantityMinimum: 1,
     quantityMaximum: 1,
   };
 }
 
-function trialPrice(id: string, lookupKey: string, amountMinor: number): PaddlePriceSummary {
-  return {
-    ...standardPrice(id, lookupKey, amountMinor),
-    trialPeriod: { interval: "day", frequency: 7 },
-    requiresPaymentMethod: true,
-  };
-}
-
 const soloPrice = standardPrice("pri_solo", "solo_month", 2000);
-const soloTrialPrice = trialPrice("pri_solo_trial", "solo_month_trial", 2000);
 const teamPrice = standardPrice("pri_team", "team_month", 9900);
-const teamTrialPrice = trialPrice("pri_team_trial", "team_month_trial", 9900);
 const businessPrice = standardPrice("pri_business", "business_month", 24_900);
-const businessTrialPrice = trialPrice("pri_business_trial", "business_month_trial", 24_900);
 
-const allPrices: PaddlePriceSummary[] = [
-  soloPrice,
-  soloTrialPrice,
-  teamPrice,
-  teamTrialPrice,
-  businessPrice,
-  businessTrialPrice,
-];
+const teamTrialPrice: PaddlePriceSummary = {
+  ...standardPrice("pri_team_trial", "team_month_trial", 9900),
+  trialPeriod: { interval: "day", frequency: 7 },
+};
+
+const allPrices: PaddlePriceSummary[] = [soloPrice, teamPrice, businessPrice];
 
 function billedYearly(price: PaddlePriceSummary): PaddlePriceSummary {
   return { ...price, billingCycle: { interval: "year", frequency: 1 } };
 }
 
 const soloYearPrice = billedYearly(standardPrice("pri_solo_year", "solo_year", 20_000));
-const soloYearTrialPrice = billedYearly(
-  trialPrice("pri_solo_year_trial", "solo_year_trial", 20_000),
-);
 const teamYearPrice = billedYearly(standardPrice("pri_team_year", "team_year", 99_000));
-const teamYearTrialPrice = billedYearly(
-  trialPrice("pri_team_year_trial", "team_year_trial", 99_000),
-);
 const businessYearPrice = billedYearly(
   standardPrice("pri_business_year", "business_year", 249_000),
-);
-const businessYearTrialPrice = billedYearly(
-  trialPrice("pri_business_year_trial", "business_year_trial", 249_000),
 );
 
 const bothCyclePrices: PaddlePriceSummary[] = [
   ...allPrices,
   soloYearPrice,
-  soloYearTrialPrice,
   teamYearPrice,
-  teamYearTrialPrice,
   businessYearPrice,
-  businessYearTrialPrice,
 ];
 
 type CatalogPaddle = ReturnType<
@@ -128,72 +102,34 @@ beforeEach(() => {
 });
 
 describe("PlanPriceCatalog.getPriceId", () => {
-  it("resolves each plan's standard and trial price ids from their lookup keys", async () => {
-    const catalog = makeCatalog(makePaddle());
+  it.each([
+    { plan: "solo", interval: "month", priceId: "pri_solo" },
+    { plan: "team", interval: "month", priceId: "pri_team" },
+    { plan: "business", interval: "month", priceId: "pri_business" },
+    { plan: "solo", interval: "year", priceId: "pri_solo_year" },
+    { plan: "team", interval: "year", priceId: "pri_team_year" },
+    { plan: "business", interval: "year", priceId: "pri_business_year" },
+  ] as const)(
+    "resolves the $plan plan billed every $interval to its own price id",
+    async ({ plan, interval, priceId }) => {
+      const catalog = makeCatalog(makePaddle(bothCyclePrices));
 
-    expect(await catalog.getPriceId({ plan: "solo", interval: "month", variant: "standard" })).toBe(
-      "pri_solo",
-    );
-    expect(await catalog.getPriceId({ plan: "solo", interval: "month", variant: "trial" })).toBe(
-      "pri_solo_trial",
-    );
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "standard" })).toBe(
-      "pri_team",
-    );
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" })).toBe(
-      "pri_team_trial",
-    );
-    expect(
-      await catalog.getPriceId({ plan: "business", interval: "month", variant: "standard" }),
-    ).toBe("pri_business");
-    expect(
-      await catalog.getPriceId({ plan: "business", interval: "month", variant: "trial" }),
-    ).toBe("pri_business_trial");
-  });
-
-  it("resolves each plan's annual standard and trial price ids from their year lookup keys", async () => {
-    const catalog = makeCatalog(makePaddle(bothCyclePrices));
-
-    expect(await catalog.getPriceId({ plan: "solo", interval: "year", variant: "standard" })).toBe(
-      "pri_solo_year",
-    );
-    expect(await catalog.getPriceId({ plan: "solo", interval: "year", variant: "trial" })).toBe(
-      "pri_solo_year_trial",
-    );
-    expect(await catalog.getPriceId({ plan: "team", interval: "year", variant: "standard" })).toBe(
-      "pri_team_year",
-    );
-    expect(await catalog.getPriceId({ plan: "team", interval: "year", variant: "trial" })).toBe(
-      "pri_team_year_trial",
-    );
-    expect(
-      await catalog.getPriceId({ plan: "business", interval: "year", variant: "standard" }),
-    ).toBe("pri_business_year");
-    expect(await catalog.getPriceId({ plan: "business", interval: "year", variant: "trial" })).toBe(
-      "pri_business_year_trial",
-    );
-  });
-
-  it("keeps the monthly price ids apart from the annual ones of the same plan", async () => {
-    const catalog = makeCatalog(makePaddle(bothCyclePrices));
-
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "standard" })).toBe(
-      "pri_team",
-    );
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" })).toBe(
-      "pri_team_trial",
-    );
-  });
+      expect(await catalog.getPriceId({ plan, interval })).toBe(priceId);
+    },
+  );
 
   it("is undefined for an annual price while the product carries only monthly prices", async () => {
     const catalog = makeCatalog(makePaddle());
 
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "year", variant: "standard" }),
-    ).toBeUndefined();
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "year", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "team", interval: "year" })).toBeUndefined();
+  });
+
+  it("never falls back to a price whose lookup key ends in _trial", async () => {
+    const catalog = makeCatalog(makePaddle([teamTrialPrice]));
+
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBeUndefined();
+    expect(await catalog.getPlanSelectionForPriceId(teamTrialPrice.id)).toBeUndefined();
+    expect((await catalog.listPrices()).team).toEqual(unpriced);
   });
 
   it.each([
@@ -210,24 +146,9 @@ describe("PlanPriceCatalog.getPriceId", () => {
       price: { ...teamYearPrice, trialPeriod: { interval: "day", frequency: 7 } },
     },
   ])("ignores an annual standard price with $name", async ({ price }) => {
-    const catalog = makeCatalog(makePaddle([price, teamYearTrialPrice]));
+    const catalog = makeCatalog(makePaddle([price]));
 
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "year", variant: "standard" }),
-    ).toBeUndefined();
-    expect(await catalog.getPlanSelectionForPriceId(price.id)).toBeUndefined();
-  });
-
-  it("ignores an annual trial price billed monthly", async () => {
-    const price: PaddlePriceSummary = {
-      ...teamYearTrialPrice,
-      billingCycle: { interval: "month", frequency: 1 },
-    };
-    const catalog = makeCatalog(makePaddle([teamYearPrice, price]));
-
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "year", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "team", interval: "year" })).toBeUndefined();
     expect(await catalog.getPlanSelectionForPriceId(price.id)).toBeUndefined();
   });
 
@@ -235,8 +156,8 @@ describe("PlanPriceCatalog.getPriceId", () => {
     const paddle = makePaddle();
     const catalog = makeCatalog(paddle);
 
-    await catalog.getPriceId({ plan: "solo", interval: "month", variant: "trial" });
-    await catalog.getPriceId({ plan: "business", interval: "month", variant: "standard" });
+    await catalog.getPriceId({ plan: "solo", interval: "month" });
+    await catalog.getPriceId({ plan: "business", interval: "month" });
 
     expect(paddle.listRecurringPrices).toHaveBeenCalledExactlyOnceWith("pro_plans");
   });
@@ -246,9 +167,9 @@ describe("PlanPriceCatalog.getPriceId", () => {
     const paddle = makePaddle();
     const catalog = makeCatalog(paddle);
 
-    await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" });
+    await catalog.getPriceId({ plan: "team", interval: "month" });
     vi.advanceTimersByTime(TTL_MS + 1);
-    await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" });
+    await catalog.getPriceId({ plan: "team", interval: "month" });
 
     expect(paddle.listRecurringPrices).toHaveBeenCalledTimes(2);
   });
@@ -258,8 +179,8 @@ describe("PlanPriceCatalog.getPriceId", () => {
     const catalog = makeCatalog(paddle);
 
     const [team, business] = await Promise.all([
-      catalog.getPriceId({ plan: "team", interval: "month", variant: "standard" }),
-      catalog.getPriceId({ plan: "business", interval: "month", variant: "standard" }),
+      catalog.getPriceId({ plan: "team", interval: "month" }),
+      catalog.getPriceId({ plan: "business", interval: "month" }),
     ]);
 
     expect(team).toBe("pri_team");
@@ -268,14 +189,9 @@ describe("PlanPriceCatalog.getPriceId", () => {
   });
 
   it("is undefined for a plan Paddle holds no price for", async () => {
-    const catalog = makeCatalog(makePaddle([teamPrice, teamTrialPrice]));
+    const catalog = makeCatalog(makePaddle([teamPrice]));
 
-    expect(
-      await catalog.getPriceId({ plan: "business", interval: "month", variant: "standard" }),
-    ).toBeUndefined();
-    expect(
-      await catalog.getPriceId({ plan: "business", interval: "month", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "business", interval: "month" })).toBeUndefined();
   });
 
   it.each([
@@ -295,46 +211,18 @@ describe("PlanPriceCatalog.getPriceId", () => {
       price: { ...teamPrice, trialPeriod: { interval: "day", frequency: 7 } },
     },
   ])("ignores a standard price with $name", async ({ price }) => {
-    const catalog = makeCatalog(makePaddle([price, teamTrialPrice]));
+    const catalog = makeCatalog(makePaddle([price]));
 
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "month", variant: "standard" }),
-    ).toBeUndefined();
-    expect(await catalog.getPlanSelectionForPriceId(price.id)).toBeUndefined();
-  });
-
-  it.each([
-    { name: "no trial", price: { ...teamTrialPrice, trialPeriod: null } },
-    {
-      name: "the old 14-day trial",
-      price: { ...teamTrialPrice, trialPeriod: { interval: "day", frequency: 14 } },
-    },
-    {
-      name: "a one-week trial counted in weeks",
-      price: { ...teamTrialPrice, trialPeriod: { interval: "week", frequency: 1 } },
-    },
-    {
-      name: "no payment-method requirement",
-      price: { ...teamTrialPrice, requiresPaymentMethod: false },
-    },
-    { name: "a quantity maximum above 1", price: { ...teamTrialPrice, quantityMaximum: 50 } },
-  ])("ignores a trial price with $name", async ({ price }) => {
-    const catalog = makeCatalog(makePaddle([teamPrice, price]));
-
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBeUndefined();
     expect(await catalog.getPlanSelectionForPriceId(price.id)).toBeUndefined();
   });
 
   it("keeps the first price when two share a lookup key", async () => {
-    const duplicate: PaddlePriceSummary = { ...teamTrialPrice, id: "pri_team_trial_duplicate" };
-    const catalog = makeCatalog(makePaddle([teamPrice, teamTrialPrice, duplicate]));
+    const duplicate: PaddlePriceSummary = { ...teamPrice, id: "pri_team_duplicate" };
+    const catalog = makeCatalog(makePaddle([teamPrice, duplicate]));
 
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" })).toBe(
-      "pri_team_trial",
-    );
-    expect(await catalog.getPlanSelectionForPriceId("pri_team_trial_duplicate")).toEqual({
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBe("pri_team");
+    expect(await catalog.getPlanSelectionForPriceId("pri_team_duplicate")).toEqual({
       plan: "team",
       interval: "month",
     });
@@ -345,7 +233,7 @@ describe("PlanPriceCatalog.getPriceId", () => {
     { name: "is the legacy per-seat Starter key", lookupKey: "starter_monthly" },
     { name: "is the legacy per-seat Business key", lookupKey: "business_monthly" },
   ])("ignores a price whose lookup key $name", async ({ lookupKey }) => {
-    const stray: PaddlePriceSummary = { ...teamTrialPrice, id: "pri_stray", lookupKey };
+    const stray: PaddlePriceSummary = { ...teamPrice, id: "pri_stray", lookupKey };
     const catalog = makeCatalog(makePaddle([stray]));
 
     expect(await catalog.getPlanSelectionForPriceId("pri_stray")).toBeUndefined();
@@ -360,9 +248,7 @@ describe("PlanPriceCatalog.getPriceId", () => {
     const paddle = makePaddle();
     const catalog = makeUnconfiguredCatalog(paddle);
 
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBeUndefined();
     expect(paddle.listRecurringPrices).not.toHaveBeenCalled();
   });
 
@@ -371,9 +257,7 @@ describe("PlanPriceCatalog.getPriceId", () => {
     paddle.isConfigured.mockReturnValue(false);
     const catalog = makeCatalog(paddle);
 
-    expect(
-      await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBeUndefined();
     expect(paddle.listRecurringPrices).not.toHaveBeenCalled();
   });
 
@@ -382,7 +266,7 @@ describe("PlanPriceCatalog.getPriceId", () => {
     paddle.listRecurringPrices.mockRejectedValue(new Error("paddle down"));
 
     await expect(
-      makeCatalog(paddle).getPriceId({ plan: "team", interval: "month", variant: "trial" }),
+      makeCatalog(paddle).getPriceId({ plan: "team", interval: "month" }),
     ).rejects.toThrow("paddle down");
   });
 
@@ -391,65 +275,34 @@ describe("PlanPriceCatalog.getPriceId", () => {
     paddle.listRecurringPrices.mockRejectedValueOnce(new Error("paddle down"));
     const catalog = makeCatalog(paddle);
 
-    await expect(
-      catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" }),
-    ).rejects.toThrow("paddle down");
-
-    expect(await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" })).toBe(
-      "pri_team_trial",
+    await expect(catalog.getPriceId({ plan: "team", interval: "month" })).rejects.toThrow(
+      "paddle down",
     );
+
+    expect(await catalog.getPriceId({ plan: "team", interval: "month" })).toBe("pri_team");
     expect(paddle.listRecurringPrices).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("PlanPriceCatalog.getPlanSelectionForPriceId", () => {
-  it("resolves both price variants to their plan", async () => {
-    const catalog = makeCatalog(makePaddle());
+  it("resolves a price to its plan and billing cycle", async () => {
+    const catalog = makeCatalog(makePaddle(bothCyclePrices));
 
-    expect(await catalog.getPlanSelectionForPriceId("pri_solo")).toEqual({
-      plan: "solo",
-      interval: "month",
-    });
-    expect(await catalog.getPlanSelectionForPriceId("pri_solo_trial")).toEqual({
-      plan: "solo",
-      interval: "month",
-    });
     expect(await catalog.getPlanSelectionForPriceId("pri_business")).toEqual({
       plan: "business",
       interval: "month",
     });
-    expect(await catalog.getPlanSelectionForPriceId("pri_business_trial")).toEqual({
-      plan: "business",
-      interval: "month",
-    });
-  });
-
-  it("resolves both annual price variants to their plan billed yearly", async () => {
-    const catalog = makeCatalog(makePaddle(bothCyclePrices));
-
     expect(await catalog.getPlanSelectionForPriceId("pri_team_year")).toEqual({
       plan: "team",
-      interval: "year",
-    });
-    expect(await catalog.getPlanSelectionForPriceId("pri_team_year_trial")).toEqual({
-      plan: "team",
-      interval: "year",
-    });
-    expect(await catalog.getPlanSelectionForPriceId("pri_solo_year")).toEqual({
-      plan: "solo",
-      interval: "year",
-    });
-    expect(await catalog.getPlanSelectionForPriceId("pri_business_year_trial")).toEqual({
-      plan: "business",
       interval: "year",
     });
   });
 
   it("forces one refresh before concluding a price is unknown", async () => {
-    const paddle = makePaddle([teamPrice, teamTrialPrice]);
+    const paddle = makePaddle([teamPrice]);
     const catalog = makeCatalog(paddle);
 
-    await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" });
+    await catalog.getPriceId({ plan: "team", interval: "month" });
     paddle.listRecurringPrices.mockResolvedValue(allPrices);
 
     expect(await catalog.getPlanSelectionForPriceId("pri_business")).toEqual({
@@ -460,17 +313,17 @@ describe("PlanPriceCatalog.getPlanSelectionForPriceId", () => {
   });
 
   it("does not refresh again when the listing it missed against was just fetched", async () => {
-    const paddle = makePaddle([teamPrice, teamTrialPrice]);
+    const paddle = makePaddle([teamPrice]);
 
     expect(await makeCatalog(paddle).getPlanSelectionForPriceId("pri_business")).toBeUndefined();
     expect(paddle.listRecurringPrices).toHaveBeenCalledTimes(1);
   });
 
   it("is undefined for a price the refreshed listing still does not hold", async () => {
-    const paddle = makePaddle([teamPrice, teamTrialPrice]);
+    const paddle = makePaddle([teamPrice]);
     const catalog = makeCatalog(paddle);
 
-    await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" });
+    await catalog.getPriceId({ plan: "team", interval: "month" });
 
     expect(await catalog.getPlanSelectionForPriceId("pri_unknown")).toBeUndefined();
     expect(paddle.listRecurringPrices).toHaveBeenCalledTimes(2);
@@ -486,10 +339,10 @@ describe("PlanPriceCatalog.getPlanSelectionForPriceId", () => {
   });
 
   it("throws when the forced refresh fails, rather than calling the price unknown", async () => {
-    const paddle = makePaddle([teamPrice, teamTrialPrice]);
+    const paddle = makePaddle([teamPrice]);
     const catalog = makeCatalog(paddle);
 
-    await catalog.getPriceId({ plan: "team", interval: "month", variant: "trial" });
+    await catalog.getPriceId({ plan: "team", interval: "month" });
     paddle.listRecurringPrices.mockRejectedValue(new Error("paddle down"));
 
     await expect(catalog.getPlanSelectionForPriceId("pri_business")).rejects.toThrow("paddle down");
@@ -517,51 +370,10 @@ describe("PlanPriceCatalog.listPrices", () => {
   });
 
   it("prices the annual cycle on its own when the monthly prices are missing", async () => {
-    expect(await makeCatalog(makePaddle([teamYearPrice, teamYearTrialPrice])).listPrices()).toEqual(
-      {
-        solo: unpriced,
-        team: { monthly: null, annual: { amount: 990, currency: "USD" } },
-        business: unpriced,
-      },
-    );
-  });
-
-  it.each([
-    { name: "standard", prices: [...allPrices, teamYearTrialPrice] },
-    { name: "trial", prices: [...allPrices, teamYearPrice] },
-  ])("leaves the annual cycle null when its $name price is missing", async ({ prices }) => {
-    const listed = await makeCatalog(makePaddle(prices)).listPrices();
-
-    expect(listed.team).toEqual({ monthly: { amount: 99, currency: "USD" }, annual: null });
-  });
-
-  it("shows the annual standard price's amount, the one that renews", async () => {
-    const discountedTrial = { ...teamYearTrialPrice, amountMinor: 49_000 };
-
-    const listed = await makeCatalog(makePaddle([teamYearPrice, discountedTrial])).listPrices();
-
-    expect(listed.team.annual).toEqual({ amount: 990, currency: "USD" });
-  });
-
-  it("shows the standard price's amount, the one that renews", async () => {
-    const discountedTrial = { ...teamTrialPrice, amountMinor: 4900 };
-
-    expect(await makeCatalog(makePaddle([teamPrice, discountedTrial])).listPrices()).toEqual({
+    expect(await makeCatalog(makePaddle([teamYearPrice])).listPrices()).toEqual({
       solo: unpriced,
-      team: { monthly: { amount: 99, currency: "USD" }, annual: null },
+      team: { monthly: null, annual: { amount: 990, currency: "USD" } },
       business: unpriced,
-    });
-  });
-
-  it("leaves a plan null unless both its standard and trial prices are valid", async () => {
-    expect(
-      await makeCatalog(
-        makePaddle([soloPrice, teamTrialPrice, businessPrice, businessTrialPrice]),
-      ).listPrices(),
-    ).toEqual({
-      solo: unpriced,
-      team: unpriced,
-      business: { monthly: { amount: 249, currency: "USD" }, annual: null },
     });
   });
 
@@ -583,9 +395,7 @@ describe("PlanPriceCatalog.listPrices", () => {
 
 describe("the process-wide plan price catalog", () => {
   it("is empty while Paddle has no product id configured", async () => {
-    expect(
-      await planPriceCatalog.getPriceId({ plan: "team", interval: "month", variant: "trial" }),
-    ).toBeUndefined();
+    expect(await planPriceCatalog.getPriceId({ plan: "team", interval: "month" })).toBeUndefined();
     expect(await planPriceCatalog.getPlanSelectionForPriceId("pri_team")).toBeUndefined();
     expect(await getSelfServePlanPrices()).toEqual({
       solo: unpriced,

@@ -21,17 +21,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 const PLAN_PRODUCT_ID = "pro_plan_routes";
 const SOLO_PRICE_ID = "pri_plan_routes_solo";
-const SOLO_TRIAL_PRICE_ID = "pri_plan_routes_solo_trial";
 const TEAM_PRICE_ID = "pri_plan_routes_team";
-const TEAM_TRIAL_PRICE_ID = "pri_plan_routes_team_trial";
 const BUSINESS_PRICE_ID = "pri_plan_routes_business";
-const BUSINESS_TRIAL_PRICE_ID = "pri_plan_routes_business_trial";
-const SOLO_YEAR_PRICE_ID = "pri_plan_routes_solo_year";
 const SOLO_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_solo_year_trial";
 const TEAM_YEAR_PRICE_ID = "pri_plan_routes_team_year";
-const TEAM_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_team_year_trial";
 const BUSINESS_YEAR_PRICE_ID = "pri_plan_routes_business_year";
-const BUSINESS_YEAR_TRIAL_PRICE_ID = "pri_plan_routes_business_year_trial";
 const LEGACY_STARTER_PRICE_ID = "pri_plan_routes_legacy_starter";
 
 const { mockReportError } = vi.hoisted(() => ({ mockReportError: vi.fn() }));
@@ -144,7 +138,7 @@ interface CatalogPrice {
   customData: unknown;
   unitPrice: { amount: string; currencyCode: string };
   billingCycle: CatalogPeriod | null;
-  trialPeriod: (CatalogPeriod & { requiresPaymentMethod: boolean }) | null;
+  trialPeriod: CatalogPeriod | null;
   quantity: { minimum: number; maximum: number };
 }
 
@@ -159,13 +153,6 @@ function monthlyPrice(id: string, lookupKey: string, amount: string): CatalogPri
   };
 }
 
-function trialPrice(id: string, lookupKey: string, amount: string): CatalogPrice {
-  return {
-    ...monthlyPrice(id, lookupKey, amount),
-    trialPeriod: { interval: "day", frequency: 7, requiresPaymentMethod: true },
-  };
-}
-
 function billedYearly(price: CatalogPrice): CatalogPrice {
   return { ...price, billingCycle: { interval: "year", frequency: 1 } };
 }
@@ -173,20 +160,17 @@ function billedYearly(price: CatalogPrice): CatalogPrice {
 function catalogPrices(): CatalogPrice[] {
   return [
     monthlyPrice(SOLO_PRICE_ID, "solo_month", "2000"),
-    trialPrice(SOLO_TRIAL_PRICE_ID, "solo_month_trial", "2000"),
     monthlyPrice(TEAM_PRICE_ID, "team_month", "9900"),
-    trialPrice(TEAM_TRIAL_PRICE_ID, "team_month_trial", "9900"),
     monthlyPrice(BUSINESS_PRICE_ID, "business_month", "24900"),
-    trialPrice(BUSINESS_TRIAL_PRICE_ID, "business_month_trial", "24900"),
-    billedYearly(monthlyPrice(SOLO_YEAR_PRICE_ID, "solo_year", "20000")),
-    billedYearly(trialPrice(SOLO_YEAR_TRIAL_PRICE_ID, "solo_year_trial", "20000")),
-    billedYearly(monthlyPrice(TEAM_YEAR_PRICE_ID, "team_year", "99000")),
-    billedYearly(trialPrice(TEAM_YEAR_TRIAL_PRICE_ID, "team_year_trial", "99000")),
-    billedYearly(monthlyPrice(BUSINESS_YEAR_PRICE_ID, "business_year", "249000")),
-    billedYearly(trialPrice(BUSINESS_YEAR_TRIAL_PRICE_ID, "business_year_trial", "249000")),
+    // The product holds no `solo_year` price, only a leftover trial twin of it.
     {
-      ...trialPrice(LEGACY_STARTER_PRICE_ID, "starter_monthly", "9900"),
-      trialPeriod: { interval: "day", frequency: 14, requiresPaymentMethod: true },
+      ...billedYearly(monthlyPrice(SOLO_YEAR_TRIAL_PRICE_ID, "solo_year_trial", "20000")),
+      trialPeriod: { interval: "day", frequency: 7 },
+    },
+    billedYearly(monthlyPrice(TEAM_YEAR_PRICE_ID, "team_year", "99000")),
+    billedYearly(monthlyPrice(BUSINESS_YEAR_PRICE_ID, "business_year", "249000")),
+    {
+      ...monthlyPrice(LEGACY_STARTER_PRICE_ID, "starter_monthly", "9900"),
       quantity: { minimum: 1, maximum: 100 },
     },
   ];
@@ -270,10 +254,6 @@ async function seedSubscription(
   });
 }
 
-async function setOwnerTrialUsedAt(trialUsedAt: Date | null): Promise<void> {
-  await prisma.user.update({ where: { id: ownerId }, data: { trialUsedAt } });
-}
-
 async function readSubscription(): Promise<TeamSubscription | null> {
   return repositories.teamSubscription.findByTeamId(teamId);
 }
@@ -342,8 +322,7 @@ function postJsonReq(body: Record<string, unknown>): RequestInit {
 
 const checkoutBody: TeamPlanCheckoutBody = { plan: "team", interval: "month" };
 const soloCheckoutBody: TeamPlanCheckoutBody = { plan: "solo", interval: "month" };
-const annualCheckoutBody: TeamPlanCheckoutBody = { plan: "team", interval: "year" };
-const annualBusinessCheckoutBody: TeamPlanCheckoutBody = { plan: "business", interval: "year" };
+const annualCheckoutBody: TeamPlanCheckoutBody = { plan: "business", interval: "year" };
 
 function putReq(body: Record<string, unknown>): RequestInit {
   return {
@@ -488,11 +467,10 @@ beforeEach(async () => {
   });
 
   await prisma.teamSubscription.deleteMany({ where: { teamId } });
-  await setOwnerTrialUsedAt(null);
 });
 
 const livePrices = {
-  solo: { monthly: { amount: 20, currency: "USD" }, annual: { amount: 200, currency: "USD" } },
+  solo: { monthly: { amount: 20, currency: "USD" }, annual: null },
   team: { monthly: { amount: 99, currency: "USD" }, annual: { amount: 990, currency: "USD" } },
   business: {
     monthly: { amount: 249, currency: "USD" },
@@ -620,33 +598,6 @@ describe("GET /api/teams/:teamId/subscription (integration)", () => {
     expect(((await res.json()) as TeamPlanResponse).data.billingInterval).toBeNull();
   });
 
-  it("marks the trial available while the owner has never trialed", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(true);
-  });
-
-  it("marks the trial used once the owner has trialed on any team", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(false);
-  });
-
-  it("reads trial eligibility from the owner, not from the admin reading the plan", async () => {
-    mockGetSession.mockResolvedValue(authedSession(adminId, adminEmail));
-    await seedSubscription();
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription`);
-
-    expect(((await res.json()) as TeamPlanResponse).data.trialEligible).toBe(false);
-  });
-
   it("keeps the paid plan active while Paddle is dunning a past_due subscription", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     await seedSubscription({ status: "past_due" });
@@ -712,7 +663,7 @@ describe("GET /api/teams/:teamId/subscription (integration)", () => {
 });
 
 describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
-  it("bills the plan's 7-day trial price at quantity 1 and persists no row", async () => {
+  it("bills the plan's price at quantity 1 and persists no row", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 
     const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
@@ -725,13 +676,13 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
         customerId: BUYER_CUSTOMER_ID,
         addressId: "add_owner",
         customData: { kind: "team_plan", teamId },
-        items: [{ priceId: TEAM_TRIAL_PRICE_ID, quantity: 1 }],
+        items: [{ priceId: TEAM_PRICE_ID, quantity: 1 }],
       }),
     );
     expect(await readSubscription()).toBeNull();
   });
 
-  it("bills the annual 7-day trial price for an annual checkout", async () => {
+  it("bills the annual price for an annual checkout", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 
     const res = await app.request(
@@ -741,41 +692,13 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
 
     expect(res.status).toBe(httpStatus.OK);
     expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: TEAM_YEAR_TRIAL_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it("bills the standard price at once when the owner already used their trial", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ items: [{ priceId: TEAM_PRICE_ID, quantity: 1 }] }),
-    );
-  });
-
-  it("bills the annual standard price for an owner past their trial checking out annually", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await setOwnerTrialUsedAt(new Date("2026-05-01T00:00:00.000Z"));
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/checkout`,
-      postJsonReq(annualBusinessCheckoutBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
       expect.objectContaining({ items: [{ priceId: BUSINESS_YEAR_PRICE_ID, quantity: 1 }] }),
     );
   });
 
-  it("bills the standard price when the team resubscribes after a canceled trial", async () => {
+  it("bills the same price when the team resubscribes after a cancellation", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     await seedSubscription({ status: "canceled" });
-    await setOwnerTrialUsedAt(new Date("2026-07-01T00:00:00.000Z"));
 
     const res = await app.request(`/api/teams/${teamId}/subscription/checkout`, checkoutReq);
 
@@ -783,6 +706,27 @@ describe("POST /api/teams/:teamId/subscription/checkout (integration)", () => {
     expect(paddleSdk.transactions.create).toHaveBeenCalledWith(
       expect.objectContaining({ items: [{ priceId: TEAM_PRICE_ID, quantity: 1 }] }),
     );
+  });
+
+  it("returns a reported 502 PAYMENT_PROVIDER_UNAVAILABLE, falling back to no other price, when the plan's price is missing in Paddle", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+
+    await withShapedTeam({ members: 1 }, async (shapedTeamId) => {
+      const res = await app.request(
+        `/api/teams/${shapedTeamId}/subscription/checkout`,
+        postJsonReq({ plan: "solo", interval: "year" } satisfies TeamPlanCheckoutBody),
+      );
+
+      expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+      expect(((await res.json()) as ErrorResponse).message).toBe(
+        errors.PAYMENT_PROVIDER_UNAVAILABLE,
+      );
+    });
+    expect(mockReportError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "PaddleProviderError", kind: "failed" }),
+      { extra: { phase: "team_plan_price_lookup_paddle", kind: "failed" } },
+    );
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
   });
 
   it.each([{ plan: "team" }, { plan: "team", interval: "week" }])(
@@ -1010,23 +954,6 @@ describe("PATCH /api/teams/:teamId/subscription/plan (integration)", () => {
     expect(await readSubscription()).toMatchObject({ plan: "business" });
   });
 
-  it("switches a trial at once to the target's trial price without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "business" }),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: BUSINESS_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "business", status: "trialing" });
-  });
-
   it("schedules a downgrade the team fits for the period end and keeps the plan until then", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     await seedSubscription({ plan: "business" });
@@ -1065,68 +992,6 @@ describe("PATCH /api/teams/:teamId/subscription/plan (integration)", () => {
       pendingPlan: null,
       pendingEffectiveAt: null,
     });
-  });
-
-  it("refuses a trial-time switch to a plan the team's members outgrow", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "team", status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/plan`,
-      patchReq({ plan: "solo" }),
-    );
-
-    expect(res.status).toBe(httpStatus.CONFLICT);
-    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-    expect(paddleSdk.subscriptions.update).not.toHaveBeenCalled();
-  });
-
-  it("holds a trial downgrade's caps from before Paddle hears of it, and undoes it when members joined in between", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ plan: "business", status: "trialing" });
-    const joinerIds = Array.from(
-      { length: (planLimits.team.members ?? 0) + 1 - ACTIVE_MEMBERS },
-      () => randomUUID(),
-    );
-    const plansDuringPaddle: (TeamPlanKey | undefined)[] = [];
-
-    paddleSdk.subscriptions.update.mockImplementationOnce(async () => {
-      plansDuringPaddle.push((await readSubscription())?.plan);
-      await prisma.user.createMany({
-        data: joinerIds.map((id) => ({
-          id,
-          email: `plan-joiner-${id}@example.com`,
-          name: "Joiner",
-        })),
-      });
-      await prisma.teamMember.createMany({
-        data: joinerIds.map((userId) => ({ teamId, userId, role: "member" as const })),
-      });
-
-      return paddleSubscription({ status: "trialing", priceId: TEAM_TRIAL_PRICE_ID });
-    });
-    paddleSdk.subscriptions.update.mockResolvedValueOnce(
-      paddleSubscription({ status: "trialing", priceId: BUSINESS_TRIAL_PRICE_ID }),
-    );
-
-    try {
-      const res = await app.request(
-        `/api/teams/${teamId}/subscription/plan`,
-        patchReq({ plan: "team" }),
-      );
-
-      expect(res.status).toBe(httpStatus.CONFLICT);
-      expect(((await res.json()) as ErrorResponse).message).toBe(errors.PLAN_MEMBER_CAP_EXCEEDED);
-      expect(plansDuringPaddle).toEqual(["team"]);
-      expect(paddleSdk.subscriptions.update).toHaveBeenLastCalledWith("sub_plan_routes", {
-        items: [{ priceId: BUSINESS_TRIAL_PRICE_ID, quantity: 1 }],
-        prorationBillingMode: "do_not_bill",
-      });
-      expect(await readSubscription()).toMatchObject({ plan: "business", status: "trialing" });
-    } finally {
-      await prisma.teamMember.deleteMany({ where: { userId: { in: joinerIds } } });
-      await prisma.user.deleteMany({ where: { id: { in: joinerIds } } });
-    }
   });
 
   it("returns 409 PENDING_CHANGE_SCHEDULED while another change is already scheduled", async () => {
@@ -1211,50 +1076,6 @@ describe("PATCH /api/teams/:teamId/subscription/plan on an annual subscription (
 describe("PATCH /api/teams/:teamId/subscription/interval (integration)", () => {
   const toAnnualBody: ChangeTeamBillingIntervalBody = { interval: "year" };
   const toMonthlyBody: ChangeTeamBillingIntervalBody = { interval: "month" };
-
-  it("switches a monthly trial to the annual trial price at once without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "trialing" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toAnnualBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      billingInterval: "year",
-      status: "trialing",
-      pendingChange: null,
-    });
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: TEAM_YEAR_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({ plan: "team", billingInterval: "year" });
-  });
-
-  it("switches an annual trial back to the monthly trial price at once without billing", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription({ status: "trialing", billingInterval: "year" });
-
-    const res = await app.request(
-      `/api/teams/${teamId}/subscription/interval`,
-      patchReq(toMonthlyBody),
-    );
-
-    expect(res.status).toBe(httpStatus.OK);
-    expect(paddleSdk.subscriptions.update).toHaveBeenCalledWith("sub_plan_routes", {
-      items: [{ priceId: TEAM_TRIAL_PRICE_ID, quantity: 1 }],
-      prorationBillingMode: "do_not_bill",
-    });
-    expect(await readSubscription()).toMatchObject({
-      billingInterval: "month",
-      pendingBillingInterval: null,
-      pendingEffectiveAt: null,
-    });
-  });
 
   it("moves an active monthly subscription to the annual standard price at once, prorated", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
@@ -1468,26 +1289,30 @@ describe("PATCH /api/teams/:teamId/subscription/{plan,interval} when Paddle reje
 });
 
 describe("DELETE /api/teams/:teamId/subscription (integration)", () => {
-  it("schedules Paddle's cancel for the next period and mirrors its effective date", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
+  it.each(["active", "trialing"] as const)(
+    "schedules Paddle's cancel of an %s subscription for the next period and mirrors its effective date",
+    async (status) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      await seedSubscription({ status });
 
-    const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
+      const res = await app.request(`/api/teams/${teamId}/subscription`, deleteReq);
 
-    expect(res.status).toBe(httpStatus.OK);
-    expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
-      plan: "team",
-      pendingChange: { cancel: true, effectiveAt: PERIOD_END.toISOString() },
-    });
-    expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledWith("sub_plan_routes", {
-      effectiveFrom: "next_billing_period",
-    });
-    expect(await readSubscription()).toMatchObject({
-      status: "active",
-      pendingCancel: true,
-      pendingEffectiveAt: PERIOD_END,
-    });
-  });
+      expect(res.status).toBe(httpStatus.OK);
+      expect(((await res.json()) as TeamPlanResponse).data).toMatchObject({
+        plan: "team",
+        accessState: "normal",
+        pendingChange: { cancel: true, effectiveAt: PERIOD_END.toISOString() },
+      });
+      expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledWith("sub_plan_routes", {
+        effectiveFrom: "next_billing_period",
+      });
+      expect(await readSubscription()).toMatchObject({
+        status,
+        pendingCancel: true,
+        pendingEffectiveAt: PERIOD_END,
+      });
+    },
+  );
 
   it("returns 409 PENDING_CHANGE_SCHEDULED when a cancellation is already scheduled", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
@@ -1618,20 +1443,23 @@ describe("DELETE /api/teams/:teamId/subscription/pending (integration)", () => {
 });
 
 describe("POST /api/teams/:teamId/subscription/payment-method (integration)", () => {
-  it("links to the card behind the subscription for the customer being charged", async () => {
-    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
-    await seedSubscription();
+  it.each(["active", "trialing"] as const)(
+    "links to the card behind an %s subscription for the customer being charged",
+    async (status) => {
+      mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+      await seedSubscription({ status });
 
-    const res = await app.request(`/api/teams/${teamId}/subscription/payment-method`, postReq);
+      const res = await app.request(`/api/teams/${teamId}/subscription/payment-method`, postReq);
 
-    expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamPaymentMethodLinkResponse;
-    expect(json.data.url).toBe("https://portal.example/sub/card");
-    expect(paddleSdk.subscriptions.get).toHaveBeenCalledWith("sub_plan_routes");
-    expect(paddleSdk.customerPortalSessions.create).toHaveBeenCalledWith(BUYER_CUSTOMER_ID, [
-      "sub_plan_routes",
-    ]);
-  });
+      expect(res.status).toBe(httpStatus.OK);
+      const json = (await res.json()) as TeamPaymentMethodLinkResponse;
+      expect(json.data.url).toBe("https://portal.example/sub/card");
+      expect(paddleSdk.subscriptions.get).toHaveBeenCalledWith("sub_plan_routes");
+      expect(paddleSdk.customerPortalSessions.create).toHaveBeenCalledWith(BUYER_CUSTOMER_ID, [
+        "sub_plan_routes",
+      ]);
+    },
+  );
 
   it("returns 404 for an owner who is not the Paddle customer being charged", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));

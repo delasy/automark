@@ -27,6 +27,7 @@ import {
   getIntervalMutationErrorMessage,
   getPlanMutationErrorMessage,
   getPlanUsage,
+  isActiveSubscriptionStatus,
   summarizePendingChange,
 } from "./plan.util";
 
@@ -62,7 +63,6 @@ interface PlanChangeControlsProps {
   plan: TeamPlanDto;
   planKey: TeamPlanKey;
   teamId: string;
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -71,7 +71,6 @@ function PlanChangeControls({
   plan,
   planKey,
   teamId,
-  trialing,
   usage,
 }: Readonly<PlanChangeControlsProps>) {
   const changePlan = useChangeTeamPlan();
@@ -81,11 +80,9 @@ function PlanChangeControls({
     try {
       await changePlan.mutateAsync({ plan: target, teamId });
       toast.success(
-        trialing
-          ? `Trial switched to ${planLabels[target]}. The trial end date is unchanged.`
-          : planRank[target] > planRank[planKey]
-            ? `Upgraded to ${planLabels[target]}.`
-            : `Downgrade to ${planLabels[target]} scheduled for the next billing cycle.`,
+        planRank[target] > planRank[planKey]
+          ? `Upgraded to ${planLabels[target]}.`
+          : `Downgrade to ${planLabels[target]} scheduled for the next billing cycle.`,
       );
 
       return true;
@@ -93,7 +90,6 @@ function PlanChangeControls({
       toast.error(
         getPlanMutationErrorMessage(err, "Failed to change plan", {
           plan: target,
-          trialing,
           usage,
         }),
       );
@@ -105,7 +101,7 @@ function PlanChangeControls({
   const handleChangeInterval = async (target: BillingInterval): Promise<boolean> => {
     try {
       await changeInterval.mutateAsync({ interval: target, teamId });
-      toast.success(getIntervalChangeSuccessMessage(target, trialing, plan.currentPeriodEnd));
+      toast.success(getIntervalChangeSuccessMessage(target, plan.currentPeriodEnd));
 
       return true;
     } catch (err) {
@@ -126,7 +122,6 @@ function PlanChangeControls({
           pending={changePlan.isPending || changeInterval.isPending}
           periodEnd={plan.currentPeriodEnd}
           prices={plan.prices}
-          trialing={trialing}
           usage={usage}
         />
       ) : null}
@@ -140,7 +135,6 @@ function PlanChangeControls({
           periodEnd={plan.currentPeriodEnd}
           plan={planKey}
           prices={plan.prices}
-          trialing={trialing}
         />
       ) : null}
     </>
@@ -158,15 +152,13 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
 
   const usage = getPlanUsage(plan);
   const selfServe = isSelfServePlan(planKey);
-  const trialing = plan.status === "trialing";
   const pendingSummary = summarizePendingChange(plan);
   const changeScheduled = plan.pendingChange !== null;
-  const hasMutableSubscription = plan.status === "active" || trialing;
+  const hasMutableSubscription = isActiveSubscriptionStatus(plan.status);
   const canManage = plan.canManage && selfServe && hasMutableSubscription;
   const canChange = canManage && !changeScheduled;
   const canUpdatePaymentMethod =
-    plan.canManage &&
-    (plan.status === "active" || plan.status === "past_due" || plan.status === "trialing");
+    plan.canManage && (hasMutableSubscription || plan.status === "past_due");
   const showAccountRow = canUpdatePaymentMethod || canChange;
 
   const handleCancelPending = async () => {
@@ -177,7 +169,6 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
       toast.error(
         getPlanMutationErrorMessage(err, "Failed to cancel the pending change", {
           plan: planKey,
-          trialing,
           usage,
         }),
       );
@@ -195,7 +186,6 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
             plan={plan}
             planKey={planKey}
             teamId={teamId}
-            trialing={trialing}
             usage={usage}
           />
         }
@@ -219,7 +209,6 @@ export function TeamPlanSubscribed({ plan, planKey, teamId }: Readonly<TeamPlanS
               periodEnd={plan.currentPeriodEnd}
               planKey={planKey}
               teamId={teamId}
-              trialing={trialing}
               usage={usage}
             />
           </div>

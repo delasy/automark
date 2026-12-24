@@ -61,7 +61,6 @@ const view: fc.Arbitrary<TeamPlanViewInput> = fc.record({
   ),
   plan: fc.option(plan, { nil: null }),
   status: fc.option(fc.constantFrom(...TeamPlanStatusSchema.options), { nil: null }),
-  trialEligible: fc.boolean(),
 });
 
 function isoOrNull(value: Date | null): string | null {
@@ -96,7 +95,6 @@ describe("toTeamPlanDto", () => {
           plan: input.plan,
           prices,
           status: input.status,
-          trialEligible: input.trialEligible,
         });
         expect(TeamPlanSchema.safeParse(dto).success).toBe(true);
       }),

@@ -3,19 +3,18 @@
 import type { TeamPlanDto } from "@huglead/shared/dtos";
 import { CurrentPlanSummary } from "./CurrentPlanSummary";
 import { PlanNotice } from "./PlanNotice";
-import { billingAddressRequiredMessage, type PlanCheckoutOffer } from "./plan.util";
+import { billingAddressRequiredMessage } from "./plan.util";
 
 interface TeamPlanNoticesProps {
   activationPending: boolean;
   activationTimedOut: boolean;
   confirmingCheckout: boolean;
   missingAddress: boolean;
-  offer: PlanCheckoutOffer;
   plan: TeamPlanDto;
   readOnly: boolean;
 }
 
-const reactivationBillingTerms = "Reactivating bills the plan at once, with no new trial.";
+const reactivationBillingTerms = "Reactivating bills the plan at once.";
 
 interface ActivationTimedOutNoticeProps {
   reactivation: boolean;
@@ -33,24 +32,16 @@ function ActivationTimedOutNotice({ reactivation }: Readonly<ActivationTimedOutN
 
 interface CanceledPlanNoticesProps {
   activationPending: boolean;
-  offer: PlanCheckoutOffer;
   plan: TeamPlanDto;
 }
 
-function CanceledPlanNotices({
-  activationPending,
-  offer,
-  plan,
-}: Readonly<CanceledPlanNoticesProps>) {
+function CanceledPlanNotices({ activationPending, plan }: Readonly<CanceledPlanNoticesProps>) {
   return (
     <>
       {activationPending ? null : (
         <PlanNotice tone="danger">
-          {offer === "trial"
-            ? "This subscription is canceled and team access is restricted. Choose a plan " +
-              "below to start a new subscription."
-            : "This subscription is canceled and team access is restricted. Choose a plan " +
-              `below to reactivate it. ${reactivationBillingTerms}`}
+          This subscription is canceled and team access is restricted. Choose a plan below to
+          reactivate it. {reactivationBillingTerms}
         </PlanNotice>
       )}
       <CurrentPlanSummary plan={plan} />
@@ -63,7 +54,6 @@ export function TeamPlanNotices({
   activationTimedOut,
   confirmingCheckout,
   missingAddress,
-  offer,
   plan,
   readOnly,
 }: Readonly<TeamPlanNoticesProps>) {
@@ -85,13 +75,9 @@ export function TeamPlanNotices({
         </PlanNotice>
       ) : null}
 
-      {activationTimedOut ? (
-        <ActivationTimedOutNotice reactivation={canceled && offer === "immediate"} />
-      ) : null}
+      {activationTimedOut ? <ActivationTimedOutNotice reactivation={canceled} /> : null}
 
-      {canceled ? (
-        <CanceledPlanNotices activationPending={activationPending} offer={offer} plan={plan} />
-      ) : null}
+      {canceled ? <CanceledPlanNotices activationPending={activationPending} plan={plan} /> : null}
     </>
   );
 }

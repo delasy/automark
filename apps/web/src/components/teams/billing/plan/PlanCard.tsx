@@ -8,15 +8,15 @@ import type { ReactNode } from "react";
 import { planFeatureRows } from "../../../../lib/plan-display.util";
 import { PlanFeatureRows } from "../../../plans/PlanFeatureRows";
 import { PlanPriceStack } from "./PlanPriceStack";
-import { formatPlanOfferLine, type PlanCheckoutOffer } from "./plan.util";
+import { formatPlanOfferLine } from "./plan.util";
 
 interface PlanCardProps {
   action: ReactNode;
+  billedToday?: boolean;
   current: boolean;
   hint: string | null;
   interval: BillingInterval;
   mutedPriceSuffix?: boolean;
-  offer: PlanCheckoutOffer | null;
   plan: TeamPlanKey;
   price: TeamPlanPriceDto | null;
   selected: boolean;
@@ -24,11 +24,11 @@ interface PlanCardProps {
 
 export function PlanCard({
   action,
+  billedToday = false,
   current,
   hint,
   interval,
   mutedPriceSuffix = false,
-  offer,
   plan,
   price,
   selected,
@@ -54,9 +54,9 @@ export function PlanCard({
           price={price}
         />
 
-        {offer !== null && price !== null ? (
+        {billedToday && price !== null ? (
           <Text className="text-sm text-fg-muted">
-            {formatPlanOfferLine(offer, plan, price, interval)}
+            {formatPlanOfferLine(plan, price, interval)}
           </Text>
         ) : null}
       </div>

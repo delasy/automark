@@ -27,7 +27,6 @@ interface PlanChangeDialogProps {
   pending: boolean;
   periodEnd: string | null;
   prices: SelfServePlanPricesDto;
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -39,7 +38,6 @@ export function PlanChangeDialog({
   pending,
   periodEnd,
   prices,
-  trialing,
   usage,
 }: Readonly<PlanChangeDialogProps>) {
   const [target, setTarget] = useState<SelfServeTeamPlanKey | null>(null);
@@ -57,7 +55,6 @@ export function PlanChangeDialog({
           interval,
           periodEnd,
           price: targetPrice,
-          trialing,
         });
 
   const { afterDone } = useAfterDone(onClose);
@@ -114,11 +111,10 @@ export function PlanChangeDialog({
             <PlanCardGrid
               actionEmphasis="quiet"
               busyPlan={null}
-              changeTiming={{ periodEnd, trialing }}
+              changeTiming={{ periodEnd }}
               currentPlan={startPlan}
               disabled={busy}
               interval={interval}
-              offer={null}
               onSelect={setTarget}
               prices={prices}
               selectedPlan={null}

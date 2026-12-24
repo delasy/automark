@@ -24,7 +24,6 @@ import { capturePosthogEvent } from "../lib/posthog.js";
 export interface TeamSubscriptionSyncDeps {
   paddle: Pick<
     PaddleProvider,
-    | "activateSubscription"
     | "cancelSubscriptionImmediately"
     | "getSubscription"
     | "listPaidTransactions"
@@ -46,10 +45,8 @@ export interface ApplyTeamSubscriptionInput {
 }
 
 const SYNC_PHASE = "paddle_subscription_sync";
-const TRIAL_END_PHASE = "paddle_repeat_trial_end";
 const UNMAPPED_PRICE_ISSUE = "Paddle subscription price maps to no configured plan";
 const NOT_OWNER_ISSUE = "Paddle subscription customer does not own the team it names";
-const REPEAT_TRIAL_ISSUE = "Paddle subscription trials for an owner who already used their trial";
 const NO_TEAM_ISSUE = "Paddle subscription names no active team";
 const LIVE_ROW_ISSUE = "Team already has a live subscription";
 const OLDER_EVENT_ISSUE = "Paddle subscription event predates the team's canceled subscription";
@@ -83,10 +80,6 @@ function captureSyncIssue(message: string, input: ApplyTeamSubscriptionInput): v
       status: input.status,
     },
   });
-}
-
-function trialStartedAt(input: ApplyTeamSubscriptionInput): Date {
-  return input.currentPeriodStart ?? input.occurredAt;
 }
 
 async function resolveSelection(priceId: string | null): Promise<PlanSelection | null> {
@@ -251,6 +244,19 @@ function reportTransition<E extends SubscriptionAnalyticsEventName>(
   });
 }
 
+function reportStarted(
+  input: ApplyTeamSubscriptionInput,
+  { plan, interval }: PlanSelection,
+  teamId: string,
+): void {
+  reportTransition(serverAnalyticsEvents.subscriptionStarted, input, {
+    plan,
+    billing_interval: interval,
+    team_id: teamId,
+    $set: { plan, subscription_status: "active" },
+  });
+}
+
 function reportStatusChange(
   existing: TeamSubscription,
   input: ApplyTeamSubscriptionInput,
@@ -264,12 +270,7 @@ function reportStatusChange(
   const teamId = existing.teamId;
 
   if (existing.status === "trialing" && input.status === "active") {
-    reportTransition(serverAnalyticsEvents.trialConverted, input, {
-      plan,
-      billing_interval: interval,
-      team_id: teamId,
-      $set: { plan, subscription_status: "active" },
-    });
+    reportStarted(input, selection, teamId);
     return;
   }
 
@@ -361,10 +362,6 @@ export class TeamSubscriptionSyncService {
       return;
     }
 
-    if (existing.status === "trialing" && input.status === "trialing") {
-      await this.endTrialIfRepeat(existing, input);
-    }
-
     if (isStale(existing.lastPaddleEventAt, input.occurredAt)) {
       return;
     }
@@ -418,11 +415,6 @@ export class TeamSubscriptionSyncService {
       repositories.teamMember.findOwnerByPaddleCustomerId(input.teamId, input.customerId),
     ]);
 
-    const repeatTrial =
-      input.status === "trialing" &&
-      owner !== null &&
-      !(await repositories.user.markTrialUsed(owner.userId, trialStartedAt(input)));
-
     if (selection === null) {
       captureSyncIssue(UNMAPPED_PRICE_ISSUE, input);
 
@@ -465,24 +457,8 @@ export class TeamSubscriptionSyncService {
       return null;
     }
 
-    if (input.status === "trialing") {
-      reportTransition(serverAnalyticsEvents.trialStarted, input, {
-        plan,
-        billing_interval: interval,
-        team_id: input.teamId,
-        $set: { plan, subscription_status: "trialing" },
-      });
-    } else if (input.status === "active") {
-      reportTransition(serverAnalyticsEvents.subscriptionStarted, input, {
-        plan,
-        billing_interval: interval,
-        team_id: input.teamId,
-        $set: { plan, subscription_status: "active" },
-      });
-    }
-
-    if (repeatTrial) {
-      await this.endRepeatTrial(input);
+    if (input.status === "active") {
+      reportStarted(input, selection, input.teamId);
     }
 
     return null;
@@ -561,54 +537,6 @@ export class TeamSubscriptionSyncService {
       await releaseClaim(claimKey);
       flagManualRefundIfLate(input, transactionId);
       throw err;
-    }
-  }
-
-  private async endTrialIfRepeat(
-    existing: TeamSubscription,
-    input: ApplyTeamSubscriptionInput,
-  ): Promise<void> {
-    const startedAt = input.currentPeriodStart ?? existing.currentPeriodStart;
-
-    if (startedAt === null) {
-      return;
-    }
-
-    const owner = await repositories.teamMember.findOwnerByPaddleCustomerId(
-      existing.teamId,
-      input.customerId,
-    );
-
-    if (owner === null) {
-      return;
-    }
-
-    if (await repositories.user.usedTrialBefore(owner.userId, startedAt)) {
-      await this.endRepeatTrial(input);
-    }
-  }
-
-  private async endRepeatTrial(input: ApplyTeamSubscriptionInput): Promise<void> {
-    const claimKey = storageKeys.paddleTrialEnd(input.paddleSubscriptionId);
-
-    if (!(await claimOnce(claimKey, TRANSITION_CLAIM_TTL_MS))) {
-      return;
-    }
-
-    captureSyncIssue(REPEAT_TRIAL_ISSUE, input);
-
-    try {
-      await this.deps.paddle.activateSubscription(input.paddleSubscriptionId);
-    } catch (err) {
-      reportError(err, {
-        extra: {
-          phase: TRIAL_END_PHASE,
-          paddleSubscriptionId: input.paddleSubscriptionId,
-          teamId: input.teamId,
-        },
-      });
-
-      await this.cancelOrRelease(claimKey, input.paddleSubscriptionId);
     }
   }
 

@@ -46,15 +46,11 @@ const SAVED_ADDRESS: BillingAddressDto = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-const START_TRIAL = "Start 7-day trial";
 const SUBSCRIBE = "Subscribe";
-const CHECKOUT_HEADING = "Start your 7-day trial";
-const PLAN_STEP_DESCRIPTION =
-  "Each plan is free for 7 days. A card is required; nothing is charged today.";
-const USED_TRIAL_PLAN_STEP_DESCRIPTION =
-  "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose is " +
-  "billed today.";
+const CHECKOUT_HEADING = "Subscribe to Team";
+const PLAN_STEP_DESCRIPTION = "The plan you choose is billed today.";
 const CARD_PRIVACY = "Card details go directly to our payment processor and never reach Huglead.";
+const PAYMENT_STEP_DESCRIPTION = `${CARD_PRIVACY} The plan is charged when checkout completes.`;
 const CHECKOUT_UNAVAILABLE = "Checkout isn't available right now. Try again in a few minutes.";
 
 const RENEWS: Readonly<Record<BillingInterval, string>> = {
@@ -62,7 +58,7 @@ const RENEWS: Readonly<Record<BillingInterval, string>> = {
   year: "annually",
 };
 
-const TRIAL_SUBSCRIPTION = { interval: "month", plan: "team", status: "trialing" } as const;
+const ACTIVE_SUBSCRIPTION = { interval: "month", plan: "team", status: "active" } as const;
 
 interface OnboardingPlanCard {
   annualPrice: string;
@@ -85,7 +81,6 @@ function restrictedPlan(overrides: Partial<TeamPlanDto> = {}): TeamPlanDto {
     accessState: "restricted",
     status: null,
     billingInterval: null,
-    trialEligible: true,
     memberCount: 1,
     limits: null,
     prices: e2e.PLAN_PRICES,
@@ -272,7 +267,7 @@ async function stubCheckoutStart(page: Page): Promise<void> {
 
 async function walkPlanToPayment(page: Page, teamId: string): Promise<void> {
   await onboardingPlanCard(page, "Team")
-    .getByRole("button", { name: START_TRIAL, exact: true })
+    .getByRole("button", { name: SUBSCRIBE, exact: true })
     .click();
   await expectStep(page, teamId, "address");
   await expect(stepHeading(page, "Add your billing address")).toBeVisible();
@@ -284,7 +279,7 @@ async function walkPlanToPayment(page: Page, teamId: string): Promise<void> {
   await expect(stepHeading(page, "Add a payment method")).toBeVisible();
 }
 
-async function expectTeamTrialCheckout(page: Page, interval: BillingInterval): Promise<void> {
+async function expectTeamCheckout(page: Page, interval: BillingInterval): Promise<void> {
   const checkoutPanel = page.getByRole("region", { name: CHECKOUT_HEADING, exact: true });
   const team = ONBOARDING_PLAN_CARDS[1];
 
@@ -294,21 +289,17 @@ async function expectTeamTrialCheckout(page: Page, interval: BillingInterval): P
   await expect(checkoutPanel.getByRole("term")).toHaveText([
     "Selected plan",
     "Members",
-    "Trial",
-    "Due today",
-    interval === "year" ? "Annual renewal after trial" : "Monthly renewal after trial",
+    "Billed today",
   ]);
   await expect(checkoutPanel.getByRole("definition")).toHaveText([
     "Team",
     `Up to ${planLimits.team.members} members`,
-    "7 days",
-    "$0.00",
     interval === "year" ? (team?.annualPrice ?? "") : (team?.price ?? ""),
   ]);
   await expect(
     page.getByText(
-      "A card is required; nothing is charged today. Unless you cancel before the trial ends, " +
-        `the plan renews ${RENEWS[interval]} at the flat team price above, plus tax.`,
+      `The plan is billed today, plus tax. It renews ${RENEWS[interval]} at the flat team price ` +
+        "above until you cancel.",
     ),
   ).toBeVisible();
   await expect(
@@ -377,7 +368,7 @@ async function stubCheckoutActivation(
           ? restrictedPlan({
               plan: "solo",
               accessState: "normal",
-              status: "trialing",
+              status: "active",
               limits: planLimits.solo,
               currentPeriodEnd: "2026-09-07T12:00:00.000Z",
             })
@@ -548,7 +539,7 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     await seedPlanActivationPending(page, team.id);
     await page.reload();
     await expect(stepHeading(page, "Activating your team")).toBeVisible();
-    await seedTeamSubscriptionViaApi(subject.apiRequest, team.id, TRIAL_SUBSCRIPTION);
+    await seedTeamSubscriptionViaApi(subject.apiRequest, team.id, ACTIVE_SUBSCRIPTION);
 
     await expectTeamHome(page, team);
   });
@@ -561,8 +552,9 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     await expect(stepHeading(page, "Choose a plan")).toBeVisible();
     await expect(page.getByText(PLAN_STEP_DESCRIPTION, { exact: true })).toBeVisible();
 
-    const trialButtons = page.getByRole("button", { name: START_TRIAL, exact: true });
-    await expect(trialButtons).toHaveCount(ONBOARDING_PLAN_CARDS.length);
+    await expect(page.getByRole("button", { name: SUBSCRIBE, exact: true })).toHaveCount(
+      ONBOARDING_PLAN_CARDS.length,
+    );
     await expect(billingCycleRadio(page, "month")).toBeChecked();
 
     for (const card of ONBOARDING_PLAN_CARDS) {
@@ -570,7 +562,7 @@ test.describe("Onboarding further team (throwaway owner)", () => {
 
       await expect(planCard.getByText(card.price, { exact: true })).toBeVisible();
       await expect(
-        planCard.getByText(`Free for 7 days, then ${card.price}.`, { exact: true }),
+        planCard.getByText(`${card.price}, billed today.`, { exact: true }),
       ).toBeVisible();
       await expect(planCard.getByRole("term")).toHaveText(["Members"]);
       await expect(planCard.getByRole("definition")).toHaveText([card.members]);
@@ -586,18 +578,15 @@ test.describe("Onboarding further team (throwaway owner)", () => {
 
     for (const card of ONBOARDING_PLAN_CARDS) {
       await expect(
-        onboardingPlanCard(page, card.label).getByText(
-          `Free for 7 days, then ${card.annualPrice}.`,
-          {
-            exact: true,
-          },
-        ),
+        onboardingPlanCard(page, card.label).getByText(`${card.annualPrice}, billed today.`, {
+          exact: true,
+        }),
       ).toBeVisible();
     }
 
     const planSaved = waitForOnboardingPlanSave(page);
     await onboardingPlanCard(page, "Team")
-      .getByRole("button", { name: START_TRIAL, exact: true })
+      .getByRole("button", { name: SUBSCRIBE, exact: true })
       .click();
     expect((await planSaved).postDataJSON()).toEqual({ plan: "team", interval: "year" });
     await expect(page).toHaveURL(/\/onboarding\?team=.*&step=address$/u);
@@ -611,11 +600,9 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     await page.getByRole("button", { name: "Continue to payment" }).click();
 
     await expect(page).toHaveURL(/\/onboarding\?team=.*&step=payment$/u);
-    await expect(
-      page.getByText(`${CARD_PRIVACY} The first charge is when the trial ends.`, { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(PAYMENT_STEP_DESCRIPTION, { exact: true })).toBeVisible();
     expect((await checkoutStarted).postDataJSON()).toEqual({ plan: "team", interval: "year" });
-    await expectTeamTrialCheckout(page, "year");
+    await expectTeamCheckout(page, "year");
 
     const teamId = new URL(page.url()).searchParams.get("team");
     const billing = await subject.apiRequest.get(`/api/teams/${teamId}/billing`);
@@ -642,7 +629,7 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     await submitTeamDetails(page, "Back Chain Team", slug);
     await expect(page).toHaveURL(/\/onboarding\?team=.*&step=plan$/u);
 
-    await page.getByRole("button", { name: START_TRIAL, exact: true }).first().click();
+    await page.getByRole("button", { name: SUBSCRIBE, exact: true }).first().click();
     await expect(page).toHaveURL(/\/onboarding\?team=.*&step=address$/u);
 
     await page.getByLabel("Name or company").fill("Draft Owner");
@@ -650,7 +637,7 @@ test.describe("Onboarding further team (throwaway owner)", () => {
     await page.getByRole("button", { name: "Back to plan" }).click();
     await expect(page).toHaveURL(/\/onboarding\?team=.*&step=plan$/u);
 
-    await page.getByRole("button", { name: START_TRIAL, exact: true }).first().click();
+    await page.getByRole("button", { name: SUBSCRIBE, exact: true }).first().click();
     await expect(page.getByLabel("Name or company")).toHaveValue("Draft Owner");
     await expect(page.getByLabel("Address line 1")).toHaveValue("1 Draft Street");
 
@@ -846,16 +833,16 @@ test.describe("Onboarding resume and activation (authenticated)", () => {
     }
   });
 
-  test("offers an owner who used their trial a plan billed today, from the plan step to checkout", async ({
+  test("offers each plan billed today, from the plan step to a monthly checkout", async ({
     apiRequest,
     page,
   }) => {
     const teamId = await createRestrictedTeam(
       apiRequest,
-      "Used Trial Team",
-      uniqueSlug(`${SLUG_PREFIX}-used-trial`),
+      "Billed Today Team",
+      uniqueSlug(`${SLUG_PREFIX}-billed-today`),
     );
-    let plan = restrictedPlan({ trialEligible: false });
+    let plan = restrictedPlan();
 
     try {
       await page.route(`**/api/teams/${teamId}/subscription`, (route) =>
@@ -866,11 +853,7 @@ test.describe("Onboarding resume and activation (authenticated)", () => {
         }),
       );
       await page.route(`**/api/teams/${teamId}/subscription/onboarding-plan`, (route) => {
-        plan = restrictedPlan({
-          trialEligible: false,
-          onboardingPlan: "team",
-          onboardingBillingInterval: "month",
-        });
+        plan = restrictedPlan({ onboardingPlan: "team", onboardingBillingInterval: "month" });
 
         return route.fulfill({
           status: httpStatus.OK,
@@ -889,8 +872,7 @@ test.describe("Onboarding resume and activation (authenticated)", () => {
 
       await page.goto(routes.onboardingTeam(teamId));
       await expectStep(page, teamId, "plan");
-      await expect(page.getByText(USED_TRIAL_PLAN_STEP_DESCRIPTION, { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: START_TRIAL, exact: true })).toHaveCount(0);
+      await expect(page.getByText(PLAN_STEP_DESCRIPTION, { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: SUBSCRIBE, exact: true })).toHaveCount(
         ONBOARDING_PLAN_CARDS.length,
       );
@@ -912,24 +894,8 @@ test.describe("Onboarding resume and activation (authenticated)", () => {
 
       await page.goto(routes.onboardingTeam(teamId));
       await expectStep(page, teamId, "payment");
-      await expect(
-        page.getByText(`${CARD_PRIVACY} The plan is charged when checkout completes.`, {
-          exact: true,
-        }),
-      ).toBeVisible();
-
-      const checkoutPanel = page.getByRole("region", { name: "Subscribe to Team", exact: true });
-      await expect(checkoutPanel.getByRole("term")).toHaveText([
-        "Selected plan",
-        "Members",
-        "Billed today",
-      ]);
-      await expect(checkoutPanel.getByRole("definition")).toHaveText([
-        "Team",
-        `Up to ${planLimits.team.members} members`,
-        ONBOARDING_PLAN_CARDS[1]?.price ?? "",
-      ]);
-      await expect(page.getByText(/nothing is charged today/u)).toHaveCount(0);
+      await expect(page.getByText(PAYMENT_STEP_DESCRIPTION, { exact: true })).toBeVisible();
+      await expectTeamCheckout(page, "month");
     } finally {
       await apiRequest.delete(`/api/teams/${teamId}`);
     }
@@ -952,7 +918,7 @@ test.describe("Onboarding resume and activation (authenticated)", () => {
       await expectStep(page, teamId, "payment");
       await expect(stepHeading(page, "Activating your team")).toBeVisible();
       await expect(page.getByText("Confirming your subscription…", { exact: true })).toBeVisible();
-      await expect(stepHeading(page, CHECKOUT_HEADING)).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: /^Subscribe to /u })).toHaveCount(0);
 
       activated = true;
 

@@ -84,7 +84,6 @@ export const TeamPlanSchema = z.object({
   billingInterval: BillingIntervalSchema.nullable().describe(
     "How often the subscription bills, or null without one.",
   ),
-  trialEligible: z.boolean().describe("Whether the team can still start a free trial."),
   memberCount: z.number().describe("How many members the team has."),
   limits: TeamPlanLimitsSchema.nullable().describe(
     "The plan's caps, or null when the team has no plan or its access is restricted.",
@@ -222,7 +221,6 @@ export interface TeamPlanViewInput {
   accessState: TeamAccessStateDto;
   status: TeamSubscriptionStatus | null;
   billingInterval: BillingInterval | null;
-  trialEligible: boolean;
   memberCount: number;
   limits: TeamPlanLimits | null;
   currentPeriodStart: Date | null;
@@ -242,7 +240,6 @@ export function toTeamPlanDto(
     accessState: input.accessState,
     status: input.status,
     billingInterval: input.billingInterval,
-    trialEligible: input.trialEligible,
     memberCount: input.memberCount,
     limits: input.limits,
     prices,

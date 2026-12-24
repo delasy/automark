@@ -13,7 +13,6 @@ import { useSelectOnboardingPlan } from "../../hooks/useSelectOnboardingPlan";
 import { captureAnalyticsEvent } from "../../lib/analytics";
 import { BillingIntervalToggle } from "../plans/BillingIntervalToggle";
 import {
-  getPlanCheckoutOffer,
   getPlanSelectionErrorMessage,
   getPlanUsage,
   planOfferCopy,
@@ -42,8 +41,6 @@ export function OnboardingPlanStep({
     plan.onboardingBillingInterval ?? "month",
   );
   const readOnly = !plan.canManage;
-  const offer = getPlanCheckoutOffer(plan.trialEligible);
-  const offerCopy = planOfferCopy[offer];
 
   useOnboardingStepViewed("plan", teamId);
 
@@ -72,7 +69,7 @@ export function OnboardingPlanStep({
     <OnboardingStepShell
       back={{ label: "Back to team details", onClick: onBack }}
       card={false}
-      description={offerCopy.intro}
+      description={planOfferCopy.intro}
       heading="Choose a plan"
       width="xl"
     >
@@ -90,19 +87,19 @@ export function OnboardingPlanStep({
 
       <PlanCardGrid
         actionEmphasis="recommended"
+        billedToday
         busyLabel="Saving…"
         busyPlan={saving}
         currentPlan={null}
         disabled={readOnly || saving !== null}
         interval={billingInterval}
         mutedPriceSuffix
-        offer={offer}
         onSelect={handleSelect}
         prices={plan.prices}
         selectedPlan={
           plan.onboardingBillingInterval === billingInterval ? plan.onboardingPlan : null
         }
-        selectionLabel={offerCopy.selectionLabel}
+        selectionLabel={planOfferCopy.selectionLabel}
         usage={getPlanUsage(plan)}
       />
       <PlanEnterpriseRow />

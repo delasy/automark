@@ -19,11 +19,7 @@ import { HTTPException } from "hono/http-exception";
 import { teamPlan as teamPlanConstants } from "../constants/team-plan.constant.js";
 import { reportError } from "../lib/error-reporting.js";
 import { toPaddleHttpError } from "../lib/payments/paddle-error.js";
-import {
-  planPriceCatalog,
-  type PlanPriceKey,
-  type PlanSelection,
-} from "../lib/payments/paddle-price-catalog.js";
+import { planPriceCatalog, type PlanSelection } from "../lib/payments/paddle-price-catalog.js";
 import {
   PaddleProviderError,
   type PaddleProrationBillingMode,
@@ -32,7 +28,6 @@ import {
 } from "../lib/payments/paddle-provider.js";
 import type { SendPlanDowngradeDroppedParams } from "./email.service.js";
 import type { PaddleAccountService, PaddleBuyer } from "./paddle-account.service.js";
-import { teamPlanService } from "./team-plan.service.js";
 import type { ApplyTeamSubscriptionInput } from "./team-subscription-sync.service.js";
 
 export interface TeamPlanBillingDeps {
@@ -137,8 +132,11 @@ function toScheduledBillingMode(
   effectiveAt: Date,
   switchesCycle: boolean,
   appliedAt: Date,
+  status: TeamSubscription["status"],
 ): PaddleProrationBillingMode {
-  return !switchesCycle && effectiveAt > appliedAt ? "do_not_bill" : "prorated_immediately";
+  // Paddle refuses any other mode while the status is trialing.
+  const unbilled = !switchesCycle || status === "trialing";
+  return unbilled && effectiveAt > appliedAt ? "do_not_bill" : "prorated_immediately";
 }
 
 function assertFitsPlan(overflow: PlanCapOverflow | null): void {
@@ -157,12 +155,11 @@ export class TeamPlanBillingService {
     selection: PlanSelection,
     buyer: PaddleBuyer,
   ): Promise<TeamPlanCheckoutResultDto> {
-    const [team, address, subscription, overflow, trialEligible] = await Promise.all([
+    const [team, address, subscription, overflow] = await Promise.all([
       repositories.team.findById(teamId),
       repositories.billingAddress.findByTeam(teamId),
       repositories.teamSubscription.findByTeamId(teamId),
       this.findCapOverflow(teamId, selection.plan),
-      teamPlanService.isTrialEligible(teamId),
     ]);
 
     if (team === null) {
@@ -179,11 +176,7 @@ export class TeamPlanBillingService {
       throw new HTTPException(httpStatus.BAD_REQUEST, { message: errors.BILLING_ADDRESS_REQUIRED });
     }
 
-    const priceId = await this.requirePriceId({
-      ...selection,
-      variant: trialEligible ? "trial" : "standard",
-    });
-
+    const priceId = await this.requirePriceId(selection);
     const account = await this.deps.paddleAccount.ensureCustomerAndAddress(buyer, team.id, address);
 
     const transactionId = await this.callPaddle(
@@ -207,22 +200,12 @@ export class TeamPlanBillingService {
       throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
     }
 
-    const target: PlanSelection = { plan, interval: live.subscription.billingInterval };
-
-    if (live.subscription.status === "trialing") {
-      assertFitsPlan(await this.findCapOverflow(teamId, plan));
-
-      if (planRank[plan] < planRank[live.plan]) {
-        await this.applyTrialDowngrade(live, target);
-        return;
-      }
-
-      await this.applyImmediateChange(live, target);
-      return;
-    }
-
     if (planRank[plan] > planRank[live.plan]) {
-      await this.applyImmediateChange(live, target);
+      await this.applyImmediateChange(live, {
+        plan,
+        interval: live.subscription.billingInterval,
+      });
+
       return;
     }
 
@@ -243,7 +226,7 @@ export class TeamPlanBillingService {
       throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
     }
 
-    if (live.subscription.status === "trialing" || interval === "year") {
+    if (interval === "year") {
       await this.applyImmediateChange(live, { plan: live.plan, interval });
       return;
     }
@@ -421,7 +404,7 @@ export class TeamPlanBillingService {
     }
 
     const { target, current } = due;
-    const priceId = await this.resolvePriceId({ ...target, variant: "standard" });
+    const priceId = await this.resolvePriceId(target);
 
     const pinned = await repositories.teamSubscription.updateIfUnchanged(
       subscription.id,
@@ -438,6 +421,7 @@ export class TeamPlanBillingService {
       effectiveAt,
       target.interval !== subscription.billingInterval,
       appliedAt,
+      subscription.status,
     );
 
     let summary: PaddleSubscriptionSummary;
@@ -594,8 +578,7 @@ export class TeamPlanBillingService {
     current: PlanSelection,
     mode: PaddleProrationBillingMode,
   ): Promise<void> {
-    const priceId = await this.resolvePriceId({ ...current, variant: "standard" });
-
+    const priceId = await this.resolvePriceId(current);
     const restoredAt = new Date();
 
     const summary = await this.deps.paddle.updateSubscription(subscription.paddleSubscriptionId, {
@@ -720,49 +703,20 @@ export class TeamPlanBillingService {
     });
   }
 
-  private async applyTrialDowngrade(
-    live: LiveTeamSubscription,
-    target: PlanSelection,
-  ): Promise<void> {
-    const { id, teamId } = live.subscription;
-    await repositories.teamSubscription.update(id, { plan: target.plan });
-
-    try {
-      await this.applyImmediateChange(live, target);
-    } catch (err) {
-      await repositories.teamSubscription.update(id, { plan: live.plan });
-      throw err;
-    }
-
-    const overflow = await this.findCapOverflow(teamId, target.plan);
-
-    if (overflow !== null) {
-      await this.applyImmediateChange(live, {
-        plan: live.plan,
-        interval: live.subscription.billingInterval,
-      });
-
-      assertFitsPlan(overflow);
-    }
-  }
-
   private async applyImmediateChange(
     live: LiveTeamSubscription,
     target: PlanSelection,
   ): Promise<void> {
-    const trialing = live.subscription.status === "trialing";
-    const priceId = await this.requirePriceId({
-      ...target,
-      variant: trialing ? "trial" : "standard",
-    });
-
+    const priceId = await this.requirePriceId(target);
     const appliedAt = new Date();
 
     const summary = await this.callPaddle(
       () =>
         this.deps.paddle.updateSubscription(live.subscription.paddleSubscriptionId, {
           priceId,
-          prorationBillingMode: trialing ? "do_not_bill" : "prorated_immediately",
+          // Paddle refuses any other mode while the status is trialing.
+          prorationBillingMode:
+            live.subscription.status === "trialing" ? "do_not_bill" : "prorated_immediately",
         }),
       "team_plan_change",
     );
@@ -775,25 +729,25 @@ export class TeamPlanBillingService {
     );
   }
 
-  private async resolvePriceId(key: PlanPriceKey): Promise<string> {
+  private async resolvePriceId(selection: PlanSelection): Promise<string> {
     if (!this.deps.paddle.isConfigured()) {
       throw new PaddleProviderError("unconfigured", "Paddle is not configured");
     }
 
-    const priceId = await planPriceCatalog.getPriceId(key);
+    const priceId = await planPriceCatalog.getPriceId(selection);
 
     if (priceId === undefined) {
       throw new PaddleProviderError(
         "failed",
-        `Paddle holds no valid ${key.variant} ${key.interval} price for the ${key.plan} plan`,
+        `Paddle holds no valid ${selection.interval} price for the ${selection.plan} plan`,
       );
     }
 
     return priceId;
   }
 
-  private async requirePriceId(key: PlanPriceKey): Promise<string> {
-    return this.callPaddle(() => this.resolvePriceId(key), "team_plan_price_lookup");
+  private async requirePriceId(selection: PlanSelection): Promise<string> {
+    return this.callPaddle(() => this.resolvePriceId(selection), "team_plan_price_lookup");
   }
 
   private async callPaddle<T>(call: () => Promise<T>, phase: string): Promise<T> {

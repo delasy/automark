@@ -23,7 +23,6 @@ interface CappedResource {
 }
 
 interface CapRefusal extends CappedResource {
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -53,12 +52,10 @@ const capRefusal: fc.Arbitrary<CapRefusal> = fc.constantFrom(...cappedResources)
   fc
     .record({
       refusedCount: fc.oneof(fc.nat({ max: capped.cap }), usageCount),
-      trialing: fc.boolean(),
       usage: fc.record({ members: usageCount }),
     })
-    .map(({ refusedCount, trialing, usage }) => ({
+    .map(({ refusedCount, usage }) => ({
       ...capped,
-      trialing,
       usage: { ...usage, [capped.resource]: refusedCount },
     })),
 );
@@ -83,7 +80,6 @@ function checkoutMessage(refusal: CapRefusal): string {
 function planChangeMessage(refusal: CapRefusal): string {
   return getPlanMutationErrorMessage(refusalError(refusal), "Failed to change plan", {
     plan: refusal.plan,
-    trialing: refusal.trialing,
     usage: refusal.usage,
   });
 }
@@ -101,16 +97,6 @@ describe("plan cap refusal messages", () => {
     fc.assert(
       fc.property(capRefusal, (refusal) => {
         expect(figuresIn(planChangeMessage(refusal))).toEqual(expectedFigures(refusal));
-      }),
-    );
-  });
-
-  it("never point a trial's member-cap refusal at pending invites, which a trial change does not count", () => {
-    fc.assert(
-      fc.property(capRefusal, (refusal) => {
-        fc.pre(refusal.trialing && refusal.resource === "members");
-
-        expect(planChangeMessage(refusal)).not.toMatch(/invite/iu);
       }),
     );
   });

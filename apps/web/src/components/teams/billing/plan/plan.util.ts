@@ -16,14 +16,18 @@ import {
   planLimits,
   planRank,
 } from "@huglead/shared/constants";
-import type { SelfServePlanPricesDto, TeamPlanDto, TeamPlanPriceDto } from "@huglead/shared/dtos";
+import type {
+  SelfServePlanPricesDto,
+  TeamPlanDto,
+  TeamPlanPriceDto,
+  TeamPlanStatusDto,
+} from "@huglead/shared/dtos";
 import { ApiError, getErrorMessage } from "../../../../lib/api-response";
 import { failedLabel } from "../../../../lib/async-labels";
 import {
   annualSavingsLabel,
   billingIntervalAdjectives,
   billingIntervalAdverbs,
-  billingIntervalLabels,
   formatPlanCyclePrice,
   formatPlanPrice,
   recommendedPlan,
@@ -55,51 +59,29 @@ export function resolvePlanPrice(
   return null;
 }
 
-export type PlanCheckoutOffer = "immediate" | "trial";
-
-export function getPlanCheckoutOffer(trialEligible: boolean): PlanCheckoutOffer {
-  return trialEligible ? "trial" : "immediate";
+// Paddle returns `trialing` when someone defers a charge by hand; it behaves like `active`.
+export function isActiveSubscriptionStatus(status: TeamPlanStatusDto | null): boolean {
+  return status === "active" || status === "trialing";
 }
 
-export interface PlanOfferCopy {
-  intro: string;
-  selectionLabel: string;
-}
-
-export const planOfferCopy: Readonly<Record<PlanCheckoutOffer, PlanOfferCopy>> = {
-  immediate: {
-    intro:
-      "Each owner gets one 7-day trial, and this team's owner has used it. The plan you choose " +
-      "is billed today.",
-    selectionLabel: "Subscribe",
-  },
-  trial: {
-    intro: "Each plan is free for 7 days. A card is required; nothing is charged today.",
-    selectionLabel: "Start 7-day trial",
-  },
-};
+export const planOfferCopy = {
+  intro: "The plan you choose is billed today.",
+  selectionLabel: "Subscribe",
+} as const;
 
 export function formatPlanOfferLine(
-  offer: PlanCheckoutOffer,
   plan: TeamPlanKey,
   price: TeamPlanPriceDto,
   interval: BillingInterval,
 ): string {
-  const cyclePrice = formatPlanCyclePrice(plan, price, interval);
-
-  return offer === "trial"
-    ? `Free for 7 days, then ${cyclePrice}.`
-    : `${cyclePrice}, billed today.`;
+  return `${formatPlanCyclePrice(plan, price, interval)}, billed today.`;
 }
 
-export function getCheckoutTerms(offer: PlanCheckoutOffer, interval: BillingInterval): string {
-  const renews = billingIntervalAdverbs[interval];
-
-  return offer === "trial"
-    ? "A card is required; nothing is charged today. Unless you cancel before the trial ends, " +
-        `the plan renews ${renews} at the flat team price above, plus tax.`
-    : "This team's owner has used their 7-day trial, so the plan is billed today, plus tax. It " +
-        `renews ${renews} at the flat team price above until you cancel.`;
+export function getCheckoutTerms(interval: BillingInterval): string {
+  return (
+    `The plan is billed today, plus tax. It renews ${billingIntervalAdverbs[interval]} at the ` +
+    "flat team price above until you cancel."
+  );
 }
 
 export function getPlanUsage(plan: TeamPlanDto): PlanUsage {
@@ -266,7 +248,6 @@ const PLAN_MUTATION_STATUS_MESSAGES: Readonly<Record<number, string>> = {
 
 export interface PlanMutationErrorContext {
   plan: TeamPlanKey;
-  trialing: boolean;
   usage: PlanUsage;
 }
 
@@ -290,12 +271,7 @@ export function getPlanMutationErrorMessage(
   fallback: string,
   context: PlanMutationErrorContext,
 ): string {
-  const capMessage = getPlanCapErrorMessage(
-    err,
-    context.plan,
-    context.usage,
-    context.trialing ? "members" : "membersAndInvites",
-  );
+  const capMessage = getPlanCapErrorMessage(err, context.plan, context.usage, "membersAndInvites");
 
   if (capMessage !== null) {
     return capMessage;
@@ -389,11 +365,8 @@ export function summarizePendingChange(plan: TeamPlanDto): PendingChangeSummary 
     return {
       cancelLabel: "Keep subscription",
       detail:
-        plan.status === "trialing"
-          ? `The trial ends on ${on} and team access becomes restricted. There is no renewal ` +
-            `charge.`
-          : `Team access becomes restricted on ${on}. Nothing changes before then. Keep the ` +
-            `subscription to change the plan instead.`,
+        `Team access becomes restricted on ${on}. Nothing changes before then. Keep the ` +
+        "subscription to change the plan instead.",
       title: "Cancellation scheduled",
     };
   }
@@ -442,16 +415,12 @@ export interface PlanConfirmCopy {
   title: string;
 }
 
-export function getPlanChangeIntro(trialing: boolean): string {
-  return trialing
-    ? "A change applies immediately and does not move the trial end date. Nothing is charged today."
-    : "An upgrade starts immediately and is prorated. A downgrade takes effect at the next " +
-        "billing cycle.";
-}
+export const planChangeIntro =
+  "An upgrade starts immediately and is prorated. A downgrade takes effect at the next billing " +
+  "cycle.";
 
 export interface PlanChangeTiming {
   periodEnd: string | null;
-  trialing: boolean;
 }
 
 export function getPlanChangeNote(
@@ -459,10 +428,6 @@ export function getPlanChangeNote(
   target: SelfServeTeamPlanKey,
   timing: PlanChangeTiming,
 ): string {
-  if (timing.trialing) {
-    return "Applies now. No charge during the trial.";
-  }
-
   if (planRank[target] > planRank[currentPlan]) {
     return "Applies now, prorated for the rest of this billing cycle.";
   }
@@ -476,11 +441,6 @@ export interface PlanChangeConfirmOptions {
   interval: BillingInterval;
   periodEnd: string | null;
   price: TeamPlanPriceDto | null;
-  trialing: boolean;
-}
-
-function formatTrialEnd(periodEnd: string | null): string {
-  return periodEnd === null ? "" : ` on ${formatBillingDate(periodEnd)}`;
 }
 
 export function getPlanChangeConfirmCopy(
@@ -490,19 +450,6 @@ export function getPlanChangeConfirmCopy(
 ): PlanConfirmCopy {
   const targetLabel = planLabels[target];
   const targetPrice = formatPlanCyclePrice(target, options.price, options.interval);
-
-  if (options.trialing) {
-    return {
-      confirmLabel: `Switch to ${targetLabel}`,
-      description:
-        `${targetLabel} and its limits apply immediately, at no charge. The trial still ends` +
-        `${formatTrialEnd(options.periodEnd)}, then renewal is ${targetPrice}.`,
-      doneLabel: "Switched",
-      failedLabel: failedLabel("switch"),
-      pendingLabel: "Switching…",
-      title: `Switch to ${targetLabel}`,
-    };
-  }
 
   if (planRank[target] > planRank[currentPlan]) {
     return {
@@ -534,7 +481,6 @@ export interface IntervalChangeContext {
   periodEnd: string | null;
   plan: SelfServeTeamPlanKey;
   prices: SelfServePlanPricesDto;
-  trialing: boolean;
 }
 
 export function getIntervalChangeTarget(interval: BillingInterval): BillingInterval {
@@ -552,24 +498,18 @@ export function getIntervalChangeCopy(context: IntervalChangeContext): IntervalC
     return {
       actionBadge: annualSavingsLabel,
       actionLabel: "Switch to annual",
-      description: context.trialing
-        ? "During the trial the switch applies now, at no charge."
-        : "The switch applies now and charges the year, less credit for the unused part of " +
-          "this month.",
+      description:
+        "The switch applies now and charges the year, less credit for the unused part of this " +
+        "month.",
     };
   }
 
-  return context.trialing
-    ? {
-        actionLabel: "Switch to monthly",
-        description: "During the trial the switch applies now, at no charge.",
-      }
-    : {
-        actionLabel: "Switch to monthly at renewal",
-        description:
-          `Monthly billing starts when the paid year ends${formatEffectiveOn(context.periodEnd)}. ` +
-          "Nothing is charged today.",
-      };
+  return {
+    actionLabel: "Switch to monthly at renewal",
+    description:
+      `Monthly billing starts when the paid year ends${formatEffectiveOn(context.periodEnd)}. ` +
+      "Nothing is charged today.",
+  };
 }
 
 export function getIntervalChangeConfirmCopy(context: IntervalChangeContext): PlanConfirmCopy {
@@ -577,20 +517,6 @@ export function getIntervalChangeConfirmCopy(context: IntervalChangeContext): Pl
   const targetPrice = resolveSelfServePlanPrice(context.plan, context.prices, target);
   const targetCyclePrice = formatPlanCyclePrice(context.plan, targetPrice, target);
   const planLabel = planLabels[context.plan];
-
-  if (context.trialing) {
-    return {
-      confirmLabel: `Switch to ${billingIntervalAdjectives[target]}`,
-      description:
-        `${billingIntervalLabels[target]} billing applies immediately, at no charge. The ` +
-        `trial still ends${formatTrialEnd(context.periodEnd)}, then ${planLabel} renews at ` +
-        `${targetCyclePrice}.`,
-      doneLabel: "Switched",
-      failedLabel: failedLabel("switch"),
-      pendingLabel: "Switching…",
-      title: `Switch to ${billingIntervalAdjectives[target]} billing`,
-    };
-  }
 
   if (target === "year") {
     const charge =
@@ -622,16 +548,8 @@ export function getIntervalChangeConfirmCopy(context: IntervalChangeContext): Pl
 
 export function getIntervalChangeSuccessMessage(
   target: BillingInterval,
-  trialing: boolean,
   periodEnd: string | null,
 ): string {
-  if (trialing) {
-    return (
-      `Trial switched to ${billingIntervalAdjectives[target]} billing. ` +
-      "The trial end date is unchanged."
-    );
-  }
-
   if (target === "year") {
     return "Switched to annual billing.";
   }
@@ -644,22 +562,7 @@ export function getIntervalChangeSuccessMessage(
 export function getCancelPlanConfirmCopy(
   currentPlan: TeamPlanKey,
   periodEnd: string | null,
-  trialing: boolean,
 ): PlanConfirmCopy {
-  if (trialing) {
-    return {
-      confirmLabel: "Cancel trial renewal",
-      description:
-        `${planLabels[currentPlan]} remains available until the trial ends` +
-        `${formatEffectiveOn(periodEnd)}. There is no renewal charge. Team access becomes ` +
-        `restricted once the cancellation is confirmed.`,
-      doneLabel: "Canceled",
-      failedLabel: failedLabel("cancel"),
-      pendingLabel: "Canceling…",
-      title: "Cancel renewal after the trial",
-    };
-  }
-
   return {
     confirmLabel: "Cancel subscription",
     description:

@@ -100,23 +100,17 @@ export class TeamPlanService {
     teamId: string,
     tx?: Prisma.TransactionClient,
   ): Promise<TeamPlanViewInput> {
-    const [team, subscription, memberCount, trialEligible] = await Promise.all([
+    const [team, subscription, memberCount] = await Promise.all([
       repositories.team.findById(teamId, tx),
       repositories.teamSubscription.findByTeamId(teamId, tx),
       repositories.teamMember.countForTeam(teamId, tx),
-      this.isTrialEligible(teamId, tx),
     ]);
 
     if (team === null) {
       throw new HTTPException(httpStatus.NOT_FOUND, { message: errors.NOT_FOUND });
     }
 
-    return this.toEntitlements(team, subscription, memberCount, trialEligible);
-  }
-
-  public async isTrialEligible(teamId: string, tx?: Prisma.TransactionClient): Promise<boolean> {
-    const eligible = await repositories.teamMember.findTrialEligibleTeamIds([teamId], tx);
-    return eligible.has(teamId);
+    return this.toEntitlements(team, subscription, memberCount);
   }
 
   public async setOnboardingPlan(
@@ -193,7 +187,6 @@ export class TeamPlanService {
     team: Team,
     subscription: TeamSubscription | null,
     memberCount: number,
-    trialEligible: boolean,
   ): TeamPlanViewInput {
     const accessible = this.isSubscriptionAccessible(subscription);
     const plan = subscription?.plan ?? null;
@@ -205,7 +198,6 @@ export class TeamPlanService {
       accessState: accessible ? "normal" : "restricted",
       status: subscription?.status ?? null,
       billingInterval: subscription?.billingInterval ?? null,
-      trialEligible,
       memberCount,
       limits: accessible && plan !== null ? planLimits[plan] : null,
       currentPeriodStart: subscription?.currentPeriodStart ?? null,
