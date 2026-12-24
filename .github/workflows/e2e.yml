@@ -21,7 +21,7 @@ env:
   NODE_ENV: test
 
 jobs:
-  security:
+  e2e-security:
     if: >-
       (github.event_name != 'pull_request' ||
       (github.event.pull_request.draft != true &&
@@ -32,9 +32,9 @@ jobs:
       contents: read
     uses: ./.github/workflows/security.yml
 
-  build:
-    needs: security
-    if: "!cancelled() && (needs.security.result == 'success' || inputs.audited)"
+  e2e-build:
+    needs: e2e-security
+    if: "!cancelled() && (needs.e2e-security.result == 'success' || inputs.audited)"
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -84,8 +84,8 @@ jobs:
           overwrite: true
 
   e2e:
-    needs: build
-    if: "!cancelled() && needs.build.result == 'success'"
+    needs: e2e-build
+    if: "!cancelled() && needs.e2e-build.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

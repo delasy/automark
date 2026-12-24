@@ -1,7 +1,7 @@
 name: CI setup
 description: >-
   Install Node, Bun and every workspace, generate the Prisma client and render web's env file.
-  ci.yml's checks and test jobs and e2e.yml's build and e2e jobs start with it, and so does
+  ci.yml's checks and test jobs and e2e.yml's e2e-build and e2e jobs start with it, and so does
   ci-build. Check out the repository first.
 
 runs:
