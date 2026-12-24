@@ -1,0 +1,27 @@
+CONTRIBUTING.md
+  s_01dfcd5bbb5e47::t_e4d136dd2b405a 7,9-10
+CCLA.md
+  s_01dfcd5bbb5e47::t_e4d136dd2b405a 3,21-23,35,57-58,61,79,85-95,102-104,120-122,124,126-128,134-135,137,149-152
+  s_01dfcd5bbb5e47::t_049fcbcdef7b40 5,136
+  s_01dfcd5bbb5e47::t_aa4f5236147dc0 4
+ICLA.md
+  s_01dfcd5bbb5e47::t_049fcbcdef7b40 5,138
+  s_01dfcd5bbb5e47::t_e4d136dd2b405a 3,21-23,29,35,57-58,61,79,85-97,104-106,122-124,126,128-130,136-137,139,145-148
+  s_01dfcd5bbb5e47::t_440feb2db94603 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c9e9af20fb9091ca9589fdec65ff6fdb16c1e6f",
+  "prompts": {},
+  "sessions": {
+    "s_01dfcd5bbb5e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "631daf98-274f-47d2-88ef-6234e8c19a4b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
