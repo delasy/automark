@@ -153,3 +153,15 @@ Prod Terraform publishes these GitHub Actions entries, and you don't set any of 
 ## Working with agents
 
 `CLAUDE.md` is the entry point for coding agents. It covers the commands, where things live and the workflow. The rules each change must follow are in `.claude/guidance/*-rule.md`. The skills in `.claude/skills/` cover planning, building, reviewing and shipping a feature from a worktree to a merged PR.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). You need to accept the contributor license agreement before a pull request can be merged.
+
+## License
+
+Copyright (C) 2026 Aaron Delasy
+
+Huglead's source code is available under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its users the modified source code.
+
+The license does not cover the Huglead name and logo. You may say that your version is based on Huglead, but give it its own name and logo.

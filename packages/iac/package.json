@@ -2,6 +2,7 @@
   "name": "@huglead/iac",
   "version": "0.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "Terraform IaC for Huglead infrastructure",
   "scripts": {
     "apply:dev": "bun run init:dev >/dev/null && terraform -chdir=environments/dev apply",
