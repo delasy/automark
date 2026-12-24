@@ -15,7 +15,7 @@ export interface SignalGradeResult {
   kind?: SignalKind;
   leadId?: string;
   score?: number;
-  whyNow?: string;
+  whyNow?: string | null;
 }
 
 interface CreatePendingInput {
@@ -106,6 +106,20 @@ export class SignalGradeRepository {
       const { count } = await tx.signalGrade.updateMany({
         where: { id: { in: chunk } },
         data: { queuedAt: now },
+      });
+
+      return count;
+    });
+  }
+
+  public async release(
+    ids: readonly string[],
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(ids, async (chunk) => {
+      const { count } = await tx.signalGrade.updateMany({
+        where: { id: { in: chunk }, gradedAt: null },
+        data: { queuedAt: null },
       });
 
       return count;

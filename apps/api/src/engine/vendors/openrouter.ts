@@ -27,6 +27,8 @@ const ErrorBodySchema = z
   })
   .catch({});
 
+export type ReasoningEffort = "none" | "low" | "high";
+
 export interface StructuredCompletionRequest<T> {
   operation: string;
   model: string;
@@ -34,6 +36,7 @@ export interface StructuredCompletionRequest<T> {
   schema: z.ZodType<T>;
   messages: ReadonlyArray<{ role: "system" | "user"; content: string }>;
   maxTokens: number;
+  reasoningEffort?: ReasoningEffort;
   temperature?: number;
   timeoutMs?: number;
 }
@@ -55,7 +58,8 @@ export async function completeStructured<T>(
   request: StructuredCompletionRequest<T>,
   recordUsage: RecordUsage,
 ): Promise<T> {
-  const { maxTokens, messages, model, name, operation, schema, temperature } = request;
+  const { maxTokens, messages, model, name, operation, reasoningEffort, schema, temperature } =
+    request;
   const call = { provider: "openrouter", operation } as const;
   const answer = await sendVendorRequest({
     ...call,
@@ -66,6 +70,7 @@ export async function completeStructured<T>(
       model,
       messages,
       max_tokens: maxTokens,
+      reasoning: reasoningEffort === undefined ? undefined : { effort: reasoningEffort },
       temperature,
       response_format: {
         type: "json_schema",

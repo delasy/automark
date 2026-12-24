@@ -26,7 +26,7 @@ interface GradeJob {
 const FIELD_MAX_LENGTH = 300;
 const UNQUEUED_PAGE_SIZE = MAX_MESSAGES_PER_BATCH * MAX_SIGNALS_PER_GRADE;
 
-function oldestPostedAt(now: Date): Date {
+export function oldestPostedAt(now: Date): Date {
   return new Date(now.getTime() - engineConstants.signalMaxAgeMs);
 }
 

@@ -128,6 +128,25 @@ describe("SignalGradeRepository on D1", () => {
     await expect(grades().listUnqueued({ limit: 2, queryId: "q_1" })).resolves.toHaveLength(2);
   });
 
+  it("releases a queued grade to be sent again, but not one that is graded", async () => {
+    await subscribe("p_1", "t_1");
+    await seedLinkedSignals(["s_1", "s_2", "s_3"]);
+    await grades().createPending(PENDING);
+    const [pending, graded, other] = [
+      await gradeId("p_1", "s_1"),
+      await gradeId("p_1", "s_2"),
+      await gradeId("p_1", "s_3"),
+    ];
+    await grades().markQueued([pending, graded, other], NOW);
+    await grades().complete(graded, { gradedAt: NOW });
+
+    await grades().release([pending, graded]);
+
+    await expect(
+      d1.client.signalGrade.findMany({ where: { queuedAt: null }, select: { id: true } }),
+    ).resolves.toEqual([{ id: pending }]);
+  });
+
   it("completes a grade once, after which it is no longer ungraded", async () => {
     await subscribe("p_1", "t_1");
     await seedLinkedSignals(["s_1", "s_2"]);
