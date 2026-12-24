@@ -1,0 +1,128 @@
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 2,57,86-88,98,100
+apps/api/tests/helpers/team-roster.ts
+  s_c8ce0f90135e56::t_24a82d655f2152 1-56
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_13815555f56ae8 681,683-709
+  s_c8ce0f90135e56::t_a222d446c471b5 20-21,221-222,268-354,661-680
+  s_c8ce0f90135e56::t_30a0a29f0ed686 682
+apps/api/src/routes/projects-update.route.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 1-70
+apps/api/src/engine/profile/find-or-create-product.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 4,6-7,11-13,18-20,37-39,42-44,48,51-55,58-59,62-63,66-72,74-75
+packages/shared/src/validators/index.ts
+  s_c8ce0f90135e56::t_838575a869baf8 27-36,60
+apps/api/src/routes/projects-get.route.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 1-39
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_a222d446c471b5 265-275
+  s_c8ce0f90135e56::t_cbfc66c68f0fa4 42,46,58-61,133,144-146,156,158,160,168,174-188,193-197,199,262-264,276-303
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_a64ddddf8ed1e8 34-35,117,132
+  s_c8ce0f90135e56::t_90920cd7fe7eb7 6,36-37,88,119,129-131,133,137-138,140-141,161-168,177-184,186
+  s_c8ce0f90135e56::t_6fa771027c0549 185,187
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 54-65,245-250
+apps/api/src/engine/tools/update-product.tool.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 2-3,16-17,20,23,26,29,45-50
+apps/api/src/routes/projects-slug-available.route.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 1-50
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 2,83,133
+packages/shared/src/dtos/project.dto.ts
+  s_c8ce0f90135e56::t_838575a869baf8 1-70
+apps/api/src/engine/profile/change-tracking.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 82,131
+  s_c8ce0f90135e56::t_c937c9ef4c0db2 8
+apps/api/src/engine/profile/public-website.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 1-22
+apps/api/src/services/team.service.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 21,110-114
+packages/shared/src/constants/index.ts
+  s_c8ce0f90135e56::t_838575a869baf8 43
+apps/api/src/middlewares/project.middleware.ts
+  s_c8ce0f90135e56::t_ad0d69f27a10ed 1-28,30-65
+  s_c8ce0f90135e56::t_09dc85a5f2993d 29
+apps/api/src/routes/projects-list.route.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 3,12-26,28-46
+  s_c8ce0f90135e56::t_09dc85a5f2993d 27
+  s_c8ce0f90135e56::t_ad0d69f27a10ed 1-2,4-11
+apps/api/src/routes/projects-delete.route.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 1-49
+apps/api/tests/integration/engine-vendor-usage.test.ts
+  s_c8ce0f90135e56::t_7648f6ef33b545 136
+apps/api/src/services/project.service.ts
+  s_c8ce0f90135e56::t_b4fd38534e0938 16
+  s_c8ce0f90135e56::t_d931a59a193a61 56-59
+  s_c8ce0f90135e56::t_52a775ab57bdfb 1-15,17-55,60-181
+packages/shared/src/validators/visible-text.validator.ts
+  s_c8ce0f90135e56::t_838575a869baf8 1-23
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 1,9,14
+packages/db/src/repositories/provider-usage.repository.ts
+  s_c8ce0f90135e56::t_90920cd7fe7eb7 1-6,17,24-32,35-43
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 22-30
+packages/shared/src/constants/error.constant.ts
+  s_c8ce0f90135e56::t_838575a869baf8 22-25,35-36
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_d931a59a193a61 5,38
+apps/api/src/engine/profile/message-templates.ts
+  s_c8ce0f90135e56::t_c937c9ef4c0db2 55-60
+apps/api/src/routes/project-route-common.ts
+  s_c8ce0f90135e56::t_ad0d69f27a10ed 1-7,9-32
+  s_c8ce0f90135e56::t_d931a59a193a61 8
+apps/api/src/engine/profile/website.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 11-12,25,28-35,40-41
+  s_c8ce0f90135e56::t_b4fd38534e0938 36-39
+apps/api/src/routes/projects-create.route.ts
+  s_c8ce0f90135e56::t_09dc85a5f2993d 52
+  s_c8ce0f90135e56::t_d931a59a193a61 1-51,53-63
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_c8ce0f90135e56::t_cbfc66c68f0fa4 3,29-53
+  s_c8ce0f90135e56::t_534f40615deebf 54-56
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_838575a869baf8 34-40
+packages/shared/src/validators/project.validator.ts
+  s_c8ce0f90135e56::t_838575a869baf8 1-45
+packages/shared/src/constants/project.constant.ts
+  s_c8ce0f90135e56::t_838575a869baf8 1-13
+apps/api/tests/integration/team-guards.test.ts
+  s_c8ce0f90135e56::t_24a82d655f2152 4,19,21,23-24,32,37-38,40-41,48-49,51-52,59-60,62,67
+apps/api/tests/integration/project-delete.test.ts
+  s_c8ce0f90135e56::t_b4fd38534e0938 105,137
+  s_c8ce0f90135e56::t_f1847913451438 1-104,106-136,138-205
+apps/api/tests/helpers/engine-profile.ts
+  s_c8ce0f90135e56::t_a222d446c471b5 1,4,163-177
+  s_c8ce0f90135e56::t_917773589fc390 178
+apps/api/tests/integration/projects.test.ts
+  s_c8ce0f90135e56::t_13815555f56ae8 86-95,101,762-812
+  s_c8ce0f90135e56::t_b4fd38534e0938 484,886-887
+  s_c8ce0f90135e56::t_f1847913451438 680-687,706
+  s_c8ce0f90135e56::t_0f603fce0dbce6 1,250
+  s_c8ce0f90135e56::t_54f593cb357736 2-85,96-100,102-249,251-483,485-679,688-705,707-761,813-885,888-953
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_61b2357c2380eb 12,50-51
+  s_c8ce0f90135e56::t_ee3447e4a672ea 2,6,8,11,14-26,28-29,32,35,37,39,44-48,54-57,61-96,107,113,121-124
+apps/api/src/lib/slug-availability.ts
+  s_c8ce0f90135e56::t_ee3447e4a672ea 1-25
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_c937c9ef4c0db2 6,10,21-34,36,52,59,128
+  s_c8ce0f90135e56::t_61b2357c2380eb 51,55-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9b2e7c1fe184235a3c738e8499facb0c7528748",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
