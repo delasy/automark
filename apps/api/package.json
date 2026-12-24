@@ -22,8 +22,11 @@
     "@huglead/db": "workspace:*",
     "@huglead/emails": "workspace:*",
     "@huglead/shared": "workspace:*",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@paddle/paddle-node-sdk": "^3.10.0",
-    "better-auth": "1.7.27",
+    "agents": "0.38.1",
+    "better-auth": "1.7.31",
     "hono": "^4.13.14",
     "hono-rate-limiter": "^0.5.4",
     "zod": "^4.6.7"

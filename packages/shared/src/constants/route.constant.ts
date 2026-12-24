@@ -14,6 +14,8 @@ export const routes = {
   invite: (token: string) => `/invite/${token}`,
   login: "/login",
   loginLinkSent: "/login-link-sent",
+  oauthConsent: "/oauth/consent",
+  oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
   onboardingNewTeam: "/onboarding?new=1",
   onboardingTeam: (teamId: string, step?: OnboardingStep) => {

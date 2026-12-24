@@ -5,6 +5,7 @@ import { LeadEventRepository } from "./lead-event.repository.js";
 import { LeadReportRepository } from "./lead-report.repository.js";
 import { LeadRepository } from "./lead.repository.js";
 import { MessageTemplateRepository } from "./message-template.repository.js";
+import { OauthConsentRepository } from "./oauth-consent.repository.js";
 import { PaddleAddressRepository } from "./paddle-address.repository.js";
 import { PersonRepository } from "./person.repository.js";
 import { ProductQueryRepository } from "./product-query.repository.js";
@@ -30,6 +31,7 @@ export function createRepositories(client: Prisma.TransactionClient) {
     leadEvent: new LeadEventRepository(client),
     leadReport: new LeadReportRepository(client),
     messageTemplate: new MessageTemplateRepository(client),
+    oauthConsent: new OauthConsentRepository(client),
     paddleAddress: new PaddleAddressRepository(client),
     person: new PersonRepository(client),
     product: new ProductRepository(client),
@@ -69,6 +71,7 @@ export {
   MessageTemplateRepository,
   type MessageTemplateCreate,
 } from "./message-template.repository.js";
+export { OauthConsentRepository } from "./oauth-consent.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
 export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";

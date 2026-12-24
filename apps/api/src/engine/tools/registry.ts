@@ -3,6 +3,8 @@ import type { Tool } from "./define-tool.js";
 type ToolLoader = () => Promise<Tool>;
 
 export const toolLoaders: ReadonlyArray<ToolLoader> = [
+  async () => (await import("./get-started.tool.js")).getStarted,
+  async () => (await import("./manage-billing.tool.js")).manageBilling,
   async () => (await import("./set-product.tool.js")).setProductTool,
   async () => (await import("./get-product.tool.js")).getProductTool,
   async () => (await import("./update-product.tool.js")).updateProductTool,
