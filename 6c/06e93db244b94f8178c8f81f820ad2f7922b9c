@@ -1,0 +1,146 @@
+packages/emails/tests/render.test.ts
+  s_7774f0468cf022::t_1eb0fb4effc17b 1,138
+packages/emails/src/templates/PasswordChanged.tsx
+  s_7774f0468cf022::t_1eb0fb4effc17b 1-2,5,22-27
+apps/web/src/hooks/useChangePassword.ts
+  s_7774f0468cf022::t_1211240cc04c18 33,41-43
+apps/web/tests/account-settings.spec.ts
+  s_7774f0468cf022::t_1eb0fb4effc17b 721,747-750,758-767
+  s_7774f0468cf022::t_8d4d83d33b5be0 768
+packages/auth/tests/create-auth.test.ts
+  s_7774f0468cf022::t_1eb0fb4effc17b 102-110,344-380
+  s_7774f0468cf022::t_64c28978300c83 381
+  s_7774f0468cf022::t_023827de6daa0c 1008-1079
+apps/web/src/components/account/PasswordSection.tsx
+  s_7774f0468cf022::t_1211240cc04c18 9-10
+apps/api/src/engine/grading/create-leads.ts
+  s_7774f0468cf022::t_7b6a1d63d93164 11,25-26
+apps/api/src/engine/person-lookup.ts
+  s_7774f0468cf022::t_7b6a1d63d93164 1-5,7-8,10-18,22-26,32-35,37-52,56-59,61-74,90
+  s_7774f0468cf022::t_fb3ee39e249a1e 6,9,19-21,27-31,36,53-55,60,75-89
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_7774f0468cf022::t_3929765802f847 4,153-172
+  s_7774f0468cf022::t_a4a7ab36ae569a 173-174
+apps/api/src/engine/signals.ts
+  s_7774f0468cf022::t_7798fcd0618bee 1,36
+  s_7774f0468cf022::t_7b6a1d63d93164 6,43-45,52,54,104,106-109,115
+packages/db/src/repositories/person.repository.ts
+  s_7774f0468cf022::t_d08a5b5ef49eb6 1-5,12-13,25,62-74,78-83
+apps/api/tests/unit/engine/person-lookup.test.ts
+  s_7774f0468cf022::t_fb3ee39e249a1e 13-32,37-38,57-58
+  s_7774f0468cf022::t_7798fcd0618bee 11
+  s_7774f0468cf022::t_3929765802f847 1-10,12,33-36,39-56,59-60
+packages/db/tests/node.test.ts
+  s_7774f0468cf022::t_703da2a5799ef8 64,68,94,97
+README.md
+  s_7774f0468cf022::t_cbd2c51f216add 153-194
+packages/db/tests/repositories/lead.repository.test.ts
+  s_7774f0468cf022::t_703da2a5799ef8 333,337,349-351
+packages/db/src/repositories/index.ts
+  s_7774f0468cf022::t_ffff7f971bcf05 104-105,107-109
+  s_7774f0468cf022::t_fb3ee39e249a1e 106
+packages/db/src/repositories/name-match.ts
+  s_7774f0468cf022::t_d08a5b5ef49eb6 1-18
+apps/api/src/engine/person.ts
+  s_7774f0468cf022::t_ea1ed9e12f4606 27,31,34-37,105-107,109,111-112,152,161,172-173,176,179,188,191-192
+  s_7774f0468cf022::t_ffff7f971bcf05 1,24,32-33,48-57,61-62,81,94-95,110,123,136-139,153,155-159,162-165,167-171,174,187,189-190,193
+  s_7774f0468cf022::t_7b6a1d63d93164 30,102,151
+  s_7774f0468cf022::t_fed48cfe25bbd8 25,58-60
+  s_7774f0468cf022::t_97abc11c818de3 38-42,96-98,108,113,116-118,160
+  s_7774f0468cf022::t_7798fcd0618bee 115
+  s_7774f0468cf022::t_fb3ee39e249a1e 175
+  s_7774f0468cf022::t_11e5d1af1ed9d6 114,154
+packages/db/src/node.ts
+  s_7774f0468cf022::t_d08a5b5ef49eb6 32-33
+apps/api/package.json
+  s_7774f0468cf022::t_e191fdcf80edaa 62
+packages/db/tests/repositories/person.repository.test.ts
+  s_7774f0468cf022::t_703da2a5799ef8 55-75,83-86
+packages/db/tests/repositories/signal.repository.test.ts
+  s_7774f0468cf022::t_fb3ee39e249a1e 105-106,109-111,114,121-126,129
+  s_7774f0468cf022::t_703da2a5799ef8 107-108,112-113,115-120,127-128,130-155
+apps/api/tests/integration/engine-grading.test.ts
+  s_7774f0468cf022::t_3929765802f847 599-613
+apps/api/tests/integration/engine-signals.test.ts
+  s_7774f0468cf022::t_d34fe1d5be9689 328,342
+  s_7774f0468cf022::t_3929765802f847 1,23-42,48-60,204-327,329-341,343-346
+  s_7774f0468cf022::t_7798fcd0618bee 43-47
+  s_7774f0468cf022::t_fb3ee39e249a1e 4,347-404
+  s_7774f0468cf022::t_de38017730863b 405
+apps/api/tests/unit/engine/person.test.ts
+  s_7774f0468cf022::t_fb3ee39e249a1e 24-28,80-81,85,88-93,126-127
+  s_7774f0468cf022::t_d438fddc893fe3 82-84,86-87
+  s_7774f0468cf022::t_3929765802f847 96,121-125,128-135
+  s_7774f0468cf022::t_112fcb8f145c47 94-95,97-98
+packages/db/src/repositories/lead.repository.ts
+  s_7774f0468cf022::t_d08a5b5ef49eb6 282-293,296,301
+packages/db/src/repositories/signal.repository.ts
+  s_7774f0468cf022::t_ffff7f971bcf05 1,33-37,144,148-159,186-201
+  s_7774f0468cf022::t_d08a5b5ef49eb6 4,6,19-23,26-32,38,139-143,145-147,160-174,202
+  s_7774f0468cf022::t_9384be5f538db1 175
+apps/api/scripts/remove-person.ts
+  s_7774f0468cf022::t_e191fdcf80edaa 1,3-9,12,21-24,26-31,34-88,94-115,124-138,140-145
+  s_7774f0468cf022::t_703da2a5799ef8 89-93,116-121,139
+  s_7774f0468cf022::t_fb3ee39e249a1e 25,32-33
+  s_7774f0468cf022::t_cbd2c51f216add 122-123
+  s_7774f0468cf022::t_d00c54df399540 2,10-11,13-20
+apps/api/tests/integration/founder-chain.test.ts
+  s_7774f0468cf022::t_200b27ebd55a22 1-52,54-235
+  s_7774f0468cf022::t_8667d3616226e3 53
+apps/api/src/engine/profile/constants.ts
+  s_7774f0468cf022::t_5d45a607ddb97a 8
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_7774f0468cf022::t_9d60eab53fea56 66-86,90-94
+  s_7774f0468cf022::t_023827de6daa0c 87-89
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_7774f0468cf022::t_9d60eab53fea56 6,14,16,234-235,237,238-247,250,253,255-259
+  s_7774f0468cf022::t_b69bfc871a2c34 260-261
+  s_7774f0468cf022::t_023827de6daa0c 203-204,251,254,262-263,265-275,277-281
+  s_7774f0468cf022::t_df583c81514429 36,62-75,236,248-249,252,264,276,282-283
+  s_7774f0468cf022::t_4fb1335072f494 284
+apps/api/tests/integration/engine-tools.test.ts
+  s_7774f0468cf022::t_9d60eab53fea56 5,9,74,111-116,141-150,152-155
+  s_7774f0468cf022::t_01572064a01097 156-157
+  s_7774f0468cf022::t_023827de6daa0c 151
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_7774f0468cf022::t_5d45a607ddb97a 4,40,77-84,121,133,159
+  s_7774f0468cf022::t_c76d514412699c 5,37,49,61-68,151-156
+apps/api/src/engine/profile/searches.ts
+  s_7774f0468cf022::t_5d45a607ddb97a 1,15-23
+  s_7774f0468cf022::t_b4b29796b6d5de 24-25
+packages/db/src/repositories/product-query.repository.ts
+  s_7774f0468cf022::t_5d45a607ddb97a 32-37,99,149-157,159-163
+  s_7774f0468cf022::t_73da803c3fa4fa 164-165
+  s_7774f0468cf022::t_c76d514412699c 158
+apps/api/src/engine/tools/get-started.tool.ts
+  s_7774f0468cf022::t_5d45a607ddb97a 1,4,8-14,27-28,39-46,59,62,75
+apps/web/src/content/legal/privacy.ts
+  s_7774f0468cf022::t_c76d514412699c 18
+packages/auth/src/index.ts
+  s_7774f0468cf022::t_c76d514412699c 125,638
+apps/api/tests/integration/auth.test.ts
+  s_7774f0468cf022::t_023827de6daa0c 4,371-411
+  s_7774f0468cf022::t_ce3bd23badcc9d 412-414
+package.json
+  s_7774f0468cf022::t_e8cf936440b294 3
+packages/shared/src/changelog/2026-12-24-launch-check.ts
+  s_7774f0468cf022::t_e8cf936440b294 1-18
+packages/shared/src/changelog/index.ts
+  s_7774f0468cf022::t_e8cf936440b294 3,28-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c06e93db244b94f8178c8f81f820ad2f7922b9c",
+  "prompts": {},
+  "sessions": {
+    "s_7774f0468cf022": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "73770c7c-2db1-4b99-ac68-c66598a8214d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
