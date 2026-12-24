@@ -134,4 +134,5 @@ export async function resetEngine(): Promise<void> {
   await prisma.person.deleteMany();
   await prisma.removedPerson.deleteMany();
   await prisma.providerUsage.deleteMany();
+  await prisma.providerHealth.deleteMany();
 }

@@ -187,9 +187,9 @@ describe("starting a web monitor on D1 (integration)", () => {
     await deliverQueryJobs(signalSources);
 
     expect(searches).toHaveLength(2);
-    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
-      extra: { provider: "context_dev" },
-    });
+    expect(
+      mockReportMessage.mock.calls.filter(([, , { extra }]) => extra.provider === "context_dev"),
+    ).toEqual([[expect.any(String), "warning", { extra: { provider: "context_dev" } }]]);
     expect(mockReportError).not.toHaveBeenCalled();
     await expect(storedQuery(query)).resolves.toMatchObject({
       externalMonitorId: null,

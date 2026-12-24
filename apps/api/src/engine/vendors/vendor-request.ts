@@ -25,6 +25,8 @@ export interface VendorCall {
 
 export interface VendorRequest extends VendorCall {
   apiKey: string | undefined;
+  keyHeader?: string;
+  headers?: Readonly<Record<string, string>>;
   method: string;
   url: string;
   body?: unknown;
@@ -52,15 +54,25 @@ function keyError({ provider, operation }: VendorCall, problem: string): VendorE
 }
 
 function authorizedHeaders(request: VendorRequest): Headers {
-  if (request.apiKey === undefined) {
+  const { apiKey, keyHeader } = request;
+
+  if (apiKey === undefined) {
     throw keyError(request, "none is set");
   }
 
+  const headers = new Headers(request.headers);
+
   try {
-    return new Headers({ Authorization: `Bearer ${request.apiKey}` });
+    if (keyHeader === undefined) {
+      headers.set("Authorization", `Bearer ${apiKey}`);
+    } else {
+      headers.set(keyHeader, apiKey);
+    }
   } catch {
     throw keyError(request, "the one set does not fit in a header");
   }
+
+  return headers;
 }
 
 function requestInit(request: VendorRequest): RequestInit {

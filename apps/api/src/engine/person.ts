@@ -5,6 +5,7 @@ import { hostWithoutWww, parseWebUrl } from "./web-url.js";
 const LINKEDIN_HOST = "linkedin.com";
 const REDDIT_HOST = "reddit.com";
 const X_HOST = "x.com";
+const LINKEDIN_MEMBER_PATH = /^[Ii][Nn]\/AC[ow]AA/;
 
 const HOST_ALIASES: ReadonlyMap<string, string> = new Map([
   ["twitter.com", X_HOST],
@@ -19,6 +20,9 @@ const PROFILE_PATH_SEGMENTS: ReadonlyMap<string, number> = new Map([
   [REDDIT_HOST, 2],
   [X_HOST, 1],
 ]);
+
+const PERSON_PROFILE = /^https:\/\/(?:linkedin\.com\/in|x\.com)\/[^/]+$/;
+const COMPANY_KEY = /^(?:company:|https:\/\/linkedin\.com\/(?!in(?:\/|$)))./;
 
 function profileHost(url: URL): string {
   const host = hostWithoutWww(url);
@@ -39,11 +43,11 @@ export function canonicalProfileUrl(url: string): string | null {
     return `https://${host}${parsed.pathname.replace(/(?<!\/)\/+$/, "")}`;
   }
 
-  const segments = parsed.pathname
-    .toLowerCase()
-    .split("/")
-    .filter((segment) => segment !== "")
-    .slice(0, segmentCount);
+  const path = parsed.pathname.split("/").filter((segment) => segment !== "");
+  const isMember = host === LINKEDIN_HOST && LINKEDIN_MEMBER_PATH.test(path.join("/"));
+  const segments = path
+    .slice(0, segmentCount)
+    .map((segment, index) => (isMember && index === 1 ? segment : segment.toLowerCase()));
 
   if (host === REDDIT_HOST && segments[0] === "u") {
     segments[0] = "user";
@@ -76,6 +80,29 @@ export function personKey({
   }
 
   return companyDomain ? `company:${companyDomain}` : `signal:${id}`;
+}
+
+export function isPersonProfile(canonicalUrl: string): boolean {
+  return PERSON_PROFILE.test(canonicalUrl);
+}
+
+export function isCompanyKey(key: string): boolean {
+  return COMPANY_KEY.test(key);
+}
+
+export async function removedProfilesOf(profileUrls: readonly string[]): Promise<Set<string>> {
+  const urls = [...new Set(profileUrls)];
+  const removed = await repositories.removedPerson.findExisting(urls.map(profileHash));
+
+  return new Set(urls.filter((url) => removed.has(profileHash(url))));
+}
+
+export async function removedAuthorsOf(
+  signals: readonly Pick<Signal, "authorProfileUrl">[],
+): Promise<Set<string>> {
+  return removedProfilesOf(
+    signals.map(({ authorProfileUrl }) => authorProfileUrl).filter((url) => url !== null),
+  );
 }
 
 export async function removePerson(profileUrl: string): Promise<void> {
