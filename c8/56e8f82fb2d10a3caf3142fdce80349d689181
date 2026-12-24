@@ -1,0 +1,47 @@
+.claude/guidance/infra-rule.md
+  s_01dfcd5bbb5e47::t_0cfa37553ceddc 15,18-19
+.github/actions/playwright-browsers/action.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 24
+.github/workflows/ci-scope.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 30
+scripts/tf-apply.sh
+  s_01dfcd5bbb5e47::t_0cfa37553ceddc 27,108-109
+.github/actions/setup-bun/action.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 18
+.github/actions/ci-build/action.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 13,20
+.github/workflows/security.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 16
+.github/workflows/ci.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 49,63,112,249,255
+.github/workflows/react-doctor.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 24,29-31
+packages/iac/modules/github-actions/main.tf
+  s_01dfcd5bbb5e47::t_0cfa37553ceddc 9-17
+scripts/ci-scope.sh
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 53
+.github/workflows/e2e.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 45,56,78,103,114,138
+README.md
+  s_01dfcd5bbb5e47::t_0cfa37553ceddc 118,142
+packages/iac/modules/github-actions/variables.tf
+  s_01dfcd5bbb5e47::t_0cfa37553ceddc 6-11,21
+.github/workflows/main.yml
+  s_01dfcd5bbb5e47::t_d1971b403a92c2 40,94,103,114,132,165,168,192,215,224,253
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c856e8f82fb2d10a3caf3142fdce80349d689181",
+  "prompts": {},
+  "sessions": {
+    "s_01dfcd5bbb5e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "631daf98-274f-47d2-88ef-6234e8c19a4b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
