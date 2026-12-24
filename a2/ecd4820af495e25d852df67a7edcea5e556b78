@@ -1,0 +1,35 @@
+README.md
+  s_01dfcd5bbb5e47::t_08380ca476d734 199-204
+.github/CODE_OF_CONDUCT.md
+  s_01dfcd5bbb5e47::t_cf4c98041e333e 13-17,21-25
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-12,18-20,26-83
+.github/ISSUE_TEMPLATE/config.yml
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-8
+.github/ACCESSIBILITY.md
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-27
+.github/ISSUE_TEMPLATE/1-bug.yml
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-53
+.github/ISSUE_TEMPLATE/2-feature.yml
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-34
+.github/PULL_REQUEST_TEMPLATE.md
+  s_01dfcd5bbb5e47::t_cf4c98041e333e 7-9
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-6
+.github/SECURITY.md
+  s_01dfcd5bbb5e47::t_08380ca476d734 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2ecd4820af495e25d852df67a7edcea5e556b78",
+  "prompts": {},
+  "sessions": {
+    "s_01dfcd5bbb5e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "631daf98-274f-47d2-88ef-6234e8c19a4b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
