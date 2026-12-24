@@ -11,10 +11,12 @@ export interface OnboardingStepBack {
 }
 
 interface OnboardingStepShellProps {
+  aside?: ReactNode;
   back?: OnboardingStepBack;
   children: ReactNode;
   description: ReactNode;
   heading: string;
+  narrow?: boolean;
 }
 
 export const stepPageClassName = cn(
@@ -29,14 +31,16 @@ export const stepTileClassName = cn("mb-5 size-12 max-sm:hidden");
 export const stepCardClassName = cn("w-full rounded-feature bg-bg p-4.5 shadow-panel sm:p-7");
 
 export function OnboardingStepShell({
+  aside,
   back,
   children,
   description,
   heading,
+  narrow = false,
 }: Readonly<OnboardingStepShellProps>) {
   return (
     <div className={stepPageClassName}>
-      <div className={stepColumnClassName}>
+      <div className={cn(stepColumnClassName, aside === undefined ? null : "lg:max-w-215")}>
         <LogoTile className={stepTileClassName} />
 
         <Heading
@@ -57,7 +61,18 @@ export function OnboardingStepShell({
           {description}
         </Text>
 
-        <div className={stepCardClassName}>{children}</div>
+        {aside === undefined ? (
+          <div className={cn(stepCardClassName, narrow ? "max-w-115" : null)}>{children}</div>
+        ) : (
+          <div className="grid w-full gap-3.5 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
+            <div className="self-start rounded-feature bg-accent-wash p-4.5 ring ring-accent/14 sm:p-7">
+              {aside}
+            </div>
+            <div className={cn(stepCardClassName, "flex min-w-0 flex-col justify-center")}>
+              {children}
+            </div>
+          </div>
+        )}
 
         {back === undefined ? null : (
           <Button className="mt-3 sm:mt-4.5" color="neutral" onClick={back.onClick} variant="plain">

@@ -8,7 +8,7 @@ import { PLAN_MONTHLY_PRICE } from "../../content/plan-price";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
 import { Note } from "../Note";
-import { BillingAddressLines } from "./billing/BillingAddressLines";
+import { BillingAddressCard } from "./billing/BillingAddressCard";
 import { getCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
 import { PlanPaymentFrame } from "./billing/plan/PlanPaymentFrame";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
@@ -72,25 +72,25 @@ export function OnboardingPaymentStep({
 
   return (
     <OnboardingStepShell
+      aside={<BillingAddressCard address={address} onEdit={onEditAddress} />}
       back={{ label: "Back", onClick: onEditAddress }}
       description="Billed today, then every month. Cancel any time. Tax may be added."
       heading={`Pay ${PLAN_MONTHLY_PRICE}`}
     >
-      <div className="mb-4.5 flex items-start justify-between gap-4 border-b border-border pb-4.5">
-        <BillingAddressLines address={address} />
-
-        <Button className="shrink-0" onClick={onEditAddress} size="sm" variant="link">
-          Edit
-        </Button>
-      </div>
-
       {failure !== null ? (
         <Note
           action={
-            <Button color="neutral" onClick={handleRetry} size="sm" variant="outline">
+            <Button
+              className="max-sm:w-full"
+              color="neutral"
+              onClick={handleRetry}
+              size="sm"
+              variant="outline"
+            >
               Try again
             </Button>
           }
+          className="max-sm:flex-wrap max-sm:items-start"
           role="alert"
           tone="danger"
         >

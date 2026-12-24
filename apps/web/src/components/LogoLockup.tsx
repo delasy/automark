@@ -1,5 +1,9 @@
-import { Wordmark } from "@huglead/ui";
+import { cn, Wordmark } from "@huglead/ui";
 
-export function LogoLockup() {
-  return <Wordmark className="text-fg" />;
+interface LogoLockupProps {
+  className?: string;
+}
+
+export function LogoLockup({ className }: Readonly<LogoLockupProps>) {
+  return <Wordmark className={cn("text-fg", className)} />;
 }

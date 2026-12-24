@@ -49,10 +49,6 @@ const ACTIVE_PLAN: TeamPlanDto = {
   status: "active",
 };
 
-function activeLine(periodEnd: string): string {
-  return `$100 a month · renews on ${calendarDateText(periodEnd)}`;
-}
-
 async function createTeam(
   apiRequest: APIRequestContext,
   name: string,
@@ -156,6 +152,10 @@ function subscriptionSection(page: Page): Locator {
 
 function stateLine(section: Locator, line: string): Locator {
   return section.getByRole("heading", { exact: true, level: 3, name: line });
+}
+
+function renewalLine(section: Locator, periodEnd: string): Locator {
+  return section.getByText(`Renews on ${calendarDateText(periodEnd)}`, { exact: true });
 }
 
 function subscribeButton(section: Locator): Locator {
@@ -273,7 +273,7 @@ test.describe("Subscribing (authenticated, owner)", () => {
       await expect(
         page.getByText("You already have a subscription.", { exact: true }),
       ).toBeVisible();
-      await expect(stateLine(section, activeLine(periodEnd))).toBeVisible();
+      await expect(renewalLine(section, periodEnd)).toBeVisible();
       await expect(subscribeButton(section)).toHaveCount(0);
       await expect(page.getByRole("dialog")).toHaveCount(0);
     } finally {
@@ -316,9 +316,7 @@ test.describe("Subscribing (authenticated, owner)", () => {
       await test.step("the owner tries again once it can be read", async () => {
         await page.unroute(subscriptionRoute);
         await section.getByRole("button", { exact: true, name: "Try again" }).click();
-        await expect(
-          stateLine(section, activeLine(await readPeriodEnd(apiRequest, teamId))),
-        ).toBeVisible();
+        await expect(renewalLine(section, await readPeriodEnd(apiRequest, teamId))).toBeVisible();
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -366,7 +364,7 @@ test.describe("Confirming a completed checkout (authenticated, owner)", () => {
         );
         await waitForPlanRead(page, teamId);
         await expect(
-          stateLine(section, activeLine(periodEnd)),
+          renewalLine(section, periodEnd),
           "the live subscription should replace the wait without a reload",
         ).toBeVisible();
         await expect(confirming).toHaveCount(0);
@@ -486,7 +484,9 @@ test.describe("A live subscription (authenticated, owner)", () => {
 
       await test.step("the owner opens billing", async () => {
         await page.goto(routes.teamBilling(slug));
-        await expect(stateLine(section, activeLine(PERIOD_END))).toBeVisible();
+        await expect(stateLine(section, "$100 a month")).toBeVisible();
+        await expect(section.getByText("Active", { exact: true })).toBeVisible();
+        await expect(renewalLine(section, PERIOD_END)).toBeVisible();
         await expect(
           section.getByRole("button"),
           "a live subscription should offer the card and canceling, and no plan change",
@@ -514,7 +514,7 @@ test.describe("A live subscription (authenticated, owner)", () => {
       await test.step("the owner keeps the subscription", async () => {
         plan.set(ACTIVE_PLAN);
         await section.getByRole("button", { exact: true, name: "Keep subscription" }).click();
-        await expect(stateLine(section, activeLine(PERIOD_END))).toBeVisible();
+        await expect(renewalLine(section, PERIOD_END)).toBeVisible();
         await expect(cancel).toBeVisible();
       });
 
@@ -527,6 +527,29 @@ test.describe("A live subscription (authenticated, owner)", () => {
     }
   });
 
+  test("offers to keep a canceled subscription whose last payment failed", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("tp-overdue-ending");
+    const teamId = await createTeam(apiRequest, "Plan Overdue Ending Team", slug);
+    const section = subscriptionSection(page);
+
+    try {
+      const plan = await mockTeamPlan(page, teamId);
+      plan.set({ ...ACTIVE_PLAN, cancelsAt: PERIOD_END, status: "past_due" });
+      await page.goto(routes.teamBilling(slug));
+      await expect(stateLine(section, "Payment overdue")).toBeVisible();
+      await expect(section.getByText(`Ends on ${PERIOD_END_LABEL}`)).toBeVisible();
+      await expect(
+        section.getByRole("button"),
+        "a subscription that is already ending should not offer to cancel again",
+      ).toHaveText(["Update payment method", "Keep subscription"]);
+    } finally {
+      await deleteTeamIfPresent(apiRequest, teamId);
+    }
+  });
+
   test("changes nothing and says so when the payment provider is down", async ({
     apiRequest,
     page,
@@ -534,7 +557,7 @@ test.describe("A live subscription (authenticated, owner)", () => {
     const slug = uniqueSlug("tp-provider-down");
     const teamId = await createTeam(apiRequest, "Plan Provider Down Team", slug);
     const section = subscriptionSection(page);
-    const line = stateLine(section, activeLine(await readPeriodEnd(apiRequest, teamId)));
+    const line = renewalLine(section, await readPeriodEnd(apiRequest, teamId));
     const updateCard = section.getByRole("button", { exact: true, name: "Update payment method" });
 
     try {
@@ -642,7 +665,8 @@ test.describe("A live subscription (authenticated, owner)", () => {
       await test.step("the owner opens billing after the subscription was paused", async () => {
         await seedTeamSubscriptionViaApi(apiRequest, teamId, { status: "paused" });
         await page.goto(routes.teamBilling(slug));
-        await expect(stateLine(section, "Paused · access is limited")).toBeVisible();
+        await expect(stateLine(section, "Paused")).toBeVisible();
+        await expect(section.getByText("Access is limited", { exact: true })).toBeVisible();
         await expect(
           section.getByRole("link", { exact: true, name: emails.support }),
         ).toHaveAttribute("href", `mailto:${emails.support}`);
@@ -677,7 +701,7 @@ test.describe("A live subscription (authenticated, admin)", () => {
       const section = subscriptionSection(matePage);
 
       await matePage.goto(routes.teamBilling(slug));
-      await expect(stateLine(section, activeLine(periodEnd))).toBeVisible();
+      await expect(renewalLine(section, periodEnd)).toBeVisible();
       await expect(section.getByRole("button", { name: SUBSCRIPTION_ACTION })).toHaveCount(0);
     } finally {
       await mateContext?.close();

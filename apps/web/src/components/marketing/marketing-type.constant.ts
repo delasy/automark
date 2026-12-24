@@ -40,6 +40,6 @@ export const marketingInverseLinkClassName = cn(
 );
 
 export const marketingTitleLinkClassName = cn(
-  "rounded-sm decoration-fg-subtle underline-offset-4 hover:underline",
+  "rounded-sm text-fg decoration-fg-subtle underline-offset-4",
   siteLinkFocusClassName,
 );

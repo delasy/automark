@@ -22,11 +22,9 @@ export function PricingPlanCard() {
       )}
     >
       <BluePanel
-        className={cn(
-          "rounded-dialog px-4 pt-6 pb-4 md:order-last md:px-8 md:pt-8.5 md:pb-7",
-          "via-90% xl:via-90%",
-        )}
-        peaksClassName="h-57.5 w-115 opacity-50 xl:opacity-50"
+        className="rounded-dialog px-4 pt-6 pb-4 md:order-last md:px-8 md:pt-8.5 md:pb-7"
+        glowClassName="via-90% to-banner-end"
+        peaksClassName="h-57.5 w-115 opacity-50"
       >
         <Heading
           className={cn(

@@ -1,6 +1,6 @@
 import type { ChangelogItem } from "@huglead/shared/changelog";
 import { formatDatetime } from "@huglead/shared/utils";
-import { Chip, cn, Heading, Text } from "@huglead/ui";
+import { Chip, cn, Heading, Link, Text } from "@huglead/ui";
 import Image from "next/image";
 import type { ComponentPropsWithoutRef } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -61,9 +61,9 @@ export function ChangelogEntry({ item }: Readonly<ChangelogEntryProps>) {
   return (
     <article className={cn(marketingSurfaceClassName, "p-5 md:px-8 md:pt-7 md:pb-8")} id={item.id}>
       <Heading className={cn(marketingHeadingClassName(24), "text-balance")} level={3}>
-        <a className={marketingTitleLinkClassName} href={`#${item.id}`}>
+        <Link className={marketingTitleLinkClassName} href={`#${item.id}`}>
           {item.title}
-        </a>
+        </Link>
       </Heading>
 
       <div className="mt-1.5 flex items-center gap-2.5">

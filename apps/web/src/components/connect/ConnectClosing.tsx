@@ -14,7 +14,7 @@ export function ConnectClosing() {
       aria-labelledby={HEADING_ID}
       className="px-5 py-6 md:px-9 md:py-8.5"
       id="after-connecting"
-      peaksClassName="md:max-h-full md:w-auto"
+      peaksClassName="h-31.25 w-62.5 opacity-40 md:h-57.5 md:max-h-full md:w-auto xl:opacity-100"
     >
       <Heading
         className="text-heading-26 tracking-display text-accent-fg md:text-3xl/9"

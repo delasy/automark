@@ -1,33 +1,50 @@
 import { routes } from "@huglead/shared/constants";
 import { Button, cn, Heading, Text } from "@huglead/ui";
 import { BluePanel } from "../BluePanel";
+import { SetupSteps } from "../SetupSteps";
 import { AppPage } from "../shell/AppPage";
 
 export function TeamHomePage() {
   return (
     <AppPage title="Home">
-      <BluePanel
-        className="min-h-46 px-5.5 py-6 lg:min-h-57.5 lg:px-10 lg:py-9.5"
-        peaksClassName="md:h-31.25 md:w-62.5 lg:h-45 lg:w-90 xl:h-57.5 xl:w-115"
-      >
-        <div className="flex flex-col items-start gap-2 sm:max-w-[60%] lg:gap-2.5">
+      <div className="@container flex flex-col gap-3.5">
+        <BluePanel
+          className="items-start px-5.5 py-6 @2xl:px-10 @2xl:py-9.5"
+          glowClassName="via-80% to-banner-glow @2xl:via-70% @4xl:via-60% @6xl:via-45%"
+          peaksClassName={cn(
+            "-right-6 h-22 w-44 @2xl:right-0 @2xl:h-35 @2xl:w-70",
+            "@4xl:h-42 @4xl:w-84 @6xl:h-57.5 @6xl:w-115",
+          )}
+        >
           <Heading
             className={cn(
-              "text-heading-28 tracking-title text-balance text-accent-fg",
-              "lg:text-heading-42",
+              "text-heading-28 tracking-heading text-balance text-accent-fg",
+              "@2xl:text-heading-36 @2xl:tracking-title @4xl:text-heading-42",
             )}
             level={2}
           >
             Huglead works inside your assistant
           </Heading>
-          <Text className="text-prose/[1.45] text-pretty text-white lg:text-lead/5.5">
+          <Text
+            className={cn(
+              "mt-2 text-prose/5.5 text-pretty text-white",
+              "@2xl:mt-2.5 @2xl:text-lead/5.75 @2xl:text-white/92",
+            )}
+          >
             Connect it once, then ask for leads in chat.
           </Text>
-          <Button className="mt-3" href={routes.connect} size="lg" variant="inverse">
+          <Button
+            className="mt-5 px-5.5 @2xl:mt-7"
+            href={routes.connect}
+            size="lg"
+            variant="inverse"
+          >
             Connect your assistant
           </Button>
-        </div>
-      </BluePanel>
+        </BluePanel>
+
+        <SetupSteps />
+      </div>
     </AppPage>
   );
 }

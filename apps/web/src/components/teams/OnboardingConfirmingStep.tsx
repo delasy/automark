@@ -13,6 +13,7 @@ export function OnboardingConfirmingStep({ timedOut }: Readonly<OnboardingConfir
         timedOut ? <ActivationDelayedNote /> : "This takes a moment. You don't need to do anything."
       }
       heading="Confirming your payment…"
+      narrow
     >
       <OnboardingStepLoader label={timedOut ? "Still checking…" : "Checking…"} />
     </OnboardingStepShell>

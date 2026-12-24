@@ -9,7 +9,6 @@ import { hasLiveSubscription, useTeamPlan } from "../../../../hooks/useTeamPlan"
 import { useTeamPlanActivationPending } from "../../../../hooks/useTeamPlanActivationPending";
 import { LoadErrorRetry } from "../../../LoadErrorRetry";
 import { getSubscriptionState } from "./plan.util";
-import { TeamPlanActions } from "./TeamPlanActions";
 import { TeamPlanCard } from "./TeamPlanCard";
 import { TeamPlanCardSkeleton } from "./TeamPlanCardSkeleton";
 
@@ -61,21 +60,13 @@ export function TeamPlanSection({ teamId }: Readonly<TeamPlanSectionProps>) {
 
   return (
     <TeamPlanCard
-      actions={
-        plan.data.canManage ? (
-          <TeamPlanActions
-            missingAddress={missingAddress}
-            onActivationPending={startActivationPending}
-            periodEnd={plan.data.currentPeriodEnd}
-            state={state}
-            teamId={teamId}
-          />
-        ) : null
-      }
       activationTimedOut={activationTimedOut}
       canManage={plan.data.canManage}
       missingAddress={missingAddress}
+      onActivationPending={startActivationPending}
+      periodEnd={plan.data.currentPeriodEnd}
       state={state}
+      teamId={teamId}
     />
   );
 }

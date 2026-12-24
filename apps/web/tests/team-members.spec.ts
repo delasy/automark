@@ -370,7 +370,7 @@ test.describe("Team members page (authenticated, owner)", () => {
           new RegExp(`${routes.teamBilling(slug)}$`, "u"),
         );
         await expect(
-          matePage.getByRole("heading", { level: 3, name: /^\$100 a month · renews on /u }),
+          matePage.getByText(/^Renews on /u),
           "an admin should see the subscription's state",
         ).toBeVisible();
         await expect(

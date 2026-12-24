@@ -1,11 +1,13 @@
 "use client";
 
 import type { ChangelogCard } from "@huglead/shared/changelog";
+import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
 import type { Ref } from "react";
 import { useCanSwitchTeams } from "../../hooks/useTeams";
 import { SidebarAccount } from "./SidebarAccount";
+import { SidebarBrand } from "./SidebarBrand";
 import { SidebarNav } from "./SidebarNav";
 import { SidebarTeamSwitcher } from "./SidebarTeamSwitcher";
 import { SidebarUpdateCards } from "./SidebarUpdateCards";
@@ -74,10 +76,15 @@ export function AppSidebar({
             onOpenChange={popover.handleTeamOpenChange}
             open={popover.teamOpen}
           />
-        ) : null}
+        ) : (
+          <SidebarBrand
+            href={routes.teamHome(activeTeam.slug)}
+            onNavigate={popover.handleNavigate}
+          />
+        )}
 
         <div
-          className={cn("flex min-h-0 flex-1 flex-col gap-2", canSwitchTeams ? "mt-3.5" : null)}
+          className="mt-3.5 flex min-h-0 flex-1 flex-col gap-2"
           inert={mobileOpen && canSwitchTeams && popover.teamOpen}
         >
           <div className="-mx-1 -mb-1 min-h-0 scrollbar-subtle flex-1 overflow-y-auto overscroll-contain px-1 pb-1">

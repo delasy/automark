@@ -8,10 +8,14 @@ import { useTeamPaymentMethodLink } from "../../../../hooks/useTeamPaymentMethod
 import { getPaymentMethodErrorMessage } from "./plan.util";
 
 interface PlanPaymentMethodControlProps {
+  primary: boolean;
   teamId: string;
 }
 
-export function PlanPaymentMethodControl({ teamId }: Readonly<PlanPaymentMethodControlProps>) {
+export function PlanPaymentMethodControl({
+  primary,
+  teamId,
+}: Readonly<PlanPaymentMethodControlProps>) {
   const paymentMethodLink = useTeamPaymentMethodLink();
   const { reset } = paymentMethodLink;
   const [navigating, setNavigating] = useState(false);
@@ -48,7 +52,13 @@ export function PlanPaymentMethodControl({ teamId }: Readonly<PlanPaymentMethodC
   };
 
   return (
-    <Button color="neutral" disabled={pending} onClick={handleOpen} size="strip" variant="outline">
+    <Button
+      color={primary ? "primary" : "neutral"}
+      disabled={pending}
+      onClick={handleOpen}
+      size="strip"
+      variant={primary ? "solid" : "outline"}
+    >
       <CreditCardIcon />
       {pending ? "Opening…" : "Update payment method"}
     </Button>

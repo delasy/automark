@@ -2,6 +2,7 @@ import { routes } from "@huglead/shared/constants";
 import { cn, Link } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { LogoLockup } from "../LogoLockup";
+import { JumpNav } from "../marketing/JumpNav";
 import { marketingContainerClassName } from "../marketing/marketing-layout.constant";
 import { SITE_MAIN_ID, SITE_PRIMARY_LINKS, siteLinkFocusClassName } from "./site-nav.constant";
 import { SiteHeaderAuthButtons } from "./SiteHeaderAuthButtons";
@@ -23,17 +24,19 @@ export function SiteHeader({
 }: Readonly<SiteHeaderProps>) {
   return (
     <>
-      <a
-        className={cn(
-          "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50",
-          "focus:rounded-control focus:bg-bg focus:px-3.5 focus:py-2 focus:text-sm/5",
-          "focus:font-medium focus:text-fg focus:shadow-control",
-          siteLinkFocusClassName,
-        )}
-        href={`#${SITE_MAIN_ID}`}
-      >
-        Skip to content
-      </a>
+      <JumpNav aria-label="Skip links">
+        <Link
+          className={cn(
+            "sr-only hover:no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-3",
+            "focus:z-50 focus:rounded-control focus:bg-bg focus:px-3.5 focus:py-2 focus:text-sm/5",
+            "focus:font-medium focus:text-fg focus:shadow-control",
+            siteLinkFocusClassName,
+          )}
+          href={`#${SITE_MAIN_ID}`}
+        >
+          Skip to content
+        </Link>
+      </JumpNav>
 
       <SiteHeaderBar>
         <nav
