@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default function PricingPage() {
   return (
     <MinimalPageShell
-      className="max-w-270 pt-6 pb-12 md:pt-16 md:pb-20"
+      className="max-w-270 pt-6 pb-14 md:pt-16 md:pb-18"
       currentPath={routes.pricing}
     >
       <PricingHeader />

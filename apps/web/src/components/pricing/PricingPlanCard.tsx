@@ -9,57 +9,80 @@ import {
 } from "../../content/marketing-copy";
 import { PLAN_PRICE } from "../../content/plan-price";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+import { BluePanel } from "../BluePanel";
 import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
-import { marketingPlanCardClassName } from "../marketing/marketing-plan-card.constant";
-import {
-  marketingHeadingClassName,
-  marketingInlineLinkClassName,
-} from "../marketing/marketing-type.constant";
+import { marketingInverseLinkClassName } from "../marketing/marketing-type.constant";
 
 export function PricingPlanCard() {
   return (
-    <div className={cn(marketingPlanCardClassName, "w-full max-w-md gap-6 self-center")}>
-      <Heading className={marketingHeadingClassName(36, 52)} level={2}>
-        {PLAN_PRICE}{" "}
-        <span className="text-lg font-normal tracking-normal text-fg-muted">
-          / {hugleadPlan.INTERVAL}
-        </span>
-      </Heading>
+    <div
+      className={cn(
+        "grid w-full max-w-215 self-center rounded-3xl bg-bg p-2.5 shadow-popover",
+        "md:grid-cols-[minmax(0,1fr)_23.25rem]",
+      )}
+    >
+      <BluePanel
+        className={cn(
+          "rounded-dialog px-4 pt-6 pb-4 md:order-last md:px-8 md:pt-8.5 md:pb-7",
+          "via-90% xl:via-90%",
+        )}
+        peaksClassName="h-57.5 w-115 opacity-50 xl:opacity-50"
+      >
+        <Heading
+          className={cn(
+            "flex flex-wrap items-baseline gap-x-1.75 text-heading-66 tracking-price text-accent-fg",
+            "tabular-nums md:text-heading-72",
+          )}
+          level={2}
+        >
+          {PLAN_PRICE}{" "}
+          <span className="text-lead/5.75 font-normal tracking-snug whitespace-nowrap">
+            / {hugleadPlan.INTERVAL}
+          </span>
+        </Heading>
 
-      <ul className="flex flex-col gap-2.5">
-        {PRICING_INCLUDED.map((line) => (
-          <li className="flex items-start gap-2.5" key={line}>
-            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-            <Text as="span" className="text-sm/5 text-fg">
-              {line}
-            </Text>
-          </li>
-        ))}
-      </ul>
-
-      <div className="flex flex-col gap-3">
         <Button
-          className={cn("w-full", marketingPhoneTargetClassName)}
+          className="mt-7 w-full md:mt-8.5"
           href={routes.signup}
+          size="lg"
+          variant="inverse"
           {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card" })}
         >
           {SIGNUP_CTA_LABEL}
         </Button>
 
-        <Text as="div" className="flex flex-col items-center gap-1 text-center text-fg-muted">
-          <span className="text-balance">{PRICING_TERMS}</span>
-          <Link
-            className={cn(
-              marketingInlineLinkClassName,
-              "inline-flex items-center",
-              marketingPhoneTargetClassName,
-            )}
-            href={routes.refunds}
-          >
-            {PRICING_REFUND}
-          </Link>
-        </Text>
-      </div>
+        <Text className="mt-4 text-center text-balance text-accent-fg">{PRICING_TERMS}</Text>
+        <Link
+          className={cn(
+            marketingInverseLinkClassName,
+            "inline-flex items-center self-center text-center text-sm/5 underline md:mt-0.75",
+            marketingPhoneTargetClassName,
+          )}
+          href={routes.refunds}
+        >
+          {PRICING_REFUND}
+        </Link>
+      </BluePanel>
+
+      <ul className="flex flex-col justify-center gap-4 px-4 pt-6.5 pb-6 md:gap-4.5 md:p-8.5">
+        {PRICING_INCLUDED.map((line) => (
+          <li className="flex items-start gap-3.25" key={line}>
+            <span
+              className={cn(
+                "flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-tint",
+              )}
+            >
+              <CheckIcon aria-hidden="true" className="size-3.5 text-accent" />
+            </span>
+            <Text
+              as="span"
+              className="py-px text-lead-sm/5.5 font-medium tracking-snug text-pretty"
+            >
+              {line}
+            </Text>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

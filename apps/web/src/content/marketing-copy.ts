@@ -12,11 +12,12 @@ export const SIGNUP_CTA_LABEL = "Sign up";
 
 export const LOGIN_CTA_LABEL = "Log in";
 
+const LANDING_SENDER_LINE = "You send it.";
+
 export const LANDING_COPY = {
   connectLabel: "See how to connect",
   heading: brandHeadline,
-  intro:
-    "Huglead searches Reddit, X, LinkedIn and the news every day for people asking for what you sell. Your assistant gets each lead with the source, the reason to write now and a message. You send it.",
+  intro: `Huglead searches Reddit, X, LinkedIn and the news every day for people asking for what you sell. Your assistant gets each lead with the source, the reason to write now and a message. ${LANDING_SENDER_LINE}`,
 } as const;
 
 interface LandingStep {
@@ -50,7 +51,8 @@ export const LANDING_EXAMPLE = {
   person: "Tamsin Vellacourt",
   post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What do small teams use instead?",
   role: "Operations lead",
-  source: "Public LinkedIn post",
+  sender: LANDING_SENDER_LINE,
+  source: "Found in a public LinkedIn post",
   whyNow: "She is asking for a replacement and has not named one yet.",
 } as const;
 

@@ -14,6 +14,7 @@
   --tracking-title: -0.04em;
   --tracking-display: -0.045em;
   --tracking-hero: -0.05em;
+  --tracking-price: -0.055em;
   --text-kbd: 0.6875rem;
   --text-chip: 0.78125rem;
   --text-dense: 0.8125rem;
@@ -34,20 +35,28 @@
   --text-page: 1.5625rem;
   --text-page--line-height: 1.875rem;
   --text-page--letter-spacing: var(--tracking-heading);
+  --text-heading-72: 4.5rem;
+  --text-heading-72--line-height: 4.5rem;
   --text-heading-66: 4.125rem;
   --text-heading-66--line-height: 4.3125rem;
-  --text-heading-52: 3.25rem;
-  --text-heading-52--line-height: 3.4375rem;
+  --text-heading-54: 3.375rem;
+  --text-heading-54--line-height: 3.5625rem;
   --text-heading-46: 2.875rem;
   --text-heading-46--line-height: 3.0625rem;
   --text-heading-44: 2.75rem;
   --text-heading-44--line-height: 2.9375rem;
   --text-heading-42: 2.625rem;
   --text-heading-42--line-height: 2.8125rem;
+  --text-heading-40: 2.5rem;
+  --text-heading-40--line-height: 2.625rem;
   --text-heading-36: 2.25rem;
   --text-heading-36--line-height: 2.5rem;
+  --text-heading-34: 2.125rem;
+  --text-heading-34--line-height: 2.5625rem;
   --text-heading-28: 1.75rem;
   --text-heading-28--line-height: 2.125rem;
+  --text-heading-26: 1.625rem;
+  --text-heading-26--line-height: 1.9375rem;
   --text-heading-24: 1.5rem;
   --text-heading-24--line-height: 1.8125rem;
   --text-heading-20: 1.25rem;
@@ -73,6 +82,8 @@
   --color-sky-drawer: #c9dcff;
   --color-sky-mid: #dbe8ff;
   --color-sky-low: #f1f6ff;
+  --color-window-top: #d3e3ff;
+  --color-window-low: #eef4ff;
 
   --color-fg: #0e1c33;
   --color-fg-soft: #33445f;
@@ -92,7 +103,7 @@
   --color-accent-tint-hover: #d3e1ff;
   --color-accent-wash: #eaf1ff;
   --color-banner-start: #0f47cf;
-  --color-banner-end: #5b92ff;
+  --color-banner-end: #4a85ff;
   --color-success: #0f7a4d;
   --color-success-dot: #12965e;
   --color-success-tint: #dcf5e6;
@@ -132,6 +143,10 @@
   --shadow-control: 0 0 0 1px rgb(28 60 122 / 0.13), 0 1px 2px rgb(28 60 122 / 0.08);
   --shadow-nav: 0 1px 2px rgb(28 60 122 / 0.14);
   --shadow-thumb: 0 1px 2px rgb(14 28 51 / 0.3);
+  --shadow-window:
+    0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 8px rgb(255 255 255 / 0.34),
+    0 40px 90px -20px rgb(18 65 159 / 0.42);
+  --shadow-window-sm: 0 0 0 1px rgb(255 255 255 / 0.8), 0 30px 60px -20px rgb(18 65 159 / 0.4);
 
   --ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
   --ease-arrival: cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -166,6 +181,7 @@
   --radius-feature: 18px;
   --radius-auth: 20px;
   --radius-auth-phone: 18px;
+  --radius-window: 26px;
 
   --spacing-site-header: 4.5rem;
   --spacing-anchor-offset: calc(var(--spacing-site-header) + 1.5rem);

@@ -107,13 +107,16 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    - a client-side token;
    - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.
 
-   Production stays on the sandbox (`paddle_environment = "sandbox"`) until the MCP server is live, so nobody is charged for a product that does not answer yet. To switch, repeat this step in the live Paddle account, put its values and `paddle_environment = "production"` in `terraform.tfvars`, then apply and deploy again.
+   Use the sandbox (`paddle_environment = "sandbox"`) only for a first test deploy, with the vendor keys left empty. It accepts Paddle's test cards and sign-ups are open from the first deploy, so anyone can get full access without paying. To go live:
+   - repeat this step in the live Paddle account, and put its values and `paddle_environment = "production"` in `terraform.tfvars`;
+   - apply and deploy again;
+   - right after that deploy, before anyone has paid, run `DELETE FROM team_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
 
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
 7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
 8. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
-9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Change `paddle_environment` from the example's `production` to `sandbox`. Then run:
+9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. The example's `paddle_environment` is `production`. For a first test deploy, set it to `sandbox` and leave the vendor keys empty (step 4). Then run:
 
    ```sh
    AWS_PROFILE=<profile> ./dx.sh bun run --cwd packages/iac plan:prod

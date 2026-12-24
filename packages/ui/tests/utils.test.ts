@@ -14,13 +14,17 @@ const THEME_TEXT_SIZES = [
   "lead",
   "title",
   "page",
+  "heading-72",
   "heading-66",
-  "heading-52",
+  "heading-54",
   "heading-46",
   "heading-44",
   "heading-42",
+  "heading-40",
   "heading-36",
+  "heading-34",
   "heading-28",
+  "heading-26",
   "heading-24",
   "heading-20",
 ];
@@ -34,6 +38,8 @@ const THEME_SHADOWS = [
   "control",
   "nav",
   "thumb",
+  "window",
+  "window-sm",
 ];
 const THEME_RADII = [
   "check",
@@ -49,6 +55,7 @@ const THEME_RADII = [
   "feature",
   "auth",
   "auth-phone",
+  "window",
 ];
 const BUILT_IN_TEXT_SIZES = ["2xs", "xs", "sm", "base", "lg"];
 const BUILT_IN_SHADOWS = ["xs", "sm", "md", "none"];

@@ -14,14 +14,22 @@ export function MarketingPageHeader({
   return (
     <header className={cn("flex flex-col", centered ? "items-center text-center" : "")}>
       <Heading
-        className={cn(marketingHeadingClassName(36, centered ? 52 : 46), "max-w-150")}
+        className={cn(
+          marketingHeadingClassName(36, centered ? 54 : 46),
+          centered ? "text-balance" : "max-w-150",
+        )}
         level={1}
       >
         {copy.heading}
       </Heading>
 
       {copy.intro === undefined ? null : (
-        <Text className="mt-2.5 text-base/6 text-pretty text-fg-soft md:mt-3.5 md:text-lg/6.75">
+        <Text
+          className={cn(
+            "mt-2.5 text-base/6 tracking-snug text-fg-soft md:mt-3.5 md:text-lg/6.75",
+            centered ? "text-balance" : "text-pretty",
+          )}
+        >
           {copy.intro}
         </Text>
       )}

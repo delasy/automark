@@ -14,12 +14,14 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <MinimalPageShell className="max-w-240 pb-12 md:pb-20" currentPath={routes.home}>
+    <MinimalPageShell className="max-w-250 pb-14 md:pb-18" currentPath={routes.home}>
       <LandingHero />
-      <LandingSteps />
       <LandingExampleLead />
-      <LandingControl />
-      <LandingClosing />
+      <LandingSteps />
+      <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
+        <LandingControl />
+        <LandingClosing />
+      </div>
     </MinimalPageShell>
   );
 }
