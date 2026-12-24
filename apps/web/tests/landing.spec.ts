@@ -1,6 +1,7 @@
 import { emails, MCP_URL, routes } from "@huglead/shared/constants";
 import { expect, test } from "./fixtures";
 import { expectHydrated } from "./support/react-hydration";
+import { openTab, tab, tabPanel } from "./support/tabs";
 
 const SIGNED_OUT = { cookies: [], origins: [] };
 
@@ -139,7 +140,10 @@ test.describe("landing page", () => {
 test.describe("connect page, signed out", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  test("opens from the header and copies the MCP URL", async ({ context, page }) => {
+  test("opens from the header and copies the MCP URL from the step that asks for it", async ({
+    context,
+    page,
+  }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(routes.home);
 
@@ -152,13 +156,13 @@ test.describe("connect page, signed out", () => {
     });
 
     await test.step("copy the URL", async () => {
-      const main = page.getByRole("main");
-      const copy = main.getByRole("button", { name: "Copy" });
-      await expect(main.getByText(MCP_URL, { exact: true })).toBeVisible();
-      await expectHydrated(copy, "the Copy button");
+      const step = page.getByRole("listitem").filter({ hasText: "Paste this URL" });
+      const copy = step.getByRole("button", { name: "Copy URL" });
+      await expect(step.getByText(MCP_URL, { exact: true })).toBeVisible();
+      await expectHydrated(copy, "the Copy URL button");
       await copy.click();
 
-      await expect(main.getByRole("button", { name: "Copied" })).toBeVisible();
+      await expect(step.getByRole("button", { name: "Copied" })).toBeVisible();
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(MCP_URL);
     });
   });
@@ -167,11 +171,56 @@ test.describe("connect page, signed out", () => {
     await context.grantPermissions([]);
     await page.goto(routes.connect);
 
-    const copy = page.getByRole("main").getByRole("button", { name: "Copy" });
-    await expectHydrated(copy, "the Copy button");
+    const copy = page.getByRole("button", { name: "Copy URL" });
+    await expectHydrated(copy, "the Copy URL button");
     await copy.click();
 
     await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(MCP_URL);
+    await expect(page.getByRole("status").filter({ hasText: "copy it by hand" })).toBeVisible();
+  });
+
+  test("shows one assistant's steps at a time, picked by click, keyboard or the URL hash", async ({
+    page,
+  }) => {
+    await test.step("Claude comes first", async () => {
+      await page.goto(routes.connect);
+      await expect(tabPanel(page, "Claude")).toBeVisible();
+      await expect(tabPanel(page, "ChatGPT")).toHaveCount(0);
+      await expectHydrated(tab(page, "Claude"), "the Claude tab");
+    });
+
+    await test.step("click ChatGPT", async () => {
+      await openTab(page, "ChatGPT");
+      await expect(tabPanel(page, "Claude")).toHaveCount(0);
+      await expect(page).toHaveURL(`${routes.connect}#chatgpt`);
+    });
+
+    await test.step("press the right arrow, then Enter", async () => {
+      await page.keyboard.press("ArrowRight");
+      await expect(tab(page, "Gemini app")).toBeFocused();
+      await expect(tabPanel(page, "ChatGPT")).toBeVisible();
+
+      await page.keyboard.press("Enter");
+      await expect(tabPanel(page, "Gemini app")).toBeVisible();
+      await expect(tabPanel(page, "ChatGPT")).toHaveCount(0);
+      await expect(page).toHaveURL(`${routes.connect}#gemini`);
+    });
+
+    await test.step("choose Connect in the header, which has no hash", async () => {
+      await page
+        .getByRole("navigation", { name: "Primary" })
+        .getByRole("link", { name: "Connect" })
+        .click();
+      await expect(page).toHaveURL(routes.connect);
+      await expect(tabPanel(page, "Claude")).toBeVisible();
+    });
+
+    await test.step("open a link to Grok", async () => {
+      await page.goto("about:blank");
+      await page.goto(`${routes.connect}#grok`);
+      await expect(tabPanel(page, "Grok")).toBeVisible();
+      await expect(tabPanel(page, "Claude")).toHaveCount(0);
+    });
   });
 });
 
