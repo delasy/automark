@@ -166,19 +166,6 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
     expect(week).toHaveLength(2);
     expect(day).toHaveLength(1);
   });
-
-  it("asks nobody about a competitor", async () => {
-    const query = await subscribeTo("linkedin", {
-      type: "competitor",
-      domain: "orbit.example",
-      linkedinUrl: "https://www.linkedin.com/company/orbit-example",
-    });
-
-    await expect(poll(query)).resolves.toBe("acknowledged");
-
-    await expect(storedIds()).resolves.toEqual([]);
-    await expect(prisma.providerUsage.count()).resolves.toBe(0);
-  });
 });
 
 describe("switching LinkedIn phrases to their backup on D1 (integration)", () => {

@@ -5,6 +5,7 @@ import { hostWithoutWww, parseWebUrl } from "./web-url.js";
 const LINKEDIN_HOST = "linkedin.com";
 const REDDIT_HOST = "reddit.com";
 const X_HOST = "x.com";
+const LINKEDIN_MEMBER_PATH = /^[Ii][Nn]\/AC[ow]AA/;
 
 const HOST_ALIASES: ReadonlyMap<string, string> = new Map([
   ["twitter.com", X_HOST],
@@ -39,11 +40,11 @@ export function canonicalProfileUrl(url: string): string | null {
     return `https://${host}${parsed.pathname.replace(/(?<!\/)\/+$/, "")}`;
   }
 
-  const segments = parsed.pathname
-    .toLowerCase()
-    .split("/")
-    .filter((segment) => segment !== "")
-    .slice(0, segmentCount);
+  const path = parsed.pathname.split("/").filter((segment) => segment !== "");
+  const isMember = host === LINKEDIN_HOST && LINKEDIN_MEMBER_PATH.test(path.join("/"));
+  const segments = path
+    .slice(0, segmentCount)
+    .map((segment, index) => (isMember && index === 1 ? segment : segment.toLowerCase()));
 
   if (host === REDDIT_HOST && segments[0] === "u") {
     segments[0] = "user";

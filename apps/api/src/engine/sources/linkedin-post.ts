@@ -3,6 +3,8 @@ import * as z from "zod";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 import type { NewSignal } from "./adapter.js";
 
+export const TimestampSchema = z.number().pipe(z.coerce.date());
+
 export const LinkedInPostSchema = z.object({
   id: z.string().min(1),
   linkedinUrl: z.httpUrl(),
@@ -14,7 +16,7 @@ export const LinkedInPostSchema = z.object({
     linkedinUrl: OptionalTextSchema,
     info: OptionalTextSchema,
   }),
-  postedAt: z.object({ timestamp: z.number().pipe(z.coerce.date()) }),
+  postedAt: z.object({ timestamp: TimestampSchema }),
 });
 
 export type LinkedInPost = z.infer<typeof LinkedInPostSchema>;

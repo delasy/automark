@@ -1,29 +1,73 @@
 import * as z from "zod";
-import type { TregClient } from "../vendors/treg.js";
+import type { TregClient, TregRequest } from "../vendors/treg.js";
 import { usableItems } from "../vendors/vendor-answer.js";
+import {
+  CompetitorPostSchema,
+  type EngagerReader,
+  LinkedInCommentSchema,
+  LinkedInReactionSchema,
+} from "./linkedin-engager.js";
 import { type LinkedInPost, LinkedInPostSchema, type LinkedInSearch } from "./linkedin-post.js";
 
 const MAX_COST_USD = 0.005;
 const FIRST_PAGE = 1;
 
-const PostPageSchema = z
-  .object({ elements: usableItems(LinkedInPostSchema) })
-  .transform(({ elements }) => elements);
-
 export const POST_SEARCH_ENDPOINT = "harvestapi.linkedin.post.search";
+
+interface FirstPage<T> extends Pick<TregRequest<T>, "endpoint" | "item" | "params"> {
+  itemSchema: z.ZodType<T>;
+}
+
+async function readFirstPage<T>(
+  treg: TregClient,
+  { endpoint, item, itemSchema, params }: FirstPage<T>,
+): Promise<T[]> {
+  const items = await treg.request({
+    endpoint,
+    method: "GET",
+    params: { ...params, page: FIRST_PAGE },
+    maxCostUsd: MAX_COST_USD,
+    item,
+    schema: z.object({ elements: usableItems(itemSchema) }).transform(({ elements }) => elements),
+  });
+
+  return items ?? [];
+}
 
 export async function searchLinkedInThroughTreg(
   { postedLimit, words }: LinkedInSearch,
   treg: TregClient,
 ): Promise<LinkedInPost[]> {
-  const posts = await treg.request({
+  return readFirstPage(treg, {
     endpoint: POST_SEARCH_ENDPOINT,
-    method: "GET",
-    params: { search: words, sortBy: "date", postedLimit, page: FIRST_PAGE },
-    maxCostUsd: MAX_COST_USD,
     item: FIRST_PAGE,
-    schema: PostPageSchema,
+    itemSchema: LinkedInPostSchema,
+    params: { search: words, sortBy: "date", postedLimit },
   });
+}
 
-  return posts ?? [];
+export function tregEngagerReader(treg: TregClient): EngagerReader {
+  return {
+    posts: async (linkedinUrl) =>
+      readFirstPage(treg, {
+        endpoint: "harvestapi.linkedin.company.posts",
+        item: FIRST_PAGE,
+        itemSchema: CompetitorPostSchema,
+        params: { company: linkedinUrl },
+      }),
+    comments: async ({ id, linkedinUrl }) =>
+      readFirstPage(treg, {
+        endpoint: "harvestapi.linkedin.post.comments",
+        item: id,
+        itemSchema: LinkedInCommentSchema,
+        params: { post: linkedinUrl, sortBy: "date" },
+      }),
+    reactions: async ({ id, linkedinUrl }) =>
+      readFirstPage(treg, {
+        endpoint: "harvestapi.linkedin.post.reactions",
+        item: id,
+        itemSchema: LinkedInReactionSchema,
+        params: { post: linkedinUrl },
+      }),
+  };
 }
