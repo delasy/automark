@@ -1,0 +1,63 @@
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 170-176
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 30-31
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 23-24
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_918e3baba96bfc 10-11,33,75,120-121,125
+apps/api/src/engine/replace-searches.ts
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 84,86,113
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 2,265-275
+  s_c8ce0f90135e56::t_db70f35f10f9fb 276-277
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 316-318,320-340,635-651,653-663,959-961,963-972
+  s_c8ce0f90135e56::t_918e3baba96bfc 14,319,652,962
+apps/api/tests/integration/engine-extend-searches.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 14,316,320,330
+apps/api/scripts/draft-samples.ts
+  s_c8ce0f90135e56::t_918e3baba96bfc 3,63,71-75
+packages/db/src/repositories/product-query.repository.ts
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 89-90,116-118,215
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_918e3baba96bfc 137,154-170
+  s_c8ce0f90135e56::t_a11a8af84c69f6 171-172
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_93db1b6606afd4 813,824
+apps/api/src/engine/grading/lead-score.ts
+  s_c8ce0f90135e56::t_b506dfeec53b67 38
+  s_c8ce0f90135e56::t_e2aa99e83c5190 5,7
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 1,3,6,8-14,16-37
+  s_c8ce0f90135e56::t_918e3baba96bfc 15
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 112
+  s_c8ce0f90135e56::t_6620cdfd0ddb44 171,174-175,177,181
+apps/api/tests/integration/engine-replace-searches.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 50-58,199,205
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 230-255
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 379-381,383-384,386-389
+  s_c8ce0f90135e56::t_fe792d5b3b60bc 382,385
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_c8ce0f90135e56::t_e2aa99e83c5190 1,7-8,10-31,34-43,46-55,58-72,74-75
+apps/api/tests/helpers/engine-leads.ts
+  s_c8ce0f90135e56::t_918e3baba96bfc 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fdb8ca780d63bfe229b29c8b4e28a75c57675b2",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
