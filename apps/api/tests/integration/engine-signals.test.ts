@@ -2,8 +2,9 @@ import { type Prisma, prisma, repositories, type SignalQuery } from "@huglead/db
 import { time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findStoredPerson, removableProfileUrl } from "../../src/engine/person-lookup.js";
-import { removePerson } from "../../src/engine/person.js";
+import { profileHash, removePerson } from "../../src/engine/person.js";
 import { storeSignals } from "../../src/engine/signals.js";
+import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import {
   gradeJobsOf,
@@ -22,6 +23,7 @@ let query: SignalQuery;
 
 const ROBIN = "https://x.com/robin_orbit";
 const ROBIN_LINKEDIN = "https://linkedin.com/in/robin-example";
+const ROBIN_MEMBER = "https://linkedin.com/in/ACoAAExampleRobin";
 const NOTHING = { leads: 0, people: 0, signals: 0 };
 
 async function seedLeadOf(
@@ -51,6 +53,11 @@ async function seedLinkedInSignal(
 async function storedPersonKeys(): Promise<string[]> {
   const leads = await prisma.lead.findMany({ orderBy: { personKey: "asc" } });
   return leads.map(({ personKey }) => personKey);
+}
+
+async function removedLinks(links: readonly string[]): Promise<string[]> {
+  const removed = await repositories.removedPerson.findExisting(links.map(profileHash));
+  return links.filter((link) => removed.has(profileHash(link)));
 }
 
 async function storedSignalIds(): Promise<string[]> {
@@ -227,6 +234,7 @@ describe("removing a person on D1 (integration)", () => {
 
     await expect(findStoredPerson(ROBIN, "")).resolves.toEqual({
       isRemoved: false,
+      linkedProfiles: [],
       names: ["Robin Example", "Robin E."],
       records,
       sameNameProfiles: ["https://x.com/sam_orbit"],
@@ -246,6 +254,7 @@ describe("removing a person on D1 (integration)", () => {
     await expect(prisma.person.findMany()).resolves.toMatchObject([{ id: sam?.id }]);
     await expect(findStoredPerson(ROBIN, "")).resolves.toEqual({
       isRemoved: true,
+      linkedProfiles: [],
       names: [],
       records: NOTHING,
       sameNameProfiles: [],
@@ -255,6 +264,7 @@ describe("removing a person on D1 (integration)", () => {
   it("puts a person nobody stored on the removed list, and can be run again", async () => {
     await expect(findStoredPerson(ROBIN, "Robin Example")).resolves.toEqual({
       isRemoved: false,
+      linkedProfiles: [],
       names: [],
       records: NOTHING,
       sameNameProfiles: [],
@@ -268,23 +278,114 @@ describe("removing a person on D1 (integration)", () => {
     ).resolves.toBe(0);
   });
 
-  it("finishes a removal that failed halfway when it runs again", async () => {
-    await storeSignals(query, [newSignal("theirs", { authorProfileUrl: ROBIN })], NOW);
-    await prisma.person.create({ data: { profileUrl: ROBIN } });
-    await seedLeadOf(product, ROBIN);
-    vi.spyOn(repositories.signal, "deleteByAuthorProfileUrl").mockRejectedValueOnce(
-      new Error("database unavailable"),
-    );
+  describe("with two LinkedIn links", () => {
+    const LINKS = [ROBIN_LINKEDIN, ROBIN_MEMBER];
+    const comment = { authorProfileUrl: ROBIN_LINKEDIN, authorMemberUrl: ROBIN_MEMBER };
+    const reaction = { authorProfileUrl: ROBIN_MEMBER, authorMemberUrl: ROBIN_MEMBER };
+    const someoneElse = {
+      authorProfileUrl: "https://linkedin.com/in/sam-example",
+      authorMemberUrl: "https://linkedin.com/in/ACoAAExampleSam",
+    };
 
-    await expect(removePerson(ROBIN)).rejects.toThrow("database unavailable");
-    const leftOver = { leads: 0, people: 1, signals: 1 };
-    await expect(findStoredPerson(ROBIN, "")).resolves.toMatchObject({
-      isRemoved: true,
-      records: leftOver,
+    async function seedBothLinks(): Promise<void> {
+      await seedLinkedInSignal("comment", comment);
+      await seedLinkedInSignal("reaction", reaction);
+      await seedLinkedInSignal("someone-else", someoneElse);
+
+      for (const profileUrl of [...LINKS, someoneElse.authorProfileUrl]) {
+        await prisma.person.create({ data: { profileUrl, name: "Robin Example" } });
+        await seedLeadOf(product, profileUrl);
+      }
+    }
+
+    async function storeLinkedIn(...signals: NewSignal[]): Promise<number> {
+      return storeSignals({ ...query, source: "linkedin" }, signals, NOW);
+    }
+
+    it.each([
+      { asked: "the public name", profileUrl: ROBIN_LINKEDIN, other: ROBIN_MEMBER },
+      { asked: "the member ID", profileUrl: ROBIN_MEMBER, other: ROBIN_LINKEDIN },
+    ])("removes what is stored under both, asked by $asked", async ({ other, profileUrl }) => {
+      await seedBothLinks();
+      const records = { leads: 2, people: 2, signals: 2 };
+
+      await expect(findStoredPerson(profileUrl, "")).resolves.toEqual({
+        isRemoved: false,
+        linkedProfiles: [other],
+        names: ["Robin Example"],
+        records,
+        sameNameProfiles: [someoneElse.authorProfileUrl],
+      });
+      await expect(removePerson(profileUrl)).resolves.toEqual(records);
+
+      await expect(storedSignalIds()).resolves.toEqual(["someone-else"]);
+      await expect(storedPersonKeys()).resolves.toEqual([someoneElse.authorProfileUrl]);
+      await expect(prisma.person.count()).resolves.toBe(1);
+      await expect(removedLinks([...LINKS, ...Object.values(someoneElse)])).resolves.toEqual(LINKS);
     });
 
-    await expect(removePerson(ROBIN)).resolves.toEqual(leftOver);
-    await expect(storedSignalIds()).resolves.toEqual([]);
+    it.each([
+      {
+        step: "deleting the signals",
+        fail: () => vi.spyOn(repositories.signal, "deleteByAuthorProfileUrls"),
+        left: { leads: 0, people: 0, signals: 2 },
+      },
+      {
+        step: "deleting the first person",
+        fail: () => vi.spyOn(repositories.person, "deleteByProfileUrl"),
+        left: { leads: 1, people: 2, signals: 2 },
+      },
+      {
+        step: "looking for the other link",
+        fail: () => vi.spyOn(repositories.signal, "listConnectedProfileUrls"),
+        left: { leads: 2, people: 2, signals: 2 },
+      },
+    ])("finishes a removal that failed while $step when it runs again", async ({ fail, left }) => {
+      await seedBothLinks();
+      fail().mockRejectedValueOnce(new Error("database unavailable"));
+
+      await expect(removePerson(ROBIN_LINKEDIN)).rejects.toThrow("database unavailable");
+      await expect(findStoredPerson(ROBIN_LINKEDIN, "")).resolves.toMatchObject({
+        isRemoved: true,
+        records: left,
+      });
+
+      await expect(removePerson(ROBIN_LINKEDIN)).resolves.toEqual(left);
+      await expect(storedSignalIds()).resolves.toEqual(["someone-else"]);
+      await expect(removedLinks(LINKS)).resolves.toEqual(LINKS);
+    });
+
+    it("blocks the second link when it first appears, and deletes what it had", async () => {
+      await removePerson(ROBIN_LINKEDIN);
+      await expect(storeLinkedIn(newSignal("before", reaction))).resolves.toBe(1);
+      await seedLeadOf(product, ROBIN_MEMBER);
+
+      await expect(
+        storeLinkedIn(
+          newSignal("reaction", reaction),
+          newSignal("comment", comment),
+          newSignal("someone-else", someoneElse),
+        ),
+      ).resolves.toBe(1);
+
+      await expect(storedSignalIds()).resolves.toEqual(["someone-else"]);
+      await expect(storedPersonKeys()).resolves.toEqual([]);
+      await expect(removedLinks(LINKS)).resolves.toEqual(LINKS);
+      await expect(storeLinkedIn(newSignal("later", reaction))).resolves.toBe(0);
+    });
+
+    it("keeps nothing under the second link of a person removed while it is being stored", async () => {
+      const insertMissing = repositories.signal.insertMissing.bind(repositories.signal);
+      vi.spyOn(repositories.signal, "insertMissing").mockImplementationOnce(async (...input) => {
+        await removePerson(ROBIN_LINKEDIN);
+        return insertMissing(...input);
+      });
+
+      await storeLinkedIn(newSignal("reaction", reaction), newSignal("comment", comment));
+
+      await expect(storedSignalIds()).resolves.toEqual([]);
+      await expect(removedLinks(LINKS)).resolves.toEqual(LINKS);
+    });
   });
 
   it("lists the other links stored under the typed name, and leaves them alone", async () => {
@@ -358,6 +459,7 @@ describe("removing a person on D1 (integration)", () => {
 
     await expect(findStoredPerson(String(await removableProfileUrl(link)), "")).resolves.toEqual({
       isRemoved: false,
+      linkedProfiles: [],
       names: ["Robin Example"],
       records,
       sameNameProfiles: ["https://linkedin.com/in/elodie-example"],
@@ -389,12 +491,16 @@ describe("removing a person on D1 (integration)", () => {
     ["a second link", "robin-example https://x.com/robin", "robin-example%20https:"],
     ["the reader's own profile", "me", "me"],
   ])(
-    "accepts a LinkedIn link with %s only once it is stored or removed",
+    "accepts a LinkedIn link with %s only once it is confirmed, stored or removed",
     async (_case, slug, stored) => {
       const link = `https://www.linkedin.com/in/${slug}`;
       const profileUrl = `https://linkedin.com/in/${stored}`;
 
       await expect(removableProfileUrl(link)).resolves.toBeNull();
+      await expect(removableProfileUrl(link, async () => false)).resolves.toBeNull();
+      await expect(removableProfileUrl(link, async (asked) => asked === profileUrl)).resolves.toBe(
+        profileUrl,
+      );
       await prisma.person.create({ data: { profileUrl } });
       await expect(removableProfileUrl(link)).resolves.toBe(profileUrl);
 

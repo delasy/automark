@@ -3,7 +3,7 @@ import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
 import { type EngineMessageOf, MAX_SIGNALS_PER_GRADE } from "./messages.js";
-import { authorProfileUrlOf, removedProfilesOf } from "./person.js";
+import { authorProfileUrlOf, removedAuthorsOf } from "./person.js";
 import type { NewSignal } from "./sources/adapter.js";
 import { cleanUntrustedField, cleanUntrustedText } from "./untrusted-text.js";
 import { parseWebUrl } from "./web-url.js";
@@ -40,25 +40,30 @@ function toStorable(signal: NewSignal, source: SignalSource, postedAfter: Date):
     return null;
   }
 
+  const authorName = cleanUntrustedField(signal.authorName);
   const authorHandle = cleanUntrustedField(signal.authorHandle);
-  const { authorProfileUrl } = signal;
+  const authorProfileUrl = authorProfileUrlOf({
+    authorHandle,
+    authorProfileUrl: signal.authorProfileUrl,
+    source,
+  });
+
+  if (authorName !== null && authorProfileUrl === null) {
+    return null;
+  }
 
   return {
     ...signal,
     url,
     parentUrl: webUrlOrNull(signal.parentUrl),
     text: cleanUntrustedText(signal.text, engineConstants.signalTextMaxLength),
-    authorName: cleanUntrustedField(signal.authorName),
+    authorName,
     authorHandle,
     authorHeadline: cleanUntrustedField(signal.authorHeadline),
-    authorProfileUrl: authorProfileUrlOf({ authorHandle, authorProfileUrl, source }),
+    authorProfileUrl,
     companyName: cleanUntrustedField(signal.companyName),
     companyDomain: cleanUntrustedField(signal.companyDomain),
   };
-}
-
-async function deleteSignalsBy(authors: ReadonlySet<string>): Promise<void> {
-  await Promise.all([...authors].map((url) => repositories.signal.deleteByAuthorProfileUrl(url)));
 }
 
 function toGradeJobs(grades: readonly PendingGrade[]): GradeJob[] {
@@ -103,16 +108,14 @@ export async function storeSignals(
   const storable = signals
     .map((signal) => toStorable(signal, query.source, postedAfter))
     .filter((signal) => signal !== null);
-  const authors = storable
-    .map(({ authorProfileUrl }) => authorProfileUrl)
-    .filter((url) => url !== null);
-  const removed = await removedProfilesOf(authors);
+  const authors = storable.map((signal) => ({ ...signal, source: query.source }));
+  const removed = await removedAuthorsOf(authors);
   const { ids, inserted } = await repositories.signal.insertMissing(
     query.source,
     storable.filter(({ authorProfileUrl: url }) => url === null || !removed.has(url)),
   );
 
-  await deleteSignalsBy(await removedProfilesOf(authors));
+  await repositories.signal.deleteByAuthorProfileUrls([...(await removedAuthorsOf(authors))]);
   await repositories.signal.linkToQuery(query.id, ids, now);
   await repositories.signalGrade.createPending({
     now,

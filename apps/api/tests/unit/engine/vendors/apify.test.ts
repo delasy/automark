@@ -84,14 +84,20 @@ describe("runActor", () => {
   });
 
   it.each([
-    { status: httpStatus.PAYMENT_REQUIRED, retryable: false },
-    { status: httpStatus.REQUEST_TIMEOUT, retryable: true },
-  ])("names Apify's own code for status $status, and records nothing", async (expected) => {
-    answer({ error: { type: "example-code", message: "Robin Example" } }, expected.status);
+    {
+      status: httpStatus.PAYMENT_REQUIRED,
+      code: "not-enough-usage-to-run-paid-actor",
+      retryable: false,
+    },
+    { status: httpStatus.REQUEST_TIMEOUT, code: "run-timeout-exceeded", retryable: true },
+    { status: httpStatus.BAD_REQUEST, code: "invalid-input", retryable: false },
+    { status: httpStatus.BAD_REQUEST, code: "run-failed", retryable: true },
+  ])("reads $status $code as retryable: $retryable, and records nothing", async (expected) => {
+    answer({ error: { type: expected.code, message: "Robin Example" } }, expected.status);
 
     const failure = run();
 
-    await expect(failure).rejects.toMatchObject({ ...expected, code: "example-code" });
+    await expect(failure).rejects.toMatchObject(expected);
     await expect(failure).rejects.not.toThrow("Robin Example");
 
     answer("Bad gateway", httpStatus.BAD_GATEWAY);

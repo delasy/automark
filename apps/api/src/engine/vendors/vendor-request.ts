@@ -30,6 +30,7 @@ export interface VendorRequest extends VendorCall {
   method: string;
   url: string;
   body?: unknown;
+  onBrokenBody?: (headers: Headers) => Promise<void>;
   timeoutMs: number;
 }
 
@@ -43,6 +44,7 @@ export interface VendorAnswer {
 export interface VendorStatusDetails {
   code?: string;
   requestId?: string;
+  retryable?: boolean;
 }
 
 function keyError({ provider, operation }: VendorCall, problem: string): VendorError {
@@ -111,6 +113,15 @@ function unreachableError({ provider, operation, timeoutMs }: VendorRequest, err
   });
 }
 
+async function readText({ onBrokenBody }: VendorRequest, response: Response): Promise<string> {
+  try {
+    return await response.text();
+  } catch (err) {
+    await onBrokenBody?.(response.headers);
+    throw err;
+  }
+}
+
 export async function sendVendorRequest(request: VendorRequest): Promise<VendorAnswer> {
   const init = requestInit(request);
 
@@ -118,7 +129,7 @@ export async function sendVendorRequest(request: VendorRequest): Promise<VendorA
     const response = await fetch(request.url, init);
 
     return {
-      body: parseBody(await response.text()),
+      body: parseBody(await readText(request, response)),
       headers: response.headers,
       ok: response.ok,
       status: response.status,
@@ -136,7 +147,7 @@ export function numericHeader(headers: Headers, name: string): number | null {
 export function statusError(
   { provider, operation }: VendorCall,
   { headers, status }: VendorAnswer,
-  { code, requestId }: VendorStatusDetails,
+  { code, requestId, retryable = false }: VendorStatusDetails,
 ): VendorError {
   const labels = [
     `HTTP ${String(status)}`,
@@ -147,6 +158,7 @@ export function statusError(
   return new VendorError(`${provider} ${operation} failed: ${labels.filter(Boolean).join(", ")}`, {
     provider,
     retryable:
+      retryable ||
       status === httpStatus.REQUEST_TIMEOUT ||
       status === httpStatus.TOO_MANY_REQUESTS ||
       status >= httpStatus.INTERNAL_SERVER_ERROR ||

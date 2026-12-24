@@ -1,5 +1,6 @@
 import type { SignalQuery } from "@huglead/db";
 import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { engineConstants } from "../constants.js";
 import { usageRecorder } from "../usage.js";
 import { tweetSearch } from "../vendors/socialdata.js";
 import { tregClient } from "../vendors/treg.js";
@@ -26,7 +27,12 @@ const providers: SourceProviders = {
   backupSecret: "TREG_TOKEN",
 };
 
-async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> {
+interface ReadPosts {
+  isComplete: boolean;
+  posts: XPost[];
+}
+
+async function readPosts(query: SignalQuery, search: XSearch): Promise<ReadPosts> {
   const recordUsage = usageRecorder({ queryId: query.id });
   const treg = tregClient(query, recordUsage);
   const maxPages = search.newestId === null ? FIRST_RUN_PAGES : 1;
@@ -48,7 +54,7 @@ async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> 
       }
 
       reportError(err, { extra: { phase: "x_next_page", queryId: query.id, page } });
-      break;
+      return { isComplete: false, posts };
     }
 
     posts.push(...answer.posts);
@@ -59,7 +65,7 @@ async function readPosts(query: SignalQuery, search: XSearch): Promise<XPost[]> 
     }
   }
 
-  return posts;
+  return { isComplete: true, posts };
 }
 
 export const adapter: SignalSourceAdapter = {
@@ -76,16 +82,22 @@ export const adapter: SignalSourceAdapter = {
 
     const { phrase } = spec;
     const newestId = OptionalPostIdSchema.parse(cursor);
-    const posts = await readPosts(query, { words: searchWords(phrase), since, newestId });
+    const firstLook = new Date(Date.now() - engineConstants.firstLookBackMs);
+    const { isComplete, posts } = await readPosts(query, {
+      words: searchWords(phrase),
+      since: newestId === null ? firstLook : since,
+      newestId,
+    });
+    const newestRead = posts.reduce(
+      (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
+      newestId,
+    );
 
     return {
       signals: posts
         .filter((post) => isNewerPost(post.id, newestId) && containsPhrase(post.text, phrase))
         .map((post) => toXSignal(post, kind)),
-      cursor: posts.reduce(
-        (newest, post) => (isNewerPost(post.id, newest) ? post.id : newest),
-        newestId,
-      ),
+      cursor: isComplete ? newestRead : newestId,
       usage: ALREADY_RECORDED,
     };
   },

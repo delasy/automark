@@ -25,8 +25,8 @@ const NOW = new Date("2026-12-24T12:00:00.000Z");
 const FIRST_SEARCH = `alternative to orbit since_time:${String(
   (NOW.getTime() - time.ONE_WEEK) / time.ONE_SECOND,
 )}`;
-const SECOND_SEARCH = `alternative to orbit since_time:${String(
-  (NOW.getTime() - time.ONE_HOUR) / time.ONE_SECOND,
+const AN_HOUR_LATER_SEARCH = `alternative to orbit since_time:${String(
+  (NOW.getTime() + time.ONE_HOUR - time.ONE_WEEK) / time.ONE_SECOND,
 )}`;
 const TREG_URL = "https://treg.to/call/anyapi.x.search.posts";
 const TEXT = "Any alternative to Orbit for a two-person studio?";
@@ -159,7 +159,7 @@ describe("polling X on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it("keeps the first page when the second fails, and reports the failure", async () => {
+  it("keeps the first page when the second fails, and reads the week again next time", async () => {
     const query = await subscribeX();
     await prisma.signalQuery.update({ where: { id: query.id }, data: { cursor: "page-9" } });
     answerSocialData(FIRST_SEARCH, [tweet("999")], "page-2");
@@ -170,11 +170,19 @@ describe("polling X on D1 (integration)", () => {
     await expect(poll(query)).resolves.toBe("acknowledged");
 
     await expect(storedIds()).resolves.toEqual(["999"]);
-    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: "999", failureCount: 0 });
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ status: httpStatus.BAD_GATEWAY }),
       { extra: { phase: "x_next_page", queryId: query.id, page: 2 } },
     );
+
+    vi.setSystemTime(NOW.getTime() + time.ONE_HOUR);
+    answerSocialData(AN_HOUR_LATER_SEARCH, [tweet("999")], "page-2");
+    answerSocialData(AN_HOUR_LATER_SEARCH, [tweet("998")], undefined, "page-2");
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    await expect(storedIds()).resolves.toEqual(["998", "999"]);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: "999" });
   });
 
   it("asks nobody about a competitor", async () => {
@@ -270,7 +278,7 @@ describe("switching X to its backup on D1 (integration)", () => {
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, runCount: 1 });
 
     vi.setSystemTime(NOW.getTime() + time.ONE_HOUR);
-    const stillDown = failSocialData(httpStatus.UNAUTHORIZED, SECOND_SEARCH);
+    const stillDown = failSocialData(httpStatus.UNAUTHORIZED, AN_HOUR_LATER_SEARCH);
     answerFetch(TREG_URL, () => Response.json({ status: httpStatus.NOT_FOUND }));
     await pollTimes(2, query);
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, runCount: 3 });
@@ -302,7 +310,7 @@ describe("switching X to its backup on D1 (integration)", () => {
     const { lastRunAt } = await storedQuery(query);
     expect(lastRunAt).toEqual(NOW);
 
-    failSocialData(httpStatus.BAD_GATEWAY, SECOND_SEARCH);
+    failSocialData(httpStatus.BAD_GATEWAY);
     await expect(pollTimes(2, query)).resolves.toEqual([RETRIED, RETRIED]);
     expect(mockReportMessage).not.toHaveBeenCalled();
   });

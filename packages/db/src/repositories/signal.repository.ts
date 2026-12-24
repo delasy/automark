@@ -21,7 +21,7 @@ export type SignalAuthor = Pick<
   "authorHandle" | "authorName" | "authorProfileUrl" | "source"
 >;
 
-const INSERTED_COLUMNS = 15;
+const INSERTED_COLUMNS = 16;
 
 const AuthorRowSchema = z.object({
   authorHandle: z.string().nullable(),
@@ -29,6 +29,8 @@ const AuthorRowSchema = z.object({
   authorProfileUrl: z.string().nullable(),
   source: SignalSourceSchema,
 });
+
+const ProfileUrlRowSchema = z.object({ profileUrl: z.string() });
 
 const HandleAuthorRowSchema = AuthorRowSchema.extend({ id: z.string(), authorHandle: z.string() });
 
@@ -62,17 +64,18 @@ export class SignalRepository {
           (signal) => Prisma.sql`(
             ${crypto.randomUUID()}, ${source}, ${signal.externalId}, ${signal.kind}, ${signal.url},
             ${signal.authorName ?? null}, ${signal.authorHandle ?? null},
-            ${signal.authorProfileUrl ?? null}, ${signal.authorHeadline ?? null},
-            ${signal.companyName ?? null}, ${signal.companyDomain ?? null}, ${signal.text},
-            ${signal.parentUrl ?? null}, ${new Date(signal.postedAt)}, ${now}
+            ${signal.authorProfileUrl ?? null}, ${signal.authorMemberUrl ?? null},
+            ${signal.authorHeadline ?? null}, ${signal.companyName ?? null},
+            ${signal.companyDomain ?? null}, ${signal.text}, ${signal.parentUrl ?? null},
+            ${new Date(signal.postedAt)}, ${now}
           )`,
         );
 
         return tx.$executeRaw(Prisma.sql`
           INSERT INTO "signal" (
             "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",
-            "authorProfileUrl", "authorHeadline", "companyName", "companyDomain", "text",
-            "parentUrl", "postedAt", "createdAt"
+            "authorProfileUrl", "authorMemberUrl", "authorHeadline", "companyName",
+            "companyDomain", "text", "parentUrl", "postedAt", "createdAt"
           )
           VALUES ${Prisma.join(rows)}
           ON CONFLICT DO NOTHING
@@ -147,6 +150,31 @@ export class SignalRepository {
     return parseRawRows("listAuthorsByProfileUrl", AuthorRowSchema, rows);
   }
 
+  public async listConnectedProfileUrls(
+    profileUrl: string,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      WITH RECURSIVE "connected" ("profileUrl") AS (
+        SELECT ${profileUrl}
+        UNION
+        SELECT CASE s."authorProfileUrl"
+          WHEN c."profileUrl" THEN s."authorMemberUrl"
+          ELSE s."authorProfileUrl"
+        END
+        FROM "connected" c
+        JOIN "signal" s
+          ON s."authorProfileUrl" = c."profileUrl" OR s."authorMemberUrl" = c."profileUrl"
+        WHERE s."authorProfileUrl" IS NOT NULL AND s."authorMemberUrl" IS NOT NULL
+      )
+      SELECT "profileUrl" FROM "connected"
+    `);
+
+    return parseRawRows("listConnectedProfileUrls", ProfileUrlRowSchema, rows).map(
+      (row) => row.profileUrl,
+    );
+  }
+
   public async listAuthorsWithoutLink(
     source: SignalSource,
     tx: SignalRepositoryParams = this.prisma,
@@ -173,15 +201,22 @@ export class SignalRepository {
     );
   }
 
-  public async deleteByAuthorProfileUrl(
-    profileUrl: string,
+  public async deleteByAuthorProfileUrls(
+    profileUrls: readonly string[],
     tx: SignalRepositoryParams = this.prisma,
   ): Promise<number> {
+    if (profileUrls.length === 0) {
+      return 0;
+    }
+
+    const authors = Prisma.sql`SELECT "value" FROM json_each(${JSON.stringify(profileUrls)})`;
     const deleted = await tx.$queryRaw(Prisma.sql`
-      DELETE FROM "signal" WHERE "authorProfileUrl" = ${profileUrl} RETURNING "id"
+      DELETE FROM "signal"
+      WHERE "authorProfileUrl" IN (${authors}) OR "authorMemberUrl" IN (${authors})
+      RETURNING "id"
     `);
 
-    return parseRawRows("deleteByAuthorProfileUrl", IdRowSchema, deleted).length;
+    return parseRawRows("deleteByAuthorProfileUrls", IdRowSchema, deleted).length;
   }
 
   public async deleteByIds(

@@ -154,6 +154,8 @@ Prod Terraform publishes these GitHub Actions entries, and you don't set any of 
 
 The privacy page promises to delete what Huglead stored about someone who writes to privacy@huglead.com with a link to their profile. `person:remove` does that for one LinkedIn, X or Reddit profile. It deletes their leads in every team, with messages and history, their posts and their person record. It also puts a one-way fingerprint of the link on the removed list, so nothing is stored under that link again.
 
+LinkedIn gives one person two links: their public name and their member ID. When a stored post shows both, the script removes them together. If a second link of a removed person turns up later beside the first, it is removed too. Every morning a job repeats the removals of the last 7 days, in case one was cut short.
+
 Build the database package first, and again after pulling changes:
 
 ```sh
@@ -185,7 +187,8 @@ unset CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_DATABASE_ID CLOUDFLARE_D1_TOKEN
 The script first says which database it uses: `production` with its ID, or `local`. It then asks for the profile link and the person's name, and shows what is stored. Nothing changes until you answer `y`.
 
 - Paste the link when the script asks for it. It refuses a link given as an argument, because arguments stay in your shell history.
-- One person can be stored under two links, for example two forms of their LinkedIn address. The script lists other links with the same name but never deletes them itself. Check each one, and run the script again for each that is the same person.
+- It asks you to confirm a LinkedIn link that has unusual characters and nothing stored under it. Answer `y` only if it is exactly the link the person sent.
+- It shows the other links it knows to be the same person's and removes them too. It also lists links that only share the name, and never deletes those itself. Check each one, and run the script again for each that is the same person.
 - If a run fails, run it again for the same link. Repeating a removal is safe.
 - Never paste the output into a pull request, an issue or a log. It names a person.
 - After restoring the database to an earlier point, run every removal made since that point again. A restore brings the deleted data back and drops the newer fingerprints.

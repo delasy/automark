@@ -20,6 +20,8 @@ export const engineConstants = {
   lowGradeRetentionMs: time.THIRTY_DAYS,
   cleanupBatchSize: 500,
   cleanupBatchesPerRun: 50,
+  removalSweepMs: time.ONE_WEEK,
+  removalSweepPageSize: 1000,
   dropQueryAfterMs: time.ONE_WEEK,
   sourceSilentAfterMs: 3 * time.ONE_DAY,
   gradeOverdueAfterMs: time.ONE_DAY,

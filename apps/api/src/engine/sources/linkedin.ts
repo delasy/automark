@@ -4,7 +4,7 @@ import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import { usageRecorder } from "../usage.js";
-import { tregClient } from "../vendors/treg.js";
+import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
 import { apifyEngagerReader, searchLinkedInThroughApify } from "./linkedin-apify.js";
 import { type CompetitorPost, type EngagerReader, toEngagingSignals } from "./linkedin-engager.js";
@@ -17,8 +17,6 @@ import {
 import { containsPhrase, searchWords } from "./phrase-check.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
 
-const MAX_QUEUE_DELAY_MS = time.ONE_HOUR;
-const DAILY_RUN_MAX_AGE_MS = time.ONE_DAY + engineConstants.pollOverlapMs + MAX_QUEUE_DELAY_MS;
 const POST_MIN_AGE_MS = 2 * time.ONE_DAY;
 const MAX_POSTS_PER_POLL = 10;
 const MAX_BACKUP_POSTS_PER_POLL = 3;
@@ -36,7 +34,7 @@ const ALREADY_RECORDED = {
   costMicros: 0,
 } as const;
 
-interface EngagerReaders {
+interface EngagerReaders extends Pick<TregClient, "isReplay"> {
   primary: EngagerReader;
   backup: EngagerReader;
 }
@@ -56,15 +54,17 @@ const providers: SourceProviders = {
 
 async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Promise<NewSignal[]> {
   const recordUsage = usageRecorder({ queryId: query.id });
-  const isDailyRun = Date.now() - since.getTime() <= DAILY_RUN_MAX_AGE_MS;
+  const treg = tregClient(query, recordUsage);
+  const fitsInOneDay = Date.now() - since.getTime() <= time.ONE_DAY;
   const search: LinkedInSearch = {
     words: searchWords(phrase),
-    postedLimit: isDailyRun ? "24h" : "week",
+    postedLimit: fitsInOneDay ? "24h" : "week",
   };
   const posts = await switchProviders(providers, {
-    primary: async () => searchLinkedInThroughTreg(search, tregClient(query, recordUsage)),
+    primary: async () => searchLinkedInThroughTreg(search, treg),
     backup: async () => searchLinkedInThroughApify(search, recordUsage),
     empty: [],
+    isReplay: treg.isReplay,
   });
 
   return posts
@@ -92,7 +92,7 @@ function duePosts(posts: readonly CompetitorPost[], cursor: string | null): Comp
 
 async function readEngagers(
   post: CompetitorPost,
-  { backup, primary }: EngagerReaders,
+  { backup, isReplay, primary }: EngagerReaders,
 ): Promise<ReadPost> {
   const { comments, likes } = post.engagement;
   let usedBackup = false;
@@ -105,6 +105,7 @@ async function readEngagers(
         return read(backup);
       },
       empty: [],
+      isReplay,
     });
 
   const engagers = {
@@ -117,14 +118,17 @@ async function readEngagers(
 
 async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<CompetitorPoll> {
   const recordUsage = usageRecorder({ queryId: query.id });
+  const treg = tregClient(query, recordUsage);
   const readers: EngagerReaders = {
-    primary: tregEngagerReader(tregClient(query, recordUsage)),
+    primary: tregEngagerReader(treg),
     backup: apifyEngagerReader(recordUsage),
+    isReplay: treg.isReplay,
   };
   const posts = await switchProviders(providers, {
     primary: async () => readers.primary.posts(linkedinUrl),
     backup: async () => readers.backup.posts(linkedinUrl),
     empty: [],
+    isReplay: readers.isReplay,
     linkedinUrl,
   });
   const signals: NewSignal[] = [];

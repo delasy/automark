@@ -35,7 +35,8 @@ function post(id: string, data: object = {}) {
       type: "profile",
       name: "Robin Example",
       publicIdentifier: "robin-example",
-      linkedinUrl: "https://www.linkedin.com/in/robin-example?miniProfileUrn=example",
+      linkedinUrl:
+        "https://www.linkedin.com/in/robin-example?miniProfileUrn=urn%3Ali%3Afsd_profile%3AACoAAExampleRobin",
       info: "Founder at Example Studio",
     },
     postedAt: { timestamp: Date.parse(POSTED_AT), date: POSTED_AT },
@@ -106,6 +107,7 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
       }),
       post("73", { content: "Orbit is down again" }),
       post("74", { postedAt: null }),
+      post("75", { author: { type: "profile", name: "Robin Example" } }),
     ]);
 
     await expect(poll(query)).resolves.toBe("acknowledged");
@@ -125,6 +127,7 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
           authorName: "Robin Example",
           authorHandle: "robin-example",
           authorProfileUrl: "https://linkedin.com/in/robin-example",
+          authorMemberUrl: "https://linkedin.com/in/ACoAAExampleRobin",
           authorHeadline: "Founder at Example Studio",
           companyName: null,
           companyDomain: null,
@@ -138,6 +141,7 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
           authorName: null,
           authorHandle: null,
           authorProfileUrl: null,
+          authorMemberUrl: null,
           authorHeadline: null,
           companyName: "Example Works",
           companyDomain: null,
@@ -167,24 +171,24 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
 
     await expect(removePerson(profileUrl)).resolves.toMatchObject({ signals: 2 });
     vi.setSystemTime(NOW.getTime() + time.ONE_DAY);
-    findPosts("24h", [post("73", { author }), post("74")]);
+    findPosts("week", [post("73", { author }), post("74")]);
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual([]);
   });
 
-  it("asks for the last day after a daily run, and for the last week after a gap", async () => {
+  it("asks for the last day only when that covers everything since the last run and its overlap", async () => {
     const query = await subscribeLinkedIn();
     const week = findPosts("week", []);
     const day = answerTreg("24h", () => Response.json({ status: httpStatus.NOT_FOUND }));
     await poll(query);
     expect(week).toHaveLength(1);
 
-    const latestDailyRun = NOW.getTime() + time.ONE_DAY + time.ONE_HOUR;
-    vi.setSystemTime(latestDailyRun);
+    const latestCoveredRun = NOW.getTime() + time.ONE_DAY - time.ONE_HOUR;
+    vi.setSystemTime(latestCoveredRun);
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(day).toHaveLength(1);
 
-    vi.setSystemTime(latestDailyRun + time.ONE_DAY + time.ONE_HOUR + 1);
+    vi.setSystemTime(latestCoveredRun + time.ONE_DAY - time.ONE_HOUR + 1);
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(week).toHaveLength(2);
     expect(day).toHaveLength(1);
@@ -199,7 +203,7 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
 
     const outage = NOW.getTime() + time.ONE_DAY;
     vi.setSystemTime(outage);
-    const failed = answerTreg("24h", () =>
+    const failed = answerTreg("week", () =>
       Response.json(
         { elements: null, status: httpStatus.SERVICE_UNAVAILABLE, error: "down" },
         {
@@ -220,7 +224,7 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
     await expect(backup[0]?.json()).resolves.toEqual({
       searchQueries: ["alternative to orbit"],
       maxPosts: 25,
-      postedLimit: "24h",
+      postedLimit: "week",
       sortBy: "date",
       profileScraperMode: "short",
     });
@@ -257,12 +261,15 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
     await expect(storedIds()).resolves.toEqual(["post:71", "post:72", "post:74"]);
   });
 
-  it("moves to Apify at once when treg's balance is empty", async () => {
+  it.each([
+    { code: "insufficient_balance", status: httpStatus.PAYMENT_REQUIRED },
+    { code: "platform_daily_cap_reached", status: httpStatus.TOO_MANY_REQUESTS },
+  ])("moves to Apify at once when treg refuses with $code", async ({ code, status }) => {
     const query = await subscribeLinkedIn();
     answerTreg("week", () =>
       Response.json(
-        { detail: { error: "insufficient_balance", message: "Top up" } },
-        { status: httpStatus.PAYMENT_REQUIRED, headers: { "X-Treg-Error": "1" } },
+        { detail: { error: code, message: "Top up" } },
+        { status, headers: { "X-Treg-Error": "1" } },
       ),
     );
     answerApify([post("71")]);
@@ -271,7 +278,7 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
 
     await expect(storedIds()).resolves.toEqual(["post:71"]);
     expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
-      extra: { source: "linkedin", provider: "treg", code: "insufficient_balance" },
+      extra: { source: "linkedin", provider: "treg", code },
     });
   });
 });

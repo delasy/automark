@@ -15,6 +15,7 @@ const FULL_SIGNAL = {
   authorName: "Ada Invented",
   authorHandle: "ada",
   authorProfileUrl: "https://forum.example/user/ada",
+  authorMemberUrl: "https://forum.example/member/1",
   authorHeadline: "Founder at Acme",
   companyName: "Acme",
   companyDomain: "acme.example",
@@ -67,6 +68,7 @@ describe("SignalRepository on D1", () => {
       authorName: null,
       authorHandle: null,
       authorProfileUrl: null,
+      authorMemberUrl: null,
       authorHeadline: null,
       companyName: null,
       companyDomain: null,
@@ -88,17 +90,50 @@ describe("SignalRepository on D1", () => {
     expect(links[0]?.createdAt).toEqual(NOW);
   });
 
-  it("deletes every signal of one author and no other, and counts only the signals", async () => {
+  it("deletes every signal under any link of one author and no other, and counts only the signals", async () => {
     const ada = "https://forum.example/user/ada";
+    const adaMember = "https://forum.example/member/1";
+    const bo = "https://forum.example/user/bo";
     await seedSignal(d1.client, "s_1", { authorProfileUrl: ada });
-    await seedSignal(d1.client, "s_2", { authorProfileUrl: ada });
-    await seedSignal(d1.client, "s_3", { authorProfileUrl: "https://forum.example/user/bo" });
+    await seedSignal(d1.client, "s_2", { authorProfileUrl: ada, authorMemberUrl: adaMember });
+    await seedSignal(d1.client, "s_3", { authorProfileUrl: adaMember });
+    await seedSignal(d1.client, "s_4", { authorProfileUrl: bo, authorMemberUrl: adaMember });
+    await seedSignal(d1.client, "s_5", { authorProfileUrl: bo });
+    await seedSignal(d1.client, "s_6");
+    const ids = ["s_1", "s_2", "s_3", "s_4", "s_5", "s_6"];
     await seedQuery(d1.client, "q_1");
-    await signals().linkToQuery("q_1", ["s_1", "s_2", "s_3"], NOW);
+    await signals().linkToQuery("q_1", ids, NOW);
 
-    await expect(signals().deleteByAuthorProfileUrl(ada)).resolves.toBe(2);
-    await expect(signals().findByIds(["s_1", "s_2", "s_3"])).resolves.toMatchObject([
-      { id: "s_3" },
+    await expect(signals().deleteByAuthorProfileUrls([])).resolves.toBe(0);
+    await expect(signals().deleteByAuthorProfileUrls([ada, adaMember])).resolves.toBe(4);
+
+    const left = await signals().findByIds(ids);
+    expect(left.map(({ id }) => id).toSorted()).toEqual(["s_5", "s_6"]);
+  });
+
+  it("finds every link connected to a profile, asked by any of them, and no one else's", async () => {
+    const [name, member, newName] = ["ada", "ACoAAAda", "ada-new"].map(
+      (slug) => `https://linkedin.com/in/${slug}`,
+    );
+    const bo = "https://linkedin.com/in/bo";
+    const links = [name, member, newName].toSorted();
+    await seedSignal(d1.client, "comment", { authorProfileUrl: name, authorMemberUrl: member });
+    await seedSignal(d1.client, "renamed", { authorProfileUrl: newName, authorMemberUrl: member });
+    await seedSignal(d1.client, "reaction", { authorProfileUrl: member, authorMemberUrl: member });
+    await seedSignal(d1.client, "unconnected", { authorProfileUrl: name });
+    await seedSignal(d1.client, "someone_else", {
+      authorProfileUrl: bo,
+      authorMemberUrl: "https://linkedin.com/in/ACoAABo",
+    });
+    await seedSignal(d1.client, "company");
+
+    for (const link of links) {
+      const connected = await signals().listConnectedProfileUrls(String(link));
+      expect(connected.toSorted()).toEqual(links);
+    }
+
+    await expect(signals().listConnectedProfileUrls("https://x.com/ada")).resolves.toEqual([
+      "https://x.com/ada",
     ]);
   });
 
@@ -121,7 +156,7 @@ describe("SignalRepository on D1", () => {
     await expect(signals().listAuthorsWithoutLink("linkedin")).resolves.toEqual([
       { ...linkedin, id: "handle", authorHandle: "@Ada", authorProfileUrl: null },
     ]);
-    await expect(signals().deleteByAuthorProfileUrl(ada)).resolves.toBe(1);
+    await expect(signals().deleteByAuthorProfileUrls([ada])).resolves.toBe(1);
     await expect(signals().deleteByIds(["handle", "unknown"])).resolves.toBe(1);
     await expect(signals().deleteByIds([])).resolves.toBe(0);
 

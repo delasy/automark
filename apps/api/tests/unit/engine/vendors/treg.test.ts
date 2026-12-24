@@ -164,6 +164,25 @@ describe("tregClient", () => {
     expect(usage).toEqual([usageOf(0), usageOf(4000)]);
   });
 
+  it("knows a replayed answer, and never retries one that was charged the first time", async () => {
+    const replay = {
+      "X-Treg-Cost-Micro": "0",
+      "X-Treg-Idempotent-Replay": "true",
+      "X-Treg-Original-Cost-Micro": "4000",
+    };
+    answer({ status: httpStatus.OK }, replay);
+    await expect(client.request(search)).rejects.toMatchObject({
+      code: "invalid_response",
+      retryable: false,
+    });
+    expect(client.isReplay()).toBe(true);
+
+    answer(found, { "X-Treg-Cost-Micro": "4000" });
+    await client.request(search);
+    expect(client.isReplay()).toBe(false);
+    expect(usage).toEqual([usageOf(0), usageOf(4000)]);
+  });
+
   it.each([
     { status: httpStatus.CONFLICT, retryable: true },
     { status: httpStatus.FAILED_DEPENDENCY, retryable: true },

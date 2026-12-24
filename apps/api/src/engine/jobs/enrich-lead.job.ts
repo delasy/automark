@@ -21,7 +21,7 @@ import {
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 
-type LookupOutcome = "linked" | "paid_by_another_lead";
+type LookupOutcome = "linked" | "paid_by_another_lead" | "removed";
 
 const PAID_BY_ANOTHER_LEAD_DELAY_SECONDS = time.ONE_MINUTE / time.ONE_SECOND;
 
@@ -91,6 +91,10 @@ function isFresh(person: Person | null): person is Person {
   return Date.now() - enrichedAt < engineConstants.personRefreshMs;
 }
 
+function areDetailsCurrent({ createdAt, enrichedAt }: Person): boolean {
+  return Date.now() - (enrichedAt ?? createdAt).getTime() < engineConstants.personRefreshMs;
+}
+
 function authorOf({ topSignal }: LeadWithContext): PersonDetails {
   return {
     ...NO_DETAILS,
@@ -99,20 +103,31 @@ function authorOf({ topSignal }: LeadWithContext): PersonDetails {
   };
 }
 
-async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise<Person> {
+async function linkTo({ id: leadId }: LeadWithContext, { id: personId }: Person): Promise<void> {
+  await repositories.lead.updateIfStatus(leadId, [LeadStatus.new], { personId });
+}
+
+async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise<LookupOutcome> {
   const stored = await repositories.person.findByProfileUrl(profileUrl);
 
   if (isFresh(stored)) {
-    return stored;
+    await linkTo(lead, stored);
+    return "linked";
   }
 
   const found = await lookUpPerson(
     { companyDomain: companyDomainOf(lead), profileUrl },
     usageRecorder({ productId: lead.productId }),
   );
-  const known = stored ?? (found === null ? authorOf(lead) : NO_DETAILS);
 
-  return repositories.person.upsert(profileUrl, {
+  if (found !== null && (await removedProfilesOf(found.profileUrls)).size > 0) {
+    await removePerson(profileUrl);
+    return "removed";
+  }
+
+  const current = await repositories.person.findByProfileUrl(profileUrl);
+  const known = current ?? (found === null ? authorOf(lead) : NO_DETAILS);
+  const person = await repositories.person.upsert(profileUrl, {
     company: found?.company ?? known.company,
     email: found?.email ?? known.email,
     enrichedAt: new Date(),
@@ -120,19 +135,26 @@ async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise
     name: found?.name ?? known.name,
     role: found?.role ?? known.role,
   });
+
+  await linkTo(lead, person);
+  return "linked";
 }
 
-async function findPerson(lead: LeadWithContext, profileUrl: string): Promise<Person | null> {
+async function linkPerson(lead: LeadWithContext, profileUrl: string): Promise<LookupOutcome> {
   const stored = await repositories.person.findByProfileUrl(profileUrl);
 
+  if (stored !== null && areDetailsCurrent(stored)) {
+    await linkTo(lead, stored);
+  }
+
   if (isFresh(stored)) {
-    return stored;
+    return "linked";
   }
 
   const claimKey = `engine:enrich:${profileHash(profileUrl)}`;
 
   if (!(await claimOnce(claimKey, time.FIVE_MINUTES))) {
-    return null;
+    return "paid_by_another_lead";
   }
 
   try {
@@ -140,17 +162,6 @@ async function findPerson(lead: LeadWithContext, profileUrl: string): Promise<Pe
   } finally {
     await releaseClaim(claimKey);
   }
-}
-
-async function linkPerson(lead: LeadWithContext, profileUrl: string): Promise<LookupOutcome> {
-  const person = await findPerson(lead, profileUrl);
-
-  if (person === null) {
-    return "paid_by_another_lead";
-  }
-
-  await repositories.lead.updateIfStatus(lead.id, [LeadStatus.new], { personId: person.id });
-  return "linked";
 }
 
 export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">): Promise<void> {

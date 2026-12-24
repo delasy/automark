@@ -8,6 +8,7 @@ export interface NewSignal {
   authorName: string | null;
   authorHandle: string | null;
   authorProfileUrl: string | null;
+  authorMemberUrl?: string | null;
   authorHeadline: string | null;
   companyName: string | null;
   companyDomain: string | null;

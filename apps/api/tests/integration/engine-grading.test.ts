@@ -618,7 +618,7 @@ describe("turning grades into leads on D1 (integration)", () => {
     vi.spyOn(lead, "upsertForPerson").mockImplementationOnce(async (...input) => {
       await removedPerson.add(profileHash(PROFILE_URL));
       await upsertForPerson(...input);
-      await signal.deleteByAuthorProfileUrl(PROFILE_URL);
+      await signal.deleteByAuthorProfileUrls([PROFILE_URL]);
       throw new Error("database unavailable");
     });
 

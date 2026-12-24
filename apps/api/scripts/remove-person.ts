@@ -20,17 +20,28 @@ async function ask(question: string): Promise<string> {
   });
 }
 
+async function agrees(question: string): Promise<boolean> {
+  return YES.includes((await ask(`${question} [y/N] `)).toLowerCase());
+}
+
+async function confirmUnusualLink(profileUrl: string): Promise<boolean> {
+  console.log(`  ${profileUrl}`);
+  return agrees(
+    "  This link has unusual characters and nothing is stored under it. " +
+      "Is it exactly the link they sent?",
+  );
+}
+
 async function askProfileUrl(): Promise<string> {
   while (true) {
-    const profileUrl = await removableProfileUrl(await ask("Profile link: "));
+    const profileUrl = await removableProfileUrl(await ask("Profile link: "), confirmUnusualLink);
 
     if (profileUrl !== null) {
       return profileUrl;
     }
 
     console.error(
-      "  Not a link to a person's LinkedIn, X or Reddit profile, " +
-        "or it has unusual characters and nothing is stored under it. " +
+      "  A link to a person's LinkedIn, X or Reddit profile is needed. " +
         `Paste the full link, for example ${EXAMPLE_LINK}`,
     );
   }
@@ -44,6 +55,18 @@ function printRecords({ leads, people, signals }: PersonRecords): void {
 
 function isEmpty({ leads, people, signals }: PersonRecords): boolean {
   return leads + people + signals === 0;
+}
+
+function printLinkedProfiles(profiles: readonly string[]): void {
+  if (profiles.length === 0) {
+    return;
+  }
+
+  console.log("Also stored under these links of the same person, which are removed with it:");
+
+  for (const profile of profiles) {
+    console.log(`  ${profile}`);
+  }
 }
 
 function printSameName(profiles: readonly string[], wasNameKnown: boolean): void {
@@ -77,20 +100,24 @@ async function run(): Promise<void> {
 
   const profileUrl = await askProfileUrl();
   const name = await ask("Name (leave empty if you don't know it): ");
-  const { isRemoved, names, records, sameNameProfiles } = await findStoredPerson(profileUrl, name);
+  const { isRemoved, linkedProfiles, names, records, sameNameProfiles } = await findStoredPerson(
+    profileUrl,
+    name,
+  );
 
   console.log(`\nLink:         ${profileUrl}`);
   console.log(`Stored names: ${names.join(", ") || "none"}`);
   console.log(`Removed list: ${isRemoved ? "already on it" : "not on it"}`);
+  printLinkedProfiles(linkedProfiles);
   console.log("Stored about this person:");
   printRecords(records);
   printSameName(sameNameProfiles, name !== "" || names.length > 0);
 
   const question = isRemoved
     ? "Delete whatever is left?"
-    : "Delete this and put the link on the removed list?";
+    : "Delete this and put every link of this person on the removed list?";
 
-  if (!YES.includes((await ask(`\n${question} [y/N] `)).toLowerCase())) {
+  if (!(await agrees(`\n${question}`))) {
     console.log("Nothing was changed.");
     return;
   }
@@ -112,7 +139,11 @@ async function run(): Promise<void> {
     printRecords(deleted);
   }
 
-  console.log("The link is on the removed list, so nothing is stored under it again.");
+  console.log("These links are on the removed list, so nothing is stored under them again:");
+
+  for (const link of [profileUrl, ...linkedProfiles]) {
+    console.log(`  ${link}`);
+  }
 }
 
 function printError(err: unknown): void {

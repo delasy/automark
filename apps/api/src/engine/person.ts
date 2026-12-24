@@ -6,6 +6,7 @@ const LINKEDIN_HOST = "linkedin.com";
 const REDDIT_HOST = "reddit.com";
 const X_HOST = "x.com";
 const LINKEDIN_MEMBER_PATH = /^[Ii][Nn]\/AC[ow]AA/;
+const LINKEDIN_MEMBER_ID = /^(?:urn:li:\w+:)?(AC[ow]AA[\w-]+)$/;
 
 const HOST_ALIASES: ReadonlyMap<string, string> = new Map([
   ["twitter.com", X_HOST],
@@ -28,6 +29,10 @@ const LINKEDIN_PERSON = /^https:\/\/linkedin\.com\/in\/([^/]+)$/;
 const COMPANY_KEY = /^(?:company:|https:\/\/linkedin\.com\/(?!in(?:\/|$)))./;
 
 type AuthorFields = Pick<Signal, "authorHandle" | "authorProfileUrl" | "source">;
+
+interface LinkedAuthor extends AuthorFields {
+  authorMemberUrl?: string | null;
+}
 
 interface StoredByHandle {
   authors: HandleAuthor[];
@@ -85,6 +90,11 @@ export function canonicalProfileUrl(url: string): string | null {
   }
 
   return [`https://${host}`, ...segments].join("/");
+}
+
+export function linkedInMemberUrl(identity: string): string | null {
+  const memberId = LINKEDIN_MEMBER_ID.exec(identity)?.[1];
+  return memberId === undefined ? null : `https://${LINKEDIN_HOST}/in/${memberId}`;
 }
 
 export function profileHash(canonicalUrl: string): string {
@@ -148,8 +158,8 @@ export async function removedProfilesOf(profileUrls: readonly string[]): Promise
   return new Set(urls.filter((url) => removed.has(profileHash(url))));
 }
 
-export async function removedAuthorsOf(signals: readonly AuthorFields[]): Promise<Set<string>> {
-  return removedProfilesOf(signals.map(authorProfileUrlOf).filter((url) => url !== null));
+function authorLinksOf(author: LinkedAuthor): string[] {
+  return [authorProfileUrlOf(author), author.authorMemberUrl ?? null].filter((url) => url !== null);
 }
 
 export async function storedByHandle(canonicalUrl: string): Promise<StoredByHandle> {
@@ -176,6 +186,10 @@ export async function storedByHandle(canonicalUrl: string): Promise<StoredByHand
   };
 }
 
+async function addToRemovedList(canonicalUrl: string): Promise<void> {
+  await repositories.removedPerson.add(profileHash(canonicalUrl));
+}
+
 export async function removePerson(profileUrl: string): Promise<PersonRecords> {
   const canonicalUrl = canonicalProfileUrl(profileUrl);
 
@@ -183,12 +197,34 @@ export async function removePerson(profileUrl: string): Promise<PersonRecords> {
     throw new Error("A person can only be removed by an http or https profile URL");
   }
 
-  await repositories.removedPerson.add(profileHash(canonicalUrl));
-  const { authors, leadKeys } = await storedByHandle(canonicalUrl);
-  const leads = await repositories.lead.deleteByProfileUrl(canonicalUrl, leadKeys);
-  const linkedSignals = await repositories.signal.deleteByAuthorProfileUrl(canonicalUrl);
-  const handleSignals = await repositories.signal.deleteByIds(authors.map(({ id }) => id));
-  const people = await repositories.person.deleteByProfileUrl(canonicalUrl);
+  await addToRemovedList(canonicalUrl);
+  const links = await repositories.signal.listConnectedProfileUrls(canonicalUrl);
+  await Promise.all(links.filter((link) => link !== canonicalUrl).map(addToRemovedList));
+  const deleted: PersonRecords = { leads: 0, people: 0, signals: 0 };
 
-  return { leads, people, signals: linkedSignals + handleSignals };
+  for (const link of links) {
+    const { authors, leadKeys } = await storedByHandle(link);
+    deleted.leads += await repositories.lead.deleteByProfileUrl(link, leadKeys);
+    deleted.people += await repositories.person.deleteByProfileUrl(link);
+    deleted.signals += await repositories.signal.deleteByIds(authors.map(({ id }) => id));
+  }
+
+  deleted.signals += await repositories.signal.deleteByAuthorProfileUrls(links);
+  return deleted;
+}
+
+export async function removedAuthorsOf(signals: readonly LinkedAuthor[]): Promise<Set<string>> {
+  const authors = signals.map(authorLinksOf);
+  const removed = await removedProfilesOf(authors.flat());
+  const links = new Set(
+    authors.filter((author) => author.some((link) => removed.has(link))).flat(),
+  );
+
+  for (const link of links) {
+    if (!removed.has(link)) {
+      await removePerson(link);
+    }
+  }
+
+  return links;
 }

@@ -11,6 +11,7 @@ const {
   mockDeleteUnusedOauthClients,
   mockDispatchDueQueries,
   mockEnqueueDigests,
+  mockFinishRemovals,
   mockReplaceDeadSearches,
   mockRestartClocks,
   mockTeamPlanBillingService,
@@ -20,12 +21,16 @@ const {
   mockDeleteUnusedOauthClients: vi.fn(async () => undefined),
   mockDispatchDueQueries: vi.fn(async () => undefined),
   mockEnqueueDigests: vi.fn(async () => undefined),
+  mockFinishRemovals: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
   mockRestartClocks: vi.fn(async () => undefined),
   mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
 }));
 
-vi.mock("../../src/engine/cleanup.js", () => ({ deleteOldSignals: mockDeleteOldSignals }));
+vi.mock("../../src/engine/cleanup.js", () => ({
+  deleteOldSignals: mockDeleteOldSignals,
+  finishRemovals: mockFinishRemovals,
+}));
 vi.mock("../../src/engine/digest.js", () => ({ enqueueDigests: mockEnqueueDigests }));
 vi.mock("../../src/engine/dispatcher.js", () => ({ dispatchDueQueries: mockDispatchDueQueries }));
 vi.mock("../../src/engine/replace-searches.js", () => ({
@@ -78,7 +83,7 @@ describe("runCron", () => {
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
   });
 
-  it("restarts the clocks, sends the digests and deletes unused assistants at 07:00 UTC even when the cleanup fails, and reports it", async () => {
+  it("finishes removals, restarts the clocks, sends the digests and deletes unused assistants at 07:00 UTC even when the cleanup fails, and reports it", async () => {
     const err = new Error("cleanup failed");
     mockDeleteOldSignals.mockRejectedValueOnce(err);
 
@@ -87,6 +92,7 @@ describe("runCron", () => {
     expect(mockCaptureException).toHaveBeenCalledExactlyOnceWith(err, {
       extra: { cron: "0 7 * * *", job: "engine-cleanup" },
     });
+    expect(mockFinishRemovals).toHaveBeenCalledExactlyOnceWith();
     expect(mockRestartClocks).toHaveBeenCalledExactlyOnceWith();
     expect(mockEnqueueDigests).toHaveBeenCalledExactlyOnceWith();
     expect(mockDeleteUnusedOauthClients).toHaveBeenCalledExactlyOnceWith();
