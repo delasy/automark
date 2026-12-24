@@ -99,7 +99,7 @@ Should You wish to Submit work that is not Your original creation, You may Submi
 
 We may, but are under no obligation to, include the Contribution You Submitted to Us into the Material.
 
-We agree to (sub)license the Contribution or any Materials containing, based on or derived from Your Contribution under the terms of any licenses that qualify as [Free Software](https://www.gnu.org/philosophy/free-sw.html) as defined by the Free Software Foundation and at the same time qualify as [Open Source](https://opensource.org/osd) as defined by the Open Source Initiative. For clarification, should We make available any Material under a non-free or non-open license, We must make a version of such Material available under a free and open license too.
+We agree to (sub)license the Contribution or any Materials containing, based on or derived from Your Contribution under the terms of any licenses that qualify as [Free Software](https://www.gnu.org/philosophy/free-sw.html) as defined by the Free Software Foundation and at the same time qualify as [Open Source](https://opensource.org/osd) as defined by the Open Source Initiative. For clarification, should We make available any Material under a non-free or non-open license, We must make a version of such Material available under a free and open license too. This does not require Us to publish changes We only host.
 
 We agree to license patents owned or controlled by You only to the extent necessary to (sub)license Your Contribution(s) and the combination of Your Contribution(s) with the Material under any license this Agreement allows, free or commercial.
 
