@@ -1,0 +1,116 @@
+apps/api/src/engine/profile/plan-searches.ts
+  s_c8ce0f90135e56::t_e5037987411008 48,87,89-93
+apps/api/tests/unit/engine/tools/get-playbook.tool.test.ts
+  s_c8ce0f90135e56::t_0f69323b686b4e 81-98
+apps/api/src/engine/subscriptions.ts
+  s_c8ce0f90135e56::t_e5037987411008 25-28
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_c8ce0f90135e56::t_e5037987411008 29
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_0caaad4cf25fac 36
+packages/emails/tests/render.test.ts
+  s_c8ce0f90135e56::t_0caaad4cf25fac 297
+apps/web/src/content/legal/privacy.ts
+  s_c8ce0f90135e56::t_e5037987411008 37
+apps/api/tests/integration/engine-replace-searches.test.ts
+  s_c8ce0f90135e56::t_a71627c3b8e019 6
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 52-53,56-61
+apps/api/src/engine/sources/x-followers.ts
+  s_c8ce0f90135e56::t_e5037987411008 1-60,66-106,108-113
+  s_c8ce0f90135e56::t_0caaad4cf25fac 61-65,107
+apps/api/tests/integration/engine-report.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 152-166
+  s_c8ce0f90135e56::t_a30276697552de 1,24
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 327,349,579,581,605-624
+  s_c8ce0f90135e56::t_7cf58164f783fe 625-628
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_e5037987411008 112
+apps/api/src/engine/sources/x.ts
+  s_c8ce0f90135e56::t_e5037987411008 11,79-82,84
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 26,31
+apps/api/src/engine/fingerprint.ts
+  s_c8ce0f90135e56::t_e5037987411008 33-36,38-39,42-43
+apps/api/src/engine/profile/change-tracking.ts
+  s_c8ce0f90135e56::t_e5037987411008 11,147-152,260,268-272,274-282,299-301,303,343-346,348
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 40
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 46-51,96-97,101-105,419-452,454,456-463,483-487,497,509-510,513-518
+  s_c8ce0f90135e56::t_a71627c3b8e019 6
+  s_c8ce0f90135e56::t_a30276697552de 16,418,453,455,464-481
+  s_c8ce0f90135e56::t_33f879d8441db1 106-107,482
+apps/api/tests/helpers/engine-profile.ts
+  s_c8ce0f90135e56::t_a30276697552de 25
+apps/api/src/engine/pace.ts
+  s_c8ce0f90135e56::t_e5037987411008 37-40
+apps/api/src/engine/sources/linkedin.ts
+  s_c8ce0f90135e56::t_e5037987411008 4,48,126,175-190,193
+packages/storage-values/src/engine.ts
+  s_c8ce0f90135e56::t_e5037987411008 66-67,78,86
+apps/api/tests/integration/engine-x-followers.test.ts
+  s_c8ce0f90135e56::t_4d93ca68421ae5 77-80,278-280,282,323,325,328
+  s_c8ce0f90135e56::t_0f69323b686b4e 281,283-284,289,295,303-308,316,327
+  s_c8ce0f90135e56::t_bae66c652f517c 105,115,244
+  s_c8ce0f90135e56::t_a71627c3b8e019 1-76,81-104,106-110,112-114,116-143,145-177,189-243,245-277,285-288,290,293-294,297-302,309-311,313-315,317-322,324,326,329-333
+  s_c8ce0f90135e56::t_0caaad4cf25fac 111,144,178-188,291-292,296,312
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_a30276697552de 54
+  s_c8ce0f90135e56::t_e5037987411008 11-12,21,24,31-43,66-72,97,100,107,115,176-179
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_e5037987411008 32-33,353-354,676-677
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 124,130,134,138-161,216-217,225,273-317,613,617,622,628
+packages/emails/src/templates/NewLeads.tsx
+  s_c8ce0f90135e56::t_0caaad4cf25fac 58
+apps/api/src/engine/profile/team-product.ts
+  s_c8ce0f90135e56::t_e5037987411008 40,44,57,62-63
+apps/api/src/engine/grading/lead-score.ts
+  s_c8ce0f90135e56::t_e5037987411008 3,28
+apps/api/src/engine/profile/searches.ts
+  s_c8ce0f90135e56::t_e5037987411008 42,51,57-76
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_b071d03231ea12 119-126,281-282
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 178,204-214
+  s_c8ce0f90135e56::t_f6d5a9f5888d2f 215-216
+apps/api/src/engine/profile/constants.ts
+  s_c8ce0f90135e56::t_e5037987411008 31
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_b071d03231ea12 23,34-36,87-93
+  s_c8ce0f90135e56::t_f72b1de793fbae 94
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_c8ce0f90135e56::t_b071d03231ea12 33-37
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_e5037987411008 5
+apps/api/tests/integration/engine-extend-searches.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 195-202,221-223
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 184-199
+apps/api/src/engine/tools/get-report.tool.ts
+  s_c8ce0f90135e56::t_e5037987411008 29-36
+apps/api/tests/unit/engine/fingerprint.test.ts
+  s_c8ce0f90135e56::t_7fb61bf0a3cf78 82-105
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_0f69323b686b4e 146
+apps/api/src/engine/tools/playbook.ts
+  s_c8ce0f90135e56::t_0f69323b686b4e 17,90
+apps/api/tests/integration/engine-digest.test.ts
+  s_c8ce0f90135e56::t_0caaad4cf25fac 246,249,251,274,276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8c0ac0b19e9dbc0f1a757b96af72aad0e73127ed",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
