@@ -20,7 +20,7 @@ output "static_assets_bucket" {
 }
 
 output "cdn_url" {
-  description = "CDN_URL for the dev api (https://dev.cdn.huglead.example, no trailing slash)."
+  description = "CDN_URL for the dev api (https://dev.cdn.huglead.com, no trailing slash)."
   value       = module.static_assets.cdn_url
 }
 
@@ -63,4 +63,9 @@ output "d1_database_name" {
 output "kv_namespace_ids" {
   description = "Dev KV namespace IDs, keyed by the worker binding name they belong to in wrangler config."
   value       = module.kv.namespace_ids
+}
+
+output "queue_names" {
+  description = "Dev queue names, keyed by suffix (the `queue` a wrangler producer or consumer entry takes)."
+  value       = module.queues.queue_names
 }

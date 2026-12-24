@@ -60,7 +60,7 @@ describe("GET /api/onboarding/team-suggestion (integration)", () => {
     });
   });
 
-  it("suggests Huglead and the first free of huglead, huglead-2 … for ada@huglead.example", async () => {
+  it("suggests Huglead and the first free of huglead, huglead-2 … for ada@huglead.com", async () => {
     const candidates = [
       "huglead",
       ...Array.from({ length: 98 }, (_, i) => `huglead-${String(i + 2)}`),
@@ -72,7 +72,7 @@ describe("GET /api/onboarding/team-suggestion (integration)", () => {
     const takenSet = new Set(taken.map((team) => team.slug));
     const expected = candidates.find((slug) => !isReservedTeamSlug(slug) && !takenSet.has(slug));
 
-    expect(await suggestionFor(`ada-${tag}@huglead.example`)).toEqual({
+    expect(await suggestionFor(`ada-${tag}@huglead.com`)).toEqual({
       name: "Huglead",
       slug: expected,
     });

@@ -99,17 +99,21 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 
 ## Production checklist
 
-1. **Cloudflare.** Add your domain as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
+1. **Cloudflare.** Add `huglead.com` as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
 2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
-3. **Resend.** Verify `mail.huglead.example`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
-4. **Paddle.** Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
+3. **Resend.** Verify `mail.huglead.com`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
+4. **Paddle.** Work in a Paddle sandbox account first. Create one product with a monthly and a yearly recurring price per plan. Each plan also needs a variant with a 7-day trial. `custom_data.lookup_key` names each price, for example `team_month` or `team_month_trial`. See `apps/api/src/lib/payments/paddle-price-catalog.ts` for the exact contract. Approve your domain, then create:
    - an API key;
    - a client-side token;
-   - a notification destination for `https://api.huglead.example/api/webhooks/paddle`, whose secret you keep.
-5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.example/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
+   - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.
+
+   Production stays on the sandbox (`paddle_environment = "sandbox"`) until the MCP server is live, so nobody is charged for a product that does not answer yet. To switch, repeat this step in the live Paddle account, put its values and `paddle_environment = "production"` in `terraform.tfvars`, then apply and deploy again.
+
+5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
-7. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
-8. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Then run:
+7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
+8. **GitHub.** Create a token that can manage the repository's Actions variables and secrets.
+9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. Change `paddle_environment` from the example's `production` to `sandbox`. Then run:
 
    ```sh
    AWS_PROFILE=<profile> ./dx.sh bun run --cwd packages/iac plan:prod
@@ -118,21 +122,24 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 
    `dx.sh` forwards `AWS_PROFILE` itself, so you don't need `DX_FORWARD` here. `terraform.tfvars`, state and plan files hold secrets. They are gitignored, so never commit or share them. The apply creates the following:
    - D1, KV, the public R2 bucket and its CDN domain;
+   - the `huglead-jobs` queue and its dead-letter queue, `huglead-jobs-dlq`;
    - Turnstile;
    - the Worker custom domains, the zone TLS settings and the CDN response headers;
    - a scoped deploy token;
    - every Actions variable and secret listed below.
 
-   The dev environment (`plan:dev`, `apply:dev`, then `output:dev`) creates the dev bucket and Turnstile widget and prints their `.env` lines.
+   The dev environment (`plan:dev`, `apply:dev`, then `output:dev`) creates the dev bucket, Turnstile widget, D1, KV and queues, and prints the `.env` lines for the bucket and the widget.
 
-9. **Deploy.** Merge to `main`.
+10. **Deploy.** Merge to `main`, or run the `Deploy` workflow by hand.
+
+    The custom domains for the web and api Workers need those Workers to exist, so the first apply may stop at `module.worker_domains`. The rest of the apply still goes through. In that case, deploy once: the deploy creates the Workers, then fails its smoke test because the hostnames don't answer yet. Run `apply:prod` again to attach the domains, then deploy again to see the smoke test pass.
 
 Prod Terraform publishes these GitHub Actions entries, and you don't set any of them by hand.
 
 **Secrets:**
 
 - `CLOUDFLARE_API_TOKEN`: the deploy token.
-- `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `BETTER_AUTH_SECRET`, `GOOGLE_OAUTH_CLIENT_SECRET`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY`.
+- `WORKER_SECRETS_JSON`: the api Worker's secrets, which the deploy passes to `wrangler deploy --secrets-file`. They are `APIFY_TOKEN`, `BETTER_AUTH_SECRET`, `CONTEXT_DEV_API_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET`, `OPENROUTER_API_KEY`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET`, `R2_PUBLIC_ACCESS_KEY_ID`, `R2_PUBLIC_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, `SOCIALDATA_API_KEY`, `TREG_TOKEN`, `TURNSTILE_SECRET_KEY` and `WEBHOOK_SECRET`. Terraform generates `BETTER_AUTH_SECRET` and `WEBHOOK_SECRET`. An optional key you left empty is published as an empty string.
 
 **Variables:**
 

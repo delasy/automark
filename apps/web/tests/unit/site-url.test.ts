@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { canonicalPageMetadata, siteBaseUrl, siteUrl } from "../../src/lib/site-url";
 
 vi.mock("../../src/env/client", () => ({
-  clientEnv: { NEXT_PUBLIC_APP_URL: "https://huglead.example//" },
+  clientEnv: { NEXT_PUBLIC_APP_URL: "https://huglead.com//" },
 }));
 
-const BASE = "https://huglead.example";
+const BASE = "https://huglead.com";
 
 describe("siteUrl", () => {
   it("drops the app URL's trailing slashes and joins a path onto it", () => {

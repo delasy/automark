@@ -13,7 +13,7 @@ export function EmailChanged(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="your huglead email was changed"
     >
       <Text style={heading}>your email was changed</Text>

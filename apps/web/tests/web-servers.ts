@@ -12,7 +12,7 @@ import {
 
 type WebServers = NonNullable<PlaywrightTestConfig["webServer"]>;
 
-export const e2eCdnUrl = "https://dev.cdn.huglead.example";
+export const e2eCdnUrl = "https://dev.cdn.huglead.com";
 
 const apiVars: Readonly<Record<string, string>> = {
   APP_URL: webOrigin,

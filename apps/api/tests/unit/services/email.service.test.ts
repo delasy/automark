@@ -92,8 +92,8 @@ const {
   mockEnv: {
     E2E: false,
     RESEND_API_KEY: "re_test_key" as string | undefined,
-    APP_URL: "https://huglead.example",
-    CDN_URL: "https://dev.cdn.huglead.example",
+    APP_URL: "https://huglead.com",
+    CDN_URL: "https://dev.cdn.huglead.com",
   },
 }));
 
@@ -112,9 +112,9 @@ vi.mock("@huglead/emails", () => ({
 vi.mock("@huglead/shared/constants", async (importOriginal) => ({
   httpStatus: (await importOriginal<typeof import("@huglead/shared/constants")>()).httpStatus,
   emails: {
-    hello: "hello@huglead.example",
-    helloSender: "hello@mail.huglead.example",
-    support: "support@huglead.example",
+    hello: "hello@huglead.com",
+    helloSender: "hello@mail.huglead.com",
+    support: "support@huglead.com",
   },
   planLabels: { solo: "Solo", team: "Team", business: "Business", enterprise: "Enterprise" },
   routes: {
@@ -166,17 +166,17 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   mockEnv.E2E = false;
   mockEnv.RESEND_API_KEY = "re_test_key";
-  mockEnv.APP_URL = "https://huglead.example";
-  mockEnv.CDN_URL = "https://dev.cdn.huglead.example";
+  mockEnv.APP_URL = "https://huglead.com";
+  mockEnv.CDN_URL = "https://dev.cdn.huglead.com";
   mockRenderMagicLinkEmail.mockReturnValue({
     subject: "Your Huglead login link",
-    html: "<p>log in at https://huglead.example/api/auth/magic-link/verify?token=m</p>",
-    text: "log in at https://huglead.example/api/auth/magic-link/verify?token=m",
+    html: "<p>log in at https://huglead.com/api/auth/magic-link/verify?token=m</p>",
+    text: "log in at https://huglead.com/api/auth/magic-link/verify?token=m",
   });
   mockRenderPasswordChangedEmail.mockReturnValue({
     subject: "Your password was changed",
-    html: "<p>your password was changed, contact support@huglead.example</p>",
-    text: "your password was changed, contact support@huglead.example",
+    html: "<p>your password was changed, contact support@huglead.com</p>",
+    text: "your password was changed, contact support@huglead.com",
   });
   mockRenderPlanDowngradeDroppedEmail.mockReturnValue({
     subject: "Alpha stays on Business",
@@ -207,7 +207,7 @@ describe("EmailService constructor", () => {
 
     await new EmailService().sendMagicLink(
       "alice@huglead.com",
-      "https://api.huglead.example/login-link",
+      "https://api.huglead.com/login-link",
     );
 
     expect(lastSend().headers.get("Authorization")).toBe("Bearer re_test_key");
@@ -219,7 +219,7 @@ describe("EmailService constructor", () => {
 
     await new EmailService().sendMagicLink(
       "alice@huglead.com",
-      "https://api.huglead.example/login-link",
+      "https://api.huglead.com/login-link",
     );
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -235,7 +235,7 @@ describe("EmailService constructor", () => {
         service.sendChangeEmailConfirmation(
           "alice@huglead.com",
           "new@huglead.com",
-          "https://api.huglead.example/verify",
+          "https://api.huglead.com/verify",
         ),
     },
     {
@@ -244,7 +244,7 @@ describe("EmailService constructor", () => {
       recipient: "new@huglead.com",
       typed: ["new@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendChangeEmailVerification("new@huglead.com", "https://huglead.example/verify"),
+        service.sendChangeEmailVerification("new@huglead.com", "https://huglead.com/verify"),
     },
     {
       method: "sendEmailChanged",
@@ -260,7 +260,7 @@ describe("EmailService constructor", () => {
       recipient: "alice@huglead.com",
       typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendEmailVerification("alice@huglead.com", "https://api.huglead.example/verify"),
+        service.sendEmailVerification("alice@huglead.com", "https://api.huglead.com/verify"),
     },
     {
       method: "sendMagicLink",
@@ -268,7 +268,7 @@ describe("EmailService constructor", () => {
       recipient: "alice@huglead.com",
       typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendMagicLink("alice@huglead.com", "https://api.huglead.example/login-link"),
+        service.sendMagicLink("alice@huglead.com", "https://api.huglead.com/login-link"),
     },
     {
       method: "sendPasswordReset",
@@ -276,7 +276,7 @@ describe("EmailService constructor", () => {
       recipient: "alice@huglead.com",
       typed: ["alice@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendPasswordReset("alice@huglead.com", "https://huglead.example/reset-password"),
+        service.sendPasswordReset("alice@huglead.com", "https://huglead.com/reset-password"),
     },
     {
       method: "sendTeamInvite",
@@ -331,10 +331,7 @@ describe("EmailService Resend transport", () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 
     await expect(
-      new EmailService().sendMagicLink(
-        "alice@huglead.com",
-        "https://api.huglead.example/login-link",
-      ),
+      new EmailService().sendMagicLink("alice@huglead.com", "https://api.huglead.com/login-link"),
     ).resolves.toBeUndefined();
   });
 
@@ -344,10 +341,7 @@ describe("EmailService Resend transport", () => {
     );
 
     await expect(
-      new EmailService().sendMagicLink(
-        "alice@huglead.com",
-        "https://api.huglead.example/login-link",
-      ),
+      new EmailService().sendMagicLink("alice@huglead.com", "https://api.huglead.com/login-link"),
     ).rejects.toThrow("Resend send failed (application_error): HTTP 502");
   });
 
@@ -360,10 +354,7 @@ describe("EmailService Resend transport", () => {
     );
 
     await expect(
-      new EmailService().sendMagicLink(
-        "alice@huglead.com",
-        "https://api.huglead.example/login-link",
-      ),
+      new EmailService().sendMagicLink("alice@huglead.com", "https://api.huglead.com/login-link"),
     ).rejects.toThrow("Resend send failed (application_error): HTTP 500");
   });
 
@@ -373,7 +364,7 @@ describe("EmailService Resend transport", () => {
 
     const sent = new EmailService().sendMagicLink(
       "alice@huglead.com",
-      "https://api.huglead.example/login-link",
+      "https://api.huglead.com/login-link",
     );
 
     await expect(sent).rejects.toThrow(

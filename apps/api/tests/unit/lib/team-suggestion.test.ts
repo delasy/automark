@@ -38,7 +38,7 @@ const domainLabel = fc.stringMatching(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).filter((labe
 
 describe("suggestTeamName", () => {
   it.each([
-    ["ada@huglead.example", "Huglead"],
+    ["ada@huglead.com", "Huglead"],
     ["x@mail.huglead-labs.co.uk", "Huglead Labs"],
     ["x@ops.huglead.com.au", "Huglead"],
     ["Ada@HUGLEAD.AI", "Huglead"],

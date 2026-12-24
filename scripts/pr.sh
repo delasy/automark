@@ -104,7 +104,7 @@ publish_shots() {
   if [ -n "$tip" ] && [ "$(git rev-parse "$tip^{tree}" 2>/dev/null)" = "$tree" ]; then
     sha=$tip
   else
-    sha=$(GIT_AUTHOR_NAME=factory GIT_AUTHOR_EMAIL=factory@huglead.example GIT_COMMITTER_NAME=factory GIT_COMMITTER_EMAIL=factory@huglead.example \
+    sha=$(GIT_AUTHOR_NAME=factory GIT_AUTHOR_EMAIL=factory@huglead.com GIT_COMMITTER_NAME=factory GIT_COMMITTER_EMAIL=factory@huglead.com \
       git commit-tree "$tree" ${tip:+-p "$tip"} -m "factory shots: $name") || { echo "FAIL: git commit-tree"; exit 1; }
     remote=$(git push --quiet --no-verify origin "$sha:$ref" 2>&1) || { echo "FAIL: git push $ref — $(last "$remote")"; exit 1; }
   fi

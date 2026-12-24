@@ -34,7 +34,7 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 vi.mock("../../../src/env.js", () => ({
-  env: { BASE_URL: "https://api.huglead.example", APP_URL: "https://huglead.example" },
+  env: { BASE_URL: "https://api.huglead.com", APP_URL: "https://huglead.com" },
 }));
 
 vi.mock("../../../src/lib/auth-google-revoke.js", () => ({
@@ -108,14 +108,14 @@ describe("AccountService.resolveLoginMethod", () => {
     expect(mockHandler).toHaveBeenCalledTimes(1);
 
     const request = mockHandler.mock.calls[0]?.[0];
-    expect(request?.url).toBe("https://api.huglead.example/api/auth/sign-in/magic-link");
+    expect(request?.url).toBe("https://api.huglead.com/api/auth/sign-in/magic-link");
     expect(request?.method).toBe("POST");
     expect(request?.headers.get("content-type")).toBe("application/json");
     expect(await request?.text()).toBe(
       JSON.stringify({
         email: "alice@huglead.com",
-        callbackURL: `https://huglead.example${routes.dashboard}`,
-        errorCallbackURL: `https://huglead.example${routes.login}`,
+        callbackURL: `https://huglead.com${routes.dashboard}`,
+        errorCallbackURL: `https://huglead.com${routes.login}`,
       }),
     );
   });
@@ -178,8 +178,8 @@ describe("AccountService.resolveLoginMethod", () => {
 
     expect(JSON.parse((await mockHandler.mock.calls[0]?.[0]?.text()) ?? "")).toEqual({
       email: "alice@huglead.com",
-      callbackURL: `https://huglead.example${postSignInPath(returnPath)}`,
-      errorCallbackURL: `https://huglead.example${withReturnPath(routes.login, returnPath)}`,
+      callbackURL: `https://huglead.com${postSignInPath(returnPath)}`,
+      errorCallbackURL: `https://huglead.com${withReturnPath(routes.login, returnPath)}`,
     });
   });
 

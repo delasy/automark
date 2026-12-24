@@ -15,7 +15,7 @@ export function PlanDowngradeDropped(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="your scheduled downgrade didn't apply"
     >
       <Text style={heading}>your downgrade to {PLAN_TOKEN} didn&apos;t apply</Text>

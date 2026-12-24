@@ -7,7 +7,7 @@ import {
   withReturnPath,
 } from "../../src/utils/return-path.util.js";
 
-const SITE_ORIGINS = ["https://huglead.example", "http://localhost:3000"] as const;
+const SITE_ORIGINS = ["https://huglead.com", "http://localhost:3000"] as const;
 
 const PIECES = [
   "/",

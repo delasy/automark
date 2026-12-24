@@ -7,6 +7,8 @@ locals {
   kv_namespaces = {
     "CACHE" = "cache"
   }
+
+  queues = ["jobs", "jobs-dlq"]
 }
 
 module "static_assets" {
@@ -54,4 +56,12 @@ module "kv" {
   cloudflare_account_id = var.cloudflare_account_id
   name_prefix           = local.name
   namespaces            = local.kv_namespaces
+}
+
+module "queues" {
+  source = "../../modules/queues"
+
+  cloudflare_account_id = var.cloudflare_account_id
+  name_prefix           = local.name
+  queues                = local.queues
 }

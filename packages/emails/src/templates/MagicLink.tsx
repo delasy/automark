@@ -11,7 +11,7 @@ export function MagicLink(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="your huglead login link"
     >
       <Text style={heading}>log in to huglead</Text>

@@ -13,6 +13,7 @@ variable "permission_group_names" {
   description = "Exact account permission-group names granted to the deploy token: what `wrangler d1 migrations apply`, `wrangler deploy` and the OpenNext cache upload need. Every name must resolve exactly once or planning fails."
   default = [
     "D1 Write",
+    "Queues Write",
     "Workers KV Storage Write",
     "Workers Scripts Write",
   ]

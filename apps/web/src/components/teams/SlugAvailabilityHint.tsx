@@ -10,12 +10,12 @@ interface SlugAvailabilityHintProps {
 }
 
 export function SlugAvailabilityHint({ slug, status }: Readonly<SlugAvailabilityHintProps>) {
-  const teamUrl = <span className="font-mono">{`huglead.example/${slug}`}</span>;
+  const teamUrl = <span className="font-mono">{`huglead.com/${slug}`}</span>;
 
   if (status.state === "idle") {
     return (
       <Text className="text-xs text-fg-muted">
-        Your team&apos;s URL: <span className="font-mono">huglead.example/your-team</span>
+        Your team&apos;s URL: <span className="font-mono">huglead.com/your-team</span>
       </Text>
     );
   }

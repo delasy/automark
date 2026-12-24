@@ -12,7 +12,7 @@ export function ChangeEmailConfirmation(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="approve the email change on your huglead account"
     >
       <Text style={heading}>approve your email change</Text>

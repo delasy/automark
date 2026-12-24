@@ -11,7 +11,7 @@ export function EmailVerification(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="confirm your email address for huglead"
     >
       <Text style={heading}>confirm your email</Text>

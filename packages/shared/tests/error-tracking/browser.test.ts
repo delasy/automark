@@ -59,7 +59,7 @@ describe("isBrowserNoiseError", () => {
     const stack = [
       "TypeError: x is undefined",
       `    at inject (${filename}:10:4)`,
-      "    at render (https://app.huglead.example/_next/static/chunks/app.js:1:1)",
+      "    at render (https://app.huglead.com/_next/static/chunks/app.js:1:1)",
     ].join("\n");
 
     expect(isBrowserNoiseError(errorWithStack("x is undefined", stack))).toBe(true);
@@ -68,7 +68,7 @@ describe("isBrowserNoiseError", () => {
   it("keeps an error of ours that an extension frame only called into", () => {
     const stack = [
       "TypeError: x is undefined",
-      "    at render (https://app.huglead.example/_next/static/chunks/app.js:1:1)",
+      "    at render (https://app.huglead.com/_next/static/chunks/app.js:1:1)",
       "    at inject (chrome-extension://abcdef/content.js:10:4)",
     ].join("\n");
 

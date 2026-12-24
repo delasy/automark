@@ -5,7 +5,7 @@ import { resolveLinkRel } from "../../src/utils/link-rel.util.js";
 const PARTNER_REL = "noopener";
 const EXTERNAL_REL = "nofollow noopener noreferrer";
 const PARTNER_DOMAINS = ["partner.example"] as const;
-const HUGLEAD_DOMAIN = "huglead.example";
+const HUGLEAD_DOMAIN = "huglead.com";
 const FIRST_PARTY_REL = "noopener noreferrer";
 
 function isOnDomain(hostname: string, domain: string): boolean {
@@ -90,7 +90,7 @@ describe("resolveLinkRel", () => {
     );
   });
 
-  it("keeps the caller's own rel on huglead.example and its subdomains, never adding nofollow", () => {
+  it("keeps the caller's own rel on huglead.com and its subdomains, never adding nofollow", () => {
     fc.assert(
       fc.property(hrefOnHost(hugleadHost), firstPartyRel, (href, ownRel) => {
         expect(resolveLinkRel(href, ownRel)).toBe(ownRel);

@@ -14,7 +14,7 @@ export function TeamInvite(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="you've been invited to a team on huglead"
     >
       <Text style={heading}>you&apos;ve been invited to {TEAM_NAME_TOKEN}</Text>

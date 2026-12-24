@@ -11,7 +11,7 @@ export function ChangeEmailVerification(): React.ReactElement {
   return (
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
-      footerLinkLabel="huglead.example"
+      footerLinkLabel="huglead.com"
       preview="confirm your new email address for huglead"
     >
       <Text style={heading}>confirm your new email</Text>

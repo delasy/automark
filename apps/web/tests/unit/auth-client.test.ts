@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../src/env/client", () => ({
-  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.huglead.example" },
+  clientEnv: { NEXT_PUBLIC_API_URL: "https://api.huglead.com" },
 }));
 
 const authFetch = vi.fn<typeof fetch>(() => Promise.resolve(Response.json({})));
@@ -29,16 +29,16 @@ describe("auth client", () => {
   it("sends password sign-ins to the API's auth routes", async () => {
     const { signIn } = await import("../../src/lib/auth-client");
 
-    await signIn.email({ email: "ada@huglead.example", password: "correct horse" });
+    await signIn.email({ email: "ada@huglead.com", password: "correct horse" });
 
-    expect(requestedUrl()).toBe("https://api.huglead.example/api/auth/sign-in/email");
+    expect(requestedUrl()).toBe("https://api.huglead.com/api/auth/sign-in/email");
   });
 
   it("sends magic link requests through the magic link plugin", async () => {
     const { signIn } = await import("../../src/lib/auth-client");
 
-    await signIn.magicLink({ email: "ada@huglead.example" });
+    await signIn.magicLink({ email: "ada@huglead.com" });
 
-    expect(requestedUrl()).toBe("https://api.huglead.example/api/auth/sign-in/magic-link");
+    expect(requestedUrl()).toBe("https://api.huglead.com/api/auth/sign-in/magic-link");
   });
 });

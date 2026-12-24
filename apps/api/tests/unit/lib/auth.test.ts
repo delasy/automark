@@ -84,11 +84,11 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
 
 const { mockEnv } = vi.hoisted(() => ({
   mockEnv: {
-    APP_URL: "https://huglead.example",
-    BASE_URL: "https://api.huglead.example",
+    APP_URL: "https://huglead.com",
+    BASE_URL: "https://api.huglead.com",
     BETTER_AUTH_SECRET: "secret",
-    CORS_ORIGIN: ["https://huglead.example", "*"],
-    COOKIE_DOMAIN: ".huglead.example",
+    CORS_ORIGIN: ["https://huglead.com", "*"],
+    COOKIE_DOMAIN: ".huglead.com",
     TURNSTILE_SECRET_KEY: "turnstile-secret",
     GOOGLE_OAUTH_CLIENT_ID: "google-login-client-id" as string | undefined,
     GOOGLE_OAUTH_CLIENT_SECRET: "google-login-client-secret",
@@ -162,12 +162,12 @@ describe("lib/auth", () => {
   it("delegates sendEmailVerification to the email service with the email and url", async () => {
     await getConfig().sendEmailVerification({
       email: "alice@huglead.com",
-      url: "https://api.huglead.example/api/auth/verify-email?token=v",
+      url: "https://api.huglead.com/api/auth/verify-email?token=v",
     });
 
     expect(mockSendEmailVerification).toHaveBeenCalledWith(
       "alice@huglead.com",
-      "https://api.huglead.example/api/auth/verify-email?token=v",
+      "https://api.huglead.com/api/auth/verify-email?token=v",
     );
   });
 
@@ -178,7 +178,7 @@ describe("lib/auth", () => {
     await expect(
       getConfig().sendEmailVerification({
         email: "alice@huglead.com",
-        url: "https://api.huglead.example/api/auth/verify-email?token=v",
+        url: "https://api.huglead.com/api/auth/verify-email?token=v",
       }),
     ).resolves.toBeUndefined();
 
@@ -192,12 +192,12 @@ describe("lib/auth", () => {
   it("delegates sendPasswordReset to the email service with the email and url", async () => {
     await getConfig().sendPasswordReset({
       email: "alice@huglead.com",
-      url: "https://huglead.example/reset-password?token=r",
+      url: "https://huglead.com/reset-password?token=r",
     });
 
     expect(mockSendPasswordReset).toHaveBeenCalledWith(
       "alice@huglead.com",
-      "https://huglead.example/reset-password?token=r",
+      "https://huglead.com/reset-password?token=r",
     );
   });
 
@@ -212,7 +212,7 @@ describe("lib/auth", () => {
         userId: "u_1",
         email: "alice@huglead.com",
         newEmail: "new@huglead.com",
-        url: "https://api.huglead.example/api/auth/verify-email?token=c",
+        url: "https://api.huglead.com/api/auth/verify-email?token=c",
       }),
     ).resolves.toBeUndefined();
     send.reject(error);
@@ -231,7 +231,7 @@ describe("lib/auth", () => {
       userId: "u_1",
       email: "alice@huglead.com",
       newEmail: "new@huglead.com",
-      url: "https://huglead.example/account/approve-email-change?token=c",
+      url: "https://huglead.com/account/approve-email-change?token=c",
     });
     await settleBackgroundWork();
 
@@ -239,7 +239,7 @@ describe("lib/auth", () => {
     expect(mockSendChangeEmailConfirmation).toHaveBeenCalledWith(
       "alice@huglead.com",
       "new@huglead.com",
-      "https://huglead.example/account/approve-email-change?token=c",
+      "https://huglead.com/account/approve-email-change?token=c",
     );
   });
 
@@ -251,7 +251,7 @@ describe("lib/auth", () => {
         userId: "u_1",
         email: "alice@huglead.com",
         newEmail: "new@huglead.com",
-        url: "https://huglead.example/account/approve-email-change?token=c",
+        url: "https://huglead.com/account/approve-email-change?token=c",
       }),
     ).resolves.toBeUndefined();
     await settleBackgroundWork();
@@ -283,7 +283,7 @@ describe("lib/auth", () => {
       getConfig().sendChangeEmailVerification({
         userId: "u_1",
         newEmail: "new@huglead.com",
-        url: "https://api.huglead.example/api/auth/verify-email?token=t",
+        url: "https://api.huglead.com/api/auth/verify-email?token=t",
       }),
     ).resolves.toBeUndefined();
     send.reject(error);
@@ -306,14 +306,14 @@ describe("lib/auth", () => {
 
     await getConfig().sendMagicLink({
       email: "alice@huglead.com",
-      url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
+      url: "https://api.huglead.com/api/auth/magic-link/verify?token=m",
     });
     await settleBackgroundWork();
 
     expect(mockTryAcquire).toHaveBeenCalledWith("alice@huglead.com");
     expect(mockSendMagicLink).toHaveBeenCalledWith(
       "alice@huglead.com",
-      "https://api.huglead.example/api/auth/magic-link/verify?token=m",
+      "https://api.huglead.com/api/auth/magic-link/verify?token=m",
     );
   });
 
@@ -322,7 +322,7 @@ describe("lib/auth", () => {
 
     await getConfig().sendMagicLink({
       email: "alice@huglead.com",
-      url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
+      url: "https://api.huglead.com/api/auth/magic-link/verify?token=m",
     });
     await settleBackgroundWork();
 
@@ -337,7 +337,7 @@ describe("lib/auth", () => {
     await expect(
       getConfig().sendMagicLink({
         email: "alice@huglead.com",
-        url: "https://api.huglead.example/api/auth/magic-link/verify?token=m",
+        url: "https://api.huglead.com/api/auth/magic-link/verify?token=m",
       }),
     ).resolves.toBeUndefined();
     await settleBackgroundWork();

@@ -222,7 +222,7 @@ describe("startPosthogRuntime consent", () => {
   it("opts in and identifies the held user when consent is granted later", () => {
     const { identified, runtime } = start({
       referrer: "",
-      url: "https://huglead.example/?utm_source=x&utm_medium=&gclid=g1",
+      url: "https://huglead.com/?utm_source=x&utm_medium=&gclid=g1",
     });
 
     runtime.identify(USER);
@@ -234,7 +234,7 @@ describe("startPosthogRuntime consent", () => {
     expect(fake.optedIn).toBe(true);
     expect(fake.sessionProperties).toEqual({
       gclid: "g1",
-      landing_url: "https://huglead.example/?utm_source=x&utm_medium=&gclid=g1",
+      landing_url: "https://huglead.com/?utm_source=x&utm_medium=&gclid=g1",
       utm_source: "x",
     });
     expect(fake.identifyCalls).toEqual([
@@ -245,12 +245,12 @@ describe("startPosthogRuntime consent", () => {
   });
 
   it("keeps the first landing of the session", () => {
-    fake.sessionProperties = { landing_url: "https://huglead.example/first" };
+    fake.sessionProperties = { landing_url: "https://huglead.com/first" };
     fake.consentGranted = true;
 
-    start({ referrer: "", url: "https://huglead.example/second?utm_source=y" });
+    start({ referrer: "", url: "https://huglead.com/second?utm_source=y" });
 
-    expect(fake.sessionProperties).toEqual({ landing_url: "https://huglead.example/first" });
+    expect(fake.sessionProperties).toEqual({ landing_url: "https://huglead.com/first" });
   });
 
   it("ignores a consent update that changes nothing", () => {
@@ -388,7 +388,7 @@ describe("startPosthogRuntime capture", () => {
       "signup_completed",
       { invited: false, method: "email" },
       {
-        currentUrl: "https://huglead.example/signup",
+        currentUrl: "https://huglead.com/signup",
         timestamp,
       },
     );
@@ -403,7 +403,7 @@ describe("startPosthogRuntime capture", () => {
         event: "signup_completed",
         options: { timestamp },
         properties: {
-          $current_url: "https://huglead.example/signup",
+          $current_url: "https://huglead.com/signup",
           invited: false,
           method: "email",
         },

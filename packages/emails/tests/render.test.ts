@@ -234,9 +234,9 @@ describe("email renderers", () => {
         );
 
         expect(textParagraphs.at(-2)).toBe(FOOTER_LINE);
-        expect(textParagraphs.at(-1)).toMatch(/^huglead\.example \S+$/);
+        expect(textParagraphs.at(-1)).toMatch(/^huglead\.com \S+$/);
         expect(occurrences(benign.html, FOOTER_LINE)).toBe(1);
-        expect(htmlAfterFooter).toMatch(/^<\/p><p[^>]*><a [^>]*>huglead\.example<\/a><\/p>/);
+        expect(htmlAfterFooter).toMatch(/^<\/p><p[^>]*><a [^>]*>huglead\.com<\/a><\/p>/);
       }),
     );
   });
