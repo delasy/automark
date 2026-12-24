@@ -1,0 +1,41 @@
+apps/api/src/engine/tools/lead-answer.ts
+  s_fb9e71a0c04493::t_cb867c1409c8e2 38-39
+  s_fb9e71a0c04493::t_a0384dbdeec593 1-37,40-113
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_fb9e71a0c04493::t_a0384dbdeec593 1-87
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_fb9e71a0c04493::t_cb867c1409c8e2 216,236-252,293-296,298-300,302,305-308,325-326,484,488-491,497-499
+  s_fb9e71a0c04493::t_d3d5acc78c0070 297,301
+  s_fb9e71a0c04493::t_9063514d5e4064 1-215,217-235,253-292,303-304,309-324,327-483,485-487,492-496,500-531
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_fb9e71a0c04493::t_cb867c1409c8e2 19-33,47
+  s_fb9e71a0c04493::t_a0384dbdeec593 1-18,34-46,48-134,141,143-157,159-161
+  s_fb9e71a0c04493::t_c9881b841441f8 135-140,142,158
+packages/db/src/repositories/lead.repository.ts
+  s_fb9e71a0c04493::t_a0384dbdeec593 23,26,143,147-152,154-155,191,203-204,206-209
+packages/db/src/repositories/message-template.repository.ts
+  s_fb9e71a0c04493::t_a0384dbdeec593 23,75-79
+  s_fb9e71a0c04493::t_dfc908bce7b6b4 80-81
+packages/db/tests/repositories/lead.repository.test.ts
+  s_fb9e71a0c04493::t_9063514d5e4064 222-235,273-274,278,280-281,286,288-292
+apps/api/src/engine/tools/registry.ts
+  s_fb9e71a0c04493::t_a0384dbdeec593 5-8
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_fb9e71a0c04493::t_9063514d5e4064 54-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b780fe796964267cc21eed77266f9ac2faa9058",
+  "prompts": {},
+  "sessions": {
+    "s_fb9e71a0c04493": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce562ee1-eb0a-40d1-b64f-b99f2c6228a7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
