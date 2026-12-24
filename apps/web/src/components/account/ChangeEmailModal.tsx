@@ -31,19 +31,26 @@ export function ChangeEmailModal({ currentEmail, onClose }: Readonly<ChangeEmail
 
   const newEmailError = form.formState.errors.newEmail?.message;
 
-  const header = <DialogHeader level={5} title="Change email" titleId={titleId} />;
+  const header = (
+    <DialogHeader
+      closeDisabled={isSubmitting}
+      level={5}
+      onClose={onClose}
+      title="Change email"
+      titleId={titleId}
+    />
+  );
 
   return (
     <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
       {showStep && pendingEmail !== null ? (
         <>
+          {header}
           <DialogBody>
-            {header}
-
             <span
               className={cn(
-                "flex size-10 items-center justify-center rounded-full",
-                "bg-accent-tint text-accent-ink inset-ring inset-ring-accent-line",
+                "flex size-10 items-center justify-center rounded-control-lg",
+                "bg-accent-wash text-accent",
               )}
             >
               <EnvelopeIcon className="size-5" />
@@ -66,9 +73,8 @@ export function ChangeEmailModal({ currentEmail, onClose }: Readonly<ChangeEmail
         </>
       ) : (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void onSubmit(event)}>
+          {header}
           <DialogBody>
-            {header}
-
             <Text className="text-fg-muted">
               We&apos;ll email an approval link to{" "}
               <span className="font-medium wrap-anywhere text-fg">{currentEmail}</span> first, then

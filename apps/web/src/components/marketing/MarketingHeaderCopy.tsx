@@ -34,7 +34,7 @@ export function MarketingHeaderCopy({
         {heading}
       </Heading>
 
-      <Text className={cn("mt-4 max-w-2xl text-lg/7 text-pretty text-fg-muted", introClassName)}>
+      <Text className={cn("mt-4 max-w-2xl text-lg/7 text-pretty text-fg-soft", introClassName)}>
         {intro}
       </Text>
 

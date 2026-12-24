@@ -13,11 +13,7 @@ export function PricingIntervalScope({ children }: Readonly<PricingIntervalScope
 
   return (
     <div className="group/interval mt-8 flex flex-col gap-6" data-interval={billingInterval}>
-      <BillingIntervalToggle
-        className="max-sm:[&>[role=radio]]:min-h-11"
-        onChange={setBillingInterval}
-        value={billingInterval}
-      />
+      <BillingIntervalToggle onChange={setBillingInterval} size="md" value={billingInterval} />
       {children}
     </div>
   );

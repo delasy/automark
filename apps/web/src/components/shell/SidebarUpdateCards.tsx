@@ -16,7 +16,7 @@ const LEAVE_MS = 160;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const CARD_LINK_CLASS = cn(
-  "flex flex-col gap-1 rounded-[inherit] p-3 pr-8",
+  "flex flex-col gap-0.75 rounded-[inherit] py-3.25 pr-9 pl-3.5 hover:no-underline",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
 );
 
@@ -31,8 +31,8 @@ function SidebarCardLink({ card }: Readonly<SidebarCardLinkProps>) {
       className={CARD_LINK_CLASS}
       href={`${routes.changelog}#${card.id}`}
     >
-      <span className="text-dense/4 font-semibold wrap-break-word text-fg">{card.title}</span>
-      <span className="line-clamp-2 text-xs/4 text-fg-muted">{card.description}</span>
+      <span className="text-label/5 font-semibold wrap-break-word text-fg">{card.title}</span>
+      <span className="text-dense/4.75 text-sidebar-muted">{card.description}</span>
     </Link>
   );
 }
@@ -84,10 +84,10 @@ export function SidebarUpdateCards({ cards, collapsed }: Readonly<SidebarUpdateC
   const leaving = leavingId === topCard.id;
 
   return (
-    <div className="mb-1 flex shrink-0 flex-col">
+    <div className="mb-2.5 flex shrink-0 flex-col">
       <div
         className={cn(
-          "relative flex w-full flex-col rounded-card bg-bg-lifted shadow-lift",
+          "relative flex w-full flex-col rounded-card bg-white/72 ring ring-border-sky/60",
           "transition-[translate,opacity,scale] ease-quick",
           leaving ? "pointer-events-none -translate-x-3 opacity-0 duration-160" : "duration-260",
           risesIn && !leaving ? "ease-arrival starting:translate-y-1.5 starting:scale-97" : null,
@@ -96,13 +96,13 @@ export function SidebarUpdateCards({ cards, collapsed }: Readonly<SidebarUpdateC
       >
         <SidebarCardLink card={topCard} />
 
-        <ActionHint className="absolute top-1.5 right-1.5" hint="Dismiss">
+        <ActionHint className="absolute top-2.25 right-2" hint="Dismiss">
           <ButtonIcon
             aria-label={`Dismiss "${topCard.title}"`}
             onClick={() => handleDismiss(topCard.id)}
             size="xs"
           >
-            <XMarkIcon className="size-3" />
+            <XMarkIcon className="size-4" />
           </ButtonIcon>
         </ActionHint>
       </div>

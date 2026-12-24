@@ -196,7 +196,7 @@ function OfflinePopupCard({ closing, onExited, onHeightChange }: Readonly<Offlin
         ref={cardRef}
       >
         <span className={toastIconClassName}>
-          <SignalSlashIcon aria-hidden="true" className="size-4 text-warning-ink" />
+          <SignalSlashIcon aria-hidden="true" className="size-4.5 text-warning-ink" />
         </span>
         <div className={toastContentClassName}>
           <p className={toastTitleClassName} role="alert">

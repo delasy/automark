@@ -109,10 +109,6 @@ function changeEmailDialog(page: Page): Locator {
   return page.getByRole("dialog", { name: "Change email" });
 }
 
-function dialogCloseButton(dialog: Locator): Locator {
-  return dialog.getByRole("button", { name: "Close", exact: true });
-}
-
 async function openChangeEmailDialog(page: Page): Promise<Locator> {
   await emailSection(page).getByRole("button", { name: "Change email", exact: true }).click();
 
@@ -136,7 +132,6 @@ async function requestEmailChange(
   await expect(dialog.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
   await expect(dialog.getByText(currentEmail, { exact: true })).toBeVisible();
   await expect(dialog.getByText(newEmail, { exact: true })).toBeVisible();
-  await expect(dialogCloseButton(dialog), "Done is the sent step's one way out").toHaveCount(0);
   await dialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(dialog).toBeHidden();
 }
@@ -369,7 +364,7 @@ test.describe("Account settings page (authenticated)", () => {
 });
 
 test.describe("Account settings — email section (authenticated)", () => {
-  test("the Change email dialog refuses an invalid address and the current one, offers no Close button, and Cancel or a backdrop click close it", async ({
+  test("the Change email dialog refuses an invalid address and the current one, and Close, Cancel or a backdrop click close it", async ({
     page,
     testUser,
   }) => {
@@ -380,7 +375,6 @@ test.describe("Account settings — email section (authenticated)", () => {
     await test.step("open the dialog", async () => {
       await page.goto(routes.account);
       await openChangeEmailDialog(page);
-      await expect(dialogCloseButton(dialog), "Cancel is the form's way out").toHaveCount(0);
     });
 
     await test.step("an invalid address cannot be sent", async () => {
@@ -399,6 +393,12 @@ test.describe("Account settings — email section (authenticated)", () => {
 
     await test.step("Cancel closes the dialog", async () => {
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(dialog).toBeHidden();
+    });
+
+    await test.step("reopen it and use the close button", async () => {
+      await openChangeEmailDialog(page);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
       await expect(dialog).toBeHidden();
     });
 

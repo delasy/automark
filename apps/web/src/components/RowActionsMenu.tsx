@@ -1,6 +1,6 @@
 "use client";
 
-import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
+import { EllipsisHorizontalIcon } from "@heroicons/react/24/outline";
 import { ButtonIcon, cn, MenuPanel, prefersReducedMotion, useDismissable } from "@huglead/ui";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ListHintTrigger, type ListHintHandle } from "./ListHint";
@@ -55,14 +55,15 @@ export function RowActionsMenu({
           aria-label={`Actions for ${name}`}
           disabled={busy}
           onClick={() => setOpen((prev) => !prev)}
+          size="base"
         >
-          <EllipsisVerticalIcon className="size-4" />
+          <EllipsisHorizontalIcon className="size-4" />
         </ButtonIcon>
       </ListHintTrigger>
 
       <MenuPanel
         className={cn(
-          "top-full right-0 mt-1 w-max min-w-40 origin-top-right scroll-mb-4",
+          "top-full right-0 mt-1 w-max min-w-46 origin-top-right scroll-mb-4",
           "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4",
         )}
         onAnimationEnd={(event) => {

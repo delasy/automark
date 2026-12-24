@@ -23,7 +23,7 @@ export default function NotFound() {
         >
           Nothing lives at this URL
         </Heading>
-        <Text className="mt-4 max-w-2xl text-base/6 text-pretty text-fg-muted">
+        <Text className="mt-4 max-w-2xl text-base/6 text-pretty text-fg-soft">
           The address is wrong, or the page moved. Team pages are private, so they read as missing
           until you sign in.
         </Text>

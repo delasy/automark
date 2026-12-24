@@ -17,7 +17,7 @@ export function MinimalPageShell({
   maxWidthClass,
 }: Readonly<MinimalPageShellProps>) {
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg">
+    <div className="flex min-h-dvh flex-col">
       <SiteHeader currentPath={currentPath} />
 
       <main className="w-full flex-1 py-16 outline-none" id={SITE_MAIN_ID} tabIndex={-1}>

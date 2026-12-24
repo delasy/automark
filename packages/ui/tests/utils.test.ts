@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { cn } from "../src/utils.js";
 
 const THEME_TEXT_SIZES = [
-  "label",
+  "kbd",
+  "chip",
   "dense",
-  "code",
+  "label",
+  "row",
   "card",
-  "figure",
-  "ring",
+  "title",
+  "page",
   "heading-72",
   "heading-64",
   "heading-56",
@@ -19,23 +21,40 @@ const THEME_TEXT_SIZES = [
   "heading-20",
 ];
 const THEME_SHADOWS = [
-  "control",
-  "segment",
-  "thumb",
-  "focus",
-  "focus-danger",
-  "lift",
+  "panel",
   "popover",
   "modal",
   "drawer",
+  "solid",
+  "solid-danger",
+  "control",
+  "segment",
+  "nav",
+  "thumb",
+];
+const THEME_RADII = [
+  "check",
+  "chip",
+  "control-sm",
+  "control",
+  "control-lg",
+  "note",
+  "card",
+  "menu",
+  "panel",
+  "dialog",
+  "auth",
+  "auth-phone",
 ];
 const BUILT_IN_TEXT_SIZES = ["2xs", "xs", "sm", "base", "lg"];
 const BUILT_IN_SHADOWS = ["xs", "sm", "md", "none"];
+const BUILT_IN_RADII = ["sm", "md", "full", "none"];
 
 const themeTextSize = fc.constantFrom(...THEME_TEXT_SIZES);
 const anyTextSize = fc.constantFrom(...THEME_TEXT_SIZES, ...BUILT_IN_TEXT_SIZES);
 const themeShadow = fc.constantFrom(...THEME_SHADOWS);
 const anyShadow = fc.constantFrom(...THEME_SHADOWS, ...BUILT_IN_SHADOWS);
+const anyRadius = fc.constantFrom(...THEME_RADII, ...BUILT_IN_RADII);
 const colour = fc.constantFrom("fg", "fg-muted", "accent-ink", "danger-ink", "bg", "black/10");
 const variant = fc.constantFrom("", "hover:", "sm:", "data-checked:", "[&_kbd]:");
 
@@ -77,6 +96,16 @@ describe("cn", () => {
       fc.property(anyShadow, anyShadow, variant, (first, last, prefix) => {
         expect(cn(`${prefix}shadow-${first}`, `${prefix}shadow-${last}`)).toBe(
           `${prefix}shadow-${last}`,
+        );
+      }),
+    );
+  });
+
+  it("lets a later corner radius replace an earlier one, theme or built in", () => {
+    fc.assert(
+      fc.property(anyRadius, anyRadius, variant, (first, last, prefix) => {
+        expect(cn(`${prefix}rounded-${first}`, `${prefix}rounded-${last}`)).toBe(
+          `${prefix}rounded-${last}`,
         );
       }),
     );

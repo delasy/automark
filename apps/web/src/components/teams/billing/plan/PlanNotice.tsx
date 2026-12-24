@@ -28,7 +28,7 @@ const TONE_STYLES: Readonly<Record<PlanNoticeTone, PlanNoticeToneStyle>> = {
   },
   danger: {
     ariaLabel: "Warning",
-    box: cn("bg-danger-tint inset-ring-danger-line"),
+    box: cn("bg-danger-note inset-ring-danger-line"),
     icon: <ExclamationTriangleIcon className={cn(ICON_CLASS, "text-danger-ink")} />,
     text: cn("text-fg-muted [&_b]:font-medium [&_b]:text-fg"),
   },
@@ -40,7 +40,7 @@ const TONE_STYLES: Readonly<Record<PlanNoticeTone, PlanNoticeToneStyle>> = {
   },
   warning: {
     ariaLabel: "Warning",
-    box: cn("bg-warning-tint inset-ring-warning-line"),
+    box: cn("bg-warning-note inset-ring-warning-line"),
     icon: <ExclamationTriangleIcon className={ICON_CLASS} />,
     text: cn("text-warning-ink [&_b]:font-medium"),
   },

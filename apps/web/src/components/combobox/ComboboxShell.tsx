@@ -76,14 +76,18 @@ export function ComboboxShell<T>({
         aria-invalid={invalid}
         aria-label={ariaLabel}
         className={cn(
-          "inline-flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md",
-          "py-1.5 pr-2 pl-3 text-sm text-fg inset-ring outline-none",
+          "inline-flex min-h-10 w-full cursor-pointer items-center justify-between gap-2",
+          "rounded-control bg-bg-control py-1.5 pr-2.5 pl-3 text-sm/5 text-fg ring outline-none",
           "transition-[background-color,box-shadow,opacity] duration-150 ease-quick",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-bg-control",
-          popup.open ? "bg-bg-control-hover" : "bg-bg-control hover:bg-bg-control-hover",
+          "focus-visible:ring-2 max-sm:min-h-11 max-sm:text-row",
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          popup.open ? "ring-2" : null,
           invalid === true
-            ? "inset-ring-danger focus-visible:shadow-focus-danger"
-            : "inset-ring-border-strong focus-visible:shadow-focus focus-visible:inset-ring-accent",
+            ? "ring-danger"
+            : cn(
+                "focus-visible:ring-accent",
+                popup.open ? "ring-accent" : "ring-border-strong hover:ring-control-line",
+              ),
         )}
         disabled={disabled}
         id={id}
@@ -92,7 +96,7 @@ export function ComboboxShell<T>({
         type="button"
       >
         {triggerContent}
-        <ChevronUpDownIcon className="size-4 shrink-0 text-fg-subtle" />
+        <ChevronUpDownIcon className="size-4 shrink-0 text-fg-muted" />
       </button>
 
       {popup.open && popup.coords !== null ? (

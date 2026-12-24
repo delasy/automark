@@ -16,7 +16,7 @@ interface MetaLineProps {
 
 interface MetaLineVariantStyle {
   content: string | null;
-  dot: string;
+  dot: string | null;
   item: string;
   itemTag: "li" | "span";
   items: string;
@@ -28,32 +28,32 @@ interface MetaLineVariantStyle {
 const variantStyles: Record<MetaLineVariant, MetaLineVariantStyle> = {
   list: {
     content: cn("min-w-0 wrap-break-word"),
-    dot: cn("shrink-0 text-center"),
+    dot: cn("shrink-0"),
     item: cn("min-w-0"),
     itemTag: "li",
-    items: cn("gap-x-1 gap-y-0.5"),
+    items: cn("gap-y-0.5"),
     itemsTag: "ul",
     root: cn("text-sm/5"),
     rootTag: "div",
   },
   meta: {
     content: null,
-    dot: cn("text-left"),
+    dot: null,
     item: cn("shrink-0 items-center whitespace-nowrap"),
     itemTag: "span",
-    items: cn("items-center gap-x-2 gap-y-1"),
+    items: cn("items-center gap-y-1"),
     itemsTag: "span",
-    root: cn("font-mono text-xs/4"),
+    root: cn("text-sm/5"),
     rootTag: "span",
   },
   wrap: {
     content: cn("min-w-0 wrap-break-word"),
-    dot: cn("shrink-0 text-left"),
+    dot: cn("shrink-0"),
     item: cn("min-w-0"),
     itemTag: "span",
-    items: cn("gap-x-2 gap-y-1"),
+    items: cn("gap-y-1"),
     itemsTag: "span",
-    root: cn("font-mono text-xs/4"),
+    root: cn("text-sm/5"),
     rootTag: "span",
   },
 };
@@ -68,7 +68,7 @@ export function MetaLine({ className, items, variant = "meta" }: Readonly<MetaLi
         {items.map((item, index) => (
           <Item className={cn("flex", styles.item, index === 0 ? "ml-4" : null)} key={item.key}>
             {index === 0 ? null : (
-              <span aria-hidden="true" className={cn("w-4 text-fg-subtle", styles.dot)}>
+              <span aria-hidden="true" className={cn("w-4 text-center text-fg-subtle", styles.dot)}>
                 ·
               </span>
             )}

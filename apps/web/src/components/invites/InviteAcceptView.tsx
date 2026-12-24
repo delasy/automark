@@ -216,7 +216,7 @@ function MismatchNotice({ inviteEmail, sessionEmail, token }: Readonly<MismatchN
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2 rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
+      <div className="flex items-start gap-2 rounded-md bg-danger-note p-3 inset-ring inset-ring-danger-line">
         <ExclamationTriangleIcon className="mt-0.5 size-4 flex-shrink-0 text-danger-ink" />
         <Text className="text-fg-muted">
           You&apos;re logged in as{" "}

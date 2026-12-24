@@ -39,7 +39,7 @@ function PlanHeadlinePrice({ interval, price }: Readonly<PlanHeadlinePriceProps>
         ) : (
           <>
             {formatPlanPrice(null, price)}{" "}
-            <span className="font-mono text-sm font-normal tracking-normal text-fg-muted">
+            <span className="text-sm font-normal tracking-body text-fg-muted">
               {HEADLINE_PRICE_SUFFIXES[interval]}
             </span>
           </>
@@ -70,7 +70,6 @@ export function PlanCardBody({ plan, prices }: Readonly<PlanCardBodyProps>) {
       <div className="mt-auto pt-6">
         <Button
           className={cn("w-full", marketingPhoneTargetClassName)}
-          cta
           href={routes.signup}
           {...analyticsCtaAttributes({ cta: "start_trial", location: "pricing_plan_card", plan })}
         >

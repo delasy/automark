@@ -84,7 +84,7 @@ export function ChangelogEntry({ item }: Readonly<ChangelogEntryProps>) {
       <div
         className={cn(
           marketingMarkdownClassName,
-          "mt-4 [&_h2]:mt-6 [&_h2]:text-heading-20 [&_h2]:tracking-display",
+          "mt-4 [&_h2]:mt-6 [&_h2]:text-heading-20 [&_h2]:tracking-snug",
           "[&_h3]:mt-4 [&_h3]:text-base/6",
         )}
       >

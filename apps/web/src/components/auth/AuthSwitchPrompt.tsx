@@ -1,5 +1,4 @@
-import { Text } from "@huglead/ui";
-import Link from "next/link";
+import { Link, Text } from "@huglead/ui";
 
 interface AuthSwitchPromptProps {
   href: string;
@@ -11,10 +10,7 @@ export function AuthSwitchPrompt({ href, linkLabel, prompt }: Readonly<AuthSwitc
   return (
     <Text className="m-0 text-sm text-fg-muted">
       {prompt}{" "}
-      <Link
-        className="text-fg underline decoration-border-strong underline-offset-3 hover:decoration-current"
-        href={href}
-      >
+      <Link className="font-medium" href={href}>
         {linkLabel}
       </Link>
     </Text>

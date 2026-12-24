@@ -14,9 +14,9 @@ export function AccessLockedNotice({
   reason,
 }: Readonly<AccessLockedNoticeProps>) {
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
-      <span className="flex size-11 items-center justify-center rounded-lg bg-bg-elevated inset-ring inset-ring-border">
-        <LockClosedIcon className="size-5 text-fg-muted" />
+    <div className="flex flex-col items-center gap-4 rounded-panel bg-bg px-6 py-16 text-center shadow-panel">
+      <span className="flex size-11 items-center justify-center rounded-card bg-accent-wash">
+        <LockClosedIcon className="size-5.5 text-accent" />
       </span>
       <div className="flex flex-col gap-1.5">
         <Heading level={2}>{heading}</Heading>

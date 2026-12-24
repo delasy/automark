@@ -2,7 +2,6 @@
 
 import { Text } from "@huglead/ui";
 import { useEffect, useState } from "react";
-import { useColorScheme } from "../../hooks/useColorScheme";
 import {
   PADDLE_CHECKOUT_FRAME_CLASS,
   usePaddle,
@@ -34,7 +33,6 @@ export function PaddleCheckoutFrame({
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
   const { closeCheckout, isConfigured, isReady, openCheckout } = usePaddle();
-  const theme = useColorScheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -46,7 +44,7 @@ export function PaddleCheckoutFrame({
       analytics,
       onClosed: () => {},
       onCompleted,
-      theme,
+      theme: "light",
       transactionId,
     });
 
@@ -55,15 +53,15 @@ export function PaddleCheckoutFrame({
     return () => {
       closeCheckout();
     };
-  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, theme, transactionId]);
+  }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, transactionId]);
 
   const blockedMessage = getBlockedMessage({ failed, isConfigured });
 
   return (
     <div className="flex flex-col gap-3">
       {blockedMessage !== null ? (
-        <div className="rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
-          <Text className="text-sm text-fg-muted">{blockedMessage}</Text>
+        <div className="rounded-note bg-danger-note px-3.5 py-3">
+          <Text className="text-danger-ink">{blockedMessage}</Text>
         </div>
       ) : !isReady ? (
         <Text className="text-sm text-fg-muted">Loading checkout…</Text>

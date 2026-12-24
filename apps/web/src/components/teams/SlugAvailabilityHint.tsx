@@ -26,7 +26,7 @@ export function SlugAvailabilityHint({ slug, status }: Readonly<SlugAvailability
 
   if (status.state === "available") {
     return (
-      <Text className="flex items-start gap-1.5 text-xs/4 text-accent-ink">
+      <Text className="flex items-start gap-1.5 text-xs/4 text-success">
         <CheckCircleIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
         <span className="min-w-0">{teamUrl} is available</span>
       </Text>

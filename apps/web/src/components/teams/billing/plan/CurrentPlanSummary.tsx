@@ -85,7 +85,7 @@ export function CurrentPlanSummary({ actions, children, plan }: Readonly<Current
               <span className="font-mono text-sm font-medium text-fg">{planLabel}</span>
 
               {plan.status === null ? null : (
-                <Chip color={plan.status === "active" ? "accent" : "neutral"}>
+                <Chip color={plan.status === "active" ? "success" : "neutral"}>
                   {planStatusLabels[plan.status]}
                 </Chip>
               )}

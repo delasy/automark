@@ -18,7 +18,7 @@ interface PricingPlanCardProps {
 
 export function PricingPlanCard({ plan, prices, recommended }: Readonly<PricingPlanCardProps>) {
   return (
-    <li className={cn(marketingPlanCardClassName, recommended ? "inset-ring-border-strong" : "")}>
+    <li className={cn(marketingPlanCardClassName, recommended ? "ring-2 ring-accent" : "")}>
       <div className="flex min-h-5 items-center justify-between gap-2">
         <Text as="span" className={marketingEyebrowClassName}>
           {planLabels[plan]}

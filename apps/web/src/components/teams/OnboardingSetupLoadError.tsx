@@ -23,7 +23,7 @@ export function OnboardingSetupLoadError({
       heading={heading}
     >
       {retry === undefined ? (
-        <Text className="text-fg-muted">Refresh the page to try again.</Text>
+        <Text className="text-fg-soft">Refresh the page to try again.</Text>
       ) : (
         <LoadErrorRetry message={retry.message} onRetry={retry.onRetry} retrying={retry.retrying} />
       )}

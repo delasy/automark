@@ -11,7 +11,7 @@ interface LoadErrorRetryProps {
 export function LoadErrorRetry({ message, onRetry, retrying }: Readonly<LoadErrorRetryProps>) {
   return (
     <div
-      className="flex items-center justify-between gap-3 rounded-card px-3.5 py-3 inset-ring inset-ring-border"
+      className="flex items-center justify-between gap-3 rounded-card bg-bg px-3.5 py-3 shadow-panel"
       role="alert"
     >
       <Text className="text-fg-muted">{message}</Text>

@@ -84,6 +84,7 @@ export function OnboardingPlanStep({
         <BillingIntervalToggle
           disabled={saving !== null}
           onChange={setBillingInterval}
+          size="md"
           value={billingInterval}
         />
       </div>

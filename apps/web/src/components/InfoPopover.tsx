@@ -24,8 +24,8 @@ export function InfoPopover({ children, topic }: Readonly<InfoPopoverProps>) {
         <Popover.Positioner className="z-200" collisionPadding={8} sideOffset={6}>
           <Popover.Popup
             className={cn(
-              "max-w-xs rounded-card bg-bg-popover px-3 py-2 shadow-popover",
-              "text-sm text-fg outline-none",
+              "max-w-xs rounded-menu bg-bg-popover px-3.5 py-2.5 shadow-popover",
+              "text-sm/5 text-fg-soft outline-none",
               "transition-opacity duration-150 motion-reduce:transition-none",
               "data-ending-style:opacity-0 data-starting-style:opacity-0",
             )}

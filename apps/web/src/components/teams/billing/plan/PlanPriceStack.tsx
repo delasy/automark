@@ -35,20 +35,18 @@ export function PlanPriceStack({
   return (
     <div className={ALIGN_CLASS[align]}>
       {mutedSuffix && price !== null ? (
-        <span className="font-display text-2xl tracking-[-0.02em] text-fg">
+        <span className="text-2xl font-semibold text-fg">
           {formatPlanPrice(plan, price)}
-          <span className="font-sans text-sm font-normal tracking-normal text-fg-muted">
+          <span className="text-sm font-normal tracking-body text-fg-muted">
             {planIntervalSuffixes[interval]}
           </span>
         </span>
       ) : (
-        <span className="font-display text-2xl tracking-[-0.02em] text-fg">
+        <span className="text-2xl font-semibold text-fg">
           {formatPlanCyclePrice(plan, price, interval)}
         </span>
       )}
-      <span className="font-mono text-xs text-fg-muted">
-        {formatPlanCyclePriceUnit(plan, price)}
-      </span>
+      <span className="text-dense text-fg-muted">{formatPlanCyclePriceUnit(plan, price)}</span>
     </div>
   );
 }

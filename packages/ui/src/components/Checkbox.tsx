@@ -24,7 +24,7 @@ export function Checkbox({ className, indeterminate = false, ...props }: Readonl
     <BaseCheckbox.Root
       className={cn(
         checkboxStyles,
-        "size-4 cursor-pointer",
+        "size-4.5 cursor-pointer",
         touchTarget,
         "data-disabled:cursor-not-allowed data-disabled:opacity-45",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",

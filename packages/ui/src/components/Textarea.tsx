@@ -19,12 +19,12 @@ export type TextareaProps = Omit<
 
 const boxStyles: Record<TextareaSize, string> = {
   md: cn("min-h-22 px-3 py-2"),
-  sm: cn("min-h-14 px-2.5 py-1.5"),
+  sm: cn("min-h-14 px-3 py-1.5"),
 };
 
 const textStyles: Record<TextareaSize, string> = {
   md: cn("text-sm/5"),
-  sm: cn("text-dense/5"),
+  sm: cn("text-sm/5"),
 };
 
 const bareStyles = cn(

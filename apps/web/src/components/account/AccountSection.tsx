@@ -16,10 +16,10 @@ export function AccountSection({
   title,
 }: Readonly<AccountSectionProps>) {
   return (
-    <div className="@container">
+    <div className="group/section @container">
       <section
         className={cn(
-          "grid gap-x-10 gap-y-5 border-t border-border py-8",
+          "grid gap-x-10 gap-y-5 border-t border-border py-6.5 group-first/section:border-t-0",
           "@xl:grid-cols-[200px_minmax(0,1fr)]",
         )}
       >

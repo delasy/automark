@@ -47,7 +47,7 @@ function SubscribedPlanNotices({ plan, selfServe }: Readonly<SubscribedPlanNotic
       {plan.canManage && !selfServe ? (
         <PlanNotice tone="neutral">
           Enterprise plans are handled by sales.{" "}
-          <Link className="underline underline-offset-2 hover:text-fg" href={CONTACT_SALES_HREF}>
+          <Link className="font-medium" href={CONTACT_SALES_HREF}>
             Contact sales
           </Link>{" "}
           to change the plan.

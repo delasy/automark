@@ -44,28 +44,29 @@ const TOAST_WIDTH_STYLE: CSSProperties & Record<"--width", string> = {
 
 const toastIcons: ToasterProps["icons"] = {
   close: <XMarkIcon aria-hidden="true" className="size-4" />,
-  error: <ExclamationCircleIcon aria-hidden="true" className="size-4 text-danger-ink" />,
-  info: <InformationCircleIcon aria-hidden="true" className="size-4 text-fg-muted" />,
-  success: <CheckCircleIcon aria-hidden="true" className="size-4 text-accent-ink" />,
-  warning: <ExclamationTriangleIcon aria-hidden="true" className="size-4 text-warning-ink" />,
+  error: <ExclamationCircleIcon aria-hidden="true" className="size-4.5 text-danger" />,
+  info: <InformationCircleIcon aria-hidden="true" className="size-4.5 text-accent" />,
+  success: <CheckCircleIcon aria-hidden="true" className="size-4.5 text-success" />,
+  warning: <ExclamationTriangleIcon aria-hidden="true" className="size-4.5 text-warning-ink" />,
 };
 
 const toastOptions: ToasterProps["toastOptions"] = {
   classNames: {
     actionButton: cn(
       toastActionClassName,
-      "h-6 shrink-0 cursor-pointer rounded-md bg-bg px-2 text-xs/5 font-medium text-fg",
-      "inset-ring inset-ring-border-strong",
-      "transition-colors duration-150 ease-quick hover:bg-bg-hover",
+      "h-8 shrink-0 cursor-pointer rounded-control-sm bg-bg-control px-3 text-label/5 font-medium",
+      "text-fg shadow-control transition-colors duration-150 ease-quick hover:bg-bg-control-hover",
+      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     ),
     cancelButton: cn(
-      "h-6 shrink-0 cursor-pointer self-center rounded-md px-2 text-xs/5 font-medium text-fg-muted",
-      "transition-colors duration-150 ease-quick hover:bg-bg-hover hover:text-fg",
+      "h-8 shrink-0 cursor-pointer self-center rounded-control-sm px-3 text-label/5 font-medium",
+      "text-fg-soft transition-colors duration-150 ease-quick hover:bg-bg-hover hover:text-fg",
+      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     ),
     closeButton: cn(
       touchTarget,
       toastCloseClassName,
-      "order-last grid size-6 shrink-0 cursor-pointer place-items-center rounded-md",
+      "order-last grid size-6 shrink-0 cursor-pointer place-items-center rounded-chip",
       "transition-colors duration-150 ease-quick",
     ),
     content: toastContentClassName,
@@ -102,7 +103,7 @@ function AppToaster({ topInset }: Readonly<AppToasterProps>) {
       offset={offset}
       position="top-center"
       style={TOAST_WIDTH_STYLE}
-      theme="system"
+      theme="light"
       toastOptions={toastOptions}
       visibleToasts={3}
     />

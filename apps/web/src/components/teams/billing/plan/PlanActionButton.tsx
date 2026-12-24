@@ -30,11 +30,7 @@ export function PlanActionButton({
         variant={primary ? "solid" : "outline"}
       >
         {children}
-        {badge === undefined ? null : (
-          <Chip className="h-4" color="accent">
-            {badge}
-          </Chip>
-        )}
+        {badge === undefined ? null : <Chip color="accent">{badge}</Chip>}
       </Button>
     </ActionHint>
   );

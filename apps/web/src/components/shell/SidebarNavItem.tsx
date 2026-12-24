@@ -31,23 +31,20 @@ type SidebarNavItemAsButton = SidebarNavItemBase & {
 export type SidebarNavItemProps = SidebarNavItemAsLink | SidebarNavItemAsButton;
 
 const variantStyles: Record<SidebarNavItemVariant, string> = {
-  menu: cn(
-    "min-h-8 gap-2 px-2 py-1.5 text-sm/5 pointer-coarse:min-h-11",
-    "[&>svg:first-child]:text-fg-muted",
-  ),
-  nav: cn("relative z-1 h-11 gap-2.5 px-2.5 text-dense/4 font-medium lg:h-8"),
+  menu: cn("min-h-9 rounded-control-sm py-2 pointer-coarse:min-h-11"),
+  nav: cn("relative z-1 h-9 rounded-control font-medium pointer-coarse:h-11"),
 };
 
 const toneStyles: Record<SidebarNavItemVariant, Record<SidebarNavItemTone, string>> = {
   menu: {
     active: cn("text-fg hover:bg-bg-popover-hover"),
-    danger: cn("text-danger-ink hover:bg-danger-tint [&>svg:first-child]:text-danger-ink"),
+    danger: cn("text-danger hover:bg-danger-note [&>svg:first-child]:text-danger"),
     default: cn("text-fg hover:bg-bg-popover-hover"),
   },
   nav: {
-    active: cn("text-fg no-underline hover:text-fg"),
-    danger: cn("text-danger-ink hover:bg-danger-tint"),
-    default: cn("text-fg-muted hover:bg-bg-hover hover:text-fg"),
+    active: cn("text-fg [&>svg:first-child]:text-accent"),
+    danger: cn("text-danger hover:bg-danger-note [&>svg:first-child]:text-danger"),
+    default: cn("text-sidebar-ink hover:bg-white/45 hover:text-fg"),
   },
 };
 
@@ -55,7 +52,8 @@ export function SidebarNavItem(props: Readonly<SidebarNavItemProps>) {
   const { disabled = false, icon, label, tone = "default", variant = "nav" } = props;
 
   const className = cn(
-    "flex items-center rounded-md no-underline",
+    "flex items-center gap-2.5 px-2.5 text-sm/5 hover:no-underline",
+    "[&>svg:first-child]:text-sidebar-icon",
     "transition-[background-color,color] duration-150 ease-quick",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
     variantStyles[variant],

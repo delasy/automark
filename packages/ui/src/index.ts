@@ -5,15 +5,18 @@ export { prefersReducedMotion } from "./motion.js";
 export { Button } from "./components/Button.js";
 export type { ButtonProps, ButtonStatus } from "./components/Button.js";
 
-export { Badge } from "./components/Badge.js";
-export type { BadgeProps } from "./components/Badge.js";
-
 export { ButtonIcon } from "./components/ButtonIcon.js";
 export type { ButtonIconProps } from "./components/ButtonIcon.js";
 
 export { GoogleLogo } from "./components/GoogleLogo.js";
 export { Logo } from "./components/Logo.js";
 export type { LogoProps } from "./components/Logo.js";
+export { Peaks } from "./components/Peaks.js";
+export type { PeaksProps } from "./components/Peaks.js";
+export { SidebarIcon } from "./components/SidebarIcon.js";
+export type { SidebarIconProps } from "./components/SidebarIcon.js";
+export { Wordmark } from "./components/Wordmark.js";
+export type { WordmarkProps } from "./components/Wordmark.js";
 
 export {
   Description,

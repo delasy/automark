@@ -4,7 +4,7 @@ import { type KeyboardEvent, type ReactNode, useRef } from "react";
 import { useSlidingIndicator } from "../hooks/useSlidingIndicator.js";
 import { cn, touchTarget } from "../utils.js";
 
-type SegmentedControlSize = "icon" | "sm";
+type SegmentedControlSize = "icon" | "md" | "sm";
 
 export interface SegmentedControlOption<T extends string> {
   "aria-label"?: string;
@@ -31,8 +31,9 @@ const KEY_DELTAS: Readonly<Record<string, number>> = {
 };
 
 const sizeStyles: Record<SegmentedControlSize, string> = {
-  icon: cn("size-7"),
-  sm: cn("h-7 px-3 text-dense font-medium"),
+  icon: cn("size-7.5"),
+  md: cn("h-8.5 px-3.5 text-sm font-medium"),
+  sm: cn("h-7.5 px-3 text-sm font-medium"),
 };
 
 export function SegmentedControl<T extends string>({
@@ -78,7 +79,7 @@ export function SegmentedControl<T extends string>({
     <div
       aria-label={ariaLabel}
       className={cn(
-        "relative inline-flex items-center rounded-lg bg-bg-hover p-0.5 inset-ring inset-ring-border",
+        "relative inline-flex items-center gap-0.5 rounded-note bg-track p-0.75",
         stretch ? "flex w-full" : null,
         className,
       )}
@@ -89,8 +90,7 @@ export function SegmentedControl<T extends string>({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0 left-0 rounded-md bg-segment",
-          "shadow-segment ring ring-segment-line",
+          "pointer-events-none absolute top-0 left-0 rounded-control-sm bg-segment shadow-segment",
           "data-placed:transition-[translate,width,height] data-placed:duration-260 data-placed:ease-travel",
         )}
         ref={indicatorRef}
@@ -103,14 +103,14 @@ export function SegmentedControl<T extends string>({
             aria-checked={checked}
             aria-label={option["aria-label"]}
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-1.5 rounded-md",
+              "flex cursor-pointer items-center justify-center gap-2 rounded-control-sm whitespace-nowrap",
               "transition-colors duration-150 ease-quick",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               "disabled:pointer-events-none disabled:opacity-45",
               touchTarget,
               sizeStyles[size],
               stretch ? "min-w-0 flex-1 px-2" : null,
-              checked ? "text-fg" : "text-fg-muted hover:text-fg",
+              checked ? "text-fg" : "text-fg-soft hover:text-fg",
             )}
             disabled={disabled}
             key={option.value}

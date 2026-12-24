@@ -1,27 +1,10 @@
-import { routes } from "@huglead/shared/constants";
-import { cn, Link } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { LogoLockup } from "../LogoLockup";
+import { CardPageFrame } from "../layouts/CardPageFrame";
 
 interface InviteShellProps {
   children: ReactNode;
 }
 
 export function InviteShell({ children }: Readonly<InviteShellProps>) {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-6 py-16 text-fg">
-      <Link aria-label="Huglead home" className="mb-8 flex items-center" href={routes.home}>
-        <LogoLockup />
-      </Link>
-
-      <div
-        className={cn(
-          "flex w-full max-w-md flex-col gap-5 rounded-card inset-ring inset-ring-border",
-          "bg-bg-elevated p-5",
-        )}
-      >
-        {children}
-      </div>
-    </main>
-  );
+  return <CardPageFrame className="flex flex-col gap-5">{children}</CardPageFrame>;
 }

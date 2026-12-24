@@ -9,10 +9,7 @@ export type MonoLabelProps = HTMLAttributes<HTMLElement> & {
 };
 
 export function MonoLabel({ as, className, htmlFor, ...props }: Readonly<MonoLabelProps>) {
-  const mergedClassName = cn(
-    "font-mono text-label/4 font-medium tracking-label text-fg-muted",
-    className,
-  );
+  const mergedClassName = cn("text-dense/4.5 font-medium text-fg-muted", className);
 
   switch (as) {
     case "span":

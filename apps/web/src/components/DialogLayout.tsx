@@ -3,43 +3,36 @@
 import type { ButtonProps, ButtonStatus } from "@huglead/ui";
 import { ActionHint, Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
+import { DialogCloseButton } from "./DialogCloseButton";
 
 interface DialogHeaderProps {
-  children?: ReactNode;
+  closeDisabled?: boolean;
   description?: ReactNode;
   level?: 4 | 5;
+  onClose: () => void;
   title: ReactNode;
   titleId: string;
 }
 
 export function DialogHeader({
-  children,
+  closeDisabled = false,
   description,
   level = 4,
+  onClose,
   title,
   titleId,
 }: Readonly<DialogHeaderProps>) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Heading className="text-base/5 tracking-snug" id={titleId} level={level}>
+    <header className="flex shrink-0 items-start gap-3 px-5 pt-5 sm:px-6 sm:pt-5.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.25">
+        <Heading className="text-lg/6" id={titleId} level={level}>
           {title}
         </Heading>
         {description === undefined ? null : <Text className="text-fg-muted">{description}</Text>}
       </div>
 
-      {children}
-    </div>
-  );
-}
-
-interface DialogTopProps {
-  children: ReactNode;
-}
-
-export function DialogTop({ children }: Readonly<DialogTopProps>) {
-  return (
-    <header className="shrink-0 border-b border-dialog-line pt-5 pr-4 pb-4 pl-5">{children}</header>
+      <DialogCloseButton disabled={closeDisabled} onClick={onClose} />
+    </header>
   );
 }
 
@@ -50,7 +43,12 @@ interface DialogBodyProps {
 
 export function DialogBody({ children, className }: Readonly<DialogBodyProps>) {
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5", className)}>
+    <div
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-4.5 pb-5 sm:px-6 sm:pb-5.5",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -64,8 +62,8 @@ export function DialogFooter({ children }: Readonly<DialogFooterProps>) {
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-wrap items-center justify-end gap-2",
-        "border-t border-dialog-line bg-bg-dialog-footer px-5 py-3",
+        "flex shrink-0 items-center justify-end gap-2 max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col",
+        "border-t border-border bg-bg-dialog-footer px-5 py-3.5 sm:px-6",
       )}
     >
       {children}
@@ -85,7 +83,6 @@ interface DialogActionsProps {
   hint?: string | null;
   onCancel: () => void;
   onConfirm?: () => void;
-  size?: ButtonProps["size"];
   softDisabled?: boolean;
   status?: ButtonStatus;
   type?: "button" | "submit";
@@ -103,7 +100,6 @@ export function DialogActions({
   hint,
   onCancel,
   onConfirm,
-  size,
   softDisabled,
   status = "idle",
   type = "button",
@@ -113,10 +109,11 @@ export function DialogActions({
   return (
     <DialogFooter>
       <Button
+        className="max-sm:w-full"
         color="neutral"
         disabled={cancelDisabled}
         onClick={onCancel}
-        size={size}
+        size="dialog"
         type="button"
         variant="outline"
       >
@@ -125,13 +122,14 @@ export function DialogActions({
       <ActionHint hint={activeHint}>
         <Button
           autoFocus={autoFocus}
+          className="max-sm:w-full"
           color={color}
           disabled={disabled === true || activeHint != null}
           doneLabel={doneLabel}
           failedLabel={failedLabel}
           holdDone
           onClick={onConfirm}
-          size={size}
+          size="dialog"
           softDisabled={softDisabled}
           status={status}
           type={type}

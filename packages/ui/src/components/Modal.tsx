@@ -50,8 +50,8 @@ export function Modal({
       <div
         aria-hidden={exiting ? true : undefined}
         className={cn(
-          "fixed inset-0 z-100 flex animate-backdrop-in items-center justify-center p-6",
-          isTopmost && !exiting ? "bg-black/50 backdrop-blur-md" : "",
+          "fixed inset-0 z-100 flex animate-backdrop-in items-center justify-center p-4 sm:p-6",
+          isTopmost && !exiting ? "bg-backdrop" : "",
         )}
         data-overlay-exiting={exiting ? "" : undefined}
         inert={exiting}
@@ -67,8 +67,8 @@ export function Modal({
           aria-labelledby={labelledBy}
           aria-modal="true"
           className={cn(
-            "flex max-h-[90dvh] w-full animate-modal-in flex-col overflow-clip rounded-xl outline-none",
-            "bg-bg-dialog shadow-modal",
+            "flex max-h-[90dvh] w-full animate-modal-in flex-col overflow-clip rounded-dialog",
+            "bg-bg-dialog shadow-modal outline-none",
             height,
             width,
             portalContainer === null ? null : "max-h-full",
@@ -86,12 +86,14 @@ export function Modal({
 }
 
 interface CloseButtonProps {
+  className?: string;
+  disabled?: boolean;
   onClick: () => void;
 }
 
-export function CloseButton({ onClick }: Readonly<CloseButtonProps>) {
+export function CloseButton({ className, disabled = false, onClick }: Readonly<CloseButtonProps>) {
   return (
-    <ButtonIcon aria-label="Close" className="shrink-0" onClick={onClick}>
+    <ButtonIcon aria-label="Close" className={className} disabled={disabled} onClick={onClick}>
       <XMarkIcon aria-hidden="true" className="size-4" />
     </ButtonIcon>
   );

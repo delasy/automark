@@ -43,14 +43,17 @@ export function DeleteConfirmDialog({
 
   return (
     <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
+      <DialogHeader
+        description={description}
+        onClose={onClose}
+        title={`Delete ${entityLabel}`}
+        titleId={titleId}
+      />
       <DialogBody>
-        <DialogHeader description={description} title={`Delete ${entityLabel}`} titleId={titleId} />
-
-        <Field className="gap-1.5">
+        <Field>
           <Label htmlFor={confirmInputId}>Type the {entityLabel} name to confirm</Label>
           <Input
             autoComplete="off"
-            className="font-mono"
             id={confirmInputId}
             onChange={(event) => setConfirmation(event.target.value)}
             ref={inputRef}

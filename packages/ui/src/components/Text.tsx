@@ -10,7 +10,7 @@ export type TextProps = ComponentPropsWithoutRef<"p"> & {
 
 export function Text({ as, className, ...props }: Readonly<TextProps>) {
   const Tag = as ?? "p";
-  return <Tag className={cn("text-sm/5.5 text-fg", className)} {...props} />;
+  return <Tag className={cn("text-sm/5 text-fg", className)} {...props} />;
 }
 
 export interface TextLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
@@ -22,8 +22,8 @@ export function TextLink({ href, className, ...props }: TextLinkProps) {
     <NextLink
       href={href}
       className={cn(
-        "text-accent-ink underline decoration-1 underline-offset-3",
-        "decoration-current/45 hover:decoration-current",
+        "font-medium text-accent underline decoration-transparent decoration-1 underline-offset-3",
+        "hover:decoration-current",
         "transition-[text-decoration-color] duration-150 ease-quick",
         className,
       )}
@@ -39,7 +39,10 @@ export function Strong({ className, ...props }: ComponentPropsWithoutRef<"strong
 export function Code({ className, ...props }: ComponentPropsWithoutRef<"code">) {
   return (
     <code
-      className={cn("rounded-sm bg-bg-hover px-1.25 py-px font-mono text-code text-fg", className)}
+      className={cn(
+        "rounded-chip bg-bg-hover px-1.25 py-px font-mono text-chip text-fg",
+        className,
+      )}
       {...props}
     />
   );

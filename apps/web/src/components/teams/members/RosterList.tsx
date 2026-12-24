@@ -38,7 +38,7 @@ export function RosterList({
         <>
           <ul
             className={cn(
-              "grid grid-cols-1 divide-y divide-border rounded-card inset-ring inset-ring-border",
+              "grid grid-cols-1 divide-y divide-border rounded-panel bg-bg shadow-panel",
               "sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
             )}
           >

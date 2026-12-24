@@ -3,42 +3,45 @@
 import { MonoLabel, Text } from "@huglead/ui";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
 import { AccountSection } from "../account/AccountSection";
+import { SectionPanel } from "../account/SectionPanel";
+import { AppPage } from "../shell/AppPage";
 import { canManageTeam } from "./members/team-permissions";
 import { TeamDeleteSection } from "./TeamDeleteSection";
 import { TeamNameSlugForm } from "./TeamNameSlugForm";
-import { TeamSettingsLayout } from "./TeamSettingsLayout";
 
 export function TeamSettingsPage() {
   const team = useActiveTeam();
   const canManage = canManageTeam(team.viewerRole);
 
   return (
-    <TeamSettingsLayout title="General">
-      {canManage ? (
-        <AccountSection
-          description="Your team's name, and the slug in its URLs."
-          title="Name and slug"
-        >
-          <TeamNameSlugForm
-            initialName={team.name}
-            initialSlug={team.slug}
-            key={`${team.id}-${team.slug}`}
-            teamId={team.id}
-          />
-        </AccountSection>
-      ) : (
-        <AccountSection
-          description="The team name and URL slug are managed by owners and admins."
-          title="Name and slug"
-        >
-          <div className="flex flex-col gap-1">
-            <Text className="text-fg">{team.name}</Text>
-            <MonoLabel className="text-xs text-fg-muted">{team.slug}</MonoLabel>
-          </div>
-        </AccountSection>
-      )}
+    <AppPage title="General">
+      <SectionPanel>
+        {canManage ? (
+          <AccountSection
+            description="Your team's name, and the slug in its URLs."
+            title="Name and slug"
+          >
+            <TeamNameSlugForm
+              initialName={team.name}
+              initialSlug={team.slug}
+              key={`${team.id}-${team.slug}`}
+              teamId={team.id}
+            />
+          </AccountSection>
+        ) : (
+          <AccountSection
+            description="The team name and URL slug are managed by owners and admins."
+            title="Name and slug"
+          >
+            <div className="flex flex-col gap-1">
+              <Text className="text-fg">{team.name}</Text>
+              <MonoLabel className="text-xs text-fg-muted">{team.slug}</MonoLabel>
+            </div>
+          </AccountSection>
+        )}
 
-      <TeamDeleteSection team={team} />
-    </TeamSettingsLayout>
+        <TeamDeleteSection team={team} />
+      </SectionPanel>
+    </AppPage>
   );
 }

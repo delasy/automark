@@ -4,6 +4,7 @@ import { routes } from "@huglead/shared/constants";
 import { Link, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { useActiveTeam } from "../../providers/ActiveTeamProvider";
+import { AppPage } from "../shell/AppPage";
 import { AccessLockedNotice } from "./AccessLockedNotice";
 import { LeaveTeamButton } from "./members/LeaveTeamButton";
 
@@ -23,10 +24,12 @@ export function RestrictedTeamAccessGuard({ children }: Readonly<RestrictedTeamA
 
 export function RestrictedTeamAccessMessage() {
   return (
-    <TeamAccessLockedMessage
-      heading="Team access restricted"
-      reason="Please contact the team owner."
-    />
+    <AppPage title="Home">
+      <TeamAccessLockedMessage
+        heading="Team access restricted"
+        reason="Please contact the team owner."
+      />
+    </AppPage>
   );
 }
 
@@ -42,7 +45,7 @@ function TeamAccessLockedMessage({ heading, reason }: Readonly<TeamAccessLockedM
     <AccessLockedNotice heading={heading} reason={reason}>
       <Text className="text-sm text-fg-muted">
         You can choose another team from the switcher or continue to your{" "}
-        <Link className="underline underline-offset-2" href={routes.account}>
+        <Link className="font-medium" href={routes.account}>
           Account
         </Link>
         .

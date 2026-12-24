@@ -12,8 +12,8 @@ interface EmptyStateProps {
 
 export function EmptyState({ action, body, icon: Icon, title }: Readonly<EmptyStateProps>) {
   return (
-    <div className="flex flex-col items-center gap-5 rounded-xl px-6 py-12 text-center inset-ring inset-ring-border">
-      <span className="grid size-10 place-items-center rounded-card bg-bg-hover text-fg-muted inset-ring inset-ring-border">
+    <div className="flex flex-col items-center gap-5 rounded-panel bg-bg px-6 py-12 text-center shadow-panel">
+      <span className="grid size-10 place-items-center rounded-card bg-accent-tint text-accent-ink">
         <Icon className="size-5" />
       </span>
 

@@ -31,15 +31,12 @@ function PlanZones() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-center">
-        <span className="skeleton h-8 w-48 rounded-lg" />
+        <span className="skeleton h-10 w-60 rounded-note" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {selfServePlanKeys.map((plan) => (
-          <div
-            className="flex flex-col gap-4 rounded-card bg-bg-elevated p-4 inset-ring inset-ring-border"
-            key={plan}
-          >
+          <div className="flex flex-col gap-4 rounded-panel bg-bg p-4 shadow-panel" key={plan}>
             <div className="flex h-5 items-center">
               <span className={cn(BAR, "h-3.5 w-16")} />
             </div>
@@ -63,7 +60,7 @@ function PlanZones() {
                 </div>
               ))}
             </div>
-            <span className="skeleton mt-auto h-8 w-full rounded-md" />
+            <span className="skeleton mt-auto h-8 w-full rounded-control-sm" />
           </div>
         ))}
       </div>
@@ -77,9 +74,9 @@ function PlanZones() {
 
 function CardZones() {
   return (
-    <div className="flex flex-col gap-4 rounded-card bg-bg-elevated p-5 inset-ring inset-ring-border">
+    <div className="flex flex-col gap-4 rounded-panel bg-bg p-6 shadow-panel">
       {FIELD_WIDTHS.map((width, index) => (
-        <span className={cn("skeleton h-9 rounded-md", width)} key={index} />
+        <span className={cn("skeleton h-10 rounded-control", width)} key={index} />
       ))}
     </div>
   );
@@ -90,13 +87,13 @@ export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkelet
   const isPlanStep = step === "plan";
 
   return (
-    <div className="flex min-h-full w-full items-center justify-center px-4 pt-6 pb-30">
+    <div className="flex w-full flex-1 items-center justify-center px-4 pt-6 pb-30">
       <div
         aria-hidden="true"
         className={cn("flex w-full flex-col gap-7", stepWidths[layout.width])}
       >
         <div className="flex flex-col items-center gap-4">
-          <LogoTile className="size-9" />
+          <LogoTile className="size-12" />
 
           <div className="flex w-full flex-col items-center gap-1.5">
             <div className="flex h-8 w-full items-center justify-center">
@@ -110,7 +107,7 @@ export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkelet
 
         {isPlanStep ? <PlanZones /> : <CardZones />}
 
-        {layout.back ? <span className="skeleton h-8 w-40 self-center rounded-md" /> : null}
+        {layout.back ? <span className="skeleton h-8 w-40 self-center rounded-control-sm" /> : null}
       </div>
     </div>
   );

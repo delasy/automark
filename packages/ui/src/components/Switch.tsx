@@ -13,7 +13,7 @@ export interface SwitchProps extends Omit<
 
 type RootProps = ComponentProps<typeof BaseSwitch.Root>;
 
-const TRAVEL = 16;
+const TRAVEL = 15;
 const DRAG_SLOP = 3;
 const RUBBER = 0.55;
 const FLICK_VELOCITY = 0.11;
@@ -183,10 +183,11 @@ export function Switch({
   return (
     <BaseSwitch.Root
       className={cn(
-        "group/switch flex h-5.5 w-9.5 shrink-0 cursor-pointer touch-pan-y items-center rounded-[7px] p-0.75",
+        "group/switch flex h-5.25 w-9 shrink-0 cursor-pointer touch-pan-y items-center rounded-full p-0.5",
         touchTarget,
         "bg-control-off transition-colors duration-150 ease-quick data-checked:bg-accent",
-        "data-disabled:cursor-not-allowed data-disabled:opacity-45",
+        "data-disabled:cursor-not-allowed data-disabled:data-checked:bg-control-locked",
+        "data-disabled:data-unchecked:opacity-60",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "data-instant:transition-none",
         className,
@@ -206,9 +207,9 @@ export function Switch({
     >
       <BaseSwitch.Thumb
         className={cn(
-          "block size-4 rounded-sm bg-white shadow-thumb",
+          "block size-4.25 rounded-full bg-white shadow-thumb",
           "transition-[width,translate] duration-420 ease-spring",
-          "data-checked:translate-x-4",
+          "data-checked:translate-x-3.75",
           "group-data-press/switch:w-5.25",
           "group-data-press/switch:duration-160 group-data-press/switch:ease-snap",
           "group-data-press/switch:data-checked:translate-x-2.75",

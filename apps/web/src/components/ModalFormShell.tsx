@@ -41,10 +41,8 @@ export function ModalFormShell({
   return (
     <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={onSubmit}>
-        <DialogBody>
-          <DialogHeader description={description} title={title} titleId={titleId} />
-          {children}
-        </DialogBody>
+        <DialogHeader description={description} onClose={onClose} title={title} titleId={titleId} />
+        <DialogBody>{children}</DialogBody>
 
         <DialogActions
           disabled={disabled}

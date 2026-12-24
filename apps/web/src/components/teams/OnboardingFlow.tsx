@@ -51,10 +51,10 @@ export function OnboardingFlow() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-dvh shrink-0 flex-col">
       <OnboardingTopBar activeTeamId={selectedTeam?.id ?? null} returnTeamId={flow.returnTeamId} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex flex-1 flex-col">
         {selectedTeam === undefined || flow.step === "details" ? (
           <OnboardingTeamDetails onSaved={handleSaved} team={selectedTeam} />
         ) : (

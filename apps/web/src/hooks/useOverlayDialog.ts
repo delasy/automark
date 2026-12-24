@@ -22,6 +22,12 @@ function ownsFocus(panel: HTMLElement): boolean {
   return active === null || active === document.body || panel.contains(active);
 }
 
+function returnFocus(panel: HTMLElement, triggerRef: RefObject<HTMLElement | null>): void {
+  if (ownsFocus(panel)) {
+    triggerRef.current?.focus();
+  }
+}
+
 export function useOverlayDialog({
   onClose,
   open,
@@ -37,7 +43,6 @@ export function useOverlayDialog({
       return;
     }
 
-    const trigger = triggerRef.current;
     const token = Symbol("overlay");
     const unregister = registerOverlay(token, "overlay");
     const releaseScroll = contained ? undefined : lockBodyScroll();
@@ -84,10 +89,7 @@ export function useOverlayDialog({
       window.removeEventListener("keydown", onKeyDown);
       releaseScroll?.();
       unregister();
-
-      if (trigger !== null && ownsFocus(panel)) {
-        trigger.focus();
-      }
+      returnFocus(panel, triggerRef);
     };
   }, [contained, onClose, open, panelRef, triggerRef]);
 }

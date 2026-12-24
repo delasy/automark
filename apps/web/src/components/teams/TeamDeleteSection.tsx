@@ -61,7 +61,7 @@ export function TeamDeleteSection({ team }: Readonly<TeamDeleteSectionProps>) {
     <AccountSection description="Deleting a team can't be undone." title="Delete team">
       <div
         className={cn(
-          "flex flex-col gap-4 rounded-lg bg-danger-tint p-4 inset-ring inset-ring-danger-line",
+          "flex flex-col gap-4 rounded-lg bg-danger-note p-4 inset-ring inset-ring-danger-line",
           "sm:flex-row sm:items-center sm:justify-between",
         )}
       >

@@ -1,15 +1,15 @@
 "use client";
 
-import { analyticsEvents, routes } from "@huglead/shared/constants";
-import { Button, Link, Text } from "@huglead/ui";
+import { analyticsEvents } from "@huglead/shared/constants";
+import { Button, Text } from "@huglead/ui";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useResendVerification, type ResendStatus } from "../../hooks/useResendVerification";
 import { useSession } from "../../hooks/useSession";
 import { useSessionViewer } from "../../hooks/useSessionUser";
 import { captureAnalyticsEvent } from "../../lib/analytics";
 import { FRESH_SESSION } from "../../lib/auth-client";
-import { LogoLockup } from "../LogoLockup";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
+import { CardPageFrame } from "../layouts/CardPageFrame";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthHeading } from "./AuthHeading";
 
@@ -78,50 +78,44 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
     cooldown > 0 ? `resend available in ${cooldown}s` : RESEND_LABEL_BY_STATUS[status];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-6">
-      <div className="flex w-full max-w-[400px] flex-col">
-        <Link aria-label="Huglead home" className="mb-8 flex items-center" href={routes.home}>
-          <LogoLockup />
-        </Link>
-
-        <AuthBadgeIcon kind="mail-open" />
-        <div className="mt-4">
-          <AuthHeading
-            subtitle={
-              <>
-                we sent a verification link to <span className="text-fg">{email}</span>. confirm it
-                to unlock your account.
-              </>
-            }
-            title="verify your email"
-          />
-        </div>
-
-        <div className="mt-6 flex flex-col gap-2.5">
-          <Button
-            className="w-full"
-            disabled={cooldown > 0 || status === "sending"}
-            onClick={resend}
-            size="lg"
-          >
-            {resendLabel}
-          </Button>
-          <Button
-            className="w-full"
-            color="neutral"
-            disabled={isSigningOut}
-            onClick={handleSignOut}
-            size="lg"
-            variant="outline"
-          >
-            {isSigningOut ? "logging out…" : "log out"}
-          </Button>
-        </div>
-
-        <Text className="m-0 mt-5 text-xs text-fg-muted">
-          already confirmed? refresh this page to continue.
-        </Text>
+    <CardPageFrame>
+      <AuthBadgeIcon kind="mail-open" />
+      <div className="mt-4">
+        <AuthHeading
+          subtitle={
+            <>
+              we sent a verification link to <span className="text-fg">{email}</span>. confirm it to
+              unlock your account.
+            </>
+          }
+          title="verify your email"
+        />
       </div>
-    </div>
+
+      <div className="mt-6 flex flex-col gap-2.5">
+        <Button
+          className="w-full"
+          disabled={cooldown > 0 || status === "sending"}
+          onClick={resend}
+          size="lg"
+        >
+          {resendLabel}
+        </Button>
+        <Button
+          className="w-full"
+          color="neutral"
+          disabled={isSigningOut}
+          onClick={handleSignOut}
+          size="lg"
+          variant="outline"
+        >
+          {isSigningOut ? "logging out…" : "log out"}
+        </Button>
+      </div>
+
+      <Text className="m-0 mt-5 text-xs text-fg-muted">
+        already confirmed? refresh this page to continue.
+      </Text>
+    </CardPageFrame>
   );
 }

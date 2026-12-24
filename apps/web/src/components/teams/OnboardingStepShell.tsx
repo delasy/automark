@@ -80,23 +80,23 @@ export function OnboardingStepShell({
   const hasNav = back !== undefined || onSkip !== undefined || navAction !== undefined;
 
   return (
-    <div className="flex min-h-full w-full items-center justify-center px-4 pt-6 pb-30">
+    <div className="flex w-full flex-1 items-center justify-center px-4 pt-6 pb-30">
       <div className={cn("flex w-full min-w-0 flex-col gap-7", stepWidths[width])}>
         <div className="flex flex-col items-center gap-4 text-center">
-          {lead ?? <LogoTile className="size-9" />}
+          {lead ?? <LogoTile className="size-12" />}
 
           <div className="flex flex-col gap-1.5">
             <Heading className="text-balance" level={2}>
               {heading}
             </Heading>
-            <Text className="mx-auto max-w-130 text-pretty text-fg-muted">{description}</Text>
+            <Text className="mx-auto max-w-130 text-pretty text-fg-soft">{description}</Text>
           </div>
         </div>
 
         <div
           className={cn(
             "flex flex-col",
-            card ? "gap-4 rounded-card bg-bg-elevated p-5 inset-ring inset-ring-border" : "gap-7",
+            card ? "gap-4 rounded-panel bg-bg p-6 shadow-panel" : "gap-7",
           )}
         >
           {children}
@@ -108,9 +108,7 @@ export function OnboardingStepShell({
               "flex flex-col gap-7",
               stickyFooter
                 ? cn(
-                    "sticky bottom-0 z-10 -my-4 bg-bg py-4",
-                    "before:pointer-events-none before:absolute before:inset-x-0 before:-top-3",
-                    "before:h-3 before:bg-linear-to-t before:from-bg before:to-transparent",
+                    "sticky bottom-0 z-10 -my-4 rounded-t-panel bg-sky-low/90 py-4 backdrop-blur-md",
                   )
                 : null,
             )}

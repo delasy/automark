@@ -65,13 +65,13 @@ export function CookiePreferencesModal({
 
   return (
     <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
+      <DialogHeader
+        description="Choose which cookie categories we may use. Essential cookies are always on."
+        onClose={onClose}
+        title="Cookie preferences"
+        titleId={titleId}
+      />
       <DialogBody>
-        <DialogHeader
-          description="Choose which cookie categories we may use. Essential cookies are always on."
-          title="Cookie preferences"
-          titleId={titleId}
-        />
-
         <div className="flex flex-col">
           {CATEGORY_ROWS.map((row, index) => {
             const { category } = row;
@@ -118,16 +118,16 @@ function ConsentCategoryRow({
     <div
       className={cn(
         "flex items-center justify-between gap-4 py-3",
-        withDivider && "border-t border-dialog-line",
+        withDivider && "border-t border-border",
       )}
     >
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
-          <span className="font-mono text-xs tracking-label text-fg uppercase">{row.label}</span>
-          {locked ? <span className="font-mono text-xs text-fg-muted">Always on</span> : null}
+          <span className="text-sm/5 font-medium text-fg">{row.label}</span>
+          {locked ? <span className="text-dense text-fg-muted">Always on</span> : null}
         </span>
 
-        <Text className="text-xs text-fg-muted">{row.description}</Text>
+        <Text className="text-label/5 text-fg-muted">{row.description}</Text>
       </div>
 
       <Switch

@@ -38,7 +38,6 @@ export function ResendVerificationCaption({
     <Text aria-live="polite" className="m-0 text-xs text-fg-muted">
       {copy.lead}{" "}
       <Button
-        color="strong"
         disabled={cooldown > 0 || status === "sending"}
         onClick={resend}
         touchTarget={false}

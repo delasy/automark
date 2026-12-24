@@ -16,7 +16,7 @@ export function Link({ className, prefetch, ref, ...props }: Readonly<LinkProps>
   return (
     <NextLink
       ref={ref}
-      className={cn(className)}
+      className={cn("text-accent underline-offset-3 hover:underline", className)}
       prefetch={linkPrefetch ? prefetch : false}
       {...props}
     />

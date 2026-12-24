@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useSession } from "../../../hooks/useSession";
 import { useTeamRoster } from "../../../hooks/useTeamRoster";
 import { useActiveTeam } from "../../../providers/ActiveTeamProvider";
-import { TeamSettingsLayout } from "../TeamSettingsLayout";
+import { AppPage } from "../../shell/AppPage";
 import { InviteMemberModal } from "./InviteMemberModal";
 import { MembersSkeleton } from "./MembersSkeleton";
 import { RosterList } from "./RosterList";
@@ -23,7 +23,7 @@ export function MembersPage() {
   const canManage = canManageTeam(team.viewerRole);
 
   return (
-    <TeamSettingsLayout
+    <AppPage
       action={
         canManage ? (
           <Button className="whitespace-nowrap" onClick={() => setInviteOpen(true)} type="button">
@@ -37,7 +37,7 @@ export function MembersPage() {
       {isPending ? <MembersSkeleton /> : null}
 
       {loadFailed ? (
-        <div className="rounded-md py-12 text-center inset-ring inset-ring-border">
+        <div className="rounded-panel bg-bg py-12 text-center shadow-panel">
           <Text className="text-fg-muted">
             We couldn&apos;t load the member list. Try refreshing the page.
           </Text>
@@ -64,6 +64,6 @@ export function MembersPage() {
           />
         ) : null}
       </Presence>
-    </TeamSettingsLayout>
+    </AppPage>
   );
 }

@@ -17,7 +17,7 @@ export function ExitBackdrop({ isTopmost, ref, superseded }: Readonly<ExitBackdr
     <div
       aria-hidden="true"
       className={cn(
-        "pointer-events-none fixed inset-0 z-100 bg-black/50 backdrop-blur-md",
+        "pointer-events-none fixed inset-0 z-100 bg-backdrop",
         superseded ? "invisible" : "",
       )}
       ref={ref}

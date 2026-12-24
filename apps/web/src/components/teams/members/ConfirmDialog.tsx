@@ -39,11 +39,14 @@ export function ConfirmDialog({
 
   return (
     <Modal labelledBy={titleId} onClose={onClose} width={DIALOG_WIDTH}>
-      <DialogBody>
-        <DialogHeader description={description} title={title} titleId={titleId} />
-
-        {children}
-      </DialogBody>
+      <DialogHeader
+        closeDisabled={pending}
+        description={description}
+        onClose={onClose}
+        title={title}
+        titleId={titleId}
+      />
+      <DialogBody>{children}</DialogBody>
 
       <DialogActions
         cancelDisabled={pending}

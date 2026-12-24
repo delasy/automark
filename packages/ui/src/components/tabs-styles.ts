@@ -13,13 +13,13 @@ export const tabFaceStyles = cn(
 );
 
 export const tabStyles: Record<TabsLook, string> = {
-  pill: cn("h-7 rounded-md px-2.5 text-dense font-medium"),
+  pill: cn("h-7.5 rounded-control-sm px-3 text-sm font-medium"),
   underline: cn("h-10 text-sm font-medium whitespace-nowrap"),
 };
 
 export const tabIndicatorStyles: Record<TabsLook, string> = {
   pill: cn(
-    "top-0 left-0 rounded-md bg-bg-press",
+    "top-0 left-0 rounded-control-sm bg-bg-press",
     "transition-[translate,width,height] duration-260 ease-travel",
   ),
   underline: cn(

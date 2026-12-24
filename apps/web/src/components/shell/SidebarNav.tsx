@@ -60,7 +60,7 @@ export function SidebarNav({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0 left-0 rounded-md bg-bg-press",
+          "pointer-events-none absolute top-0 left-0 rounded-control bg-bg shadow-nav",
           "data-placed:transition-[translate,width,height] data-placed:duration-260",
           "data-placed:ease-travel",
         )}
@@ -74,7 +74,7 @@ export function SidebarNav({
             disabled={disabled}
             disabledReasonId={disabledReasonId}
             href={href}
-            icon={<Icon className="size-4 shrink-0" />}
+            icon={<Icon className="size-4.5 shrink-0" />}
             key={entry.label}
             label={entry.label}
             onClick={onNavigate}
