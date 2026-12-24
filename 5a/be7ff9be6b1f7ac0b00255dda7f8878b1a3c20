@@ -1,0 +1,60 @@
+CONTRIBUTING.md
+  s_913aa30fab09ad::t_2ba1f6b7df88b5 22
+  s_913aa30fab09ad::t_5bc0925c6e872a 1-21
+README.md
+  s_913aa30fab09ad::t_5bc0925c6e872a 156-167
+apps/api/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/typescript-config/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/rpc/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+ICLA.md
+  s_913aa30fab09ad::t_5bc0925c6e872a 1-115
+packages/ui/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/emails/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+apps/web/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/db/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+LICENSE
+  s_913aa30fab09ad::t_5bc0925c6e872a 1-661
+packages/eslint-config/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/vitest-config/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/shared/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/storage-values/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/iac/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+packages/async-utils/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+CCLA.md
+  s_913aa30fab09ad::t_5bc0925c6e872a 1-121
+packages/auth/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+apps/state-worker/package.json
+  s_913aa30fab09ad::t_5bc0925c6e872a 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5abe7ff9be6b1f7ac0b00255dda7f8878b1a3c20",
+  "prompts": {},
+  "sessions": {
+    "s_913aa30fab09ad": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "333a7ca9-e6a4-4455-83cf-6aae88b45754",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
