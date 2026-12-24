@@ -10,12 +10,15 @@ import { magicLink } from "./constants/magic-link.constant.js";
 import { oauthServer } from "./constants/oauth-server.constant.js";
 import { env } from "./env.js";
 import { auth } from "./lib/auth.js";
+import { requireUser } from "./lib/context.js";
 import { makeCorsOriginCheck } from "./lib/cors.js";
 import { applyErrorHandler } from "./lib/error-handler.js";
 import { factory, type AppEnv } from "./lib/factory.js";
+import { once } from "./lib/once.js";
 import { getPlanPricesOrE2eFixture } from "./lib/payments/paddle-price-catalog.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
-import { authLimiter, ipLimiter } from "./middlewares/limiter.middleware.js";
+import { authLimiter, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
+import { requireMcpToken } from "./middlewares/mcp-token.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
 import { registerAccountE2eRoutes } from "./routes/account-e2e.route.js";
@@ -114,6 +117,7 @@ import {
 
 const CORS_PREFLIGHT_MAX_AGE_SECONDS = 7200;
 const MACHINE_LIMIT_PER_TEN_SECONDS = 120;
+const MCP_LIMIT_PER_MINUTE = 60;
 const REGISTRATION_LIMIT_PER_MINUTE = 30;
 
 const ANY_ORIGIN_PATHS = [
@@ -123,6 +127,8 @@ const ANY_ORIGIN_PATHS = [
 ];
 
 const authHandler = factory.createMiddleware(async (c) => auth.handler(c.req.raw));
+
+const loadMcp = once(async () => (await import("./mcp/handler.js")).answerMcpRequest);
 
 const baseApp = new OpenAPIHono<AppEnv>({ defaultHook: validationDefaultHook });
 
@@ -175,6 +181,16 @@ baseApp.post(
   authHandler,
 );
 baseApp.on(["GET", "POST"], "/api/auth/*", authLimiter(), authHandler);
+baseApp.all(
+  oauthServer.MCP_PATH,
+  bodyLimit({ maxSize: httpRequest.BODY_LIMIT_BYTES }),
+  requireMcpToken,
+  userLimiter(time.ONE_MINUTE, MCP_LIMIT_PER_MINUTE),
+  async (c) => {
+    const answerMcpRequest = await loadMcp();
+    return answerMcpRequest(c.req.raw, requireUser(c).id);
+  },
+);
 baseApp.openapi(pingRoute, pingHandler);
 baseApp.use("/api/*", attachSession);
 

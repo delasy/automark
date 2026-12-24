@@ -1,12 +1,18 @@
 import { readFileSync } from "node:fs";
 import * as z from "zod";
 
+const APP_MODULE = "src/app.ts";
+
 const LAZY_MODULES = [
-  "src/app.ts",
+  APP_MODULE,
   "src/cron.ts",
   "src/engine/consumer.ts",
+  "src/mcp/handler.ts",
   "src/services/index.ts",
 ];
+
+// The app loads on the first request, whatever its route, so what it loads later is checked too.
+const LAZY_IN_APP_MODULES = ["src/mcp/handler.ts"];
 
 const EAGER_IMPORT_KINDS: ReadonlySet<string> = new Set(["import-statement", "require-call"]);
 
@@ -80,6 +86,16 @@ for (const module of LAZY_MODULES) {
   } else if (importer.has(module)) {
     failures.push(
       `${module} is evaluated at startup:\n    ${importChain(importer, module).join("\n -> ")}`,
+    );
+  }
+}
+
+const appImporter = eagerImporters(APP_MODULE);
+
+for (const module of LAZY_IN_APP_MODULES) {
+  if (appImporter.has(module)) {
+    failures.push(
+      `${module} is evaluated with the app:\n    ${importChain(appImporter, module).join("\n -> ")}`,
     );
   }
 }

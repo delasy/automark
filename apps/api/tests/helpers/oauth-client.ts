@@ -33,6 +33,7 @@ export interface OauthClientOptions {
   app: RequestTarget;
   apiOrigin: string;
   webOrigin: string;
+  namesResource?: boolean;
 }
 
 export interface AuthorizeRequest {
@@ -40,6 +41,12 @@ export interface AuthorizeRequest {
   verifier: string;
   redirectUri?: string;
   cookie?: string;
+  scope?: string;
+}
+
+export interface Connection {
+  clientId?: string;
+  scope?: string;
 }
 
 export function newVerifier(): string {
@@ -58,8 +65,14 @@ export function sessionCookie(res: Response): string {
     .join("; ");
 }
 
-export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOptions) {
+export function oauthTestClient({
+  app,
+  apiOrigin,
+  webOrigin,
+  namesResource = true,
+}: OauthClientOptions) {
   const resource = `${apiOrigin}/mcp`;
+  const resourceParams: Record<string, string> = namesResource ? { resource } : {};
 
   async function signUp(emailDomain: string): Promise<Person> {
     const res = await app.request("/api/auth/sign-up/email", {
@@ -106,7 +119,8 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
       code_challenge: createHash("sha256").update(request.verifier).digest("base64url"),
       code_challenge_method: "S256",
       state: "opaque-state",
-      resource,
+      ...(request.scope === undefined ? {} : { scope: request.scope }),
+      ...resourceParams,
     });
 
     return app.request(`/api/auth/oauth2/authorize?${query.toString()}`, {
@@ -128,8 +142,13 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
     return new URL(DecisionSchema.parse(await res.json()).url);
   }
 
-  async function code(person: Person, clientId: string, verifier: string): Promise<string> {
-    const asked = await authorize({ clientId, verifier, cookie: person.cookie });
+  async function code(
+    person: Person,
+    clientId: string,
+    verifier: string,
+    scope?: string,
+  ): Promise<string> {
+    const asked = await authorize({ clientId, verifier, cookie: person.cookie, scope });
     const back = await agree(person.cookie, asked.headers.get("location") ?? "");
 
     return z.string().parse(back.searchParams.get("code"));
@@ -138,7 +157,7 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
   async function token(form: Record<string, string>): Promise<Response> {
     return app.request("/api/auth/oauth2/token", {
       method: "POST",
-      body: new URLSearchParams({ resource, ...form }),
+      body: new URLSearchParams({ ...resourceParams, ...form }),
     });
   }
 
@@ -155,6 +174,15 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
       code_verifier: verifier,
       redirect_uri: redirectUri,
     });
+  }
+
+  async function tokensFor(person: Person, connection: Connection = {}): Promise<Tokens> {
+    const clientId = connection.clientId ?? (await registered()).client_id;
+    const verifier = newVerifier();
+    const agreed = await code(person, clientId, verifier, connection.scope);
+    const traded = await trade(clientId, agreed, verifier);
+
+    return TokensSchema.parse(await traded.json());
   }
 
   async function refresh(clientId: string, refreshToken: string): Promise<Response> {
@@ -175,6 +203,7 @@ export function oauthTestClient({ app, apiOrigin, webOrigin }: OauthClientOption
     agree,
     code,
     trade,
+    tokensFor,
     refresh,
   };
 }

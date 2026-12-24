@@ -3,7 +3,7 @@ import { withReturnPath } from "@huglead/shared/utils";
 import type { Locator, Page, Request } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
-import { startAssistant, type Assistant } from "./support/assistant";
+import { startAssistant, type Assistant, type AssistantProtocol } from "./support/assistant";
 import { recordHydrationErrors } from "./support/hydration";
 import {
   disposeSubjects,
@@ -27,6 +27,8 @@ const NO_ACCOUNT = "no account found for this email, sign up instead.";
 const GENERIC_LOGIN_ERROR = "email or password are incorrect.";
 const INVALID_EMAIL = "enter a valid email";
 const EMAIL_FIELD_NAME = /^(work )?email\b/u;
+
+const ASSISTANT_PROTOCOLS: ReadonlyArray<AssistantProtocol> = ["auto", "legacy"];
 
 interface AuthFirstStep {
   heading: string;
@@ -279,9 +281,9 @@ test.describe("Login page (sent by an assistant)", () => {
   let assistant: Assistant;
   let unpaid: Subject;
 
-  test.beforeEach(async ({ context, guestRequest }) => {
+  test.beforeEach(async ({ context }) => {
     await context.clearCookies();
-    assistant = await startAssistant(guestRequest, assistantName);
+    assistant = await startAssistant(assistantName);
     unpaid = await signUpSubject(subjectTag(), "Unpaid");
   });
 
@@ -300,7 +302,7 @@ test.describe("Login page (sent by an assistant)", () => {
     return searchParams;
   }
 
-  test("signs in and answers it: cancel, start an expired request again, switch to an account without a plan, and allow", async ({
+  test("signs in and answers it: cancel, start an expired request again, switch to an account without a plan, allow, and the assistant works", async ({
     page,
     testUser,
   }) => {
@@ -372,7 +374,22 @@ test.describe("Login page (sent by an assistant)", () => {
       const params = await returnedParams(page);
       expect(params.get("code"), "the assistant should receive a code").toBeTruthy();
       expect(params.has("error")).toBe(false);
+      await assistant.finishSignIn(params);
     });
+
+    for (const protocol of ASSISTANT_PROTOCOLS) {
+      await test.step(`the assistant lists the tools and gets a checkout link (${protocol} protocol)`, async () => {
+        const client = await assistant.open(protocol);
+        const { tools } = await client.listTools();
+
+        expect(tools.map(({ name }) => name)).toContain("get_started");
+        expect(await assistant.answerFrom(client, "get_started")).toMatchObject({
+          checkout_url: `${webOrigin}${routes.onboarding}`,
+          plan: "none",
+        });
+        await client.close();
+      });
+    }
   });
 });
 

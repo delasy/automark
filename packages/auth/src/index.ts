@@ -22,6 +22,8 @@ import { createHash, randomUUID } from "node:crypto";
 import * as z from "zod";
 import { isHostedAvatarOrNone } from "./hosted-avatar.js";
 
+export { requireMcpAuth } from "@better-auth/mcp";
+
 export interface EmailVerificationParams {
   email: string;
   url: string;

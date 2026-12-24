@@ -116,6 +116,8 @@ function dispatchMagicLink(params: MagicLinkParams): Promise<void> {
   return Promise.resolve();
 }
 
+export const mcpResource = `${env.BASE_URL}${oauthServer.MCP_PATH}`;
+
 export const auth = createAuth({
   prisma,
   baseURL: env.BASE_URL,
@@ -140,7 +142,7 @@ export const auth = createAuth({
   magicLinkExpiresInSeconds: magicLink.EXPIRES_IN_SECONDS,
   rehostExternalAvatar,
   hostedAvatarUrlPrefix: avatarService.cdnPrefix,
-  mcpResource: `${env.BASE_URL}${oauthServer.MCP_PATH}`,
+  mcpResource,
   oauthLoginPage: `${env.APP_URL}${routes.oauthSignIn}`,
   oauthConsentPage: `${env.APP_URL}${routes.oauthConsent}`,
   fetchClientMetadataResource,
