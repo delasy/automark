@@ -1,0 +1,111 @@
+apps/api/src/engine/handlers.ts
+  s_7b0325c0a7ad15::t_46c0afd52bbb5a 15
+packages/db/src/repositories/signal-query.repository.ts
+  s_7b0325c0a7ad15::t_99595abb9c9f29 44
+packages/db/tests/repositories/lead.repository.test.ts
+  s_7b0325c0a7ad15::t_12285a8c4cf111 258-271,309-310,314,316-317,322,324-328
+apps/api/src/engine/drafting/change-template.ts
+  s_7b0325c0a7ad15::t_9497e78a6da2db 1-95
+apps/api/src/engine/drafting/channels.ts
+  s_7b0325c0a7ad15::t_3aa6e5708b61b1 1-53
+apps/api/src/engine/drafting/constants.ts
+  s_7b0325c0a7ad15::t_3f5f539c014a96 1-32
+apps/api/src/engine/drafting/draft.ts
+  s_7b0325c0a7ad15::t_6a44065ad1f14d 1-83
+apps/api/src/engine/drafting/message-check.ts
+  s_7b0325c0a7ad15::t_f89c81e74304ff 1-114
+apps/api/src/engine/drafting/write-messages.ts
+  s_7b0325c0a7ad15::t_620b1527a33f26 1-249
+apps/api/src/engine/drafting/writer-failure.ts
+  s_7b0325c0a7ad15::t_17509b9c6d6b5a 1-16
+apps/api/src/engine/jobs/draft-lead.job.ts
+  s_7b0325c0a7ad15::t_0d52caf711a693 1-64
+apps/api/src/engine/profile/message-templates.ts
+  s_7b0325c0a7ad15::t_476d997ae05019 3,43
+apps/api/src/engine/profile/team-product.ts
+  s_7b0325c0a7ad15::t_fade3e290cd82e 12-16,111-117,122,141
+apps/api/src/engine/profile/write-profile.ts
+  s_7b0325c0a7ad15::t_11f7477e4d47ed 3,46-49,59
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_7b0325c0a7ad15::t_360bdca2019dc0 1-87
+apps/api/src/engine/tools/get-playbook.tool.ts
+  s_7b0325c0a7ad15::t_56ababa76bdc8b 1-54
+apps/api/src/engine/tools/get-report.tool.ts
+  s_7b0325c0a7ad15::t_e6e53158d626ca 1-102
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_7b0325c0a7ad15::t_efcd27e10546c4 1-66
+apps/api/src/engine/tools/lead-answer.ts
+  s_7b0325c0a7ad15::t_1bc1d5942f395a 1-107
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_7b0325c0a7ad15::t_dbcba09bb77d09 1-156
+apps/api/src/engine/tools/playbook.ts
+  s_7b0325c0a7ad15::t_ee56542d35883e 1-213
+apps/api/src/engine/tools/record-outcomes.tool.ts
+  s_7b0325c0a7ad15::t_ea270fd0a7c1b2 1-210
+apps/api/src/engine/tools/registry.ts
+  s_7b0325c0a7ad15::t_57709a2a896925 10-16
+apps/api/src/engine/tools/template-answer.ts
+  s_7b0325c0a7ad15::t_3dd5536ac01669 1-5
+apps/api/src/engine/tools/update-template.tool.ts
+  s_7b0325c0a7ad15::t_4854adc0aecaae 1-168
+apps/api/tests/helpers/engine-leads.ts
+  s_7b0325c0a7ad15::t_f521c597c8f29e 1-112
+apps/api/tests/helpers/engine-profile.ts
+  s_7b0325c0a7ad15::t_514201afdd38a2 12,29,106,113
+apps/api/tests/helpers/engine-source.ts
+  s_7b0325c0a7ad15::t_cfc13f2561cddd 130-134
+apps/api/tests/helpers/grader.ts
+  s_7b0325c0a7ad15::t_86680dc4e9c6e6 3,39,45
+apps/api/tests/helpers/lead-writer.ts
+  s_7b0325c0a7ad15::t_233abcb3793ab2 1-69
+apps/api/tests/helpers/openrouter.ts
+  s_7b0325c0a7ad15::t_905db7576eda4f 1-22
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_7b0325c0a7ad15::t_e812b1b03b9cc1 1-543
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_7b0325c0a7ad15::t_d75567fa03af32 1-523
+apps/api/tests/integration/engine-grading.test.ts
+  s_7b0325c0a7ad15::t_a695efd98c865a 14,33
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_7b0325c0a7ad15::t_f98fb8bfd5c6e4 1-531
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_7b0325c0a7ad15::t_9fccb3b5ddd38e 1-480
+apps/api/tests/integration/engine-report.test.ts
+  s_7b0325c0a7ad15::t_6c1dcb56b3d872 1-195
+apps/api/tests/unit/engine/drafting/channels.test.ts
+  s_7b0325c0a7ad15::t_7c80a3be937286 1-89
+apps/api/tests/unit/engine/drafting/message-check.test.ts
+  s_7b0325c0a7ad15::t_53c02455fb368a 1-188
+apps/api/tests/unit/engine/tools/get-playbook.tool.test.ts
+  s_7b0325c0a7ad15::t_2c7817204f1084 1-120
+apps/api/tests/unit/engine/tools/registry.test.ts
+  s_7b0325c0a7ad15::t_70fbfa91f38e6d 21-30,54-66
+packages/db/src/repositories/index.ts
+  s_7b0325c0a7ad15::t_b43e57953846f5 5,31,55-59
+packages/db/src/repositories/lead-report.repository.ts
+  s_7b0325c0a7ad15::t_67859c9b75240b 1-175
+packages/db/src/repositories/lead.repository.ts
+  s_7b0325c0a7ad15::t_d5329a0053ad96 24,27,168,172-177,179-180,232,244-245,247-250
+packages/db/src/repositories/message-template.repository.ts
+  s_7b0325c0a7ad15::t_f9349ac2fd2ddb 23,75-81
+packages/db/tests/repositories/lead-report.repository.test.ts
+  s_7b0325c0a7ad15::t_48682634d3bfd3 1-192
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_7b0325c0a7ad15::t_d91ec2aa074d52 54-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ba8709566753bd6569bcba961565b7c8cfb498fc",
+  "prompts": {},
+  "sessions": {
+    "s_7b0325c0a7ad15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1c43f19-0b45-49df-aaf9-966c6c74a7ae",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
