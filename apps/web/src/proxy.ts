@@ -22,6 +22,7 @@ const publicPaths: ReadonlySet<string> = new Set([
   routes.changelog,
   routes.connect,
   routes.home,
+  routes.oauthError,
   routes.pricing,
   routes.privacy,
   routes.refunds,

@@ -281,6 +281,24 @@ describe("looking up the person behind a lead on D1 (integration)", () => {
     expect(sentJobs).toEqual([draftOf(first), draftOf(second)]);
   });
 
+  it("keeps what another lead stored about the person while the vendor answers", async () => {
+    const lead = await seedLead({
+      authorProfileUrl: LINKEDIN_URL,
+      authorName: "robin.o",
+      companyName: "Orbit Labs",
+    });
+    routeFetch(ENRICH_URL, async () => {
+      await repositories.person.createIfMissing(LINKEDIN_URL, { ...SEARCHED, enrichedAt: null });
+      return matchResponse({ status: "not_found", score: null, person: null });
+    });
+
+    await enrichLead(lead.id);
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({
+      person: { ...SEARCHED, enrichedAt: expect.any(Date) },
+    });
+  });
+
   it.each([
     { author: "a Reddit user", signal: { authorProfileUrl: "https://reddit.com/user/robin" } },
     { author: "a page elsewhere", signal: { authorProfileUrl: "https://robin.example/me" } },
@@ -461,6 +479,43 @@ describe("enriching a lead when something fails on D1 (integration)", () => {
     expect(sentJobs).toEqual([draftOf(lead)]);
   });
 
+  it.each([
+    {
+      stored: "found today and never looked up",
+      enrichedDaysAgo: null,
+      foundDaysAgo: 0,
+      used: true,
+    },
+    { stored: "looked up 90 days ago", enrichedDaysAgo: 90, foundDaysAgo: 200, used: false },
+    {
+      stored: "found 90 days ago and never looked up",
+      enrichedDaysAgo: null,
+      foundDaysAgo: 90,
+      used: false,
+    },
+  ])(
+    "after a failed lookup, uses a person $stored: $used",
+    async ({ enrichedDaysAgo, foundDaysAgo, used }) => {
+      const daysAgo = (days: number) => new Date(Date.now() - days * time.ONE_DAY);
+      await prisma.person.create({
+        data: {
+          ...SEARCHED,
+          profileUrl: LINKEDIN_URL,
+          enrichedAt: enrichedDaysAgo === null ? null : daysAgo(enrichedDaysAgo),
+          createdAt: daysAgo(foundDaysAgo),
+        },
+      });
+      answerFetch(ENRICH_URL, () => new Response(null, { status: httpStatus.PAYMENT_REQUIRED }));
+      const lead = await seedLead({ authorProfileUrl: LINKEDIN_URL });
+
+      await expect(enrichLead(lead.id)).resolves.toBe("acknowledged");
+
+      const { person } = await storedLead(lead.id);
+      expect(person?.name).toBe(used ? SEARCHED.name : undefined);
+      expect(sentJobs).toEqual([draftOf(lead)]);
+    },
+  );
+
   it("moves on without a key and warns once a day", async () => {
     env.CONTEXT_DEV_API_KEY = undefined;
     const requests = [answerLookup(), answerSearch([EMPLOYEE])];
@@ -539,6 +594,20 @@ describe("enriching the lead of a removed person on D1 (integration)", () => {
     await expect(enrichLead(lead.id)).resolves.toBe("acknowledged");
 
     await expectNothingLeft();
+  });
+
+  it("leaves nothing of a person whose other link, named by the vendor, was removed", async () => {
+    const memberUrl = "https://linkedin.com/in/ACoAAExampleRobin";
+    const socialUrls = ["not a link", "https://www.linkedin.com/in/Robin-Orbit/"];
+    answerLookup(candidate(80, { ...FOUND, social_urls: socialUrls }));
+    await repositories.removedPerson.add(profileHash(LINKEDIN_URL));
+    const lead = await seedLead({ authorProfileUrl: memberUrl });
+
+    await expect(enrichLead(lead.id)).resolves.toBe("acknowledged");
+
+    await expectNothingLeft();
+    const hash = profileHash(memberUrl);
+    await expect(repositories.removedPerson.findExisting([hash])).resolves.toEqual(new Set([hash]));
   });
 
   it("leaves nothing of a person removed while linking them fails", async () => {

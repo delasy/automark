@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useState, type RefObject } from "react";
-import type { TurnstileHandle } from "./useTurnstile";
+import type { TurnstileFailure, TurnstileHandle } from "./useTurnstile";
 
 export const TURNSTILE_ERROR = "Couldn't verify you're human, try again.";
+
+const ERROR_BY_FAILURE: Readonly<Record<TurnstileFailure, string>> = {
+  challenge: TURNSTILE_ERROR,
+  load: "Couldn't load the human check. Turn off any ad blocker, then reload the page.",
+};
 
 interface UseTurnstileTokenArgs {
   setError: (message: string) => void;
@@ -11,7 +16,7 @@ interface UseTurnstileTokenArgs {
 
 interface UseTurnstileTokenResult {
   clearToken: () => void;
-  onTurnstileError: () => void;
+  onTurnstileError: (failure: TurnstileFailure) => void;
   onTurnstileToken: (token: string) => void;
   renewToken: () => void;
   turnstileRef: RefObject<TurnstileHandle | null>;
@@ -26,10 +31,13 @@ export function useTurnstileToken({ setError }: UseTurnstileTokenArgs): UseTurns
     setTurnstileToken(token);
   }, []);
 
-  const onTurnstileError = useCallback(() => {
-    setTurnstileToken(null);
-    setError(TURNSTILE_ERROR);
-  }, [setError]);
+  const onTurnstileError = useCallback(
+    (failure: TurnstileFailure) => {
+      setTurnstileToken(null);
+      setError(ERROR_BY_FAILURE[failure]);
+    },
+    [setError],
+  );
 
   const clearToken = useCallback(() => {
     setTurnstileToken(null);

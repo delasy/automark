@@ -1,0 +1,16 @@
+"use client";
+
+import { useEffect } from "react";
+
+export function useAfterPageRestore(onRestore: () => void): void {
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        onRestore();
+      }
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [onRestore]);
+}

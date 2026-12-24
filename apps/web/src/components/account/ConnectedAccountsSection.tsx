@@ -80,12 +80,13 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
         </RowActionsMenu>
       );
     case "pending":
+      return <span aria-hidden="true" className="skeleton h-8 w-18 shrink-0 rounded-control-sm" />;
     case "disconnected":
       return (
         <Button
           className="shrink-0"
           color="neutral"
-          disabled={view === "pending" || isConnecting}
+          disabled={isConnecting}
           onClick={() => void connect()}
           ref={connectRef}
           size="sm"

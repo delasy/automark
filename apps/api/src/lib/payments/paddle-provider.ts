@@ -76,6 +76,8 @@ export interface PaddleTransactionSummary {
   charged: boolean;
 }
 
+export type EarlierCheckoutState = "closed" | "paying" | "paid";
+
 export interface PaddlePortalSubscriptionUrls {
   id: string;
   updateSubscriptionPaymentMethod: string;
@@ -114,6 +116,14 @@ function isConflictApiError(err: unknown): err is ApiError {
 
 function isNotFoundApiError(err: unknown): err is ApiError {
   return err instanceof ApiError && err.code === "entity_not_found";
+}
+
+function isPaymentUnderwayApiError(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.code === "transaction_immutable_while_processing_payment";
+}
+
+function isSettledTransactionApiError(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.code === "transaction_invalid_status_change";
 }
 
 function toProviderError(err: unknown): PaddleProviderError {
@@ -278,6 +288,43 @@ export class PaddleProvider {
       });
 
       return transaction.id;
+    } catch (err) {
+      throw toProviderError(err);
+    }
+  }
+
+  public async closeUnpaidTeamCheckouts(
+    customerId: string,
+    teamId: string,
+  ): Promise<EarlierCheckoutState> {
+    const client = this.requireClient();
+
+    try {
+      const collection = client.transactions.list({
+        customerId: [customerId],
+        origin: ["api"],
+        status: ["draft", "ready", "paid"],
+      });
+
+      const checkouts: Transaction[] = [];
+
+      for await (const transaction of collection) {
+        if (namesTeam(transaction, teamId)) {
+          checkouts.push(transaction);
+        }
+      }
+
+      const states: EarlierCheckoutState[] = [];
+
+      for (const { id, status } of checkouts) {
+        states.push(status === "paid" ? "paid" : await closeUnpaidCheckout(client, id));
+      }
+
+      if (states.includes("paid")) {
+        return "paid";
+      }
+
+      return states.includes("paying") ? "paying" : "closed";
     } catch (err) {
       throw toProviderError(err);
     }
@@ -476,10 +523,43 @@ function toPeriod(period: PaddlePeriod | null): PaddlePeriod | null {
   return period === null ? null : { interval: period.interval, frequency: period.frequency };
 }
 
-function namesTeam(subscription: Subscription, teamId: string): boolean {
-  const customData = TeamPlanCustomDataSchema.safeParse(subscription.customData);
+function namesTeam(entity: Pick<Subscription, "customData">, teamId: string): boolean {
+  const customData = TeamPlanCustomDataSchema.safeParse(entity.customData);
 
   return customData.success && customData.data.teamId === teamId;
+}
+
+function toEarlierCheckoutState(status: PaddleTransactionStatus): EarlierCheckoutState {
+  switch (status) {
+    case "canceled":
+      return "closed";
+    case "paid":
+    case "completed":
+      return "paid";
+    default:
+      return "paying";
+  }
+}
+
+async function closeUnpaidCheckout(
+  client: Paddle,
+  transactionId: string,
+): Promise<EarlierCheckoutState> {
+  try {
+    await client.transactions.update(transactionId, { status: "canceled" });
+    return "closed";
+  } catch (err) {
+    if (isPaymentUnderwayApiError(err)) {
+      return "paying";
+    }
+
+    if (isSettledTransactionApiError(err)) {
+      const transaction = await client.transactions.get(transactionId);
+      return toEarlierCheckoutState(transaction.status);
+    }
+
+    throw err;
+  }
 }
 
 function toSubscriptionSummary(subscription: Subscription): PaddleSubscriptionSummary {

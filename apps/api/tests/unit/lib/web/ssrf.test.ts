@@ -257,6 +257,23 @@ describe("assertPublicUrl", () => {
     },
   );
 
+  it.each([
+    ["https://localhost./"],
+    ["https://LOCALHOST../"],
+    ["https://metadata.google.internal./"],
+    ["https://service.internal./"],
+    ["https://printer.local./"],
+    ["https://10.0.0.8../"],
+  ])("rejects %s, a blocked host written with trailing dots", (raw) => {
+    expect(assertPublicUrl(raw).ok).toBe(false);
+  });
+
+  it("gives a public host without its trailing dot", () => {
+    const result = assertPublicUrl("https://example.com.:8443/page");
+
+    expect(result).toMatchObject({ ok: true, url: { href: "https://example.com:8443/page" } });
+  });
+
   it("matches blocked hostnames case-insensitively", () => {
     const result = assertPublicUrl("https://LOCALHOST/");
 

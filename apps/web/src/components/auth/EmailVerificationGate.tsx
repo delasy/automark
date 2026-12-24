@@ -15,6 +15,7 @@ import { OauthConsentSkeleton } from "../oauth/OauthConsentSkeleton";
 import { OnboardingBootSkeleton } from "../teams/OnboardingBootSkeleton";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthHeading } from "./AuthHeading";
+import { ResendVerificationStatus } from "./ResendVerificationStatus";
 
 interface EmailVerificationGateProps {
   children: ReactNode;
@@ -90,7 +91,9 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
   }, [signOut]);
 
   const resendLabel =
-    cooldown > 0 ? `Resend available in ${cooldown}s` : RESEND_LABEL_BY_STATUS[status];
+    status === "sent" && cooldown === 0
+      ? RESEND_LABEL_BY_STATUS.idle
+      : RESEND_LABEL_BY_STATUS[status];
 
   return (
     <CardPageFrame>
@@ -127,8 +130,11 @@ function VerificationBlock({ email }: Readonly<{ email: string }>) {
       </div>
 
       <Text className="mt-5 text-center text-balance text-fg-muted">
-        Already confirmed? Refresh this page to continue.
+        {cooldown > 0
+          ? `Resend available in ${cooldown}s`
+          : "Already confirmed? Refresh this page to continue."}
       </Text>
+      <ResendVerificationStatus status={status} />
     </CardPageFrame>
   );
 }

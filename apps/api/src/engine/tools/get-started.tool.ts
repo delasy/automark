@@ -3,7 +3,7 @@ import * as z from "zod";
 import { teamPlanService } from "../../services/index.js";
 import { leadsFound } from "../leads-found.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
-import { isBuildStalled } from "../profile/team-product.js";
+import { askForDescription, needsDescription } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
 import { describeFewLeads } from "./few-leads.js";
 
@@ -19,12 +19,10 @@ async function nextStepFor({ leads, products, searching, teamId }: Standing): Pr
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
 
-  const undescribed = products.find(
-    (product) => product.status === "needs_description" || isBuildStalled(product),
-  );
+  const undescribed = products.find(needsDescription);
 
   if (undescribed !== undefined) {
-    return `Ask the founder what ${undescribed.url} sells and to whom, then call set_product with the same website and that description.`;
+    return askForDescription(undescribed);
   }
 
   if (leads.ready > 0) {

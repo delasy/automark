@@ -34,6 +34,8 @@ export function assertPublicUrl(rawUrl: string): AssertPublicUrlResult {
     url.protocol = "https:";
   }
 
+  url.hostname = url.hostname.replace(/(?<!\.)\.+$/, "");
+
   const hostname = decodeHostname(url.hostname);
   const ipKind = isIP(hostname);
 

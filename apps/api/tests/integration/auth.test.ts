@@ -1,7 +1,7 @@
 import { httpStatus } from "@huglead/shared/constants";
 import type { ChangeEmailBody, LoginMethodBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
@@ -13,7 +13,6 @@ const { prisma } = await import("@huglead/db");
 const { emailService } = await import("../../src/services/email.service.js");
 const { magicLinkSendThrottle } = await import("../../src/lib/magic-link-throttle.js");
 const { changeEmailVerificationThrottle } = await import("../../src/lib/change-email-throttle.js");
-const { auth } = await import("../../src/lib/auth.js");
 const { env } = await import("../../src/env.js");
 
 const TEST_EMAIL_DOMAIN = "@auth-integration.test";
@@ -61,16 +60,6 @@ async function requestPasswordReset(body: RequestPasswordResetBody): Promise<Res
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-}
-
-async function signInMagicLink(email: string): Promise<Response> {
-  return auth.handler(
-    new Request(`${env.BASE_URL}/api/auth/sign-in/magic-link`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, callbackURL: "/dashboard" }),
-    }),
-  );
 }
 
 function sessionCookie(res: Response): string {
@@ -321,60 +310,7 @@ describe("the public magic-link send (integration)", () => {
   });
 });
 
-describe("magic-link send throttle", () => {
-  it("sends only once when the same email is requested twice in one window", async () => {
-    const email = makeEmail();
-    const sendMagicLink = vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
-    stubSingleSendPerEmailThrottle();
-
-    const first = await signInMagicLink(email);
-    const second = await signInMagicLink(email);
-    await settleBackgroundWork();
-
-    expect(first.status).toBe(httpStatus.OK);
-    expect(second.status).toBe(httpStatus.OK);
-    expect(magicLinkSendThrottle.tryAcquire).toHaveBeenCalledWith(email);
-    expect(sendMagicLink).toHaveBeenCalledTimes(1);
-    expect(sendMagicLink).toHaveBeenCalledWith(email, expect.any(String));
-  });
-
-  it("answers a throttled request identically to an accepted one so it never becomes an enumeration oracle", async () => {
-    const email = makeEmail();
-    vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
-    stubSingleSendPerEmailThrottle();
-
-    const accepted = await signInMagicLink(email);
-    const throttled = await signInMagicLink(email);
-
-    expect(throttled.status).toBe(accepted.status);
-    expect(await throttled.text()).toBe(await accepted.text());
-  });
-
-  it("still sends for a different email in the same window because the bucket is keyed per email", async () => {
-    const sendMagicLink = vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
-    stubSingleSendPerEmailThrottle();
-
-    const victim = makeEmail();
-    const other = makeEmail();
-
-    await signInMagicLink(victim);
-    await signInMagicLink(victim);
-    await signInMagicLink(other);
-    await settleBackgroundWork();
-
-    expect(sendMagicLink).toHaveBeenCalledTimes(2);
-    expect(sendMagicLink).toHaveBeenNthCalledWith(1, victim, expect.any(String));
-    expect(sendMagicLink).toHaveBeenNthCalledWith(2, other, expect.any(String));
-  });
-});
-
-describe("login links asked for by several visitors (integration)", () => {
-  const VISITOR_TRIES = 10;
-
-  async function limitVisitors(enabled: boolean): Promise<void> {
-    (await auth.$context).rateLimit.enabled = enabled;
-  }
-
+describe("login links for one email (integration)", () => {
   async function passwordlessUser(): Promise<string> {
     const email = trackEmail(makeEmail());
     await prisma.user.create({
@@ -384,31 +320,45 @@ describe("login links asked for by several visitors (integration)", () => {
     return email;
   }
 
-  async function askForLink(email: string, address: string): Promise<void> {
-    await app.request("/api/login-method", {
+  async function askForLink(email: string): Promise<Response> {
+    return app.request("/api/login-method", {
       method: "POST",
-      headers: { "content-type": "application/json", "cf-connecting-ip": address },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ email } satisfies LoginMethodBody),
     });
-    await settleBackgroundWork();
   }
 
-  beforeEach(async () => limitVisitors(true));
-
-  afterEach(async () => limitVisitors(false));
-
-  it("run out for the one who asks too often and still reach another", async () => {
+  it("run out with a 429 instead of a promise, while another email still gets its link", async () => {
     const [busy, other] = [await passwordlessUser(), await passwordlessUser()];
     const sendMagicLink = vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
-    vi.spyOn(magicLinkSendThrottle, "tryAcquire").mockResolvedValue(true);
+    stubSingleSendPerEmailThrottle();
 
-    for (let asked = 0; asked < VISITOR_TRIES; asked += 1) {
-      await askForLink(busy, "203.0.113.7");
-    }
+    const statuses = [
+      (await askForLink(busy)).status,
+      (await askForLink(busy)).status,
+      (await askForLink(other)).status,
+    ];
+    await settleBackgroundWork();
 
-    expect(sendMagicLink.mock.calls.length).toBeLessThan(VISITOR_TRIES);
-    await askForLink(other, "203.0.113.8");
-    expect(sendMagicLink).toHaveBeenLastCalledWith(other, expect.any(String));
+    expect(statuses).toEqual([httpStatus.OK, httpStatus.TOO_MANY_REQUESTS, httpStatus.OK]);
+    expect(sendMagicLink.mock.calls.map(([email]) => email)).toEqual([busy, other]);
+  });
+
+  it("run out alike for an email with an account and one without", async () => {
+    const known = await passwordlessUser();
+    const unknown = makeEmail();
+    vi.spyOn(emailService, "sendMagicLink").mockResolvedValue(undefined);
+    stubSingleSendPerEmailThrottle();
+    await askForLink(known);
+    await askForLink(unknown);
+
+    const refusedKnown = await askForLink(known);
+    const refusedUnknown = await askForLink(unknown);
+    await settleBackgroundWork();
+
+    expect(refusedKnown.status).toBe(httpStatus.TOO_MANY_REQUESTS);
+    expect(refusedUnknown.status).toBe(refusedKnown.status);
+    expect(await refusedUnknown.text()).toBe(await refusedKnown.text());
   });
 });
 

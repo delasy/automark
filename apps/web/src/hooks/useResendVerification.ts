@@ -57,14 +57,19 @@ export function useResendVerification({
 
     setStatus("sending");
 
-    const { error } = await sendVerificationEmail({
-      email,
-      callbackURL: getVerifiedRedirectUrl(),
-    });
+    try {
+      const { error } = await sendVerificationEmail({
+        email,
+        callbackURL: getVerifiedRedirectUrl(),
+      });
 
-    if (error) {
+      if (error) {
+        setStatus("error");
+        return;
+      }
+    } catch (err) {
       setStatus("error");
-      return;
+      throw err;
     }
 
     setStatus("sent");

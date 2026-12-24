@@ -21,7 +21,12 @@ export function competitorDomain(value: string): string | null {
 }
 
 export function textTerms(text: string): string[] {
-  const normalized = text.normalize("NFKC").toLowerCase().replace(APOSTROPHES, "");
+  const normalized = text
+    .normalize("NFKC")
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(APOSTROPHES, "");
+
   return Array.from(normalized.matchAll(TERMS), ([term]) => term);
 }
 

@@ -9,7 +9,8 @@ export type PersonData = Pick<
   "company" | "email" | "enrichedAt" | "location" | "name" | "role"
 >;
 
-const NamedProfileRowSchema = z.object({ name: z.string(), profileUrl: z.string() });
+const ProfileUrlRowSchema = z.object({ profileUrl: z.string() });
+const NamedProfileRowSchema = ProfileUrlRowSchema.extend({ name: z.string() });
 
 export interface PersonDelegate {
   findUnique(args: { where: { profileUrl: string } }): Promise<Person | null>;
@@ -70,6 +71,29 @@ export class PersonRepository {
     return parseRawRows("listProfileUrlsByName", NamedProfileRowSchema, rows)
       .filter((row) => isSameName(row.name, name))
       .map(({ profileUrl }) => profileUrl);
+  }
+
+  public async listStoredProfileUrls(
+    after: string,
+    limit: number,
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT "profileUrl" FROM "person" WHERE "profileUrl" > ${after}
+      UNION
+      SELECT "personKey" FROM "lead"
+      WHERE "personKey" > ${after} AND "personKey" GLOB 'https://*'
+      UNION
+      SELECT "authorProfileUrl" FROM "signal" WHERE "authorProfileUrl" > ${after}
+      UNION
+      SELECT "authorMemberUrl" FROM "signal" WHERE "authorMemberUrl" > ${after}
+      ORDER BY 1
+      LIMIT ${limit}
+    `);
+
+    return parseRawRows("listStoredProfileUrls", ProfileUrlRowSchema, rows).map(
+      ({ profileUrl }) => profileUrl,
+    );
   }
 
   public async deleteByProfileUrl(

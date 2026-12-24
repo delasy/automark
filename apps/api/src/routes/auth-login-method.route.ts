@@ -30,6 +30,12 @@ export const loginMethodRoute = createRoute({
       content: { "application/json": { schema: ErrorResponseSchema } },
       description: "Invalid email, or a return path that leaves the site",
     },
+    [httpStatus.TOO_MANY_REQUESTS]: {
+      content: { "application/json": { schema: ErrorResponseSchema } },
+      description:
+        "Asked too often from this address or for this email; the answer is the same whether or " +
+        "not the email has an account",
+    },
   },
 });
 

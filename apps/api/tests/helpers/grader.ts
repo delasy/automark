@@ -20,13 +20,22 @@ export interface AnsweredGrade {
   fit: number;
   kind: string;
   whyNow: string;
+  company: string;
 }
 
 export function gradeFor(
   { ref }: Pick<AskedSignal, "ref">,
   data: Partial<AnsweredGrade> = {},
 ): AnsweredGrade {
-  return { ref, intent: 90, fit: 80, kind: "asking", whyNow: "Asks for a tool today.", ...data };
+  return {
+    ref,
+    intent: 90,
+    fit: 80,
+    kind: "asking",
+    whyNow: "Asks for a tool today.",
+    company: "",
+    ...data,
+  };
 }
 
 export function answerGrades(

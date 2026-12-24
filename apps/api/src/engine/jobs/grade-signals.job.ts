@@ -10,6 +10,7 @@ import { engineConstants } from "../constants.js";
 import { createLeads } from "../grading/create-leads.js";
 import { findFilterReason } from "../grading/free-filters.js";
 import { gradeSignals, type ModelGrade, type RejectedExample } from "../grading/grader.js";
+import { companyLookup, nameCompany } from "../grading/name-company.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import { oldestPostedAt } from "../signals.js";
@@ -105,6 +106,38 @@ async function askGrader(
   );
 }
 
+async function toUpdates(
+  product: Product,
+  grades: readonly SignalGradeWithSignal[],
+  answers: ReadonlyMap<string, ModelGrade>,
+  now: Date,
+): Promise<GradeUpdate[]> {
+  const findDomain = companyLookup(product.id);
+  const updates = await Promise.all(
+    grades.map(async (grade) => {
+      const answer = answers.get(grade.signalId);
+
+      if (answer === undefined) {
+        return [];
+      }
+
+      const { company, ...scored } = answer;
+      const isLead = scored.score >= engineConstants.leadScoreThreshold;
+      const signal = await nameCompany(grade.signal, isLead ? company : null, findDomain);
+      const filterReason = findFilterReason(signal, product, oldestPostedAt(now));
+
+      return [
+        {
+          grade,
+          result: { ...(filterReason === null ? scored : { filterReason }), gradedAt: now },
+        },
+      ];
+    }),
+  );
+
+  return updates.flat();
+}
+
 async function countGrades(
   productId: string,
   grades: readonly SignalGradeWithSignal[],
@@ -136,12 +169,7 @@ export async function gradeSignalsJob({
   const { filtered, passed } = await applyFreeFilters(product, pending, now);
   const [answer] = await Promise.allSettled([askGrader(product, passed, now)]);
   const answers = answer.status === "fulfilled" ? answer.value : new Map<string, ModelGrade>();
-  const graded = await storeGrades(
-    passed.flatMap((grade) => {
-      const modelGrade = answers.get(grade.signalId);
-      return modelGrade === undefined ? [] : [{ grade, result: { ...modelGrade, gradedAt: now } }];
-    }),
-  );
+  const graded = await storeGrades(await toUpdates(product, passed, answers, now));
   const unanswered = passed.filter(({ signalId }) => !answers.has(signalId));
 
   await repositories.signalGrade.release(unanswered.map(({ id }) => id));

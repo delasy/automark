@@ -192,7 +192,7 @@ describe("contextDevClient", () => {
     });
   });
 
-  it("can be retried after the connection breaks, and keeps the original error", async () => {
+  it("can be retried after the connection breaks, keeping the original error and the cost", async () => {
     const broken = new TypeError("terminated");
     answerFetch(
       SEARCH_URL,
@@ -201,6 +201,7 @@ describe("contextDevClient", () => {
           new ReadableStream({
             pull: (controller) => controller.error(broken),
           }),
+          { headers: { "X-Credits-Used": "2" } },
         ),
     );
 
@@ -208,6 +209,7 @@ describe("contextDevClient", () => {
 
     expect(failure).toMatchObject({ retryable: true, code: "unreachable" });
     expect(failure).toHaveProperty("cause", broken);
+    expect(usage).toMatchObject([{ units: 2, costMicros: 4000 }]);
   });
 
   it.each([

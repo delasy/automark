@@ -7,25 +7,23 @@ import { writeMessages } from "../drafting/write-messages.js";
 import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
 import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
+import { usageRecorder } from "../usage.js";
 import type { VendorError } from "../vendor-error.js";
+
+function retryClaimOf({ leadId }: DraftIds): string {
+  return `engine:draft-retry:${leadId}`;
+}
 
 async function settleFailure(
   failure: VendorError,
   ids: DraftIds,
   nothingWritten: boolean,
 ): Promise<void> {
-  const retryClaim = `engine:draft-retry:${ids.leadId}`;
-  const canRetry = failure.retryable && nothingWritten;
-
-  if (canRetry && (await claimOnce(retryClaim, time.ONE_DAY))) {
+  if (failure.retryable && nothingWritten && (await claimOnce(retryClaimOf(ids), time.ONE_DAY))) {
     throw failure;
   }
 
   await reportWriterFailure(failure, ids);
-
-  if (canRetry) {
-    await releaseClaim(retryClaim);
-  }
 }
 
 export async function draftLeadJob(message: EngineMessageOf<"lead.draft">): Promise<void> {
@@ -44,6 +42,7 @@ export async function draftLeadJob(message: EngineMessageOf<"lead.draft">): Prom
   }
 
   const written = await writeMessages(draft, {
+    recordUsage: usageRecorder({ productId: ids.productId }),
     timeoutMs: draftingConstants.writerTimeoutMs,
     tries: draftingConstants.writerTries,
   });
@@ -57,6 +56,7 @@ export async function draftLeadJob(message: EngineMessageOf<"lead.draft">): Prom
   }
 
   await saveDraft(draft, written);
+  await releaseClaim(retryClaimOf(ids));
 
   if (await hasNewerTemplate(draft)) {
     await enqueue(message);

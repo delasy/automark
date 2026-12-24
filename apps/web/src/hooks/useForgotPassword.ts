@@ -9,7 +9,7 @@ import * as z from "zod";
 import { requestPasswordReset } from "../lib/auth-client";
 import { popForgotPasswordEmail } from "../lib/forgot-password-email";
 import { currentReturnPath } from "../lib/return-path";
-import type { TurnstileHandle } from "./useTurnstile";
+import type { TurnstileFailure, TurnstileHandle } from "./useTurnstile";
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
 
 const RESET_LINK_ERROR = "Couldn't send the reset link, try again.";
@@ -27,7 +27,7 @@ interface UseForgotPasswordResult {
   error: string | null;
   form: ReturnType<typeof useForm<ForgotPasswordValues>>;
   isSubmitting: boolean;
-  onTurnstileError: () => void;
+  onTurnstileError: (failure: TurnstileFailure) => void;
   onTurnstileToken: (token: string) => void;
   sent: boolean;
   submit: () => void;
@@ -62,7 +62,7 @@ export function useForgotPassword(): UseForgotPasswordResult {
 
   const submit = form.handleSubmit(async (values) => {
     if (turnstileToken === null) {
-      setError(TURNSTILE_ERROR);
+      setError((current) => current ?? TURNSTILE_ERROR);
       return;
     }
 

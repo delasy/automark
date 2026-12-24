@@ -8,6 +8,10 @@ import { contextDevClient } from "../vendors/context-dev.js";
 
 export type PersonDetails = Omit<PersonData, "enrichedAt">;
 
+export interface FoundPerson extends PersonDetails {
+  profileUrls: string[];
+}
+
 export interface PersonClues {
   companyDomain: string | null;
   profileUrl: string;
@@ -67,6 +71,7 @@ const EnrichAnswerSchema = z.object({
         current_role: z
           .object({ title: TextSchema, organization: z.object({ name: TextSchema }).nullish() })
           .nullish(),
+        social_urls: z.array(z.string()).catch([]),
       }),
     }),
   ]),
@@ -77,6 +82,13 @@ type SearchResult = z.infer<typeof SearchAnswerSchema>["results"][number];
 function placeName(parts: ReadonlyArray<string | null | undefined>): string | null {
   const named = parts.map(cleanUntrustedField).filter((part) => part !== null);
   return cleanUntrustedField(named.join(", "));
+}
+
+function personProfiles(urls: readonly string[]): string[] {
+  return urls
+    .map(canonicalProfileUrl)
+    .filter((url) => url !== null)
+    .filter(isPersonProfile);
 }
 
 function toEmployee({
@@ -95,10 +107,7 @@ function toEmployee({
       role: cleanUntrustedField(role?.title),
     },
     isFounder: isFounder === true,
-    profileUrls: profiles
-      .map(canonicalProfileUrl)
-      .filter((url) => url !== null)
-      .filter(isPersonProfile),
+    profileUrls: personProfiles(profiles),
   };
 }
 
@@ -124,7 +133,7 @@ export async function searchEmployees(
 export async function lookUpPerson(
   { companyDomain, profileUrl }: PersonClues,
   recordUsage: RecordUsage,
-): Promise<PersonDetails | null> {
+): Promise<FoundPerson | null> {
   const { match } = await contextDevClient(recordUsage).request({
     operation: "people.enrich",
     method: "POST",
@@ -140,7 +149,7 @@ export async function lookUpPerson(
     return null;
   }
 
-  const { current_role: role, email, location, name } = match.person;
+  const { current_role: role, email, location, name, social_urls: socialUrls } = match.person;
 
   return {
     company: cleanUntrustedField(role?.organization?.name),
@@ -149,6 +158,7 @@ export async function lookUpPerson(
       cleanUntrustedField(location?.display) ??
       placeName([location?.city, location?.region, location?.country]),
     name: cleanUntrustedField(name?.full),
+    profileUrls: personProfiles(socialUrls),
     role: cleanUntrustedField(role?.title),
   };
 }

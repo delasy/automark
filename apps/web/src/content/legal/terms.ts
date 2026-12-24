@@ -1,7 +1,7 @@
 import { emails, routes } from "@huglead/shared/constants";
 import { PLAN_MONTHLY_PRICE } from "../plan-price";
 
-export const TERMS_CONTENT = `These terms are an agreement between you and Huglead ("we", "us"). You accept them when you create an account or use the service.
+export const TERMS_CONTENT = `Huglead is operated and sold by Aaron Delasy, an individual ("we", "us"). These terms are an agreement between you and Aaron Delasy. You accept them when you create an account or use the service.
 
 ## 1. What Huglead does
 
@@ -32,7 +32,7 @@ You may not:
 
 Huglead costs ${PLAN_MONTHLY_PRICE}, charged in advance every month until you cancel. Tax may be added at checkout.
 
-Paddle is the merchant of record. It sells you the subscription, takes the payment, handles tax and sends the invoice.
+Paddle is our reseller and the merchant of record. It sells you the subscription, takes the payment, handles tax and sends the invoice. Aaron Delasy provides Huglead to you under these terms.
 
 You can cancel in billing at any time. Cancelling takes effect at the end of the month you have paid for.
 
@@ -60,7 +60,7 @@ We announce changes by email and update the date at the top of this page.
 
 ## 12. Contact
 
-Write to ${emails.legal}.
+Write to Aaron Delasy at ${emails.legal}.
 `;
 
 export const TERMS_TITLE = "Huglead Terms of Service";

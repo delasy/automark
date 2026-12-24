@@ -2,6 +2,10 @@ import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { ChangelogMonthSection } from "../../../components/changelog/ChangelogMonthSection";
 import { MinimalPageShell } from "../../../components/layouts/MinimalPageShell";
+import {
+  SiteHeaderVisitorButtons,
+  SiteHeaderVisitorMenuLogin,
+} from "../../../components/layouts/SiteHeaderVisitorActions";
 import { MarketingPageHeader } from "../../../components/marketing/MarketingPageHeader";
 import { CHANGELOG_COPY } from "../../../content/marketing-copy";
 import { groupChangelogByMonth } from "../../../lib/changelog.util";
@@ -20,6 +24,8 @@ export default function ChangelogPage() {
     <MinimalPageShell
       className="max-w-240 pt-6 pb-12 md:pt-16 md:pb-20"
       currentPath={routes.changelog}
+      headerActions={<SiteHeaderVisitorButtons />}
+      headerMenuActions={<SiteHeaderVisitorMenuLogin />}
     >
       <MarketingPageHeader copy={CHANGELOG_COPY} />
 

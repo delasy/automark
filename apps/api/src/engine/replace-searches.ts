@@ -68,10 +68,14 @@ async function subscribeToAll(
   let subscribed = 0;
 
   for (const search of searches) {
-    await reportFailure("engine_replace_subscribe", async () => {
-      await subscribeProduct({ ...search, product }, now, sources);
-      subscribed += 1;
-    });
+    await reportFailure(
+      "engine_replace_subscribe",
+      async () => {
+        await subscribeProduct({ ...search, product }, now, sources);
+        subscribed += 1;
+      },
+      { productId: product.id },
+    );
   }
 
   return subscribed;
@@ -137,7 +141,9 @@ export async function replaceDeadSearches(
 
   await Promise.all(
     productIds.map((productId) =>
-      reportFailure("engine_replace", () => replaceSearchesOf(productId, { now, plan, sources })),
+      reportFailure("engine_replace", () => replaceSearchesOf(productId, { now, plan, sources }), {
+        productId,
+      }),
     ),
   );
 }

@@ -194,17 +194,26 @@ describe("a further round of searches on D1 (integration)", () => {
     await addSearch("web news", { source: "web" });
     const rival = { name: "Rival", domain: "rival.example", linkedinUrl: "https://a.example/r" };
     const unwatched = { name: "Twin", domain: "twin.example", linkedinUrl: "https://a.example/t" };
-    const { query: watched } = await subscribeProduct({
-      product,
-      source: "linkedin",
-      kind: "engaging",
-      spec: { type: "competitor", domain: rival.domain, linkedinUrl: rival.linkedinUrl },
-    });
+    const dropped = { name: "Gone", domain: "gone.example", linkedinUrl: "https://a.example/g" };
+    const watch = async ({ domain, linkedinUrl }: typeof rival) => {
+      const { query } = await subscribeProduct({
+        product,
+        source: "linkedin",
+        kind: "engaging",
+        spec: { type: "competitor", domain, linkedinUrl },
+      });
+      return query.id;
+    };
     await prisma.signalQuery.update({
-      where: { id: watched.id },
+      where: { id: await watch(rival) },
       data: { lastRunAt: new Date() },
     });
-    await repositories.product.update(product.id, { competitors: [rival, unwatched] });
+    await repositories.productQuery.drop({
+      now: new Date(),
+      productId: product.id,
+      queryId: await watch(dropped),
+    });
+    await repositories.product.update(product.id, { competitors: [rival, unwatched, dropped] });
     const planner = plannerAnswers(
       planOf({
         reddit: ["fresh first", "fresh second"],

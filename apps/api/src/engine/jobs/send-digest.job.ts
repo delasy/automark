@@ -76,6 +76,7 @@ export async function sendDigestJob({ teamId }: EngineMessageOf<"digest.send">):
   try {
     await emailService.sendNewLeads({
       count,
+      idempotencyKey: claimKey,
       leads: leads.map((lead) => toNewLead(lead, grades)),
       toEmail: owner.user.email,
       unsubscribeUrl,

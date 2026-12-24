@@ -41,12 +41,14 @@ function hashRecipient(toEmail: string): string {
 }
 
 export type SendNewLeadsParams = Omit<RenderNewLeadsParams, "appUrl" | "cdnUrl"> & {
+  idempotencyKey: string;
   toEmail: string;
 };
 
 interface SendRenderedOptions {
   headers?: Record<string, string>;
   hideErrorDetail?: boolean;
+  idempotencyKey?: string;
   outbox?: Omit<E2eEmailRecord, "to">;
 }
 
@@ -74,12 +76,16 @@ async function toResendSendError(response: Response, hideDetail: boolean): Promi
 async function postResendEmail(
   apiKey: string,
   payload: ResendSendPayload,
-  hideErrorDetail: boolean,
+  { hideErrorDetail = false, idempotencyKey }: SendRenderedOptions,
 ): Promise<void> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
+
+  if (idempotencyKey !== undefined) {
+    headers["Idempotency-Key"] = idempotencyKey;
+  }
 
   let response: Response;
 
@@ -150,7 +156,7 @@ export class EmailService {
       headers: options.headers,
     };
 
-    await postResendEmail(apiKey, payload, options.hideErrorDetail === true);
+    await postResendEmail(apiKey, payload, options);
   }
 
   public async sendChangeEmailConfirmation(
@@ -257,7 +263,11 @@ export class EmailService {
     );
   }
 
-  public async sendNewLeads({ toEmail, ...params }: SendNewLeadsParams): Promise<void> {
+  public async sendNewLeads({
+    idempotencyKey,
+    toEmail,
+    ...params
+  }: SendNewLeadsParams): Promise<void> {
     await this.sendRendered(
       "new leads",
       toEmail,
@@ -268,6 +278,7 @@ export class EmailService {
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
         hideErrorDetail: true,
+        idempotencyKey,
       },
     );
   }

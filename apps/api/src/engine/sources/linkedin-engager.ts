@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { linkedInMemberUrl } from "../person.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 import type { NewSignal } from "./adapter.js";
@@ -30,7 +31,7 @@ const PersonSchema = z.object({
   position: OptionalTextSchema,
 });
 
-const ActorSchema = z.union([PageActorSchema, PersonSchema]);
+const ActorSchema = z.union([PageActorSchema, PersonSchema]).catch(null);
 
 export const LinkedInCommentSchema = z.object({
   id: z.string().min(1),
@@ -64,7 +65,7 @@ type Person = z.infer<typeof PersonSchema>;
 type Engagement = Pick<NewSignal, "externalId" | "parentUrl" | "postedAt" | "text" | "url">;
 
 function engagingSignal(
-  { linkedinUrl, name, position }: Person,
+  { id, linkedinUrl, name, position }: Person,
   engagement: Engagement,
 ): NewSignal {
   return {
@@ -73,6 +74,7 @@ function engagingSignal(
     authorName: name,
     authorHandle: null,
     authorProfileUrl: linkedinUrl,
+    authorMemberUrl: linkedInMemberUrl(id),
     authorHeadline: position,
     companyName: null,
     companyDomain: null,

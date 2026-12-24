@@ -227,7 +227,7 @@ describe("replacing dead searches on D1 (integration)", () => {
     await expect(watched(product)).resolves.toEqual(["orbit second"]);
     expect(mockReportError).toHaveBeenCalledTimes(3);
     expect(mockReportError).toHaveBeenLastCalledWith(failure, {
-      extra: { phase: "engine_replace_subscribe" },
+      extra: { phase: "engine_replace_subscribe", productId: product.id },
     });
   });
 

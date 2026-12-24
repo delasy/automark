@@ -1,5 +1,6 @@
 import {
   type Lead,
+  type LeadEvent,
   type LeadEventType,
   type LeadStatus,
   MessageChannel,
@@ -97,9 +98,27 @@ function contactedWith(lead: Lead, { channel, sentText }: Outcome) {
   return { sentChannel, sentText: lead.sentText ?? sentText ?? ourText };
 }
 
-async function isNews(lead: Lead, outcome: Outcome["outcome"]): Promise<boolean> {
-  if (lead.status !== "rejected" || outcome === "rejected") {
-    const statuses: readonly LeadStatus[] = APPLIES_FROM[outcome];
+function wasTakenBack(events: readonly LeadEvent[], later: readonly LeadEventType[]): boolean {
+  const rejectedAt = events.findLastIndex(({ type }) => type === "rejected");
+  return rejectedAt !== -1 && events.slice(rejectedAt + 1).some(({ type }) => later.includes(type));
+}
+
+async function isNews(
+  lead: Lead,
+  outcome: Outcome["outcome"],
+  later: readonly LeadEventType[],
+): Promise<boolean> {
+  const statuses: readonly LeadStatus[] = APPLIES_FROM[outcome];
+
+  if (outcome === "rejected") {
+    return (
+      statuses.includes(lead.status) &&
+      (later.length === 0 ||
+        !wasTakenBack(await repositories.leadEvent.listByLeadId(lead.id), later))
+    );
+  }
+
+  if (lead.status !== "rejected") {
     return statuses.includes(lead.status);
   }
 
@@ -109,15 +128,19 @@ async function isNews(lead: Lead, outcome: Outcome["outcome"]): Promise<boolean>
   return !events.some(({ type }) => sameOrFurther.includes(type));
 }
 
-async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome> {
-  const reason = entry.outcome === "rejected" ? entry.note : undefined;
+async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome | null> {
+  const isRejection = lead.status === "rejected" && entry.outcome === "rejected";
+  const reason = isRejection ? entry.note : undefined;
   const missing = {
     ...givenSent(lead, entry),
     ...(lead.rejectionReason === null && reason !== undefined && { rejectionReason: reason }),
   };
 
-  if (Object.keys(missing).length > 0) {
-    await repositories.lead.updateIfStatus(lead.id, [lead.status], missing);
+  if (
+    Object.keys(missing).length > 0 &&
+    !(await repositories.lead.updateIfOutcomeUnchanged(lead, missing))
+  ) {
+    return null;
   }
 
   return {
@@ -128,7 +151,11 @@ async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome>
   };
 }
 
-async function recordOutcome(teamId: string, entry: Outcome): Promise<RecordedOutcome> {
+async function recordOutcome(
+  teamId: string,
+  entry: Outcome,
+  later: readonly LeadEventType[],
+): Promise<RecordedOutcome> {
   const { leadId, note, outcome } = entry;
 
   for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
@@ -138,11 +165,17 @@ async function recordOutcome(teamId: string, entry: Outcome): Promise<RecordedOu
       return { lacksReason: false, leadId, result: "not_found" };
     }
 
-    if (!(await isNews(lead, outcome))) {
-      return fillMissing(lead, entry);
+    if (!(await isNews(lead, outcome, later))) {
+      const filled = await fillMissing(lead, entry);
+
+      if (filled !== null) {
+        return filled;
+      }
+
+      continue;
     }
 
-    const moved = await repositories.lead.updateIfStatus(leadId, [lead.status], {
+    const moved = await repositories.lead.updateIfOutcomeUnchanged(lead, {
       status: outcome,
       ...(outcome === "rejected"
         ? { rejectionReason: note ?? null, ...givenSent(lead, entry) }
@@ -192,10 +225,15 @@ export const recordOutcomesTool = defineTool({
   hints: { readOnly: false, destructive: false },
   requiresPlan: true,
   handler: async ({ teamId }, { outcomes }) => {
+    const entries = outcomes.map(toOutcome);
     const recorded: RecordedOutcome[] = [];
 
-    for (const entry of outcomes) {
-      recorded.push(await recordOutcome(teamId, toOutcome(entry)));
+    for (const [index, entry] of entries.entries()) {
+      const later = entries
+        .slice(index + 1)
+        .flatMap(({ leadId, outcome }) => (leadId === entry.leadId ? [outcome] : []));
+
+      recorded.push(await recordOutcome(teamId, entry, later));
     }
 
     return {

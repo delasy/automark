@@ -1,4 +1,4 @@
-import { claimOnce, readClaim } from "../lib/claims.js";
+import { claimOnce, readClaim, releaseClaim } from "../lib/claims.js";
 import { isTokenFor, signedUrl } from "../lib/signed-url.js";
 import { engineConstants } from "./constants.js";
 
@@ -21,6 +21,10 @@ export function isDigestUnsubscribeToken(userId: string, token: string | undefin
 
 export async function turnDigestOff(userId: string): Promise<void> {
   await claimOnce(optOutKey(userId), engineConstants.digestOptOutMs);
+}
+
+export async function turnDigestOn(userId: string): Promise<void> {
+  await releaseClaim(optOutKey(userId));
 }
 
 export async function isDigestOff(userId: string): Promise<boolean> {

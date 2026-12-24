@@ -13,6 +13,7 @@ export const API_ORIGIN = "http://api.huglead.test";
 export const APP_ORIGIN = "http://app.huglead.test";
 export const EMAIL_CHANGE_APPROVAL_PAGE = `${APP_ORIGIN}/account/approve-email`;
 export const EMAIL_CHANGED_URL = `${APP_ORIGIN}${routes.account}?${accountQueryParams.EMAIL_CHANGED}=${accountQueryParams.EMAIL_CHANGED_VALUE}`;
+export const OAUTH_ERROR_PAGE = `${APP_ORIGIN}${routes.oauthError}`;
 export const COOKIE_DOMAIN = "huglead.test";
 export const HOSTED_AVATAR_URL_PREFIX = "https://cdn.huglead.test/";
 const MCP_RESOURCE = "https://api.huglead.test/mcp";
@@ -76,6 +77,7 @@ export function createAuthHarness(prisma: PrismaClient, options: AuthHarnessOpti
     signups: [],
     sessionUsers: [],
   };
+  const background: Array<Promise<unknown>> = [];
 
   const auth = createAuth({
     prisma,
@@ -121,6 +123,7 @@ export function createAuthHarness(prisma: PrismaClient, options: AuthHarnessOpti
     mcpResource: MCP_RESOURCE,
     oauthLoginPage: `${APP_ORIGIN}${routes.oauthSignIn}`,
     oauthConsentPage: `${APP_ORIGIN}${routes.oauthConsent}`,
+    errorPage: OAUTH_ERROR_PAGE,
     fetchClientMetadataResource: async () => {
       throw new Error("no test here fetches client metadata");
     },
@@ -130,9 +133,22 @@ export function createAuthHarness(prisma: PrismaClient, options: AuthHarnessOpti
     onSessionUser: (userId) => {
       outbox.sessionUsers.push(userId);
     },
+    runInBackground: (task) => {
+      background.push(task);
+    },
   });
 
-  return { auth, outbox };
+  const handler: Auth["handler"] = async (request) => {
+    const res = await auth.handler(request);
+
+    while (background.length > 0) {
+      await Promise.all(background.splice(0));
+    }
+
+    return res;
+  };
+
+  return { auth: { ...auth, handler }, outbox };
 }
 
 export function approvalPageClick(approvalLink: string): string {

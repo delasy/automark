@@ -1,4 +1,4 @@
-import { repositories } from "@huglead/db";
+import { type Person, repositories, type SignalAuthor } from "@huglead/db";
 import {
   authorProfileUrlOf,
   canonicalProfileUrl,
@@ -9,11 +9,20 @@ import {
   storedByHandle,
 } from "./person.js";
 
+export type ConfirmProfileUrl = (profileUrl: string) => Promise<boolean>;
+
 export interface StoredPerson {
   isRemoved: boolean;
+  linkedProfiles: string[];
   names: string[];
   records: PersonRecords;
   sameNameProfiles: string[];
+}
+
+interface StoredUnderLink {
+  authors: SignalAuthor[];
+  leads: number;
+  person: Person | null;
 }
 
 const LINKEDIN_PROFILE =
@@ -46,19 +55,28 @@ async function profilesNamed(name: string): Promise<string[]> {
   return [...authors.map(authorProfileUrlOf).filter((url) => url !== null), ...people];
 }
 
+async function storedUnder(profileUrl: string): Promise<StoredUnderLink> {
+  const { authors: handleAuthors, leadKeys } = await storedByHandle(profileUrl);
+  const [linkedAuthors, leads, person] = await Promise.all([
+    repositories.signal.listAuthorsByProfileUrl(profileUrl),
+    repositories.lead.countByProfileUrl(profileUrl, leadKeys),
+    repositories.person.findByProfileUrl(profileUrl),
+  ]);
+
+  return { authors: [...linkedAuthors, ...handleAuthors], leads, person };
+}
+
 export async function findStoredPerson(
   profileUrl: string,
   typedName: string,
 ): Promise<StoredPerson> {
-  const { authors: handleAuthors, leadKeys } = await storedByHandle(profileUrl);
-  const [linkedAuthors, leads, person, removed] = await Promise.all([
-    repositories.signal.listAuthorsByProfileUrl(profileUrl),
-    repositories.lead.countByProfileUrl(profileUrl, leadKeys),
-    repositories.person.findByProfileUrl(profileUrl),
+  const [links, removed] = await Promise.all([
+    repositories.signal.listConnectedProfileUrls(profileUrl),
     removedProfilesOf([profileUrl]),
   ]);
-  const authors = [...linkedAuthors, ...handleAuthors];
-  const people = person === null ? [] : [person];
+  const stored = await Promise.all(links.map(storedUnder));
+  const authors = stored.flatMap((link) => link.authors);
+  const people = stored.map(({ person }) => person).filter((person) => person !== null);
   const storedNames = [
     ...people.map(({ name }) => name),
     ...authors.map(({ authorName }) => authorName),
@@ -68,9 +86,16 @@ export async function findStoredPerson(
 
   return {
     isRemoved: removed.size > 0,
+    linkedProfiles: links.filter((url) => url !== profileUrl).toSorted(),
     names,
-    records: { leads, people: people.length, signals: authors.length },
-    sameNameProfiles: [...new Set(sameName.flat())].filter((url) => url !== profileUrl).toSorted(),
+    records: {
+      leads: stored.reduce((total, { leads }) => total + leads, 0),
+      people: people.length,
+      signals: authors.length,
+    },
+    sameNameProfiles: [...new Set(sameName.flat())]
+      .filter((url) => !links.includes(url))
+      .toSorted(),
   };
 }
 
@@ -79,12 +104,20 @@ async function isKnown(profileUrl: string): Promise<boolean> {
   return isRemoved || records.leads + records.people + records.signals > 0;
 }
 
-export async function removableProfileUrl(link: string): Promise<string | null> {
+export async function removableProfileUrl(
+  link: string,
+  confirm?: ConfirmProfileUrl,
+): Promise<string | null> {
   const canonicalUrl = canonicalProfileUrl(link);
 
   if (canonicalUrl === null || namesProfile(canonicalUrl)) {
     return canonicalUrl;
   }
 
-  return isLinkedInPerson(canonicalUrl) && (await isKnown(canonicalUrl)) ? canonicalUrl : null;
+  if (!isLinkedInPerson(canonicalUrl)) {
+    return null;
+  }
+
+  const isMeant = (await isKnown(canonicalUrl)) || (await confirm?.(canonicalUrl)) === true;
+  return isMeant ? canonicalUrl : null;
 }

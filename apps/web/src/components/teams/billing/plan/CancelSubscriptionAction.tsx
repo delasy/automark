@@ -54,6 +54,7 @@ export function CancelSubscriptionAction({
       <Presence>
         {confirming && periodEnd !== null ? (
           <ConfirmDialog
+            cancelLabel="Go back"
             confirmLabel="Cancel subscription"
             description={
               <>

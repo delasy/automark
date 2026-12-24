@@ -70,6 +70,10 @@ describe("findFilterReason", () => {
     { authorHeadline: "Former sales lead at Orbit | CEO at Nova" },
     { authorHeadline: "ex-Orbit, previously at Rival" },
     { authorHeadline: "Orbit power user at Orbital" },
+    { authorHeadline: "Looking at Orbit" },
+    { authorHeadline: "Founder looking at Orbit" },
+    { authorHeadline: "Fan of @Orbit" },
+    { authorHeadline: "Engineer using @Orbit" },
     { authorProfileUrl: "https://linkedin.com/company/orbital" },
     { authorProfileUrl: "orbit" },
   ])("keeps someone who only looks related: %j", (data) => {

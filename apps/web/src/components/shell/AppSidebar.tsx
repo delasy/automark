@@ -54,11 +54,16 @@ export function AppSidebar({
           "lg:w-58 lg:bg-none lg:shadow-none",
           "pb-[calc(env(safe-area-inset-bottom)+var(--consent-height,0px)+var(--sidebar-bottom-pad))]",
           "lg:pb-(--sidebar-bottom-pad)",
-          "[transition:translate_240ms_var(--ease-travel),opacity_150ms_var(--ease-quick),visibility_240ms]",
-          "motion-reduce:transition-none",
           mobileOpen
-            ? "visible translate-x-0 opacity-100"
-            : "invisible -translate-x-full opacity-0",
+            ? cn(
+                "visible translate-x-0 opacity-100",
+                "[transition:translate_240ms_var(--ease-travel),opacity_150ms_var(--ease-quick)]",
+              )
+            : cn(
+                "invisible -translate-x-full opacity-0",
+                "[transition:translate_240ms_var(--ease-travel),opacity_150ms_var(--ease-quick),visibility_240ms]",
+              ),
+          "motion-reduce:transition-none",
           collapsed
             ? "lg:invisible lg:-translate-x-full lg:opacity-0"
             : "lg:visible lg:translate-x-0 lg:opacity-100",

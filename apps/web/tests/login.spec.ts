@@ -314,6 +314,13 @@ test.describe("Login page (sent by an assistant)", () => {
     const allow = page.getByRole("button", { name: "Allow", exact: true });
     const askForSignIn = assistant.requestUrl({ max_age: "0", prompt: "login" });
 
+    await test.step("open a link from an assistant we don't know, signed out, and learn what to do", async () => {
+      await page.goto(assistant.requestUrl({ client_id: "unknown-client" }));
+
+      await expect(page.getByRole("heading", { name: "This request didn't work" })).toBeVisible();
+      await expect(page).toHaveURL((url) => url.pathname === routes.oauthError);
+    });
+
     await test.step("open the assistant's link signed out, log in, and land on its request", async () => {
       await page.goto(askForSignIn);
       await expect(loginHeading(page)).toBeVisible();

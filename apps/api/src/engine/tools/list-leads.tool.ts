@@ -10,7 +10,13 @@ import * as z from "zod";
 import { leadsFound } from "../leads-found.js";
 import { profileConstants } from "../profile/constants.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
-import { isBuildStalled, NO_PRODUCT, productNotFound } from "../profile/team-product.js";
+import {
+  askForDescription,
+  isBuildStalled,
+  needsDescription,
+  NO_PRODUCT,
+  productNotFound,
+} from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import { describeFewLeads } from "./few-leads.js";
 import {
@@ -71,6 +77,12 @@ async function describeSituation({
   status,
   teamId,
 }: Situation): Promise<ToolResult> {
+  const undescribed = products.find(needsDescription);
+
+  if (!found && undescribed !== undefined) {
+    return { status: "no_leads", next_step: askForDescription(undescribed) };
+  }
+
   const people = leadsFound(counts);
   const building = products.some(
     (product) => product.status === "building" && !isBuildStalled(product),

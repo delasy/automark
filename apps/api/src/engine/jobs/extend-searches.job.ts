@@ -134,7 +134,7 @@ export async function extendSearchesJob({
       );
     }
   } catch (err) {
-    await reportFailure("engine_extend_release", () => releaseClaim(claimKey));
+    await reportFailure("engine_extend_release", () => releaseClaim(claimKey), { productId });
     throw err;
   }
 }

@@ -1,8 +1,14 @@
 import { Prisma, prisma, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { deleteOldSignals } from "../../src/engine/cleanup.js";
-import { resetEngine, seedSubscriber, type Subscriber } from "../helpers/engine-source.js";
+import { deleteOldSignals, finishRemovals } from "../../src/engine/cleanup.js";
+import { profileHash } from "../../src/engine/person.js";
+import {
+  newSignal,
+  resetEngine,
+  seedSubscriber,
+  type Subscriber,
+} from "../helpers/engine-source.js";
 
 const TEST_TIMEOUT_MS = 60_000;
 const DAILY_LIMIT = 500 * 50;
@@ -90,4 +96,99 @@ describe("the daily cleanup on D1 (integration)", () => {
     },
     TEST_TIMEOUT_MS,
   );
+});
+
+describe("finishing removals on D1 (integration)", () => {
+  const KEPT = "https://linkedin.com/in/sam-example";
+  const REMOVED = {
+    person: "https://linkedin.com/in/only-person",
+    lead: "https://linkedin.com/in/only-lead",
+    signal: "https://linkedin.com/in/only-signal",
+    member: "https://linkedin.com/in/ACoAAOnlyMember",
+  };
+
+  async function seedStored(): Promise<void> {
+    const { id: productId, teamId } = await seedSubscriber("finder");
+    const lead = { productId, teamId, topScore: 80, messages: {} };
+    const linkedin = { source: "linkedin" } as const;
+    await prisma.person.createMany({
+      data: [{ profileUrl: REMOVED.person }, { profileUrl: KEPT }],
+    });
+    await prisma.lead.createMany({
+      data: [REMOVED.lead, KEPT].map((personKey) => ({ ...lead, personKey })),
+    });
+    await prisma.signal.createMany({
+      data: [
+        { ...newSignal("only-signal", { authorProfileUrl: REMOVED.signal }), ...linkedin },
+        {
+          ...newSignal("only-member", {
+            authorProfileUrl: "https://linkedin.com/in/only-name",
+            authorMemberUrl: REMOVED.member,
+          }),
+          ...linkedin,
+        },
+        { ...newSignal("kept", { authorProfileUrl: KEPT }), ...linkedin },
+      ],
+    });
+  }
+
+  async function storedLinks() {
+    const [people, leads, signals] = await Promise.all([
+      prisma.person.findMany(),
+      prisma.lead.findMany(),
+      prisma.signal.findMany(),
+    ]);
+
+    return {
+      people: people.map(({ profileUrl }) => profileUrl).toSorted(),
+      leads: leads.map(({ personKey }) => personKey).toSorted(),
+      signals: signals.map(({ externalId }) => externalId).toSorted(),
+    };
+  }
+
+  async function addRemoved(createdAt: Date): Promise<void> {
+    await prisma.removedPerson.createMany({
+      data: Object.values(REMOVED).map((url) => ({ profileHash: profileHash(url), createdAt })),
+    });
+  }
+
+  it("deletes what a removal of the last week left behind anywhere, and nothing about anyone else", async () => {
+    await seedStored();
+    await addRemoved(new Date(NOW.getTime() - time.ONE_WEEK));
+
+    await finishRemovals(NOW);
+
+    await expect(storedLinks()).resolves.toEqual({
+      people: [KEPT],
+      leads: [KEPT],
+      signals: ["kept"],
+    });
+    const hash = profileHash("https://linkedin.com/in/only-name");
+    await expect(repositories.removedPerson.findExisting([hash])).resolves.toEqual(new Set([hash]));
+  });
+
+  it("leaves everything alone when nobody was removed in the last week", async () => {
+    await seedStored();
+    await addRemoved(new Date(NOW.getTime() - time.ONE_WEEK - 1));
+    const before = await storedLinks();
+
+    await finishRemovals(NOW);
+
+    await expect(storedLinks()).resolves.toEqual(before);
+  });
+
+  it("reaches a person beyond the first thousand stored links", async () => {
+    await prisma.$executeRaw(Prisma.sql`
+      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000)
+      INSERT INTO "person" ("id", "profileUrl", "updatedAt")
+      SELECT 'p_' || i, 'https://linkedin.com/in/a-' || i, ${NOW} FROM n
+    `);
+    await seedStored();
+    await addRemoved(NOW);
+
+    await finishRemovals(NOW);
+
+    await expect(prisma.person.count()).resolves.toBe(1001);
+    await expect(storedLinks()).resolves.toMatchObject({ leads: [KEPT], signals: ["kept"] });
+  });
 });

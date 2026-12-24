@@ -121,7 +121,7 @@ export class SignalGradeRepository {
     return tx.signalGrade.findMany({
       where: { queryId, productId, queuedAt: null, gradedAt: null },
       select: { id: true, productId: true, signalId: true },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: [{ productId: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       take: limit,
     });
   }
@@ -139,6 +139,16 @@ export class SignalGradeRepository {
     tx: SignalGradeRepositoryParams = this.prisma,
   ): Promise<void> {
     await updateByIds(ids, { gradedAt: null }, { queuedAt: null }, tx);
+  }
+
+  public async releaseOverdue(
+    queuedBefore: Date,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.signalGrade.updateMany({
+      where: { gradedAt: null, queuedAt: { lte: queuedBefore } },
+      data: { queuedAt: null },
+    });
   }
 
   public async listUngraded(

@@ -1,12 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { routes } from "@huglead/shared/constants";
+import { httpStatus, routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { ApiError, getErrorMessage, type StatusMessages } from "../lib/api-response";
 import { signIn } from "../lib/auth-client";
 import { reportError } from "../lib/error-reporting";
 import { useAuthRedirect } from "./useAuthRedirect";
@@ -18,6 +19,10 @@ export type LoginStep = "choice" | "email" | "password";
 export const GENERIC_LOGIN_ERROR = "Email or password are incorrect.";
 export const LOGIN_METHOD_ERROR = "Couldn't check your account, try again.";
 export const NO_ACCOUNT_ERROR = "No account found for this email, sign up instead.";
+
+const LOGIN_METHOD_STATUS_MESSAGES: StatusMessages = {
+  [httpStatus.TOO_MANY_REQUESTS]: "Too many tries. Wait a few minutes and try again.",
+};
 
 const LoginSchema = z.object({
   email: z.email("Enter a valid email"),
@@ -95,8 +100,11 @@ export function useLoginFlow(): UseLoginFlowResult {
 
       router.push(withReturnPath(routes.loginLinkSent, returnPath));
     } catch (err) {
-      reportError(err, { extra: { stage: "login-method-resolve" } });
-      setError(LOGIN_METHOD_ERROR);
+      if (!(err instanceof ApiError && err.status === httpStatus.TOO_MANY_REQUESTS)) {
+        reportError(err, { extra: { stage: "login-method-resolve" } });
+      }
+
+      setError(getErrorMessage(err, LOGIN_METHOD_ERROR, LOGIN_METHOD_STATUS_MESSAGES));
     } finally {
       setSubmitting(false);
     }

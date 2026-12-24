@@ -25,7 +25,7 @@ export const CONNECT_ASSISTANTS: readonly ConnectAssistant[] = [
     note: "On Team or Enterprise, an Owner adds it first under **Organization settings > Connectors**.",
     guide: {
       label: "Claude's guide",
-      url: "https://claude.com/docs/connectors/custom/remote-mcp",
+      url: "https://claude.com/docs/connectors/custom/add-unlisted",
     },
   },
   {
@@ -41,7 +41,7 @@ On Plus or Pro? Check that you can see **Add custom MCP server** before you subs
 5. Install the plugin, use it in a chat and sign in when asked.`,
     guide: {
       label: "OpenAI's guide",
-      url: "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt",
+      url: "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
     },
   },
   {
@@ -68,6 +68,7 @@ On Plus or Pro? Check that you can see **Add custom MCP server** before you subs
 3. Name it Huglead and select **Add**.
 4. Select **Authenticate** and sign in to Huglead.
 5. Paste the code into **Enter authorization code** and select **Submit**.`,
+    note: "If **MCP Servers** is missing, switch **Settings > General > Interface Layout** to **Software Engineering**.",
     guide: {
       label: "Antigravity's guide",
       url: "https://antigravity.google/docs/mcp",

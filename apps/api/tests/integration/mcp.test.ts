@@ -117,7 +117,7 @@ const mockSetUser = vi.spyOn(ErrorScope.prototype, "setUser");
 
 const { app } = await import("../../src/app.js");
 const { auth } = await import("../../src/lib/auth.js");
-const { prisma, repositories } = await import("@huglead/db");
+const { prisma } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 
 const TEST_EMAIL_DOMAIN = "@mcp.test";
@@ -243,18 +243,20 @@ async function signOutEverywhere(person: Person): Promise<Person> {
 
 interface Workspace {
   leadId: string;
-  product: Product;
+  product: Pick<Product, "id" | "url">;
 }
 
 async function seedWorkspace(teamId: string, name: string): Promise<Workspace> {
-  const product = await repositories.product.create({
-    teamId,
-    name,
-    url: `https://${name}.example`,
-    status: "ready",
-    competitors: [],
-    painPoints: [],
-    exclusions: [],
+  const product = await prisma.product.create({
+    data: {
+      teamId,
+      name,
+      url: `https://${name}.example`,
+      status: "ready",
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+    },
   });
   await seedTemplates(product);
   const { id: leadId } = await seedLead(product, {

@@ -4,6 +4,7 @@ import { collectUsage } from "../usage.js";
 import { contextDevClient } from "../vendors/context-dev.js";
 import type { PollResult, SignalSourceModule } from "./adapter.js";
 import { contextDevPhrase } from "./context-dev-phrase.js";
+import { checkMonitors } from "./web-monitor-check.js";
 import { collectRun, startMonitor, stopMonitor } from "./web-monitor.js";
 import { EXCLUDED_DOMAINS, toSignal, VendorDateSchema } from "./web-page.js";
 
@@ -56,5 +57,5 @@ async function poll({ cursor, kind, spec }: SignalQuery, since: Date): Promise<P
 
 export const webSource: SignalSourceModule = {
   adapter: { source: "web", poll, collect: collectRun },
-  lifecycle: { start: startMonitor, stop: stopMonitor },
+  lifecycle: { start: startMonitor, stop: stopMonitor, check: checkMonitors },
 };

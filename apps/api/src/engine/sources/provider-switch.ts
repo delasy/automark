@@ -15,6 +15,7 @@ const EMPTY_BALANCE_CODES: ReadonlySet<string | null> = new Set([
   "insufficient_balance",
   "funds_required",
   "member_spend_cap_reached",
+  "platform_daily_cap_reached",
 ]);
 
 const OUTAGE_STATUSES: ReadonlySet<number> = new Set([
@@ -35,6 +36,7 @@ export interface SwitchedCall<T> {
   primary: () => Promise<T>;
   backup: () => Promise<T>;
   empty: T;
+  isReplay?: () => boolean;
   linkedinUrl?: string;
 }
 
@@ -114,7 +116,11 @@ async function askProviders<T>(providers: SourceProviders, call: SwitchedCall<T>
 
   try {
     const result = await call.primary();
-    await repositories.providerHealth.recordSuccess(primary);
+
+    if (call.isReplay?.() !== true) {
+      await repositories.providerHealth.recordSuccess(primary);
+    }
+
     return result;
   } catch (err) {
     if (!(err instanceof VendorError)) {

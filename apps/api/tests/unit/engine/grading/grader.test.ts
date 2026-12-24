@@ -85,6 +85,7 @@ describe("gradeSignals", () => {
         [
           "signal-1",
           {
+            company: null,
             intent: 90,
             fit: 80,
             kind: "complaining",
@@ -94,7 +95,14 @@ describe("gradeSignals", () => {
         ],
         [
           "signal-2",
-          { intent: 5, fit: 50, kind: "asking", score: 23, whyNow: "Asks for a tool today." },
+          {
+            company: null,
+            intent: 5,
+            fit: 50,
+            kind: "asking",
+            score: 23,
+            whyNow: "Asks for a tool today.",
+          },
         ],
       ]),
     );
@@ -201,6 +209,22 @@ describe("gradeSignals", () => {
     answerGrades(() => [gradeFor({ ref: 1 }, { whyNow })]);
 
     expect((await grade()).get("signal-1")?.whyNow).toBe(stored);
+  });
+
+  it.each([
+    ["web", "Lumen Labs", "Lumen Labs"],
+    ["web", " lumen\u200B LABS ", "lumen LABS"],
+    ["web", "Labs Lumen", null],
+    ["web", "Orbit", null],
+    ["web", "", null],
+    ["linkedin", "Lumen Labs", null],
+  ] as const)("reads the company of a %s signal answered as %j as %j", async (...row) => {
+    const [source, company, name] = row;
+    answerGrades(() => [gradeFor({ ref: 1 }, { company })]);
+
+    const grades = await grade([{ ...signal, source, text: "Lumen Labs raised a seed round" }]);
+
+    expect(grades.get("signal-1")?.company).toBe(name);
   });
 
   it("never returns a reason with a link, a line break or more than 140 characters", async () => {

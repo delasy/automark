@@ -1,4 +1,5 @@
 import {
+  LeadStatus,
   repositories,
   type LeadWithContext,
   type MessageTemplate,
@@ -9,7 +10,7 @@ import { leadChannels, type LeadChannel } from "./channels.js";
 import type { WrittenMessages } from "./write-messages.js";
 
 export interface MessageTask extends LeadChannel {
-  template: MessageTemplate;
+  template: Pick<MessageTemplate, "instructions" | "text" | "version">;
 }
 
 export interface LeadDraft {
@@ -57,20 +58,20 @@ export async function saveDraft(
   { lead }: LeadDraft,
   { best, messages: written }: WrittenMessages,
 ): Promise<void> {
-  const data = {
-    messages: { ...lead.messages, ...written },
-    ...(lead.channel === null ? best : null),
-  };
+  const chosen = lead.channel === null ? best : null;
 
   if (lead.status === "ready") {
-    if (best !== null) {
-      await repositories.lead.updateIfStatus(lead.id, ["ready"], data);
+    if (chosen !== null) {
+      await repositories.lead.updateIfStatus(lead.id, ["ready"], chosen);
     }
 
+    await repositories.lead.saveReadyMessages(lead.id, written);
     return;
   }
 
-  if (await repositories.lead.updateIfStatus(lead.id, ["new"], { ...data, status: "ready" })) {
+  const data = { ...chosen, messages: { ...lead.messages, ...written }, status: LeadStatus.ready };
+
+  if (await repositories.lead.updateIfStatus(lead.id, ["new"], data)) {
     await repositories.leadEvent.append({ teamId: lead.teamId, leadId: lead.id, type: "ready" });
   }
 }

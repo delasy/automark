@@ -1,9 +1,10 @@
 import { type Product, repositories } from "@huglead/db";
+import { emails, limits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { assertPublicUrl, assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
 import { enqueue } from "../enqueue.js";
 import { profileConstants } from "../profile/constants.js";
-import { isBuildStalled, productAnswer } from "../profile/team-product.js";
+import { needsDescription, productAnswer } from "../profile/team-product.js";
 import { teamWebsite, type TeamWebsite } from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
@@ -50,30 +51,23 @@ async function createProduct({
   teamId,
   url,
 }: NewProduct): Promise<Product> {
-  let product: Product;
+  const created = await repositories.product.createWithinLimit(
+    { id: productId, teamId, url, name, description },
+    limits.MAX_PRODUCTS_PER_TEAM,
+  );
+  const product = await repositories.product.findByIdAndTeamId(productId, teamId);
 
-  try {
-    product = await repositories.product.create({
-      id: productId,
-      teamId,
-      url,
-      name,
-      description,
-      competitors: [],
-      painPoints: [],
-      exclusions: [],
-    });
-  } catch (err) {
-    const existing = await repositories.product.findByIdAndTeamId(productId, teamId);
-
-    if (existing === null) {
-      throw err;
-    }
-
-    return existing;
+  if (product === null) {
+    throw new ToolError(
+      "invalid_input",
+      `This team already has ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, the most it can have, so nothing was added. Tell the founder, and that ${emails.support} can remove one they no longer need.`,
+    );
   }
 
-  await startBuild(productId);
+  if (created) {
+    await startBuild(productId);
+  }
+
   return product;
 }
 
@@ -116,8 +110,9 @@ export const setProductTool = defineTool({
     const product =
       (await repositories.product.findByIdAndTeamId(site.productId, teamId)) ??
       (await createProduct({ ...site, description, teamId }));
-    const needsBuild = product.status === "needs_description" || isBuildStalled(product);
 
-    return productAnswer(needsBuild ? await restartBuild(product.id, description) : product);
+    return productAnswer(
+      needsDescription(product) ? await restartBuild(product.id, description) : product,
+    );
   },
 });

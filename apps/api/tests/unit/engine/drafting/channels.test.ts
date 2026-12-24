@@ -10,6 +10,7 @@ const CREATED_AT = new Date("2026-12-24T00:00:00.000Z");
 function signal(data: Partial<Signal> = {}): Signal {
   return {
     ...newSignal("1"),
+    authorMemberUrl: null,
     id: "signal-1",
     source: "reddit",
     url: "https://post.example/1",

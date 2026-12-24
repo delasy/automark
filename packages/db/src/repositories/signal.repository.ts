@@ -21,14 +21,14 @@ export type SignalAuthor = Pick<
   "authorHandle" | "authorName" | "authorProfileUrl" | "source"
 >;
 
-const INSERTED_COLUMNS = 15;
-
 const AuthorRowSchema = z.object({
   authorHandle: z.string().nullable(),
   authorName: z.string().nullable(),
   authorProfileUrl: z.string().nullable(),
   source: SignalSourceSchema,
 });
+
+const ProfileUrlRowSchema = z.object({ profileUrl: z.string() });
 
 const HandleAuthorRowSchema = AuthorRowSchema.extend({ id: z.string(), authorHandle: z.string() });
 
@@ -38,12 +38,24 @@ const authorColumns = Prisma.sql`"authorHandle", "authorName", "authorProfileUrl
 
 export interface SignalDelegate {
   findMany(args: { where: Prisma.SignalWhereInput }): Promise<Signal[]>;
+  updateMany(args: {
+    where: Prisma.SignalWhereInput;
+    data: Prisma.SignalUncheckedUpdateManyInput;
+  }): Promise<{ count: number }>;
 }
 
 export interface SignalRepositoryParams {
   signal: SignalDelegate;
   $executeRaw(query: Prisma.Sql): Promise<number>;
   $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+}
+
+function toD1Date(date: Date): string {
+  return date.toISOString().replace("Z", "+00:00");
+}
+
+function toInsertedRow({ postedAt, ...signal }: SignalCreate) {
+  return { ...signal, id: crypto.randomUUID(), postedAt: toD1Date(new Date(postedAt)) };
 }
 
 export class SignalRepository {
@@ -55,30 +67,23 @@ export class SignalRepository {
     tx: SignalRepositoryParams = this.prisma,
   ): Promise<InsertedSignals> {
     const now = new Date();
-    const inserted = await countChunked(
-      signals,
-      async (chunk) => {
-        const rows = chunk.map(
-          (signal) => Prisma.sql`(
-            ${crypto.randomUUID()}, ${source}, ${signal.externalId}, ${signal.kind}, ${signal.url},
-            ${signal.authorName ?? null}, ${signal.authorHandle ?? null},
-            ${signal.authorProfileUrl ?? null}, ${signal.authorHeadline ?? null},
-            ${signal.companyName ?? null}, ${signal.companyDomain ?? null}, ${signal.text},
-            ${signal.parentUrl ?? null}, ${new Date(signal.postedAt)}, ${now}
-          )`,
-        );
-
-        return tx.$executeRaw(Prisma.sql`
-          INSERT INTO "signal" (
-            "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",
-            "authorProfileUrl", "authorHeadline", "companyName", "companyDomain", "text",
-            "parentUrl", "postedAt", "createdAt"
-          )
-          VALUES ${Prisma.join(rows)}
-          ON CONFLICT DO NOTHING
-        `);
-      },
-      INSERTED_COLUMNS,
+    const inserted = await countChunked(signals, async (chunk) =>
+      tx.$executeRaw(Prisma.sql`
+        INSERT INTO "signal" (
+          "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",
+          "authorProfileUrl", "authorMemberUrl", "authorHeadline", "companyName",
+          "companyDomain", "text", "parentUrl", "postedAt", "createdAt"
+        )
+        SELECT
+          s."value"->>'id', ${source}, s."value"->>'externalId', s."value"->>'kind',
+          s."value"->>'url', s."value"->>'authorName', s."value"->>'authorHandle',
+          s."value"->>'authorProfileUrl', s."value"->>'authorMemberUrl',
+          s."value"->>'authorHeadline', s."value"->>'companyName', s."value"->>'companyDomain',
+          s."value"->>'text', s."value"->>'parentUrl', s."value"->>'postedAt', ${now}
+        FROM json_each(${JSON.stringify(chunk.map(toInsertedRow))}) s
+        WHERE true
+        ON CONFLICT DO NOTHING
+      `),
     );
     const externalIds = [...new Set(signals.map((signal) => signal.externalId))];
     const stored = await collectChunked(externalIds, async (chunk) =>
@@ -114,6 +119,14 @@ export class SignalRepository {
     );
   }
 
+  public async nameCompany(
+    id: string,
+    company: Pick<Signal, "companyDomain" | "companyName">,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.signal.updateMany({ where: { id, companyDomain: null }, data: company });
+  }
+
   public async deleteWithoutLead(
     storedBefore: Date,
     limit: number,
@@ -147,6 +160,31 @@ export class SignalRepository {
     return parseRawRows("listAuthorsByProfileUrl", AuthorRowSchema, rows);
   }
 
+  public async listConnectedProfileUrls(
+    profileUrl: string,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      WITH RECURSIVE "connected" ("profileUrl") AS (
+        SELECT ${profileUrl}
+        UNION
+        SELECT CASE s."authorProfileUrl"
+          WHEN c."profileUrl" THEN s."authorMemberUrl"
+          ELSE s."authorProfileUrl"
+        END
+        FROM "connected" c
+        JOIN "signal" s
+          ON s."authorProfileUrl" = c."profileUrl" OR s."authorMemberUrl" = c."profileUrl"
+        WHERE s."authorProfileUrl" IS NOT NULL AND s."authorMemberUrl" IS NOT NULL
+      )
+      SELECT "profileUrl" FROM "connected"
+    `);
+
+    return parseRawRows("listConnectedProfileUrls", ProfileUrlRowSchema, rows).map(
+      (row) => row.profileUrl,
+    );
+  }
+
   public async listAuthorsWithoutLink(
     source: SignalSource,
     tx: SignalRepositoryParams = this.prisma,
@@ -173,15 +211,22 @@ export class SignalRepository {
     );
   }
 
-  public async deleteByAuthorProfileUrl(
-    profileUrl: string,
+  public async deleteByAuthorProfileUrls(
+    profileUrls: readonly string[],
     tx: SignalRepositoryParams = this.prisma,
   ): Promise<number> {
+    if (profileUrls.length === 0) {
+      return 0;
+    }
+
+    const authors = Prisma.sql`SELECT "value" FROM json_each(${JSON.stringify(profileUrls)})`;
     const deleted = await tx.$queryRaw(Prisma.sql`
-      DELETE FROM "signal" WHERE "authorProfileUrl" = ${profileUrl} RETURNING "id"
+      DELETE FROM "signal"
+      WHERE "authorProfileUrl" IN (${authors}) OR "authorMemberUrl" IN (${authors})
+      RETURNING "id"
     `);
 
-    return parseRawRows("deleteByAuthorProfileUrl", IdRowSchema, deleted).length;
+    return parseRawRows("deleteByAuthorProfileUrls", IdRowSchema, deleted).length;
   }
 
   public async deleteByIds(
