@@ -19,7 +19,7 @@ const FULL_SIGNAL = {
   authorHeadline: "Founder at Acme",
   companyName: "Acme",
   companyDomain: "acme.example",
-  text: "Invented complaint",
+  text: 'Invented "complaint"\nwith a second line \u{1F600}',
   parentUrl: "https://forum.example/thread",
   postedAt: POSTED_AT,
 } satisfies SignalCreate;
@@ -43,10 +43,13 @@ describe("SignalRepository on D1", () => {
     const batch = Array.from({ length: 200 }, (_, index) => signalInput(`s_${String(index)}`));
     await seedSignal(d1.client, "known", { externalId: "s_7" });
     await seedSignal(d1.client, "other_source", { externalId: "s_8", source: "x" });
+    d1.resetStatements();
 
     const first = await signals().insertMissing("reddit", [...batch, signalInput("s_0")]);
+    const inserts = d1.statements.filter((sql) => sql.includes('INSERT INTO "signal"'));
     const again = await signals().insertMissing("reddit", batch);
 
+    expect(inserts).toHaveLength(3);
     expect(first.inserted).toBe(199);
     expect(new Set(first.ids).size).toBe(200);
     expect(first.ids).toContain("known");
@@ -75,6 +78,22 @@ describe("SignalRepository on D1", () => {
       parentUrl: null,
       postedAt: POSTED_AT,
     });
+    await expect(d1.client.signal.count({ where: { postedAt: POSTED_AT } })).resolves.toBe(2);
+  });
+
+  it("names the company of a signal until its website is known", async () => {
+    await seedSignal(d1.client, "s_1");
+    const name = async (companyName: string, companyDomain: string | null) => {
+      await signals().nameCompany("s_1", { companyDomain, companyName });
+      return signals().findByIds(["s_1"]);
+    };
+
+    await expect(name("Lumen", null)).resolves.toMatchObject([
+      { companyDomain: null, companyName: "Lumen" },
+    ]);
+    const known = [{ companyDomain: "lumen.example", companyName: "Lumen Labs" }];
+    await expect(name("Lumen Labs", "lumen.example")).resolves.toMatchObject(known);
+    await expect(name("Orbit", "orbit.example")).resolves.toMatchObject(known);
   });
 
   it("links signals to a query once, however often it is asked", async () => {

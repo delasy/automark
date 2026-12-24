@@ -3,7 +3,7 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { assertPublicUrl } from "../../lib/web/ssrf.js";
-import { competitorDomain } from "../fingerprint.js";
+import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
@@ -21,27 +21,54 @@ interface CompetitorPage {
   name: string | null;
 }
 
+type BrandLookup = { type: "by_domain"; domain: string } | { type: "by_name"; name: string };
 type Competitor = Product["competitors"][number];
 
 const LINKEDIN_COMPANY_URL = /^https:\/\/linkedin\.com\/company\/[^/]+$/;
 const LOOKUP_TIMEOUT_MS = 12 * time.ONE_SECOND;
-const UNKNOWN_DOMAIN_CODES: ReadonlySet<string | null> = new Set([
-  "NOT_FOUND",
-  "WEBSITE_NOT_FOUND",
-]);
+const UNKNOWN_BRAND_CODES: ReadonlySet<string | null> = new Set(["NOT_FOUND", "WEBSITE_NOT_FOUND"]);
+const BRAND_NAME_MIN_LENGTH = 3;
+const BRAND_NAME_MAX_LENGTH = 30;
 
 const BrandSchema = z.object({
   brand: z
     .object({
+      domain: z.string().nullish(),
       name: z.string().nullish(),
       socials: z.object({ linkedin: z.string().nullish() }).nullish(),
     })
     .nullish(),
 });
 
+type Brand = z.infer<typeof BrandSchema>["brand"];
+
 function companyPageUrl(url: string | null | undefined): string | null {
   const canonicalUrl = canonicalProfileUrl(url ?? "");
   return canonicalUrl !== null && LINKEDIN_COMPANY_URL.test(canonicalUrl) ? canonicalUrl : null;
+}
+
+async function lookUpBrand(
+  operation: string,
+  lookup: BrandLookup,
+  productId: string,
+): Promise<Brand> {
+  const { brand } = await contextDevClient(usageRecorder({ productId })).request({
+    operation,
+    method: "POST",
+    path: "/brand",
+    body: {
+      ...lookup,
+      timeoutOpts: { milliseconds: time.TEN_SECONDS, behavior: "return-partial" },
+    },
+    schema: BrandSchema,
+    timeoutMs: LOOKUP_TIMEOUT_MS,
+  });
+
+  return brand;
+}
+
+function isUnknownBrand(err: unknown): boolean {
+  return err instanceof VendorError && UNKNOWN_BRAND_CODES.has(err.code);
 }
 
 export async function lookUpCompetitorPage(
@@ -49,25 +76,14 @@ export async function lookUpCompetitorPage(
   productId: string,
 ): Promise<CompetitorPage | null> {
   try {
-    const { brand } = await contextDevClient(usageRecorder({ productId })).request({
-      operation: "profile.competitor",
-      method: "POST",
-      path: "/brand",
-      body: {
-        type: "by_domain",
-        domain,
-        timeoutOpts: { milliseconds: time.TEN_SECONDS, behavior: "return-partial" },
-      },
-      schema: BrandSchema,
-      timeoutMs: LOOKUP_TIMEOUT_MS,
-    });
+    const brand = await lookUpBrand("profile.competitor", { type: "by_domain", domain }, productId);
 
     return {
       linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
       name: cleanProfileText(brand?.name ?? "", profileConstants.nameMaxLength) || null,
     };
   } catch (err) {
-    if (err instanceof VendorError && UNKNOWN_DOMAIN_CODES.has(err.code)) {
+    if (isUnknownBrand(err)) {
       return null;
     }
 
@@ -79,6 +95,30 @@ export async function lookUpCompetitorPage(
 export function publicCompetitorDomain(website: string): string | null {
   const domain = competitorDomain(website);
   return domain !== null && assertPublicUrl(`https://${domain}`).ok ? domain : null;
+}
+
+function hasSameWords(left: string, right: string): boolean {
+  return textTerms(left).join(" ") === textTerms(right).join(" ");
+}
+
+export async function lookUpCompanyDomain(name: string, productId: string): Promise<string | null> {
+  if (name.length < BRAND_NAME_MIN_LENGTH || name.length > BRAND_NAME_MAX_LENGTH) {
+    return null;
+  }
+
+  try {
+    const brand = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
+
+    return hasSameWords(brand?.name ?? "", name)
+      ? publicCompetitorDomain(brand?.domain ?? "")
+      : null;
+  } catch (err) {
+    if (!isUnknownBrand(err)) {
+      reportError(err, { extra: { phase: "signal_company", productId } });
+    }
+
+    return null;
+  }
 }
 
 function usableCompetitors(

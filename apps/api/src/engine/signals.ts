@@ -99,6 +99,12 @@ async function sendUnqueuedGrades({ now, productId, queryId }: UnqueuedGrades): 
   } while (grades.length === UNQUEUED_PAGE_SIZE);
 }
 
+export async function releaseOverdueGrades(now: Date = new Date()): Promise<void> {
+  await repositories.signalGrade.releaseOverdue(
+    new Date(now.getTime() - engineConstants.gradeOverdueAfterMs),
+  );
+}
+
 export async function storeSignals(
   query: SignalQuery,
   signals: readonly NewSignal[],

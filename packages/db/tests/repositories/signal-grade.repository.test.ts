@@ -138,7 +138,18 @@ describe("SignalGradeRepository on D1", () => {
     await expect(
       grades().listUnqueued({ limit: 10, productId: "p_1", queryId: "q_1" }),
     ).resolves.toEqual([{ id: await gradeId("p_1", "s_2"), productId: "p_1", signalId: "s_2" }]);
-    await expect(grades().listUnqueued({ limit: 2, queryId: "q_1" })).resolves.toHaveLength(2);
+  });
+
+  it("lists one product's unsent grades before the next one's, even when they are newer", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_1");
+    await seedLinkedSignals(["s_1", "s_2"]);
+    await grades().createPending({ ...PENDING, productId: "p_2" });
+    await grades().createPending({ ...PENDING, now: LATER, productId: "p_1" });
+
+    const unqueued = await grades().listUnqueued({ limit: 2, queryId: "q_1" });
+
+    expect(unqueued.map(({ productId }) => productId)).toEqual(["p_1", "p_1"]);
   });
 
   it("releases a queued grade to be sent again, but not one that is graded", async () => {
@@ -158,6 +169,26 @@ describe("SignalGradeRepository on D1", () => {
     await expect(
       d1.client.signalGrade.findMany({ where: { queuedAt: null }, select: { id: true } }),
     ).resolves.toEqual([{ id: pending }]);
+  });
+
+  it("releases the grades queued by a given time that are still ungraded", async () => {
+    await subscribe("p_1", "t_1");
+    await seedLinkedSignals(["s_1", "s_2", "s_3"]);
+    await grades().createPending(PENDING);
+    const [overdue, graded, recent] = [
+      await gradeId("p_1", "s_1"),
+      await gradeId("p_1", "s_2"),
+      await gradeId("p_1", "s_3"),
+    ];
+    await grades().markQueued([overdue, graded], NOW);
+    await grades().markQueued([recent], LATER);
+    await grades().complete(graded, { gradedAt: NOW });
+
+    await grades().releaseOverdue(NOW);
+
+    await expect(
+      d1.client.signalGrade.findMany({ where: { queuedAt: null }, select: { id: true } }),
+    ).resolves.toEqual([{ id: overdue }]);
   });
 
   it("completes a grade once, after which it is no longer ungraded", async () => {

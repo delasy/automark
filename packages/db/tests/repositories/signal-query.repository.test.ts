@@ -254,6 +254,18 @@ describe("SignalQueryRepository monitors on D1", () => {
     await expect(stored("q_1")).resolves.toMatchObject({ externalMonitorId: null });
   });
 
+  it("lists the active queries of one source, with or without a monitor", async () => {
+    await seedQuery(d1.client, "q_monitor", { source: "web", externalMonitorId: "m_1" });
+    await seedQuery(d1.client, "q_plain", { source: "web" });
+    await seedQuery(d1.client, "q_stopped", { source: "web", status: "stopped" });
+    await seedQuery(d1.client, "q_reddit");
+
+    expect(idsOf(await queries().listActiveBySource("web")).toSorted()).toEqual([
+      "q_monitor",
+      "q_plain",
+    ]);
+  });
+
   it("lists stopped queries that still have a monitor, up to the limit", async () => {
     const at = (day: number) => new Date(Date.UTC(2026, 4, day));
     const monitored = { status: "stopped", externalMonitorId: "m" } as const;

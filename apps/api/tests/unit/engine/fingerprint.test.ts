@@ -12,7 +12,7 @@ function phrase(text: string): QueryDescription {
 }
 
 const word = fc.oneof(
-  fc.string({ unit: fc.constantFrom(..."abnoxyzéüж中7"), minLength: 1, maxLength: 6 }),
+  fc.string({ unit: fc.constantFrom(..."abnoxyzéüж中7\u01F0\u0390"), minLength: 1, maxLength: 6 }),
   fc.constantFrom("c++", "c#", "f#"),
 );
 const punctuation = fc.string({ unit: fc.constantFrom(...' .,!?:;()"-/…'), minLength: 1 });
@@ -57,6 +57,10 @@ describe("queryFingerprint", () => {
   it("ignores apostrophes and full-width forms", () => {
     expect(queryTerms(phrase("Orbit doesn’t ＷＯＲＫ").spec)).toEqual(["doesnt", "orbit", "work"]);
     expect(queryTerms(phrase("orbit doesn't work").spec)).toEqual(["doesnt", "orbit", "work"]);
+  });
+
+  it("reads a trademark sign as the letters it stands for", () => {
+    expect(queryTerms(phrase("Orbit™").spec)).toEqual(["orbittm"]);
   });
 
   it("uses only the domain of a competitor", () => {

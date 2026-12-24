@@ -32,6 +32,7 @@ export interface SignalSourceAdapter {
 export interface SignalSourceLifecycle {
   start(query: SignalQuery): Promise<void>;
   stop(query: SignalQuery): Promise<void>;
+  check?(): Promise<void>;
 }
 
 export interface SignalSourceModule {

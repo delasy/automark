@@ -24,7 +24,18 @@ interface Company {
 }
 
 const HEADLINE_SEPARATORS = /[|,·•\r\n]/;
-const FORMER_TERMS: ReadonlySet<string> = new Set(["ex", "former", "formerly", "previously"]);
+const NOT_STAFF_TERMS: ReadonlySet<string> = new Set(
+  "ex former formerly previously prev looking trying using".split(" "),
+);
+const WORK_TERMS: ReadonlySet<string> = new Set(
+  (
+    "founder cofounder owner partner president vp svp evp chief ceo cto coo cfo cmo cpo cro ciso " +
+    "head director manager lead engineer developer designer architect analyst scientist " +
+    "researcher specialist associate representative rep executive recruiter marketer writer " +
+    "advocate intern ae sdr bdr csm pm sales marketing product growth engineering design support " +
+    "success operations ops finance work works working now currently"
+  ).split(" "),
+);
 
 const LINK = /:\/\/|www\./i;
 const PROMOTABLE_KINDS: ReadonlySet<SignalKind> = new Set([
@@ -50,7 +61,7 @@ const PROMOTION_PHRASES = [
   "link in the comments",
 ].map(textTerms);
 
-function containsPhrase(terms: readonly string[], phrase: readonly string[]): boolean {
+export function containsPhrase(terms: readonly string[], phrase: readonly string[]): boolean {
   return (
     phrase.length > 0 &&
     terms.some((_, start) => phrase.every((term, offset) => terms[start + offset] === term))
@@ -73,7 +84,11 @@ function worksAt(headline: string | null, name: readonly string[]): boolean {
     .map((piece) => textTerms(piece.replaceAll("@", " at ")))
     .some(
       (terms) =>
-        !terms.some((term) => FORMER_TERMS.has(term)) && containsPhrase(terms, ["at", ...name]),
+        !terms.some((term) => NOT_STAFF_TERMS.has(term)) &&
+        terms.some(
+          (term, index) =>
+            WORK_TERMS.has(term) && containsPhrase(terms.slice(index + 1), ["at", ...name]),
+        ),
     );
 }
 

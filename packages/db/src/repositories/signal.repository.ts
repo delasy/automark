@@ -21,8 +21,6 @@ export type SignalAuthor = Pick<
   "authorHandle" | "authorName" | "authorProfileUrl" | "source"
 >;
 
-const INSERTED_COLUMNS = 16;
-
 const AuthorRowSchema = z.object({
   authorHandle: z.string().nullable(),
   authorName: z.string().nullable(),
@@ -40,12 +38,25 @@ const authorColumns = Prisma.sql`"authorHandle", "authorName", "authorProfileUrl
 
 export interface SignalDelegate {
   findMany(args: { where: Prisma.SignalWhereInput }): Promise<Signal[]>;
+  updateMany(args: {
+    where: Prisma.SignalWhereInput;
+    data: Prisma.SignalUncheckedUpdateManyInput;
+  }): Promise<{ count: number }>;
 }
 
 export interface SignalRepositoryParams {
   signal: SignalDelegate;
   $executeRaw(query: Prisma.Sql): Promise<number>;
   $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+}
+
+// Dates are compared as text, so this must be the form Prisma's D1 adapter stores.
+function toD1Date(date: Date): string {
+  return date.toISOString().replace("Z", "+00:00");
+}
+
+function toInsertedRow({ postedAt, ...signal }: SignalCreate) {
+  return { ...signal, id: crypto.randomUUID(), postedAt: toD1Date(new Date(postedAt)) };
 }
 
 export class SignalRepository {
@@ -57,31 +68,24 @@ export class SignalRepository {
     tx: SignalRepositoryParams = this.prisma,
   ): Promise<InsertedSignals> {
     const now = new Date();
-    const inserted = await countChunked(
-      signals,
-      async (chunk) => {
-        const rows = chunk.map(
-          (signal) => Prisma.sql`(
-            ${crypto.randomUUID()}, ${source}, ${signal.externalId}, ${signal.kind}, ${signal.url},
-            ${signal.authorName ?? null}, ${signal.authorHandle ?? null},
-            ${signal.authorProfileUrl ?? null}, ${signal.authorMemberUrl ?? null},
-            ${signal.authorHeadline ?? null}, ${signal.companyName ?? null},
-            ${signal.companyDomain ?? null}, ${signal.text}, ${signal.parentUrl ?? null},
-            ${new Date(signal.postedAt)}, ${now}
-          )`,
-        );
-
-        return tx.$executeRaw(Prisma.sql`
-          INSERT INTO "signal" (
-            "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",
-            "authorProfileUrl", "authorMemberUrl", "authorHeadline", "companyName",
-            "companyDomain", "text", "parentUrl", "postedAt", "createdAt"
-          )
-          VALUES ${Prisma.join(rows)}
-          ON CONFLICT DO NOTHING
-        `);
-      },
-      INSERTED_COLUMNS,
+    const inserted = await countChunked(signals, async (chunk) =>
+      // SQLite reads ON CONFLICT after SELECT ... FROM as a join, unless there is a WHERE.
+      tx.$executeRaw(Prisma.sql`
+        INSERT INTO "signal" (
+          "id", "source", "externalId", "kind", "url", "authorName", "authorHandle",
+          "authorProfileUrl", "authorMemberUrl", "authorHeadline", "companyName",
+          "companyDomain", "text", "parentUrl", "postedAt", "createdAt"
+        )
+        SELECT
+          s."value"->>'id', ${source}, s."value"->>'externalId', s."value"->>'kind',
+          s."value"->>'url', s."value"->>'authorName', s."value"->>'authorHandle',
+          s."value"->>'authorProfileUrl', s."value"->>'authorMemberUrl',
+          s."value"->>'authorHeadline', s."value"->>'companyName', s."value"->>'companyDomain',
+          s."value"->>'text', s."value"->>'parentUrl', s."value"->>'postedAt', ${now}
+        FROM json_each(${JSON.stringify(chunk.map(toInsertedRow))}) s
+        WHERE true
+        ON CONFLICT DO NOTHING
+      `),
     );
     const externalIds = [...new Set(signals.map((signal) => signal.externalId))];
     const stored = await collectChunked(externalIds, async (chunk) =>
@@ -115,6 +119,14 @@ export class SignalRepository {
     return collectChunked(ids, async (chunk) =>
       tx.signal.findMany({ where: { id: { in: chunk } } }),
     );
+  }
+
+  public async nameCompany(
+    id: string,
+    company: Pick<Signal, "companyDomain" | "companyName">,
+    tx: SignalRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.signal.updateMany({ where: { id, companyDomain: null }, data: company });
   }
 
   public async deleteWithoutLead(

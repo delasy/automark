@@ -4,12 +4,13 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { enqueue } from "../../src/engine/enqueue.js";
 import { profileHash, removePerson } from "../../src/engine/person.js";
-import { storeSignals } from "../../src/engine/signals.js";
+import { releaseOverdueGrades, storeSignals } from "../../src/engine/signals.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
 import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
+import { BRAND_URL, vendorFailure } from "../helpers/engine-profile.js";
 import {
   deliverGradeJobs,
   deliverQueryJobs,
@@ -356,6 +357,19 @@ describe("grading signals on D1 (integration)", () => {
     await expect(gradeJobsOf(product)).resolves.toEqual([["a"]]);
   });
 
+  it("sends a grade again once its job has been lost for a day", async () => {
+    await storeSignals(query, [newSignal("a")], NOW);
+    sentJobs.length = 0;
+
+    await releaseOverdueGrades(new Date(NOW.getTime() + time.ONE_DAY - 1));
+    await storeSignals(query, [], NOW);
+    await expect(gradeJobsOf(product)).resolves.toEqual([]);
+
+    await releaseOverdueGrades(new Date(NOW.getTime() + time.ONE_DAY));
+    await storeSignals(query, [], NOW);
+    await expect(gradeJobsOf(product)).resolves.toEqual([["a"]]);
+  });
+
   it("does nothing for a product that is paused or gone", async () => {
     const requests = answerGrades();
     await storeSignals(query, [newSignal("a")], NOW);
@@ -627,5 +641,135 @@ describe("turning grades into leads on D1 (integration)", () => {
     await expect(storedLeads()).resolves.toEqual([]);
     expect(sentJobs).toEqual([]);
     expect([...outcomes.values()]).toEqual([{ retryAfterSeconds: 30 }]);
+  });
+});
+
+describe("naming the company behind a web lead on D1 (integration)", () => {
+  const LUMEN = { kind: "funding", text: "Lumen raised a seed round" } as const;
+
+  function answerBrand(brand: Record<string, string> | null): Request[] {
+    return answerFetch(BRAND_URL, () =>
+      Response.json({ brand }, { headers: { "X-Credits-Used": "10" } }),
+    );
+  }
+
+  function answerCompany(company: string, data: Partial<AnsweredGrade> = {}): void {
+    answerGrades((signals) => signals.map((signal) => gradeFor(signal, { company, ...data })));
+  }
+
+  beforeEach(async () => {
+    env.CONTEXT_DEV_API_KEY = "context-test-key";
+    ({ query } = await subscribeProduct(
+      { ...phraseQuery(product, "raised a seed round"), source: "web", kind: "funding" },
+      NOW,
+    ));
+  });
+
+  afterEach(() => {
+    env.CONTEXT_DEV_API_KEY = undefined;
+  });
+
+  it("makes one lead of two articles about one company, with one lookup", async () => {
+    answerCompany("Lumen");
+    const requests = answerBrand({ domain: "lumen.example", name: "LUMEN" });
+
+    await deliverSignals([
+      newSignal("a", LUMEN),
+      newSignal("b", { kind: "funding", text: "A seed round for Lumen" }),
+    ]);
+
+    expect(requests).toHaveLength(1);
+    await expect(requests[0]?.json()).resolves.toEqual({
+      type: "by_name",
+      name: "Lumen",
+      timeoutOpts: { milliseconds: 10_000, behavior: "return-partial" },
+    });
+    await expect(storedLeads()).resolves.toMatchObject([
+      {
+        personKey: "company:lumen.example",
+        topSignal: { companyDomain: "lumen.example", companyName: "Lumen" },
+      },
+    ]);
+    await expect(
+      prisma.providerUsage.findMany({ where: { provider: "context_dev" } }),
+    ).resolves.toMatchObject([
+      { operation: "signals.company", productId: product.id, units: 10, costMicros: 20_000 },
+    ]);
+  });
+
+  it.each([
+    ["finds another name", () => answerBrand({ domain: "lumen.example", name: "Lumen Labs" }), 0],
+    ["finds no website", () => answerBrand({ name: "Lumen" }), 0],
+    ["finds nothing", () => answerBrand(null), 0],
+    [
+      "knows no such name",
+      () => answerFetch(BRAND_URL, () => vendorFailure(httpStatus.BAD_REQUEST, "NOT_FOUND")),
+      0,
+    ],
+    [
+      "fails",
+      () =>
+        answerFetch(BRAND_URL, () =>
+          vendorFailure(httpStatus.SERVICE_UNAVAILABLE, "INTERNAL_ERROR"),
+        ),
+      1,
+    ],
+  ])("keeps the lead without a website when the lookup %s", async (_, answerLookup, reported) => {
+    answerCompany("Lumen");
+    const requests = answerLookup();
+
+    await deliverSignals([newSignal("a", LUMEN)]);
+
+    const [lead, ...others] = await storedLeads();
+    expect(others).toEqual([]);
+    expect(lead).toMatchObject({
+      personKey: `signal:${String(lead?.topSignalId)}`,
+      topSignal: { companyDomain: null, companyName: "Lumen" },
+    });
+    expect(requests).toHaveLength(1);
+    expect(mockReportError).toHaveBeenCalledTimes(reported);
+    expect([...outcomes.values()]).toEqual(["acknowledged"]);
+  });
+
+  it("filters a competitor's own news once its website is known", async () => {
+    answerCompany("Orbit Labs");
+    answerBrand({ domain: "orbit.example", name: "Orbit Labs" });
+
+    await deliverSignals([
+      newSignal("rival", { kind: "funding", text: "Orbit Labs raised a seed round" }),
+    ]);
+
+    expect((await storedGrades()).get("rival")).toMatchObject({
+      filterReason: "competitor_employee",
+      gradedAt: expect.any(Date),
+      score: null,
+    });
+    await expect(storedLeads()).resolves.toEqual([]);
+    await expect(gradedCount()).resolves.toBe(1);
+  });
+
+  it("looks up no name the vendor refuses, no weak signal and no known website", async () => {
+    const longName = "Lumen of the Very Long Company Name";
+    const requests = answerBrand({ domain: "lumen.example", name: "Lumen" });
+
+    answerCompany(longName);
+    await deliverSignals([
+      newSignal("long", { kind: "funding", text: `${longName} raised a seed round` }),
+    ]);
+    answerCompany("Lumen", { intent: 20 });
+    await deliverSignals([newSignal("weak", LUMEN)]);
+    answerCompany("Lumen");
+    await deliverSignals([newSignal("known", { ...LUMEN, companyDomain: "lumen.example" })]);
+
+    expect(requests).toEqual([]);
+    const grades = await storedGrades();
+    expect(grades.get("long")?.signal).toMatchObject({
+      companyDomain: null,
+      companyName: longName,
+    });
+    expect(grades.get("weak")).toMatchObject({ score: 44, signal: { companyName: null } });
+    expect((await storedLeads()).map(({ personKey }) => personKey)).toContain(
+      "company:lumen.example",
+    );
   });
 });

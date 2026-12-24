@@ -194,6 +194,14 @@ export class SignalQueryRepository {
     return { activated: activated.count, stopped: stopped.count };
   }
 
+  public async listActiveBySource(
+    source: SignalSource,
+    tx: SignalQueryRepositoryParams = this.prisma,
+  ): Promise<SignalQuery[]> {
+    const rows = await tx.signalQuery.findMany({ where: { source, status: "active" } });
+    return rows.map(toSignalQuery);
+  }
+
   public async listStoppedWithMonitor(
     limit: number,
     sources: readonly SignalSource[] = Object.values(SignalSource),
