@@ -1,0 +1,62 @@
+apps/api/src/engine/vendors/treg.ts
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-130
+apps/api/src/engine/sources/x.ts
+  s_b2782c583a2e57::t_c3c219423f97e5 1-92
+apps/api/tests/integration/engine-x-source.test.ts
+  s_b2782c583a2e57::t_359e83aa28e478 316,318
+  s_b2782c583a2e57::t_bc98c03b43f706 6
+  s_b2782c583a2e57::t_113fb1c07a9d6e 1-5,7-314,317,319-320,322-346,348-475
+  s_b2782c583a2e57::t_ce9a3ebf97ebb7 315,321,347
+apps/api/src/engine/sources/x-socialdata.ts
+  s_b2782c583a2e57::t_c3c219423f97e5 1-18,28-44
+  s_b2782c583a2e57::t_bc98c03b43f706 19-27
+apps/api/src/engine/sources/registry.ts
+  s_b2782c583a2e57::t_2d6111dc948622 53-55
+apps/api/src/engine/vendors/vendor-request.ts
+  s_b2782c583a2e57::t_2d6111dc948622 28-29,57-59,63-64,66-70,74-75
+packages/shared/src/constants/http-status.constant.ts
+  s_b2782c583a2e57::t_2d6111dc948622 29,32
+apps/api/tests/helpers/engine-source.ts
+  s_b2782c583a2e57::t_113fb1c07a9d6e 133
+apps/api/src/engine/sources/x-treg.ts
+  s_b2782c583a2e57::t_c3c219423f97e5 1-23,33-63
+  s_b2782c583a2e57::t_bc98c03b43f706 24-32
+apps/api/src/engine/vendors/socialdata.ts
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-78
+apps/api/tests/unit/engine/vendors/treg.test.ts
+  s_b2782c583a2e57::t_113fb1c07a9d6e 1-34,36-41,52-109,111,118-129,131-132,134-144,146-198
+  s_b2782c583a2e57::t_343350c1d52d77 42-51,110,130
+  s_b2782c583a2e57::t_94a45fe1ad0fd9 35,112-117,133,145
+apps/api/tests/unit/engine/sources/phrase-check.test.ts
+  s_b2782c583a2e57::t_113fb1c07a9d6e 1-61,68-76,78-79,84,89-92
+  s_b2782c583a2e57::t_bc98c03b43f706 62-67,77,80-83,85-88
+apps/api/src/engine/sources/x-post.ts
+  s_b2782c583a2e57::t_c3c219423f97e5 8,10,20-30,35-40
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-7,9,11-19,31-34,41-67
+apps/api/src/engine/sources/provider-switch.ts
+  s_b2782c583a2e57::t_bc98c03b43f706 50-53,120,153
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-49,54-119,121-152,154-163
+apps/api/tests/unit/engine/vendors/socialdata.test.ts
+  s_b2782c583a2e57::t_113fb1c07a9d6e 1-76,82-86,88-91,94-105
+  s_b2782c583a2e57::t_94a45fe1ad0fd9 77-81,87,92-93
+apps/api/src/engine/sources/phrase-check.ts
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-18
+apps/api/src/engine/vendors/vendor-answer.ts
+  s_b2782c583a2e57::t_f40ceaa365ef42 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04170ab790f74c7df3620e599504154c89e62dba",
+  "prompts": {},
+  "sessions": {
+    "s_b2782c583a2e57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "990ebea0-3d20-432a-b4fd-d596de1454b2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
