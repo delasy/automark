@@ -1,0 +1,39 @@
+apps/api/tests/unit/engine/sources/web.test.ts
+  s_2a984f766b3dd4::t_ef9269a8ed7ba4 57
+  s_2a984f766b3dd4::t_5e41c5abedf388 1-56,58-145
+apps/api/src/engine/sources/reddit.ts
+  s_2a984f766b3dd4::t_e6d61223f0b0d3 42,83
+  s_2a984f766b3dd4::t_0546267fdbbbb1 8,76
+apps/api/src/engine/sources/registry.ts
+  s_2a984f766b3dd4::t_e6d61223f0b0d3 58-61
+apps/api/tests/helpers/web-answers.ts
+  s_2a984f766b3dd4::t_5e41c5abedf388 1-20
+apps/api/src/engine/sources/web.ts
+  s_2a984f766b3dd4::t_0546267fdbbbb1 7,74
+  s_2a984f766b3dd4::t_5e41c5abedf388 16,33,75,77
+  s_2a984f766b3dd4::t_e6d61223f0b0d3 1-6,8-15,17-32,34-73,76,78-97
+apps/api/src/engine/sources/context-dev-phrase.ts
+  s_2a984f766b3dd4::t_0546267fdbbbb1 1-21
+apps/api/tests/integration/engine-web.test.ts
+  s_2a984f766b3dd4::t_5e41c5abedf388 1-124
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_2a984f766b3dd4::t_5e41c5abedf388 6,14,134
+apps/api/tests/helpers/signal-query.ts
+  s_2a984f766b3dd4::t_5e41c5abedf388 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "253dea428b6289627b7b65953f9ab9463daba475",
+  "prompts": {},
+  "sessions": {
+    "s_2a984f766b3dd4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8071996-af95-4f6c-9c00-95bb42bb4e28",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
