@@ -1,0 +1,44 @@
+apps/api/src/engine/sources/linkedin-post.ts
+  s_b2782c583a2e57::t_5856910997388f 1-72
+apps/api/src/engine/sources/linkedin-apify.ts
+  s_b2782c583a2e57::t_5856910997388f 1-27
+apps/api/src/engine/vendors/apify.ts
+  s_b2782c583a2e57::t_5856910997388f 1-64
+apps/api/src/engine/sources/registry.ts
+  s_b2782c583a2e57::t_5856910997388f 54
+apps/api/src/engine/vendors/vendor-answer.ts
+  s_b2782c583a2e57::t_5856910997388f 7-8
+apps/api/tests/helpers/engine-poll.ts
+  s_b2782c583a2e57::t_5e8ae305adf9b3 1-44
+apps/api/src/engine/sources/x-post.ts
+  s_b2782c583a2e57::t_5856910997388f 3
+apps/api/src/engine/sources/linkedin.ts
+  s_b2782c583a2e57::t_5e8ae305adf9b3 3,13-14
+  s_b2782c583a2e57::t_5856910997388f 1-2,4-12,15-55
+apps/api/src/engine/sources/linkedin-treg.ts
+  s_b2782c583a2e57::t_5856910997388f 1-29
+apps/api/tests/integration/engine-x-source.test.ts
+  s_b2782c583a2e57::t_5e8ae305adf9b3 6,9-10,85-88
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_b2782c583a2e57::t_ace4175aecfbb9 219,221-223
+  s_b2782c583a2e57::t_fe3f1dadeb6cdc 117-145,193-198
+  s_b2782c583a2e57::t_5e8ae305adf9b3 1-116,146-192,199-218,220,224-267
+apps/api/tests/unit/engine/vendors/apify.test.ts
+  s_b2782c583a2e57::t_5e8ae305adf9b3 1-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c2edf5774a25c95296697ecda944dac0d3c8bf9",
+  "prompts": {},
+  "sessions": {
+    "s_b2782c583a2e57": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "990ebea0-3d20-432a-b4fd-d596de1454b2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
