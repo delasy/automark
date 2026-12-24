@@ -128,7 +128,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    - the `huglead-jobs` queue and its dead-letter queue, `huglead-jobs-dlq`;
    - Turnstile;
    - the Worker custom domains, the zone TLS settings (HTTPS only) and the CDN response headers;
-   - the SPF and DMARC records (`packages/iac/modules/mail-dns`). Before a mailbox provider sends as `@huglead.com`, add its `include:` to that SPF record and publish its DKIM key;
+   - the DMARC records (`packages/iac/modules/dmarc`). The MX, SPF, DKIM and MTA-STS records of the mail providers are managed outside Terraform;
    - a scoped deploy token;
    - every Actions variable and secret listed below.
 

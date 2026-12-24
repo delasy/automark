@@ -94,12 +94,14 @@ module "zone_tls" {
   zone_id = var.cloudflare_zone_id
 }
 
-module "mail_dns" {
-  source = "../../modules/mail-dns"
+module "dmarc" {
+  source = "../../modules/dmarc"
 
-  zone_id        = var.cloudflare_zone_id
-  domain         = var.web_hostname
-  sending_domain = "mail.${var.web_hostname}"
+  zone_id = var.cloudflare_zone_id
+  policies = {
+    (var.web_hostname)         = "quarantine"
+    "mail.${var.web_hostname}" = "reject"
+  }
 }
 
 module "turnstile" {
