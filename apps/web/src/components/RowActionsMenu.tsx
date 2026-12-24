@@ -31,6 +31,7 @@ export function RowActionsMenu({
 }: Readonly<RowActionsMenuProps>) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
 
   useDismissable(open, close, panelRef);
@@ -42,8 +43,16 @@ export function RowActionsMenu({
   }, [open]);
 
   const choose: ChooseRowAction = (action) => () => {
+    // The chosen item is about to go, so a dialog it opens could not give focus back to it.
+    triggerRef.current?.focus({ preventScroll: true });
     setOpen(false);
     action?.();
+  };
+
+  const toggle = () => {
+    if (!busy) {
+      setOpen((prev) => !prev);
+    }
   };
 
   return (
@@ -53,9 +62,10 @@ export function RowActionsMenu({
           active={open}
           aria-expanded={open}
           aria-label={`Actions for ${name}`}
-          disabled={busy}
-          onClick={() => setOpen((prev) => !prev)}
+          onClick={toggle}
+          ref={triggerRef}
           size="base"
+          softDisabled={busy}
         >
           <EllipsisHorizontalIcon className="size-4" />
         </ButtonIcon>

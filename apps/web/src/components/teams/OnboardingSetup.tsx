@@ -16,6 +16,7 @@ import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
 
 interface OnboardingSetupProps {
   onBackToDetails: () => void;
+  onRetryLoad: () => void;
   onStepChange: (step: OnboardingSetupStep) => void;
   requestedStep: OnboardingSetupStep | null;
   team: TeamDto;
@@ -23,13 +24,14 @@ interface OnboardingSetupProps {
 
 export function OnboardingSetup({
   onBackToDetails,
+  onRetryLoad,
   onStepChange,
   requestedStep,
   team,
 }: Readonly<OnboardingSetupProps>) {
   const addressDraft = useRef<BillingAddressFormValues | null>(null);
   const setup = useOnboardingSetupOutcome(team, requestedStep);
-  const { billing, outcome, plan, selectedPlan } = setup;
+  const { billing, outcome, plan, retryLoad, selectedPlan } = setup;
 
   const handlePlanSelected = useCallback(() => {
     onStepChange("address");
@@ -51,13 +53,18 @@ export function OnboardingSetup({
     onStepChange("address");
   }, [onStepChange]);
 
+  const handleRetryLoad = useCallback(() => {
+    onRetryLoad();
+    retryLoad();
+  }, [onRetryLoad, retryLoad]);
+
   if (setup.loading) {
     return <OnboardingSetupSkeleton step={requestedStep} />;
   }
 
   if (plan === undefined) {
     return (
-      <OnboardingSetupLoadError heading="We couldn't load your plan" onRetry={setup.retryLoad} />
+      <OnboardingSetupLoadError heading="We couldn't load your plan" onRetry={handleRetryLoad} />
     );
   }
 
@@ -65,7 +72,7 @@ export function OnboardingSetup({
     return (
       <OnboardingSetupLoadError
         heading="We couldn't load your billing address"
-        onRetry={setup.retryLoad}
+        onRetry={handleRetryLoad}
       />
     );
   }

@@ -2,7 +2,7 @@
 
 import type { TeamRosterActiveDto, TeamRosterInvitedDto } from "@huglead/shared/dtos";
 import { Presence } from "@huglead/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ListHint, useListHint } from "../../ListHint";
 import { RemoveMemberDialog } from "./RemoveMemberDialog";
 import { RevokeInviteDialog } from "./RevokeInviteDialog";
@@ -28,8 +28,22 @@ export function RosterList({
 }: Readonly<RosterListProps>) {
   const [removing, setRemoving] = useState<TeamRosterActiveDto | null>(null);
   const [revoking, setRevoking] = useState<TeamRosterInvitedDto | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const rowRemovedRef = useRef(false);
   const nameHint = useListHint();
   const actionHint = useListHint();
+
+  const markRowRemoved = () => {
+    rowRemovedRef.current = true;
+  };
+
+  useEffect(() => {
+    // A closing dialog gives focus back to the row's menu button, which goes with the row.
+    if (removing === null && revoking === null && rowRemovedRef.current) {
+      rowRemovedRef.current = false;
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [removing, revoking]);
 
   return (
     <>
@@ -37,7 +51,7 @@ export function RosterList({
         <RosterEmptyState />
       ) : (
         <>
-          <RosterPanel>
+          <RosterPanel listRef={listRef}>
             {members.map((member) => (
               <RosterActiveRow
                 actionHint={actionHint}
@@ -71,13 +85,23 @@ export function RosterList({
 
       <Presence>
         {removing === null ? null : (
-          <RemoveMemberDialog member={removing} onClose={() => setRemoving(null)} teamId={teamId} />
+          <RemoveMemberDialog
+            member={removing}
+            onClose={() => setRemoving(null)}
+            onRemoved={markRowRemoved}
+            teamId={teamId}
+          />
         )}
       </Presence>
 
       <Presence>
         {revoking === null ? null : (
-          <RevokeInviteDialog invite={revoking} onClose={() => setRevoking(null)} teamId={teamId} />
+          <RevokeInviteDialog
+            invite={revoking}
+            onClose={() => setRevoking(null)}
+            onRevoked={markRowRemoved}
+            teamId={teamId}
+          />
         )}
       </Presence>
     </>

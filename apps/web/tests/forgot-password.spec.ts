@@ -2,6 +2,7 @@ import { httpStatus, routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { CORS_HEADERS } from "./support/cors";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
 import {
   createSubjectTeam,
@@ -13,10 +14,18 @@ import {
   type Subject,
 } from "./support/subject";
 import type { ActiveTeam } from "./support/team";
+import {
+  fakeTurnstileToken,
+  installFakeTurnstile,
+  issueTurnstileToken,
+  recordCaptchas,
+} from "./support/turnstile";
 
 const EMAIL_FIELD_NAME = /^(Work email|Email)\b/u;
 const NEW_PASSWORD = "reset-by-email-12345";
 const RETURN_PAGE = `${routes.account}?tab=one`;
+const REQUEST_RESET_PATH = "/api/auth/request-password-reset";
+const RESET_LINK_FAILED = "Couldn't send the reset link, try again.";
 
 async function requestResetLink(page: Page, email: string): Promise<void> {
   await page.goto(routes.forgotPassword);
@@ -54,6 +63,57 @@ test.describe("Forgot password page (guest)", () => {
         "an address with no account should get no email",
       ).toEqual([]);
     });
+  });
+
+  test("a refused or dropped request says the link wasn't sent, and each retry sends a fresh Turnstile token until one goes through", async ({
+    page,
+  }) => {
+    const captchas = recordCaptchas(page, REQUEST_RESET_PATH);
+    const failure = page.getByRole("alert").filter({ hasText: RESET_LINK_FAILED });
+    const sent = page.getByRole("heading", { name: "Check your inbox" });
+    const submit = page.getByRole("button", { name: "Send reset link", exact: true });
+    const resetRequest = `**${REQUEST_RESET_PATH}`;
+
+    const submitWithFreshToken = async () => {
+      await expect(submit, "sending waits for a fresh token").toBeDisabled();
+      await issueTurnstileToken(page);
+      await submit.click();
+    };
+
+    await installFakeTurnstile(page, "on-demand");
+    await page.goto(routes.forgotPassword);
+    await page
+      .getByRole("textbox", { name: EMAIL_FIELD_NAME })
+      .fill(`e2e-no-account-${subjectTag()}@example.com`);
+
+    await test.step("the server refuses the token", async () => {
+      await page.route(
+        resetRequest,
+        (route) => route.fulfill({ headers: CORS_HEADERS, json: {}, status: httpStatus.FORBIDDEN }),
+        { times: 1 },
+      );
+      await submitWithFreshToken();
+      await expect(failure).toBeVisible();
+      await expect(sent).toHaveCount(0);
+    });
+
+    await test.step("the connection drops", async () => {
+      await page.route(resetRequest, (route) => route.abort("connectionreset"), { times: 1 });
+      await submitWithFreshToken();
+      await expect(failure).toBeVisible();
+      await expect(sent).toHaveCount(0);
+    });
+
+    await test.step("the third request goes through", async () => {
+      await submitWithFreshToken();
+      await expect(sent).toBeVisible();
+    });
+
+    expect(captchas, "each request carries its own token").toEqual([
+      fakeTurnstileToken(1),
+      fakeTurnstileToken(2),
+      fakeTurnstileToken(3),
+    ]);
   });
 
   test("the back link returns to the login page", async ({ page }) => {

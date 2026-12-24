@@ -31,6 +31,11 @@ const ResendErrorBodySchema = z.object({
 
 type ResendErrorBody = z.infer<typeof ResendErrorBodySchema>;
 
+const invitedRoleText: Readonly<Record<AssignableTeamRole, string>> = {
+  admin: "an Admin",
+  member: "a Member",
+};
+
 const emailDateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 function hashRecipient(toEmail: string): string {
@@ -245,7 +250,7 @@ export class EmailService {
         acceptUrl: `${env.APP_URL}/invite/${params.token}`,
         teamName: params.teamName,
         inviterName: params.inviterName,
-        role: params.role,
+        role: invitedRoleText[params.role],
       }),
     );
   }

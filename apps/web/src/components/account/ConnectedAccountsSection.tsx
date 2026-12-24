@@ -2,6 +2,7 @@
 
 import { LinkSlashIcon } from "@heroicons/react/24/outline";
 import { Button, cn, GoogleLogo, MenuItem, Text } from "@huglead/ui";
+import { useRef } from "react";
 import {
   useConnectedAccounts,
   type ConnectedAccountsState,
@@ -55,13 +56,24 @@ interface GoogleActionProps {
 function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
   const { connect, isConnecting } = useConnectGoogle();
   const disconnect = useDisconnectGoogle();
+  const connectRef = useRef<HTMLButtonElement>(null);
+
+  const focusConnect = () => {
+    // The menu button took the focus with it when Connect replaced it.
+    if (document.activeElement === document.body) {
+      connectRef.current?.focus({ preventScroll: true });
+    }
+  };
 
   switch (view) {
     case "connected":
       return (
         <RowActionsMenu actionHint={actionHint} busy={disconnect.isPending} name={GOOGLE_NAME}>
           {(choose) => (
-            <MenuItem onClick={choose(() => disconnect.mutate())} tone="danger">
+            <MenuItem
+              onClick={choose(() => disconnect.mutate(undefined, { onSuccess: focusConnect }))}
+              tone="danger"
+            >
               <LinkSlashIcon />
               Disconnect
             </MenuItem>
@@ -76,6 +88,7 @@ function GoogleAction({ actionHint, view }: Readonly<GoogleActionProps>) {
           color="neutral"
           disabled={view === "pending" || isConnecting}
           onClick={() => void connect()}
+          ref={connectRef}
           size="sm"
           variant="outline"
         >
@@ -105,8 +118,8 @@ function GoogleAccountRow({ view }: Readonly<GoogleAccountRowProps>) {
             <GoogleLogo className="size-4.75 text-fg-soft" />
           </span>
 
-          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.25">
-            <Text className="truncate text-row/5 font-medium">{GOOGLE_NAME}</Text>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 sm:gap-x-3.25">
+            <Text className="text-row/5 font-medium">{GOOGLE_NAME}</Text>
             <GoogleStatus view={view} />
           </div>
 

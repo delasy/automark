@@ -1,9 +1,8 @@
 "use client";
 
 import type { ButtonProps, ButtonStatus } from "@huglead/ui";
-import { ActionHint, Button, cn, Heading, Text } from "@huglead/ui";
+import { ActionHint, Button, CloseButton, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { DialogCloseButton } from "./DialogCloseButton";
 
 interface DialogHeaderProps {
   closeDisabled?: boolean;
@@ -31,7 +30,7 @@ export function DialogHeader({
         {description === undefined ? null : <Text className="text-fg-muted">{description}</Text>}
       </div>
 
-      <DialogCloseButton disabled={closeDisabled} onClick={onClose} />
+      <CloseButton className="-mt-0.5 -mr-1.5" disabled={closeDisabled} onClick={onClose} />
     </header>
   );
 }

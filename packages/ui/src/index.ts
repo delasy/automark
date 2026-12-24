@@ -55,8 +55,8 @@ export type { SelectOption, SelectProps } from "./components/Select.js";
 export { Heading, Subheading } from "./components/Heading.js";
 export type { HeadingProps } from "./components/Heading.js";
 
-export { Code, Strong, Text, TextLink } from "./components/Text.js";
-export type { TextElement, TextLinkProps, TextProps } from "./components/Text.js";
+export { Text } from "./components/Text.js";
+export type { TextElement, TextProps } from "./components/Text.js";
 
 export { Link } from "./components/Link.js";
 export type { LinkProps } from "./components/Link.js";

@@ -1,9 +1,10 @@
 import { cn } from "@huglead/ui";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { ROSTER_GRID_CLASS, ROSTER_SUBGRID_CLASS } from "./roster-styles";
 
 interface RosterPanelProps {
   children: ReactNode;
+  listRef?: Ref<HTMLUListElement>;
 }
 
 function RosterHead() {
@@ -23,11 +24,18 @@ function RosterHead() {
   );
 }
 
-export function RosterPanel({ children }: Readonly<RosterPanelProps>) {
+export function RosterPanel({ children, listRef }: Readonly<RosterPanelProps>) {
   return (
     <div className={cn("rounded-panel bg-bg shadow-panel md:grid", ROSTER_GRID_CLASS)}>
       <RosterHead />
-      <ul className={ROSTER_SUBGRID_CLASS}>{children}</ul>
+      <ul
+        aria-label="Members"
+        className={cn("outline-none", ROSTER_SUBGRID_CLASS)}
+        ref={listRef}
+        tabIndex={-1}
+      >
+        {children}
+      </ul>
     </div>
   );
 }

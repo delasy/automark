@@ -5,6 +5,7 @@ import { ChangePasswordBodySchema } from "@huglead/shared/validators";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { getReadableMessage } from "../lib/api-response";
 import { changePassword } from "../lib/auth-client";
 
 const DEFAULT_VALUES = {
@@ -33,7 +34,7 @@ export function useChangePassword() {
       });
 
       if (error) {
-        toast.error(error.message ?? "Couldn't update your password");
+        toast.error(getReadableMessage(error.message, "Couldn't update your password"));
         return;
       }
 

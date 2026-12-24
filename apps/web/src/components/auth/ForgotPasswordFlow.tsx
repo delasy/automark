@@ -27,6 +27,7 @@ export function ForgotPasswordFlow() {
     onTurnstileToken,
     sent,
     submit,
+    turnstileRef,
     turnstileToken,
   } = useForgotPassword();
 
@@ -65,7 +66,7 @@ export function ForgotPasswordFlow() {
 
       <div className="flex flex-col gap-4" onKeyDown={enterAdvances(submit)}>
         <AuthEmailField error={form.formState.errors.email?.message} {...form.register("email")} />
-        <TurnstileWidget onError={onTurnstileError} onToken={onTurnstileToken} />
+        <TurnstileWidget onError={onTurnstileError} onToken={onTurnstileToken} ref={turnstileRef} />
         <Button
           className="w-full"
           disabled={turnstileToken === null || isSubmitting}

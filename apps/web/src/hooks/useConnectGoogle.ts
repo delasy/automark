@@ -3,6 +3,7 @@
 import { GOOGLE_PROVIDER_ID, routes } from "@huglead/shared/constants";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { getReadableMessage } from "../lib/api-response";
 import { linkSocial } from "../lib/auth-client";
 
 interface UseConnectGoogleResult {
@@ -25,7 +26,7 @@ export function useConnectGoogle(): UseConnectGoogleResult {
 
     if (error) {
       setConnecting(false);
-      toast.error(error.message ?? "Couldn't connect Google, try again.");
+      toast.error(getReadableMessage(error.message, "Couldn't connect Google, try again."));
     }
   }, []);
 

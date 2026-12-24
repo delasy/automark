@@ -1,6 +1,7 @@
-import { Link, Text } from "react-email";
+import { Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
-import { button, heading, paragraph } from "../styles.js";
+import { EmailButton } from "../EmailButton.js";
+import { heading, note, paragraph } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
@@ -12,23 +13,19 @@ export function EmailVerification(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.example"
-      preview="confirm your email address for huglead"
+      preview="Confirm your email address for Huglead."
     >
-      <Text style={heading}>confirm your email</Text>
+      <Text style={heading}>Confirm your email</Text>
 
       <Text style={paragraph}>
-        welcome to huglead. click the button below to confirm your email address and start using
+        Welcome to Huglead. Click the button below to confirm your email address and start using
         your account.
       </Text>
 
-      <Text style={paragraph}>
-        <Link href={VERIFY_URL_TOKEN} style={button}>
-          confirm email
-        </Link>
-      </Text>
+      <EmailButton href={VERIFY_URL_TOKEN} label="Confirm email" />
 
-      <Text style={paragraph}>
-        if you didn&apos;t create a huglead account, you can safely ignore this email.
+      <Text style={note}>
+        If you didn&apos;t create a Huglead account, you can safely ignore this email.
       </Text>
     </BaseEmailLayout>
   );

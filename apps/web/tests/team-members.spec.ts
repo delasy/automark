@@ -329,6 +329,14 @@ test.describe("Team members page (authenticated, owner)", () => {
         );
         await expect(resend, "Resend should come back without a reload").toBeEnabled();
       });
+
+      await test.step("the owner chooses Resend, and the keyboard stays on the invite's menu", async () => {
+        const answered = page.waitForResponse(`**/api/teams/${teamId}/invites/*/resend`);
+        await resend.click();
+        await answered;
+        await expect(rowActionsButton(invitedRow(page, email), email)).toBeEnabled();
+        await expect(rowActionsButton(invitedRow(page, email), email)).toBeFocused();
+      });
     } finally {
       await deleteTeam(apiRequest, teamId);
     }
@@ -653,6 +661,10 @@ test.describe("Team members page (authenticated, owner)", () => {
       });
 
       await expect(mateRow, "the removed teammate should leave the roster").toHaveCount(0);
+      await expect(
+        page.getByRole("list", { name: "Members", exact: true }),
+        "focus should move on from the row that left",
+      ).toBeFocused();
       const roster = await rosterViaApi(apiRequest, teamId);
       expect(
         roster.members.map((member) => member.userId),

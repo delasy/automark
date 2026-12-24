@@ -6,13 +6,14 @@ import {
   type AnalyticsSignupFailureReason,
   type SignupStep,
 } from "@huglead/shared/constants";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { captureAnalyticsEvent, identifyAnalyticsUser } from "../lib/analytics";
 import { signUp } from "../lib/auth-client";
 import { useAuthRedirect } from "./useAuthRedirect";
 import { useResendVerification, type UseResendVerificationResult } from "./useResendVerification";
+import type { TurnstileHandle } from "./useTurnstile";
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
 import { useSetVisitorSession } from "./useVisitorSession";
 
@@ -67,6 +68,7 @@ interface UseSignupFlowResult {
   submitProfileStep: () => void;
   submitSignup: () => void;
   trackGoogleChosen: () => void;
+  turnstileRef: RefObject<TurnstileHandle | null>;
   turnstileToken: string | null;
 }
 
@@ -78,9 +80,14 @@ export function useSignupFlow(): UseSignupFlowResult {
   const [isSubmitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { clearToken, onTurnstileError, onTurnstileToken, turnstileToken } = useTurnstileToken({
-    setError,
-  });
+  const {
+    clearToken,
+    onTurnstileError,
+    onTurnstileToken,
+    renewToken,
+    turnstileRef,
+    turnstileToken,
+  } = useTurnstileToken({ setError });
 
   useEffect(() => {
     captureAnalyticsEvent(analyticsEvents.signupStepViewed, { invited, step });
@@ -167,7 +174,7 @@ export function useSignupFlow(): UseSignupFlowResult {
       });
 
       if (signUpError) {
-        clearToken();
+        renewToken();
         setError(signUpErrorMessage(signUpError));
         captureFailure(isEmailTakenError(signUpError) ? "email_taken" : "generic");
         return;
@@ -176,6 +183,10 @@ export function useSignupFlow(): UseSignupFlowResult {
       captureAnalyticsEvent(analyticsEvents.signupCompleted, { invited, method: "email" });
       identifyAnalyticsUser({ email: data.user.email, id: data.user.id, name: data.user.name });
       setVisitorSession(data.user.id);
+    } catch (err) {
+      renewToken();
+      setError(SIGNUP_GENERIC_ERROR);
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -203,6 +214,7 @@ export function useSignupFlow(): UseSignupFlowResult {
     submitProfileStep,
     submitSignup,
     trackGoogleChosen,
+    turnstileRef,
     turnstileToken,
   };
 }

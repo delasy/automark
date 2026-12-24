@@ -6,7 +6,7 @@ interface ResendVerificationCaptionProps {
 }
 
 interface CaptionCopy {
-  action: string;
+  action: string | null;
   lead: string;
 }
 
@@ -22,7 +22,7 @@ function captionCopy({ cooldown, status }: UseResendVerificationResult): Caption
   }
 
   if (cooldown > 0) {
-    return { action: `Resend available in ${cooldown}s`, lead: "Verification email sent." };
+    return { action: null, lead: `Verification email sent. Resend available in ${cooldown}s` };
   }
 
   return IDLE_COPY;
@@ -31,20 +31,25 @@ function captionCopy({ cooldown, status }: UseResendVerificationResult): Caption
 export function ResendVerificationCaption({
   resendVerification,
 }: Readonly<ResendVerificationCaptionProps>) {
-  const { cooldown, resend, status } = resendVerification;
-  const copy = captionCopy(resendVerification);
+  const { resend, status } = resendVerification;
+  const { action, lead } = captionCopy(resendVerification);
 
   return (
     <Text aria-live="polite" className="mt-5.5 text-center text-fg-muted">
-      {copy.lead}{" "}
-      <Button
-        disabled={cooldown > 0 || status === "sending"}
-        onClick={resend}
-        touchTarget={false}
-        variant="inline"
-      >
-        {copy.action}
-      </Button>
+      {lead}
+      {action === null ? null : (
+        <>
+          {" "}
+          <Button
+            disabled={status === "sending"}
+            onClick={resend}
+            touchTarget={false}
+            variant="inline"
+          >
+            {action}
+          </Button>
+        </>
+      )}
     </Text>
   );
 }

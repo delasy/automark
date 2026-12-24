@@ -59,8 +59,9 @@ export function PlanCardAction({
     <Button
       className={cn("w-full", className)}
       color={accent ? "primary" : "neutral"}
-      disabled={disabled || busy}
-      onClick={() => onSelect(plan)}
+      disabled={disabled && !busy}
+      onClick={busy ? undefined : () => onSelect(plan)}
+      softDisabled={busy}
       variant={accent ? "solid" : "outline"}
     >
       {busy

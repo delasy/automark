@@ -659,8 +659,8 @@ export function getCancelPlanConfirmCopy(
       confirmLabel: "Cancel trial renewal",
       description:
         `${planLabels[currentPlan]} remains available until the trial ends` +
-        `${formatEffectiveOn(periodEnd)}. There is no renewal charge. Team access becomes ` +
-        `restricted once the cancellation is confirmed.`,
+        `${formatEffectiveOn(periodEnd)}. There is no renewal charge. Team access is ` +
+        `restricted after that.`,
       doneLabel: "Canceled",
       failedLabel: failedLabel("cancel"),
       pendingLabel: "Canceling…",

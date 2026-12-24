@@ -7,6 +7,7 @@ import type { ButtonStatus } from "@huglead/ui";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { getReadableMessage } from "../lib/api-response";
 import { changeEmail } from "../lib/auth-client";
 
 const CHANGE_EMAIL_FAILED = "Couldn't send the approval email";
@@ -28,7 +29,7 @@ function changeEmailErrorMessage(error: ChangeEmailError): string {
     return TOO_MANY_ATTEMPTS_MESSAGE;
   }
 
-  return error.message ?? CHANGE_EMAIL_FAILED;
+  return getReadableMessage(error.message, CHANGE_EMAIL_FAILED);
 }
 
 export function useChangeEmail({ currentEmail, onSent }: UseChangeEmailOptions) {

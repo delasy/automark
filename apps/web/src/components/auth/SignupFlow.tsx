@@ -38,6 +38,7 @@ export function SignupFlow() {
     submitProfileStep,
     submitSignup,
     trackGoogleChosen,
+    turnstileRef,
     turnstileToken,
   } = useSignupFlow();
 
@@ -181,7 +182,11 @@ export function SignupFlow() {
         </label>
 
         <div className="mt-4.5 flex flex-col gap-4">
-          <TurnstileWidget onError={onTurnstileError} onToken={onTurnstileToken} />
+          <TurnstileWidget
+            onError={onTurnstileError}
+            onToken={onTurnstileToken}
+            ref={turnstileRef}
+          />
 
           <Button
             className="w-full"

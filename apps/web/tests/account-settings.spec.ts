@@ -953,6 +953,7 @@ test.describe("Account settings — Google-linked account (new account)", () => 
         await chooseRowMenuItem(google, "Google", "Disconnect");
         await expect(page.getByText("Google disconnected", { exact: true })).toBeVisible();
         await expect(connect, "the row should offer Connect once Google is gone").toBeEnabled();
+        await expect(connect, "focus should move on from the menu that left").toBeFocused();
         await expect(menu).toHaveCount(0);
         await expectStatus(google, "Not connected");
       });

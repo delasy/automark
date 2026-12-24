@@ -22,7 +22,7 @@ interface UseTurnstileArgs {
   onToken: (token: string) => void;
 }
 
-interface UseTurnstileResult {
+export interface TurnstileHandle {
   reset: () => void;
 }
 
@@ -31,7 +31,7 @@ export function useTurnstile({
   enabled,
   onError,
   onToken,
-}: UseTurnstileArgs): UseTurnstileResult {
+}: UseTurnstileArgs): TurnstileHandle {
   const [scriptReady, setScriptReady] = useState<boolean>(
     () => typeof window !== "undefined" && Boolean(window.turnstile),
   );

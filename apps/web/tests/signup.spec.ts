@@ -2,6 +2,7 @@ import { e2e, httpStatus, routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
+import { CORS_HEADERS } from "./support/cors";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
 import {
   acceptAndCreate,
@@ -11,7 +12,12 @@ import {
   TERMS_CHECKBOX_NAME,
   uniqueEmail,
 } from "./support/signup";
-import { fakeTurnstileToken, installFakeTurnstile, issueTurnstileToken } from "./support/turnstile";
+import {
+  fakeTurnstileToken,
+  installFakeTurnstile,
+  issueTurnstileToken,
+  recordCaptchas,
+} from "./support/turnstile";
 
 const ALREADY_EXISTS =
   "An account with this email already exists. Log in and connect Google in account settings.";
@@ -20,18 +26,12 @@ const ALREADY_REGISTERED = "This email is already registered, log in instead.";
 const SIGNUP_GENERIC = "Couldn't create your account, try again.";
 const RETURN_PAGE = `${routes.account}?tab=one`;
 
-const CORS_HEADERS = {
-  "access-control-allow-credentials": "true",
-  "access-control-allow-origin": webOrigin,
-};
-
 const CREATE_USER_FAILURE_BODY = JSON.stringify({
   message: "Failed to create user",
   code: "FAILED_TO_CREATE_USER",
 });
 
 const SIGN_UP_EMAIL_PATH = "/api/auth/sign-up/email";
-const CAPTCHA_HEADER = "x-captcha-response";
 
 const loginHeading = (page: Page) =>
   page.getByRole("heading", { name: "Log in to your Huglead account" });
@@ -54,18 +54,6 @@ async function markEmailUnverified(page: Page): Promise<void> {
 async function verificationEmailCount(apiRequest: APIRequestContext, to: string): Promise<number> {
   return (await emailsSentTo(apiRequest, to)).filter((sent) => sent.kind === "email-verification")
     .length;
-}
-
-function recordSignupCaptchas(page: Page): Array<string | null> {
-  const captchas: Array<string | null> = [];
-
-  page.on("request", (request) => {
-    if (request.method() === "POST" && new URL(request.url()).pathname === SIGN_UP_EMAIL_PATH) {
-      captchas.push(request.headers()[CAPTCHA_HEADER] ?? null);
-    }
-  });
-
-  return captchas;
 }
 
 function createAccountButton(page: Page): Locator {
@@ -203,9 +191,9 @@ test.describe("Signup page (guest)", () => {
     await test.step("retry while the address is unverified, and a new verification email goes out", async () => {
       await page.getByRole("button", { name: "try again", exact: true }).click();
       await expect(
-        page.getByRole("button", { name: /^Resend available in \d+s$/u }),
+        page.getByText(/Resend available in \d+s$/u),
         "a sent email should start the resend cooldown",
-      ).toBeDisabled();
+      ).toBeVisible();
       await expect
         .poll(() => verificationEmailCount(apiRequest, email), {
           message: "the resend should email a new verification link",
@@ -273,7 +261,7 @@ test.describe("Signup page (guest)", () => {
   }, testInfo) => {
     const firstEmail = uniqueEmail(testInfo.parallelIndex);
     const secondEmail = uniqueEmail(testInfo.parallelIndex);
-    const captchas = recordSignupCaptchas(page);
+    const captchas = recordCaptchas(page, SIGN_UP_EMAIL_PATH);
     await installFakeTurnstile(page, "on-demand");
 
     await test.step("sign up with email and reach check your inbox", async () => {
@@ -317,10 +305,12 @@ test.describe("Signup page (guest)", () => {
     await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
   });
 
-  test("a 422 account-creation failure surfaces the generic error, not already-registered", async ({
+  test("a 422 account-creation failure surfaces the generic error, not already-registered, and trying again sends a fresh Turnstile token", async ({
     page,
   }, testInfo) => {
-    await page.route("**/api/auth/sign-up/email", (route) =>
+    const captchas = recordCaptchas(page, SIGN_UP_EMAIL_PATH);
+    await installFakeTurnstile(page, "on-demand");
+    await page.route(`**${SIGN_UP_EMAIL_PATH}`, (route) =>
       route.fulfill({
         status: httpStatus.UNPROCESSABLE_CONTENT,
         contentType: "application/json",
@@ -329,10 +319,39 @@ test.describe("Signup page (guest)", () => {
       }),
     );
 
-    await submitSignup(page, uniqueEmail(testInfo.parallelIndex), "E2E Failed Signup");
+    await page.goto(routes.signup);
+    await enterEmailStep(page, uniqueEmail(testInfo.parallelIndex));
+    await enterProfileStep(page, "E2E Failed Signup");
+    await createAccountWithFreshToken(page);
 
     await expect(page.getByRole("alert").filter({ hasText: SIGNUP_GENERIC })).toBeVisible();
     await expect(page.getByText(ALREADY_REGISTERED)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Review and accept" })).toBeVisible();
+
+    await createAccountWithFreshToken(page);
+
+    await expect
+      .poll(() => captchas, { message: "each attempt carries its own token" })
+      .toEqual([fakeTurnstileToken(1), fakeTurnstileToken(2)]);
+  });
+
+  test("a signup whose connection drops surfaces the generic error, and trying again sends a fresh Turnstile token", async ({
+    page,
+  }, testInfo) => {
+    const captchas = recordCaptchas(page, SIGN_UP_EMAIL_PATH);
+    await installFakeTurnstile(page, "on-demand");
+    await page.route(`**${SIGN_UP_EMAIL_PATH}`, (route) => route.abort("connectionreset"));
+
+    await page.goto(routes.signup);
+    await enterEmailStep(page, uniqueEmail(testInfo.parallelIndex));
+    await enterProfileStep(page, "E2E Dropped Signup");
+    await createAccountWithFreshToken(page);
+
+    await expect(page.getByRole("alert").filter({ hasText: SIGNUP_GENERIC })).toBeVisible();
+
+    await createAccountWithFreshToken(page);
+
+    await expect
+      .poll(() => captchas, { message: "each attempt carries its own token" })
+      .toEqual([fakeTurnstileToken(1), fakeTurnstileToken(2)]);
   });
 });

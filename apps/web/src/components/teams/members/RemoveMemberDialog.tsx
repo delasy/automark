@@ -14,16 +14,23 @@ import { MEMBER_ERROR_MESSAGES } from "./invite-error-messages";
 interface RemoveMemberDialogProps {
   member: TeamRosterActiveDto;
   onClose: () => void;
+  onRemoved: () => void;
   teamId: string;
 }
 
-export function RemoveMemberDialog({ member, onClose, teamId }: Readonly<RemoveMemberDialogProps>) {
+export function RemoveMemberDialog({
+  member,
+  onClose,
+  onRemoved,
+  teamId,
+}: Readonly<RemoveMemberDialogProps>) {
   const removeMember = useRemoveMember();
   const { afterDone } = useAfterDone(onClose);
 
   const handleRemove = async () => {
     try {
       await removeMember.mutateAsync({ teamId, userId: member.userId });
+      onRemoved();
       afterDone(`Removed ${member.name}`);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to remove member", MEMBER_ERROR_MESSAGES));

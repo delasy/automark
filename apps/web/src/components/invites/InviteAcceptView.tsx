@@ -99,7 +99,8 @@ function InviteSummary({ invite }: Readonly<InviteSummaryProps>) {
   return (
     <>
       <strong className="font-medium text-fg">{invite.inviterName}</strong> invited {invitedEmail}{" "}
-      to join as a <strong className="font-medium text-fg">{ROLE_LABELS[invite.role]}</strong>.
+      to join as {invite.role === "admin" ? "an" : "a"}{" "}
+      <strong className="font-medium text-fg">{ROLE_LABELS[invite.role]}</strong>.
     </>
   );
 }

@@ -137,7 +137,7 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       acceptUrl: LinkArb,
       teamName: TypedArb,
       inviterName: TypedArb,
-      role: fc.constantFrom("admin", "member"),
+      role: fc.constantFrom("an Admin", "a Member"),
     })
     .map((params) => ({
       name: "team invite",
@@ -247,7 +247,7 @@ describe("renderPlanDowngradeDroppedEmail", () => {
     const { text } = renderPlanDowngradeDroppedEmail(downgradeDropped);
 
     expect(text).toContain(
-      "on August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
+      "On August 1, 2026, team Huglead Rocketry had more members than Solo includes, so it stays " +
         "on Team at the Team price.",
     );
   });

@@ -3,13 +3,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { requestPasswordReset } from "../lib/auth-client";
 import { popForgotPasswordEmail } from "../lib/forgot-password-email";
 import { currentReturnPath } from "../lib/return-path";
+import type { TurnstileHandle } from "./useTurnstile";
 import { TURNSTILE_ERROR, useTurnstileToken } from "./useTurnstileToken";
+
+const RESET_LINK_ERROR = "Couldn't send the reset link, try again.";
 
 const ForgotPasswordSchema = z.object({
   email: z.email("Enter a valid email"),
@@ -28,6 +31,7 @@ interface UseForgotPasswordResult {
   onTurnstileToken: (token: string) => void;
   sent: boolean;
   submit: () => void;
+  turnstileRef: RefObject<TurnstileHandle | null>;
   turnstileToken: string | null;
 }
 
@@ -39,7 +43,8 @@ export function useForgotPassword(): UseForgotPasswordResult {
   const [sent, setSent] = useState(false);
   const [isSubmitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { onTurnstileError, onTurnstileToken, turnstileToken } = useTurnstileToken({ setError });
+  const { onTurnstileError, onTurnstileToken, renewToken, turnstileRef, turnstileToken } =
+    useTurnstileToken({ setError });
 
   const form = useForm<ForgotPasswordValues>({
     resolver: zodResolver(ForgotPasswordSchema),
@@ -63,17 +68,31 @@ export function useForgotPassword(): UseForgotPasswordResult {
 
     const submittedReturnPath = currentReturnPath();
 
+    const failToSend = () => {
+      renewToken();
+      setError(RESET_LINK_ERROR);
+    };
+
     setSubmitting(true);
     setError(null);
 
     try {
-      await requestPasswordReset({
+      const { error: resetError } = await requestPasswordReset({
         email: values.email,
         redirectTo: resetRedirectUrl(submittedReturnPath),
         fetchOptions: {
           headers: { "x-captcha-response": turnstileToken },
         },
       });
+
+      // An unknown email gets the same success answer, so a refusal says nothing about accounts.
+      if (resetError) {
+        failToSend();
+        return;
+      }
+    } catch (err) {
+      failToSend();
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -90,6 +109,7 @@ export function useForgotPassword(): UseForgotPasswordResult {
     onTurnstileToken,
     sent,
     submit,
+    turnstileRef,
     turnstileToken,
   };
 }

@@ -7,9 +7,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { unwrapJson } from "../lib/api-response";
+import { getErrorMessage, unwrapJson } from "../lib/api-response";
 import { reportError } from "../lib/error-reporting";
 import { useApiClient } from "../providers/ApiClientProvider";
+
+const SET_PASSWORD_FAILED = "Couldn't set your password, try again.";
 
 const DEFAULT_VALUES = {
   newPassword: "",
@@ -36,14 +38,12 @@ export function useSetPassword() {
           apiClient.api.account.password.set.$post({
             json: { confirmPassword: values.confirmPassword, newPassword: values.newPassword },
           }),
-        "Couldn't set your password, try again.",
+        SET_PASSWORD_FAILED,
       );
     } catch (error) {
       reportError(error, { extra: { stage: "account-set-password" } });
 
-      toast.error(
-        error instanceof Error ? error.message : "Couldn't set your password, try again.",
-      );
+      toast.error(getErrorMessage(error, SET_PASSWORD_FAILED));
       return;
     } finally {
       setSubmitting(false);

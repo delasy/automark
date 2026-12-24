@@ -1,6 +1,7 @@
-import { Link, Text } from "react-email";
+import { Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
-import { button, heading, paragraph } from "../styles.js";
+import { EmailButton } from "../EmailButton.js";
+import { heading, note, paragraph, strong } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
@@ -13,24 +14,20 @@ export function ChangeEmailConfirmation(): React.ReactElement {
     <BaseEmailLayout
       footerLinkHref={APP_URL_TOKEN}
       footerLinkLabel="huglead.example"
-      preview="approve the email change on your huglead account"
+      preview="Approve the email change on your Huglead account."
     >
-      <Text style={heading}>approve your email change</Text>
+      <Text style={heading}>Approve your email change</Text>
 
       <Text style={paragraph}>
-        we received a request to move your huglead account from this address to {NEW_EMAIL_TOKEN}.
-        if that was you, click the button below to approve it. we&apos;ll then send a link to{" "}
-        {NEW_EMAIL_TOKEN} to finish the change.
+        We received a request to move your Huglead account from this address to{" "}
+        <strong style={strong}>{NEW_EMAIL_TOKEN}</strong>. If that was you, click the button below
+        to approve it. We&apos;ll then send a link to the new address to finish the change.
       </Text>
 
-      <Text style={paragraph}>
-        <Link href={APPROVE_URL_TOKEN} style={button}>
-          approve email change
-        </Link>
-      </Text>
+      <EmailButton href={APPROVE_URL_TOKEN} label="Approve email change" />
 
-      <Text style={paragraph}>
-        if this wasn&apos;t you, ignore this email. your email won&apos;t change unless you click
+      <Text style={note}>
+        If this wasn&apos;t you, ignore this email. Your email won&apos;t change unless you click
         the button above.
       </Text>
     </BaseEmailLayout>

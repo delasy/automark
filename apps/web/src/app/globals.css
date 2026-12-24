@@ -113,7 +113,6 @@
   --color-warning-ink: #87500a;
   --color-warning-tint: #fff0d9;
   --color-warning-note: #fff6e6;
-  --color-warning-line: rgb(135 80 10 / 0.24);
   --color-danger: #c2283f;
   --color-danger-hover: color-mix(in oklab, var(--color-danger), #000 13%);
   --color-danger-ink: #9c1f33;

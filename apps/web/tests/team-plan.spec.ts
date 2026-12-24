@@ -542,6 +542,7 @@ test.describe("Team plan section — no subscription (authenticated, owner)", ()
             "closing checkout should hand every plan button back",
           ).toBeEnabled();
         }
+        await expect(startTrial, "closing checkout should return focus").toBeFocused();
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);
@@ -1772,7 +1773,7 @@ test.describe("Team plan section — subscribed (authenticated, owner)", () => {
       await expect(
         dialog.getByText(
           `Team remains available until the trial ends, on ${TRIAL_END_LABEL}. There is no ` +
-            `renewal charge. Team access becomes restricted once the cancellation is confirmed.`,
+            `renewal charge. Team access is restricted after that.`,
         ),
       ).toBeVisible();
 

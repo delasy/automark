@@ -21,6 +21,7 @@ declare global {
 type FakeTurnstileIssue = "on-demand" | "on-render";
 
 const FAKE_TURNSTILE_TOKEN_PREFIX = "e2e-turnstile-token-";
+const CAPTCHA_HEADER = "x-captcha-response";
 
 export function fakeTurnstileToken(widget: number): string {
   return `${FAKE_TURNSTILE_TOKEN_PREFIX}${String(widget)}`;
@@ -42,9 +43,23 @@ export async function installFakeTurnstile(
       };
       window.__fakeTurnstile = state;
       let rendered = 0;
+      const callbacks = new Map<string, TokenCallback>();
+
+      const issueTo = (widgetId: string, callback: TokenCallback) => {
+        if (onDemand) {
+          state.waiting = { callback, widgetId };
+          return;
+        }
+
+        const token = state.issue();
+
+        window.setTimeout(() => callback(token), 0);
+      };
 
       const fake = {
         remove: (widgetId: string) => {
+          callbacks.delete(widgetId);
+
           if (state.waiting?.widgetId === widgetId) {
             state.waiting = null;
           }
@@ -54,24 +69,36 @@ export async function installFakeTurnstile(
           const widgetId = `fake-widget-${String(rendered)}`;
           const callback: TokenCallback = (token) => params?.callback?.(token);
 
-          if (onDemand) {
-            state.waiting = { callback, widgetId };
-            return widgetId;
-          }
-
-          const token = state.issue();
-
-          window.setTimeout(() => callback(token), 0);
+          callbacks.set(widgetId, callback);
+          issueTo(widgetId, callback);
 
           return widgetId;
         },
-        reset: () => undefined,
+        reset: (widgetId: string) => {
+          const callback = callbacks.get(widgetId);
+
+          if (callback !== undefined) {
+            issueTo(widgetId, callback);
+          }
+        },
       };
 
       Object.defineProperty(window, "turnstile", { configurable: true, value: fake });
     },
     { onDemand: issue === "on-demand", prefix: FAKE_TURNSTILE_TOKEN_PREFIX },
   );
+}
+
+export function recordCaptchas(page: Page, apiPath: string): Array<string | null> {
+  const captchas: Array<string | null> = [];
+
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === apiPath) {
+      captchas.push(request.headers()[CAPTCHA_HEADER] ?? null);
+    }
+  });
+
+  return captchas;
 }
 
 export async function issueTurnstileToken(page: Page): Promise<string> {
