@@ -1,9 +1,9 @@
-import { type PendingGrade, repositories, type SignalQuery } from "@huglead/db";
+import { type PendingGrade, repositories, type SignalQuery, type SignalSource } from "@huglead/db";
 import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
 import { type EngineMessageOf, MAX_SIGNALS_PER_GRADE } from "./messages.js";
-import { canonicalProfileUrl, removedAuthorsOf } from "./person.js";
+import { authorProfileUrlOf, removedProfilesOf } from "./person.js";
 import type { NewSignal } from "./sources/adapter.js";
 import { cleanUntrustedField, cleanUntrustedText } from "./untrusted-text.js";
 import { parseWebUrl } from "./web-url.js";
@@ -33,12 +33,15 @@ function webUrlOrNull(value: string | null): string | null {
   return value === null ? null : (parseWebUrl(value)?.href ?? null);
 }
 
-function toStorable(signal: NewSignal, postedAfter: Date): NewSignal | null {
+function toStorable(signal: NewSignal, source: SignalSource, postedAfter: Date): NewSignal | null {
   const url = webUrlOrNull(signal.url);
 
   if (url === null || !(signal.postedAt >= postedAfter)) {
     return null;
   }
+
+  const authorHandle = cleanUntrustedField(signal.authorHandle);
+  const { authorProfileUrl } = signal;
 
   return {
     ...signal,
@@ -46,10 +49,9 @@ function toStorable(signal: NewSignal, postedAfter: Date): NewSignal | null {
     parentUrl: webUrlOrNull(signal.parentUrl),
     text: cleanUntrustedText(signal.text, engineConstants.signalTextMaxLength),
     authorName: cleanUntrustedField(signal.authorName),
-    authorHandle: cleanUntrustedField(signal.authorHandle),
+    authorHandle,
     authorHeadline: cleanUntrustedField(signal.authorHeadline),
-    authorProfileUrl:
-      signal.authorProfileUrl === null ? null : canonicalProfileUrl(signal.authorProfileUrl),
+    authorProfileUrl: authorProfileUrlOf({ authorHandle, authorProfileUrl, source }),
     companyName: cleanUntrustedField(signal.companyName),
     companyDomain: cleanUntrustedField(signal.companyDomain),
   };
@@ -99,15 +101,18 @@ export async function storeSignals(
 ): Promise<number> {
   const postedAfter = oldestPostedAt(now);
   const storable = signals
-    .map((signal) => toStorable(signal, postedAfter))
+    .map((signal) => toStorable(signal, query.source, postedAfter))
     .filter((signal) => signal !== null);
-  const removed = await removedAuthorsOf(storable);
+  const authors = storable
+    .map(({ authorProfileUrl }) => authorProfileUrl)
+    .filter((url) => url !== null);
+  const removed = await removedProfilesOf(authors);
   const { ids, inserted } = await repositories.signal.insertMissing(
     query.source,
     storable.filter(({ authorProfileUrl: url }) => url === null || !removed.has(url)),
   );
 
-  await deleteSignalsBy(await removedAuthorsOf(storable));
+  await deleteSignalsBy(await removedProfilesOf(authors));
   await repositories.signal.linkToQuery(query.id, ids, now);
   await repositories.signalGrade.createPending({
     now,

@@ -8,7 +8,7 @@ import {
 } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { enqueueAll } from "../enqueue.js";
-import { personKey, removedAuthorsOf, removePerson } from "../person.js";
+import { authorProfileUrlOf, personKey, removedAuthorsOf, removePerson } from "../person.js";
 
 interface CreateLeadsInput {
   now: Date;
@@ -22,7 +22,8 @@ interface GradedLead {
 }
 
 function isBy({ signal }: ScoredGradeWithSignal, authors: ReadonlySet<string>): boolean {
-  return signal.authorProfileUrl !== null && authors.has(signal.authorProfileUrl);
+  const profileUrl = authorProfileUrlOf(signal);
+  return profileUrl !== null && authors.has(profileUrl);
 }
 
 async function recordCreated({ grade, lead }: GradedLead, now: Date): Promise<void> {

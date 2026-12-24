@@ -279,13 +279,26 @@ export class LeadRepository {
     return count > 0;
   }
 
+  public async countByProfileUrl(
+    profileUrl: string,
+    otherKeys: readonly string[] = [],
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<number> {
+    return tx.lead.count({
+      where: {
+        OR: [{ personKey: { in: [profileUrl, ...otherKeys] } }, { person: { profileUrl } }],
+      },
+    });
+  }
+
   public async deleteByProfileUrl(
     profileUrl: string,
+    otherKeys: readonly string[] = [],
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<number> {
     const deleted = await tx.$queryRaw(Prisma.sql`
       DELETE FROM "lead"
-      WHERE "personKey" = ${profileUrl}
+      WHERE "personKey" IN (${Prisma.join([profileUrl, ...otherKeys])})
         OR "personId" IN (SELECT "id" FROM "person" WHERE "profileUrl" = ${profileUrl})
       RETURNING "id"
     `);

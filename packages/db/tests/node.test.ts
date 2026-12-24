@@ -61,10 +61,11 @@ describe("@huglead/db/node", () => {
   });
 
   it("resolves the checkout's miniflare database when no account credentials are set", async () => {
-    await loadNode();
+    const { remoteDatabaseId } = await loadNode();
 
     await registeredResolver()();
 
+    expect(remoteDatabaseId).toBeNull();
     const options = getPlatformProxy.mock.calls[0]?.[0] as {
       configPath: string;
       persist: { path: string };
@@ -90,9 +91,10 @@ describe("@huglead/db/node", () => {
     envValue.CLOUDFLARE_D1_TOKEN = "token";
     envValue.CLOUDFLARE_DATABASE_ID = "database";
 
-    await loadNode();
+    const { remoteDatabaseId } = await loadNode();
     await registeredResolver()();
 
+    expect(remoteDatabaseId).toBe("database");
     expect(getPlatformProxy).not.toHaveBeenCalled();
     expect(prismaD1Constructor).toHaveBeenCalledExactlyOnceWith({
       CLOUDFLARE_ACCOUNT_ID: "account",

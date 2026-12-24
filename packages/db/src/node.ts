@@ -29,6 +29,8 @@ async function connectLocalD1(): Promise<LocalD1> {
   };
 }
 
+export const remoteDatabaseId: string | null = env.CLOUDFLARE_DATABASE_ID ?? null;
+
 const localD1 = onceRefreshable(() => connectLocalD1());
 
 async function resolveAdapter(): Promise<D1Adapter> {

@@ -1,12 +1,17 @@
-import type { Person, Prisma } from "@prisma/client";
+import type { Person } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import * as z from "zod";
+import { isSameName, sameNamePattern } from "./name-match.js";
+import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type PersonData = Pick<
   Person,
   "company" | "email" | "enrichedAt" | "location" | "name" | "role"
 >;
 
+const NamedProfileRowSchema = z.object({ name: z.string(), profileUrl: z.string() });
+
 export interface PersonDelegate {
-  deleteMany(args: { where: { profileUrl: string } }): Promise<{ count: number }>;
   findUnique(args: { where: { profileUrl: string } }): Promise<Person | null>;
   upsert(args: {
     where: { profileUrl: string };
@@ -17,6 +22,7 @@ export interface PersonDelegate {
 
 export interface PersonRepositoryParams {
   person: PersonDelegate;
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
 }
 
 export class PersonRepository {
@@ -53,10 +59,27 @@ export class PersonRepository {
     });
   }
 
+  public async listProfileUrlsByName(
+    name: string,
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT "name", "profileUrl" FROM "person" WHERE "name" LIKE ${sameNamePattern(name)}
+    `);
+
+    return parseRawRows("listProfileUrlsByName", NamedProfileRowSchema, rows)
+      .filter((row) => isSameName(row.name, name))
+      .map(({ profileUrl }) => profileUrl);
+  }
+
   public async deleteByProfileUrl(
     profileUrl: string,
     tx: PersonRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.person.deleteMany({ where: { profileUrl } });
+  ): Promise<number> {
+    const deleted = await tx.$queryRaw(Prisma.sql`
+      DELETE FROM "person" WHERE "profileUrl" = ${profileUrl} RETURNING "id"
+    `);
+
+    return parseRawRows("deleteByProfileUrl", IdRowSchema, deleted).length;
   }
 }

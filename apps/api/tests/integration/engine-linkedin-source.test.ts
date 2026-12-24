@@ -1,6 +1,7 @@
 import { prisma, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { removePerson } from "../../src/engine/person.js";
 import { env } from "../../src/env.js";
 import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
 import { resetEngine, storedQuery } from "../helpers/engine-source.js";
@@ -147,6 +148,28 @@ describe("polling LinkedIn phrases on D1 (integration)", () => {
       { queryId: query.id, provider: "treg", operation: ENDPOINT, units: 1, costMicros: 4000 },
     ]);
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, lastRunAt: NOW });
+  });
+
+  it("stores an author without a link under the profile of their handle, until they are removed", async () => {
+    const query = await subscribeLinkedIn();
+    const author = { type: "profile", name: "Robin Example", publicIdentifier: "Robin-Example" };
+    findPosts("week", [
+      post("71", { author }),
+      post("72", { author: { ...author, linkedinUrl: "robin-example" } }),
+    ]);
+    const profileUrl = "https://linkedin.com/in/robin-example";
+
+    await poll(query);
+    await expect(prisma.signal.findMany()).resolves.toMatchObject([
+      { authorHandle: "Robin-Example", authorProfileUrl: profileUrl },
+      { authorHandle: "Robin-Example", authorProfileUrl: profileUrl },
+    ]);
+
+    await expect(removePerson(profileUrl)).resolves.toMatchObject({ signals: 2 });
+    vi.setSystemTime(NOW.getTime() + time.ONE_DAY);
+    findPosts("24h", [post("73", { author }), post("74")]);
+    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(storedIds()).resolves.toEqual([]);
   });
 
   it("asks for the last day after a daily run, and for the last week after a gap", async () => {

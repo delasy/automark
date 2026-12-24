@@ -102,6 +102,57 @@ describe("SignalRepository on D1", () => {
     ]);
   });
 
+  it("finds and deletes the authors under one profile, and those of a source without a link", async () => {
+    const ada = "https://linkedin.com/in/ada";
+    const linkedin = { source: "linkedin", authorName: "Ada Invented" } as const;
+    await seedSignal(d1.client, "profile", { ...linkedin, authorProfileUrl: ada });
+    await seedSignal(d1.client, "handle", { ...linkedin, authorHandle: "@Ada" });
+    await seedSignal(d1.client, "nameless", { source: "linkedin" });
+    await seedSignal(d1.client, "other_source", { source: "x", authorHandle: "ada" });
+    await seedSignal(d1.client, "other_profile", {
+      ...linkedin,
+      authorHandle: "ada",
+      authorProfileUrl: "https://linkedin.com/in/bo",
+    });
+
+    await expect(signals().listAuthorsByProfileUrl(ada)).resolves.toEqual([
+      { ...linkedin, authorHandle: null, authorProfileUrl: ada },
+    ]);
+    await expect(signals().listAuthorsWithoutLink("linkedin")).resolves.toEqual([
+      { ...linkedin, id: "handle", authorHandle: "@Ada", authorProfileUrl: null },
+    ]);
+    await expect(signals().deleteByAuthorProfileUrl(ada)).resolves.toBe(1);
+    await expect(signals().deleteByIds(["handle", "unknown"])).resolves.toBe(1);
+    await expect(signals().deleteByIds([])).resolves.toBe(0);
+
+    const left = await d1.client.signal.findMany({ orderBy: { id: "asc" } });
+    expect(left.map(({ id }) => id)).toEqual(["nameless", "other_profile", "other_source"]);
+  });
+
+  it("finds each author of a name once, in any letter case", async () => {
+    const author = { source: "linkedin", authorProfileUrl: "https://linkedin.com/in/ada" } as const;
+    await seedSignal(d1.client, "s_1", { ...author, authorName: "Ada Ígnea" });
+    await seedSignal(d1.client, "s_2", { ...author, authorName: "Ada Ígnea" });
+    await seedSignal(d1.client, "s_3", { authorHandle: "ada", authorName: "ADA ÍGNEA" });
+    await seedSignal(d1.client, "s_4", { authorHandle: "bo", authorName: "Ada Ognea" });
+    await seedSignal(d1.client, "s_5");
+
+    const found = await signals().listAuthorsByName("ada ígnea");
+
+    expect(found).toHaveLength(2);
+    expect(found).toEqual(
+      expect.arrayContaining([
+        { ...author, authorHandle: null, authorName: "Ada Ígnea" },
+        {
+          authorHandle: "ada",
+          authorName: "ADA ÍGNEA",
+          authorProfileUrl: null,
+          source: "reddit",
+        },
+      ]),
+    );
+  });
+
   it("deletes the oldest signals that led nowhere with what hangs on them, and counts only signals", async () => {
     const owner = { productId: "p_1", teamId: "t_1" };
     const storedAt = (day: number) => new Date(Date.UTC(2026, 4, day));

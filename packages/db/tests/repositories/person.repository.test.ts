@@ -52,6 +52,27 @@ describe("PersonRepository on D1", () => {
     await expect(people().createIfMissing(ADA, NO_MATCH)).resolves.toMatchObject(MATCH);
   });
 
+  it("finds the profiles stored under a name in any letter case, and no other name", async () => {
+    const long = `Zoë ${"Invented".repeat(10)}`;
+    await seedPerson(d1.client, "ada", { name: "Ada Ígnea" });
+    await seedPerson(d1.client, "ada_x", { name: "ADA ÍGNEA" });
+    await seedPerson(d1.client, "alike", { name: "Ada Ognea" });
+    await seedPerson(d1.client, "longer", { name: "Ada Ígnea-Bo" });
+    await seedPerson(d1.client, "nameless");
+    await seedPerson(d1.client, "zoe", { name: long });
+    await seedPerson(d1.client, "zoe_2", { name: `${long} II` });
+
+    const found = await people().listProfileUrlsByName("ada ígnea");
+    expect(found.toSorted()).toEqual([
+      "https://forum.example/user/ada",
+      "https://forum.example/user/ada_x",
+    ]);
+    await expect(people().listProfileUrlsByName(long.toUpperCase())).resolves.toEqual([
+      "https://forum.example/user/zoe",
+    ]);
+    await expect(people().listProfileUrlsByName("%")).resolves.toEqual([]);
+  });
+
   it("deletes one person, safe to repeat, and leaves their lead without a person", async () => {
     await seedTeam(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
@@ -59,8 +80,10 @@ describe("PersonRepository on D1", () => {
     await seedPerson(d1.client, "bo");
     await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_1" }, { personId: "ada" });
 
-    await people().deleteByProfileUrl(ADA);
-    await people().deleteByProfileUrl(ADA);
+    await seedLead(d1.client, "l_2", { teamId: "t_1", productId: "p_1" }, { personId: "ada" });
+
+    await expect(people().deleteByProfileUrl(ADA)).resolves.toBe(1);
+    await expect(people().deleteByProfileUrl(ADA)).resolves.toBe(0);
 
     await expect(d1.client.person.findMany()).resolves.toMatchObject([{ id: "bo" }]);
     await expect(d1.client.lead.findUniqueOrThrow({ where: { id: "l_1" } })).resolves.toMatchObject(
