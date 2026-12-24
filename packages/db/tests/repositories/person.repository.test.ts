@@ -40,6 +40,18 @@ describe("PersonRepository on D1", () => {
     await expect(people().findByProfileUrl(ADA)).resolves.toEqual(matched);
   });
 
+  it("creates a person once, also when asked several times at once, and changes nothing after", async () => {
+    const created = await Promise.all(
+      Array.from({ length: 5 }, async () => people().createIfMissing(ADA, NO_MATCH)),
+    );
+    expect(new Set(created.map(({ id }) => id)).size).toBe(1);
+    expect(created[0]).toMatchObject({ ...NO_MATCH, profileUrl: ADA });
+
+    await people().upsert(ADA, MATCH);
+
+    await expect(people().createIfMissing(ADA, NO_MATCH)).resolves.toMatchObject(MATCH);
+  });
+
   it("deletes one person, safe to repeat, and leaves their lead without a person", async () => {
     await seedTeam(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");

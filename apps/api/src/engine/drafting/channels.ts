@@ -1,0 +1,53 @@
+import type { LeadWithContext, MessageChannel } from "@huglead/db";
+import { draftingConstants } from "./constants.js";
+
+export interface LeadChannel {
+  channel: MessageChannel;
+  maxLength: number;
+  sendTo: string | null;
+}
+
+const { directMaxLength, emailMaxLength, replyMaxLength, unaddressedDirectMaxLength } =
+  draftingConstants;
+
+const PROFILE_SITES = [
+  { prefix: "https://linkedin.com/in/", maxLength: directMaxLength.linkedin },
+  { prefix: "https://reddit.com/user/", maxLength: directMaxLength.reddit },
+  { prefix: "https://x.com/", maxLength: directMaxLength.x },
+];
+
+function replyTo(signal: LeadWithContext["topSignal"]): LeadChannel | null {
+  if (signal === null || signal.source === "web" || signal.kind === "engaging") {
+    return null;
+  }
+
+  return { channel: "reply", maxLength: replyMaxLength[signal.source], sendTo: signal.url };
+}
+
+function directTo(profileUrl: string | undefined): LeadChannel | null {
+  const site = PROFILE_SITES.find(({ prefix }) => profileUrl?.startsWith(prefix));
+
+  return site === undefined || profileUrl === undefined
+    ? null
+    : { channel: "direct", maxLength: site.maxLength, sendTo: profileUrl };
+}
+
+function emailTo(address: string | null | undefined): LeadChannel | null {
+  return address ? { channel: "email", maxLength: emailMaxLength, sendTo: address } : null;
+}
+
+export function leadChannels({
+  person,
+  personKey,
+  topSignal,
+}: Pick<LeadWithContext, "person" | "personKey" | "topSignal">): LeadChannel[] {
+  const channels = [
+    replyTo(topSignal),
+    directTo(person?.profileUrl) ?? directTo(personKey),
+    emailTo(person?.email),
+  ].filter((channel) => channel !== null);
+
+  return channels.length > 0
+    ? channels
+    : [{ channel: "direct", maxLength: unaddressedDirectMaxLength, sendTo: null }];
+}

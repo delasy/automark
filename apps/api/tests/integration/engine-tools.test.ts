@@ -1,4 +1,5 @@
 import type { LeadStatus, ProductStatus } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { getStarted } from "../../src/engine/tools/get-started.tool.js";
@@ -125,6 +126,17 @@ describe("get_started (integration)", () => {
       })),
       leads_ready: leadStatuses.filter((status) => status === "ready").length,
       next_step: expect.stringMatching(nextStep),
+    });
+  });
+
+  it("asks for a description when a build has stalled, as set_product then starts it again", async () => {
+    const team = await paidTeam();
+    const { id } = await addProduct(team, "stalled", "building");
+    const updatedAt = new Date(Date.now() - 10 * time.ONE_MINUTE);
+    await prisma.product.update({ where: { id }, data: { updatedAt } });
+
+    await expect(getStarted.call(team, {})).resolves.toMatchObject({
+      next_step: expect.stringMatching(/https:\/\/stalled\.example.*set_product.*same website/u),
     });
   });
 

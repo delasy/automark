@@ -16,8 +16,10 @@ const CHECKOUT_ANSWER: ToolResult = {
 const NOT_FOUND_MESSAGE = "not found";
 const UNEXPECTED_MESSAGE = "Something went wrong on our side. Try again in a minute.";
 
-function answerWith(result: ToolResult): CallToolResult {
-  return { content: [{ type: "text", text: JSON.stringify(result) }] };
+function answerWith({ next_step: nextStep, ...result }: ToolResult): CallToolResult {
+  const text = JSON.stringify({ ...result, next_step: nextStep });
+
+  return { content: [{ type: "text", text }] };
 }
 
 function refuseWith(message: string): CallToolResult {

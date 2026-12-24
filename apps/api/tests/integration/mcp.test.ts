@@ -1,12 +1,21 @@
+import type { Product } from "@huglead/db";
 import { httpStatus, routes, time } from "@huglead/shared/constants";
 import { ErrorScope } from "@huglead/shared/error-tracking";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
+import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { defineTool, ToolError, type ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
-import { mcpTestClient, type McpSession, type Protocol } from "../helpers/mcp-client.js";
+import { seedLead, seedTemplates } from "../helpers/engine-leads.js";
+import { resetEngine } from "../helpers/engine-source.js";
+import {
+  JsonObjectSchema,
+  mcpTestClient,
+  type McpSession,
+  type Protocol,
+} from "../helpers/mcp-client.js";
 import {
   accessClaims,
   newVerifier,
@@ -15,16 +24,38 @@ import {
   type Person,
 } from "../helpers/oauth-client.js";
 
-const { mockReportError, probedTeams, registryState } = vi.hoisted(() => ({
+const { mockLookup, mockReportError, probedTeams, registryState } = vi.hoisted(() => ({
+  mockLookup: vi.fn<() => Promise<LookupAddress[]>>(),
   mockReportError: vi.fn<(error: unknown, options?: unknown) => void>(),
   probedTeams: vi.fn<(team: ToolTeam) => void>(),
   registryState: { broken: false },
 }));
 
+vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
   reportError: mockReportError,
 }));
+
+const TOOLS = [
+  { name: "get_started", readOnly: true },
+  { name: "manage_billing", readOnly: true },
+  { name: "set_product", readOnly: false },
+  { name: "get_product", readOnly: true },
+  { name: "update_product", readOnly: false },
+  { name: "update_tracking", readOnly: false },
+  { name: "list_leads", readOnly: true },
+  { name: "get_lead", readOnly: true },
+  { name: "get_templates", readOnly: true },
+  { name: "update_template", readOnly: false },
+  { name: "record_outcomes", readOnly: false },
+  { name: "get_report", readOnly: true },
+  { name: "get_playbook", readOnly: true },
+] as const;
+
+type ToolName = (typeof TOOLS)[number]["name"];
+
+const TOOL_NAMES: readonly ToolName[] = TOOLS.map(({ name }) => name);
 
 const PROBE = {
   title: "Probe",
@@ -86,7 +117,7 @@ const mockSetUser = vi.spyOn(ErrorScope.prototype, "setUser");
 
 const { app } = await import("../../src/app.js");
 const { auth } = await import("../../src/lib/auth.js");
-const { prisma } = await import("@huglead/db");
+const { prisma, repositories } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 
 const TEST_EMAIL_DOMAIN = "@mcp.test";
@@ -210,6 +241,65 @@ async function signOutEverywhere(person: Person): Promise<Person> {
   return signIn(person, PASSWORD);
 }
 
+interface Workspace {
+  leadId: string;
+  product: Product;
+}
+
+async function seedWorkspace(teamId: string, name: string): Promise<Workspace> {
+  const product = await repositories.product.create({
+    teamId,
+    name,
+    url: `https://${name}.example`,
+    status: "ready",
+    competitors: [],
+    painPoints: [],
+    exclusions: [],
+  });
+  await seedTemplates(product);
+  const { id: leadId } = await seedLead(product, {
+    lead: { status: "ready", channel: "reply" },
+    signal: { text: `${name} needs help` },
+  });
+
+  return { leadId, product };
+}
+
+function callsWith({ leadId, product }: Workspace): Record<ToolName, Record<string, unknown>> {
+  const { id, url } = product;
+
+  return {
+    get_started: {},
+    manage_billing: {},
+    set_product: { website: url, description: "Reminds late payers." },
+    get_product: { product_id: id },
+    update_product: { product_id: id, voice: "Warm and direct" },
+    update_tracking: { product_id: id, remove_phrases: ["late invoices"] },
+    list_leads: { product_id: id },
+    get_lead: { lead_id: leadId },
+    get_templates: { product_id: id },
+    update_template: { product_id: id, channel: "email", instructions: "Be brief." },
+    record_outcomes: { outcomes: [{ lead_id: leadId, outcome: "contacted" }] },
+    get_report: { product_id: id },
+    get_playbook: { topic: "reply" },
+  };
+}
+
+async function storedRows(teamId: string) {
+  const where = { teamId };
+
+  return Promise.all([
+    prisma.product.findMany({ where }),
+    prisma.lead.findMany({ where }),
+    prisma.leadEvent.findMany({ where }),
+    prisma.messageTemplate.findMany({ where, orderBy: { channel: "asc" } }),
+  ]);
+}
+
+function toolsNamedIn(text: string): string[] {
+  return text.match(/\b(?:get|list|manage|record|set|update)_[a-z_]+\b/gu) ?? [];
+}
+
 function afterOneMinute(): void {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + time.ONE_MINUTE });
 }
@@ -239,6 +329,7 @@ async function callProbe(token: string): Promise<Response> {
 }
 
 beforeEach(() => {
+  mockLookup.mockReset().mockResolvedValue([{ address: "203.0.113.10", family: 4 }]);
   mockReportError.mockClear();
   probedTeams.mockClear();
   mockSetUser.mockClear();
@@ -267,9 +358,7 @@ describe("an assistant at the MCP address (integration)", () => {
         name: "huglead",
         title: "Huglead",
       });
-      expect(tools.map(({ name }) => name)).toEqual(
-        expect.arrayContaining(["get_started", "manage_billing"]),
-      );
+      expect(tools.map(({ name }) => name)).toEqual(expect.arrayContaining([...TOOL_NAMES]));
       await expect(session.answer("get_started")).resolves.toMatchObject({
         plan: "team",
         products: [],
@@ -279,10 +368,11 @@ describe("an assistant at the MCP address (integration)", () => {
     },
   );
 
-  it("gives every listed tool a title and both hints", async () => {
+  it("gives every listed tool a title and both hints, and names only tools that exist", async () => {
     const { session } = await paidFounder();
     const { tools } = await session.client.listTools();
     const hintsOf = (name: string) => tools.find((tool) => tool.name === name)?.annotations;
+    const guidance = `${session.client.getInstructions() ?? ""} ${JSON.stringify(tools)}`;
 
     for (const { annotations, title } of tools) {
       expect(title).toBeTruthy();
@@ -290,8 +380,11 @@ describe("an assistant at the MCP address (integration)", () => {
       expect(typeof annotations?.destructiveHint).toBe("boolean");
     }
 
-    expect(hintsOf("get_started")).toEqual({ readOnlyHint: true, destructiveHint: false });
-    expect(hintsOf("manage_billing")).toEqual({ readOnlyHint: true, destructiveHint: false });
+    for (const { name, readOnly } of TOOLS) {
+      expect(hintsOf(name)?.readOnlyHint).toBe(readOnly);
+    }
+
+    expect(TOOL_NAMES).toEqual(expect.arrayContaining(toolsNamedIn(guidance)));
     expect(hintsOf("probe_input")).toEqual({ readOnlyHint: false, destructiveHint: true });
   });
 
@@ -514,10 +607,8 @@ describe("tokens at the MCP address (integration)", () => {
 });
 
 describe("the paywall at the MCP address (integration)", () => {
-  const TOOLS = ["get_started", "manage_billing", "probe_team"];
-
   async function expectCheckout(session: McpSession): Promise<void> {
-    for (const tool of TOOLS) {
+    for (const tool of [...TOOL_NAMES, "probe_team"]) {
       await expect(session.reply(tool)).resolves.toEqual({
         isError: false,
         text: JSON.stringify(UNPAID_ANSWER),
@@ -553,6 +644,74 @@ describe("the paywall at the MCP address (integration)", () => {
     await expectCheckout(session);
     await expect(session.answer("probe_input", { words: 7 })).resolves.toEqual(UNPAID_ANSWER);
     expect(probedTeams).not.toHaveBeenCalled();
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+});
+
+describe("the registered tools at the MCP address (integration)", () => {
+  afterEach(resetEngine);
+
+  it("answers every tool, ends with next_step and names only tools that exist", async () => {
+    const { session, teamId } = await paidFounder();
+    const calls = callsWith(await seedWorkspace(teamId, "acme"));
+
+    for (const tool of TOOL_NAMES) {
+      const { isError, text } = await session.reply(tool, calls[tool]);
+      const answer = Object.entries(JsonObjectSchema.parse(JSON.parse(text)));
+
+      expect([tool, isError]).toEqual([tool, false]);
+      expect(answer.at(-1)).toEqual(["next_step", expect.stringMatching(/\S/u)]);
+      expect(TOOL_NAMES).toEqual(expect.arrayContaining(toolsNamedIn(text)));
+    }
+
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it("neither shows nor changes anything of another team", async () => {
+    const [mine, theirs] = [await paidFounder(), await paidFounder()];
+    await seedWorkspace(mine.teamId, "acme");
+    const foreign = await seedWorkspace(theirs.teamId, "rival");
+    const calls = callsWith(foreign);
+    const before = await storedRows(theirs.teamId);
+
+    for (const tool of [
+      "get_product",
+      "update_product",
+      "update_tracking",
+      "list_leads",
+      "get_lead",
+      "get_templates",
+      "update_template",
+      "get_report",
+    ] as const) {
+      await expect(mine.session.reply(tool, calls[tool])).resolves.toEqual({
+        isError: true,
+        text: "not found",
+      });
+    }
+
+    await expect(
+      mine.session.answer("record_outcomes", calls.record_outcomes),
+    ).resolves.toMatchObject({ results: [{ lead_id: foreign.leadId, result: "not_found" }] });
+
+    for (const tool of [
+      "get_started",
+      "manage_billing",
+      "get_product",
+      "list_leads",
+      "get_templates",
+      "get_report",
+    ]) {
+      const { isError, text } = await mine.session.reply(tool);
+
+      expect(isError).toBe(false);
+      expect(text).not.toMatch(new RegExp(`rival|${foreign.product.id}|${foreign.leadId}`, "u"));
+    }
+
+    const { product_id: ownId } = await mine.session.answer("set_product", calls.set_product);
+
+    expect(ownId).not.toBe(foreign.product.id);
+    await expect(storedRows(theirs.teamId)).resolves.toEqual(before);
     expect(mockReportError).not.toHaveBeenCalled();
   });
 });

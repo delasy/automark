@@ -64,13 +64,17 @@ export function memorySource({ collect, lifecycle }: MemorySourceOptions = {}) {
   };
 }
 
-export async function seedSubscriber(name: string): Promise<Subscriber> {
-  const id = `${name}-${randomUUID()}`;
-  const team = await prisma.team.create({ data: { name, slug: `${TEAM_SLUG_PREFIX}${id}` } });
+export async function seedTeam(name: string): Promise<string> {
+  const slug = `${TEAM_SLUG_PREFIX}${name}-${randomUUID()}`;
+  const { id } = await prisma.team.create({ data: { name, slug } });
 
+  return id;
+}
+
+export async function seedSubscriber(name: string): Promise<Subscriber> {
   return prisma.product.create({
     data: {
-      teamId: team.id,
+      teamId: await seedTeam(name),
       url: `https://${name}.example`,
       name,
       competitors: [],
@@ -110,6 +114,11 @@ export async function deliverQueryJobs(sources: SignalSources): Promise<void> {
   );
 }
 
+export async function deliverGradeJobs(): Promise<void> {
+  const jobs = sentJobs.splice(0);
+  await consumeEngineBatch(batchOf(...jobs.map((job) => delivery(randomUUID(), job))));
+}
+
 export async function gradeJobsOf({ id }: Subscriber): Promise<string[][]> {
   const jobs = sentJobs.flatMap((job) =>
     job.type === "signals.grade" && job.productId === id ? [job.signalIds] : [],
@@ -130,4 +139,5 @@ export async function resetEngine(): Promise<void> {
   await prisma.person.deleteMany();
   await prisma.removedPerson.deleteMany();
   await prisma.providerUsage.deleteMany();
+  await prisma.providerHealth.deleteMany();
 }

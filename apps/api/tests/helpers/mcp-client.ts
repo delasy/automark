@@ -9,7 +9,7 @@ const TextAnswerSchema = z.object({
   isError: z.boolean().optional(),
 });
 
-const JsonObjectSchema = z.record(z.string(), z.unknown());
+export const JsonObjectSchema = z.record(z.string(), z.unknown());
 
 export interface McpTestClientOptions {
   app: RequestTarget;

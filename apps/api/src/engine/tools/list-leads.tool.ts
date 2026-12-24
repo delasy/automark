@@ -1,0 +1,156 @@
+import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
+import * as z from "zod";
+import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
+import { defineTool, type ToolResult } from "./define-tool.js";
+import {
+  describeLead,
+  describeMessages,
+  describeSignal,
+  LEAD_FIELDS_NOTE,
+  LEADS_IN_PREPARATION,
+  topGradeOf,
+} from "./lead-answer.js";
+
+const EXCERPT_MAX_LENGTH = 500;
+
+const NOTHING_NEW =
+  "Tell the founder that nothing is new and that Huglead keeps searching, and check again tomorrow";
+
+const ASK_WHAT_HAPPENED =
+  "Ask the founder what has happened with these leads since, and record it with record_outcomes.";
+const NOTHING_LEFT = "There is nothing left to do for these leads.";
+
+const FOUND_STEPS: Record<LeadStatus, string> = {
+  new: "Tell the founder that the messages for these leads are still being written, and call list_leads again in a minute.",
+  ready:
+    "Show the founder each lead with its link, why now and its message; call get_playbook before sending the first one, and record_outcomes after sending.",
+  contacted: ASK_WHAT_HAPPENED,
+  replied: ASK_WHAT_HAPPENED,
+  meeting: ASK_WHAT_HAPPENED,
+  won: NOTHING_LEFT,
+  rejected: NOTHING_LEFT,
+};
+
+interface Situation {
+  counts: Record<LeadStatus, number>;
+  found: boolean;
+  status: LeadStatus;
+}
+
+function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
+  const best = describeMessages(lead, templates).find(({ channel }) => channel === lead.channel);
+  return best === undefined ? null : { ...best, why_channel: lead.channelReason };
+}
+
+function describeSituation({ counts, found, status }: Situation): ToolResult {
+  if (found) {
+    return { status: "found", next_step: FOUND_STEPS[status] };
+  }
+
+  if (counts[status] > 0) {
+    return {
+      status: "no_leads",
+      next_step: `${NOTHING_NEW}; earlier leads exist, and list_leads without days and skip shows them.`,
+    };
+  }
+
+  if (status === "ready" && counts.new > 0) {
+    return {
+      ...LEADS_IN_PREPARATION,
+      next_step:
+        "Tell the founder that leads are being prepared, and call list_leads again in a minute.",
+    };
+  }
+
+  return { status: "no_leads", next_step: `${NOTHING_NEW}.` };
+}
+
+export const listLeadsTool = defineTool({
+  name: "list_leads",
+  title: "List leads",
+  description: `Lists people who showed in public that they may need the founder's product, best score first. Each lead has the link to the post, why now, who it is, and a message ready to send. Call it first in a session about leads; one call is enough to show leads. When \`more\` is true, raise \`skip\` for the next page. \`preparing\` counts the leads still being looked up or written. When a lead's \`message\` is null, call get_lead for what to do. ${LEAD_FIELDS_NOTE}`,
+  input: z.object({
+    product_id: z
+      .string()
+      .optional()
+      .describe("Only this product's leads. Leave it out for the leads of all products."),
+    status: z
+      .enum(LeadStatus)
+      .default("ready")
+      .describe(
+        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared.",
+      ),
+    days: z
+      .int()
+      .min(1)
+      .max(90)
+      .optional()
+      .describe(
+        "Only leads whose status changed in the last so many days. For ready leads that is when they became ready, so 1 shows what is new since yesterday.",
+      ),
+    limit: z.int().min(1).max(25).default(10).describe("How many leads to return."),
+    skip: z
+      .int()
+      .min(0)
+      .default(0)
+      .describe("How many leads to pass over, for the pages after the first."),
+  }),
+  hints: { readOnly: true, destructive: false },
+  requiresPlan: true,
+  handler: async ({ teamId }, { days, limit, product_id: productId, skip, status }) => {
+    const [products, leads, templates, counts] = await Promise.all([
+      repositories.product.listByTeamId(teamId),
+      repositories.lead.list({
+        changedAfter: days === undefined ? undefined : new Date(Date.now() - days * time.ONE_DAY),
+        limit: limit + 1,
+        productId,
+        skip,
+        statuses: [status],
+        teamId,
+      }),
+      repositories.messageTemplate.listByTeamId(teamId),
+      repositories.lead.countByStatus(teamId, productId),
+    ]);
+
+    if (productId !== undefined && !products.some(({ id }) => id === productId)) {
+      throw productNotFound();
+    }
+
+    if (products.length === 0) {
+      return NO_PRODUCT;
+    }
+
+    const page = leads.slice(0, limit);
+    const grades = Map.groupBy(
+      await repositories.signalGrade.listByLeadIds(page.map(({ id }) => id)),
+      ({ leadId }) => leadId,
+    );
+
+    const { next_step: nextStep, ...situation } = describeSituation({
+      counts,
+      found: page.length > 0,
+      status,
+    });
+
+    return {
+      ...situation,
+      leads: page.map((lead) => {
+        const ownGrades = grades.get(lead.id) ?? [];
+        const { topSignal } = lead;
+
+        return {
+          ...describeLead(lead, ownGrades),
+          signal:
+            topSignal === null
+              ? null
+              : describeSignal(topSignal, topGradeOf(lead, ownGrades), EXCERPT_MAX_LENGTH),
+          message: bestMessage(lead, templates),
+        };
+      }),
+      more: leads.length > limit,
+      preparing: counts.new,
+      next_step: nextStep,
+    };
+  },
+});

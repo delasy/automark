@@ -19,6 +19,11 @@ describe("canonicalProfileUrl", () => {
     ["https://new.reddit.com/user/robin/comments/", "https://reddit.com/user/robin"],
     ["https://m.reddit.com/U/robin", "https://reddit.com/user/robin"],
     ["https://de.linkedin.com/in/Robin-Orbit/en?trk=x", "https://linkedin.com/in/robin-orbit"],
+    ["https://www.linkedin.com/IN/ACoAAbCdEf/?trk=x", "https://linkedin.com/in/ACoAAbCdEf"],
+    ["https://www.linkedin.com/in/ACwAAbCdEf/en", "https://linkedin.com/in/ACwAAbCdEf"],
+    ["https://www.linkedin.com/in/AcoAAbCdEf", "https://linkedin.com/in/acoaabcdef"],
+    ["https://www.linkedin.com/company/ACoAAbCdEf", "https://linkedin.com/company/acoaabcdef"],
+    ["https://x.com/in/ACoAAbCdEf", "https://x.com/in"],
     ["https://www.linkedin.com/company/Orbit/posts", "https://linkedin.com/company/orbit"],
     ["HTTP://WWW.Forum.Example/Members/Robin//?tab=1#x", "https://forum.example/Members/Robin"],
     ["https://robin.example/", "https://robin.example"],
@@ -39,10 +44,13 @@ describe("canonicalProfileUrl", () => {
       fc.constantFrom("twitter.com", "x.com", "m.reddit.com", "uk.linkedin.com", "constructor"),
       fc.domain(),
     );
+    const memberPath = fc
+      .tuple(fc.constantFrom("in", "IN", "company"), fc.constantFrom("ACoAA", "ACwAA", "acoaa"))
+      .chain(([section, prefix]) => fc.webSegment().map((rest) => `/${section}/${prefix}${rest}`));
     const url = fc
       .record({
         host,
-        path: fc.webPath(),
+        path: fc.oneof(fc.webPath(), memberPath),
         port: fc.constantFrom("", ":80", ":443", ":8080"),
         protocol: fc.constantFrom("http", "https"),
         slashes: fc.constantFrom("", "/", "///"),

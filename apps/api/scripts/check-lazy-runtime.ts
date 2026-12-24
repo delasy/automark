@@ -7,11 +7,12 @@ const LAZY_MODULES = [
   APP_MODULE,
   "src/cron.ts",
   "src/engine/consumer.ts",
+  "src/engine/tools/define-tool.ts",
   "src/mcp/handler.ts",
   "src/services/index.ts",
 ];
 
-const LAZY_IN_APP_MODULES = ["src/mcp/handler.ts"];
+const LAZY_IN_APP_MODULES = ["src/engine/tools/define-tool.ts", "src/mcp/handler.ts"];
 
 const EAGER_IMPORT_KINDS: ReadonlySet<string> = new Set(["import-statement", "require-call"]);
 

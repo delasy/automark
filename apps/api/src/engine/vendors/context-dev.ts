@@ -11,7 +11,7 @@ import {
 } from "./vendor-request.js";
 
 const BASE_URL = "https://api.context.dev/v1";
-const COST_MICROS_PER_CREDIT = 2000;
+export const COST_MICROS_PER_CREDIT = 2000;
 const DEFAULT_TIMEOUT_MS = time.TWO_MINUTES + time.TEN_SECONDS;
 
 const CreditsBodySchema = z.object({

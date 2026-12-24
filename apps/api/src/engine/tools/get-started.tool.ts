@@ -1,6 +1,7 @@
 import { repositories, type Product } from "@huglead/db";
 import * as z from "zod";
 import { teamPlanService } from "../../services/index.js";
+import { isBuildStalled } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
 
 function nextStepFor(products: readonly Product[], leadsReady: number): string {
@@ -8,7 +9,9 @@ function nextStepFor(products: readonly Product[], leadsReady: number): string {
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
 
-  const undescribed = products.find(({ status }) => status === "needs_description");
+  const undescribed = products.find(
+    (product) => product.status === "needs_description" || isBuildStalled(product),
+  );
 
   if (undescribed !== undefined) {
     return `Ask the founder what ${undescribed.url} sells and to whom, then call set_product with the same website and that description.`;
@@ -19,7 +22,7 @@ function nextStepFor(products: readonly Product[], leadsReady: number): string {
   }
 
   if (products.some(({ status }) => status === "building")) {
-    return "The first search is still running. Call get_started again in two minutes.";
+    return "Huglead is still reading the website and planning the searches. Call get_started again in two minutes.";
   }
 
   if (products.every(({ status }) => status === "paused")) {
