@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Huglead is broken or hard to use.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Never post a lead's personal data (names, profile links, posts, messages, contact details) or secrets (passwords, API keys, tokens). Replace them with made-up ones, in screenshots and logs too.
+
+        Found a security problem? [Report it privately](https://github.com/huglead/huglead/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: Include what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Website or account pages
+        - AI assistant connected to Huglead
+        - Email from Huglead
+        - My own copy of the code
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: What were you using?
+      description: Your browser, AI assistant and operating system. If you run your own copy, add the commit.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I looked for an existing issue about this.
+          required: true
+        - label: I removed personal data and secrets, including from screenshots and logs.
+          required: true
