@@ -1,0 +1,218 @@
+apps/api/src/engine/profile/team-product.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 12-141,153,162-163
+  s_fb9e71a0c04493::t_15c89fbcb825e3 1-11,142-152,154-161
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_fb9e71a0c04493::t_3d37324e44fa98 8-9
+apps/api/src/engine/profile/message-templates.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 3-43
+  s_fb9e71a0c04493::t_4f0752087d8e7d 1-2,44-62
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 4
+apps/api/tests/helpers/grader.ts
+  s_fb9e71a0c04493::t_3d37324e44fa98 39-45
+  s_fb9e71a0c04493::t_0f1b55746f28d1 3
+  s_fb9e71a0c04493::t_84b25162b9b917 1-2,4-38,46-53
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 4,6
+apps/api/tests/helpers/lead-writer.ts
+  s_fb9e71a0c04493::t_0f1b55746f28d1 4
+  s_fb9e71a0c04493::t_3d37324e44fa98 11,33,38,40,51
+apps/api/src/engine/tools/registry.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 6-9
+apps/api/tests/helpers/openrouter.ts
+  s_fb9e71a0c04493::t_3d37324e44fa98 1-22
+apps/api/tests/integration/engine-grading.test.ts
+  s_fb9e71a0c04493::t_2937597c911ab1 14
+  s_fb9e71a0c04493::t_3d37324e44fa98 33
+  s_fb9e71a0c04493::t_809a3ceb55c4dc 1-13,15-32,34-616
+apps/api/src/engine/profile/write-profile.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 3-59
+  s_fb9e71a0c04493::t_c59a7453ac3671 1-2,60-105
+apps/api/src/engine/tools/lead-answer.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 9,21-23,34
+apps/api/tests/helpers/engine-profile.ts
+  s_fb9e71a0c04493::t_3d37324e44fa98 29-113
+  s_fb9e71a0c04493::t_0f1b55746f28d1 12
+  s_fb9e71a0c04493::t_460d19b0607b88 1-11,13-28,114-177
+apps/api/tests/helpers/engine-source.ts
+  s_fb9e71a0c04493::t_2937597c911ab1 72,117-121
+  s_fb9e71a0c04493::t_4a0522b9be13a8 67-71,74,77,142
+apps/api/src/engine/tools/get-report.tool.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 9,74-75
+apps/api/src/engine/drafting/constants.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 28-32
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_fb9e71a0c04493::t_2937597c911ab1 5-6,9,11-20,70,252,254,282-299,301-318
+apps/api/src/engine/tools/template-answer.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 1-5
+apps/api/src/engine/tools/update-template.tool.ts
+  s_fb9e71a0c04493::t_241218ba702d7d 9-14,18,22-24,37,117
+apps/api/src/engine/handlers.ts
+  s_fb9e71a0c04493::t_e995262934b026 10,13-14
+apps/api/package.json
+  s_fb9e71a0c04493::t_05a88702391eca 56
+apps/api/scripts/compare-graders.ts
+  s_fb9e71a0c04493::t_e139ba54d395cf 1-145
+apps/api/scripts/labelled-posts.ts
+  s_fb9e71a0c04493::t_dd0d85e2ea2887 1-905
+apps/api/src/engine/constants.ts
+  s_fb9e71a0c04493::t_a8bd8bb02c81ee 13,21
+apps/api/src/engine/enrichment/find-employee.ts
+  s_fb9e71a0c04493::t_34d9483cc88d15 1-69
+apps/api/src/engine/enrichment/people.ts
+  s_fb9e71a0c04493::t_72bf4dad24d669 1-154
+apps/api/src/engine/fingerprint.ts
+  s_fb9e71a0c04493::t_8cdf79f119fc8d 23-27,33
+apps/api/src/engine/grading/create-leads.ts
+  s_fb9e71a0c04493::t_30d139e0862689 1-104
+apps/api/src/engine/grading/free-filters.ts
+  s_fb9e71a0c04493::t_a255968d723dd3 1-153
+apps/api/src/engine/grading/grader.ts
+  s_fb9e71a0c04493::t_ed8fc44767f263 1-193
+apps/api/src/engine/grading/lead-score.ts
+  s_fb9e71a0c04493::t_da913e13860b5b 1-8
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_fb9e71a0c04493::t_bd09b9708a515a 1-102
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_fb9e71a0c04493::t_776a3959dd5da0 1-192
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_fb9e71a0c04493::t_eee5d229405367 1-165
+apps/api/src/engine/person.ts
+  s_fb9e71a0c04493::t_d8a5cffcbaf855 8,24-26,46-50,85-107
+apps/api/src/engine/profile/change-tracking.ts
+  s_fb9e71a0c04493::t_02a58cb96e93ff 1-302
+apps/api/src/engine/profile/competitors.ts
+  s_fb9e71a0c04493::t_03f89652d455f1 1-118
+apps/api/src/engine/profile/constants.ts
+  s_fb9e71a0c04493::t_48bc1dc0d7d9a7 1-29
+apps/api/src/engine/profile/plan-searches.ts
+  s_fb9e71a0c04493::t_a9cc27e24cf97c 1-208
+apps/api/src/engine/profile/profile-text.ts
+  s_fb9e71a0c04493::t_c4708bca1923a4 1-10
+apps/api/src/engine/profile/read-site.ts
+  s_fb9e71a0c04493::t_ed2cb2c47ce8de 1-65
+apps/api/src/engine/profile/search-phrase.ts
+  s_fb9e71a0c04493::t_c4aeb92974c3f1 1-22
+apps/api/src/engine/profile/searches.ts
+  s_fb9e71a0c04493::t_4be266f147562b 1-41
+apps/api/src/engine/profile/website.ts
+  s_fb9e71a0c04493::t_cabd94dc00ae84 1-20
+apps/api/src/engine/signals.ts
+  s_fb9e71a0c04493::t_ccd4615ad26cc9 6,8,28,48-50,53-54
+apps/api/src/engine/sources/linkedin-apify.ts
+  s_fb9e71a0c04493::t_43d41cfd5ef9dd 1-82
+apps/api/src/engine/sources/linkedin-engager.ts
+  s_fb9e71a0c04493::t_be2f7433a70e02 1-119
+apps/api/src/engine/sources/linkedin-post.ts
+  s_fb9e71a0c04493::t_04ec5045cf849a 1-74
+apps/api/src/engine/sources/linkedin-treg.ts
+  s_fb9e71a0c04493::t_95bcd56e627666 1-73
+apps/api/src/engine/sources/linkedin.ts
+  s_fb9e71a0c04493::t_618f409ea0d575 1-175
+apps/api/src/engine/sources/phrase-check.ts
+  s_fb9e71a0c04493::t_ea08a8bca03ee9 1-18
+apps/api/src/engine/sources/provider-switch.ts
+  s_fb9e71a0c04493::t_306cc342f0b6c4 1-163
+apps/api/src/engine/sources/registry.ts
+  s_fb9e71a0c04493::t_4c3c38e54fa7ec 54,63
+apps/api/src/engine/sources/x-post.ts
+  s_fb9e71a0c04493::t_f1f6e87c44ab00 1-67
+apps/api/src/engine/sources/x-socialdata.ts
+  s_fb9e71a0c04493::t_fb0a27b8b1f543 1-44
+apps/api/src/engine/sources/x-treg.ts
+  s_fb9e71a0c04493::t_f6ff97042e133e 1-63
+apps/api/src/engine/sources/x.ts
+  s_fb9e71a0c04493::t_ba7dd7dca111ed 1-92
+apps/api/src/engine/tools/get-product.tool.ts
+  s_fb9e71a0c04493::t_8d7a10037cd6f8 1-15
+apps/api/src/engine/tools/set-product.tool.ts
+  s_fb9e71a0c04493::t_14250051c277d6 1-123
+apps/api/src/engine/tools/update-product.tool.ts
+  s_fb9e71a0c04493::t_25592240e543c6 1-91
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_fb9e71a0c04493::t_3c7fd9063596b7 1-72
+apps/api/src/engine/untrusted-text.ts
+  s_fb9e71a0c04493::t_862ebb575301be 2,10-13
+apps/api/src/engine/vendors/apify.ts
+  s_fb9e71a0c04493::t_6f6a100092bdb7 1-64
+apps/api/src/engine/vendors/socialdata.ts
+  s_fb9e71a0c04493::t_041c0753b31565 1-78
+apps/api/src/engine/vendors/treg.ts
+  s_fb9e71a0c04493::t_1b7ace83d26ef7 1-130
+apps/api/src/engine/vendors/vendor-answer.ts
+  s_fb9e71a0c04493::t_16b6b4da957c86 1-27
+apps/api/src/engine/vendors/vendor-request.ts
+  s_fb9e71a0c04493::t_625670d864760b 28-29,57-59,63-64,66-70,74-75
+apps/api/tests/helpers/engine-poll.ts
+  s_fb9e71a0c04493::t_92c0085a09a963 1-44
+apps/api/tests/integration/engine-corrections.test.ts
+  s_fb9e71a0c04493::t_79f89cfe5c774d 1-544
+apps/api/tests/integration/engine-enrichment.test.ts
+  s_fb9e71a0c04493::t_3bb99c5d4fd2f1 1-556
+apps/api/tests/integration/engine-linkedin-engagers.test.ts
+  s_fb9e71a0c04493::t_731e06da70cc53 1-402
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_fb9e71a0c04493::t_e1250c95fb6b2f 1-254
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_fb9e71a0c04493::t_b4ff87dd3e169c 1-655
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_fb9e71a0c04493::t_c89d4601f65d95 1-538
+apps/api/tests/integration/engine-web-monitors.test.ts
+  s_fb9e71a0c04493::t_f99f826e50b69d 190-192
+apps/api/tests/integration/engine-x-source.test.ts
+  s_fb9e71a0c04493::t_e7f2181fccbe85 1-433
+apps/api/tests/unit/engine/enrichment/find-employee.test.ts
+  s_fb9e71a0c04493::t_732db04551620f 1-38
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_fb9e71a0c04493::t_ddf622ae9f377b 1-119
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_fb9e71a0c04493::t_0664e1067d8874 1-227
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_fb9e71a0c04493::t_51bdefa4da1d71 1-24
+apps/api/tests/unit/engine/person.test.ts
+  s_fb9e71a0c04493::t_44682965257896 22-26,47-49,53
+apps/api/tests/unit/engine/profile/message-templates.test.ts
+  s_fb9e71a0c04493::t_a83fa7a6ab30b2 1-89
+apps/api/tests/unit/engine/profile/profile-text.test.ts
+  s_fb9e71a0c04493::t_3e3ebbe514d7ac 1-26
+apps/api/tests/unit/engine/profile/search-phrase.test.ts
+  s_fb9e71a0c04493::t_81f766bc21f9e1 1-45
+apps/api/tests/unit/engine/sources/phrase-check.test.ts
+  s_fb9e71a0c04493::t_8c61f99cf7cc2c 1-92
+apps/api/tests/unit/engine/vendors/apify.test.ts
+  s_fb9e71a0c04493::t_aa6760a28a737d 1-101
+apps/api/tests/unit/engine/vendors/openrouter.test.ts
+  s_fb9e71a0c04493::t_736f860af5e6ec 102-111
+apps/api/tests/unit/engine/vendors/socialdata.test.ts
+  s_fb9e71a0c04493::t_94159610008305 1-105
+apps/api/tests/unit/engine/vendors/treg.test.ts
+  s_fb9e71a0c04493::t_1d36c45c0fbed4 1-198
+packages/db/src/repositories/index.ts
+  s_fb9e71a0c04493::t_9fa31fb9057ca0 87
+packages/db/src/repositories/person.repository.ts
+  s_fb9e71a0c04493::t_bc54a6c9cee80c 44-55
+packages/db/src/repositories/signal-grade.repository.ts
+  s_fb9e71a0c04493::t_a91b387b48584a 8-9,20,31-36,62-81,133-134,136-140,165-186
+packages/db/tests/repositories/person.repository.test.ts
+  s_fb9e71a0c04493::t_1af06a0353b5f4 43-54
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_fb9e71a0c04493::t_36b12781b4f1a5 131-149,178-217
+packages/shared/src/constants/http-status.constant.ts
+  s_fb9e71a0c04493::t_305017c46f905f 29,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bfb06a640df98eb6f825bb8fcda3ffc65b6afc84",
+  "prompts": {},
+  "sessions": {
+    "s_fb9e71a0c04493": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce562ee1-eb0a-40d1-b64f-b99f2c6228a7",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
