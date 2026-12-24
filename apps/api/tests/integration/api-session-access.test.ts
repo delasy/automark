@@ -43,6 +43,8 @@ const GUEST_ROUTES: Readonly<Record<string, string>> = {
   "GET /api/plans": "the public pricing page lists the plans",
   "POST /api/login-method": "the sign-in form asks which method an email signs in with",
   "GET /api/invites/{token}": "an invitee opens the invite before signing in; the token is the key",
+  "POST /api/webhooks/context-dev/{queryId}":
+    "the vendor calls it with the query's token, so the token is checked, not a session",
   "POST /api/webhooks/paddle":
     "the provider signs the delivery, so the signature is checked, not a session",
 };
