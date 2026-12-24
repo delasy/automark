@@ -11,6 +11,7 @@ import { captureAnalyticsEvent } from "../../lib/analytics";
 import { FRESH_SESSION } from "../../lib/auth-client";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
 import { CardPageFrame } from "../layouts/CardPageFrame";
+import { OauthConsentSkeleton } from "../oauth/OauthConsentSkeleton";
 import { OnboardingBootSkeleton } from "../teams/OnboardingBootSkeleton";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthHeading } from "./AuthHeading";
@@ -26,13 +27,24 @@ const RESEND_LABEL_BY_STATUS: Record<ResendStatus, string> = {
   sent: "Verification email sent",
 };
 
+function BootSkeleton() {
+  switch (usePathname()) {
+    case routes.onboarding:
+      return <OnboardingBootSkeleton />;
+    case routes.oauthConsent:
+    case routes.oauthSignIn:
+      return <OauthConsentSkeleton />;
+    default:
+      return <AppBootSkeleton />;
+  }
+}
+
 export function EmailVerificationGate({ children }: Readonly<EmailVerificationGateProps>) {
-  const pathname = usePathname();
   const session = useSession();
   const user = session.data?.user;
 
   if (user === undefined) {
-    return pathname === routes.onboarding ? <OnboardingBootSkeleton /> : <AppBootSkeleton />;
+    return <BootSkeleton />;
   }
 
   if (user.emailVerified) {

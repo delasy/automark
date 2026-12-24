@@ -1,0 +1,204 @@
+import type { Prisma, SignalSource } from "@prisma/client";
+import { beforeEach, describe, expect, it } from "vitest";
+import { ProductQueryRepository } from "../../src/repositories/product-query.repository.js";
+import {
+  seedProduct,
+  seedQuery,
+  seedSignal,
+  seedSubscription,
+  seedTeam,
+} from "../helpers/d1-fixtures.js";
+import { useScratchPrisma } from "../helpers/scratch-d1.js";
+
+const d1 = useScratchPrisma();
+
+const FIRST = new Date("2026-06-01T00:00:00.000Z");
+const SECOND = new Date("2026-06-02T00:00:00.000Z");
+const THIRD = new Date("2026-06-03T00:00:00.000Z");
+const PAIR = { productId: "p_1", queryId: "q_1" };
+
+function subscriptions(): ProductQueryRepository {
+  return new ProductQueryRepository(d1.client);
+}
+
+beforeEach(async () => {
+  await seedTeam(d1.client, "t_1");
+  await seedProduct(d1.client, "p_1", "t_1");
+  await seedQuery(d1.client, "q_1");
+});
+
+describe("ProductQueryRepository on D1", () => {
+  it("subscribes once, drops once and revives a dropped subscription", async () => {
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: SECOND });
+
+    const [live, ...others] = await subscriptions().listByProductId("p_1");
+    expect(others).toEqual([]);
+    expect(live).toMatchObject({
+      ...PAIR,
+      droppedAt: null,
+      subscribedAt: FIRST,
+      query: { id: "q_1", spec: { type: "phrase", phrase: "q_1" } },
+    });
+
+    await expect(subscriptions().drop({ ...PAIR, now: SECOND })).resolves.toBe(true);
+    await expect(subscriptions().drop({ ...PAIR, now: THIRD })).resolves.toBe(false);
+    await expect(subscriptions().listByProductId("p_1")).resolves.toMatchObject([
+      { droppedAt: SECOND },
+    ]);
+
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: THIRD });
+    await expect(subscriptions().listByProductId("p_1")).resolves.toMatchObject([
+      { id: live?.id, droppedAt: null, subscribedAt: THIRD },
+    ]);
+  });
+
+  it("adds up grades and moves the last lead only when there was one", async () => {
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
+
+    await subscriptions().recordGrades({ ...PAIR, graded: 5, leads: 2, now: SECOND });
+    await subscriptions().recordGrades({ ...PAIR, graded: 3, leads: 0, now: THIRD });
+
+    await expect(subscriptions().listByProductId("p_1")).resolves.toMatchObject([
+      { gradedCount: 8, leadCount: 2, lastLeadAt: SECOND },
+    ]);
+  });
+});
+
+const DAY_MS = 86_400_000;
+const NOW = new Date("2026-06-20T07:00:00.000Z");
+
+function daysAgo(days: number, laterMs = 0): Date {
+  return new Date(NOW.getTime() - days * DAY_MS + laterMs);
+}
+
+const LIMITS = {
+  gradeOverdueBefore: daysAgo(1),
+  noLeadSince: daysAgo(7),
+  sourceRanSince: daysAgo(3),
+};
+const CLAIM = { claimedAt: daysAgo(6), limits: LIMITS, now: NOW };
+
+interface JudgedSearch {
+  grade?: Partial<Prisma.SignalGradeUncheckedCreateInput>;
+  product?: Partial<Prisma.ProductUncheckedCreateInput>;
+  source?: SignalSource;
+  subscription?: Partial<Prisma.ProductQueryUncheckedCreateInput>;
+  teamId?: string;
+}
+
+async function seedJudged(
+  id: string,
+  { grade, product, source = "reddit", subscription, teamId = "t_paying" }: JudgedSearch = {},
+): Promise<void> {
+  await seedProduct(d1.client, id, teamId, { status: "ready", ...product });
+  await seedQuery(d1.client, id, { source });
+  await d1.client.productQuery.create({
+    data: { productId: id, queryId: id, teamId, subscribedAt: daysAgo(7), ...subscription },
+  });
+
+  if (grade !== undefined) {
+    await seedSignal(d1.client, id);
+    await d1.client.signalGrade.create({
+      data: { productId: id, queryId: id, signalId: id, teamId, ...grade },
+    });
+  }
+}
+
+describe("dead searches on D1", () => {
+  beforeEach(async () => {
+    await seedTeam(d1.client, "t_paying");
+    await seedSubscription(d1.client, "t_paying");
+    await seedTeam(d1.client, "t_lapsed");
+    await seedSubscription(d1.client, "t_lapsed", { status: "canceled" });
+    await seedQuery(d1.client, "reddit_ran", { lastRunAt: daysAgo(3) });
+    await seedQuery(d1.client, "x_silent", { source: "x", lastRunAt: daysAgo(3, -1) });
+  });
+
+  it("are those with a fair week behind them, and an unfair one starts the clock again", async () => {
+    const dead: Record<string, JudgedSearch> = {
+      no_lead: {},
+      old_lead: { subscription: { subscribedAt: daysAgo(30), lastLeadAt: daysAgo(7) } },
+      fresh_grade: { grade: { createdAt: daysAgo(1, 1) } },
+      forgotten_grade: { grade: { createdAt: daysAgo(7, -1) } },
+      graded: { grade: { createdAt: daysAgo(2), gradedAt: daysAgo(1) } },
+      grade_of_other_search: { grade: { createdAt: daysAgo(2), queryId: "reddit_ran" } },
+    };
+    const alive: Record<string, JudgedSearch> = {
+      new: { subscription: { subscribedAt: daysAgo(7, 1) } },
+      new_lead: { subscription: { lastLeadAt: daysAgo(7, 1) } },
+      dropped: { subscription: { droppedAt: daysAgo(1) }, product: { status: "paused" } },
+    };
+    const unfair: Record<string, JudgedSearch> = {
+      silent_source: { source: "x" },
+      source_that_never_ran: { source: "web" },
+      paused: { product: { status: "paused" } },
+      building: { product: { status: "building" } },
+      lapsed: { teamId: "t_lapsed" },
+      late_grade: { grade: { createdAt: daysAgo(1) } },
+      week_old_grade: { grade: { createdAt: daysAgo(7) } },
+    };
+
+    for (const [id, search] of Object.entries({ ...dead, ...alive, ...unfair })) {
+      await seedJudged(id, search);
+    }
+
+    const found = await subscriptions().listProductIdsWithDead({ limit: 50, limits: LIMITS });
+    expect(found.toSorted()).toEqual(Object.keys(dead).toSorted());
+
+    await subscriptions().restartClocks(NOW, LIMITS);
+    const restarted = await d1.client.productQuery.findMany({ where: { subscribedAt: NOW } });
+    expect(restarted.map(({ productId }) => productId).toSorted()).toEqual(
+      Object.keys(unfair).toSorted(),
+    );
+  });
+
+  it("are listed longest-dead first and claimed once, for a day", async () => {
+    await seedJudged("p_8_days", { subscription: { subscribedAt: daysAgo(8) } });
+    await seedJudged("p_9_days", {
+      subscription: { subscribedAt: daysAgo(40), lastLeadAt: daysAgo(9) },
+    });
+    await seedJudged("p_7_days");
+    const list = async (limit: number, limits = LIMITS) =>
+      subscriptions().listProductIdsWithDead({ limit, limits });
+
+    await expect(list(2)).resolves.toEqual(["p_9_days", "p_8_days"]);
+
+    const claims = await Promise.all([
+      subscriptions().claimDead({ ...CLAIM, productId: "p_9_days" }),
+      subscriptions().claimDead({ ...CLAIM, productId: "p_9_days" }),
+    ]);
+    expect(claims.flat()).toEqual(["p_9_days"]);
+    await expect(list(2)).resolves.toEqual(["p_8_days", "p_7_days"]);
+    await expect(list(3, { ...LIMITS, noLeadSince: daysAgo(6) })).resolves.toHaveLength(3);
+  });
+
+  it("are dropped only while nothing happened to them since the claim", async () => {
+    const claimed = ["q_dead", "q_found_lead", "q_added_again", "q_dropped"];
+    await seedProduct(d1.client, "p_claimed", "t_paying", { status: "ready" });
+
+    for (const queryId of [...claimed, "q_other"]) {
+      await seedQuery(d1.client, queryId);
+      await d1.client.productQuery.create({
+        data: { productId: "p_claimed", queryId, teamId: "t_paying", subscribedAt: daysAgo(6) },
+      });
+    }
+
+    const change = async (queryId: string, data: Prisma.ProductQueryUncheckedUpdateManyInput) =>
+      d1.client.productQuery.updateMany({ where: { queryId }, data });
+    await change("q_dead", { lastLeadAt: daysAgo(8) });
+    await change("q_found_lead", { lastLeadAt: NOW });
+    await change("q_added_again", { subscribedAt: NOW });
+    await change("q_dropped", { droppedAt: daysAgo(1) });
+
+    await subscriptions().dropClaimed({
+      claimedAt: CLAIM.claimedAt,
+      now: NOW,
+      productId: "p_claimed",
+      queryIds: claimed,
+    });
+
+    const dropped = await d1.client.productQuery.findMany({ where: { droppedAt: NOW } });
+    expect(dropped.map(({ queryId }) => queryId)).toEqual(["q_dead"]);
+  });
+});

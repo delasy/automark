@@ -5,6 +5,7 @@ import { selectRows, sharedScratchD1Template, type SqlRow } from "../helpers/scr
 import { type ForeignKey, readSchema, type Schema, seedGraph } from "./schema-graph.js";
 
 const CASCADE_TIMEOUT_MS = 60_000;
+const SHARED_TABLES = ["person", "provider_usage", "query_signal", "signal", "signal_query"];
 
 interface Outcome {
   refused: boolean;
@@ -197,9 +198,34 @@ describe("foreign key actions on D1", () => {
             .map(([parent]) => parent),
         ).toEqual([]);
         expect(actual.team?.removed).toEqual(
-          expect.arrayContaining(["team_invite", "team_member", "team_subscription"]),
+          expect.arrayContaining([
+            "lead",
+            "lead_event",
+            "message_template",
+            "product",
+            "product_query",
+            "signal_grade",
+            "team_invite",
+            "team_member",
+            "team_subscription",
+          ]),
         );
-        expect(actual.user?.removed).toEqual(expect.arrayContaining(["account", "session"]));
+        expect(actual.team?.removed.filter((table) => SHARED_TABLES.includes(table))).toEqual([]);
+        expect(actual.team?.nulled).toContain("provider_usage.productId");
+        expect(actual.user?.removed).toEqual(
+          expect.arrayContaining([
+            "account",
+            "oauth_access_token",
+            "oauth_consent",
+            "oauth_refresh_token",
+            "session",
+          ]),
+        );
+        expect(actual.session?.removed).toEqual([]);
+        expect(actual.session?.nulled).toEqual([
+          "oauth_access_token.sessionId",
+          "oauth_refresh_token.sessionId",
+        ]);
       } finally {
         scratch.remove();
       }

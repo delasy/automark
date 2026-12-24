@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 interface AuthHeadingProps {
   level?: 1 | 3;
   subtitle?: ReactNode;
-  title: string;
+  title: ReactNode;
 }
 
 export function AuthHeading({ level = 1, subtitle, title }: Readonly<AuthHeadingProps>) {

@@ -2,6 +2,7 @@ import type {
   RenderChangeEmailConfirmationParams,
   RenderedEmail,
   RenderEmailChangedParams,
+  RenderNewLeadsParams,
   RenderPlanDowngradeDroppedParams,
 } from "@huglead/emails";
 import { httpStatus } from "@huglead/shared/constants";
@@ -27,6 +28,7 @@ const {
   mockRenderEmailChangedEmail,
   mockRenderEmailVerificationEmail,
   mockRenderMagicLinkEmail,
+  mockRenderNewLeadsEmail,
   mockRenderPasswordResetEmail,
   mockRenderPasswordChangedEmail,
   mockRenderTeamInviteEmail,
@@ -86,6 +88,7 @@ const {
       text: string;
     }
   >(),
+  mockRenderNewLeadsEmail: vi.fn<(params: RenderNewLeadsParams) => RenderedEmail>(),
   mockRenderPlanDowngradeDroppedEmail:
     vi.fn<(params: RenderPlanDowngradeDroppedParams) => RenderedEmail>(),
   mockReportError: vi.fn(),
@@ -103,6 +106,7 @@ vi.mock("@huglead/emails", () => ({
   renderEmailChangedEmail: mockRenderEmailChangedEmail,
   renderEmailVerificationEmail: mockRenderEmailVerificationEmail,
   renderMagicLinkEmail: mockRenderMagicLinkEmail,
+  renderNewLeadsEmail: mockRenderNewLeadsEmail,
   renderPasswordResetEmail: mockRenderPasswordResetEmail,
   renderPasswordChangedEmail: mockRenderPasswordChangedEmail,
   renderTeamInviteEmail: mockRenderTeamInviteEmail,
@@ -298,6 +302,19 @@ describe("EmailService constructor", () => {
       recipient: "owner@huglead.com",
       typed: ["owner@huglead.com"],
       send: (service: EmailServiceInstance) => service.sendPlanDowngradeDropped(downgrade),
+    },
+    {
+      method: "sendNewLeads",
+      render: mockRenderNewLeadsEmail,
+      recipient: "owner@huglead.com",
+      typed: ["owner@huglead.com", "Ada Invented"],
+      send: (service: EmailServiceInstance) =>
+        service.sendNewLeads({
+          toEmail: "owner@huglead.com",
+          count: 1,
+          leads: [{ name: "Ada Invented", source: "Reddit", url: null, whyNow: null }],
+          unsubscribeUrl: "https://api.huglead.example/api/email/unsubscribe/u_1?token=t",
+        }),
     },
     {
       method: "sendPasswordChanged",

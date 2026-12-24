@@ -128,6 +128,56 @@ export const note = {
   margin: "14px 0",
 };
 
+const strangersText = {
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
+} as const;
+
+export const topLeadName = {
+  ...heading,
+  ...strangersText,
+  margin: "0 0 6px",
+};
+
+export const leadName = {
+  ...strangersText,
+  color: palette.foreground,
+  fontFamily,
+  fontSize: "16px",
+  fontWeight: 600,
+  letterSpacing: "-0.02em",
+  lineHeight: "22px",
+  margin: "0 0 4px",
+};
+
+export const leadWhyNow = {
+  ...paragraph,
+  ...strangersText,
+  margin: "0 0 4px",
+};
+
+export const leadSource = {
+  ...note,
+  margin: "0 0 18px",
+};
+
+export const nextRow = {
+  borderTop: `1px solid ${palette.border}`,
+  paddingTop: "18px",
+};
+
+export const moreLeads = {
+  ...paragraph,
+  color: palette.foreground,
+  fontWeight: 500,
+  margin: "0 0 2px",
+};
+
+export const nextStep = {
+  ...paragraph,
+  margin: "0 0 14px",
+};
+
 export const divider = {
   borderTop: `1px solid ${palette.border}`,
   margin: "40px 0 14px",

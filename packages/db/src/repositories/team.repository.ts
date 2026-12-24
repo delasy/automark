@@ -9,13 +9,15 @@ import type { Team as TeamRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { collectChunked, D1DateSchema } from "../d1-columns.js";
+import { leadsInWindow, type LeadWindow } from "./lead.repository.js";
+import { payingTeam } from "./live-subscriber.js";
 import { parseRawRows } from "./row-page.js";
 
 export type Team = TeamRow;
 
-export type TeamCreate = Prisma.TeamUncheckedCreateInput;
+export type TeamCreate = Prisma.TeamCreateManyInput;
 
-export type TeamUpdate = Prisma.TeamUpdateInput;
+export type TeamUpdate = Prisma.TeamUpdateManyMutationInput;
 
 export type TeamWithViewerRole = Prisma.TeamGetPayload<{
   include: { members: { select: { role: true } } };
@@ -322,6 +324,18 @@ export class TeamRepository {
     );
 
     return rows.map((row) => row.slug);
+  }
+
+  public async listPayingIdsWithLeads(
+    window: LeadWindow,
+    tx: TeamRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.team.findMany({
+      where: { ...payingTeam, leads: { some: leadsInWindow(window) } },
+      select: { id: true },
+    });
+
+    return rows.map(({ id }) => id);
   }
 
   public async update(

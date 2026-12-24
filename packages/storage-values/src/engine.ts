@@ -1,0 +1,94 @@
+import * as z from "zod";
+
+export const SignalSourceSchema = z.enum(["reddit", "x", "linkedin", "web"]);
+export type SignalSource = z.infer<typeof SignalSourceSchema>;
+export const SignalSource = SignalSourceSchema.enum;
+
+export const SignalKindSchema = z.enum([
+  "asking",
+  "complaining",
+  "describing",
+  "engaging",
+  "hiring",
+  "funding",
+  "launch",
+]);
+export type SignalKind = z.infer<typeof SignalKindSchema>;
+export const SignalKind = SignalKindSchema.enum;
+
+export const SignalQueryStatusSchema = z.enum(["active", "stopped"]);
+export type SignalQueryStatus = z.infer<typeof SignalQueryStatusSchema>;
+export const SignalQueryStatus = SignalQueryStatusSchema.enum;
+
+export const ProductStatusSchema = z.enum(["building", "needs_description", "ready", "paused"]);
+export type ProductStatus = z.infer<typeof ProductStatusSchema>;
+export const ProductStatus = ProductStatusSchema.enum;
+
+export const LeadStatusSchema = z.enum([
+  "new",
+  "ready",
+  "contacted",
+  "replied",
+  "meeting",
+  "won",
+  "rejected",
+]);
+export type LeadStatus = z.infer<typeof LeadStatusSchema>;
+export const LeadStatus = LeadStatusSchema.enum;
+
+export const LeadEventTypeSchema = z.enum([
+  "created",
+  "ready",
+  "contacted",
+  "replied",
+  "meeting",
+  "won",
+  "rejected",
+  "note",
+]);
+export type LeadEventType = z.infer<typeof LeadEventTypeSchema>;
+export const LeadEventType = LeadEventTypeSchema.enum;
+
+export const MessageChannelSchema = z.enum(["reply", "direct", "email"]);
+export type MessageChannel = z.infer<typeof MessageChannelSchema>;
+export const MessageChannel = MessageChannelSchema.enum;
+
+export const UsageProviderSchema = z.enum([
+  "context_dev",
+  "socialdata",
+  "treg",
+  "apify",
+  "openrouter",
+]);
+export type UsageProvider = z.infer<typeof UsageProviderSchema>;
+export const UsageProvider = UsageProviderSchema.enum;
+
+export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("phrase"),
+    phrase: z
+      .string()
+      .trim()
+      .max(200)
+      .regex(/[\p{L}\p{N}]/u),
+  }),
+  z.object({ type: z.literal("competitor"), domain: z.string().min(1), linkedinUrl: z.url() }),
+]);
+export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;
+
+export const ProductCompetitorSchema = z.object({
+  name: z.string().min(1),
+  domain: z.string().min(1),
+  linkedinUrl: z.url().nullable(),
+});
+export type ProductCompetitor = z.infer<typeof ProductCompetitorSchema>;
+
+export const LeadMessageSchema = z.object({
+  subject: z.string().nullable(),
+  text: z.string().min(1),
+  templateVersion: z.int().positive(),
+});
+export type LeadMessage = z.infer<typeof LeadMessageSchema>;
+
+export const LeadMessagesSchema = z.partialRecord(MessageChannelSchema, LeadMessageSchema);
+export type LeadMessages = z.infer<typeof LeadMessagesSchema>;

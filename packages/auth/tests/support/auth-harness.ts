@@ -1,9 +1,13 @@
 import type { PrismaClient } from "@huglead/db";
 import { accountQueryParams, routes, time } from "@huglead/shared/constants";
+import { createHash, randomBytes } from "node:crypto";
 import * as z from "zod";
 import { createAuth, type Auth, type UserCreatedParams } from "../../src/index.js";
 
 const SessionSchema = z.object({ user: z.object({ email: z.string() }) }).nullable();
+const RegisteredClientSchema = z.object({ client_id: z.string() });
+export const ConsentDecisionSchema = z.object({ url: z.url() });
+const RefreshTokenSchema = z.object({ refresh_token: z.string() });
 
 export const API_ORIGIN = "http://api.huglead.test";
 export const APP_ORIGIN = "http://app.huglead.test";
@@ -11,7 +15,10 @@ export const EMAIL_CHANGE_APPROVAL_PAGE = `${APP_ORIGIN}/account/approve-email`;
 export const EMAIL_CHANGED_URL = `${APP_ORIGIN}${routes.account}?${accountQueryParams.EMAIL_CHANGED}=${accountQueryParams.EMAIL_CHANGED_VALUE}`;
 export const COOKIE_DOMAIN = "huglead.test";
 export const HOSTED_AVATAR_URL_PREFIX = "https://cdn.huglead.test/";
+const MCP_RESOURCE = "https://api.huglead.test/mcp";
+const ASSISTANT_REDIRECT = "http://127.0.0.1:43111/callback";
 export const PASSWORD = "correct-horse-battery";
+export const NEW_PASSWORD = "reset-password-1";
 const MAGIC_LINK_EXPIRES_IN_SECONDS = time.FIVE_MINUTES / time.ONE_SECOND;
 
 interface SentLink {
@@ -111,6 +118,12 @@ export function createAuthHarness(prisma: PrismaClient, options: AuthHarnessOpti
       return null;
     },
     hostedAvatarUrlPrefix: HOSTED_AVATAR_URL_PREFIX,
+    mcpResource: MCP_RESOURCE,
+    oauthLoginPage: `${APP_ORIGIN}${routes.oauthSignIn}`,
+    oauthConsentPage: `${APP_ORIGIN}${routes.oauthConsent}`,
+    fetchClientMetadataResource: async () => {
+      throw new Error("no test here fetches client metadata");
+    },
     onUserCreated: (params) => {
       outbox.signups.push(params);
     },
@@ -226,6 +239,74 @@ export async function passwordResetToken(auth: AuthHarness, email: string): Prom
 export async function resetPassword(auth: AuthHarness, token: string | null): Promise<Response> {
   return new Browser(auth.auth).post("/reset-password", {
     token,
-    newPassword: "reset-password-1",
+    newPassword: NEW_PASSWORD,
+  });
+}
+
+export interface Assistant {
+  clientId: string;
+  refreshToken: string;
+}
+
+export async function askToConnect(
+  browser: Browser,
+  clientId: string,
+  verifier: string,
+): Promise<URL> {
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: ASSISTANT_REDIRECT,
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+    code_challenge_method: "S256",
+    resource: MCP_RESOURCE,
+  });
+  const res = await browser.get(`/oauth2/authorize?${query.toString()}`);
+
+  return new URL(res.headers.get("location") ?? "");
+}
+
+export async function answerConsent(
+  browser: Browser,
+  consentPage: URL,
+  accept: boolean,
+): Promise<Response> {
+  return browser.post("/oauth2/consent", { accept, oauth_query: consentPage.search.slice(1) });
+}
+
+export function newVerifier(): string {
+  return randomBytes(32).toString("base64url");
+}
+
+export async function connectAssistant(auth: AuthHarness, person: Browser): Promise<Assistant> {
+  const server = new Browser(auth.auth);
+  const registered = await server.post("/oauth2/register", {
+    client_name: "Test Assistant",
+    redirect_uris: [ASSISTANT_REDIRECT],
+    token_endpoint_auth_method: "none",
+  });
+  const { client_id: clientId } = RegisteredClientSchema.parse(await registered.json());
+  const verifier = newVerifier();
+  const consentPage = await askToConnect(person, clientId, verifier);
+  const agreed = await answerConsent(person, consentPage, true);
+  const { url } = ConsentDecisionSchema.parse(await agreed.json());
+  const traded = await server.postForm("/oauth2/token", {
+    grant_type: "authorization_code",
+    client_id: clientId,
+    code: new URL(url).searchParams.get("code") ?? "",
+    code_verifier: verifier,
+    redirect_uri: ASSISTANT_REDIRECT,
+    resource: MCP_RESOURCE,
+  });
+
+  return { clientId, refreshToken: RefreshTokenSchema.parse(await traded.json()).refresh_token };
+}
+
+export async function refreshAssistant(auth: AuthHarness, assistant: Assistant): Promise<Response> {
+  return new Browser(auth.auth).postForm("/oauth2/token", {
+    grant_type: "refresh_token",
+    client_id: assistant.clientId,
+    refresh_token: assistant.refreshToken,
+    resource: MCP_RESOURCE,
   });
 }

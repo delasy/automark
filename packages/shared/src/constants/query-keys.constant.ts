@@ -2,6 +2,7 @@ export const queryKeys = {
   billing: (teamId: string) => ["teams", teamId, "billing"] as const,
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
+  oauthClient: (clientId: string) => ["oauth-client", clientId] as const,
   onboardingState: (teamId: string) => ["teams", teamId, "onboarding"] as const,
   onboardingTeamSuggestion: () => ["account", "onboarding-team-suggestion"] as const,
   teamsRoot: () => ["teams"] as const,

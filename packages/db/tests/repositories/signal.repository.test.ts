@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import { SignalRepository, type SignalCreate } from "../../src/repositories/signal.repository.js";
+import { seedLead, seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import { useScratchPrisma } from "../helpers/scratch-d1.js";
+
+const d1 = useScratchPrisma();
+
+const NOW = new Date("2026-06-01T12:00:00.000Z");
+const POSTED_AT = new Date("2026-06-01T09:30:00.123Z");
+
+const FULL_SIGNAL = {
+  externalId: "full",
+  kind: "complaining",
+  url: "https://forum.example/full",
+  authorName: "Ada Invented",
+  authorHandle: "ada",
+  authorProfileUrl: "https://forum.example/user/ada",
+  authorHeadline: "Founder at Acme",
+  companyName: "Acme",
+  companyDomain: "acme.example",
+  text: "Invented complaint",
+  parentUrl: "https://forum.example/thread",
+  postedAt: POSTED_AT,
+} satisfies SignalCreate;
+
+function signals(): SignalRepository {
+  return new SignalRepository(d1.client);
+}
+
+function signalInput(externalId: string): SignalCreate {
+  return {
+    externalId,
+    kind: "asking",
+    url: `https://forum.example/${externalId}`,
+    text: `Invented post ${externalId}`,
+    postedAt: POSTED_AT,
+  };
+}
+
+describe("SignalRepository on D1", () => {
+  it("stores 200 signals in one call within D1's parameter limit and counts only the new ones", async () => {
+    const batch = Array.from({ length: 200 }, (_, index) => signalInput(`s_${String(index)}`));
+    await seedSignal(d1.client, "known", { externalId: "s_7" });
+    await seedSignal(d1.client, "other_source", { externalId: "s_8", source: "x" });
+
+    const first = await signals().insertMissing("reddit", [...batch, signalInput("s_0")]);
+    const again = await signals().insertMissing("reddit", batch);
+
+    expect(first.inserted).toBe(199);
+    expect(new Set(first.ids).size).toBe(200);
+    expect(first.ids).toContain("known");
+    expect(first.ids).not.toContain("other_source");
+    expect(again.inserted).toBe(0);
+    expect(again.ids.toSorted()).toEqual(first.ids.toSorted());
+  });
+
+  it("reads a stored signal back with every field, and absent ones as null", async () => {
+    const { ids } = await signals().insertMissing("web", [FULL_SIGNAL, signalInput("bare")]);
+
+    const stored = await signals().findByIds(ids);
+
+    expect(stored.find(({ externalId }) => externalId === "full")).toMatchObject({
+      ...FULL_SIGNAL,
+      source: "web",
+    });
+    expect(stored.find(({ externalId }) => externalId === "bare")).toMatchObject({
+      authorName: null,
+      authorHandle: null,
+      authorProfileUrl: null,
+      authorHeadline: null,
+      companyName: null,
+      companyDomain: null,
+      parentUrl: null,
+      postedAt: POSTED_AT,
+    });
+  });
+
+  it("links signals to a query once, however often it is asked", async () => {
+    await seedQuery(d1.client, "q_1");
+    const batch = Array.from({ length: 90 }, (_, index) => signalInput(`s_${String(index)}`));
+    const { ids } = await signals().insertMissing("reddit", batch);
+
+    await signals().linkToQuery("q_1", ids, NOW);
+    await signals().linkToQuery("q_1", ids, NOW);
+
+    const links = await d1.client.querySignal.findMany({ where: { queryId: "q_1" } });
+    expect(links.map(({ signalId }) => signalId).toSorted()).toEqual(ids.toSorted());
+    expect(links[0]?.createdAt).toEqual(NOW);
+  });
+
+  it("deletes every signal of one author and no other, and counts only the signals", async () => {
+    const ada = "https://forum.example/user/ada";
+    await seedSignal(d1.client, "s_1", { authorProfileUrl: ada });
+    await seedSignal(d1.client, "s_2", { authorProfileUrl: ada });
+    await seedSignal(d1.client, "s_3", { authorProfileUrl: "https://forum.example/user/bo" });
+    await seedQuery(d1.client, "q_1");
+    await signals().linkToQuery("q_1", ["s_1", "s_2", "s_3"], NOW);
+
+    await expect(signals().deleteByAuthorProfileUrl(ada)).resolves.toBe(2);
+    await expect(signals().findByIds(["s_1", "s_2", "s_3"])).resolves.toMatchObject([
+      { id: "s_3" },
+    ]);
+  });
+
+  it("deletes the oldest signals that led nowhere with what hangs on them, and counts only signals", async () => {
+    const owner = { productId: "p_1", teamId: "t_1" };
+    const storedAt = (day: number) => new Date(Date.UTC(2026, 4, day));
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    await seedQuery(d1.client, "q_1");
+
+    for (const [index, id] of ["graded_lead", "top_of_lead", "s_1", "s_2", "s_3"].entries()) {
+      await seedSignal(d1.client, id, { createdAt: storedAt(index + 1) });
+      await signals().linkToQuery("q_1", [id], NOW);
+    }
+
+    await seedLead(d1.client, "l_1", owner, { topSignalId: "top_of_lead" });
+    await d1.client.signalGrade.createMany({
+      data: [
+        { ...owner, signalId: "graded_lead", leadId: "l_1" },
+        { ...owner, signalId: "s_1" },
+        { ...owner, signalId: "s_2" },
+      ],
+    });
+
+    await expect(signals().deleteWithoutLead(storedAt(5), 1)).resolves.toBe(1);
+    await expect(signals().findByIds(["s_1", "s_2"])).resolves.toMatchObject([{ id: "s_2" }]);
+    await expect(signals().deleteWithoutLead(storedAt(5), 10)).resolves.toBe(1);
+    await expect(signals().deleteWithoutLead(storedAt(5), 10)).resolves.toBe(0);
+
+    const kept = ["graded_lead", "s_3", "top_of_lead"];
+    const links = await d1.client.querySignal.findMany();
+    expect(links.map(({ signalId }) => signalId).toSorted()).toEqual(kept);
+    await expect(d1.client.signalGrade.findMany()).resolves.toMatchObject([
+      { signalId: "graded_lead" },
+    ]);
+  });
+});

@@ -1,0 +1,23 @@
+import * as z from "zod";
+
+export const MAX_SIGNALS_PER_GRADE = 20;
+
+const IdSchema = z.string().min(1);
+
+export const EngineMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("profile.build"), productId: IdSchema }),
+  z.object({ type: z.literal("query.poll"), queryId: IdSchema }),
+  z.object({ type: z.literal("query.collect"), queryId: IdSchema, externalRunId: IdSchema }),
+  z.object({
+    type: z.literal("signals.grade"),
+    productId: IdSchema,
+    signalIds: z.array(IdSchema).min(1).max(MAX_SIGNALS_PER_GRADE),
+  }),
+  z.object({ type: z.literal("lead.enrich"), leadId: IdSchema }),
+  z.object({ type: z.literal("lead.draft"), leadId: IdSchema }),
+  z.object({ type: z.literal("digest.send"), teamId: IdSchema }),
+]);
+
+export type EngineMessage = z.infer<typeof EngineMessageSchema>;
+export type EngineMessageType = EngineMessage["type"];
+export type EngineMessageOf<T extends EngineMessageType> = Extract<EngineMessage, { type: T }>;

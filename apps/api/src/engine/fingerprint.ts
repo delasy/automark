@@ -1,0 +1,38 @@
+import type { SignalKind, SignalQuery, SignalSource } from "@huglead/db";
+import { hostWithoutWww, parseWebUrl } from "./web-url.js";
+
+type SignalQuerySpec = SignalQuery["spec"];
+
+export interface QueryDescription {
+  kind: SignalKind;
+  source: SignalSource;
+  spec: SignalQuerySpec;
+}
+
+const APOSTROPHES = /['\u2018\u2019\u201B\u02BC]/g;
+const TERMS = /[\p{L}\p{N}][\p{L}\p{M}\p{N}+#]*/gu;
+
+export function competitorDomain(value: string): string | null {
+  const trimmed = value.trim();
+  const url = parseWebUrl(trimmed.includes("://") ? trimmed : `https://${trimmed}`);
+  const host = url === null ? "" : hostWithoutWww(url);
+
+  return host.includes(".") ? host : null;
+}
+
+export function textTerms(text: string): string[] {
+  const normalized = text.normalize("NFKC").toLowerCase().replace(APOSTROPHES, "");
+  return Array.from(normalized.matchAll(TERMS), ([term]) => term);
+}
+
+export function queryTerms(spec: SignalQuerySpec): string[] {
+  if (spec.type === "competitor") {
+    return [competitorDomain(spec.domain) ?? spec.domain];
+  }
+
+  return textTerms(spec.phrase).toSorted();
+}
+
+export function queryFingerprint({ kind, source, spec }: QueryDescription): string {
+  return `${source}:${kind}:${queryTerms(spec).join(" ")}`;
+}
