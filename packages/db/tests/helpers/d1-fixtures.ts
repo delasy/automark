@@ -1,4 +1,14 @@
-import type { Prisma, PrismaClient, Team, User } from "@prisma/client";
+import type {
+  Lead,
+  Person,
+  Prisma,
+  PrismaClient,
+  Product,
+  Signal,
+  SignalQuery,
+  Team,
+  User,
+} from "@prisma/client";
 
 type SeedRow<Input, Key extends keyof Input> = Partial<Input> & Required<Pick<Input, Key>>;
 
@@ -49,4 +59,83 @@ export async function seedMember(
   role: "owner" | "admin" | "member" = "member",
 ): Promise<void> {
   await client.teamMember.create({ data: { teamId, userId, role } });
+}
+
+export async function seedProduct(
+  client: PrismaClient,
+  id: string,
+  teamId: string,
+  data: Partial<Prisma.ProductUncheckedCreateInput> = {},
+): Promise<Product> {
+  return client.product.create({
+    data: {
+      id,
+      teamId,
+      url: `https://${id.replaceAll("_", "-")}.example`,
+      name: id,
+      competitors: [],
+      painPoints: [],
+      exclusions: [],
+      ...data,
+    },
+  });
+}
+
+export async function seedQuery(
+  client: PrismaClient,
+  id: string,
+  data: Partial<Prisma.SignalQueryUncheckedCreateInput> = {},
+): Promise<SignalQuery> {
+  return client.signalQuery.create({
+    data: {
+      id,
+      fingerprint: `reddit:asking:${id}`,
+      source: "reddit",
+      kind: "asking",
+      spec: { type: "phrase", phrase: id },
+      intervalMinutes: 180,
+      nextRunAt: new Date("2026-06-01T00:00:00.000Z"),
+      ...data,
+    },
+  });
+}
+
+export async function seedSignal(
+  client: PrismaClient,
+  id: string,
+  data: Partial<Prisma.SignalUncheckedCreateInput> = {},
+): Promise<Signal> {
+  return client.signal.create({
+    data: {
+      id,
+      source: "reddit",
+      externalId: id,
+      kind: "asking",
+      url: `https://forum.example/${id}`,
+      text: `Invented post ${id}`,
+      postedAt: new Date("2026-06-01T00:00:00.000Z"),
+      ...data,
+    },
+  });
+}
+
+export async function seedPerson(
+  client: PrismaClient,
+  id: string,
+  data: Partial<Prisma.PersonUncheckedCreateInput> = {},
+): Promise<Person> {
+  return client.person.create({
+    data: { id, profileUrl: `https://forum.example/user/${id}`, ...data },
+  });
+}
+
+export async function seedLead(
+  client: PrismaClient,
+  id: string,
+  owner: Pick<Prisma.LeadUncheckedCreateInput, "productId" | "teamId">,
+  data: Partial<Prisma.LeadUncheckedCreateInput> = {},
+): Promise<Lead> {
+  return client.lead.create({
+    data: { id, personKey: `reddit:${id}`, topScore: 80, messages: {}, ...owner, ...data },
+  });
 }

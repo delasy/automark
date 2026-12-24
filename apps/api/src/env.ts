@@ -24,11 +24,13 @@ const optionalTrimmedString = () =>
 
 const schema = z
   .object({
+    APIFY_TOKEN: optionalTrimmedString(),
     APP_ENV: z.enum(ERROR_ENVIRONMENTS).default("development"),
     APP_URL: z.url(),
     BASE_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32),
     CDN_URL: z.url(),
+    CONTEXT_DEV_API_KEY: optionalTrimmedString(),
     COOKIE_DOMAIN: z.string().min(1),
     CORS_ORIGIN: z
       .string()
@@ -49,6 +51,7 @@ const schema = z
       .default("false")
       .transform((it) => it === "true"),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    OPENROUTER_API_KEY: optionalTrimmedString(),
     PADDLE_API_KEY: z
       .string()
       .transform((v) => (v.trim() === "" ? undefined : v))
@@ -91,7 +94,10 @@ const schema = z
       .pipe(z.string().min(1).optional())
       .optional(),
     SLOW_REQUEST_LOG_MS: z.coerce.number().int().nonnegative().default(1000),
+    SOCIALDATA_API_KEY: optionalTrimmedString(),
+    TREG_TOKEN: optionalTrimmedString(),
     TURNSTILE_SECRET_KEY: z.string().min(1),
+    WEBHOOK_SECRET: optionalTrimmedString(),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !TURNSTILE_TEST_SECRETS.has(env.TURNSTILE_SECRET_KEY),

@@ -1,0 +1,16 @@
+model Person {
+  id         String    @id @default(uuid())
+  profileUrl String    @unique
+  name       String?
+  role       String?
+  company    String?
+  location   String?
+  email      String?
+  enrichedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  leads Lead[]
+
+  @@map("person")
+}

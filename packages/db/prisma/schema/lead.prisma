@@ -1,0 +1,45 @@
+model Lead {
+  id              String          @id @default(uuid())
+  teamId          String
+  productId       String
+  personKey       String
+  personId        String?
+  topSignalId     String?
+  topScore        Int
+  status          LeadStatus      @default(new)
+  statusChangedAt DateTime        @default(now())
+  messages        Json
+  channel         MessageChannel?
+  channelReason   String?
+  sentChannel     MessageChannel?
+  sentText        String?
+  rejectionReason String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  person    Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  topSignal Signal?       @relation(fields: [topSignalId], references: [id], onDelete: SetNull)
+  events    LeadEvent[]
+  grades    SignalGrade[]
+
+  @@unique([productId, personKey])
+  @@index([teamId, status, topScore])
+  @@index([personId])
+  @@index([personKey])
+  @@index([topSignalId])
+  @@map("lead")
+}
+
+enum LeadStatus {
+  new
+  ready
+  contacted
+  replied
+  meeting
+  won
+  rejected
+
+  @@map("lead_status")
+}

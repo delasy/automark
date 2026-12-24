@@ -27,11 +27,18 @@ const DurableObjectBindingSchema = z.object({
   script_name: z.string().optional(),
 });
 
+const QueuesSchema = z.object({
+  producers: z.array(z.object({ binding: z.string(), queue: z.string() })),
+  consumers: z.array(
+    z.object({ queue: z.string(), max_retries: z.number(), dead_letter_queue: z.string() }),
+  ),
+});
+
 const WranglerSchema = z.object({
   name: z.string(),
   durable_objects: z.object({ bindings: z.array(DurableObjectBindingSchema) }),
   migrations: z.array(MigrationSchema).optional(),
-  queues: z.unknown().optional(),
+  queues: QueuesSchema.optional(),
   triggers: z.object({ crons: z.array(z.string()) }).optional(),
 });
 
@@ -90,11 +97,17 @@ describe("wrangler.jsonc and the api Worker code", () => {
     expect([...crons].sort()).toEqual(Object.values(cronExpressions).sort());
   });
 
-  it("binds no Durable Object of its own, needs no migrations and uses no queues", () => {
+  it("binds no Durable Object of its own and needs no migrations", () => {
     expect(localBindings(api)).toEqual([]);
     expect(api.migrations).toBeUndefined();
-    expect(api.queues).toBeUndefined();
     expect(Object.keys(entry)).toEqual(["default"]);
+  });
+
+  it("sends to and consumes the job queue, with a dead-letter queue behind it", () => {
+    expect(api.queues).toEqual({
+      producers: [{ binding: "JOBS", queue: "huglead-jobs" }],
+      consumers: [{ queue: "huglead-jobs", max_retries: 3, dead_letter_queue: "huglead-jobs-dlq" }],
+    });
   });
 
   it("binds every Durable Object it borrows to a class the named Worker binds, migrates and exports", () => {

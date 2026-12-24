@@ -63,6 +63,18 @@
       { "class_name": "RateLimiterDO", "name": "RATE_LIMITER", "script_name": "huglead-state" },
     ],
   },
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "huglead-jobs" }],
+    "consumers": [
+      {
+        "queue": "huglead-jobs",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        "max_retries": 3,
+        "dead_letter_queue": "huglead-jobs-dlq",
+      },
+    ],
+  },
   "triggers": {
     "crons": ["*/5 * * * *"],
   },

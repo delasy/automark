@@ -1,6 +1,7 @@
 import type {
   ExecutionContext,
   ExportedHandler,
+  MessageBatch,
   ScheduledController,
 } from "@cloudflare/workers-types";
 import { useD1Binding } from "@huglead/db";
@@ -25,6 +26,8 @@ const loadApp = once(async () => (await import("./app.js")).app);
 
 const loadCron = once(async () => (await import("./cron.js")).runCron);
 
+const loadConsumer = once(async () => (await import("./engine/consumer.js")).consumeEngineBatch);
+
 type WorkerHandlerContract = Omit<ExportedHandler<WorkerBindings>, "fetch"> & {
   fetch(request: Request, env: WorkerBindings, ctx: ExecutionContext): Promise<Response>;
 };
@@ -41,6 +44,13 @@ const workerHandler = {
     await inReportedScope("scheduled", async () => {
       const runCron = await loadCron();
       await runCron(controller.cron);
+    });
+  },
+
+  async queue(batch: MessageBatch): Promise<void> {
+    await inReportedScope("queue", async () => {
+      const consumeEngineBatch = await loadConsumer();
+      await consumeEngineBatch(batch);
     });
   },
 } satisfies WorkerHandlerContract;

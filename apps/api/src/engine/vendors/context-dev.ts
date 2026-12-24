@@ -1,0 +1,82 @@
+import { time } from "@huglead/shared/constants";
+import * as z from "zod";
+import { env } from "../../env.js";
+import type { RecordUsage } from "../usage.js";
+import {
+  invalidResponseError,
+  numericHeader,
+  sendVendorRequest,
+  statusError,
+  type VendorAnswer,
+} from "./vendor-request.js";
+
+const BASE_URL = "https://api.context.dev/v1";
+const COST_MICROS_PER_CREDIT = 2000;
+const DEFAULT_TIMEOUT_MS = time.TWO_MINUTES + time.TEN_SECONDS;
+
+const CreditsBodySchema = z.object({
+  key_metadata: z.object({ credits_consumed: z.int().nonnegative() }),
+});
+
+const ErrorBodySchema = z
+  .object({
+    error_code: z.string().optional().catch(undefined),
+    request_id: z.string().optional().catch(undefined),
+  })
+  .catch({});
+
+export interface ContextDevRequest<T> {
+  operation: string;
+  method: "DELETE" | "GET" | "PATCH" | "POST";
+  path: `/${string}`;
+  body?: unknown;
+  schema: z.ZodType<T>;
+  timeoutMs?: number;
+}
+
+export interface ContextDevClient {
+  request<T>(request: ContextDevRequest<T>): Promise<T>;
+}
+
+function creditsUsed({ body, headers }: VendorAnswer): number {
+  const fromHeader = numericHeader(headers, "X-Credits-Used");
+
+  if (fromHeader !== null) {
+    return fromHeader;
+  }
+
+  const parsed = CreditsBodySchema.safeParse(body);
+  return parsed.success ? parsed.data.key_metadata.credits_consumed : 0;
+}
+
+export function contextDevClient(recordUsage: RecordUsage): ContextDevClient {
+  return {
+    request: async ({ operation, method, path, body, schema, timeoutMs = DEFAULT_TIMEOUT_MS }) => {
+      const call = { provider: "context_dev", operation } as const;
+      const answer = await sendVendorRequest({
+        ...call,
+        apiKey: env.CONTEXT_DEV_API_KEY,
+        method,
+        url: `${BASE_URL}${path}`,
+        body,
+        timeoutMs,
+      });
+      const credits = creditsUsed(answer);
+
+      await recordUsage({ ...call, units: credits, costMicros: credits * COST_MICROS_PER_CREDIT });
+
+      if (!answer.ok) {
+        const { error_code: code, request_id: requestId } = ErrorBodySchema.parse(answer.body);
+        throw statusError(call, answer, { code, requestId });
+      }
+
+      const parsed = schema.safeParse(answer.body);
+
+      if (!parsed.success) {
+        throw invalidResponseError(call, answer, parsed.error, false);
+      }
+
+      return parsed.data;
+    },
+  };
+}

@@ -1,0 +1,9 @@
+model ProviderHealth {
+  id             String        @id @default(uuid())
+  provider       UsageProvider @unique
+  failureCount   Int           @default(0)
+  suspendedUntil DateTime?
+  updatedAt      DateTime      @updatedAt
+
+  @@map("provider_health")
+}

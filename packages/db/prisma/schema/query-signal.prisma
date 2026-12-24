@@ -1,0 +1,13 @@
+model QuerySignal {
+  id        String   @id @default(uuid())
+  queryId   String
+  signalId  String
+  createdAt DateTime @default(now())
+
+  query  SignalQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  signal Signal      @relation(fields: [signalId], references: [id], onDelete: Cascade)
+
+  @@unique([queryId, signalId])
+  @@index([signalId])
+  @@map("query_signal")
+}

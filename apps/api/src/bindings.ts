@@ -2,12 +2,14 @@ import type {
   D1Database,
   DurableObjectNamespace,
   DurableObjectStub,
+  Queue,
   RateLimit,
   AbortSignal as WorkerAbortSignal,
 } from "@cloudflare/workers-types";
 import type { DurableObjectFetchStub } from "@huglead/shared/utils";
 import { env as workerEnv } from "cloudflare:workers";
 import * as z from "zod";
+import type { EngineMessage } from "./engine/messages.js";
 import { timeStage, type DurableObjectCallStage } from "./lib/request-timing.js";
 
 export const RATE_LIMIT_BINDING_NAMES = [
@@ -25,6 +27,7 @@ export type RateLimitBindingName = (typeof RATE_LIMIT_BINDING_NAMES)[number];
 export interface WorkerBindings extends Record<RateLimitBindingName, RateLimit> {
   CLAIMS: DurableObjectNamespace;
   DB: D1Database;
+  JOBS: Queue<EngineMessage>;
   RATE_LIMITER: DurableObjectNamespace;
 }
 

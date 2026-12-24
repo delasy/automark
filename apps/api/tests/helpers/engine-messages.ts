@@ -1,0 +1,23 @@
+import type {
+  EngineMessage,
+  EngineMessageOf,
+  EngineMessageType,
+} from "../../src/engine/messages.js";
+
+type MessageOfEachType = { [T in EngineMessageType]: EngineMessageOf<T> };
+
+export const messageOfType: MessageOfEachType = {
+  "profile.build": { type: "profile.build", productId: "product-1" },
+  "query.poll": { type: "query.poll", queryId: "query-1" },
+  "query.collect": { type: "query.collect", queryId: "query-1", externalRunId: "run-1" },
+  "signals.grade": {
+    type: "signals.grade",
+    productId: "product-1",
+    signalIds: ["signal-1", "signal-2"],
+  },
+  "lead.enrich": { type: "lead.enrich", leadId: "lead-1" },
+  "lead.draft": { type: "lead.draft", leadId: "lead-1" },
+  "digest.send": { type: "digest.send", teamId: "team-1" },
+};
+
+export const allMessages: readonly EngineMessage[] = Object.values(messageOfType);
