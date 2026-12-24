@@ -1,6 +1,8 @@
 ## Entity Contributor License Agreement (CCLA)
 
-Thank you for your interest in contributing to Huglead, owned by Aaron Delasy ("We" or "Us").
+Version 1.0, 24 December 2026
+
+Thank you for your interest in contributing to Huglead. This is an agreement between You and Aaron Delasy, an individual, or whoever takes over this Agreement under Section "Transfer" ("We" or "Us").
 
 The purpose of this contributor agreement ("Agreement") is to clarify and document the rights granted by contributors to Us. To make this document effective, please follow the instructions in [CONTRIBUTING.md](./CONTRIBUTING.md#sign-the-contributor-license-agreement).
 
@@ -16,7 +18,9 @@ FSFE's Fiduciary License Agreement (FLA) was created by the Free Software Founda
 
 This process only serves for the transfer of economic rights. So-called moral rights (e.g. author's right to be identified as author) remain with the original author(s) and are inalienable.
 
-### How to use this FLA
+This Agreement is adapted from the FLA. It lets Us license Material commercially as well, as long as We meet the obligations in Section "License obligations by Us".
+
+### How to use this Agreement
 
 This is the version of the Agreement for Legal Entities. It should be accepted by an individual authorized to enter into this Agreement on behalf of the Legal Entity, such as an officer or other authorized representative. By accepting this Agreement, You confirm that You have the authority to bind the Legal Entity and that Contributions Submitted to Us on behalf of the Legal Entity, including Contributions Submitted by Your Designated Employees, are covered by this Agreement. You provide Your acceptance and the list of Your Designated Employees by following the instructions in [CONTRIBUTING.md](./CONTRIBUTING.md#sign-the-contributor-license-agreement). If the Legal Entity does not own the Copyright in the entire Contribution, any other author of the Contribution should also sign the applicable Agreement. In any event, please contact Us at legal@huglead.com.
 
@@ -28,7 +32,7 @@ This is the version of the Agreement for Legal Entities. It should be accepted b
 
 **"Affiliate"** means any other Legal Entity that controls, is controlled by, or under common control with that Legal Entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such Legal Entity, whether by contract or otherwise, (ii) ownership of fifty percent (50%) or more of the outstanding shares or securities that vote to elect the management or other persons who direct such Legal Entity, or (iii) beneficial ownership of such entity.
 
-**"Contribution"** means any original work of authorship, including any original modifications or additions to an existing work of authorship, Submitted for inclusion into Material by You to Us, in which You own the Copyright.
+**"Contribution"** means any original work of authorship, including any original modifications or additions to an existing work of authorship, Submitted for inclusion into Material by You to Us, in which You own the Copyright or which the Copyright owner has authorized You to license under this Agreement.
 
 **"Copyright"** means all rights protecting works of authorship, including copyright, moral and neighboring rights, as appropriate, for the full term of their existence.
 
@@ -50,9 +54,11 @@ Subject to the terms and conditions of this Agreement, You hereby grant to Us a 
 - reproduce the Contribution in original or modified form,
 - distribute, to make the Contribution available to the public, display and publicly perform the Contribution in original or modified form.
 
+If the exclusive license does not take effect for any reason, such as a missing signature, You instead grant Us a non-exclusive license on the same terms.
+
 #### Moral rights
 
-Moral Rights remain unaffected to the extent they are recognized and not waivable by applicable law. Notwithstanding, You may add Your name to the attribution mechanism customarily used in the Materials You Contribute to, such as the header of the source code files of Your Contribution, and We will respect this attribution when using Your Contribution.
+Moral Rights remain unaffected to the extent they are recognized and not waivable by applicable law. Where they can be waived, You waive any You hold, will obtain the same waiver from each author of Your Contributions, and consent to everything this Agreement allows Us, Our successors and Our licensees to do. Notwithstanding, You may add Your name to the attribution mechanism customarily used in the Materials You Contribute to, such as the header of the source code files of Your Contribution, and We will respect this attribution when using Your Contribution.
 
 #### Copyright license back to You
 
@@ -70,11 +76,22 @@ This license back is limited to the Contribution and does not provide any rights
 
 #### Patent license
 
-Subject to the terms and conditions of this Agreement You hereby grant to Us and to recipients of Materials distributed by Us a worldwide, royalty-free, non-exclusive, perpetual and irrevocable (except as stated in Subsection "Revocation of patent license") patent license, with the right to transfer an unlimited number of non-exclusive licenses or to grant sublicenses to third parties, to make, have made, use, sell, offer for sale, import and otherwise transfer the Contribution and the Contribution in combination with any Material (and portions of such combination). This license applies to all patents owned or controlled by You, whether already acquired or hereafter acquired, that would be infringed by making, having made, using, selling, offering for sale, importing or otherwise transferring of Your Contribution(s) alone or by combination of Your Contribution(s) with any Material.
+Subject to the terms and conditions of this Agreement You hereby grant to Us and to recipients of Materials distributed by Us a worldwide, royalty-free, non-exclusive, perpetual and irrevocable (except as stated in Subsection "Revocation of patent license") patent license, with the right to transfer an unlimited number of non-exclusive licenses or to grant sublicenses to third parties, to make, have made, use, sell, offer for sale, import and otherwise transfer the Contribution and the Contribution in combination with any Material (and portions of such combination). This license applies to all patents owned or controlled by You, whether already acquired or hereafter acquired, that would be infringed by making, having made, using, selling, offering for sale, importing or otherwise transferring of Your Contribution(s) alone or by combination of Your Contribution(s) with any Material. It covers the same uses and licenses as the copyright license to Us, including commercial licenses and hosted versions with changes We do not publish.
 
 #### Revocation of patent license
 
 You reserve the right to revoke the patent license stated in Subsection "Patent license" if We make any infringement claim that is targeted at Your Contribution and not asserted for a Defensive Purpose. An assertion of claims of the Patents shall be considered for a "Defensive Purpose" if the claims are asserted against an entity that has filed, maintained, threatened, or voluntarily participated in a patent infringement lawsuit against Us or any of Our licensees.
+
+### Your representations
+
+Each time You Submit a Contribution, You represent and promise to Us that:
+
+- it is Your original creation, made by Your employees or by others for You,
+- You own the Copyright in it, or its owner has authorized You to grant the rights in this Agreement,
+- if a contractor, another company or anyone else has rights in it, they have given You permission to Submit it and grant these rights, or have given up their rights in it, and
+- You have told Us about any license, patent or other restriction You know of that applies to it.
+
+Sections "Disclaimer" and "Approximation of disclaimer and damage waiver" do not limit these promises.
 
 ### License obligations by Us
 
@@ -82,7 +99,9 @@ We may, but are under no obligation to, include the Contribution You Submitted t
 
 We agree to (sub)license the Contribution or any Materials containing, based on or derived from Your Contribution under the terms of any licenses that qualify as [Free Software](https://www.gnu.org/philosophy/free-sw.html) as defined by the Free Software Foundation and at the same time qualify as [Open Source](https://opensource.org/osd) as defined by the Open Source Initiative. For clarification, should We make available any Material under a non-free or non-open license, We must make a version of such Material available under a free and open license too.
 
-We agree to license patents owned or controlled by You only to the extent necessary to (sub)license Your Contribution(s) and the combination of Your Contribution(s) with the Material under the terms of any licenses the Free Software Foundation classifies as Free Software licenses and which are approved by the Open Source Initiative as Open Source licenses.
+We agree to license patents owned or controlled by You only to the extent necessary to (sub)license Your Contribution(s) and the combination of Your Contribution(s) with the Material under any license this Agreement allows, free or commercial.
+
+You grant Us the rights in this Agreement in return for Our promises in it, including the license back to You and the obligations in this Section. You and We agree that this is good consideration.
 
 ### Disclaimer
 
@@ -98,15 +117,23 @@ We agree to license patents owned or controlled by You only to the extent necess
 
 ### Term
 
-This Agreement shall come into effect upon Your acceptance of the terms and conditions.
+This Agreement shall come into effect upon Your acceptance of the terms and conditions, and covers every Contribution You Submit before or after that. You accept and sign it by posting the comment given in [CONTRIBUTING.md](./CONTRIBUTING.md#sign-the-contributor-license-agreement) with the full name of the individual who signs for You. A later version applies to You only if You accept it.
 
-This Agreement shall apply for the term of the copyright and patents licensed here. However, You shall have the right to terminate the Agreement if We do not fulfill the obligations as set forth in Section "License obligations by Us". Such termination must be made in writing.
+This Agreement shall apply for the term of the copyright and patents licensed here. However, You shall have the right to terminate the Agreement if We do not fulfill the obligations as set forth in Section "License obligations by Us" and do not put this right within 60 days after You notify Us in writing. Such termination must be made in writing.
 
-In the event of a termination of this Agreement Sections "Disclaimer", "Term" and "Miscellaneous" shall survive such termination and shall remain in full force thereafter. For the avoidance of doubt, Free and Open Source Software (sub)licenses that have already been granted for Contributions at the date of the termination shall remain in full force after the termination of this Agreement.
+In the event of a termination of this Agreement Sections "Your representations", "Disclaimer", "Term" and "Miscellaneous" shall survive such termination and shall remain in full force thereafter. For the avoidance of doubt, (sub)licenses, whether Free and Open Source Software or commercial, that have already been granted for Contributions at the date of the termination shall remain in full force after the termination of this Agreement.
+
+### Transfer
+
+We may transfer this Agreement, with all Our rights and obligations under it, to any person or company that takes over Huglead, including a company Aaron Delasy sets up. You agree to this in advance. From the transfer on, the new holder takes Our place and must meet Our obligations to You, and the previous holder is released from later ones. We will announce the transfer in Huglead's public repository, and You accept that as notice.
 
 ### Miscellaneous
 
 This Agreement sets out the entire agreement between You and Us for Your Contributions to Us and overrides all other agreements or understandings.
+
+This Agreement, and any dispute or claim connected with it, including a non-contractual one, is governed by the law of England and Wales. The courts of England and Wales have exclusive jurisdiction over any such dispute or claim.
+
+Only You and We can enforce this Agreement. Nobody else can enforce it under the Contracts (Rights of Third Parties) Act 1999, except that recipients of Materials may rely on the patent license granted to them. You and We may agree to change or end this Agreement without anyone else's consent.
 
 If any provision of this Agreement is found void and unenforceable, such provision will be replaced to the extent possible with a provision that comes closest to the meaning of the original provision and that is enforceable. The terms and conditions set forth in this Agreement shall apply notwithstanding any failure of essential purpose of this Agreement or any limited remedy to the maximum extent possible under law.
 
@@ -119,3 +146,7 @@ You authorize each individual listed (Your "Designated Employees") to Submit Con
 It is Your responsibility to keep the list of Your Designated Employees current and to notify Us of any change to that list or to the individual You have identified as Your point of contact. Until We receive notice of a change, We may rely on the most recent list You have provided. You agree to notify Us promptly when an individual is no longer authorized to Submit Contributions on Your behalf.
 
 Should You wish to Submit work that is not Your original creation, You may Submit it to Us separately, marking the work clearly and identifying its source and any license or other restriction of which You are aware. Any such work of which You are aware on the date You accept this Agreement should be identified in Your acceptance.
+
+---
+
+This document is adapted from the [Fiduciary License Agreement 2.1](https://contributoragreements.org/ca-cla-chooser/) by the Free Software Foundation Europe and ContributorAgreements.org, as changed by [Postiz](https://github.com/gitroomhq/postiz-app) and then by Huglead. They have not endorsed it. The text of this document is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not under Huglead's software license.
