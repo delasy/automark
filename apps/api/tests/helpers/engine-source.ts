@@ -92,6 +92,11 @@ export async function seedSubscriber(name: string): Promise<Subscriber> {
   });
 }
 
+export async function seedReadySubscriber(name: string): Promise<Subscriber> {
+  const { id } = await seedSubscriber(name);
+  return prisma.product.update({ where: { id }, data: { status: "ready" } });
+}
+
 export function phraseQuery(product: Subscriber, phrase: string) {
   return {
     product,

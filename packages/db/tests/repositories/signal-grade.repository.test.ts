@@ -256,4 +256,33 @@ describe("SignalGradeRepository on D1", () => {
       ["s_1", null],
     ]);
   });
+
+  it("deletes old grades without a lead, but not the one behind a lead's best signal", async () => {
+    for (const productId of ["p_low", "p_late", "p_ungraded", "p_lead", "p_unlinked"]) {
+      await subscribe(productId, "t_1");
+    }
+
+    await seedLinkedSignals(["s_1", "s_2"]);
+    await grades().createPending(PENDING);
+    await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_lead" });
+    await seedLead(
+      d1.client,
+      "l_2",
+      { teamId: "t_1", productId: "p_unlinked" },
+      { topSignalId: "s_1" },
+    );
+    await grades().complete(await gradeId("p_low", "s_1"), { gradedAt: NOW, score: 10 });
+    await grades().complete(await gradeId("p_low", "s_2"), { gradedAt: NOW, score: 10 });
+    await grades().complete(await gradeId("p_late", "s_1"), { gradedAt: LATER, score: 10 });
+    await grades().complete(await gradeId("p_lead", "s_1"), { gradedAt: NOW, leadId: "l_1" });
+    await grades().complete(await gradeId("p_unlinked", "s_1"), { gradedAt: NOW, score: 90 });
+    const before = await gradedPairs();
+
+    await expect(grades().deleteWithoutLead(LATER, 1)).resolves.toBe(1);
+    await expect(grades().deleteWithoutLead(LATER, 10)).resolves.toBe(1);
+
+    await expect(gradedPairs()).resolves.toEqual(
+      before.filter((pair) => !pair.startsWith("p_low ")),
+    );
+  });
 });

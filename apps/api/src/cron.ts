@@ -1,9 +1,12 @@
+import { deleteOldSignals } from "./engine/cleanup.js";
 import { dispatchDueQueries } from "./engine/dispatcher.js";
+import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { teamPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
   everyFiveMinutes: "*/5 * * * *",
+  everyMorning: "0 7 * * *",
 } as const;
 
 interface CronJob {
@@ -20,6 +23,20 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "engine-dispatch",
       run: () => dispatchDueQueries(),
+    },
+    {
+      name: "engine-replace-queries",
+      run: () => replaceDeadSearches(),
+    },
+  ],
+  [cronExpressions.everyMorning]: [
+    {
+      name: "engine-cleanup",
+      run: () => deleteOldSignals(),
+    },
+    {
+      name: "engine-restart-clocks",
+      run: () => restartClocks(),
     },
   ],
 };

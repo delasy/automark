@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SignalRepository, type SignalCreate } from "../../src/repositories/signal.repository.js";
-import { seedQuery, seedSignal } from "../helpers/d1-fixtures.js";
+import { seedLead, seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -99,6 +99,40 @@ describe("SignalRepository on D1", () => {
     await expect(signals().deleteByAuthorProfileUrl(ada)).resolves.toBe(2);
     await expect(signals().findByIds(["s_1", "s_2", "s_3"])).resolves.toMatchObject([
       { id: "s_3" },
+    ]);
+  });
+
+  it("deletes the oldest signals that led nowhere with what hangs on them, and counts only signals", async () => {
+    const owner = { productId: "p_1", teamId: "t_1" };
+    const storedAt = (day: number) => new Date(Date.UTC(2026, 4, day));
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    await seedQuery(d1.client, "q_1");
+
+    for (const [index, id] of ["graded_lead", "top_of_lead", "s_1", "s_2", "s_3"].entries()) {
+      await seedSignal(d1.client, id, { createdAt: storedAt(index + 1) });
+      await signals().linkToQuery("q_1", [id], NOW);
+    }
+
+    await seedLead(d1.client, "l_1", owner, { topSignalId: "top_of_lead" });
+    await d1.client.signalGrade.createMany({
+      data: [
+        { ...owner, signalId: "graded_lead", leadId: "l_1" },
+        { ...owner, signalId: "s_1" },
+        { ...owner, signalId: "s_2" },
+      ],
+    });
+
+    await expect(signals().deleteWithoutLead(storedAt(5), 1)).resolves.toBe(1);
+    await expect(signals().findByIds(["s_1", "s_2"])).resolves.toMatchObject([{ id: "s_2" }]);
+    await expect(signals().deleteWithoutLead(storedAt(5), 10)).resolves.toBe(1);
+    await expect(signals().deleteWithoutLead(storedAt(5), 10)).resolves.toBe(0);
+
+    const kept = ["graded_lead", "s_3", "top_of_lead"];
+    const links = await d1.client.querySignal.findMany();
+    expect(links.map(({ signalId }) => signalId).toSorted()).toEqual(kept);
+    await expect(d1.client.signalGrade.findMany()).resolves.toMatchObject([
+      { signalId: "graded_lead" },
     ]);
   });
 });

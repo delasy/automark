@@ -64,7 +64,11 @@ export {
 } from "./message-template.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
-export { ProductQueryRepository, type ProductQueryWithQuery } from "./product-query.repository.js";
+export {
+  ProductQueryRepository,
+  type DeadSearchLimits,
+  type ProductQueryWithQuery,
+} from "./product-query.repository.js";
 export {
   ProductRepository,
   type Product,

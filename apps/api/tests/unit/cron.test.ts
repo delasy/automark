@@ -5,15 +5,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { resetCloudflareFakes } from "../helpers/cloudflare-workers.js";
 
-const { mockCaptureException, mockDispatchDueQueries, mockTeamPlanBillingService } = vi.hoisted(
-  () => ({
-    mockCaptureException: vi.fn(),
-    mockDispatchDueQueries: vi.fn(async () => undefined),
-    mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
-  }),
-);
+const {
+  mockCaptureException,
+  mockDeleteOldSignals,
+  mockDispatchDueQueries,
+  mockReplaceDeadSearches,
+  mockRestartClocks,
+  mockTeamPlanBillingService,
+} = vi.hoisted(() => ({
+  mockCaptureException: vi.fn(),
+  mockDeleteOldSignals: vi.fn(async () => undefined),
+  mockDispatchDueQueries: vi.fn(async () => undefined),
+  mockReplaceDeadSearches: vi.fn(async () => undefined),
+  mockRestartClocks: vi.fn(async () => undefined),
+  mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
+}));
 
+vi.mock("../../src/engine/cleanup.js", () => ({ deleteOldSignals: mockDeleteOldSignals }));
 vi.mock("../../src/engine/dispatcher.js", () => ({ dispatchDueQueries: mockDispatchDueQueries }));
+vi.mock("../../src/engine/replace-searches.js", () => ({
+  replaceDeadSearches: mockReplaceDeadSearches,
+  restartClocks: mockRestartClocks,
+}));
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
@@ -47,11 +60,26 @@ describe("runCron", () => {
     expect(wranglerCrons().toSorted()).toEqual(Object.values(cronExpressions).toSorted());
   });
 
-  it("applies the due pending plan changes and dispatches the due searches every five minutes", async () => {
+  it("applies due plan changes, dispatches due searches and replaces dead ones every five minutes", async () => {
     await expect(runCron(cronExpressions.everyFiveMinutes)).resolves.toBeUndefined();
 
     expect(mockTeamPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
     expect(mockDispatchDueQueries).toHaveBeenCalledExactlyOnceWith();
+    expect(mockReplaceDeadSearches).toHaveBeenCalledExactlyOnceWith();
+    expect(mockDeleteOldSignals).not.toHaveBeenCalled();
+  });
+
+  it("restarts the clocks at 07:00 UTC even when the cleanup fails, and reports it", async () => {
+    const err = new Error("cleanup failed");
+    mockDeleteOldSignals.mockRejectedValueOnce(err);
+
+    await expect(runCron("0 7 * * *")).rejects.toThrow(AggregateError);
+
+    expect(mockCaptureException).toHaveBeenCalledExactlyOnceWith(err, {
+      extra: { cron: "0 7 * * *", job: "engine-cleanup" },
+    });
+    expect(mockRestartClocks).toHaveBeenCalledExactlyOnceWith();
+    expect(mockDispatchDueQueries).not.toHaveBeenCalled();
   });
 
   it("reports a failed job, runs the others and rejects with every failure", async () => {
