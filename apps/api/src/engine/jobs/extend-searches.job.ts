@@ -9,7 +9,6 @@ import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { enqueue } from "../enqueue.js";
 import type { QueryDescription } from "../fingerprint.js";
-import { leadsFound } from "../leads-found.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import { profileConstants } from "../profile/constants.js";
@@ -28,8 +27,8 @@ async function findProductShortOfLeads(productId: string): Promise<Product | nul
     return null;
   }
 
-  const counts = await repositories.lead.countByStatus(product.teamId, productId);
-  return leadsFound(counts) >= leadGoal || (await isSpendAlarmOn(new Date())) ? null : product;
+  const leads = await repositories.lead.countWithoutEngagement(productId);
+  return leads >= leadGoal || (await isSpendAlarmOn(new Date())) ? null : product;
 }
 
 async function planOrReportMissingKey(

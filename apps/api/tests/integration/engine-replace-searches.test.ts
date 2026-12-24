@@ -47,6 +47,15 @@ async function watch(product: Subscriber, phrase: string, since = START): Promis
   return query.id;
 }
 
+async function watchRival(product: Subscriber): Promise<void> {
+  const spec = {
+    type: "competitor",
+    domain: "rival.example",
+    linkedinUrl: "https://a.example/rival",
+  } as const;
+  await subscribeProduct({ product, source: "linkedin", kind: "engaging", spec }, START, sources);
+}
+
 async function findLead(product: Subscriber, queryId: string, now: Date): Promise<void> {
   await repositories.productQuery.recordGrades({
     graded: 1,
@@ -187,12 +196,13 @@ describe("replacing dead searches on D1 (integration)", () => {
     ]);
   });
 
-  it("drops without a replacement only while the product keeps another search", async () => {
+  it("drops without a replacement only while the product keeps another phrase", async () => {
     const covered = await seedReadySubscriber("covered");
     const bare = await seedReadySubscriber("bare");
     await watch(covered, "orbit dead");
     await watch(covered, "orbit young", day(1));
     await watch(bare, "orbit last");
+    await watchRival(bare);
     const plan = plannerOf();
 
     await replaceAt(day(7), plan);

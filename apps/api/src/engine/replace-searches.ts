@@ -81,9 +81,9 @@ async function subscribeToAll(
   return subscribed;
 }
 
-async function hasOtherSearch(productId: string, claimed: ReadonlySet<string>): Promise<boolean> {
+async function hasOtherPhrase(productId: string, claimed: ReadonlySet<string>): Promise<boolean> {
   const live = liveOf(await repositories.productQuery.listByProductId(productId));
-  return live.some(({ queryId }) => !claimed.has(queryId));
+  return live.some(({ query, queryId }) => query.spec.type === "phrase" && !claimed.has(queryId));
 }
 
 async function replaceSearchesOf(productId: string, context: ReplaceContext): Promise<void> {
@@ -110,7 +110,7 @@ async function replaceSearchesOf(productId: string, context: ReplaceContext): Pr
     return;
   }
 
-  if (planned.length === 0 && !(await hasOtherSearch(productId, claimed))) {
+  if (planned.length === 0 && !(await hasOtherPhrase(productId, claimed))) {
     reportMessage("Dead searches kept: they are the last and the plan is empty", "warning", {
       extra: { productId, searches: claimed.size },
     });

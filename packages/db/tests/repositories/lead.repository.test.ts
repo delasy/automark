@@ -376,6 +376,17 @@ describe("LeadRepository reads on D1", () => {
     await expect(leads().countByStatus("t_1", "p_1")).resolves.toEqual({ ...none, new: 2, won: 1 });
     await expect(leads().countByStatus("t_1", "p_2")).resolves.toEqual(none);
   });
+
+  it("counts a product's leads without the rejected and those found by engagement", async () => {
+    await seedSignal(d1.client, "s_engaging", { kind: "engaging" });
+    await seedOwnLead("l_asking", { topSignalId: "s_1" });
+    await seedOwnLead("l_without_signal", { status: "won" });
+    await seedOwnLead("l_engaging", { topSignalId: "s_engaging" });
+    await seedOwnLead("l_rejected", { status: "rejected", topSignalId: "s_1" });
+    await seedLead(d1.client, "l_other", { teamId: "t_2", productId: "p_2" });
+
+    await expect(leads().countWithoutEngagement("p_1")).resolves.toBe(2);
+  });
 });
 
 describe("LeadRepository.deleteByProfileUrl on D1", () => {

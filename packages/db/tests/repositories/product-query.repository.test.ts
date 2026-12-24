@@ -167,6 +167,13 @@ describe("dead searches on D1", () => {
       new: { subscription: { subscribedAt: daysAgo(7, 1) } },
       new_lead: { subscription: { lastLeadAt: daysAgo(7, 1) } },
       dropped: { subscription: { droppedAt: daysAgo(1) }, product: { status: "paused" } },
+      rival: {
+        query: {
+          lastRunAt: daysAgo(1),
+          source: "linkedin",
+          spec: { type: "competitor", domain: "rival.example", linkedinUrl: "https://a.example" },
+        },
+      },
     };
     const unfair: Record<string, JudgedSearch> = {
       silent_source: { query: { source: "x" } },

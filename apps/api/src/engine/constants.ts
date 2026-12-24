@@ -20,6 +20,8 @@ export const engineConstants = {
   graderModel: "deepseek/deepseek-v4.1-flash-1214",
   leadScoreThreshold: 70,
   scoreWeights: { intent: 0.6, fit: 0.4 },
+  describedNeedIntent: 70,
+  notBuyerMaxIntent: 10,
   whyNowMaxLength: 140,
   gradeExamplesPerOutcome: 10,
   lowGradeRetentionMs: time.THIRTY_DAYS,

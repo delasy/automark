@@ -227,6 +227,32 @@ describe("gradeSignals", () => {
     expect(grades.get("signal-1")?.company).toBe(name);
   });
 
+  it.each([
+    ["linkedin", "engaging", "describing", "", 70],
+    ["linkedin", "asking", "engaging", "", 40],
+    ["web", "funding", "launch", "Lumen Labs", 70],
+    ["web", "funding", "funding", "Orbit", 40],
+  ] as const)(
+    "scores a %s match found as %s, graded as %s with the company %j, with %i",
+    async (source, foundAs, kind, company, score) => {
+      const isWeb = source === "web";
+      answerGrades(() => [gradeFor({ ref: 1 }, { company, fit: 70, intent: 20, kind })]);
+
+      const grades = await grade([
+        {
+          ...signal,
+          source,
+          kind: foundAs,
+          text: "Lumen Labs raised a seed round",
+          authorHeadline: isWeb ? null : "Operations lead",
+          companyName: null,
+        },
+      ]);
+
+      expect(grades.get("signal-1")).toMatchObject({ fit: 70, intent: 20, kind, score });
+    },
+  );
+
   it("never returns a reason with a link, a line break or more than 140 characters", async () => {
     const piece = fc.constantFrom(
       ..."ab:/.\u200B\n ",
