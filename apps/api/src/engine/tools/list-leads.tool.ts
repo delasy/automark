@@ -1,6 +1,7 @@
 import { LeadStatus, type LeadWithContext, type MessageTemplate, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import {
   describeLead,
@@ -10,7 +11,6 @@ import {
   LEADS_IN_PREPARATION,
   topGradeOf,
 } from "./lead-answer.js";
-import { NO_PRODUCT, productNotFound } from "./product-answer.js";
 
 const EXCERPT_MAX_LENGTH = 500;
 

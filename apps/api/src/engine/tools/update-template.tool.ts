@@ -6,17 +6,22 @@ import {
   rewriteNow,
   type TemplateChange,
 } from "../drafting/change-template.js";
-import { draftingConstants, templatePlaceholders } from "../drafting/constants.js";
+import {
+  draftingConstants,
+  placeholderPattern,
+  templatePlaceholders,
+} from "../drafting/constants.js";
+import { findTeamProduct } from "../profile/team-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool, ToolError } from "./define-tool.js";
 import { describeMessages, LEADS_IN_PREPARATION } from "./lead-answer.js";
-import { describeTemplate, productNotFound } from "./product-answer.js";
+import { describeTemplate } from "./template-answer.js";
 
 const { instructionsMaxLength, templateMaxLength } = draftingConstants;
 
-const PLACEHOLDER_NAMES = Object.keys(templatePlaceholders);
-const PLACEHOLDERS = new RegExp(`\\{(?:${PLACEHOLDER_NAMES.join("|")})\\}`, "g");
-const ALLOWED_PLACEHOLDERS = PLACEHOLDER_NAMES.map((name) => `{${name}}`).join(", ");
+const ALLOWED_PLACEHOLDERS = Object.keys(templatePlaceholders)
+  .map((name) => `{${name}}`)
+  .join(", ");
 const BRACES = /[{}]/;
 
 function assertText(channel: MessageChannel, text: string): void {
@@ -29,7 +34,7 @@ function assertText(channel: MessageChannel, text: string): void {
     );
   }
 
-  if (BRACES.test(text.replace(PLACEHOLDERS, ""))) {
+  if (BRACES.test(text.replace(placeholderPattern, ""))) {
     throw new ToolError(
       "invalid_input",
       `The only placeholders are ${ALLOWED_PLACEHOLDERS}. Take every other { and } out of the text.`,
@@ -109,12 +114,7 @@ export const updateTemplateTool = defineTool({
   hints: { readOnly: false, destructive: true },
   requiresPlan: true,
   handler: async ({ teamId }, { channel, instructions, product_id: productId, text }) => {
-    const product = await repositories.product.findByIdAndTeamId(productId, teamId);
-
-    if (product === null) {
-      throw productNotFound();
-    }
-
+    const product = await findTeamProduct(teamId, productId);
     const change = checkedChange(channel, { instructions, text });
     const template = await changeTemplate(product.id, channel, change);
 

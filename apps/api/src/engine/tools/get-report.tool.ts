@@ -6,9 +6,9 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { findTeamProduct } from "../profile/team-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
-import { productNotFound } from "./product-answer.js";
 
 const MAX_SEARCHES = 20;
 const MAX_MESSAGES = 5;
@@ -71,11 +71,8 @@ export const getReportTool = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
   handler: async ({ teamId }, { days, product_id: productId }) => {
-    if (
-      productId !== undefined &&
-      (await repositories.product.findByIdAndTeamId(productId, teamId)) === null
-    ) {
-      throw productNotFound();
+    if (productId !== undefined) {
+      await findTeamProduct(teamId, productId);
     }
 
     const period = { foundAfter: new Date(Date.now() - days * time.ONE_DAY), productId, teamId };

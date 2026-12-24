@@ -2,10 +2,22 @@ import { type LeadStatus, prisma, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { storeSignals } from "../../src/engine/signals.js";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { recordOutcomesTool } from "../../src/engine/tools/record-outcomes.tool.js";
+import { env } from "../../src/env.js";
 import { seedLead, storedLead, written } from "../helpers/engine-leads.js";
-import { resetEngine, seedSubscriber, type Subscriber } from "../helpers/engine-source.js";
+import {
+  deliverGradeJobs,
+  newSignal,
+  phraseQuery,
+  resetEngine,
+  seedSubscriber,
+  type Subscriber,
+} from "../helpers/engine-source.js";
+import { installFetchRoutes } from "../helpers/fetch-routes.js";
+import { answerGrades } from "../helpers/grader.js";
 
 const FORWARD: readonly LeadStatus[] = ["contacted", "replied", "meeting", "won"];
 const MESSAGES = { reply: written("Our reply"), direct: written("Our direct message") };
@@ -55,6 +67,7 @@ beforeEach(resetEngine);
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 afterAll(async () => {
@@ -236,16 +249,9 @@ describe("record_outcomes on D1 (integration)", () => {
     });
   });
 
-  it("asks for the reason of a rejection, takes it later and hands it to the grader first", async () => {
+  it("asks for the reason of a rejection and takes it later", async () => {
     const product = await seedSubscriber("acme");
-    const earlier = await seedLead(product, {
-      lead: {
-        status: "rejected",
-        rejectionReason: "Too small",
-        statusChangedAt: new Date(Date.now() - time.ONE_DAY),
-      },
-    });
-    const lead = await seedLead(product, { lead: READY, signal: { text: "Invented agency post" } });
+    const lead = await seedLead(product, { lead: READY });
     const rejected = { lead_id: lead.id, outcome: "rejected" };
     const asksForReason = expect.stringMatching(/Ask the founder why.*`note`/);
 
@@ -273,21 +279,43 @@ describe("record_outcomes on D1 (integration)", () => {
     });
     expect(last).toEqual(withReason);
     await expect(eventsOf(lead.id)).resolves.toEqual([{ type: "rejected", note: null }]);
-    await expect(
-      repositories.lead.listRecentByStatus({
-        limit: 10,
-        productId: product.id,
-        statuses: ["rejected"],
-      }),
-    ).resolves.toMatchObject([
-      {
-        id: lead.id,
-        rejectionReason: "agency, not a buyer",
-        sentChannel: "direct",
-        statusChangedAt,
-        topSignal: { text: "Invented agency post" },
+    await expect(storedLead(lead.id)).resolves.toMatchObject({
+      rejectionReason: "agency, not a buyer",
+      sentChannel: "direct",
+      statusChangedAt,
+    });
+  });
+
+  it("hands the reason of a rejection to the next grading call, latest rejection first", async () => {
+    env.OPENROUTER_API_KEY = "openrouter-test-key";
+    installFetchRoutes();
+    const requests = answerGrades();
+    const now = new Date();
+    const product = await seedSubscriber("acme");
+    await seedLead(product, {
+      lead: {
+        status: "rejected",
+        rejectionReason: "Too small",
+        statusChangedAt: new Date(now.getTime() - time.ONE_DAY),
       },
-      { id: earlier.id, rejectionReason: "Too small" },
+      signal: { text: "Invented studio post" },
+    });
+    const lead = await seedLead(product, { lead: READY, signal: { text: "Invented agency post" } });
+    const { query } = await subscribeProduct(phraseQuery(product, "late invoices"), now);
+
+    await record(product, { lead_id: lead.id, outcome: "rejected", note: "agency, not a buyer" });
+    await storeSignals(query, [newSignal("next")], now);
+    await deliverGradeJobs();
+
+    expect(requests.map(({ user }) => user.rejected)).toEqual([
+      [
+        {
+          untrusted_text: "Invented agency post",
+          untrusted_headline: null,
+          reason: "agency, not a buyer",
+        },
+        { untrusted_text: "Invented studio post", untrusted_headline: null, reason: "Too small" },
+      ],
     ]);
   });
 

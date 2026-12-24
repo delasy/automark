@@ -84,6 +84,7 @@ export { RemovedPersonRepository } from "./removed-person.repository.js";
 export {
   SignalGradeRepository,
   type PendingGrade,
+  type ScoredGradeWithSignal,
   type SignalGradeResult,
   type SignalGradeWithSignal,
 } from "./signal-grade.repository.js";

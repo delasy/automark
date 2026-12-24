@@ -25,3 +25,8 @@ export const templatePlaceholders = {
   signal: "what the person said or did, in a few words",
   offer: "what the product offers, in one short clause",
 } as const;
+
+export const placeholderPattern = new RegExp(
+  `\\{(?:${Object.keys(templatePlaceholders).join("|")})\\}`,
+  "g",
+);

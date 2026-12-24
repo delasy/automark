@@ -5,7 +5,8 @@ import { failNextSend, sentJobs, env as workerEnv } from "../helpers/cloudflare-
 import type { LeadSeed } from "../helpers/engine-leads.js";
 import type { Subscriber } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
-import { COMPLETIONS_URL, fails, serveWriter, writes } from "../helpers/lead-writer.js";
+import { fails, serveWriter, writes } from "../helpers/lead-writer.js";
+import { COMPLETIONS_URL } from "../helpers/openrouter.js";
 
 const { OPENROUTER_KEY, mockReportError, mockReportMessage } = vi.hoisted(() => {
   const key = "openrouter-test-key";

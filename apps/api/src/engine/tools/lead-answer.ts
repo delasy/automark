@@ -6,10 +6,8 @@ import {
   type SignalGradeWithSignal,
 } from "@huglead/db";
 import { leadChannels } from "../drafting/channels.js";
-import { cleanUntrustedText } from "../untrusted-text.js";
+import { cleanUntrustedField, cleanUntrustedText } from "../untrusted-text.js";
 import { parseWebUrl } from "../web-url.js";
-
-const PERSON_MAX_LENGTH = 300;
 
 export const LEADS_IN_PREPARATION = { status: "working", check_again_in_seconds: 60 } as const;
 
@@ -20,12 +18,9 @@ function profileUrlOf({ person, personKey }: LeadWithContext): string | null {
   return person?.profileUrl ?? (parseWebUrl(personKey) === null ? null : personKey);
 }
 
-function oneLine(parts: ReadonlyArray<string | null | undefined>): string {
-  const known = parts
-    .map((part) => cleanUntrustedText(part ?? "", PERSON_MAX_LENGTH).replace(/\s+/g, " "))
-    .filter((part) => part !== "");
-
-  return cleanUntrustedText(known.join(", "), PERSON_MAX_LENGTH);
+function oneLine(parts: ReadonlyArray<string | null | undefined>): string | null {
+  const known = parts.map(cleanUntrustedField).filter((part) => part !== null);
+  return cleanUntrustedField(known.map((part) => part.replace(/\s+/g, " ")).join(", "));
 }
 
 function describePerson(lead: LeadWithContext) {
@@ -36,8 +31,7 @@ function describePerson(lead: LeadWithContext) {
     oneLine([topSignal?.authorName, topSignal?.authorHeadline]) ||
     oneLine([topSignal?.authorHandle]) ||
     oneLine([topSignal?.companyName]) ||
-    oneLine([topSignal?.companyDomain]) ||
-    null;
+    oneLine([topSignal?.companyDomain]);
 
   return profileUrl === null && description === null
     ? null

@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  type FilterableSignal,
+  type FilterProfile,
+  findFilterReason,
+} from "../../../../src/engine/grading/free-filters.js";
+
+const POSTED_AFTER = new Date("2026-12-10T12:00:00.000Z");
+
+const signal: FilterableSignal = {
+  authorHeadline: null,
+  authorProfileUrl: null,
+  companyDomain: null,
+  companyName: null,
+  kind: "asking",
+  postedAt: POSTED_AFTER,
+  text: "Which tracker starts fast on an old laptop",
+};
+
+const product: FilterProfile = {
+  name: "Nova Desk",
+  url: "https://www.novadesk.example/pricing",
+  competitors: [
+    { name: "Rival", domain: "rival", linkedinUrl: null },
+    {
+      name: "Orbit",
+      domain: "https://www.orbit.example",
+      linkedinUrl: "https://www.linkedin.com/company/Orbit/",
+    },
+  ],
+  exclusions: ["art", "Job Board", "!"],
+};
+
+function reasonFor(data: Partial<FilterableSignal>, profile: Partial<FilterProfile> = {}) {
+  return findFilterReason({ ...signal, ...data }, { ...product, ...profile }, POSTED_AFTER);
+}
+
+describe("findFilterReason", () => {
+  it("keeps a signal of exactly the oldest age and filters an older one first of all", () => {
+    expect(reasonFor({})).toBeNull();
+    expect(
+      reasonFor({ postedAt: new Date(POSTED_AFTER.getTime() - 1), companyName: "Nova Desk" }),
+    ).toBe("too_old");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { companyDomain: "novadesk.example" },
+    { companyDomain: "https://careers.NovaDesk.example/jobs" },
+    { companyName: "NOVA desk" },
+    { authorHeadline: "Engineer | Head of Sales at Nova Desk" },
+  ])("filters the product's own company: %j", (data) => {
+    expect(reasonFor(data)).toBe("own_company");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { companyDomain: "app.orbit.example" },
+    { companyName: "orbit" },
+    { companyName: "Rival" },
+    { authorHeadline: "Building things · CTO @Orbit" },
+    { authorHeadline: "Former teacher, now at ORBIT" },
+    { authorProfileUrl: "https://de.linkedin.com/company/orbit" },
+  ])("filters a competitor's employee: %j", (data) => {
+    expect(reasonFor(data)).toBe("competitor_employee");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { companyDomain: "notorbit.example" },
+    { companyDomain: "rival" },
+    { companyName: "Orbit Labs" },
+    { authorHeadline: "Former sales lead at Orbit | CEO at Nova" },
+    { authorHeadline: "ex-Orbit, previously at Rival" },
+    { authorHeadline: "Orbit power user at Orbital" },
+    { authorProfileUrl: "https://linkedin.com/company/orbital" },
+    { authorProfileUrl: "orbit" },
+  ])("keeps someone who only looks related: %j", (data) => {
+    expect(reasonFor(data)).toBeNull();
+  });
+
+  it("matches no one by a name without letters or by a URL without a domain", () => {
+    expect(
+      reasonFor(
+        { authorHeadline: "Lead at Tern", companyDomain: "tern.example", companyName: "—" },
+        { name: "?!", url: "https://localhost" },
+      ),
+    ).toBeNull();
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { text: "Looking for ART supplies" },
+    { text: "We run a job-board for nurses" },
+    { authorHeadline: "Art director" },
+    { companyName: "Tern Job Board" },
+  ])("filters an excluded word or phrase: %j", (data) => {
+    expect(reasonFor(data)).toBe("excluded_word");
+  });
+
+  it("does not find an excluded phrase across two fields or with a word in between", () => {
+    expect(reasonFor({ text: "Hate this job", authorHeadline: "Board member" })).toBeNull();
+    expect(reasonFor({ text: "This job needs a board" })).toBeNull();
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { text: "Try our tracker, DM us!" },
+    { text: "Check out our tracker: https://tern.example" },
+    { kind: "engaging", text: "Use my code TERN at www.tern.example" },
+  ])("filters a vendor promoting itself: %j", (data) => {
+    expect(reasonFor(data)).toBe("vendor_promotion");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { text: "Try our tracker" },
+    { text: "Try our tracker, then try our app" },
+    { text: "Is there a tracker that says more than try our app or DM us?" },
+    { text: "My notes: https://tern.example" },
+    { kind: "launch", text: "Try our tracker, DM us!" },
+  ])("keeps what is not plainly a promotion: %j", (data) => {
+    expect(reasonFor(data)).toBeNull();
+  });
+});

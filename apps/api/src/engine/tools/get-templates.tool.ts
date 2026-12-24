@@ -1,8 +1,9 @@
 import { MessageChannel, repositories } from "@huglead/db";
 import * as z from "zod";
 import { draftingConstants, templatePlaceholders } from "../drafting/constants.js";
+import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
-import { describeTemplate, NO_PRODUCT, productNotFound } from "./product-answer.js";
+import { describeTemplate } from "./template-answer.js";
 
 const STILL_READING =
   "A product with an empty `templates` list has none yet, because its website is still being read: call get_product to see how far it is.";
