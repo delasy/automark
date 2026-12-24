@@ -1,0 +1,64 @@
+packages/ui/src/components/ClaudeLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-18
+packages/ui/src/components/GrokLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-26
+apps/web/src/components/connect/ConnectTabs.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 1-27
+packages/ui/src/index.ts
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 11-14,16
+apps/web/src/hooks/useUrlHash.ts
+  s_c8ce0f90135e56::t_d429231ddaa954 1-13,19,25-27,29-50
+  s_c8ce0f90135e56::t_fecdf67175bf1e 14-16,20-24,28
+  s_c8ce0f90135e56::t_f91bee3c523dc2 17-18
+apps/web/tests/landing.spec.ts
+  s_c8ce0f90135e56::t_99fb4f41f4c4a3 143-146
+  s_c8ce0f90135e56::t_9e3ba8eed41e21 4,187-189,193-194,200-201,204-205,215,221-222
+  s_c8ce0f90135e56::t_5a986279744e24 159-162,165,174-175,179-186,190-192,195-199,202-203,206-214,216-220,223
+apps/web/src/components/connect/ConnectCopyField.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 1-51,53-54,56-59,61-66,68-83
+  s_c8ce0f90135e56::t_6f4215436e8f14 60,67
+  s_c8ce0f90135e56::t_5a986279744e24 52,55
+apps/web/tests/support/tabs.ts
+  s_c8ce0f90135e56::t_9e3ba8eed41e21 1-15
+packages/ui/src/components/ChatGptLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-18
+apps/web/src/components/connect/ConnectAssistantLogo.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 1-21
+apps/web/src/components/connect/ConnectCard.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 1-34,36-38
+  s_c8ce0f90135e56::t_aec7564428c8ae 35
+packages/ui/src/components/GeminiLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-144
+apps/web/src/components/connect/ConnectAssistantSteps.tsx
+  s_c8ce0f90135e56::t_99fb4f41f4c4a3 21-23,51
+  s_c8ce0f90135e56::t_d429231ddaa954 1-20,24-50,52-60
+apps/web/src/app/(public)/connect/page.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 2,4,22,27-29,31
+packages/ui/src/components/Tabs.tsx
+  s_c8ce0f90135e56::t_d429231ddaa954 14-15,52,61,93-106,122-123,125-126,150,155,162-164
+  s_c8ce0f90135e56::t_99fb4f41f4c4a3 124
+  s_c8ce0f90135e56::t_ab3e7780d1cc1d 156-161
+apps/web/src/content/connect-assistants.ts
+  s_c8ce0f90135e56::t_d429231ddaa954 1-2,8-12,14-15,19,22-25,31-37,50-58,68-76,87-95,106-110,117-125
+  s_c8ce0f90135e56::t_9d8f9e640988d6 126
+packages/ui/src/components/AntigravityLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-158
+packages/ui/src/components/GlowLogo.tsx
+  s_c8ce0f90135e56::t_cf9de7251fcbf3 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7934174f009539a6463878366e25328a2ba32ebb",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
