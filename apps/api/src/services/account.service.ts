@@ -15,6 +15,7 @@ import { auth } from "../lib/auth.js";
 import { runInBackground } from "../lib/background.js";
 import { reportError } from "../lib/error-reporting.js";
 import { revokeGoogleAccountTokens } from "../lib/google-account-revoke.js";
+import { magicLinkSendThrottle } from "../lib/magic-link-throttle.js";
 
 export class AccountService {
   public async resolveLoginMethod(
@@ -27,16 +28,20 @@ export class AccountService {
       select: { accounts: { select: { providerId: true, password: true } } },
     });
 
-    if (!user) {
-      return "no_account";
-    }
-
-    const hasPassword = user.accounts.some(
+    const hasPassword = user?.accounts.some(
       (account) => account.providerId === CREDENTIAL_PROVIDER_ID && account.password !== null,
     );
 
-    if (hasPassword) {
+    if (hasPassword === true) {
       return "password";
+    }
+
+    if (!(await magicLinkSendThrottle.tryAcquire(email))) {
+      throw new HTTPException(httpStatus.TOO_MANY_REQUESTS, { message: errors.TOO_MANY_REQUESTS });
+    }
+
+    if (!user) {
+      return "no_account";
     }
 
     runInBackground(this.sendMagicLink(email, headers, returnPath), { stage: "magic-link-send" });

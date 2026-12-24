@@ -27,7 +27,6 @@ const {
   mockSendPasswordReset,
   mockSendPasswordChanged,
   mockSendMagicLink,
-  mockTryAcquire,
   mockChangeEmailConfirmationTryAcquire,
   mockChangeEmailVerificationTryAcquire,
   mockStoreFromExternalUrl,
@@ -50,7 +49,6 @@ const {
     mockSendPasswordReset: vi.fn<() => Promise<void>>(),
     mockSendPasswordChanged: vi.fn<() => Promise<void>>(),
     mockSendMagicLink: vi.fn<() => Promise<void>>(),
-    mockTryAcquire: vi.fn<(email: string) => Promise<boolean>>(),
     mockChangeEmailConfirmationTryAcquire: vi.fn<(userId: string) => Promise<boolean>>(),
     mockChangeEmailVerificationTryAcquire: vi.fn<(userId: string) => Promise<boolean>>(),
     mockStoreFromExternalUrl:
@@ -113,10 +111,6 @@ vi.mock("../../../src/services/email.service.js", () => ({
 
 vi.mock("../../../src/services/avatar.service.js", () => ({
   avatarService: { storeFromExternalUrl: mockStoreFromExternalUrl },
-}));
-
-vi.mock("../../../src/lib/magic-link-throttle.js", () => ({
-  magicLinkSendThrottle: { tryAcquire: mockTryAcquire },
 }));
 
 vi.mock("../../../src/lib/change-email-throttle.js", () => ({
@@ -300,8 +294,7 @@ describe("lib/auth", () => {
     expect(mockSendPasswordChanged).toHaveBeenCalledWith("alice@huglead.com");
   });
 
-  it("sends the magic link to the email service in the background once the send throttle allows it", async () => {
-    mockTryAcquire.mockResolvedValueOnce(true);
+  it("sends the magic link to the email service in the background", async () => {
     mockSendMagicLink.mockResolvedValueOnce(undefined);
 
     await getConfig().sendMagicLink({
@@ -310,28 +303,14 @@ describe("lib/auth", () => {
     });
     await settleBackgroundWork();
 
-    expect(mockTryAcquire).toHaveBeenCalledWith("alice@huglead.com");
     expect(mockSendMagicLink).toHaveBeenCalledWith(
       "alice@huglead.com",
       "https://api.huglead.com/api/auth/magic-link/verify?token=m",
     );
   });
 
-  it("sends nothing while the email's send throttle refuses", async () => {
-    mockTryAcquire.mockResolvedValueOnce(false);
-
-    await getConfig().sendMagicLink({
-      email: "alice@huglead.com",
-      url: "https://api.huglead.com/api/auth/magic-link/verify?token=m",
-    });
-    await settleBackgroundWork();
-
-    expect(mockSendMagicLink).not.toHaveBeenCalled();
-  });
-
   it("answers the magic-link send at once and reports a failed background send", async () => {
     const error = new Error("provider rejected magic link");
-    mockTryAcquire.mockResolvedValueOnce(true);
     mockSendMagicLink.mockRejectedValueOnce(error);
 
     await expect(

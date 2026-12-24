@@ -1,7 +1,7 @@
 import { cimd } from "@better-auth/cimd";
 import { mcp } from "@better-auth/mcp";
 import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
-import type { PrismaClient } from "@huglead/db";
+import type { OauthRefreshToken, PrismaClient } from "@huglead/db";
 import {
   GOOGLE_PROVIDER_ID,
   time,
@@ -98,9 +98,11 @@ export interface AuthConfig {
   mcpResource: string;
   oauthLoginPage: string;
   oauthConsentPage: string;
+  errorPage: string;
   fetchClientMetadataResource: ClientMetadataResourceFetch;
   onUserCreated: (params: UserCreatedParams) => void;
   onSessionUser: (userId: string) => void;
+  runInBackground: (task: Promise<unknown>) => void;
 }
 
 const CHANGE_PASSWORD_PATH = "/change-password";
@@ -108,7 +110,9 @@ const UPDATE_USER_PATH = "/update-user";
 const VERIFY_EMAIL_PATH = "/verify-email";
 const REVOKE_SESSIONS_PATH = "/revoke-sessions";
 const REVOKE_OTHER_SESSIONS_PATH = "/revoke-other-sessions";
+const MAGIC_LINK_SEND_PATH = "/sign-in/magic-link";
 const MAGIC_LINK_VERIFY_PATH = "/magic-link/verify";
+const TOKEN_PATH = "/oauth2/token";
 const CONSENT_PATH = "/oauth2/consent";
 const UPDATE_CONSENT_PATH = "/oauth2/update-consent";
 const DELETE_CONSENT_PATH = "/oauth2/delete-consent";
@@ -132,7 +136,7 @@ const UNAUTHORIZED: ErrorCode = "UNAUTHORIZED";
 
 const UpdateUserImageBodySchema = z.looseObject({ image: z.unknown() });
 
-const RevokeOtherSessionsBodySchema = z.looseObject({ revokeOtherSessions: z.literal(true) });
+const IssuedRefreshTokenSchema = z.looseObject({ refresh_token: z.string() });
 
 const RepeatableQueryParamSchema = z.union([z.string(), z.tuple([z.string()], z.string())]);
 
@@ -163,6 +167,10 @@ interface VerifyEmailLink {
   callbackURL: string | undefined;
   callbackRepeated: boolean;
   change: EmailChangeToken | null;
+}
+
+export interface RequestOverride {
+  context: Record<string, unknown>;
 }
 
 interface QueryParamValue {
@@ -276,19 +284,40 @@ export async function deletePasswordResetTokens(
 }
 
 async function disconnectAssistants(
-  prisma: Pick<PrismaClient, "oauthConsent" | "oauthRefreshToken">,
+  prisma: Pick<PrismaClient, "oauthClient" | "oauthConsent" | "oauthRefreshToken">,
   userId: string,
 ): Promise<void> {
-  await Promise.all([
-    prisma.oauthRefreshToken.deleteMany({ where: { userId } }),
-    prisma.oauthConsent.deleteMany({ where: { userId } }),
-  ]);
+  await prisma.oauthClient.updateMany({
+    where: { clientDiscoveryId: null, consents: { some: { userId } } },
+    data: { updatedAt: new Date() },
+  });
+  await prisma.oauthConsent.deleteMany({ where: { userId } });
+  await prisma.oauthRefreshToken.deleteMany({ where: { userId } });
 }
 
-async function requireStoredSession(ctx: GenericEndpointContext): Promise<void> {
-  const session = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+async function agreedBefore(
+  prisma: Pick<PrismaClient, "oauthConsent">,
+  { clientId, createdAt, userId }: Pick<OauthRefreshToken, "clientId" | "createdAt" | "userId">,
+): Promise<boolean> {
+  const count = await prisma.oauthConsent.count({
+    where: {
+      userId,
+      clientId,
+      createdAt: { lt: new Date(createdAt.getTime() + time.ONE_SECOND) },
+    },
+  });
 
-  if (session === null) {
+  return count > 0;
+}
+
+async function readStoredSession(ctx: GenericEndpointContext) {
+  return getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+}
+
+type StoredSession = Awaited<ReturnType<typeof readStoredSession>>;
+
+async function requireStoredSession(ctx: GenericEndpointContext): Promise<void> {
+  if ((await readStoredSession(ctx)) === null) {
     throw APIError.from("UNAUTHORIZED", { code: UNAUTHORIZED, message: "Unauthorized" });
   }
 }
@@ -336,9 +365,8 @@ export const createAuth = (config: AuthConfig) => {
     token: string,
     callbackURL: string | undefined,
     approval: EmailChangeToken,
+    session: StoredSession,
   ) => {
-    const session = await getSessionFromCtx(ctx);
-
     if (session !== null && session.user.id !== approval.userId) {
       return;
     }
@@ -354,13 +382,11 @@ export const createAuth = (config: AuthConfig) => {
     throw invalidLinkRefusal(ctx, callbackURL);
   };
 
-  const beforeVerifyEmail = async (ctx: GenericEndpointContext) => {
-    const link = await readVerifyEmailLink(ctx.query, config.secret);
-
-    if (link === null) {
-      return undefined;
-    }
-
+  const checkVerifyEmailLink = async (
+    ctx: GenericEndpointContext,
+    link: VerifyEmailLink,
+    session: StoredSession,
+  ) => {
     const { query, token, tokenRepeated, callbackURL, callbackRepeated, change } = link;
 
     if (change === null) {
@@ -376,13 +402,30 @@ export const createAuth = (config: AuthConfig) => {
         throw redirectInvalidEmailChangeLink(ctx);
       }
 
-      await consumeEmailChangeApproval(ctx, token, callbackURL, change);
+      await consumeEmailChangeApproval(ctx, token, callbackURL, change, session);
       return undefined;
     }
 
     return callbackURL === undefined
       ? undefined
       : { context: { query: { ...query, token, callbackURL: config.emailChangedCallbackURL } } };
+  };
+
+  const beforeVerifyEmail = async (
+    ctx: GenericEndpointContext,
+  ): Promise<RequestOverride | undefined> => {
+    const link = await readVerifyEmailLink(ctx.query, config.secret);
+
+    if (link === null) {
+      return undefined;
+    }
+
+    const session = await readStoredSession(ctx);
+    const checked = await checkVerifyEmailLink(ctx, link, session);
+
+    return session === null
+      ? { context: { ...checked?.context, headers: new Headers({ cookie: "" }) } }
+      : checked;
   };
 
   const afterVerifyEmail = async (ctx: HookEndpointContext) => {
@@ -408,7 +451,7 @@ export const createAuth = (config: AuthConfig) => {
     await config.sendEmailChanged({ email: change.email, newEmail: change.updateTo });
   };
 
-  const afterChangePassword = async (ctx: HookEndpointContext) => {
+  const afterChangePassword = (ctx: HookEndpointContext) => {
     const user = ctx.context.session?.user;
 
     if (isAPIError(ctx.context.returned) || !user) {
@@ -416,10 +459,6 @@ export const createAuth = (config: AuthConfig) => {
     }
 
     void config.sendPasswordChanged({ email: user.email });
-
-    if (RevokeOtherSessionsBodySchema.safeParse(ctx.body).success) {
-      await disconnectAssistants(config.prisma, user.id);
-    }
   };
 
   const afterRevokeSessions = async (ctx: HookEndpointContext) => {
@@ -430,6 +469,27 @@ export const createAuth = (config: AuthConfig) => {
     }
 
     await disconnectAssistants(config.prisma, userId);
+  };
+
+  const afterToken = async (ctx: HookEndpointContext) => {
+    const issued = IssuedRefreshTokenSchema.safeParse(ctx.context.returned);
+
+    if (!issued.success) {
+      return;
+    }
+
+    const token = hashedToken(issued.data.refresh_token);
+    const stored = await config.prisma.oauthRefreshToken.findUnique({ where: { token } });
+
+    if (stored !== null && (await agreedBefore(config.prisma, stored))) {
+      return;
+    }
+
+    await config.prisma.oauthRefreshToken.deleteMany({ where: { token } });
+    throw new APIError("BAD_REQUEST", {
+      error: "invalid_grant",
+      error_description: "this assistant was disconnected",
+    });
   };
 
   const plugins = [
@@ -479,7 +539,15 @@ export const createAuth = (config: AuthConfig) => {
     secret: config.secret,
     trustedOrigins: config.trustedOrigins,
     disabledPaths: [SESSION_JWT_PATH],
-    rateLimit: { customRules: { "/oauth2/**": false, "/jwks": false, "/.well-known/**": false } },
+    rateLimit: {
+      customRules: {
+        "/oauth2/**": false,
+        "/jwks": false,
+        "/.well-known/**": false,
+        [MAGIC_LINK_SEND_PATH]: false,
+      },
+    },
+    onAPIError: { errorURL: config.errorPage },
     database: prismaAdapter(config.prisma, {
       provider: "sqlite",
     }),
@@ -567,6 +635,8 @@ export const createAuth = (config: AuthConfig) => {
           case UPDATE_USER_PATH:
             await requireStoredSession(ctx);
             return beforeUpdateUser(ctx);
+          case CHANGE_PASSWORD_PATH:
+            return { context: { body: { revokeOtherSessions: true } } };
           case VERIFY_EMAIL_PATH:
             return beforeVerifyEmail(ctx);
           case CONSENT_PATH:
@@ -592,12 +662,26 @@ export const createAuth = (config: AuthConfig) => {
           case REVOKE_SESSIONS_PATH:
           case REVOKE_OTHER_SESSIONS_PATH:
             return afterRevokeSessions(ctx);
+          case TOKEN_PATH:
+            return afterToken(ctx);
           default:
             return undefined;
         }
       }),
     },
     databaseHooks: {
+      account: {
+        update: {
+          before: async (_account, context) => {
+            const userId =
+              context?.path === CHANGE_PASSWORD_PATH ? context.context.session?.user.id : undefined;
+
+            if (userId !== undefined) {
+              await disconnectAssistants(config.prisma, userId);
+            }
+          },
+        },
+      },
       user: {
         create: {
           before: async (user) => ({
@@ -635,6 +719,7 @@ export const createAuth = (config: AuthConfig) => {
       },
     },
     advanced: {
+      backgroundTasks: { handler: config.runInBackground },
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       crossSubDomainCookies: {
         enabled: true,

@@ -8,6 +8,7 @@ import { resetCloudflareFakes } from "../helpers/cloudflare-workers.js";
 const {
   mockCaptureException,
   mockDeleteOldSignals,
+  mockDeleteUnusedOauthClients,
   mockDispatchDueQueries,
   mockEnqueueDigests,
   mockReplaceDeadSearches,
@@ -16,6 +17,7 @@ const {
 } = vi.hoisted(() => ({
   mockCaptureException: vi.fn(),
   mockDeleteOldSignals: vi.fn(async () => undefined),
+  mockDeleteUnusedOauthClients: vi.fn(async () => undefined),
   mockDispatchDueQueries: vi.fn(async () => undefined),
   mockEnqueueDigests: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
@@ -29,6 +31,10 @@ vi.mock("../../src/engine/dispatcher.js", () => ({ dispatchDueQueries: mockDispa
 vi.mock("../../src/engine/replace-searches.js", () => ({
   replaceDeadSearches: mockReplaceDeadSearches,
   restartClocks: mockRestartClocks,
+}));
+
+vi.mock("../../src/lib/oauth-client-cleanup.js", () => ({
+  deleteUnusedOauthClients: mockDeleteUnusedOauthClients,
 }));
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
@@ -72,7 +78,7 @@ describe("runCron", () => {
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
   });
 
-  it("restarts the clocks and sends the digests at 07:00 UTC even when the cleanup fails, and reports it", async () => {
+  it("restarts the clocks, sends the digests and deletes unused assistants at 07:00 UTC even when the cleanup fails, and reports it", async () => {
     const err = new Error("cleanup failed");
     mockDeleteOldSignals.mockRejectedValueOnce(err);
 
@@ -83,6 +89,7 @@ describe("runCron", () => {
     });
     expect(mockRestartClocks).toHaveBeenCalledExactlyOnceWith();
     expect(mockEnqueueDigests).toHaveBeenCalledExactlyOnceWith();
+    expect(mockDeleteUnusedOauthClients).toHaveBeenCalledExactlyOnceWith();
     expect(mockDispatchDueQueries).not.toHaveBeenCalled();
   });
 

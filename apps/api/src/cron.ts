@@ -3,6 +3,7 @@ import { enqueueDigests } from "./engine/digest.js";
 import { dispatchDueQueries } from "./engine/dispatcher.js";
 import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
+import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
 import { teamPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
@@ -42,6 +43,10 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "engine-digest",
       run: () => enqueueDigests(),
+    },
+    {
+      name: "oauth-client-cleanup",
+      run: () => deleteUnusedOauthClients(),
     },
   ],
 };

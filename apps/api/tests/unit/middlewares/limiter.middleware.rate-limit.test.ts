@@ -62,7 +62,9 @@ const { authLimiter, ipLimiter, userLimiter } =
 
 function makeAuthApp(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
-  app.on(["GET", "POST"], "/api/auth/*", authLimiter(), (c) => c.json({ ok: true }));
+  app.on(["GET", "POST"], ["/api/auth/*", "/api/login-method"], authLimiter(), (c) =>
+    c.json({ ok: true }),
+  );
   return app;
 }
 
@@ -340,6 +342,15 @@ describe("limiter.middleware (E2E=false rate limiting)", () => {
     const app = makeAuthApp();
 
     const statuses = await hammerAuth(app, "/api/auth/change-email", "10.0.0.6", 11);
+
+    expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
+    expect(statuses[10]).toBe(429);
+  });
+
+  it("authLimiter applies the strict per-IP window to asking how an email signs in", async () => {
+    const app = makeAuthApp();
+
+    const statuses = await hammerAuth(app, "/api/login-method", "10.0.0.7", 11);
 
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
     expect(statuses[10]).toBe(429);

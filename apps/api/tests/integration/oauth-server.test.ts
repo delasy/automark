@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
+import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 import { captureConsoleLines } from "../helpers/console-lines.js";
-import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
+import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
 import {
   accessClaims,
   LOOPBACK_REDIRECT,
@@ -18,19 +19,22 @@ const mockLookup = vi.hoisted(() => vi.fn<() => Promise<LookupAddress[]>>());
 vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@huglead/db");
+const { Prisma, prisma } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
+const { deleteUnusedOauthClients } = await import("../../src/lib/oauth-client-cleanup.js");
 
 const TEST_EMAIL_DOMAIN = "@oauth-server.test";
 const ASSISTANT_ORIGIN = "https://assistant.example";
 const ASSISTANT_REDIRECT = `${ASSISTANT_ORIGIN}/oauth/callback`;
 const METADATA_LIMIT_BYTES = 5 * 1024;
 const ISSUER = `${env.BASE_URL}/api/auth`;
+const ERROR_PAGE = `${env.APP_URL}${routes.oauthError}`;
 const RESOURCE_METADATA_PATH = "/.well-known/oauth-protected-resource/mcp";
 
 const [webOrigin = env.APP_URL] = env.CORS_ORIGIN;
 
 const ErrorSchema = z.object({ error: z.string() });
+const ClientIdSchema = z.object({ client_id: z.string() });
 const ResourceMetadataSchema = z.object({
   resource: z.string(),
   authorization_servers: z.tuple([z.string()]),
@@ -268,14 +272,48 @@ describe("a self-registered assistant (integration)", () => {
       cookie: person.cookie,
     });
 
-    expect(asked.headers.get("location") ?? "").not.toContain(`${elsewhere}?`);
-    expect(asked.headers.get("location") ?? "").not.toContain(routes.oauthConsent);
+    expect(asked.headers.get("location")?.startsWith(`${ERROR_PAGE}?`)).toBe(true);
 
     const code = await assistant.code(person, clientId, verifier);
     const res = await assistant.trade(clientId, code, verifier, elsewhere);
 
     expect(res.ok).toBe(false);
     expect(await storedTokens(clientId)).toBe(0);
+  });
+
+  it("ends on our error page when it is unknown", async () => {
+    const asked = await assistant.authorize({
+      clientId: "never-registered",
+      verifier: newVerifier(),
+    });
+
+    expect(asked.status).toBe(httpStatus.FOUND);
+    expect(asked.headers.get("location")?.startsWith(`${ERROR_PAGE}?`)).toBe(true);
+  });
+
+  it("does not hold up a sign-out while its logout address is slow", async () => {
+    const logoutUrl = `${ASSISTANT_ORIGIN}/logout`;
+    const slow = Promise.withResolvers<Response>();
+    const received: string[] = [];
+    routeFetch(logoutUrl, async (request) => {
+      received.push(await request.text());
+      return slow.promise;
+    });
+    const person = await assistant.signUp(TEST_EMAIL_DOMAIN);
+    const client = await assistant.register({ backchannel_logout_uri: logoutUrl });
+    const { client_id: clientId } = ClientIdSchema.parse(await client.json());
+    await assistant.tokensFor(person, { clientId });
+
+    const signedOut = await app.request("/api/auth/sign-out", {
+      method: "POST",
+      headers: { cookie: person.cookie, origin: webOrigin },
+    });
+
+    expect(signedOut.status).toBe(httpStatus.OK);
+    slow.resolve(new Response());
+    await settleBackgroundWork();
+    expect(received).toHaveLength(1);
+    expect(new URLSearchParams(received[0]).has("logout_token")).toBe(true);
   });
 
   it("cannot register for a grant that needs no person", async () => {
@@ -302,6 +340,34 @@ describe("a self-registered assistant (integration)", () => {
     expect(await storedTokens(clientId)).toBe(0);
     expect(await prisma.oauthConsent.count({ where: { clientId } })).toBe(0);
     expect(await storedClients(clientId)).toBe(1);
+  });
+});
+
+describe("assistants nobody uses (integration)", () => {
+  const RETENTION_MS = 90 * time.ONE_DAY;
+  const CLEANUP_BATCH = 500;
+
+  it("are deleted after 90 days, in as many batches as it takes, while one a person agreed to stays", async () => {
+    const person = await assistant.signUp(TEST_EMAIL_DOMAIN);
+    const { client_id: agreed } = await assistant.registered();
+    await assistant.tokensFor(person, { clientId: agreed });
+    const now = new Date();
+    const old = new Date(now.getTime() - RETENTION_MS - 1);
+    const young = new Date(now.getTime() - RETENTION_MS);
+    await prisma.oauthClient.update({ where: { clientId: agreed }, data: { updatedAt: old } });
+    await prisma.$executeRaw(Prisma.sql`
+      WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ${CLEANUP_BATCH})
+      INSERT INTO "oauth_client" ("id", "clientId", "redirectUris", "createdAt", "updatedAt")
+      SELECT 'old-' || i, 'old-' || i, '[]', ${old}, ${old} FROM n
+    `);
+    await prisma.oauthClient.create({
+      data: { id: "young", clientId: "young", redirectUris: "[]", updatedAt: young },
+    });
+
+    await deleteUnusedOauthClients(now);
+
+    const left = await prisma.oauthClient.findMany({ select: { clientId: true } });
+    expect(left.map(({ clientId }) => clientId).toSorted()).toEqual([agreed, "young"].toSorted());
   });
 });
 
