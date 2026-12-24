@@ -31,8 +31,6 @@ export { ErrorResponseSchema, toErrorResponseDto } from "./error-response.dto.js
 export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
-export { TeamSuggestionResponseSchema, TeamSuggestionSchema } from "./onboarding.dto.js";
-export type { TeamSuggestionDto, TeamSuggestionResponse } from "./onboarding.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";
 export {

@@ -69,6 +69,8 @@ import {
   teamsCreateRoute,
   teamsDeleteHandler,
   teamsDeleteRoute,
+  teamsEnsureHandler,
+  teamsEnsureRoute,
   teamsLastHandler,
   teamsLastRoute,
   teamsLeaveHandler,
@@ -85,10 +87,6 @@ import {
   teamsUpdateRoute,
 } from "./routes/index.js";
 import { registerInviteTokenE2eRoute } from "./routes/invite-token-e2e.route.js";
-import {
-  onboardingTeamSuggestionHandler,
-  onboardingTeamSuggestionRoute,
-} from "./routes/onboarding-team-suggestion.route.js";
 import { registerTeamAccessE2eRoute } from "./routes/team-access-e2e.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
 import { accountService } from "./services/account.service.js";
@@ -149,6 +147,7 @@ export const app = baseApp
   .openapi(teamsSlugAvailableRoute, teamsSlugAvailableHandler)
   .openapi(teamsMembershipRoute, teamsMembershipHandler)
   .openapi(teamsCreateRoute, teamsCreateHandler)
+  .openapi(teamsEnsureRoute, teamsEnsureHandler)
   .openapi(teamsUpdateRoute, teamsUpdateHandler)
   .openapi(teamsDeleteRoute, teamsDeleteHandler)
   .openapi(teamsLeaveRoute, teamsLeaveHandler)
@@ -167,8 +166,7 @@ export const app = baseApp
   .openapi(teamPlanPendingCancelRoute, makeTeamPlanPendingCancelHandler(teamPlanDeps))
   .openapi(teamPlanPaymentMethodRoute, makeTeamPlanPaymentMethodHandler(teamPlanDeps))
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
-  .openapi(invitesAcceptRoute, invitesAcceptHandler)
-  .openapi(onboardingTeamSuggestionRoute, onboardingTeamSuggestionHandler);
+  .openapi(invitesAcceptRoute, invitesAcceptHandler);
 
 app.get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /\n"));
 

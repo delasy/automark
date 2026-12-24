@@ -13,7 +13,7 @@ export interface OnboardingStepBack {
 interface OnboardingStepShellProps {
   back?: OnboardingStepBack;
   children: ReactNode;
-  description: string;
+  description: ReactNode;
   footer?: ReactNode;
   heading: string;
   lead?: ReactNode;

@@ -1,4 +1,4 @@
-import type { Prisma, Team, TeamSubscription, User } from "@huglead/db";
+import type { Prisma, Team, TeamSubscription, TeamWithViewerAccess, User } from "@huglead/db";
 import { errors, httpStatus, limits } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
@@ -15,6 +15,12 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
       mockRepositories: {
         team: {
           listForUser: vi.fn<(userId: string, tx?: unknown) => Promise<unknown[]>>(),
+          listWithAccessAndLastTeamForUser:
+            vi.fn<
+              (
+                userId: string,
+              ) => Promise<{ lastTeamId: string | null; teams: TeamWithViewerAccess[] }>
+            >(),
           findById: vi.fn<(id: string, tx?: unknown) => Promise<unknown>>(),
           countActiveBySlug:
             vi.fn<(slug: string, exclude: string | undefined, tx?: unknown) => Promise<number>>(),
@@ -200,6 +206,56 @@ describe("TeamService.create", () => {
       message: errors.CONFLICT,
     });
     expect(mockRepositories.team.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("TeamService.ensureForUser", () => {
+  const ownedTeam: TeamWithViewerAccess = {
+    ...baseTeam,
+    members: [{ role: "owner" }],
+    subscription: null,
+  };
+  const noTeams = { lastTeamId: null, teams: [] };
+  const slugOf = (call: [data: unknown, ...rest: unknown[]]): unknown => call[0];
+
+  it("tries another slug when the first one is taken", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce({ lastTeamId: "t_1", teams: [ownedTeam] });
+    mockRepositories.team.createForOwnerWithinLimit
+      .mockReset()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(baseTeam);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).resolves.toBe(ownedTeam);
+
+    const [first, second] = mockRepositories.team.createForOwnerWithinLimit.mock.calls.map(slugOf);
+    expect(first).toEqual({
+      id: expect.any(String),
+      name: "Alice's team",
+      slug: expect.stringMatching(/^team-[0-9a-f]{8}$/),
+    });
+    expect(second).not.toEqual(first);
+  });
+
+  it("returns the team a parallel call created first instead of adding one", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser
+      .mockResolvedValueOnce(noTeams)
+      .mockResolvedValueOnce({ lastTeamId: null, teams: [ownedTeam] });
+    mockRepositories.team.createForOwnerWithinLimit.mockReset().mockResolvedValueOnce(null);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).resolves.toBe(ownedTeam);
+
+    expect(mockRepositories.team.createForOwnerWithinLimit).toHaveBeenCalledTimes(1);
+    expect(mockRepositories.user.updateLastTeam).not.toHaveBeenCalled();
+  });
+
+  it("fails instead of retrying forever when every slug is taken", async () => {
+    mockRepositories.team.listWithAccessAndLastTeamForUser.mockResolvedValue(noTeams);
+    mockRepositories.team.createForOwnerWithinLimit.mockReset().mockResolvedValue(null);
+
+    await expect(makeTeamService().ensureForUser("u_1", "Alice")).rejects.toThrow("No free slug");
   });
 });
 

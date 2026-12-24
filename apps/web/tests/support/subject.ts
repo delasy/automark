@@ -1,4 +1,4 @@
-import { e2e, httpStatus, time } from "@huglead/shared/constants";
+import { e2e, httpStatus } from "@huglead/shared/constants";
 import { TeamResponseSchema } from "@huglead/shared/dtos";
 import {
   request,
@@ -37,7 +37,6 @@ export interface Subject {
 }
 
 interface SignUpSubjectOptions {
-  domain?: string;
   user?: SubjectUser;
 }
 
@@ -71,16 +70,16 @@ export function subjectTag(): string {
   return `${Date.now().toString(36)}${random.padStart(TAG_RANDOM_CHARS, "0")}`;
 }
 
-function subjectEmail(tag: string, label: string, domain = SUBJECT_EMAIL_DOMAIN): string {
-  return `${SUBJECT_EMAIL_PREFIX}${tag}-${label.toLowerCase()}@${domain}`;
+function subjectEmail(tag: string, label: string): string {
+  return `${SUBJECT_EMAIL_PREFIX}${tag}-${label.toLowerCase()}@${SUBJECT_EMAIL_DOMAIN}`;
 }
 
 export async function signUpSubject(
   tag: string,
   label: string,
-  { domain, user }: SignUpSubjectOptions = {},
+  { user }: SignUpSubjectOptions = {},
 ): Promise<Subject> {
-  const email = subjectEmail(tag, label, domain);
+  const email = subjectEmail(tag, label);
   const name = user?.name ?? `Subject ${label} ${tag}`;
   const { password } = user ?? e2e.CROSS_ACCOUNT_TEST_USER;
   const ctx = await apiContext();
@@ -140,11 +139,6 @@ export async function openSubjectPage(
 
 export async function disposeSubjects(subjects: ReadonlyArray<Subject>): Promise<void> {
   await Promise.all(subjects.map((subject) => subject.apiRequest.dispose()));
-}
-
-export async function waitPastCreatedSecond(createdAt: string): Promise<void> {
-  const nextSecond = Date.parse(createdAt) + time.ONE_SECOND;
-  await expect.poll(() => Date.now()).toBeGreaterThanOrEqual(nextSecond);
 }
 
 export async function sessionEmailViaApi(apiRequest: APIRequestContext): Promise<string | null> {

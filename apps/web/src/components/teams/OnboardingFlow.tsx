@@ -1,75 +1,65 @@
 "use client";
 
-import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
-import { redirect, useRouter } from "next/navigation";
-import { lazy, Suspense, useCallback, useRef } from "react";
+import { redirect } from "next/navigation";
+import { lazy, Suspense } from "react";
 import { useOnboardingFlow } from "../../hooks/useOnboardingFlow";
-import { toSetupStep, type OnboardingSetupStep } from "../../lib/onboarding-setup";
-import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
-import type { BillingAddressFormValues } from "./billing/billing-address-form-schema";
+import { useTeamPlanActivationPending } from "../../hooks/useTeamPlanActivationPending";
+import { landingRoute } from "../../lib/landing-route";
+import { OnboardingErrorStep } from "./OnboardingErrorStep";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
-import { OnboardingTeamDetails } from "./OnboardingTeamDetails";
 import { OnboardingTopBar } from "./OnboardingTopBar";
 
 const OnboardingSetup = lazy(() =>
   import("./OnboardingSetup").then((module) => ({ default: module.OnboardingSetup })),
 );
 
-export function OnboardingFlow() {
-  const router = useRouter();
-  const flow = useOnboardingFlow();
-  const { selectedTeam } = flow;
-  const addressDraft = useRef<BillingAddressFormValues | null>(null);
+interface OnboardingCheckoutProps {
+  returnPath: string;
+  team: TeamDto;
+}
 
-  const handleSaved = useCallback(
-    (team: TeamDto) => {
-      router.replace(routes.onboardingTeam(team.id, "address"));
-    },
-    [router],
-  );
+function OnboardingCheckout({ returnPath, team }: Readonly<OnboardingCheckoutProps>) {
+  const { isPending: activationPending } = useTeamPlanActivationPending(team.id);
+  const finishingActivation = activationPending && team.accessState === "normal";
 
-  const handleBackToDetails = useCallback(() => {
-    if (selectedTeam !== undefined) {
-      router.replace(routes.onboardingTeam(selectedTeam.id, "details"));
-    }
-  }, [router, selectedTeam]);
-
-  const handleStepChange = useCallback(
-    (next: OnboardingSetupStep) => {
-      if (selectedTeam !== undefined) {
-        router.replace(routes.onboardingTeam(selectedTeam.id, next));
-      }
-    },
-    [router, selectedTeam],
-  );
-
-  if (flow.status === "pending") {
-    return <AppBootSkeleton />;
-  }
-
-  if (flow.status === "redirect") {
-    redirect(flow.to);
+  if (!team.onboardingRequired && !finishingActivation) {
+    redirect(landingRoute(team, returnPath));
   }
 
   return (
+    <Suspense fallback={<OnboardingSetupSkeleton />}>
+      <OnboardingSetup key={team.id} team={team} />
+    </Suspense>
+  );
+}
+
+function OnboardingContent() {
+  const flow = useOnboardingFlow();
+
+  switch (flow.status) {
+    case "failed":
+      return (
+        <OnboardingErrorStep
+          description="Nothing has been charged. Check your connection and try again."
+          heading="We couldn't prepare your account"
+          onRetry={flow.onRetry}
+        />
+      );
+    case "pending":
+      return <OnboardingSetupSkeleton />;
+    case "ready":
+      return <OnboardingCheckout returnPath={flow.returnPath} team={flow.team} />;
+  }
+}
+
+export function OnboardingFlow() {
+  return (
     <div className="flex h-full flex-col">
-      <OnboardingTopBar activeTeamId={selectedTeam?.id ?? null} returnTeamId={flow.returnTeamId} />
+      <OnboardingTopBar />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {selectedTeam === undefined || flow.step === "details" ? (
-          <OnboardingTeamDetails onSaved={handleSaved} team={selectedTeam} />
-        ) : (
-          <Suspense fallback={<OnboardingSetupSkeleton step={toSetupStep(flow.step)} />}>
-            <OnboardingSetup
-              addressDraft={addressDraft}
-              onBackToDetails={handleBackToDetails}
-              onStepChange={handleStepChange}
-              requestedStep={toSetupStep(flow.step)}
-              team={selectedTeam}
-            />
-          </Suspense>
-        )}
+        <OnboardingContent />
       </div>
     </div>
   );

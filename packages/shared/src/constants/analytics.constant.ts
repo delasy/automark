@@ -90,7 +90,7 @@ interface SignupCompletedProperties extends SignupProperties {
 
 interface OnboardingStepViewedProperties {
   step: OnboardingStep;
-  team_id: string | null;
+  team_id: string;
 }
 
 interface OnboardingPlanProperties {

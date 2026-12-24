@@ -226,7 +226,7 @@ export function SignupFlow() {
 
         <div className="flex flex-col gap-2">
           <Button className="w-full" color="neutral" href={redirectTo} size="lg" variant="outline">
-            continue to your team
+            continue
           </Button>
           <ResendVerificationCaption resendVerification={resendVerification} />
         </div>

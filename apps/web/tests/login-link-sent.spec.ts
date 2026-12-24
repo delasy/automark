@@ -11,7 +11,6 @@ import {
   subjectTag,
   type Subject,
 } from "./support/subject";
-import type { ActiveTeam } from "./support/team";
 
 const LOGIN_HEADING = "log in to your Huglead account";
 const RETURN_PAGE = `${routes.account}?tab=one`;
@@ -19,9 +18,6 @@ const RETURN_PAGE = `${routes.account}?tab=one`;
 const PASSWORD_PROVIDER_ID = "credential";
 
 const loginHeading = (page: Page) => page.getByRole("heading", { name: LOGIN_HEADING });
-
-const welcomeHeading = (page: Page, team: ActiveTeam) =>
-  page.getByRole("heading", { name: `Welcome to ${team.name}`, exact: true });
 
 const LinkedAccountsSchema = z.array(z.object({ id: z.string(), providerId: z.string() }));
 
@@ -64,12 +60,11 @@ test.describe("Login link sent page (guest)", () => {
 
 test.describe("Login by emailed link (guest)", () => {
   let subject: Subject;
-  let team: ActiveTeam;
 
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
     subject = await signUpSubject(subjectTag(), "Link");
-    team = await createSubjectTeam(subject, subject.tag);
+    await createSubjectTeam(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -96,11 +91,10 @@ test.describe("Login by emailed link (guest)", () => {
     const loginLink = await test.step("the outbox holds the login link", () =>
       latestEmailLink(apiRequest, subject.email, "magic-link"));
 
-    await test.step("open the link and land signed in on the team", async () => {
+    await test.step("open the link and land signed in on connect", async () => {
       await page.goto(loginLink);
-      await expect(welcomeHeading(page, team)).toBeVisible();
-      await expect(page, "the link should sign in to the account's team").toHaveURL(
-        (url) => url.pathname === routes.teamHome(team.slug),
+      await expect(page, "the link should sign a paid account in").toHaveURL(
+        (url) => url.pathname === routes.connect,
       );
     });
 
@@ -110,7 +104,6 @@ test.describe("Login by emailed link (guest)", () => {
 
       await expect(loginHeading(page)).toBeVisible();
       await expect(page, "a used link should end on the login page").toHaveURL(/\/login$/);
-      await expect(welcomeHeading(page, team), "a used link should not sign in").toHaveCount(0);
       await expect(
         page
           .getByRole("region", { name: /^Notifications/u })

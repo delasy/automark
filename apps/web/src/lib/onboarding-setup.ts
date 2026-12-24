@@ -1,36 +1,21 @@
-export const onboardingSetupSteps = ["address", "payment"] as const;
+import type { OnboardingStep } from "@huglead/shared/constants";
 
-export type OnboardingSetupStep = (typeof onboardingSetupSteps)[number];
-
-export type OnboardingFlowStep = "details" | OnboardingSetupStep;
-
-export type OnboardingSetupOutcome = OnboardingSetupStep | "activated";
+export type OnboardingSetupOutcome = OnboardingStep | "confirming";
 
 export interface OnboardingSetupState {
-  activated: boolean;
+  confirming: boolean;
+  editingAddress: boolean;
   hasAddress: boolean;
-  requested: OnboardingSetupStep | null;
 }
 
-export function parseOnboardingFlowStep(value: string | null): OnboardingFlowStep | null {
-  return value === "details"
-    ? value
-    : (onboardingSetupSteps.find((step) => step === value) ?? null);
-}
-
-export function toSetupStep(step: OnboardingFlowStep | null): OnboardingSetupStep | null {
-  return step === "details" ? null : step;
-}
-
-export function resolveOnboardingSetup(
-  state: Readonly<OnboardingSetupState>,
-): OnboardingSetupOutcome {
-  if (state.activated) {
-    return "activated";
+export function resolveOnboardingSetup({
+  confirming,
+  editingAddress,
+  hasAddress,
+}: Readonly<OnboardingSetupState>): OnboardingSetupOutcome {
+  if (confirming) {
+    return "confirming";
   }
 
-  const furthest = state.hasAddress ? "payment" : "address";
-  const { requested } = state;
-
-  return requested === "address" ? requested : furthest;
+  return hasAddress && !editingAddress ? "payment" : "address";
 }

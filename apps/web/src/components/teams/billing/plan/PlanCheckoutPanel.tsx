@@ -1,26 +1,16 @@
 "use client";
 
-import { cn, Heading, Text } from "@huglead/ui";
-import dynamic from "next/dynamic";
+import { Heading, Text } from "@huglead/ui";
 import { useId } from "react";
 import { PLAN_MONTHLY_PRICE } from "../../../../content/plan-price";
-import type { CheckoutAnalyticsContext } from "../../../../hooks/usePaddle";
-
-const PaddleCheckoutFrame = dynamic(
-  () => import("../../../paddle/PaddleCheckoutFrame").then((module) => module.PaddleCheckoutFrame),
-  { loading: () => <Text className="text-sm text-fg-muted">Loading checkout…</Text>, ssr: false },
-);
+import { PlanPaymentFrame } from "./PlanPaymentFrame";
 
 interface PlanCheckoutPanelProps {
-  analytics?: CheckoutAnalyticsContext;
-  frameClassName?: string;
   onCompleted: () => void;
   transactionId: string;
 }
 
 export function PlanCheckoutPanel({
-  analytics,
-  frameClassName,
   onCompleted,
   transactionId,
 }: Readonly<PlanCheckoutPanelProps>) {
@@ -38,17 +28,7 @@ export function PlanCheckoutPanel({
         </Text>
       </div>
 
-      <div
-        aria-label="Payment details"
-        className={cn("overflow-x-auto", frameClassName)}
-        role="group"
-      >
-        <PaddleCheckoutFrame
-          analytics={analytics}
-          onCompleted={onCompleted}
-          transactionId={transactionId}
-        />
-      </div>
+      <PlanPaymentFrame onCompleted={onCompleted} transactionId={transactionId} />
     </section>
   );
 }

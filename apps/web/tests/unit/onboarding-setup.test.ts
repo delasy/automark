@@ -1,49 +1,27 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseOnboardingFlowStep,
-  resolveOnboardingSetup,
-  toSetupStep,
-} from "../../src/lib/onboarding-setup";
-
-describe("parseOnboardingFlowStep", () => {
-  it("reads the details step and every setup step", () => {
-    expect(parseOnboardingFlowStep("details")).toBe("details");
-    expect(parseOnboardingFlowStep("address")).toBe("address");
-    expect(parseOnboardingFlowStep("payment")).toBe("payment");
-  });
-
-  it("drops a missing or unknown step", () => {
-    expect(parseOnboardingFlowStep(null)).toBeNull();
-    expect(parseOnboardingFlowStep("plan")).toBeNull();
-  });
-});
-
-describe("toSetupStep", () => {
-  it("maps details and a missing step to no setup step", () => {
-    expect(toSetupStep("details")).toBeNull();
-    expect(toSetupStep(null)).toBeNull();
-    expect(toSetupStep("address")).toBe("address");
-  });
-});
+import { resolveOnboardingSetup } from "../../src/lib/onboarding-setup";
 
 describe("resolveOnboardingSetup", () => {
-  const empty = { activated: false, hasAddress: false, requested: null };
+  const start = { confirming: false, editingAddress: false, hasAddress: false };
 
-  it("lands an activated team on activated whatever it asked for", () => {
-    expect(resolveOnboardingSetup({ ...empty, activated: true, requested: "address" })).toBe(
-      "activated",
-    );
+  it("asks for the address first and skips to payment once one is saved", () => {
+    expect(resolveOnboardingSetup(start)).toBe("address");
+    expect(resolveOnboardingSetup({ ...start, hasAddress: true })).toBe("payment");
   });
 
-  it("resumes at the furthest step the team has reached", () => {
-    expect(resolveOnboardingSetup(empty)).toBe("address");
-    expect(resolveOnboardingSetup({ ...empty, hasAddress: true })).toBe("payment");
-  });
-
-  it("lets a team go back to an earlier step but never skip ahead", () => {
-    expect(resolveOnboardingSetup({ ...empty, hasAddress: true, requested: "address" })).toBe(
+  it("goes back to the saved address while it is being edited", () => {
+    expect(resolveOnboardingSetup({ ...start, editingAddress: true, hasAddress: true })).toBe(
       "address",
     );
-    expect(resolveOnboardingSetup({ ...empty, requested: "payment" })).toBe("address");
+  });
+
+  it("never offers another payment while one is being confirmed", () => {
+    for (const editingAddress of [false, true]) {
+      for (const hasAddress of [false, true]) {
+        expect(resolveOnboardingSetup({ confirming: true, editingAddress, hasAddress })).toBe(
+          "confirming",
+        );
+      }
+    }
   });
 });

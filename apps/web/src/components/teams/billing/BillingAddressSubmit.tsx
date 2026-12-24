@@ -35,7 +35,7 @@ export function BillingAddressSubmit({
 
   return (
     <Button className="w-full" disabled={isPending} softDisabled={!isValid} type="submit">
-      {isPending ? "Saving…" : "Continue to payment"}
+      {isPending ? "Saving…" : "Continue"}
     </Button>
   );
 }

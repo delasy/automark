@@ -36,7 +36,6 @@ export {
   UpdateTeamBodySchema,
   inviteEmailSchema,
   isPossibleTeamSlug,
-  slugifyTeamName,
   teamNameSchema,
   teamSlugSchema,
 } from "./team.validator.js";

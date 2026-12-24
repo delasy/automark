@@ -46,6 +46,7 @@ export {
 } from "./team-plan.route.js";
 export { teamsCreateHandler, teamsCreateRoute } from "./teams-create.route.js";
 export { teamsDeleteHandler, teamsDeleteRoute } from "./teams-delete.route.js";
+export { teamsEnsureHandler, teamsEnsureRoute } from "./teams-ensure.route.js";
 export { teamsLastHandler, teamsLastRoute } from "./teams-last.route.js";
 export { teamsLeaveHandler, teamsLeaveRoute } from "./teams-leave.route.js";
 export { teamsListHandler, teamsListRoute } from "./teams-list.route.js";

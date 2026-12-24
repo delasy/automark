@@ -1,12 +1,7 @@
 "use client";
 
-import {
-  ArrowRightStartOnRectangleIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowRightStartOnRectangleIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
-import type { TeamDto } from "@huglead/shared/dtos";
 import {
   ActionHint,
   Button,
@@ -20,26 +15,9 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import { useSession } from "../../hooks/useSession";
 import { useSessionViewer } from "../../hooks/useSessionUser";
-import { useTeams } from "../../hooks/useTeams";
 import { LogoLockup } from "../LogoLockup";
 
-interface OnboardingTopBarProps {
-  activeTeamId: string | null;
-  returnTeamId?: string;
-}
-
-function resolveReturnTeam(
-  teams: ReadonlyArray<TeamDto> | undefined,
-  activeTeamId: string | null,
-  returnTeamId: string | undefined,
-): TeamDto | null {
-  const eligible = teams?.filter((team) => team.id !== activeTeamId && !team.onboardingRequired);
-
-  return eligible?.find((team) => team.id === returnTeamId) ?? eligible?.[0] ?? null;
-}
-
-export function OnboardingTopBar({ activeTeamId, returnTeamId }: Readonly<OnboardingTopBarProps>) {
-  const { data: teams } = useTeams();
+export function OnboardingTopBar() {
   const session = useSession();
   const { signOut } = useSessionViewer();
   const [open, setOpen] = useState(false);
@@ -63,7 +41,6 @@ export function OnboardingTopBar({ activeTeamId, returnTeamId }: Readonly<Onboar
   }, [close, signOut]);
 
   const email = session.data?.user.email ?? "";
-  const returnTeam = resolveReturnTeam(teams, activeTeamId, returnTeamId);
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 px-5 sm:px-8">
@@ -72,18 +49,6 @@ export function OnboardingTopBar({ activeTeamId, returnTeamId }: Readonly<Onboar
           <LogoLockup />
         </Link>
       </ActionHint>
-
-      {returnTeam === null ? null : (
-        <ActionHint className="min-w-0" hint={`Back to ${returnTeam.name}`}>
-          <Link
-            className="flex min-w-0 items-center gap-1.5 text-sm text-fg-muted no-underline transition hover:text-fg"
-            href={routes.teamHome(returnTeam.slug)}
-          >
-            <ChevronLeftIcon className="size-4 flex-shrink-0" />
-            <span className="min-w-0 truncate">{`Back to ${returnTeam.name}`}</span>
-          </Link>
-        </ActionHint>
-      )}
 
       {email.length === 0 ? null : (
         <div

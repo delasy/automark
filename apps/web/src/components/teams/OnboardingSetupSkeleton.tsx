@@ -1,14 +1,9 @@
 import { cn } from "@huglead/ui";
-import type { OnboardingSetupStep } from "../../lib/onboarding-setup";
 import { LogoTile } from "../LogoTile";
 
 const FIELD_WIDTHS = ["w-full", "w-full", "w-2/3"] as const;
 
 const BAR = cn("skeleton rounded-sm");
-
-interface OnboardingSetupSkeletonProps {
-  step: OnboardingSetupStep | null;
-}
 
 function CardZones() {
   return (
@@ -20,7 +15,7 @@ function CardZones() {
   );
 }
 
-export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkeletonProps>) {
+export function OnboardingSetupSkeleton() {
   return (
     <div className="flex min-h-full w-full items-center justify-center px-4 pt-6 pb-30">
       <div aria-hidden="true" className="flex w-full max-w-md flex-col gap-7">
@@ -38,8 +33,6 @@ export function OnboardingSetupSkeleton({ step }: Readonly<OnboardingSetupSkelet
         </div>
 
         <CardZones />
-
-        {step === null ? null : <span className="skeleton h-8 w-40 self-center rounded-md" />}
       </div>
     </div>
   );

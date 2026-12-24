@@ -1,17 +1,7 @@
 import { cn } from "@huglead/ui";
 
 const BAR = cn("skeleton rounded-sm");
-const NAV_ROW_WIDTHS = [
-  cn("w-14"),
-  cn("w-12"),
-  cn("w-16"),
-  cn("w-14"),
-  cn("w-11"),
-  cn("w-18"),
-  cn("w-12"),
-  cn("w-16"),
-  cn("w-15"),
-];
+const NAV_ROW_WIDTHS = [cn("w-16"), cn("w-12")];
 
 export function AppBootSkeleton() {
   return (
@@ -20,14 +10,6 @@ export function AppBootSkeleton() {
         aria-hidden="true"
         className="hidden w-60 flex-shrink-0 flex-col gap-1 px-2 pt-3 pb-3 lg:flex lg:in-data-sidebar-collapsed:hidden"
       >
-        <div className="flex h-11 shrink-0 items-center gap-2.5 px-2">
-          <span className={cn(BAR, "size-5.5 rounded-[22%]")} />
-          <span className="flex flex-col gap-1">
-            <span className={cn(BAR, "h-3 w-24")} />
-            <span className={cn(BAR, "h-2.5 w-16")} />
-          </span>
-        </div>
-
         <div className="flex min-h-0 flex-1 flex-col gap-0.5">
           {NAV_ROW_WIDTHS.map((width, index) => (
             <span className="flex h-8 shrink-0 items-center gap-2.5 px-2.5" key={index}>

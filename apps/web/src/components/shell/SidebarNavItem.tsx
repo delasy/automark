@@ -8,8 +8,6 @@ type SidebarNavItemTone = "default" | "active" | "danger";
 type SidebarNavItemVariant = "nav" | "menu";
 
 interface SidebarNavItemBase {
-  disabled?: boolean;
-  disabledReasonId?: string;
   icon: ReactNode;
   label: string;
   tone?: SidebarNavItemTone;
@@ -35,7 +33,7 @@ const variantStyles: Record<SidebarNavItemVariant, string> = {
     "min-h-8 gap-2 px-2 py-1.5 text-sm/5 pointer-coarse:min-h-11",
     "[&>svg:first-child]:text-fg-muted",
   ),
-  nav: cn("relative z-1 h-11 gap-2.5 px-2.5 text-dense/4 font-medium lg:h-8"),
+  nav: cn("h-11 gap-2.5 px-2.5 text-dense/4 font-medium lg:h-8"),
 };
 
 const toneStyles: Record<SidebarNavItemVariant, Record<SidebarNavItemTone, string>> = {
@@ -45,14 +43,14 @@ const toneStyles: Record<SidebarNavItemVariant, Record<SidebarNavItemTone, strin
     default: cn("text-fg hover:bg-bg-popover-hover"),
   },
   nav: {
-    active: cn("text-fg no-underline hover:text-fg"),
+    active: cn("bg-bg-press text-fg no-underline hover:text-fg"),
     danger: cn("text-danger-ink hover:bg-danger-tint"),
     default: cn("text-fg-muted hover:bg-bg-hover hover:text-fg"),
   },
 };
 
 export function SidebarNavItem(props: Readonly<SidebarNavItemProps>) {
-  const { disabled = false, icon, label, tone = "default", variant = "nav" } = props;
+  const { icon, label, tone = "default", variant = "nav" } = props;
 
   const className = cn(
     "flex items-center rounded-md no-underline",
@@ -71,19 +69,6 @@ export function SidebarNavItem(props: Readonly<SidebarNavItemProps>) {
       ) : null}
     </>
   );
-
-  if (disabled) {
-    return (
-      <span
-        aria-describedby={props.disabledReasonId}
-        aria-disabled="true"
-        className={cn(className, "cursor-not-allowed opacity-45 hover:bg-transparent")}
-        role={props.href === undefined ? "button" : "link"}
-      >
-        {content}
-      </span>
-    );
-  }
 
   if (props.href === undefined) {
     return (

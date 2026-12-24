@@ -55,7 +55,7 @@ export function getCheckoutErrorMessage(err: unknown): string {
     return "Add your billing address before you subscribe.";
   }
 
-  return getErrorMessage(err, "Failed to start checkout", CHECKOUT_STATUS_MESSAGES);
+  return getErrorMessage(err, "We couldn't start the checkout.", CHECKOUT_STATUS_MESSAGES);
 }
 
 const SUBSCRIPTION_STATUS_MESSAGES: StatusMessages = {

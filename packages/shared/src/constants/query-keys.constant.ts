@@ -3,7 +3,6 @@ export const queryKeys = {
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
   onboardingState: (teamId: string) => ["teams", teamId, "onboarding"] as const,
-  onboardingTeamSuggestion: () => ["account", "onboarding-team-suggestion"] as const,
   teamsRoot: () => ["teams"] as const,
   teamLast: (userId: string) => ["teams", userId, "last"] as const,
   teamMembers: (teamId: string) => ["teams", teamId, "members"] as const,

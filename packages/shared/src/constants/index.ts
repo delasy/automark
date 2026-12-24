@@ -42,7 +42,7 @@ export { accessibleSubscriptionStatuses, hugleadPlan } from "./plan.constant.js"
 export type { BillingInterval, TeamPlanKey } from "./plan.constant.js";
 export { queryKeys } from "./query-keys.constant.js";
 export type { QueryKey } from "./query-keys.constant.js";
-export { accountQueryParams, authQueryParams, onboardingSteps, routes } from "./route.constant.js";
+export { accountQueryParams, authQueryParams, routes } from "./route.constant.js";
 export type { OnboardingStep, SignupStep } from "./route.constant.js";
 export { CREDENTIAL_PROVIDER_ID, GOOGLE_PROVIDER_ID } from "./sign-in.constant.js";
 export { storageKeys } from "./storage-keys.constant.js";

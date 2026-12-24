@@ -11,7 +11,7 @@ interface ProfileSectionProps {
 
 export function ProfileSection({ image, name }: Readonly<ProfileSectionProps>) {
   return (
-    <AccountSection description="Your name and avatar appear to your teammates." title="Identity">
+    <AccountSection description="Your name and avatar, as other people see them." title="Identity">
       <AvatarControl image={image} name={name} />
       <DisplayNameForm initialName={name} />
     </AccountSection>

@@ -20,7 +20,7 @@ export function useTeamPlanCheckout() {
     mutationFn: async ({ teamId }) => {
       const body = await unwrapJson(
         () => apiClient.api.teams[":teamId"].subscription.checkout.$post({ param: { teamId } }),
-        "Failed to start checkout",
+        "We couldn't start the checkout.",
       );
 
       return body.data;

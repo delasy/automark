@@ -1,92 +1,59 @@
 "use client";
 
-import { routes } from "@huglead/shared/constants";
+import { authQueryParams, routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
+import { safeReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
-import { readOnboardingReturnTeam } from "../lib/onboarding-return-team";
-import { parseOnboardingFlowStep, type OnboardingFlowStep } from "../lib/onboarding-setup";
-import { useTeams } from "./useTeams";
+import { useCallback, useEffect } from "react";
+import { useEnsureTeam } from "./useEnsureTeam";
+import { useLandingTeam, useTeams } from "./useTeams";
+
+interface FailedOnboardingFlow {
+  onRetry: () => void;
+  status: "failed";
+}
 
 interface PendingOnboardingFlow {
-  selectedTeam: undefined;
   status: "pending";
 }
 
-interface RedirectOnboardingFlow {
-  selectedTeam: undefined;
-  status: "redirect";
-  to: string;
+interface ReadyOnboardingFlow {
+  returnPath: string;
+  status: "ready";
+  team: TeamDto;
 }
 
-interface ResolvedOnboardingFlow {
-  returnTeamId?: string;
-  selectedTeam: TeamDto | undefined;
-  status: "resolved";
-  step: OnboardingFlowStep | null;
-}
-
-type OnboardingFlowState = PendingOnboardingFlow | RedirectOnboardingFlow | ResolvedOnboardingFlow;
-
-interface OnboardingRedirectInput {
-  creatingNewTeam: boolean;
-  requestedTeam: TeamDto | undefined;
-  requestedTeamId: string | null;
-  selectedTeam: TeamDto | undefined;
-  teams: readonly TeamDto[];
-}
-
-const PENDING_FLOW: PendingOnboardingFlow = { selectedTeam: undefined, status: "pending" };
-
-function resolveOnboardingRedirect({
-  creatingNewTeam,
-  requestedTeam,
-  requestedTeamId,
-  selectedTeam,
-  teams,
-}: OnboardingRedirectInput): string | null {
-  if (requestedTeamId !== null && requestedTeam === undefined) {
-    return routes.onboardingNewTeam;
-  }
-
-  if (!creatingNewTeam && requestedTeamId === null && selectedTeam === undefined) {
-    const [activeTeam] = teams;
-
-    return activeTeam === undefined ? null : routes.teamHome(activeTeam.slug);
-  }
-
-  return null;
-}
+type OnboardingFlowState = FailedOnboardingFlow | PendingOnboardingFlow | ReadyOnboardingFlow;
 
 export function useOnboardingFlow(): OnboardingFlowState {
   const searchParams = useSearchParams();
   const { data: teams } = useTeams();
+  const { data: landingTeam, isError: teamsFailed, refetch: refetchTeams } = useLandingTeam();
+  const { isError: ensureFailed, mutate: ensureTeam } = useEnsureTeam();
+  const hasNoTeam = landingTeam === null;
+
+  useEffect(() => {
+    if (hasNoTeam) {
+      ensureTeam();
+    }
+  }, [ensureTeam, hasNoTeam]);
+
+  const onRetry = useCallback(() => {
+    if (hasNoTeam) {
+      ensureTeam();
+    } else {
+      void refetchTeams();
+    }
+  }, [ensureTeam, hasNoTeam, refetchTeams]);
+
   const requestedTeamId = searchParams.get("team");
-  const creatingNewTeam = searchParams.get("new") === "1";
+  const team = teams?.find((candidate) => candidate.id === requestedTeamId) ?? landingTeam;
 
-  const requestedTeam = teams?.find((team) => team.id === requestedTeamId);
-  const resumableTeam = teams?.find((team) => team.onboardingRequired);
-  const selectedTeam = requestedTeam ?? (creatingNewTeam ? undefined : resumableTeam);
+  if (team !== null && team !== undefined) {
+    const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
 
-  if (teams === undefined) {
-    return PENDING_FLOW;
+    return { returnPath: returnPath ?? routes.connect, status: "ready", team };
   }
 
-  const redirectTo = resolveOnboardingRedirect({
-    creatingNewTeam,
-    requestedTeam,
-    requestedTeamId,
-    selectedTeam,
-    teams,
-  });
-
-  if (redirectTo !== null) {
-    return { selectedTeam: undefined, status: "redirect", to: redirectTo };
-  }
-
-  return {
-    returnTeamId: readOnboardingReturnTeam(),
-    selectedTeam,
-    status: "resolved",
-    step: parseOnboardingFlowStep(searchParams.get("step")),
-  };
+  return ensureFailed || teamsFailed ? { onRetry, status: "failed" } : { status: "pending" };
 }

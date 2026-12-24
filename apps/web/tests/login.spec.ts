@@ -168,7 +168,7 @@ test.describe("Login page (guest)", () => {
     await expect(page, "the error param should be cleared from the address").toHaveURL(/\/login$/);
   });
 
-  test("walks the email then password steps, edits the email once, and signs in to the team", async ({
+  test("walks the email then password steps, edits the email once, and signs in to the app", async ({
     page,
     testUser,
   }) => {
@@ -193,8 +193,9 @@ test.describe("Login page (guest)", () => {
     await test.step("enter the password and sign in", async () => {
       await page.getByLabel("password", { exact: true }).fill(testUser.password);
       await page.getByRole("button", { name: "sign in", exact: true }).click();
-      await expect(page.getByRole("heading", { name: /^Welcome to /u })).toBeVisible();
-      await expect(page, "signing in should leave the login page").not.toHaveURL(/\/login$/);
+      await expect(page, "a paid account should land on connect").toHaveURL(
+        (url) => url.pathname === routes.connect,
+      );
     });
   });
 

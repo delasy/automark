@@ -1,33 +1,30 @@
 "use client";
 
 import { hugleadPlan } from "@huglead/shared/constants";
+import type { BillingAddressDto } from "@huglead/shared/dtos";
 import { Button } from "@huglead/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PLAN_MONTHLY_PRICE } from "../../content/plan-price";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useInvalidateTeamPlan, useTeamPlanCheckout } from "../../hooks/useTeamPlanCheckout";
+import { BillingAddressLines } from "./billing/BillingAddressLines";
 import { getCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
-import { PlanCheckoutPanel } from "./billing/plan/PlanCheckoutPanel";
 import { PlanNotice } from "./billing/plan/PlanNotice";
+import { PlanPaymentFrame } from "./billing/plan/PlanPaymentFrame";
 import { OnboardingStepLoader } from "./OnboardingStepLoader";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
-const PAYMENT_STEP_INTRO =
-  "Card details go directly to our payment processor and never reach Huglead. You're charged " +
-  "when checkout completes.";
-
 interface OnboardingPaymentStepProps {
-  activationPending: boolean;
-  activationTimedOut: boolean;
+  address: BillingAddressDto;
   onActivationPending: () => void;
-  onBack: () => void;
+  onEditAddress: () => void;
   teamId: string;
 }
 
 export function OnboardingPaymentStep({
-  activationPending,
-  activationTimedOut,
+  address,
   onActivationPending,
-  onBack,
+  onEditAddress,
   teamId,
 }: Readonly<OnboardingPaymentStepProps>) {
   const { mutateAsync: startCheckout } = useTeamPlanCheckout();
@@ -43,7 +40,7 @@ export function OnboardingPaymentStep({
   useEffect(() => {
     const attemptKey = `${teamId}:${attempt}`;
 
-    if (activationPending || startedFor.current === attemptKey) {
+    if (startedFor.current === attemptKey) {
       return;
     }
 
@@ -62,7 +59,7 @@ export function OnboardingPaymentStep({
 
         setFailure(getCheckoutErrorMessage(err));
       });
-  }, [activationPending, attempt, onActivationPending, startCheckout, teamId]);
+  }, [attempt, onActivationPending, startCheckout, teamId]);
 
   const handleRetry = useCallback(() => {
     setAttempt((previous) => previous + 1);
@@ -73,34 +70,24 @@ export function OnboardingPaymentStep({
     invalidateTeamPlan();
   }, [invalidateTeamPlan, onActivationPending]);
 
-  if (activationPending) {
-    return (
-      <OnboardingStepShell
-        description="No further action is needed."
-        heading="Activating your team"
-      >
-        {activationTimedOut ? (
-          <PlanNotice tone="danger">
-            Confirmation is taking longer than expected. This page keeps checking and continues once
-            the team is active. Contact support if it stays like this.
-          </PlanNotice>
-        ) : (
-          <OnboardingStepLoader label="Confirming your subscription…" />
-        )}
-      </OnboardingStepShell>
-    );
-  }
-
   return (
     <OnboardingStepShell
-      back={{ label: "Back to billing address", onClick: onBack }}
-      description={PAYMENT_STEP_INTRO}
-      heading="Add a payment method"
+      back={{ label: "Back", onClick: onEditAddress }}
+      description="Billed today, then every month. Cancel any time. Tax may be added."
+      heading={`Pay ${PLAN_MONTHLY_PRICE}`}
       stickyFooter
     >
+      <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+        <BillingAddressLines address={address} />
+
+        <Button className="shrink-0" onClick={onEditAddress} size="sm" variant="link">
+          Edit
+        </Button>
+      </div>
+
       {failure !== null ? (
         <>
-          <PlanNotice tone="danger">{failure}</PlanNotice>
+          <PlanNotice tone="danger">{failure} Nothing has been charged.</PlanNotice>
           <Button className="self-start" onClick={handleRetry} size="sm">
             Try again
           </Button>
@@ -108,9 +95,9 @@ export function OnboardingPaymentStep({
       ) : transactionId === null ? (
         <OnboardingStepLoader label="Preparing checkout…" />
       ) : (
-        <PlanCheckoutPanel
+        <PlanPaymentFrame
           analytics={checkoutAnalytics}
-          frameClassName="max-sm:-mx-5"
+          className="max-sm:-mx-5"
           onCompleted={handleCompleted}
           transactionId={transactionId}
         />

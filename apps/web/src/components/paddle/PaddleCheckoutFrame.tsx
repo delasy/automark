@@ -1,6 +1,6 @@
 "use client";
 
-import { Text } from "@huglead/ui";
+import { Button, Text } from "@huglead/ui";
 import { useEffect, useState } from "react";
 import { useColorScheme } from "../../hooks/useColorScheme";
 import {
@@ -22,10 +22,17 @@ interface BlockedMessageState {
 
 function getBlockedMessage({ failed, isConfigured }: Readonly<BlockedMessageState>): string | null {
   if (failed) {
-    return "We couldn't load the checkout. Close and try again.";
+    return "We couldn't load the checkout. Nothing has been charged.";
   }
 
-  return isConfigured ? null : "Checkout isn't available right now. Try again in a few minutes.";
+  return isConfigured
+    ? null
+    : "Checkout isn't available right now. Nothing has been charged. Try again in a few minutes.";
+}
+
+// Paddle's loader keeps its first failure until the page reloads, so a new attempt needs one.
+function reloadPage(): void {
+  window.location.reload();
 }
 
 export function PaddleCheckoutFrame({
@@ -33,7 +40,7 @@ export function PaddleCheckoutFrame({
   onCompleted,
   transactionId,
 }: Readonly<PaddleCheckoutFrameProps>) {
-  const { closeCheckout, isConfigured, isReady, openCheckout } = usePaddle();
+  const { closeCheckout, isConfigured, isReady, loadFailed, openCheckout } = usePaddle();
   const theme = useColorScheme();
   const [failed, setFailed] = useState(false);
 
@@ -57,14 +64,19 @@ export function PaddleCheckoutFrame({
     };
   }, [analytics, closeCheckout, isReady, onCompleted, openCheckout, theme, transactionId]);
 
-  const blockedMessage = getBlockedMessage({ failed, isConfigured });
+  const blockedMessage = getBlockedMessage({ failed: failed || loadFailed, isConfigured });
 
   return (
     <div className="flex flex-col gap-3">
       {blockedMessage !== null ? (
-        <div className="rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
-          <Text className="text-sm text-fg-muted">{blockedMessage}</Text>
-        </div>
+        <>
+          <div className="rounded-md bg-danger-tint p-3 inset-ring inset-ring-danger-line">
+            <Text className="text-sm text-fg-muted">{blockedMessage}</Text>
+          </div>
+          <Button className="self-start" onClick={reloadPage} size="sm">
+            Try again
+          </Button>
+        </>
       ) : !isReady ? (
         <Text className="text-sm text-fg-muted">Loading checkout…</Text>
       ) : (

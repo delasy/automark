@@ -81,15 +81,3 @@ export const ChangeMemberRoleBodySchema = z.object({
 });
 
 export type ChangeMemberRoleBody = z.infer<typeof ChangeMemberRoleBodySchema>;
-
-export function slugifyTeamName(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, team.slug.MAX_LENGTH)
-    .replace(/-+$/g, "");
-}

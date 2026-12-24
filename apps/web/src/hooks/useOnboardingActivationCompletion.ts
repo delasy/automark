@@ -4,33 +4,26 @@ import { analyticsEvents, hugleadPlan } from "@huglead/shared/constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { captureAnalyticsEvent } from "../lib/analytics";
-import type { OnboardingSetupOutcome } from "../lib/onboarding-setup";
 import { invalidateTeamsData } from "../lib/teams-cache";
 
 interface UseOnboardingActivationCompletionOptions {
+  activated: boolean;
   activationPending: boolean;
   clearActivationPending: () => void;
-  loading: boolean;
-  outcome: OnboardingSetupOutcome;
   teamId: string;
 }
 
 export function useOnboardingActivationCompletion({
+  activated,
   activationPending,
   clearActivationPending,
-  loading,
-  outcome,
   teamId,
 }: UseOnboardingActivationCompletionOptions): void {
   const queryClient = useQueryClient();
   const activationHandled = useRef(false);
 
   useEffect(() => {
-    if (loading) {
-      return;
-    }
-
-    if (outcome !== "activated") {
+    if (!activated) {
       activationHandled.current = false;
       return;
     }
@@ -50,5 +43,5 @@ export function useOnboardingActivationCompletion({
 
     clearActivationPending();
     void invalidateTeamsData(queryClient);
-  }, [activationPending, clearActivationPending, loading, outcome, queryClient, teamId]);
+  }, [activated, activationPending, clearActivationPending, queryClient, teamId]);
 }

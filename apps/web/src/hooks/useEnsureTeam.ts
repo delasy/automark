@@ -2,24 +2,22 @@
 
 import { queryKeys } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
-import type { CreateTeamBody } from "@huglead/shared/validators";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
-import { useSession } from "./useSession";
+import { useSessionUser } from "./useSessionUser";
 import type { TeamList } from "./useTeams";
 
-export function useCreateTeam() {
+export function useEnsureTeam() {
   const apiClient = useApiClient();
   const queryClient = useQueryClient();
-  const session = useSession();
-  const userId = session.data?.user.id ?? null;
+  const userId = useSessionUser()?.id ?? null;
 
-  return useMutation<TeamDto, Error, CreateTeamBody>({
-    mutationFn: async ({ name, slug }) => {
+  return useMutation<TeamDto>({
+    mutationFn: async () => {
       const body = await unwrapJson(
-        () => apiClient.api.teams.$post({ json: { name, slug } }),
-        "Failed to create team",
+        () => apiClient.api.teams.ensure.$post(),
+        "Failed to prepare your account",
       );
 
       return body.data;

@@ -45,7 +45,7 @@ test.describe("Email verification gate (new account)", () => {
     const { context, page } = await openSubjectPage(browser, subject);
     const gateHeading = page.getByRole("heading", { name: "verify your email", exact: true });
     const teamHeading = (scope: Page) =>
-      scope.getByRole("heading", { name: `Welcome to ${team.name}`, exact: true });
+      scope.getByRole("heading", { name: "Huglead works inside your assistant", exact: true });
     const blockedPage = `${routes.teamHome(team.slug)}?tab=members`;
 
     try {

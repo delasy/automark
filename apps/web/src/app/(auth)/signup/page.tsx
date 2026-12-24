@@ -7,7 +7,7 @@ import { canonicalPageMetadata } from "../../../lib/site-url";
 
 export const metadata: Metadata = {
   title: "create your account · huglead",
-  description: "create your huglead account and set up your first team.",
+  description: "create your huglead account and connect your assistant.",
   ...canonicalPageMetadata(routes.signup),
 };
 

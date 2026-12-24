@@ -1,90 +1,55 @@
 "use client";
 
-import { routes } from "@huglead/shared/constants";
 import type { TeamDto } from "@huglead/shared/dtos";
-import { redirect } from "next/navigation";
-import { useCallback, type RefObject } from "react";
+import { useCallback, useState } from "react";
 import { useOnboardingSetupOutcome } from "../../hooks/useOnboardingSetupOutcome";
-import type { OnboardingSetupStep } from "../../lib/onboarding-setup";
-import type { BillingAddressFormValues } from "./billing/billing-address-form-schema";
-import { OnboardingActivatedStep } from "./OnboardingActivatedStep";
 import { OnboardingAddressStep } from "./OnboardingAddressStep";
+import { OnboardingConfirmingStep } from "./OnboardingConfirmingStep";
+import { OnboardingErrorStep } from "./OnboardingErrorStep";
 import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
-import { OnboardingSetupLoadError } from "./OnboardingSetupLoadError";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
 
 interface OnboardingSetupProps {
-  addressDraft: RefObject<BillingAddressFormValues | null>;
-  onBackToDetails: () => void;
-  onStepChange: (step: OnboardingSetupStep) => void;
-  requestedStep: OnboardingSetupStep | null;
   team: TeamDto;
 }
 
-export function OnboardingSetup({
-  addressDraft,
-  onBackToDetails,
-  onStepChange,
-  requestedStep,
-  team,
-}: Readonly<OnboardingSetupProps>) {
-  const setup = useOnboardingSetupOutcome(team, requestedStep);
-  const { billing, outcome, plan } = setup;
+export function OnboardingSetup({ team }: Readonly<OnboardingSetupProps>) {
+  const [editingAddress, setEditingAddress] = useState(false);
+  const setup = useOnboardingSetupOutcome(team, editingAddress);
+  const { address, outcome } = setup;
 
-  const handleDraftChange = useCallback(
-    (values: BillingAddressFormValues) => {
-      addressDraft.current = values;
-    },
-    [addressDraft],
-  );
-
-  const handleAddressSaved = useCallback(() => {
-    onStepChange("payment");
-  }, [onStepChange]);
-
-  const handleBackToAddress = useCallback(() => {
-    onStepChange("address");
-  }, [onStepChange]);
+  const handleAddressSaved = useCallback(() => setEditingAddress(false), []);
+  const handleEditAddress = useCallback(() => setEditingAddress(true), []);
 
   if (setup.loading) {
-    return <OnboardingSetupSkeleton step={requestedStep} />;
+    return <OnboardingSetupSkeleton />;
   }
 
-  if (plan === undefined) {
-    return <OnboardingSetupLoadError heading="We couldn't load your subscription" />;
-  }
-
-  if (billing === undefined) {
-    return <OnboardingSetupLoadError heading="We couldn't load your billing address" />;
-  }
-
-  if (outcome === "activated") {
-    return <OnboardingActivatedStep activationPending={setup.activationPending} team={team} />;
-  }
-
-  if (outcome !== requestedStep) {
-    redirect(routes.onboardingTeam(team.id, outcome));
-  }
-
-  if (outcome === "address") {
+  if (setup.loadFailed) {
     return (
-      <OnboardingAddressStep
-        address={billing.address}
-        draft={addressDraft.current}
-        onBack={onBackToDetails}
-        onDraftChange={handleDraftChange}
-        onSaved={handleAddressSaved}
-        teamId={team.id}
+      <OnboardingErrorStep
+        description="Check your connection and try again."
+        heading="We couldn't load your checkout"
+        onRetry={setup.onRetryLoad}
       />
+    );
+  }
+
+  if (outcome === "confirming") {
+    return <OnboardingConfirmingStep timedOut={setup.activationTimedOut} />;
+  }
+
+  if (outcome === "address" || address === null) {
+    return (
+      <OnboardingAddressStep address={address} onSaved={handleAddressSaved} teamId={team.id} />
     );
   }
 
   return (
     <OnboardingPaymentStep
-      activationPending={setup.activationPending}
-      activationTimedOut={setup.activationTimedOut}
+      address={address}
       onActivationPending={setup.startActivationPending}
-      onBack={handleBackToAddress}
+      onEditAddress={handleEditAddress}
       teamId={team.id}
     />
   );

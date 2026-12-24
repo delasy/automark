@@ -623,7 +623,7 @@ test.describe("A live subscription (authenticated, owner)", () => {
     const slug = uniqueSlug("tp-status");
     const teamId = await createTeam(apiRequest, "Plan Status Team", slug);
     const section = subscriptionSection(page);
-    const reactivate = page.getByRole("link", { exact: true, name: "Reactivate team" });
+    const limited = page.getByRole("link", { exact: true, name: "Go to billing" });
 
     try {
       await test.step("the owner opens billing after a renewal charge failed", async () => {
@@ -634,18 +634,21 @@ test.describe("A live subscription (authenticated, owner)", () => {
         await expect(
           section.getByRole("button", { exact: true, name: "Update payment method" }),
         ).toBeEnabled();
-        await expect(reactivate, "an overdue payment should not limit access").toHaveCount(0);
+        await page.goto(routes.account);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(limited, "an overdue payment should not limit access").toHaveCount(0);
       });
 
       await test.step("the owner opens billing after the subscription was paused", async () => {
         await seedTeamSubscriptionViaApi(apiRequest, teamId, { status: "paused" });
-        await page.reload();
+        await page.goto(routes.teamBilling(slug));
         await expect(stateLine(section, "Paused · access is limited")).toBeVisible();
         await expect(
           section.getByRole("link", { exact: true, name: emails.support }),
         ).toHaveAttribute("href", `mailto:${emails.support}`);
         await expect(section.getByRole("button")).toHaveCount(0);
-        await expect(reactivate, "a paused team should be restricted").toBeVisible();
+        await page.goto(routes.teamHome(slug));
+        await expect(limited, "a paused subscription should limit access").toBeVisible();
       });
     } finally {
       await deleteTeamIfPresent(apiRequest, teamId);

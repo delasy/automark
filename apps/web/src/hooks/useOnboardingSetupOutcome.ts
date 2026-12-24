@@ -1,29 +1,26 @@
 "use client";
 
-import type { BillingDto, TeamDto, TeamPlanDto } from "@huglead/shared/dtos";
-import {
-  resolveOnboardingSetup,
-  type OnboardingSetupOutcome,
-  type OnboardingSetupStep,
-} from "../lib/onboarding-setup";
+import type { BillingAddressDto, TeamDto } from "@huglead/shared/dtos";
+import { useCallback } from "react";
+import { resolveOnboardingSetup, type OnboardingSetupOutcome } from "../lib/onboarding-setup";
 import { useOnboardingActivationCompletion } from "./useOnboardingActivationCompletion";
 import { useTeamBilling } from "./useTeamBilling";
 import { useTeamPlan } from "./useTeamPlan";
 import { useTeamPlanActivationPending } from "./useTeamPlanActivationPending";
 
 export interface OnboardingSetupOutcomeState {
-  activationPending: boolean;
   activationTimedOut: boolean;
-  billing: BillingDto | undefined;
+  address: BillingAddressDto | null;
+  loadFailed: boolean;
   loading: boolean;
+  onRetryLoad: () => void;
   outcome: OnboardingSetupOutcome;
-  plan: TeamPlanDto | undefined;
   startActivationPending: () => void;
 }
 
 export function useOnboardingSetupOutcome(
   team: TeamDto,
-  requestedStep: OnboardingSetupStep | null,
+  editingAddress: boolean,
 ): OnboardingSetupOutcomeState {
   const {
     clear: clearActivationPending,
@@ -33,32 +30,45 @@ export function useOnboardingSetupOutcome(
     timedOut: activationTimedOut,
   } = useTeamPlanActivationPending(team.id);
 
-  const plan = useTeamPlan(team.id, { activationPollPace });
-  const billing = useTeamBilling(team.id);
-
-  const loading = plan.isPending || billing.isPending;
-
-  const outcome = resolveOnboardingSetup({
-    activated: plan.data?.accessState === "normal",
-    hasAddress: billing.data?.address != null,
-    requested: requestedStep,
+  const {
+    data: plan,
+    isPending: planPending,
+    refetch: refetchPlan,
+  } = useTeamPlan(team.id, {
+    activationPollPace,
   });
+  const {
+    data: billing,
+    isPending: billingPending,
+    refetch: refetchBilling,
+  } = useTeamBilling(team.id);
+
+  const activated = plan !== undefined && plan.status !== null;
+  const address = billing?.address ?? null;
 
   useOnboardingActivationCompletion({
+    activated,
     activationPending,
     clearActivationPending,
-    loading,
-    outcome,
     teamId: team.id,
   });
 
+  const onRetryLoad = useCallback(() => {
+    void refetchPlan();
+    void refetchBilling();
+  }, [refetchBilling, refetchPlan]);
+
   return {
-    activationPending,
     activationTimedOut,
-    billing: billing.data,
-    loading,
-    outcome,
-    plan: plan.data,
+    address,
+    loadFailed: plan === undefined || billing === undefined,
+    loading: planPending || billingPending,
+    onRetryLoad,
+    outcome: resolveOnboardingSetup({
+      confirming: activated || activationPending,
+      editingAddress,
+      hasAddress: address !== null,
+    }),
     startActivationPending,
   };
 }

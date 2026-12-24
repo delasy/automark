@@ -1,7 +1,11 @@
 import { httpStatus, routes } from "@huglead/shared/constants";
-import { TeamInviteResponseSchema, TeamResponseSchema } from "@huglead/shared/dtos";
+import {
+  TeamInviteResponseSchema,
+  TeamListResponseSchema,
+  TeamResponseSchema,
+} from "@huglead/shared/dtos";
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { apiBaseUrl, expect, test } from "./fixtures";
 import { recordMainFrameUrls } from "./support/page-data";
 import { expectRowMenuItems, rowActionsButton } from "./support/row-menu";
 import { NAME_FIELD_NAME, TERMS_CHECKBOX_NAME } from "./support/signup";
@@ -60,7 +64,7 @@ async function deleteTeam(apiRequest: APIRequestContext, teamId: string): Promis
 async function expectJoined(page: Page, team: ActiveTeam): Promise<void> {
   await expect(page.getByText(`You joined ${team.name}`, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: `Welcome to ${team.name}`, exact: true }),
+    page.getByRole("heading", { name: "Huglead works inside your assistant", exact: true }),
   ).toBeVisible();
   await expect(page, "joining should open the team's home").toHaveURL(
     (url) => url.pathname === routes.teamHome(team.slug),
@@ -297,7 +301,7 @@ test.describe("Invite accept page (guest)", () => {
     );
   });
 
-  test("signs a new invitee up through profile and review, then lands on the team's home with no team setup", async ({
+  test("signs a new invitee up through profile and review, then lands on the team's home with no checkout and no team of their own", async ({
     apiRequest,
     page,
   }) => {
@@ -335,14 +339,23 @@ test.describe("Invite accept page (guest)", () => {
         await expect(page.getByRole("heading", { name: "check your inbox" })).toBeVisible();
       });
 
-      await test.step("accept the invite and land on the team with no team setup", async () => {
+      await test.step("accept the invite and land on the team with no checkout", async () => {
         await page.goto(routes.invite(token));
         await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
         await expectJoined(page, team);
         expect(
           visited.filter((url) => url.includes(routes.onboarding)),
-          "an invitee should never pass through team setup",
+          "an invitee should never pass through checkout",
         ).toEqual([]);
+      });
+
+      await test.step("open the app, and land on connect with only the joined team", async () => {
+        await page.goto(routes.onboarding);
+        await expect(page).toHaveURL((url) => url.pathname === routes.connect);
+
+        const listed = await page.request.get(`${apiBaseUrl}/api/teams`);
+        const teams = TeamListResponseSchema.parse(await listed.json()).data;
+        expect(teams.map((listedTeam) => listedTeam.id)).toEqual([team.id]);
       });
     } finally {
       await deleteTeam(apiRequest, team.id);

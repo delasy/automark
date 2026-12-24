@@ -1,20 +1,13 @@
 "use client";
 
-import { emails } from "@huglead/shared/constants";
-import { cn, Heading, Link, Text } from "@huglead/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { PLAN_MONTHLY_PRICE } from "../../../../content/plan-price";
 import { HumanDateText } from "../../../HumanDate";
+import { ActivationDelayedNote } from "./ActivationDelayedNote";
 import { PLAN_CARD_CLASS } from "./plan-card.constant";
 import type { SubscriptionState } from "./plan.util";
-
-function SupportLink() {
-  return (
-    <Link className="underline underline-offset-2 hover:text-fg" href={`mailto:${emails.support}`}>
-      {emails.support}
-    </Link>
-  );
-}
+import { SupportLink } from "./SupportLink";
 
 interface TeamPlanStateProps {
   state: SubscriptionState;
@@ -96,10 +89,7 @@ function TeamPlanDetail({
       return "You keep access until then.";
     case "confirming":
       return activationTimedOut ? (
-        <>
-          This is taking longer than usual. We&apos;ll keep checking. If nothing changes, email{" "}
-          <SupportLink />.
-        </>
+        <ActivationDelayedNote />
       ) : (
         "This takes a moment. Access starts once it's confirmed."
       );

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { onboardingSteps, routes } from "../../src/constants/route.constant.js";
+import { routes } from "../../src/constants/route.constant.js";
 
 const ORIGIN = "https://huglead.test";
 
@@ -53,17 +53,12 @@ describe("routes", () => {
 
   it("resumes onboarding for a team whose id the query string reads back unchanged", () => {
     fc.assert(
-      fc.property(
-        anyId,
-        fc.option(fc.constantFrom(...onboardingSteps), { nil: undefined }),
-        (teamId, step) => {
-          const url = new URL(routes.onboardingTeam(teamId, step), ORIGIN);
+      fc.property(anyId, (teamId) => {
+        const url = new URL(routes.onboardingTeam(teamId), ORIGIN);
 
-          expect(url.pathname).toBe(routes.onboarding);
-          expect(url.searchParams.get("team")).toBe(teamId);
-          expect(url.searchParams.get("step")).toBe(step ?? null);
-        },
-      ),
+        expect(url.pathname).toBe(routes.onboarding);
+        expect(url.searchParams.get("team")).toBe(teamId);
+      }),
     );
   });
 });

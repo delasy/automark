@@ -2,7 +2,7 @@
 
 A SaaS starter that runs entirely on Cloudflare:
 
-- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, account settings, teams (switcher, general, members and invites, billing), and the changelog and legal pages.
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), and the changelog and legal pages.
 - `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), Prisma on D1, Paddle billing, Resend email, Turnstile, R2 avatars and PostHog error tracking.
 - `apps/state-worker`: a Worker that holds the Durable Objects.
 - `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.
