@@ -1,0 +1,90 @@
+apps/api/src/engine/profile/competitors.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 100
+apps/web/src/hooks/useSwitchAccount.ts
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 8,15-16,25,29,33
+  s_2b97ec629b95dc::t_dc8668c0b86cac 34
+apps/api/src/engine/sources/phrase-match.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 37-42,55-56,80-83,98-99,108-117,119,122
+apps/web/tests/invite-accept.spec.ts
+  s_2b97ec629b95dc::t_a29b9b31b82c98 221,236-249,251
+apps/api/src/engine/enrichment/find-employee.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 1,49,62
+apps/web/src/components/oauth/OauthConsentView.tsx
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 32-34
+apps/web/src/content/legal/privacy.ts
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 3
+apps/web/src/hooks/useSessionUser.ts
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 4-5,31,36-49,51
+apps/api/tests/integration/engine-extend-searches.test.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 407,409,411,413-416,418-419,422,426-433
+  s_2b97ec629b95dc::t_b95e0a72fb2916 434-435
+apps/web/src/components/auth/GoogleAuthButton.tsx
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 36-48,50-51
+apps/api/src/engine/grading/name-company.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 3,28-34
+  s_2b97ec629b95dc::t_1d0e2fac7e98ec 35-36
+apps/web/src/components/auth/EmailVerificationGate.tsx
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 90-96
+apps/web/src/components/invites/InviteAcceptView.tsx
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 11,176-178,186-187
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 127
+apps/web/tests/account-settings.spec.ts
+  s_2b97ec629b95dc::t_a29b9b31b82c98 865,878-885
+  s_2b97ec629b95dc::t_eec34e6269445e 886
+apps/api/tests/integration/engine-grading.test.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 181,183,207,209-221,225,475-486
+  s_2b97ec629b95dc::t_d970f065ff1499 487,761-787
+  s_2b97ec629b95dc::t_7a0d61f437fd4f 182,488
+apps/api/tests/integration/engine-enrichment.test.ts
+  s_2b97ec629b95dc::t_d970f065ff1499 509-511,513-514,516-520
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 9,55-56,69,81-85,114,119-124,137-138,140,143,147-153
+  s_2b97ec629b95dc::t_10e7d77d51636e 118
+apps/web/tests/login.spec.ts
+  s_2b97ec629b95dc::t_a29b9b31b82c98 106-110,113-120
+  s_2b97ec629b95dc::t_fbb0670babc96d 103-105
+apps/api/src/engine/grading/free-filters.ts
+  s_2b97ec629b95dc::t_83257ff7e29fb5 73,75,78
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 1,4,7-12,22,71-72,80-105,188-196,202-203,211,213-220,225,243-244
+  s_2b97ec629b95dc::t_395174ea69a324 77,79
+  s_2b97ec629b95dc::t_01637a956a9c83 74,197-198,200-201,207-208,210
+  s_2b97ec629b95dc::t_08392cfc25fd69 76,199,204-206,209,212,245-246
+apps/api/scripts/labelled-posts.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 828
+packages/auth/src/index.ts
+  s_2b97ec629b95dc::t_a9dfe80d6a2651 110,140-141,179-183,294-296,299,302-308,334-339,342-343,357-365,673-674,676,704-719
+apps/api/tests/unit/engine/sources/phrase-match.test.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 8,35-36,57-59
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_2b97ec629b95dc::t_9142ff0e6a76ce 1,18,36-52,140-141,145-147,149-165,167-168,170,172,174,178-181,183-187
+  s_2b97ec629b95dc::t_685cd5008c82c8 142-144,148,166,169,171,173,175-177,182
+apps/web/src/content/legal/terms.ts
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 4
+apps/web/src/hooks/useConnectGoogle.ts
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 9-10,23-28,30-34,36-37
+apps/web/src/providers/ClientSessionGuard.tsx
+  s_2b97ec629b95dc::t_ac8a473e3ddb83 6,42
+apps/web/tests/email-verification-gate.spec.ts
+  s_2b97ec629b95dc::t_a29b9b31b82c98 133,143-152,154
+packages/auth/tests/create-auth.test.ts
+  s_2b97ec629b95dc::t_ae83c7a13aa067 1,153-180,1370,1375,1385-1446,1521-1583
+packages/auth/tests/support/auth-harness.ts
+  s_2b97ec629b95dc::t_9c01c748a0460b 255-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a77484dfac11f821b5a587939c312edd0b29186f",
+  "prompts": {},
+  "sessions": {
+    "s_2b97ec629b95dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e2b168e3-dc9d-4e0c-a826-12122ab2d945",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
