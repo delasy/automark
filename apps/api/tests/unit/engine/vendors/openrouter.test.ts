@@ -99,6 +99,16 @@ describe("completeStructured", () => {
     ]);
   });
 
+  it("sends the reasoning effort it is given", async () => {
+    const requests = answerFetch(COMPLETIONS_URL, () =>
+      Response.json({ choices: [choice(JSON.stringify(graded))], usage: billed }),
+    );
+
+    await completeStructured({ ...grade, reasoningEffort: "low" }, recordUsage);
+
+    await expect(requests[0]?.json()).resolves.toMatchObject({ reasoning: { effort: "low" } });
+  });
+
   it.each([
     {
       answer: "a top-level error",

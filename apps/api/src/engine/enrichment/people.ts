@@ -1,0 +1,154 @@
+import type { PersonData } from "@huglead/db";
+import * as z from "zod";
+import { engineConstants } from "../constants.js";
+import { canonicalProfileUrl, isPersonProfile } from "../person.js";
+import { cleanUntrustedField, cleanUntrustedText, FIELD_MAX_LENGTH } from "../untrusted-text.js";
+import type { RecordUsage } from "../usage.js";
+import { contextDevClient } from "../vendors/context-dev.js";
+
+export type PersonDetails = Omit<PersonData, "enrichedAt">;
+
+export interface PersonClues {
+  companyDomain: string | null;
+  profileUrl: string;
+}
+
+export interface EmployeeResult {
+  details: PersonDetails;
+  isFounder: boolean;
+  profileUrls: string[];
+}
+
+const EMPLOYEE_SENIORITIES = ["executive", "director"];
+
+const TextSchema = z.string().nullish();
+
+const EmailSchema = z
+  .string()
+  .transform((email) => cleanUntrustedText(email, Number.POSITIVE_INFINITY))
+  .pipe(z.email().max(FIELD_MAX_LENGTH))
+  .nullable()
+  .default(null)
+  .catch(null);
+
+const SearchAnswerSchema = z.object({
+  results: z.array(
+    z.object({
+      name: TextSchema,
+      profiles: z.array(z.string()),
+      location: z
+        .object({ city: TextSchema, region: TextSchema, country_code: TextSchema })
+        .nullish(),
+      role: z
+        .object({ title: TextSchema, company: z.object({ name: TextSchema }).nullish() })
+        .nullish(),
+      is_founder: z.boolean().nullish(),
+    }),
+  ),
+});
+
+const EnrichAnswerSchema = z.object({
+  match: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("not_found") }),
+    z.object({
+      status: z.literal("candidate"),
+      score: z.number(),
+      person: z.object({
+        name: z.object({ full: TextSchema }).nullish(),
+        email: EmailSchema,
+        location: z
+          .object({
+            display: TextSchema,
+            city: TextSchema,
+            region: TextSchema,
+            country: TextSchema,
+          })
+          .nullish(),
+        current_role: z
+          .object({ title: TextSchema, organization: z.object({ name: TextSchema }).nullish() })
+          .nullish(),
+      }),
+    }),
+  ]),
+});
+
+type SearchResult = z.infer<typeof SearchAnswerSchema>["results"][number];
+
+function placeName(parts: ReadonlyArray<string | null | undefined>): string | null {
+  const named = parts.map(cleanUntrustedField).filter((part) => part !== null);
+  return cleanUntrustedField(named.join(", "));
+}
+
+function toEmployee({
+  is_founder: isFounder,
+  location,
+  name,
+  profiles,
+  role,
+}: SearchResult): EmployeeResult {
+  return {
+    details: {
+      company: cleanUntrustedField(role?.company?.name),
+      email: null,
+      location: placeName([location?.city, location?.region, location?.country_code]),
+      name: cleanUntrustedField(name),
+      role: cleanUntrustedField(role?.title),
+    },
+    isFounder: isFounder === true,
+    profileUrls: profiles
+      .map(canonicalProfileUrl)
+      .filter((url) => url !== null)
+      .filter(isPersonProfile),
+  };
+}
+
+export async function searchEmployees(
+  companyDomain: string,
+  recordUsage: RecordUsage,
+): Promise<EmployeeResult[]> {
+  const { results } = await contextDevClient(recordUsage).request({
+    operation: "people.search",
+    method: "POST",
+    path: "/people/search",
+    body: {
+      type: "explicit",
+      company_domains: [companyDomain],
+      seniorities: EMPLOYEE_SENIORITIES,
+    },
+    schema: SearchAnswerSchema,
+  });
+
+  return results.map(toEmployee);
+}
+
+export async function lookUpPerson(
+  { companyDomain, profileUrl }: PersonClues,
+  recordUsage: RecordUsage,
+): Promise<PersonDetails | null> {
+  const { match } = await contextDevClient(recordUsage).request({
+    operation: "people.enrich",
+    method: "POST",
+    path: "/people/enrich",
+    body: {
+      social_urls: [profileUrl],
+      company: companyDomain === null ? undefined : { domain: companyDomain },
+    },
+    schema: EnrichAnswerSchema,
+  });
+
+  if (match.status === "not_found" || match.score < engineConstants.personMatchThreshold) {
+    return null;
+  }
+
+  const { current_role: role, email, location, name } = match.person;
+
+  return {
+    company: cleanUntrustedField(role?.organization?.name),
+    email,
+    location:
+      cleanUntrustedField(location?.display) ??
+      placeName([location?.city, location?.region, location?.country]),
+    name: cleanUntrustedField(name?.full),
+    role: cleanUntrustedField(role?.title),
+  };
+}
