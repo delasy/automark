@@ -423,23 +423,27 @@ describe("a setup from an empty account to the checkout link (integration)", () 
     await expect(workspaceRows(finished)).resolves.toEqual(before);
   });
 
-  it("goes on where the page stands", async () => {
+  it.each([
+    ["profile_to_confirm", DESCRIBED, { company: { industry: "Software" } }],
+    [
+      "targeting_to_confirm",
+      { ...TARGETED, onboardingStep: "keywords" },
+      { targeting: { target_titles: ["Studio owner"] } },
+    ],
+  ])("goes on where the page stands, at %s", async (status, data, details) => {
     const organization = await ownOrganization();
-    await seedProduct(organization, { ...TARGETED, onboardingStep: "keywords" });
+    await seedProduct(organization, data);
 
     await expect(ask("get_started")).resolves.toEqual({
       organization: organization.slug,
       plan: "none",
-      status: "targeting_to_confirm",
+      status,
       setup_page: setupPage(organization),
       product_id: expect.any(String),
       website: "https://acme.example",
       next_step: expect.stringContaining("get_product"),
     });
-    await expect(ask("get_product")).resolves.toMatchObject({
-      status: "targeting_to_confirm",
-      targeting: { target_titles: ["Studio owner"] },
-    });
+    await expect(ask("get_product")).resolves.toMatchObject({ status, ...details });
   });
 });
 
@@ -1237,18 +1241,20 @@ describe("correcting the setup in chat (integration)", () => {
 });
 
 describe("what changes at the same moment (integration)", () => {
-  it("reads no website that stopped being public after the founder's yes", async () => {
+  it.each([
+    [
+      "is no longer public",
+      () => Promise.resolve([{ address: "10.0.0.1", family: 4 }]),
+      "not a public website",
+    ],
+    ["is gone", () => Promise.reject(new Error("ENOTFOUND")), "No website was found"],
+  ])("reads no website that %s after the founder's yes", async (_case, lookup, reason) => {
     const { confirmation } = await ask("set_product", { website: "acme.example" });
-    mockLookup
-      .mockResolvedValueOnce([PUBLIC_ADDRESS])
-      .mockResolvedValue([{ address: "10.0.0.1", family: 4 }]);
+    mockLookup.mockResolvedValueOnce([PUBLIC_ADDRESS]).mockImplementation(lookup);
 
     await expect(
       session.reply("set_product", { website: "acme.example", confirmation }),
-    ).resolves.toEqual({
-      isError: true,
-      text: expect.stringContaining("not a public website"),
-    });
+    ).resolves.toEqual({ isError: true, text: expect.stringContaining(reason) });
     expect(sentJobs).toEqual([]);
   });
 
