@@ -65,7 +65,17 @@ export type {
   RejectionCode,
   SignalKind,
   SignalSource,
+  TemplateIssueDto,
 } from "./lead.dto.js";
+export { MessagePreviewResponseSchema, MessageStyleResponseSchema } from "./message-style.dto.js";
+export type {
+  MessageMode,
+  MessagePreviewDto,
+  MessagePreviewResponse,
+  MessageStyleDto,
+  MessageStyleResponse,
+  PreviewChoiceDto,
+} from "./message-style.dto.js";
 export {
   AcceptInviteResponseSchema,
   INVITE_RESEND_THROTTLE_MS,

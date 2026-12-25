@@ -4,6 +4,7 @@ import { fixFirstLeadYieldEntry } from "./2026-12-24-fix-first-lead-yield.js";
 import { launchCheckEntry } from "./2026-12-24-launch-check.js";
 import { landingFirstLightEntry } from "./2026-12-25-landing-first-light.js";
 import { leadsPageEntry } from "./2026-12-25-leads-page.js";
+import { messageStyleEntry } from "./2026-12-25-message-style.js";
 import { onboardingLeadPreviewEntry } from "./2026-12-25-onboarding-lead-preview.js";
 
 export interface ChangelogItem {
@@ -37,6 +38,7 @@ export const changelogItems: ChangelogItem[] = [
   leadsPageEntry,
   onboardingLeadPreviewEntry,
   landingFirstLightEntry,
+  messageStyleEntry,
 ].sort(compareChangelogItemsDesc);
 
 export const changelogCards: ChangelogCard[] = changelogItems

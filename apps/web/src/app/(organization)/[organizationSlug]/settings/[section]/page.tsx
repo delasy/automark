@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import { GoalsPage } from "../../../../../components/organizations/goals/GoalsPage";
+import { MessagesPage } from "../../../../../components/organizations/messages/MessagesPage";
 import { CompanyProfilePage } from "../../../../../components/organizations/profile/CompanyProfilePage";
 import { CompetitorsPage } from "../../../../../components/organizations/targeting/CompetitorsPage";
 import { SignalsPage } from "../../../../../components/organizations/targeting/SignalsPage";
@@ -9,6 +10,7 @@ import { TargetingPage } from "../../../../../components/organizations/targeting
 const SECTION_PAGES: ReadonlyMap<string, ComponentType> = new Map([
   ["competitors", CompetitorsPage],
   ["goals", GoalsPage],
+  ["messages", MessagesPage],
   ["profile", CompanyProfilePage],
   ["signals", SignalsPage],
   ["targeting", TargetingPage],

@@ -89,6 +89,12 @@ import {
   organizationMembersRemoveRoute,
   organizationMembersUpdateHandler,
   organizationMembersUpdateRoute,
+  organizationMessagePreviewHandler,
+  organizationMessagePreviewRoute,
+  organizationMessageStyleGetHandler,
+  organizationMessageStyleGetRoute,
+  organizationMessageStyleSaveHandler,
+  organizationMessageStyleSaveRoute,
   organizationOnboardingStepHandler,
   organizationOnboardingStepRoute,
   organizationPlanCancelRoute,
@@ -312,6 +318,9 @@ export const app = baseApp
   .openapi(organizationLeadsRejectRoute, organizationLeadsRejectHandler)
   .openapi(organizationLeadsUndoRejectionRoute, organizationLeadsUndoRejectionHandler)
   .openapi(organizationLeadsUndoSentRoute, organizationLeadsUndoSentHandler)
+  .openapi(organizationMessageStyleGetRoute, organizationMessageStyleGetHandler)
+  .openapi(organizationMessageStyleSaveRoute, organizationMessageStyleSaveHandler)
+  .openapi(organizationMessagePreviewRoute, organizationMessagePreviewHandler)
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 

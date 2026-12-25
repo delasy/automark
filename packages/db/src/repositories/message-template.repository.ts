@@ -88,6 +88,19 @@ export class MessageTemplateRepository {
     return tx.messageTemplate.findMany({ where: { organizationId }, orderBy: { channel: "asc" } });
   }
 
+  public async saveFixedText(
+    productId: string,
+    fixedText: string,
+    tx: MessageTemplateRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.messageTemplate.updateMany({
+      where: { productId },
+      data: { fixedText },
+    });
+
+    return count > 0;
+  }
+
   public async updateIfVersion(
     { channel, instructions, productId, text, version }: UpdateIfVersionInput,
     tx: MessageTemplateRepositoryParams = this.prisma,

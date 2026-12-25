@@ -1,11 +1,13 @@
 import { type LeadStatus, type MessageChannel, repositories } from "@huglead/db";
 import * as z from "zod";
 import { engineConstants } from "../constants.js";
+import { messagesInUseOf } from "../lead-messages.js";
 import { defineTool, ToolError } from "./define-tool.js";
 import {
   describeLead,
   describeMessages,
   describeSignal,
+  describeTemplateIssue,
   LEAD_FIELDS_NOTE,
   LEADS_IN_PREPARATION,
 } from "./lead-answer.js";
@@ -59,7 +61,10 @@ export const getLeadTool = defineTool({
       repositories.leadEvent.listByLeadId(lead.id),
     ]);
     const { person, ...summary } = describeLead(lead, grades);
-    const messages = describeMessages(lead, templates);
+    const inUseOf = await messagesInUseOf([lead], product);
+    const { bestChannel, issue: templateIssue, messages: inUse } = inUseOf(lead);
+    const messages = describeMessages(lead, inUse, templates);
+    const issue = lead.status === "ready" && messages.length === 0 ? templateIssue : null;
 
     return {
       ...(lead.status === "new" ? LEADS_IN_PREPARATION : { status: "found" }),
@@ -72,8 +77,8 @@ export const getLeadTool = defineTool({
         why_now: grade.whyNow,
       })),
       messages,
-      best_channel: lead.channel,
-      why_channel: lead.channelReason,
+      best_channel: bestChannel,
+      why_channel: bestChannel === lead.channel ? lead.channelReason : null,
       sent:
         lead.sentChannel === null && lead.sentText === null
           ? null
@@ -83,7 +88,7 @@ export const getLeadTool = defineTool({
         at: createdAt.toISOString(),
         note,
       })),
-      next_step: nextStep(lead.status, messages[0]?.channel),
+      next_step: issue ? describeTemplateIssue(issue) : nextStep(lead.status, messages[0]?.channel),
     };
   },
 });

@@ -88,6 +88,16 @@ export const organizationOwnerOnlyResponse = {
   description: "Caller is not the organization owner",
 } as const;
 
+export const organizationProductMissingResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Organization not found, caller is not a member, or the organization has no product",
+} as const;
+
+export const organizationProductBuildingResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Profile being built (`PRODUCT_BUILDING`)",
+} as const;
+
 export function withLoggedRefusal<T extends { reason?: string; status: string }>(outcome: T): T {
   if (outcome.reason !== undefined) {
     addRequestLineFields({ refusal: outcome.reason });

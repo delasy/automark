@@ -86,7 +86,7 @@ function isCopied(text: string, { postText }: MessageSources): boolean {
   return wordRuns(text).some((run) => postRuns.has(run));
 }
 
-function wordsOf(text: string): string[] {
+export function wordsOf(text: string): string[] {
   return Array.from(wordSegmenter.segment(text.normalize("NFKC"))).flatMap(({ segment }) =>
     segment.split(NOT_IN_A_WORD).filter((word) => word !== ""),
   );
@@ -100,7 +100,7 @@ function isUsualWord(word: string): boolean {
   return word === word.toLowerCase();
 }
 
-function namesProduct(words: readonly string[], name: readonly string[]): boolean {
+export function namesProduct(words: readonly string[], name: readonly string[]): boolean {
   const isPlainName = name.every(isUsualWord) || words.every(isUsualWord);
 
   return words.some((_, start) => {

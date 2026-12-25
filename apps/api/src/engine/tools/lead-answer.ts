@@ -1,6 +1,10 @@
 import type { LeadWithContext, MessageTemplate, Signal, SignalGradeWithSignal } from "@huglead/db";
+import type { TemplateIssueDto } from "@huglead/shared/dtos";
+import { templateToken } from "@huglead/shared/utils";
+import { isOutdated } from "../drafting/owed-messages.js";
 import { knownCompanyOf } from "../enrichment/company.js";
-import { messagesOf, profileUrlOf, whyNowOf } from "../lead-facts.js";
+import { profileUrlOf, whyNowOf } from "../lead-facts.js";
+import type { ChannelMessage } from "../lead-messages.js";
 import { cleanUntrustedField, cleanUntrustedText } from "../untrusted-text.js";
 
 export const LEADS_IN_PREPARATION = { status: "working", check_again_in_seconds: 60 } as const;
@@ -55,21 +59,35 @@ export function describeSignal(
   };
 }
 
-export function describeMessages(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
-  return messagesOf(lead).map(({ channel, sendTo, subject, templateVersion, text }) => {
-    const hasNewerTemplate = templates.some(
-      (template) =>
-        template.productId === lead.productId &&
-        template.channel === channel &&
-        template.version > templateVersion,
-    );
+export function describeMessages(
+  { productId, status }: Pick<LeadWithContext, "productId" | "status">,
+  messages: readonly ChannelMessage[],
+  templates: readonly MessageTemplate[],
+) {
+  const ownTemplates = templates.filter((template) => template.productId === productId);
 
-    return {
-      channel,
-      send_to: sendTo,
-      subject,
-      text,
-      outdated: lead.status === "ready" && hasNewerTemplate,
-    };
-  });
+  return messages.map(({ channel, sendTo, subject, templateVersion, text }) => ({
+    channel,
+    send_to: sendTo,
+    subject,
+    text,
+    outdated:
+      status === "ready" &&
+      templateVersion !== null &&
+      isOutdated(channel, templateVersion, ownTemplates),
+  }));
+}
+
+export function describeTemplateIssue({ missing, tooLong }: TemplateIssueDto): string {
+  const problem =
+    missing.length > 0
+      ? `Huglead does not know ${missing.map(templateToken).join(" and ")} for this lead`
+      : tooLong
+          .map(
+            ({ channel, length, maxLength }) =>
+              `it is ${String(length)} characters long for this lead, and a ${channel} message there may have ${String(maxLength)}`,
+          )
+          .join("; ");
+
+  return `The founder writes with their own template, and it gives this lead no message: ${problem}. Tell the founder so. Never guess what is missing and never leave a gap: write to this person only in words that the founder gives you or approves.`;
 }
