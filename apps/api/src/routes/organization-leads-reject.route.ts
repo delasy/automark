@@ -5,13 +5,13 @@ import { LeadResponseSchema, RejectLeadSchema } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requireDecidableLeadOf } from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
   invalidRequestResponse,
+  organizationLeadLockedResponse,
   organizationLeadNotFoundResponse,
   OrganizationLeadParamsSchema,
-  organizationUnpaidResponse,
 } from "./organization-route-common.js";
 
 export const organizationLeadsRejectRoute = createRoute({
@@ -31,7 +31,7 @@ export const organizationLeadsRejectRoute = createRoute({
       description: "The lead, rejected with this reason; null takes an earlier reason away",
     },
     [httpStatus.BAD_REQUEST]: invalidRequestResponse,
-    [httpStatus.PAYMENT_REQUIRED]: organizationUnpaidResponse,
+    [httpStatus.PAYMENT_REQUIRED]: organizationLeadLockedResponse,
     [httpStatus.NOT_FOUND]: organizationLeadNotFoundResponse,
   },
 });
@@ -42,10 +42,7 @@ export const organizationLeadsRejectHandler: RouteHandler<
 > = async (c) => {
   const { leadId, organizationId } = c.req.valid("param");
   const { reason } = c.req.valid("json");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  const lead = await requireDecidableLeadOf({ leadId, organizationId }, requireUser(c).id);
 
-  return c.json(
-    { success: true, data: await leadService.reject(organizationId, leadId, reason) },
-    httpStatus.OK,
-  );
+  return c.json({ success: true, data: await leadService.reject(lead, reason) }, httpStatus.OK);
 };

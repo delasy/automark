@@ -317,6 +317,37 @@ describe("ProviderUsageRepository.reserveCost on D1", () => {
     await expect(usage().reserveCost(next(50))).resolves.toEqual(expect.any(String));
   });
 
+  it("frees what a call never answered for the run after a while, but not for the day", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { onboardingStep: "keywords" });
+    const since = new Date(EARLIER.getTime() - 60_000);
+    const setup = costOf("p_1", {
+      kind: "setup",
+      day: { capMicros: 150, since },
+      run: { capMicros: 100, since, unansweredSince: EARLIER },
+    });
+    const run = { kind: "setup", productId: "p_1", since, unansweredSince: EARLIER } as const;
+    const lost = await usage().reserveCost({ ...setup, maxCostMicros: 60 });
+    const settled = await usage().reserveCost({ ...setup, maxCostMicros: 40 });
+    await usage().settleCost(settled ?? "", { costMicros: 40, units: 1 });
+    await expect(usage().reserveCost({ ...setup, maxCostMicros: 1 })).resolves.toBeNull();
+
+    await d1.client.providerUsage.updateMany({
+      where: { id: { in: [lost ?? "", settled ?? ""] } },
+      data: { createdAt: new Date(EARLIER.getTime() - 1) },
+    });
+
+    await expect(usage().costOfUnpaidRun(run)).resolves.toEqual({
+      reservedMicros: 0,
+      settledMicros: 40,
+    });
+    await expect(usage().reserveCost({ ...setup, maxCostMicros: 61 })).resolves.toBeNull();
+    await expect(usage().reserveCost({ ...setup, maxCostMicros: 51 })).resolves.toBeNull();
+    await expect(usage().reserveCost({ ...setup, maxCostMicros: 50 })).resolves.toEqual(
+      expect.any(String),
+    );
+  });
+
   it("counts an analysis and a preview apart, and both toward the day", async () => {
     await seedPreview("t_1");
     await d1.client.product.update({ where: { id: "t_1" }, data: { onboardingStep: "website" } });

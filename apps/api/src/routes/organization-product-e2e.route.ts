@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { type ProductUpdate, repositories } from "@huglead/db";
-import { httpStatus, time } from "@huglead/shared/constants";
+import { httpStatus, leadPreview, time } from "@huglead/shared/constants";
 import { type SeedProductE2eBody, SeedProductE2eBodySchema } from "@huglead/shared/validators";
 import { organizationWebsite } from "../engine/profile/website.js";
 import { env } from "../env.js";
@@ -46,13 +46,39 @@ const TARGETING: ProductUpdate = {
   ],
 };
 
-const STATES: Readonly<Record<SeedProductE2eBody["state"], ProductUpdate>> = {
-  analyzed: { ...PROFILE, onboardingStep: "website" },
-  analyzing: { onboardingStep: "website", status: "building" },
-  failed: { onboardingStep: "website", status: "needs_description" },
-  finished: { ...PROFILE, onboardingStep: null },
-  targeted: { ...PROFILE, ...TARGETING, onboardingStep: "titles" },
-};
+function previewStartedAgo(milliseconds: number): Date {
+  return new Date(Date.now() - milliseconds + leadPreview.WINDOW_MS);
+}
+
+function changesFor(state: SeedProductE2eBody["state"]): ProductUpdate {
+  const targeted: ProductUpdate = { ...PROFILE, ...TARGETING, onboardingStep: "titles" };
+
+  switch (state) {
+    case "analyzed":
+      return { ...PROFILE, onboardingStep: "website" };
+    case "analyzing":
+      return { onboardingStep: "website", status: "building" };
+    case "failed":
+      return { onboardingStep: "website", status: "needs_description" };
+    case "finished":
+      return { ...PROFILE, onboardingStep: null };
+    case "previewed":
+      return {
+        ...targeted,
+        onboardingStep: "leads",
+        previewEndsAt: previewStartedAgo(2 * leadPreview.SEARCH_MS),
+      };
+    case "previewing":
+      return {
+        ...targeted,
+        onboardingStep: "leads",
+        previewEndsAt: previewStartedAgo(0),
+        status: "building",
+      };
+    case "targeted":
+      return targeted;
+  }
+}
 
 export function registerOrganizationProductE2eRoute(app: OpenAPIHono<AppEnv>): void {
   if (!env.E2E) {
@@ -72,7 +98,7 @@ export function registerOrganizationProductE2eRoute(app: OpenAPIHono<AppEnv>): v
     const existing = await repositories.product.findByOrganizationId(organizationId);
     const id = existing?.id ?? productId;
     await repositories.product.createIfOrganizationHasNone({ id, name, organizationId, url });
-    await repositories.product.update(id, STATES[state]);
+    await repositories.product.update(id, changesFor(state));
 
     return c.json({ success: true as const }, httpStatus.OK);
   });

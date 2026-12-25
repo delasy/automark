@@ -478,6 +478,31 @@ describe("LeadRepository reads on D1", () => {
     await expect(leads().listOrganizationIds(["l_none"])).resolves.toEqual([]);
   });
 
+  it("lists the leads a product found first, decided or not, without the hidden ones", async () => {
+    const found = (hour: number) => ({ createdAt: new Date(LONG_AGO.getTime() + hour) });
+    await seedOwnLead("l_4", { ...found(4), topScore: 99 });
+    await seedOwnLead("l_3b", found(3));
+    await seedOwnLead("l_3a", { ...found(3), status: "rejected" });
+    await seedOwnLead("l_2", { ...found(2), status: "hidden" });
+    await seedOwnLead("l_1", { ...found(1), topSignalId: "s_1" });
+    await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" }, found(0));
+
+    const first = await leads().listFirstFound({ limit: 3, productId: "p_1" });
+
+    expect(idsOf(first)).toEqual(["l_1", "l_3a", "l_3b"]);
+    expect(first[0]?.topSignal).toMatchObject({ id: "s_1" });
+  });
+
+  it("says when a product's latest lead was hidden", async () => {
+    const at = (hour: number) => new Date(LONG_AGO.getTime() + hour);
+    await seedOwnLead("l_first", { status: "hidden", statusChangedAt: at(1) });
+    await seedOwnLead("l_last", { status: "hidden", statusChangedAt: at(2) });
+    await seedOwnLead("l_new", { statusChangedAt: at(3) });
+
+    await expect(leads().lastHiddenAt("p_1")).resolves.toEqual(at(2));
+    await expect(leads().lastHiddenAt("p_2")).resolves.toBeNull();
+  });
+
   it("counts a product's leads without the rejected, the hidden and those found by engagement", async () => {
     await seedSignal(d1.client, "s_engaging", { kind: "engaging" });
     await seedOwnLead("l_asking", { topSignalId: "s_1" });

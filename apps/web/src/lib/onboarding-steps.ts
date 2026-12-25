@@ -25,6 +25,7 @@ type OnboardingProduct = Pick<
   | "name"
   | "offer"
   | "onboardingStep"
+  | "preview"
   | "status"
   | "tone"
 >;
@@ -35,7 +36,7 @@ export interface OnboardingFacts {
   product: OnboardingProduct | null;
 }
 
-type IsStepDone = (facts: OnboardingFacts) => boolean;
+type StepCheck = (facts: OnboardingFacts) => boolean;
 
 function hasProfile(product: OnboardingProduct): boolean {
   return (
@@ -58,13 +59,22 @@ function isCustomerWritten({
   return offer !== "" && idealCustomer !== "" && keywordSuggestions.length > 0;
 }
 
+export function hasPreview(product: OnboardingProduct | null): boolean {
+  return product !== null && product.preview !== null;
+}
+
+function isBuildingProfile({ preview, status }: OnboardingProduct): boolean {
+  return status === "building" && preview !== "planning";
+}
+
 export function hasWrittenCustomer(product: OnboardingProduct | null): boolean {
-  return product !== null && product.status !== "building" && isCustomerWritten(product);
+  return product !== null && !isBuildingProfile(product) && isCustomerWritten(product);
 }
 
 export function isWritingCustomer(product: OnboardingProduct | null): boolean {
   return (
-    product?.status === "building" &&
+    product !== null &&
+    isBuildingProfile(product) &&
     hasProfile(product) &&
     hasGoals(product) &&
     !isCustomerWritten(product)
@@ -72,7 +82,7 @@ export function isWritingCustomer(product: OnboardingProduct | null): boolean {
 }
 
 export function isReadingWebsite(product: OnboardingProduct | null): boolean {
-  return product?.status === "building" && !isWritingCustomer(product);
+  return product !== null && isBuildingProfile(product) && !isWritingCustomer(product);
 }
 
 function isPastCustomer({ onboardingStep }: OnboardingProduct): boolean {
@@ -88,7 +98,7 @@ function hasCustomer({ fillsInCustomer, product }: OnboardingFacts): boolean {
   );
 }
 
-const isStepDone: Readonly<Partial<Record<OnboardingStep, IsStepDone>>> = {
+const isStepDone: Readonly<Partial<Record<OnboardingStep, StepCheck>>> = {
   website: ({ product }) =>
     product !== null && product.onboardingStep !== null && !isReadingWebsite(product),
   profile: ({ product }) => product !== null && hasProfile(product),
@@ -113,22 +123,27 @@ export function currentOnboardingStep(
 ): OnboardingStep {
   const steps = onboardingStepsOf(facts.product);
   const furthest = steps.find((step) => isStepDone[step]?.(facts) === false) ?? "payment";
-  const wanted = requested ?? facts.product?.onboardingStep ?? furthest;
+  const asked = requested ?? facts.product?.onboardingStep ?? furthest;
+  const wanted = asked === "leads" && !hasPreview(facts.product) ? "review" : asked;
   const isReachable = steps.includes(wanted) && steps.indexOf(wanted) <= steps.indexOf(furthest);
   const step = isReachable ? wanted : furthest;
 
   return step === "customer" && hasCustomer(facts) ? "titles" : step;
 }
 
+const isStepSkipped: Readonly<Partial<Record<OnboardingStep, StepCheck>>> = {
+  customer: hasCustomer,
+  leads: ({ product }) => !hasPreview(product),
+  address: ({ hasAddress }) => hasAddress,
+};
+
 export function stepAfter(step: OnboardingStep, facts: OnboardingFacts): OnboardingStep {
   const steps = onboardingStepsOf(facts.product);
-  const next = steps[steps.indexOf(step) + 1] ?? step;
+  const next = steps
+    .slice(steps.indexOf(step) + 1)
+    .find((candidate) => isStepSkipped[candidate]?.(facts) !== true);
 
-  if (next === "customer" && hasCustomer(facts)) {
-    return "titles";
-  }
-
-  return next === "address" && facts.hasAddress ? "payment" : next;
+  return next ?? step;
 }
 
 export function stepBefore(
@@ -136,9 +151,13 @@ export function stepBefore(
   product: OnboardingProduct | null,
 ): OnboardingStep | null {
   const steps = onboardingStepsOf(product);
-  const previous = steps[steps.indexOf(step) - 1] ?? null;
+  const previous = steps
+    .slice(0, steps.indexOf(step))
+    .findLast(
+      (candidate) => candidate !== "customer" && (candidate !== "leads" || hasPreview(product)),
+    );
 
-  return previous === "customer" ? "goals" : previous;
+  return previous ?? null;
 }
 
 export interface OnboardingLocation {

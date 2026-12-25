@@ -1,6 +1,7 @@
 import type { SignalKind } from "@huglead/storage-values";
 import type { SignalGrade } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import * as z from "zod";
 import { collectChunked, countChunked } from "../d1-columns.js";
 import { liveSubscriberSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
@@ -53,6 +54,19 @@ interface ListUnqueuedInput {
   productId?: string;
   queryId: string;
 }
+
+interface CountGradesInput {
+  minScore: number;
+  productId: string;
+}
+
+const GradeCountsRowSchema = z.object({
+  found: z.number(),
+  graded: z.number(),
+  withoutLead: z.number(),
+});
+
+export type GradeCounts = z.infer<typeof GradeCountsRowSchema>;
 
 export interface SignalGradeDelegate {
   findMany<T extends Prisma.SignalGradeFindManyArgs>(
@@ -232,6 +246,21 @@ export class SignalGradeRepository {
     );
 
     return grades.filter(hasScore);
+  }
+
+  public async countByProductId(
+    { minScore, productId }: CountGradesInput,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<GradeCounts> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT count(*) AS "found", count(g."gradedAt") AS "graded",
+        count(*) FILTER (WHERE g."score" >= ${minScore} AND g."leadId" IS NULL) AS "withoutLead"
+      FROM "signal_grade" g
+      WHERE g."productId" = ${productId}
+    `);
+    const [counts] = parseRawRows("countByProductId", GradeCountsRowSchema, rows);
+
+    return counts ?? { found: 0, graded: 0, withoutLead: 0 };
   }
 
   public async linkToLead(

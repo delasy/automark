@@ -37,6 +37,7 @@ interface OnboardingTargetingStepFrameProps extends Omit<
   description: string;
   fields: readonly TargetingField[];
   heading: string;
+  pendingLabel?: string | null;
   skip?: OnboardingSkip;
   step: OnboardingStep;
   submitLabel?: string;
@@ -51,6 +52,7 @@ export function OnboardingTargetingStep({
   onBack,
   onSaved,
   organizationId,
+  pendingLabel = null,
   progress,
   skip,
   step,
@@ -58,6 +60,7 @@ export function OnboardingTargetingStep({
   targeting,
 }: Readonly<OnboardingTargetingStepFrameProps>) {
   const { isSaving, save } = targeting;
+  const pending = isSaving ? "Saving\u2026" : pendingLabel;
 
   useOnboardingStepViewed(step, organizationId);
 
@@ -87,14 +90,14 @@ export function OnboardingTargetingStep({
       <form className="flex flex-col gap-6" noValidate onSubmit={handleSubmit}>
         {children}
         <div className="flex flex-col gap-2">
-          <Button className="w-full" disabled={isSaving} size="lg" type="submit">
-            {isSaving ? "Saving\u2026" : submitLabel}
+          <Button className="w-full" disabled={pending !== null} size="lg" type="submit">
+            {pending ?? submitLabel}
           </Button>
           {skip === undefined ? null : (
             <Button
               className="w-full"
               color="neutral"
-              disabled={isSaving}
+              disabled={pending !== null}
               onClick={() => {
                 void goOnAfter(async () => {
                   await skip.save();

@@ -1243,6 +1243,20 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
     await expect(stored()).resolves.toEqual(before);
   });
 
+  it("opens the profile again after a preview, but not while the preview is planned", async () => {
+    const { searchMs, windowMs } = previewConstants;
+    const previewEndsAt = new Date(Date.now() + windowMs);
+    const id = await seedProduct({ previewEndsAt, status: "building" });
+    await expectError(await post(MANUAL, {}), httpStatus.CONFLICT, errors.CONFLICT);
+
+    await prisma.product.update({
+      where: { id },
+      data: { previewEndsAt: new Date(Date.now() + windowMs - searchMs) },
+    });
+
+    await expect(startByHand()).resolves.toMatchObject({ preview: "started", status: "ready" });
+  });
+
   it("gives up when the product keeps changing", async () => {
     await seedProduct();
     vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValue(null);

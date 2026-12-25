@@ -1,6 +1,5 @@
 "use client";
 
-import { routes } from "@huglead/shared/constants";
 import type { OrganizationDto } from "@huglead/shared/dtos";
 import { redirect } from "next/navigation";
 import { lazy, Suspense, useCallback, useRef } from "react";
@@ -39,9 +38,7 @@ function OnboardingCheckout({
   const finishingActivation = activationPending && organization.accessState === "normal";
 
   if (!organization.onboardingRequired && !finishingActivation) {
-    redirect(
-      landingRoute(organization, returnPath ?? routes.organizationConnect(organization.slug)),
-    );
+    redirect(landingRoute(organization, returnPath));
   }
 
   return (

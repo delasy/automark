@@ -17,7 +17,7 @@ import {
   type Subscriber,
 } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
-import { previewTimes, seedUnpaid, subscribePaying } from "../helpers/preview.js";
+import { costRows, previewTimes, seedUnpaid, subscribePaying } from "../helpers/preview.js";
 
 const PERSON_URL = "https://api.context.dev/v1/people/enrich";
 const EMPLOYEES_URL = "https://api.context.dev/v1/people/search";
@@ -115,6 +115,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -213,7 +214,7 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     await expect(prisma.company.count()).resolves.toBe(0);
   });
 
-  it("spends nothing during an unpaid preview, and asks once the organization pays", async () => {
+  it("looks a company up during a preview at the preview's cost, and not again after payment", async () => {
     answerPerson({ name: "Orbit", domain: "orbit.example" });
     const lookups = answerCompany();
     const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
@@ -221,14 +222,34 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
 
     await enrich(lead);
 
-    expect(lookups).toEqual([]);
-    await expect(companyOf(lead)).resolves.toMatchObject({ enrichedAt: null, name: null });
+    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+    const costs = (await costRows(unpaid.id)).filter(({ operation }) =>
+      operation.endsWith(OPERATION),
+    );
+    expect(costs).toEqual([{ costMicros: 1_000, operation: `preview:${OPERATION}`, units: 1 }]);
 
     await subscribePaying(unpaid.organizationId);
     await enrich(lead);
 
     expect(lookups).toHaveLength(1);
-    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+  });
+
+  it("looks no company up when the money of the preview is spent, and keeps the lead", async () => {
+    answerPerson({ name: "Orbit", domain: "orbit.example" });
+    const lookups = answerCompany();
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedPersonLead("robin", unpaid);
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockImplementation(async ({ operation }) =>
+      operation === OPERATION ? null : randomUUID(),
+    );
+
+    await expect(enrich(lead)).resolves.toBe("acknowledged");
+
+    expect(lookups).toEqual([]);
+    await expect(repositories.lead.findById(lead.id)).resolves.toMatchObject({
+      person: { name: "Robin Orbit" },
+      status: "new",
+    });
   });
 
   it("stops at the monthly ceiling of the organization, and not at another one's", async () => {

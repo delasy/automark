@@ -21,6 +21,12 @@ import {
   removedProfilesOf,
   removePerson,
 } from "../person.js";
+import { enqueuePreviewLeads } from "../preview/resume-paid-work.js";
+import {
+  BudgetRefusedError,
+  currentUnpaidRun,
+  reportBudgetRefusal,
+} from "../preview/unpaid-run.js";
 import { hideMismatch } from "../targeting/hidden-leads.js";
 import { hasTargets } from "../targeting/targets.js";
 import { usageRecorder } from "../usage.js";
@@ -193,6 +199,11 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   try {
     return await lookUpCompany(lead);
   } catch (err) {
+    if (err instanceof BudgetRefusedError && err.reason === "over_limit") {
+      await reportBudgetRefusal(err);
+      return "settled";
+    }
+
     if (!(err instanceof VendorError)) {
       throw err;
     }
@@ -226,7 +237,11 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
   const { companyWaits = 0, leadId } = message;
   const lead = await repositories.lead.findById(leadId);
 
-  if (lead === null || lead.status !== LeadStatus.new) {
+  if (lead?.status === LeadStatus.hidden && currentUnpaidRun() !== undefined) {
+    await enqueuePreviewLeads(lead.productId);
+  }
+
+  if (lead?.status !== LeadStatus.new) {
     return;
   }
 
@@ -273,5 +288,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
 
   if (!(await hideMismatch(leadId))) {
     await enqueue({ type: "lead.draft", leadId });
+  } else if (currentUnpaidRun() !== undefined) {
+    await enqueuePreviewLeads(lead.productId);
   }
 }

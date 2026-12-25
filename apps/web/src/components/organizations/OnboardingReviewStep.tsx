@@ -9,6 +9,7 @@ import {
   TagIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
+import { hasPreview } from "../../lib/onboarding-steps";
 import { targetingFields } from "../../lib/targeting-draft";
 import { targetingSummary } from "../../lib/targeting-summary";
 import {
@@ -26,7 +27,14 @@ import { TargetIndustriesField } from "./targeting/TargetIndustriesField";
 import { TargetLocationsField } from "./targeting/TargetLocationsField";
 import { TargetTitlesField } from "./targeting/TargetTitlesField";
 
-export function OnboardingReviewStep(props: Readonly<OnboardingTargetingStepProps>) {
+interface OnboardingReviewStepProps extends OnboardingTargetingStepProps {
+  isStarting: boolean;
+}
+
+export function OnboardingReviewStep({
+  isStarting,
+  ...props
+}: Readonly<OnboardingReviewStepProps>) {
   const { ideas, organizationId, product, targeting } = props;
   const { problemOf, values } = targeting;
 
@@ -36,8 +44,9 @@ export function OnboardingReviewStep(props: Readonly<OnboardingTargetingStepProp
       description="Open a row to change it."
       fields={targetingFields}
       heading="Check who we'll look for"
+      pendingLabel={isStarting ? "Starting\u2026" : null}
       step="review"
-      submitLabel="Confirm and continue"
+      submitLabel={hasPreview(product) ? "Confirm and continue" : "Confirm and preview leads"}
     >
       <ul className="-mx-2.5 -my-1.5 flex flex-col divide-y divide-border">
         <ReviewRow

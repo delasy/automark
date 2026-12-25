@@ -24,6 +24,14 @@ function leadSearchAccess(access: ProductAccess | null, endsAfter: Date): JobAcc
   return run ?? "none";
 }
 
+function lessonAccess(access: ProductAccess | null): JobAccess {
+  if (access?.isPaying === true) {
+    return "paid";
+  }
+
+  return (access === null ? null : previewRun(access, previewConstants.countedSince)) ?? "none";
+}
+
 function analysisAccess(access: ProductAccess | null): JobAccess {
   if (access === null || access.isPaying) {
     return access === null ? "none" : "paid";
@@ -82,8 +90,9 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
       );
     case "lead.enrich":
       return leadSearchAccess(await engineAccess.ofLead(message.leadId), now);
-    case "lead.draft":
     case "rejection.changed":
+      return lessonAccess(await engineAccess.ofLead(message.leadId));
+    case "lead.draft":
       return paidOnly(await engineAccess.ofLead(message.leadId));
     case "searches.extend":
     case "events.plan":

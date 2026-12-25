@@ -24,9 +24,10 @@ import {
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
 import { CORS_HEADERS } from "./support/cors";
-import { expectLeadsPage } from "./support/leads-page";
+import { expectLeadsPage, seedLeadsViaApi } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
+  answerPreviewStart,
   chooseGoals,
   companiesHeading,
   competitorsHeading,
@@ -38,6 +39,7 @@ import {
   fillInCustomerYourself,
   goalsHeading,
   openTitlesYourself,
+  refusePreview,
   reviewHeading,
   startWithoutWebsite,
   titlesHeading,
@@ -199,6 +201,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       user: e2e.ONBOARDING_TEST_USER,
     });
     ({ context, page } = await openSubjectPage(browser, founder));
+    await refusePreview(page);
   });
 
   test.afterEach(async () => {
@@ -206,7 +209,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await disposeSubjects([founder]);
   });
 
-  test("goes from the first sign-in without a website to payment and connect, then follows the subscription", async () => {
+  test("goes from the first sign-in without a website to payment and Leads, then follows the subscription", async () => {
     await test.step("open the app, and land on the website with nothing to name", async () => {
       await page.goto(routes.dashboard);
       await expect(websiteHeading(page)).toBeVisible();
@@ -284,6 +287,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         await continueFromTitles(page);
         await expect(addressHeading(page)).toBeVisible();
         await expect(page.getByText(`For ${TYPED_COMPANY.name}.`)).toBeVisible();
+        await expect(page.getByRole("note")).toContainText("starts looking once you subscribe");
         const renamed = await onlyOrganization(founder.apiRequest);
         expect(renamed.name).toBe(TYPED_COMPANY.name);
         return renamed;
@@ -307,7 +311,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       expect((await onlyOrganization(founder.apiRequest)).id).toBe(organization.id);
     });
 
-    await test.step("pay, wait for the confirmation, and land on connect", async () => {
+    await test.step("pay, wait for the confirmation, and land on Leads", async () => {
       await seedPlanActivationPending(page, organization.id);
       await page.reload();
       await expect(confirmingHeading(page)).toBeVisible();
@@ -315,14 +319,14 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await seedOrganizationSubscriptionViaApi(founder.apiRequest, organization.id, {
         status: "active",
       });
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
 
-    await test.step("open the app again on Leads, and checkout again on connect", async () => {
-      await page.goto(routes.dashboard);
-      await expectLeadsPage(page);
-      await page.goto(routes.onboarding);
-      await expectInAppConnectPage(page);
+    await test.step("open the app and its checkout again, both on Leads", async () => {
+      for (const entry of [routes.dashboard, routes.onboarding]) {
+        await page.goto(entry);
+        await expectLeadsPage(page);
+      }
     });
 
     await test.step("once the subscription is over, both lead to billing", async () => {
@@ -521,6 +525,69 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
   });
 
+  test("sees the first leads before paying, rejects one, and takes it back", async () => {
+    await page.goto(routes.onboarding);
+    await expect(websiteHeading(page)).toBeVisible();
+    const organization = await onlyOrganization(founder.apiRequest);
+    await seedProductViaApi(founder.apiRequest, organization.id, "targeted");
+    let starts = 0;
+    await answerPreviewStart(page, async () => {
+      starts += 1;
+      await seedProductViaApi(founder.apiRequest, organization.id, "previewing");
+      return { status: "started" };
+    });
+    const searchingHeading = page.getByRole("heading", {
+      name: "Looking for your first leads",
+      exact: true,
+    });
+    const row = page.getByRole("listitem").filter({ hasText: "Robin Vale" });
+    const reason = row.getByRole("button", { name: "Not the right role", exact: true });
+
+    await test.step("confirm who to look for, and reload while the search runs", async () => {
+      await page.goto(
+        `${routes.onboarding}?${new URLSearchParams({ organization: organization.id, step: "review" }).toString()}`,
+      );
+      await confirmReview(page);
+      await expect(searchingHeading).toBeVisible();
+      await expectOnboardingStep(page, organization.id, "leads");
+      await page.reload();
+      await expect(searchingHeading).toBeVisible();
+    });
+
+    await test.step("the leads show up by themselves", async () => {
+      await seedLeadsViaApi(founder.apiRequest, organization.id);
+      await expect(page.getByRole("listitem").filter({ hasText: "Sam Hollis" })).toBeVisible();
+      await expect(page.getByText("We're still looking.")).toBeVisible();
+      await seedProductViaApi(founder.apiRequest, organization.id, "previewed");
+      await expect(page.getByText("Subscribe to get a message")).toBeVisible();
+    });
+
+    await test.step("reject one with a reason, find it after a reload, and take it back", async () => {
+      await row.getByRole("button", { name: /^Reject/u }).click();
+      await reason.click();
+      await expect(reason).toHaveAttribute("aria-pressed", "true");
+      await page.reload();
+      await expect(reason).toHaveAttribute("aria-pressed", "true");
+      await row.getByRole("button", { name: "Undo", exact: true }).click();
+      await expect(row.getByRole("button", { name: /^Reject/u })).toBeVisible();
+    });
+
+    await test.step("go on to the payment, and back over the leads to the review", async () => {
+      await page.getByRole("button", { name: "Continue to payment", exact: true }).click();
+      await expect(addressHeading(page)).toBeVisible();
+      await expect(page.getByRole("note")).toHaveCount(0);
+
+      for (const target of [row, reviewHeading(page)]) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(target).toBeVisible();
+      }
+
+      await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
+      await expect(row).toBeVisible();
+      expect(starts, "one press should start one preview").toBe(1);
+    });
+  });
+
   test("analyzes a typed website once, and Back offers to continue with its profile", async () => {
     await page.goto(routes.onboarding);
     await expect(websiteHeading(page)).toBeVisible();
@@ -698,7 +765,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         status: "active",
       });
       await page.clock.fastForward(time.TWO_MINUTES);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 
@@ -831,6 +898,7 @@ test.describe("Checkout on the way to a page (guest)", () => {
     page,
   }, testInfo) => {
     const email = uniqueEmail(testInfo.parallelIndex);
+    await refusePreview(page);
 
     await test.step("open checkout signed out, and sign up", async () => {
       await page.goto(ACCOUNT_CHECKOUT);
@@ -875,9 +943,9 @@ test.describe("Checkout on the way to a page (guest)", () => {
       }
     });
 
-    await test.step("come back with a link to another site, and land on connect", async () => {
+    await test.step("come back with a link to another site, and land on Leads", async () => {
       await page.goto(`${routes.onboarding}?next=${encodeURIComponent("https://example.com/x")}`);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 });

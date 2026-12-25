@@ -35,6 +35,12 @@ import { parseWebUrl } from "../engine/web-url.js";
 const PAGE_SIZE = 25;
 const SIGNAL_TEXT_MAX_LENGTH = 2000;
 
+export interface DecidableLead {
+  isPreview: boolean;
+  leadId: string;
+  organizationId: string;
+}
+
 interface LeadListInput {
   organizationId: string;
   page: number;
@@ -82,7 +88,7 @@ function toLeadHead(
   };
 }
 
-function toLeadSummary(
+export function toLeadSummary(
   lead: LeadWithContext,
   grades: readonly SignalGradeWithSignal[],
   company: Company | undefined,
@@ -170,6 +176,10 @@ function toLeadDetails(
   };
 }
 
+function withoutContact(lead: LeadDetailsDto): LeadDetailsDto {
+  return { ...lead, companyWebsite: null, messages: [], profileUrl: null, signals: [] };
+}
+
 export class LeadService {
   public async find(organizationId: string, leadId: string): Promise<LeadDetailsDto> {
     const lead = await repositories.lead.findByIdAndOrganizationId(leadId, organizationId);
@@ -202,17 +212,24 @@ export class LeadService {
   }
 
   public async reject(
-    organizationId: string,
-    leadId: string,
+    { isPreview, leadId, organizationId }: DecidableLead,
     reason: RejectionCode | null,
   ): Promise<LeadDetailsDto> {
     await rejectLead(organizationId, leadId, reason);
-    return this.find(organizationId, leadId);
+    const lead = await this.find(organizationId, leadId);
+
+    return isPreview ? withoutContact(lead) : lead;
   }
 
-  public async undoRejection(organizationId: string, leadId: string): Promise<LeadDetailsDto> {
-    await undoOutcome(organizationId, leadId, "rejected");
-    return this.find(organizationId, leadId);
+  public async undoRejection({
+    isPreview,
+    leadId,
+    organizationId,
+  }: DecidableLead): Promise<LeadDetailsDto> {
+    await undoOutcome(organizationId, leadId, "rejected", { continuesWork: !isPreview });
+    const lead = await this.find(organizationId, leadId);
+
+    return isPreview ? withoutContact(lead) : lead;
   }
 
   public async undoSent(organizationId: string, leadId: string): Promise<LeadDetailsDto> {

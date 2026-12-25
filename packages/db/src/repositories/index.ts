@@ -141,6 +141,7 @@ export {
 export { RemovedPersonRepository } from "./removed-person.repository.js";
 export {
   SignalGradeRepository,
+  type GradeCounts,
   type PendingGrade,
   type ScoredGradeWithSignal,
   type SignalGradeResult,

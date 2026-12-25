@@ -48,6 +48,52 @@ const LeadSummarySchema = LeadHeadSchema.extend({
 
 export type LeadSummaryDto = z.infer<typeof LeadSummarySchema>;
 
+const PreviewLeadSchema = LeadSummarySchema.extend({
+  industry: z.string().nullable(),
+  location: z.string().nullable(),
+});
+
+export type PreviewLeadDto = z.infer<typeof PreviewLeadSchema>;
+
+export const LeadPreviewSchema = z.object({
+  status: z.enum(["searching", "done", "failed"]),
+  leads: z.array(PreviewLeadSchema),
+  posts: z.object({ found: z.int().nonnegative(), read: z.int().nonnegative() }),
+  retryAt: z.iso.datetime().nullable(),
+  searches: z.object({
+    done: z.int().nonnegative(),
+    planning: z.boolean(),
+    sources: z.array(SignalSourceSchema),
+    total: z.int().nonnegative(),
+  }),
+});
+
+export type LeadPreviewDto = z.infer<typeof LeadPreviewSchema>;
+
+export const LeadPreviewResponseSchema = z.object({
+  success: z.literal(true),
+  data: LeadPreviewSchema.nullable(),
+});
+
+export type LeadPreviewResponse = z.infer<typeof LeadPreviewResponseSchema>;
+
+const LeadPreviewStartSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("started") }),
+  z.object({
+    status: z.literal("refused"),
+    reason: z.enum(["limit_reached", "not_allowed", "not_ready"]),
+  }),
+]);
+
+export type LeadPreviewStartDto = z.infer<typeof LeadPreviewStartSchema>;
+
+export const LeadPreviewStartResponseSchema = z.object({
+  success: z.literal(true),
+  data: LeadPreviewStartSchema,
+});
+
+export type LeadPreviewStartResponse = z.infer<typeof LeadPreviewStartResponseSchema>;
+
 const LeadListSchema = z.object({
   activity: LeadActivitySchema,
   counts: z.record(LeadStatusSchema, z.int().nonnegative()),
