@@ -10,10 +10,10 @@ import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
 import { useSwitchAccount } from "../../hooks/useSwitchAccount";
 import { getErrorMessage } from "../../lib/api-response";
+import { ROLE_LABELS } from "../../lib/organization-permissions";
 import { AuthHeading } from "../auth/AuthHeading";
 import { LogoTile } from "../LogoTile";
 import { Note } from "../Note";
-import { ROLE_LABELS } from "../organizations/members/organization-permissions";
 import { InviteShell } from "./InviteShell";
 
 interface InviteSessionUser {

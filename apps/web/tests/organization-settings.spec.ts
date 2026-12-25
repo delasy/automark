@@ -12,11 +12,13 @@ import {
   signUpThrowawayAccount,
   type Colleague,
 } from "./support/colleague";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { seedConsentCookie } from "./support/consent";
 import { expectLeadsPage } from "./support/leads-page";
+import { expectNotFoundPage } from "./support/not-found";
 import { isOrganizationSeenRequest, recordRequests } from "./support/page-data";
 import { expectHydrated } from "./support/react-hydration";
-import { generalHeading } from "./support/sidebar";
+import { generalHeading, settingsLinks, sidebarLinks } from "./support/sidebar";
 import { uniqueSlug } from "./support/unique";
 
 const ONLY_ORGANIZATION_BLOCK = "You can't delete your only organization.";
@@ -86,6 +88,46 @@ async function typeInto(input: Locator, value: string): Promise<void> {
 }
 
 test.describe("Organization settings page (authenticated)", () => {
+  test("settings bring their own section list, whose Back returns to the page before, also after a reload", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-sections");
+    const organizationId = await createOrganization(apiRequest, "Sections Organization", slug);
+    const members = settingsLinks(page).filter({ hasText: "Members" });
+
+    try {
+      await test.step("the owner opens settings from Connect", async () => {
+        await page.goto(routes.organizationConnect(slug));
+        await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+        await expect(generalHeading(page)).toBeVisible();
+        await expect(settingsLinks(page)).toHaveText(["Back", "General", "Members", "Billing"]);
+        await expect(sidebarLinks(page), "the main list should give way").toHaveCount(0);
+      });
+
+      await test.step("the owner opens Members, which becomes the marked section", async () => {
+        await expect(members).not.toHaveAttribute("aria-current");
+        await members.click();
+        await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
+        await expect(members).toHaveAttribute("aria-current", "page");
+      });
+
+      await test.step("the owner reloads and goes back", async () => {
+        await page.reload();
+        await settingsLinks(page).filter({ hasText: "Back" }).click();
+        await expect(page).toHaveURL((url) => url.pathname === routes.organizationConnect(slug));
+        await expectInAppConnectPage(page);
+      });
+
+      await test.step("the owner opens a section that doesn't exist", async () => {
+        await page.goto(routes.organizationPath(slug, ["settings", "unknown"]));
+        await expectNotFoundPage(page);
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
   test("one Save under name and slug stays disabled until either changes, and a new name alone saves and survives a reload", async ({
     apiRequest,
     page,

@@ -1,8 +1,17 @@
+import { routes } from "@huglead/shared/constants";
 import type { Locator, Page } from "@playwright/test";
 import { escapeRegExp } from "./regexp";
 
 function sidebar(page: Page): Locator {
   return page.getByRole("complementary");
+}
+
+export function sidebarLinks(page: Page): Locator {
+  return page.getByRole("navigation", { name: "Sidebar", exact: true }).getByRole("link");
+}
+
+export function settingsLinks(page: Page): Locator {
+  return page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("link");
 }
 
 export function generalHeading(page: Page): Locator {
@@ -49,8 +58,12 @@ export async function openAccountSettingsFromMenu(
   scope: Page | Locator,
   email: string,
 ): Promise<void> {
+  const page = isPage(scope) ? scope : scope.page();
   const area = isPage(scope) ? sidebar(scope) : scope;
 
   await userMenuButton(area, email).click();
-  await area.getByRole("link", { name: "Settings", exact: true }).click();
+  await area
+    .getByRole("link", { name: "Settings", exact: true })
+    .and(page.locator(`[href="${routes.account}"]`))
+    .click();
 }

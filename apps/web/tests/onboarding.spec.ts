@@ -55,6 +55,8 @@ import {
   organizationSettingsGear,
   organizationSwitcherButton,
   organizationSwitcherRow,
+  settingsLinks,
+  sidebarLinks,
 } from "./support/sidebar";
 import { acceptAndCreate, enterEmailStep, enterProfileStep, uniqueEmail } from "./support/signup";
 import {
@@ -229,10 +231,12 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(websiteHeading(page)).toBeVisible();
     });
 
-    await test.step("before paying, every other page of the organization leads to its setup", async () => {
+    await test.step("before paying, General opens too, and every other page leads to the setup", async () => {
+      await page.goto(routes.organizationSettings(organization.slug));
+      await expect(generalHeading(page)).toBeVisible();
+
       for (const path of [
         routes.organizationHome(organization.slug),
-        routes.organizationSettings(organization.slug),
         routes.organizationMembers(organization.slug),
         routes.organizationBilling(organization.slug),
       ]) {
@@ -741,11 +745,10 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
   test("switches between two organizations, where an unpaid one opens Connect or its own checkout", async () => {
     const paid = await createSubjectOrganization(founder, founder.tag, { label: "Paid" });
-    const sidebarLinks = page.getByRole("navigation", { name: "Sidebar" }).getByRole("link");
 
-    await test.step("with one organization, its settings open from the switcher and its members from the sidebar", async () => {
+    await test.step("with one organization, its settings open from the switcher and its members from there", async () => {
       await page.goto(routes.account);
-      await expect(sidebarLinks).toHaveText(["Leads", "Connect", "Members", "Billing"]);
+      await expect(sidebarLinks(page)).toHaveText(["Leads", "Connect", "Settings"]);
       await organizationSwitcherButton(page, paid.name).click();
       await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
         "aria-current",
@@ -754,7 +757,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await organizationSettingsGear(page, paid.name).click();
       await expect(generalHeading(page)).toBeVisible();
 
-      await sidebarLinks.filter({ hasText: "Members" }).click();
+      await settingsLinks(page).filter({ hasText: "Members" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
     });
 
@@ -782,7 +785,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
 
     await test.step("pick the unpaid one on Connect, stay on Connect, and finish its setup", async () => {
-      await sidebarLinks.filter({ hasText: "Connect" }).click();
+      await sidebarLinks(page).filter({ hasText: "Connect" }).click();
       await expectInAppConnectPage(page);
       await organizationSwitcherButton(page, paid.name).click();
       await organizationSwitcherRow(page, unpaid.name).click();
@@ -790,13 +793,9 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         (url) => url.pathname === routes.organizationConnect(unpaid.slug),
       );
       await expectInAppConnectPage(page);
-      await sidebarLinks.filter({ hasText: "Billing" }).click();
-      await expectSetupOf(page, unpaid.id);
-
-      await page.goBack();
-      await expectInAppConnectPage(page);
-      await organizationSwitcherButton(page, unpaid.name).click();
-      await organizationSettingsGear(page, unpaid.name).click();
+      await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+      await expect(generalHeading(page)).toBeVisible();
+      await settingsLinks(page).filter({ hasText: "Billing" }).click();
       await expectSetupOf(page, unpaid.id);
     });
 

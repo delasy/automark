@@ -1,11 +1,11 @@
 "use client";
 
 import { Text } from "@huglead/ui";
+import { canManageOrganization } from "../../lib/organization-permissions";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { AccountSection } from "../account/AccountSection";
 import { SectionPanel } from "../account/SectionPanel";
 import { AppPage } from "../shell/AppPage";
-import { canManageOrganization } from "./members/organization-permissions";
 import { OrganizationDeleteSection } from "./OrganizationDeleteSection";
 import { OrganizationNameSlugForm } from "./OrganizationNameSlugForm";
 

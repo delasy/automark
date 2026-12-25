@@ -3,6 +3,7 @@
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useOverlayDialog } from "../../hooks/useOverlayDialog";
+import { useRememberOrganizationPage } from "../../hooks/useRememberOrganizationPage";
 import { useSidebarCollapsed } from "../../hooks/useSidebarCollapsed";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { AppFrameContext, type AppFrame } from "./AppFrameContext";
@@ -21,6 +22,7 @@ export function AppShell({ children, updateCards }: Readonly<AppShellProps>) {
   const panelRef = useRef<HTMLElement>(null);
   const { attachTrigger, triggerRef } = useSidebarTrigger();
 
+  useRememberOrganizationPage(activeOrganization);
   useOverlayDialog({ onClose: closeMobile, open: mobileOpen, panelRef, triggerRef });
 
   const frame = useMemo<AppFrame>(
