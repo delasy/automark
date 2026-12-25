@@ -29,6 +29,7 @@ import {
   SCRAPE_URL,
   takeJobs,
   vendorFailure,
+  whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
@@ -487,6 +488,7 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
 
 describe("POST /api/organizations/{organizationId}/product/customer (integration)", () => {
   const UNWRITTEN = { offer: "", icp: "", onboardingStep: "goals" };
+  const STARTED_UNWRITTEN = { ...UNWRITTEN, onboardingStep: "customer" };
   const NOTHING_CHOSEN = {
     targetTitles: [],
     targetIndustries: [],
@@ -557,7 +559,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...WRITTEN_TARGETS,
       ...WRITTEN_WORDS,
       description: "Reminds late payers",
-      onboardingStep: "goals",
+      onboardingStep: "customer",
       status: "ready",
     });
     await expect(modelInput(model[1])).resolves.toEqual({
@@ -787,6 +789,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...columns,
       exclusions: ["agencies"],
       keywordSuggestions: [],
+      onboardingStep: "customer",
       status: "ready",
       targetTitles: ["Bookkeeper"],
     });
@@ -887,7 +890,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it.each([
@@ -901,7 +904,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it("leaves the choices and the new website of the owner alone", async () => {
@@ -1144,6 +1147,13 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
     const [first, second] = await Promise.all([startByHand(), startByHand()]);
 
     expect(first?.id).toBe(second?.id);
+  });
+
+  it("starts from what another request stored at the same moment", async () => {
+    await seedProduct({ offer: "", icp: "", status: "building" });
+    whileNextProductIsChanged(async () => startByHand());
+
+    await expect(startByHand()).resolves.toMatchObject({ offer: "", status: "ready" });
   });
 
   it("stops a running analysis, whose late answer changes nothing", async () => {

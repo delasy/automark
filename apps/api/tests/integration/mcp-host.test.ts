@@ -179,7 +179,8 @@ describe("an assistant given only the MCP host's address (integration)", () => {
     expect(tools.map(({ name }) => name)).toContain("get_started");
     expect(JsonObjectSchema.parse(JSON.parse(content[0].text))).toMatchObject({
       plan: "none",
-      checkout_url: `${env.APP_URL}/onboarding`,
+      status: "no_product",
+      setup_page: `${env.APP_URL}/onboarding`,
     });
   });
 });

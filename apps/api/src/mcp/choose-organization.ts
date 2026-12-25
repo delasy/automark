@@ -14,6 +14,8 @@ const NamedLeadSchema = z.object({ lead_id: z.string() });
 const NamedLeadsSchema = z.object({ outcomes: z.array(NamedLeadSchema).min(1) });
 
 const ASK_THE_FOUNDER = "Ask the founder when it is not clear which one that is.";
+const ANOTHER_ACCOUNT =
+  "If the founder expects another one, they signed in here with a different Huglead account than on the website.";
 const NOBODY_THERE =
   "When nobody is there to ask, make this call for each organization whose plan is active.";
 
@@ -29,6 +31,16 @@ function namedOrganization(input: unknown): string | undefined {
   }
 
   return parsed.data.organization?.trim().toLowerCase();
+}
+
+export function askForAnotherAccount(input: unknown): ToolResult | null {
+  return namedOrganization(input) === undefined
+    ? null
+    : {
+        status: "unknown_organization",
+        organizations: [],
+        next_step: `This account has no organization yet. ${ANOTHER_ACCOUNT} Otherwise make the call again without \`organization\`.`,
+      };
 }
 
 async function ownersOfNamedRecords(input: unknown): Promise<string[] | null> {
@@ -83,7 +95,7 @@ async function askWhich(
       ),
       next_step:
         status === "unknown_organization"
-          ? `This account has no organization with that slug, only those listed. ${callAgain}`
+          ? `This account has no organization with that slug, only those listed. ${ANOTHER_ACCOUNT} ${callAgain}`
           : `This account has several organizations, one for each product. ${callAgain}${hints.readOnly ? ` ${NOBODY_THERE}` : ""}`,
     },
   };

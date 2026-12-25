@@ -1,7 +1,7 @@
-import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isOnboarding, isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import { isPlanningPreview } from "@huglead/shared/dtos";
-import type { UpdateProductBody } from "@huglead/shared/validators";
+import type { SaveOnboardingStepBody, UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
@@ -103,8 +103,19 @@ function buildChanges({ status }: Product): ProductUpdate {
 export class ProductService {
   public constructor(private readonly deps: ProductServiceDeps) {}
 
-  public async saveOnboardingStep(organizationId: string, step: OnboardingStep): Promise<void> {
-    await repositories.product.saveOnboardingStep(organizationId, step);
+  public async saveOnboardingStep(
+    organizationId: string,
+    save: SaveOnboardingStepBody,
+  ): Promise<void> {
+    if (await repositories.product.saveOnboardingStep(organizationId, save)) {
+      return;
+    }
+
+    const product = await repositories.product.findByOrganizationId(organizationId);
+
+    if (product !== null && product.onboardingStep !== null) {
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
+    }
   }
 
   public async startManually(
@@ -135,7 +146,7 @@ export class ProductService {
         continue;
       }
 
-      const isFinished = product.offer !== "" && !isOnboarding(product);
+      const isFinished = isSetUp(product);
 
       const isOtherCompany =
         product.previewEndsAt !== null && product.url !== manualUrl(product, site);
@@ -145,10 +156,12 @@ export class ProductService {
       }
 
       const changes = manualChanges(product, site);
-      const started =
-        Object.keys(changes).length === 0
-          ? product
-          : await repositories.product.updateIfUnchanged(product, changes);
+
+      if (Object.keys(changes).length === 0) {
+        return product;
+      }
+
+      const started = await repositories.product.updateIfUnchanged(product, changes);
 
       if (started !== null) {
         return started;

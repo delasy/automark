@@ -30,7 +30,6 @@ export interface ToolDefinition<TInput extends z.ZodObject> {
   description: string;
   input: TInput;
   hints: ToolHints;
-  requiresPlan: boolean;
   sameForEveryOrganization?: boolean;
   handler: (organization: ToolOrganization, input: z.output<TInput>) => Promise<ToolResult>;
 }
@@ -51,6 +50,19 @@ export class ToolError extends Error {
   }
 }
 
+export function parseToolInput<TInput extends z.ZodObject>(
+  schema: TInput,
+  input: unknown,
+): z.output<TInput> {
+  const parsed = schema.safeParse(input);
+
+  if (!parsed.success) {
+    throw new ToolError("invalid_input", z.prettifyError(parsed.error));
+  }
+
+  return parsed.data;
+}
+
 export function defineTool<TInput extends z.ZodObject>({
   handler,
   ...definition
@@ -58,14 +70,7 @@ export function defineTool<TInput extends z.ZodObject>({
   return {
     ...definition,
     input: definition.input.safeExtend(NAMED_ORGANIZATION),
-    call: async (organization, input) => {
-      const parsed = definition.input.safeParse(input);
-
-      if (!parsed.success) {
-        throw new ToolError("invalid_input", z.prettifyError(parsed.error));
-      }
-
-      return handler(organization, parsed.data);
-    },
+    call: async (organization, input) =>
+      handler(organization, parseToolInput(definition.input, input)),
   };
 }

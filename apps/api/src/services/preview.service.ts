@@ -1,4 +1,4 @@
-import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
 import type { EngineMessage } from "../engine/messages.js";
@@ -35,6 +35,7 @@ export interface OnboardingStarter {
 }
 
 export interface PreviewStart extends OnboardingStarter {
+  confirmed?: Pick<Product, "updatedAt"> | null;
   organizationId: string;
 }
 
@@ -143,6 +144,10 @@ async function canPayForStart({ id: productId }: Product): Promise<boolean> {
   return reservedMicros + settledMicros + leastStartMicros <= runCapMicros;
 }
 
+function changedSince(confirmed: PreviewStart["confirmed"], product: Product | null): boolean {
+  return confirmed !== undefined && confirmed?.updatedAt.getTime() !== product?.updatedAt.getTime();
+}
+
 function isBuilding(product: Product): boolean {
   return product.status === "building" && !isBuildStalled(product);
 }
@@ -175,6 +180,7 @@ async function startJob(
       await enqueue(messageOf(job, building));
     } catch (err) {
       await repositories.product.updateIfUnchanged(building, {
+        onboardingStep: product.onboardingStep,
         previewEndsAt: product.previewEndsAt,
         status: job === "analysis" ? "needs_description" : "ready",
       });
@@ -187,7 +193,7 @@ async function startJob(
 
 export class PreviewService {
   public async startAnalysis(input: AnalysisStart): Promise<AnalysisOutcome> {
-    const { description, ipAddress, organizationId, step, website } = input;
+    const { confirmed, description, ipAddress, organizationId, step, website } = input;
 
     if (!(await mayStart(input))) {
       return refused("not_allowed");
@@ -223,12 +229,13 @@ export class PreviewService {
       const product = await repositories.product.findByOrganizationId(organizationId);
 
       const isBusy = !isCreated && product !== null && isBuilding(product);
+      const isOutdated = isCreated ? confirmed != null : changedSince(confirmed, product);
 
-      if (product === null || isBusy || openPreviewOf(product) !== null) {
+      if (product === null || isBusy || isOutdated || openPreviewOf(product) !== null) {
         return refused("not_ready");
       }
 
-      const isFinished = product.offer !== "" && !isOnboarding(product);
+      const isFinished = isSetUp(product);
       const isOtherCompany = product.previewEndsAt !== null && product.url !== url;
 
       if (isFinished || isOtherCompany) {
@@ -240,7 +247,7 @@ export class PreviewService {
         name,
         url,
         description: description ?? null,
-        onboardingStep: product.onboardingStep ?? step,
+        onboardingStep: step,
       });
 
       return building === null ? refused("not_ready") : { product: building, status: "started" };
@@ -248,7 +255,7 @@ export class PreviewService {
   }
 
   public async startCustomer(input: PreviewStart): Promise<CustomerOutcome> {
-    const { ipAddress, organizationId } = input;
+    const { confirmed, ipAddress, organizationId } = input;
 
     if (!(await mayStart(input))) {
       return refused("not_allowed");
@@ -260,7 +267,9 @@ export class PreviewService {
       return refused("not_allowed");
     }
 
-    if (isBuilding(product) || isPreviewSearching(product.previewEndsAt, new Date())) {
+    const isBusy = isBuilding(product) || isPreviewSearching(product.previewEndsAt, new Date());
+
+    if (isBusy || changedSince(confirmed, product)) {
       return refused("not_ready");
     }
 
@@ -281,13 +290,13 @@ export class PreviewService {
     }
 
     return this.startOrRelease(places, async () => {
-      const building = await startJob(product, "customer");
+      const building = await startJob(product, "customer", { onboardingStep: "customer" });
       return building === null ? refused("not_ready") : { product: building, status: "started" };
     });
   }
 
   public async startPreview(input: PreviewStart): Promise<PreviewOutcome> {
-    const { ipAddress, organizationId, user } = input;
+    const { confirmed, ipAddress, organizationId, user } = input;
 
     if (!(await mayStart(input))) {
       return refused("not_allowed");
@@ -302,7 +311,7 @@ export class PreviewService {
 
     const isDescribed = product !== null && (product.offer !== "" || product.description !== null);
 
-    if (!isDescribed || isBuilding(product)) {
+    if (!isDescribed || isBuilding(product) || changedSince(confirmed, product)) {
       return refused("not_ready");
     }
 
@@ -366,8 +375,10 @@ export class PreviewService {
       return refused("limit_reached");
     }
 
+    const onboardingStep = product.onboardingStep === null ? null : "leads";
+
     try {
-      if ((await startJob(product, "preview", { previewEndsAt })) !== null) {
+      if ((await startJob(product, "preview", { onboardingStep, previewEndsAt })) !== null) {
         return { previewEndsAt, status: "started" };
       }
     } catch (err) {

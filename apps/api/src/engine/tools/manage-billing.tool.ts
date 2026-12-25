@@ -11,7 +11,6 @@ export const manageBilling = defineTool({
     "Gives the link where the founder pays for Huglead, updates their card or cancels. It only answers with the link; it never changes the subscription.",
   input: z.object({}),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: false,
   handler: async ({ organizationId, userId }) => {
     const membership = await organizationService.getMembershipAccess(organizationId, userId);
 

@@ -85,7 +85,6 @@ export const getReportTool = defineTool({
       ),
   }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { days, product_id: productId }) => {
     await productOf(organizationId, productId);
     const period = {

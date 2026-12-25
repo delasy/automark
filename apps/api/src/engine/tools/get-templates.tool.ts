@@ -30,7 +30,6 @@ export const getTemplatesTool = defineTool({
     product_id: productIdSchema,
   }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { product_id: productId }) => {
     const [product, stored] = await Promise.all([
       productOf(organizationId, productId),

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import {
   isOnboarding,
+  isSetUp,
   ProductRepository,
   type Product,
   type ProductCreate,
@@ -108,6 +109,20 @@ describe("isOnboarding", () => {
     [null, new Date(), true],
   ])("with step %s and preview end %s is %s", (onboardingStep, previewEndsAt, expected) => {
     expect(isOnboarding({ onboardingStep, previewEndsAt })).toBe(expected);
+  });
+});
+
+describe("isSetUp", () => {
+  it.each([
+    ["finished", { offer: "Reminds late payers", onboardingStep: null, previewEndsAt: null }, true],
+    ["never described", { offer: "", onboardingStep: null, previewEndsAt: null }, false],
+    [
+      "still in the setup",
+      { offer: "Reminds late payers", onboardingStep: "payment", previewEndsAt: null },
+      false,
+    ],
+  ])("tells for a product that is %s", (_case, product, expected) => {
+    expect(isSetUp(product)).toBe(expected);
   });
 });
 
@@ -337,12 +352,25 @@ describe("ProductRepository.saveOnboardingStep on D1", () => {
     await seedProduct(d1.client, "p_done", "t_2");
     const before = await d1.client.product.findMany({ orderBy: { id: "desc" } });
 
-    await products().saveOnboardingStep("t_1", "payment");
-    await products().saveOnboardingStep("t_2", "payment");
+    await expect(products().saveOnboardingStep("t_1", { step: "payment" })).resolves.toBe(true);
+    await expect(products().saveOnboardingStep("t_2", { step: "payment" })).resolves.toBe(false);
 
     await expect(d1.client.product.findMany({ orderBy: { id: "desc" } })).resolves.toEqual(
       before.map((row) => (row.id === "p_open" ? { ...row, onboardingStep: "payment" } : row)),
     );
+  });
+
+  it("moves it only from the step that was seen, or when it is there already", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { onboardingStep: "customer" });
+    const save = (step: string, seen: string) =>
+      products().saveOnboardingStep("t_1", { seen, step });
+
+    await expect(save("profile", "goals")).resolves.toBe(false);
+    await expect(products().findById("p_1")).resolves.toMatchObject({ onboardingStep: "customer" });
+    await expect(save("customer", "goals")).resolves.toBe(true);
+    await expect(save("profile", "customer")).resolves.toBe(true);
+    await expect(products().findById("p_1")).resolves.toMatchObject({ onboardingStep: "profile" });
   });
 });
 

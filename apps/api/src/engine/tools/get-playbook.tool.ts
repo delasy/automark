@@ -28,7 +28,6 @@ export const getPlaybookTool = defineTool({
       ),
   }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   sameForEveryOrganization: true,
   handler: async (_organization, { assistant, topic }) => {
     if (topic === "daily_run") {

@@ -143,35 +143,36 @@ async function describeSituation({
   };
 }
 
+export const listLeadsInput = z.object({
+  product_id: productIdSchema,
+  status: z
+    .enum(LeadStatus)
+    .default("ready")
+    .describe(
+      "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for, or is the founder's own.",
+    ),
+  days: z
+    .int()
+    .min(1)
+    .max(90)
+    .optional()
+    .describe(
+      "Only leads whose status changed in the last so many days. For ready leads that is when they became ready, so 1 shows what is new since yesterday.",
+    ),
+  limit: z.int().min(1).max(25).default(10).describe("How many leads to return."),
+  skip: z
+    .int()
+    .min(0)
+    .default(0)
+    .describe("How many leads to pass over, for the pages after the first."),
+});
+
 export const listLeadsTool = defineTool({
   name: "list_leads",
   title: "List leads",
   description: `Lists people who showed in public that they may need the founder's product, best score first. Each lead has the link to the post or page behind it, why now, who it is, and a message ready to send. Call it first in a session about leads; one call is enough to show leads. When \`more\` is true, raise \`skip\` for the next page. \`preparing\` counts the leads still being looked up or written. When a lead's \`message\` is null, call get_lead for what to do. ${LEAD_FIELDS_NOTE}`,
-  input: z.object({
-    product_id: productIdSchema,
-    status: z
-      .enum(LeadStatus)
-      .default("ready")
-      .describe(
-        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for, or is the founder's own.",
-      ),
-    days: z
-      .int()
-      .min(1)
-      .max(90)
-      .optional()
-      .describe(
-        "Only leads whose status changed in the last so many days. For ready leads that is when they became ready, so 1 shows what is new since yesterday.",
-      ),
-    limit: z.int().min(1).max(25).default(10).describe("How many leads to return."),
-    skip: z
-      .int()
-      .min(0)
-      .default(0)
-      .describe("How many leads to pass over, for the pages after the first."),
-  }),
+  input: listLeadsInput,
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { days, limit, product_id: productId, skip, status }) => {
     const [product, leads, templates, counts, searching] = await Promise.all([
       productOf(organizationId, productId),
