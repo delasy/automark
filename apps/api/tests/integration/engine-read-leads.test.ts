@@ -717,7 +717,7 @@ describe("get_lead on D1 (integration)", () => {
     {
       lead: { status: "ready" },
       status: "found",
-      step: /yourself.*no link.*get_templates.*behind it/,
+      step: /yourself.*no link.*get_templates.*founder's own/,
     },
     { lead: { ...READY, status: "won" }, status: "found", step: /nothing left to do/ },
     { lead: { status: "hidden" }, status: "found", step: /does not match who they look for/ },

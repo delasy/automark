@@ -59,7 +59,7 @@ describe("templateOrDefault", () => {
     expect(text).toBe(
       "About {signal}: I work on a tool for that, so I'm biased. {offer}. Happy to answer questions here.",
     );
-    expect(instructions).toMatch(/Say plainly that you are behind the product\./);
+    expect(instructions).toMatch(/Say plainly that the product is yours\./);
   });
 
   it("returns a template that fits its channel for any draft", () => {

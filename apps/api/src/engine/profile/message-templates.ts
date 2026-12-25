@@ -13,7 +13,7 @@ const defaultTemplates: Readonly<Record<MessageChannel, TemplateDraft>> = {
   reply: {
     text: "About {signal}: I work on a tool for that, so I'm biased. {offer}. Happy to answer questions here.",
     instructions:
-      "Answer what they asked first, in a sentence or two. Casual, under 280 characters. Say plainly that you are behind the product. No link. Leave out anything you do not know.",
+      "Answer what they asked first, in a sentence or two. Casual, under 280 characters. Say plainly that the product is yours. No link. Leave out anything you do not know.",
   },
   direct: {
     text: "Hi {first_name}, about {signal}: I work on a tool for that. {offer}. How do you handle it today?",
