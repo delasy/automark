@@ -216,4 +216,4 @@ Copyright (C) 2026 Aaron Delasy
 
 Huglead's source code is available under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its users the modified source code.
 
-The license does not cover the Huglead name and logo. You may say that your version is based on Huglead, but give it its own name and logo.
+The license does not cover the Huglead name and logo. You may say that your version is based on Huglead, but give it its own name and logo. The landing page's photos have [their own licenses](apps/web/src/components/landing/photos/README.md).

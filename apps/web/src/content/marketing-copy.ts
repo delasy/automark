@@ -1,4 +1,9 @@
-import { FIRST_PAYMENT_REFUND_DAYS, PLAN_MONTHLY_PRICE } from "./plan-price";
+import {
+  FIRST_PAYMENT_REFUND_DAYS,
+  PLAN_MONTHLY_PRICE,
+  PLAN_PER_INTERVAL,
+  PLAN_PRICE,
+} from "./plan-price";
 
 export interface MarketingPageCopy {
   description: string;
@@ -183,7 +188,7 @@ export const LANDING_SETUP_STEPS: Record<"answer" | "prompt" | "search", Landing
   },
   search: {
     title: "Your agent finds your buyers",
-    detail: "Huglead works out who buys from you. With a plan, it starts searching.",
+    detail: "Huglead works out who buys from you. With a plan, it searches every day.",
     pictureLabel: "Example: Huglead searches Reddit, X, LinkedIn and news for small delivery teams",
   },
   answer: {
@@ -193,15 +198,78 @@ export const LANDING_SETUP_STEPS: Record<"answer" | "prompt" | "search", Landing
   },
 };
 
-export const LANDING_CONTROL = {
-  heading: "You stay in control",
-  promise: "Huglead never sends a message.",
-  sender: "You do, or your assistant does in your own browser when you ask it to.",
+export const LANDING_PRICING = {
+  first: "One flat price,",
+  second: "nothing to compare",
+  includedLabel: "Everything you need is included",
 } as const;
 
-export const LANDING_PRICE = {
-  pricingLabel: "See pricing",
-  terms: "Cancel any time.",
+export const LANDING_PRICING_INCLUDED: readonly string[] = [
+  "Leads from Reddit, X, LinkedIn and news",
+  "A written message for each lead",
+  "Works inside the AI assistant you already use",
+  "One product, with no limit on leads",
+];
+
+export const LANDING_FAQ = {
+  first: "Good questions,",
+  second: "short answers",
+  hint: "Tap a question to ask it",
+} as const;
+
+interface LandingFaqCopy {
+  answer: string;
+  question: string;
+}
+
+export type LandingFaqId =
+  "assistants" | "cost" | "license" | "messages" | "ranking" | "setup" | "sources";
+
+export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
+  sources: {
+    question: "Where does Huglead find leads?",
+    answer:
+      "Reddit, X, LinkedIn and the news. It searches every day for people who ask for what you sell.",
+  },
+  assistants: {
+    question: "Which AI assistants does it work with?",
+    answer:
+      "Claude, ChatGPT, the Gemini app, Antigravity and Grok, if your plan and region allow connectors. You add one URL, once.",
+  },
+  messages: {
+    question: "Does Huglead send messages for me?",
+    answer:
+      "No. It writes a message for each lead. You send it, or an assistant that can use your browser does when you ask it to.",
+  },
+  ranking: {
+    question: "How does it choose who comes first?",
+    answer: "Each person is scored on intent and fit. The best ones are at the top of your list.",
+  },
+  setup: {
+    question: "How long does setup take?",
+    answer:
+      "A few minutes. Give your assistant your website, and Huglead works out your customer, offer and competitors.",
+  },
+  cost: {
+    question: "What does it cost?",
+    answer: `${PLAN_PRICE} ${PLAN_PER_INTERVAL} for everything. You can cancel any time, and your first payment can be refunded for ${FIRST_PAYMENT_REFUND_DAYS} days.`,
+  },
+  license: {
+    question: "Is Huglead open source?",
+    answer: "Yes, under the AGPL-3.0 license. The code is on GitHub.",
+  },
+};
+
+export const LANDING_CLOSING = {
+  first: "Someone is asking",
+  second: "for what you sell",
+  detail: "Connect your assistant and find out who.",
+  photoAlt: "A cabin in the mountains at night, with a lit window and a glowing Huglead sign",
+} as const;
+
+export const LANDING_FOOTER = {
+  pitch: "Huglead finds people who show in public that they want what you sell.",
+  license: "Open source under AGPL-3.0",
 } as const;
 
 export const CHANGELOG_COPY: MarketingPageCopy = {

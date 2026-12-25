@@ -32,11 +32,15 @@ interface ConnectMenuRow {
   name: string;
 }
 
+/** What the button lies on. At night its shadow is darker and its focus ring white. */
+export type ConnectMenuSurface = "light" | "night";
+
 interface ConnectMenuButtonProps {
   children: ReactNode;
   className?: string;
   prompt: string;
   rows: readonly ConnectMenuRow[];
+  surface?: ConnectMenuSurface;
 }
 
 const COPIED_FOR_MS = 2 * time.ONE_SECOND;
@@ -65,6 +69,7 @@ export function ConnectMenuButton({
   className,
   prompt,
   rows,
+  surface = "light",
 }: Readonly<ConnectMenuButtonProps>) {
   const hydrated = useIsHydrated();
   const { buttonRef, close, containerRef, open, setOpen } = useMenu<HTMLAnchorElement>();
@@ -173,7 +178,7 @@ export function ConnectMenuButton({
         onKeyDown={handleButtonKeyDown}
         ref={buttonRef}
         size="marketing"
-        variant="marketing"
+        variant={surface === "night" ? "marketing-night" : "marketing"}
         {...(hydrated
           ? {
               "aria-controls": menuId,

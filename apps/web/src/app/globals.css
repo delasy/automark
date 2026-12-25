@@ -48,12 +48,8 @@
   --text-heading-44--line-height: 2.9375rem;
   --text-heading-42: 2.625rem;
   --text-heading-42--line-height: 2.8125rem;
-  --text-heading-40: 2.5rem;
-  --text-heading-40--line-height: 2.625rem;
   --text-heading-36: 2.25rem;
   --text-heading-36--line-height: 2.5rem;
-  --text-heading-34: 2.125rem;
-  --text-heading-34--line-height: 2.5625rem;
   --text-heading-28: 1.75rem;
   --text-heading-28--line-height: 2.125rem;
   --text-heading-26: 1.625rem;
@@ -83,8 +79,6 @@
   --color-sky-drawer: #c9dcff;
   --color-sky-mid: #dbe8ff;
   --color-sky-low: #f1f6ff;
-  --color-window-top: #d3e3ff;
-  --color-window-low: #eef4ff;
 
   --color-fg: #0e1c33;
   --color-fg-soft: #33445f;
@@ -145,10 +139,6 @@
   --shadow-control: 0 0 0 1px rgb(28 60 122 / 0.13), 0 1px 2px rgb(28 60 122 / 0.08);
   --shadow-nav: 0 1px 2px rgb(28 60 122 / 0.14);
   --shadow-thumb: 0 1px 2px rgb(14 28 51 / 0.3);
-  --shadow-window:
-    0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 8px rgb(255 255 255 / 0.34),
-    0 40px 90px -20px rgb(18 65 159 / 0.42);
-  --shadow-window-sm: 0 0 0 1px rgb(255 255 255 / 0.8), 0 30px 60px -20px rgb(18 65 159 / 0.4);
 
   --ease-travel: cubic-bezier(0.45, 0, 0.1, 1);
   --ease-arrival: cubic-bezier(0.25, 0.8, 0.25, 1);
@@ -183,7 +173,6 @@
   --radius-feature: 18px;
   --radius-auth: 20px;
   --radius-auth-phone: 18px;
-  --radius-window: 26px;
 
   --spacing-site-header: 4.5rem;
   --spacing-anchor-offset: calc(var(--spacing-site-header) + 1.5rem);

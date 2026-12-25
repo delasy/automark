@@ -1,4 +1,5 @@
 import { emails, GITHUB_REPOSITORY_URL, MCP_URL, routes } from "@huglead/shared/constants";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { webOrigin } from "./ports";
 import {
@@ -12,25 +13,59 @@ import { openTab, tab, tabPanel } from "./support/tabs";
 
 const SIGNED_OUT = { cookies: [], origins: [] };
 
+/** The page has two Connect menus, in the hero and at its end. */
+function heroConnectButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Connect Huglead" }).first();
+}
+
 test.describe("landing page", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  test("leads from the page to sign up, connect and pricing", async ({ page }) => {
+  test("leads from the page to sign up and the refund policy", async ({ page }) => {
     await page.goto(routes.home);
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
-    const setup = main.getByRole("region", { name: "One prompt to set up" });
-    await expect(setup.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    for (const name of [
+      "One prompt to set up",
+      "One flat price, nothing to compare",
+      "Someone is asking for what you sell",
+    ]) {
+      const section = main.getByRole("region", { name });
+      await expect(section.getByRole("link", { name: "Get started" })).toHaveAttribute(
+        "href",
+        routes.signup,
+      );
+    }
+    await expect(main.getByRole("link", { name: /refund/i })).toHaveAttribute(
       "href",
-      routes.signup,
+      routes.refunds,
     );
-    await expect(setup.getByRole("listitem")).toHaveCount(3);
-    await expect(main.getByRole("link", { name: "See pricing" })).toHaveAttribute(
-      "href",
-      routes.pricing,
-    );
+  });
+
+  test("a tapped question joins the chat with its answer and leaves the row below", async ({
+    page,
+  }) => {
+    await page.goto(routes.home);
+
+    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const chat = faq.getByRole("list").first();
+    const setup = faq.getByRole("button", { name: "How long does setup take?" });
+    const cost = faq.getByRole("button", { name: "What does it cost?" });
+    await expect(chat.getByRole("heading")).toHaveCount(3);
+    await expectHydrated(setup, "the first question to ask");
+
+    await setup.click();
+    await expect(chat.getByRole("heading")).toHaveCount(4);
+    await expect(chat.getByRole("heading").last()).toHaveText("How long does setup take?");
+    await expect(chat.getByText("A few minutes.")).toBeVisible();
+    await expect(setup).toHaveCount(0);
+    await expect(cost).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(chat.getByRole("heading").last()).toHaveText("What does it cost?");
+    await expect(faq.getByRole("button", { name: "Is Huglead open source?" })).toBeFocused();
   });
 
   test("links the header to pricing, connect, the changelog, GitHub and the auth pages", async ({
@@ -133,7 +168,7 @@ test.describe("landing page", () => {
   }) => {
     await page.goto(routes.home);
 
-    const button = page.getByRole("button", { name: "Connect Huglead" });
+    const button = heroConnectButton(page);
     const menu = page.getByRole("menu", { name: "Connect Huglead" });
     const row = (name: string) => menu.getByRole("menuitem", { name });
 
@@ -169,7 +204,7 @@ test.describe("landing page", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(routes.home);
 
-    await page.getByRole("button", { name: "Connect Huglead" }).click();
+    await heroConnectButton(page).click();
     await page.getByRole("menuitem", { name: "Copy prompt for another agent" }).click();
 
     await expect(page.getByRole("menuitem", { name: "Copied" })).toBeVisible();
@@ -183,7 +218,7 @@ test.describe("landing page", () => {
     await context.grantPermissions([]);
     await page.goto(routes.home);
 
-    await page.getByRole("button", { name: "Connect Huglead" }).click();
+    await heroConnectButton(page).click();
     await page.getByRole("menuitem", { name: "Copy prompt for another agent" }).click();
 
     await expect(page.getByRole("status").filter({ hasText: "copy it by hand" })).toHaveCount(1);
@@ -192,7 +227,9 @@ test.describe("landing page", () => {
       .toContain(MCP_URL);
   });
 
-  test("links the footer to the legal pages, pricing and the changelog", async ({ page }) => {
+  test("links the footer to the product and legal pages, GitHub and the mail addresses", async ({
+    page,
+  }) => {
     await page.goto(routes.home);
 
     const footer = page.getByRole("navigation", { name: "Footer" });
@@ -209,11 +246,25 @@ test.describe("landing page", () => {
       "href",
       routes.pricing,
     );
+    await expect(footer.getByRole("link", { name: "Connect" })).toHaveAttribute(
+      "href",
+      routes.connect,
+    );
     await expect(footer.getByRole("link", { name: "Changelog" })).toHaveAttribute(
       "href",
       routes.changelog,
     );
-    await expect(page.getByRole("contentinfo")).toContainText("Huglead");
+    await expect(footer.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      GITHUB_REPOSITORY_URL,
+    );
+    for (const email of [emails.hello, emails.support]) {
+      await expect(footer.getByRole("link", { name: email })).toHaveAttribute(
+        "href",
+        `mailto:${email}`,
+      );
+    }
+    await expect(footer.getByRole("button", { name: "Cookie settings" })).toBeVisible();
   });
 
   test("sends the hero call to action to the signup page", async ({ page }) => {
@@ -236,6 +287,22 @@ test.describe("landing page", () => {
     await expect(
       page.getByRole("main").getByRole("link", { name: emails.support }),
     ).toHaveAttribute("href", `mailto:${emails.support}`);
+  });
+});
+
+test.describe("landing page without JavaScript", () => {
+  test.use({ javaScriptEnabled: false, storageState: SIGNED_OUT });
+
+  test("shows every question with its answer", async ({ page }) => {
+    await page.goto(routes.home);
+
+    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const answered = faq.getByRole("listitem").filter({ has: page.getByRole("heading") });
+    await expect(answered).toHaveCount(7);
+    for (const entry of await answered.all()) {
+      await expect(entry.getByRole("paragraph")).toBeVisible();
+    }
+    await expect(faq.getByRole("button")).toHaveCount(0);
   });
 });
 

@@ -85,7 +85,7 @@ const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
       "mx-9 mt-2 h-18 bg-white/56 pr-3 [--landing-rank-from:-20.625rem] max-[24rem]:mx-6.5",
       "landing-tile:mx-28 landing-tile:h-15 landing-tile:[--landing-rank-from:-17.125rem]",
     ),
-    score: cn("landing-tile:text-landing-rank/8.5"),
+    score: cn("landing-tile:text-landing-21/8.5"),
   },
 ];
 

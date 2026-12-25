@@ -20,9 +20,7 @@ const THEME_TEXT_SIZES = [
   "heading-46",
   "heading-44",
   "heading-42",
-  "heading-40",
   "heading-36",
-  "heading-34",
   "heading-28",
   "heading-26",
   "heading-24",
@@ -33,7 +31,8 @@ const THEME_TEXT_SIZES = [
   "landing-value",
   "landing-score",
   "landing-quote",
-  "landing-rank",
+  "landing-price",
+  "landing-21",
 ];
 const THEME_SHADOWS = [
   "panel",
@@ -45,10 +44,10 @@ const THEME_SHADOWS = [
   "control",
   "nav",
   "thumb",
-  "window",
-  "window-sm",
   "landing-cta",
+  "landing-cta-night",
   "landing-button",
+  "landing-button-night",
   "landing-menu",
   "landing-strip",
   "landing-lead",
@@ -58,6 +57,9 @@ const THEME_SHADOWS = [
   "landing-rank-3",
   "landing-reach",
   "landing-setup",
+  "landing-price",
+  "landing-question",
+  "landing-footer",
 ];
 const THEME_RADII = [
   "check",
@@ -73,9 +75,10 @@ const THEME_RADII = [
   "feature",
   "auth",
   "auth-phone",
-  "window",
   "landing-control",
   "landing-panel",
+  "landing-tile",
+  "landing-tail",
 ];
 const BUILT_IN_TEXT_SIZES = ["2xs", "xs", "sm", "base", "lg"];
 const BUILT_IN_SHADOWS = ["xs", "sm", "md", "none"];

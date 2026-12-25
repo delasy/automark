@@ -7,15 +7,16 @@
 @theme {
   --breakpoint-landing-tile: 46.875rem;
   --breakpoint-landing-strip: 56.25rem;
+  --breakpoint-landing-panel: 67.5rem;
 
   /*
    * Each headline grows from its 390px drawing to its 1440px drawing, size, leading and tracking.
-   * Under 390px the section and value headlines shrink with the page, so they keep their two lines.
+   * Under 390px all but the hero's shrink with the page, so they keep their two lines.
    */
   --text-landing-hero: clamp(2.5625rem, 1.75rem + 3.334vw, 4.75rem);
   --text-landing-hero--line-height: calc(0.9714em + 0.26rem);
   --tracking-landing-hero: calc(-0.0609em + 0.0278rem);
-  --text-landing-closing: clamp(2.75rem, 2.00625rem + 3.05vw, 4.75rem);
+  --text-landing-closing: min(11.29vw, clamp(2.75rem, 2.00625rem + 3.05vw, 4.75rem));
   --text-landing-closing--line-height: calc(0.9688em + 0.2734rem);
   --tracking-landing-closing: -0.055em;
   --text-landing-section: min(9.75vw, clamp(2.375rem, 1.955rem + 1.717vw, 3.5rem));
@@ -26,9 +27,12 @@
   --tracking-landing-value: calc(-0.0369em - 0.0384rem);
   --text-landing-score: 4.25rem;
   --text-landing-quote: 1.4375rem;
-  --text-landing-rank: 1.3125rem;
+  --text-landing-price: min(23.59vw, clamp(5.75rem, 4.58rem + 4.8vw, 6.5rem));
+  --text-landing-price--line-height: calc(1em - 0.25rem);
+  --text-landing-21: 1.3125rem;
   --tracking-landing-copy: -0.015em;
   --tracking-landing-ui: -0.01em;
+  --tracking-landing-answer: -0.025em;
   --tracking-landing-quote: -0.03em;
   --tracking-landing-score: -0.06em;
 
@@ -53,6 +57,12 @@
   --color-landing-warm: #f2a477;
   --color-landing-bolt: #b5602e;
   --color-landing-cable: #141e2c;
+  --color-landing-fg-night: #e6eefb;
+  --color-landing-night-blue: #0f47cf;
+  --color-landing-fg-footer: #dce8f8;
+  --color-landing-link-footer: #c3d5ee;
+  --color-landing-footer-top: #0b3c78;
+  --color-landing-footer-low: #042650;
 
   /* Behind each picture while its photo loads. */
   --color-landing-photo-signal: #6e9fd6;
@@ -76,12 +86,15 @@
   --radius-landing-control: 12px;
   --radius-landing-panel: 20px;
   --radius-landing-tile: 24px;
+  --radius-landing-tail: 6px;
 
   --shadow-landing-cta: inset 0 1px 0 #ffffff3d, 0 1px 2px #0b2c7a4d, 0 12px 24px -12px #1656f080;
   --shadow-landing-cta-flat: inset 0 1px 0 #ffffff3d, 0 1px 2px #0b2c7a4d;
   --shadow-landing-cta-bar: inset 0 1px 0 #ffffff3d;
+  --shadow-landing-cta-night: inset 0 1px 0 #ffffff3d, 0 1px 2px #0000004d;
   --shadow-landing-button: 0 1px 2px #143c781a, 0 12px 24px -12px #143c7847;
   --shadow-landing-button-flat: 0 1px 2px #143c781f;
+  --shadow-landing-button-night: 0 1px 2px #0000004d;
   --shadow-landing-menu: 0 1px 2px #143c7814, 0 32px 64px -24px #143c7873;
   --shadow-landing-bar: inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c786b;
   --shadow-landing-strip:
@@ -93,6 +106,9 @@
   --shadow-landing-rank-3: 0 16px 32px -20px #14305c33;
   --shadow-landing-reach: 0 1px 2px #143c780f, 0 24px 48px -24px #10203a99;
   --shadow-landing-setup: 0 1px 2px #143c780f, 0 24px 48px -24px #102a5c8c;
+  --shadow-landing-price: 0 1px 2px #143c780f, 0 40px 80px -32px #143c7857;
+  --shadow-landing-question: 0 1px 2px #143c780f, 0 20px 40px -24px #143c7857;
+  --shadow-landing-footer: 0 40px 80px -32px #000000b3;
 
   --animate-landing-rise: landing-rise 600ms var(--ease-arrival) both;
   --animate-landing-draw: landing-draw 700ms var(--ease-travel) both;
@@ -112,6 +128,7 @@
   --animate-landing-type: landing-type 900ms steps(36) backwards;
   --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
   --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
+  --animate-landing-tick: landing-tick 350ms var(--ease-travel) backwards;
 
   @keyframes landing-rise {
     from {
@@ -223,6 +240,13 @@
   @keyframes landing-cable {
     from {
       stroke-dashoffset: 1;
+    }
+  }
+
+  /* A check mark of 24.7 units, drawn with `[stroke-dasharray:25]`. */
+  @keyframes landing-tick {
+    from {
+      stroke-dashoffset: 25;
     }
   }
 

@@ -7,10 +7,11 @@ import {
 } from "../../content/connect-assistants";
 import { LANDING_COPY } from "../../content/marketing-copy";
 import { AssistantLogo, type LandingAssistantId } from "./AssistantLogo";
-import { ConnectMenuButton } from "./ConnectMenuButton";
+import { ConnectMenuButton, type ConnectMenuSurface } from "./ConnectMenuButton";
 
 interface ConnectMenuProps {
   className?: string;
+  surface?: ConnectMenuSurface;
 }
 
 type MenuAssistant = ConnectAssistant & { id: LandingAssistantId };
@@ -22,7 +23,7 @@ function isMenuAssistant(assistant: ConnectAssistant): assistant is MenuAssistan
 const MENU_ASSISTANTS = CONNECT_ASSISTANTS.filter(isMenuAssistant);
 
 /** "Connect Huglead": a menu of the assistants' steps, and a prompt to copy for any other agent. */
-export function ConnectMenu({ className }: Readonly<ConnectMenuProps>) {
+export function ConnectMenu({ className, surface }: Readonly<ConnectMenuProps>) {
   return (
     <ConnectMenuButton
       className={className}
@@ -32,6 +33,7 @@ export function ConnectMenu({ className }: Readonly<ConnectMenuProps>) {
         logo: <AssistantLogo className="size-5" id={id} />,
         name,
       }))}
+      surface={surface}
     >
       <span aria-hidden="true" className="flex shrink-0">
         {MENU_ASSISTANTS.map(({ id }) => (

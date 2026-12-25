@@ -1,9 +1,9 @@
 import { cn } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { SITE_MAIN_ID } from "../layouts/site-nav.constant";
-import { SiteFooter } from "../layouts/SiteFooter";
 import { SkipToContent } from "../layouts/SkipToContent";
 import { geistLight } from "./landing-font";
+import { LandingFooter } from "./LandingFooter";
 import { LandingHeader } from "./LandingHeader";
 import { LandingStarButton } from "./LandingStarButton";
 
@@ -25,7 +25,7 @@ export function LandingShell({ children, starCount }: Readonly<LandingShellProps
         {children}
       </main>
 
-      <SiteFooter />
+      <LandingFooter />
     </div>
   );
 }
