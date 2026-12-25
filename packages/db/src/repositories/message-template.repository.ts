@@ -5,7 +5,7 @@ import { countChunked } from "../d1-columns.js";
 
 export type MessageTemplateCreate = Pick<
   MessageTemplate,
-  "channel" | "instructions" | "productId" | "teamId" | "text"
+  "channel" | "instructions" | "productId" | "organizationId" | "text"
 >;
 
 interface UpdateIfVersionInput {
@@ -47,8 +47,8 @@ export class MessageTemplateRepository {
       templates,
       async (chunk) => {
         const rows = chunk.map(
-          ({ channel, instructions, productId, teamId, text }) => Prisma.sql`(
-            ${crypto.randomUUID()}, ${teamId}, ${productId}, ${channel}, ${text}, ${instructions},
+          ({ channel, instructions, productId, organizationId, text }) => Prisma.sql`(
+            ${crypto.randomUUID()}, ${organizationId}, ${productId}, ${channel}, ${text}, ${instructions},
             ${now}, ${now}
           )`,
         );
@@ -72,11 +72,11 @@ export class MessageTemplateRepository {
     return tx.messageTemplate.findMany({ where: { productId }, orderBy: { channel: "asc" } });
   }
 
-  public async listByTeamId(
-    teamId: string,
+  public async listByOrganizationId(
+    organizationId: string,
     tx: MessageTemplateRepositoryParams = this.prisma,
   ): Promise<MessageTemplate[]> {
-    return tx.messageTemplate.findMany({ where: { teamId }, orderBy: { channel: "asc" } });
+    return tx.messageTemplate.findMany({ where: { organizationId }, orderBy: { channel: "asc" } });
   }
 
   public async updateIfVersion(

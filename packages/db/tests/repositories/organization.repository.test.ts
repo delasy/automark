@@ -1,0 +1,634 @@
+import {
+  BillingIntervalSchema,
+  OrganizationPlanKeySchema,
+  OrganizationPlanStatusSchema,
+  OrganizationRoleSchema,
+} from "@huglead/storage-values";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  organizationAccessSelect,
+  OrganizationRepository,
+} from "../../src/repositories/organization.repository.js";
+import {
+  seedLead,
+  seedMember,
+  seedOrganization,
+  seedProduct,
+  seedSubscription,
+  seedUser,
+} from "../helpers/d1-fixtures.js";
+import { readPlans } from "../helpers/query-plan.js";
+import { useScratchPrisma } from "../helpers/scratch-d1.js";
+
+const d1 = useScratchPrisma();
+const PROPERTY_TIMEOUT_MS = 60_000;
+
+function organizations(): OrganizationRepository {
+  return new OrganizationRepository(d1.client);
+}
+
+async function liveOrganizationAccess(organizationId: string) {
+  return d1.client.organization.findFirst({
+    where: { id: organizationId, deletedAt: null },
+    select: organizationAccessSelect,
+  });
+}
+
+async function liveOrganizationForMember(organizationId: string, userId: string) {
+  return d1.client.organization.findFirst({
+    where: { id: organizationId, deletedAt: null, members: { some: { userId } } },
+    include: { members: { where: { userId }, select: { role: true }, take: 1 } },
+  });
+}
+
+async function seedOwnedOrganizations(userId: string, deleted: readonly boolean[]): Promise<void> {
+  const ids = deleted.map((_, index) => `t_${userId}_${String(index)}`);
+
+  await d1.client.organization.createMany({
+    data: ids.map((id, index) => ({
+      id,
+      name: id,
+      slug: id.replaceAll("_", "-"),
+      deletedAt: deleted[index] === true ? new Date("2026-10-01T00:00:00.000Z") : null,
+    })),
+  });
+  await d1.client.organizationMember.createMany({
+    data: ids.map((organizationId) => ({ organizationId, userId, role: "owner" as const })),
+  });
+}
+
+async function memberOrganizationIds(userId: string): Promise<string[]> {
+  const rows = await d1.client.organizationMember.findMany({
+    where: { userId, role: "owner" },
+    select: { organizationId: true },
+    orderBy: { organizationId: "asc" },
+  });
+
+  return rows.map((row) => row.organizationId);
+}
+
+describe("OrganizationRepository.createForOwnerWithinLimit on D1", () => {
+  it("creates the organization with its owner membership while the owner is under the cap", async () => {
+    await seedUser(d1.client, "u_1");
+
+    const organization = await organizations().createForOwnerWithinLimit(
+      { id: "t_new", name: "Huglead", slug: "huglead" },
+      "u_1",
+      1,
+    );
+
+    expect(organization).toMatchObject({
+      id: "t_new",
+      name: "Huglead",
+      slug: "huglead",
+      deletedAt: null,
+    });
+    await expect(memberOrganizationIds("u_1")).resolves.toEqual(["t_new"]);
+  });
+
+  it(
+    "matches a model of the cap: a create succeeds only while live organizations are under the limit",
+    async () => {
+      const scenario = fc.record({
+        limit: fc.integer({ min: 1, max: 3 }),
+        existing: fc.array(fc.boolean(), { maxLength: 4 }),
+        attempts: fc.integer({ min: 1, max: 3 }),
+      });
+      let run = 0;
+
+      await fc.assert(
+        fc.asyncProperty(scenario, async ({ limit, existing, attempts }) => {
+          run += 1;
+          const owner = `u_cap${String(run)}`;
+          await seedUser(d1.client, owner);
+          await seedOwnedOrganizations(owner, existing);
+          let live = existing.filter((deleted) => !deleted).length;
+          let created = 0;
+
+          for (let attempt = 0; attempt < attempts; attempt++) {
+            const id = `t_${owner}_try${String(attempt)}`;
+            const organization = await organizations().createForOwnerWithinLimit(
+              { id, name: id, slug: id.replaceAll("_", "-") },
+              owner,
+              limit,
+            );
+            const allowed = live < limit;
+
+            expect(organization?.id ?? null).toBe(allowed ? id : null);
+            live += allowed ? 1 : 0;
+            created += allowed ? 1 : 0;
+          }
+
+          expect(await memberOrganizationIds(owner)).toHaveLength(existing.length + created);
+        }),
+        { numRuns: 12 },
+      );
+    },
+    PROPERTY_TIMEOUT_MS,
+  );
+
+  it("lets only the creates under the cap through when they race", async () => {
+    await seedUser(d1.client, "u_race");
+    await seedOwnedOrganizations("u_race", [false]);
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, async (_, index) => {
+        const id = `t_race_${String(index)}`;
+        return organizations().createForOwnerWithinLimit({ id, name: id, slug: id }, "u_race", 3);
+      }),
+    );
+
+    expect(results.filter((organization) => organization !== null)).toHaveLength(2);
+    await expect(memberOrganizationIds("u_race")).resolves.toHaveLength(3);
+  });
+
+  it("returns null and inserts nothing when a live organization already holds the slug", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOrganization(d1.client, "t_taken", { slug: "huglead" });
+
+    await expect(
+      organizations().createForOwnerWithinLimit(
+        { id: "t_new", name: "Huglead", slug: "huglead" },
+        "u_1",
+        3,
+      ),
+    ).resolves.toBeNull();
+    await expect(d1.client.organization.count({ where: { slug: "huglead" } })).resolves.toBe(1);
+  });
+});
+
+describe("OrganizationRepository lookups on D1", () => {
+  it("finds a live organization by id, never a soft-deleted one", async () => {
+    await seedOrganization(d1.client, "t_live");
+    await seedOrganization(d1.client, "t_gone", {
+      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
+    });
+
+    await expect(organizations().findById("t_live")).resolves.toMatchObject({ id: "t_live" });
+    await expect(organizations().findById("t_gone")).resolves.toBeNull();
+  });
+
+  it("projects an organization's cap access with a pending plan change", async () => {
+    const pendingEffectiveAt = new Date("2026-12-01T00:00:00.000Z");
+    await seedOrganization(d1.client, "t_cap");
+    await d1.client.organizationSubscription.create({
+      data: {
+        organizationId: "t_cap",
+        plan: "team",
+        status: "active",
+        paddleSubscriptionId: "sub_cap",
+        pendingPlan: "solo",
+        pendingEffectiveAt,
+      },
+    });
+
+    await expect(organizations().findCapAccessById("t_cap")).resolves.toEqual({
+      id: "t_cap",
+      subscription: { plan: "team", status: "active", pendingPlan: "solo", pendingEffectiveAt },
+    });
+    await expect(organizations().findCapAccessById("t_missing")).resolves.toBeNull();
+  });
+
+  it("shows a member their live organizations newest first with only their own role and access", async () => {
+    await seedUser(d1.client, "u_viewer");
+    await seedUser(d1.client, "u_other");
+    await seedOrganization(d1.client, "t_old", { createdAt: new Date("2026-01-01T00:00:00.000Z") });
+    await seedOrganization(d1.client, "t_new", { createdAt: new Date("2026-02-01T00:00:00.000Z") });
+    await seedOrganization(d1.client, "t_deleted", {
+      deletedAt: new Date("2026-03-01T00:00:00.000Z"),
+    });
+    await seedOrganization(d1.client, "t_foreign");
+    await seedMember(d1.client, "t_old", "u_viewer", "admin");
+    await seedMember(d1.client, "t_old", "u_other", "owner");
+    await seedMember(d1.client, "t_new", "u_viewer", "member");
+    await seedMember(d1.client, "t_deleted", "u_viewer", "owner");
+    await seedMember(d1.client, "t_foreign", "u_other", "owner");
+    await d1.client.organizationSubscription.create({
+      data: {
+        organizationId: "t_new",
+        plan: "solo",
+        status: "active",
+        paddleSubscriptionId: "sub_new",
+      },
+    });
+
+    const listed = await organizations().listForUser("u_viewer");
+    const { organizations: withAccess } =
+      await organizations().listWithAccessAndLastOrganizationForUser("u_viewer");
+
+    expect(listed.map((organization) => [organization.id, organization.members])).toEqual([
+      ["t_new", [{ role: "member" }]],
+      ["t_old", [{ role: "admin" }]],
+    ]);
+    expect(
+      withAccess.map((organization) => [
+        organization.id,
+        organization.members,
+        organization.subscription,
+      ]),
+    ).toEqual([
+      ["t_new", [{ role: "member" }], { plan: "solo", status: "active" }],
+      ["t_old", [{ role: "admin" }], null],
+    ]);
+  });
+});
+
+const GUARD_USERS = 2;
+const GUARD_DATES = fc.date({
+  min: new Date("2000-01-01T00:00:00.000Z"),
+  max: new Date("2099-12-31T23:59:59.999Z"),
+  noInvalidDate: true,
+});
+
+const guardOrganizations = fc.array(
+  fc.record({
+    deleted: fc.boolean(),
+    createdAt: GUARD_DATES,
+    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
+    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
+      nil: null,
+    }),
+    logoKey: fc.option(fc.uuid(), { nil: null }),
+    previewUsedAt: fc.option(GUARD_DATES, { nil: null }),
+    subscription: fc.option(
+      fc.record({
+        plan: fc.constantFrom(...OrganizationPlanKeySchema.options),
+        status: fc.constantFrom(...OrganizationPlanStatusSchema.options),
+      }),
+      { nil: null },
+    ),
+    roles: fc.array(fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }), {
+      minLength: GUARD_USERS,
+      maxLength: GUARD_USERS,
+    }),
+  }),
+  { minLength: 1, maxLength: 3 },
+);
+
+describe("OrganizationRepository.findMembershipAccess on D1", () => {
+  it(
+    "returns the member's live organization with its access, and null exactly when the user isn't a member of the live organization",
+    async () => {
+      let run = 0;
+
+      await fc.assert(
+        fc.asyncProperty(guardOrganizations, async (organizationStates) => {
+          run += 1;
+          const tag = `guard${String(run)}`;
+          const userIds = Array.from(
+            { length: GUARD_USERS },
+            (_, index) => `u_${tag}_${String(index)}`,
+          );
+          const organizationIds = organizationStates.map((_, index) => `t_${tag}_${String(index)}`);
+
+          for (const userId of userIds) {
+            await seedUser(d1.client, userId);
+          }
+
+          for (const [index, state] of organizationStates.entries()) {
+            const organizationId = `t_${tag}_${String(index)}`;
+            await seedOrganization(d1.client, organizationId, {
+              deletedAt: state.deleted ? new Date("2026-10-02T00:00:00.000Z") : null,
+              createdAt: state.createdAt,
+              onboardingPlan: state.onboardingPlan,
+              onboardingBillingInterval: state.onboardingBillingInterval,
+              logoKey: state.logoKey,
+              previewUsedAt: state.previewUsedAt,
+            });
+
+            for (const [userIndex, role] of state.roles.entries()) {
+              const userId = userIds[userIndex];
+              if (role !== null && userId !== undefined) {
+                await seedMember(d1.client, organizationId, userId, role);
+              }
+            }
+
+            if (state.subscription !== null) {
+              await d1.client.organizationSubscription.create({
+                data: {
+                  organizationId,
+                  paddleSubscriptionId: `sub_${organizationId}`,
+                  ...state.subscription,
+                },
+              });
+            }
+          }
+
+          for (const [organizationIndex, organizationId] of [
+            ...organizationIds,
+            `t_${tag}_absent`,
+          ].entries()) {
+            const state = organizationStates[organizationIndex];
+            const access = await liveOrganizationAccess(organizationId);
+
+            for (const [userIndex, userId] of [...userIds, `u_${tag}_absent`].entries()) {
+              const member =
+                state !== undefined && !state.deleted && (state.roles[userIndex] ?? null) !== null;
+              const organization = await liveOrganizationForMember(organizationId, userId);
+
+              expect(organization !== null).toBe(member);
+              await expect(
+                organizations().findMembershipAccess(organizationId, userId),
+              ).resolves.toEqual(organization === null ? null : { organization, access });
+            }
+          }
+        }),
+        { numRuns: 15 },
+      );
+    },
+    PROPERTY_TIMEOUT_MS,
+  );
+
+  it("reads a member's organization and plan access in one statement", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOrganization(d1.client, "t_1");
+    await seedMember(d1.client, "t_1", "u_1", "member");
+    await d1.client.organizationSubscription.create({
+      data: {
+        organizationId: "t_1",
+        plan: "team",
+        status: "active",
+        paddleSubscriptionId: "sub_1",
+      },
+    });
+    d1.resetStatements();
+
+    await expect(organizations().findMembershipAccess("t_1", "u_1")).resolves.toMatchObject({
+      organization: { id: "t_1", members: [{ role: "member" }] },
+      access: { id: "t_1", subscription: { plan: "team", status: "active" } },
+    });
+    expect(d1.statements).toHaveLength(1);
+  });
+
+  it("rejects a stored membership whose role is not an organization role", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOrganization(d1.client, "t_1");
+    await d1.client.$executeRaw`
+      INSERT INTO "team_member" ("id", "teamId", "userId", "role", "createdAt")
+      VALUES ('m_1', 't_1', 'u_1', 'guest', '2026-04-01T00:00:00.000+00:00')
+    `;
+
+    await expect(organizations().findMembershipAccess("t_1", "u_1")).rejects.toThrow(
+      "findMembershipAccess returned unexpected rows",
+    );
+  });
+});
+
+const viewerOrganizations = fc.uniqueArray(
+  fc.record({
+    createdAt: GUARD_DATES,
+    deleted: fc.boolean(),
+    viewerRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
+    otherRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
+    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
+    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
+      nil: null,
+    }),
+    subscription: fc.option(
+      fc.record({
+        plan: fc.constantFrom(...OrganizationPlanKeySchema.options),
+        status: fc.constantFrom(...OrganizationPlanStatusSchema.options),
+      }),
+      { nil: null },
+    ),
+  }),
+  { selector: (organization) => organization.createdAt.getTime(), maxLength: 4 },
+);
+
+describe("OrganizationRepository.listWithAccessAndLastOrganizationForUser on D1", () => {
+  it(
+    "returns the organizations and last organization the Prisma organization list and user read returned, for any organizations, memberships and plans",
+    async () => {
+      let run = 0;
+
+      await fc.assert(
+        fc.asyncProperty(
+          viewerOrganizations,
+          fc.option(fc.nat(), { nil: null }),
+          async (organizationStates, lastPick) => {
+            run += 1;
+            const tag = `last${String(run)}`;
+            const viewer = `u_${tag}_viewer`;
+            const other = `u_${tag}_other`;
+            const organizationIds = organizationStates.map(
+              (_, index) => `t_${tag}_${String(index)}`,
+            );
+            await seedUser(d1.client, viewer);
+            await seedUser(d1.client, other);
+
+            for (const [index, state] of organizationStates.entries()) {
+              const organizationId = `t_${tag}_${String(index)}`;
+              const { viewerRole, otherRole, subscription, deleted, ...columns } = state;
+              await seedOrganization(d1.client, organizationId, {
+                ...columns,
+                deletedAt: deleted ? new Date("2026-10-02T00:00:00.000Z") : null,
+              });
+
+              if (viewerRole !== null) {
+                await seedMember(d1.client, organizationId, viewer, viewerRole);
+              }
+
+              if (otherRole !== null) {
+                await seedMember(d1.client, organizationId, other, otherRole);
+              }
+
+              if (subscription !== null) {
+                await d1.client.organizationSubscription.create({
+                  data: {
+                    organizationId,
+                    paddleSubscriptionId: `sub_${organizationId}`,
+                    ...subscription,
+                  },
+                });
+              }
+            }
+
+            const lastOrganizationId =
+              lastPick === null
+                ? null
+                : (organizationIds[lastPick % Math.max(organizationIds.length, 1)] ?? null);
+            await d1.client.user.update({ where: { id: viewer }, data: { lastOrganizationId } });
+
+            const before = await d1.client.organization.findMany({
+              where: { deletedAt: null, members: { some: { userId: viewer } } },
+              orderBy: { createdAt: "desc" },
+              include: {
+                members: { where: { userId: viewer }, select: { role: true }, take: 1 },
+                subscription: { select: { plan: true, status: true } },
+              },
+            });
+            const viewerRow = await d1.client.user.findUnique({ where: { id: viewer } });
+
+            await expect(
+              organizations().listWithAccessAndLastOrganizationForUser(viewer),
+            ).resolves.toStrictEqual({
+              lastOrganizationId:
+                before.length === 0 ? null : (viewerRow?.lastOrganizationId ?? null),
+              organizations: before,
+            });
+          },
+        ),
+        { numRuns: 20 },
+      );
+    },
+    PROPERTY_TIMEOUT_MS,
+  );
+
+  it("reads the viewer's organizations with their plan access and the viewer's last organization in one statement", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2", { createdAt: new Date("2027-01-01T00:00:00.000Z") });
+    await seedMember(d1.client, "t_1", "u_1", "owner");
+    await seedMember(d1.client, "t_2", "u_1", "member");
+    await d1.client.user.update({ where: { id: "u_1" }, data: { lastOrganizationId: "t_1" } });
+    d1.resetStatements();
+
+    const { lastOrganizationId, organizations: listed } =
+      await organizations().listWithAccessAndLastOrganizationForUser("u_1");
+
+    expect(lastOrganizationId).toBe("t_1");
+    expect(listed.map((organization) => organization.id)).toEqual(["t_2", "t_1"]);
+    expect(d1.statements).toHaveLength(1);
+  });
+
+  it("rejects a stored membership whose role is not an organization role", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOrganization(d1.client, "t_1");
+    await d1.client.$executeRaw`
+      INSERT INTO "team_member" ("id", "teamId", "userId", "role", "createdAt")
+      VALUES ('m_1', 't_1', 'u_1', 'guest', '2026-04-01T00:00:00.000+00:00')
+    `;
+
+    await expect(organizations().listWithAccessAndLastOrganizationForUser("u_1")).rejects.toThrow(
+      "listWithAccessAndLastOrganizationForUser returned unexpected rows",
+    );
+  });
+});
+
+describe("OrganizationRepository slugs on D1", () => {
+  it("counts live organizations holding a slug, optionally leaving out the organization being edited", async () => {
+    await seedOrganization(d1.client, "t_a", { slug: "huglead" });
+    await seedOrganization(d1.client, "t_b", {
+      slug: "huglead",
+      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
+    });
+
+    await expect(organizations().countActiveBySlug("huglead", undefined)).resolves.toBe(1);
+    await expect(organizations().countActiveBySlug("huglead", "t_a")).resolves.toBe(0);
+  });
+
+  it("finds membership only for a member of the live organization holding the slug", async () => {
+    await seedUser(d1.client, "u_member");
+    await seedUser(d1.client, "u_former");
+    await seedUser(d1.client, "u_outsider");
+    await seedOrganization(d1.client, "t_live", { slug: "huglead" });
+    await seedOrganization(d1.client, "t_gone", {
+      slug: "huglead",
+      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
+    });
+    await seedOrganization(d1.client, "t_other", { slug: "other" });
+    await seedMember(d1.client, "t_live", "u_member");
+    await seedMember(d1.client, "t_gone", "u_former", "owner");
+    await seedMember(d1.client, "t_other", "u_outsider", "owner");
+
+    await expect(organizations().isMemberBySlug("huglead", "u_member")).resolves.toBe(true);
+    await expect(organizations().isMemberBySlug("huglead", "u_former")).resolves.toBe(false);
+    await expect(organizations().isMemberBySlug("huglead", "u_outsider")).resolves.toBe(false);
+    await expect(organizations().isMemberBySlug("nobody", "u_member")).resolves.toBe(false);
+  });
+
+  it("returns the taken live slugs among more candidates than one D1 statement can bind", async () => {
+    await seedOrganization(d1.client, "t_a", { slug: "slug-7" });
+    await seedOrganization(d1.client, "t_b", { slug: "slug-142" });
+    await seedOrganization(d1.client, "t_c", {
+      slug: "slug-9",
+      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
+    });
+    const candidates = Array.from({ length: 150 }, (_, index) => `slug-${String(index)}`);
+
+    const taken = await organizations().listActiveSlugsIn(candidates);
+
+    expect(taken.sort()).toEqual(["slug-142", "slug-7"]);
+    await expect(organizations().listActiveSlugsIn([])).resolves.toEqual([]);
+  });
+});
+
+describe("OrganizationRepository writes on D1", () => {
+  it("creates, renames, records the onboarding plan and soft-deletes an organization", async () => {
+    await organizations().create({ id: "t_1", name: "Alpha", slug: "alpha" });
+    await organizations().update("t_1", { name: "Beta" });
+    await organizations().setOnboardingPlan("t_1", "business", "year");
+
+    await expect(organizations().findById("t_1")).resolves.toMatchObject({
+      name: "Beta",
+      onboardingPlan: "business",
+      onboardingBillingInterval: "year",
+    });
+
+    await organizations().softDelete("t_1");
+
+    await expect(organizations().findById("t_1")).resolves.toBeNull();
+    await expect(
+      d1.client.organization.findUnique({ where: { id: "t_1" } }),
+    ).resolves.toMatchObject({
+      deletedAt: expect.any(Date),
+    });
+  });
+});
+
+describe("OrganizationRepository.listPayingIdsWithLeads on D1", () => {
+  it("lists each paying organization with a lead of the window and the statuses once", async () => {
+    const createdSince = new Date("2026-06-01T07:00:00.000Z");
+    const createdBefore = new Date("2026-06-02T07:00:00.000Z");
+    const cases = [
+      { id: "t_two_leads", leads: [{ createdAt: createdSince }, { createdAt: createdSince }] },
+      { id: "t_late", leads: [{ createdAt: createdBefore }] },
+      { id: "t_won", leads: [{ createdAt: createdSince, status: "won" }] },
+      { id: "t_none", leads: [] },
+      { id: "t_lapsed", leads: [{ createdAt: createdSince }], status: "canceled" },
+      { id: "t_deleted", leads: [{ createdAt: createdSince }], deletedAt: createdSince },
+    ] as const;
+
+    for (const { id, leads, ...state } of cases) {
+      await seedOrganization(d1.client, id, {
+        deletedAt: "deletedAt" in state ? state.deletedAt : null,
+      });
+      await seedSubscription(d1.client, id, {
+        status: "status" in state ? state.status : "past_due",
+      });
+      await seedProduct(d1.client, id, id);
+
+      for (const [index, lead] of leads.entries()) {
+        await seedLead(
+          d1.client,
+          `${id}_${String(index)}`,
+          { organizationId: id, productId: id },
+          lead,
+        );
+      }
+    }
+
+    await expect(
+      organizations().listPayingIdsWithLeads({
+        createdBefore,
+        createdSince,
+        statuses: ["new", "ready"],
+      }),
+    ).resolves.toEqual(["t_two_leads"]);
+  });
+
+  it("reads only the leads of the window, not all of an organization's leads", async () => {
+    const plans = await readPlans(d1, async () =>
+      organizations().listPayingIdsWithLeads({
+        createdBefore: new Date("2026-06-02T07:00:00.000Z"),
+        createdSince: new Date("2026-06-01T07:00:00.000Z"),
+        statuses: ["new", "ready"],
+      }),
+    );
+
+    expect(plans.flat().join("\n")).toContain(
+      "lead_teamId_createdAt_idx (teamId=? AND createdAt>? AND createdAt<?)",
+    );
+  });
+});

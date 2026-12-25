@@ -20,7 +20,7 @@ export function registerInviteTokenE2eRoute(app: OpenAPIHono<AppEnv>): void {
     requireE2eFixtureAccess(c);
 
     const inviteId = requireInviteIdParam(c);
-    const invite = await repositories.teamInvite.findById(inviteId);
+    const invite = await repositories.organizationInvite.findById(inviteId);
 
     if (invite === null || invite.invitedById !== user.id || invite.acceptedAt !== null) {
       throw new HTTPException(httpStatus.NOT_FOUND, { message: errors.NOT_FOUND });

@@ -16,7 +16,7 @@ const {
   mockReleaseOverdueGrades,
   mockReplaceDeadSearches,
   mockRestartClocks,
-  mockTeamPlanBillingService,
+  mockOrganizationPlanBillingService,
 } = vi.hoisted(() => ({
   mockCaptureException: vi.fn(),
   mockCheckMonitors: vi.fn(async () => undefined),
@@ -28,7 +28,7 @@ const {
   mockReleaseOverdueGrades: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
   mockRestartClocks: vi.fn(async () => undefined),
-  mockTeamPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
+  mockOrganizationPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
 }));
 
 vi.mock("../../src/engine/cleanup.js", () => ({
@@ -56,7 +56,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 vi.mock("../../src/services/index.js", () => ({
-  teamPlanBillingService: mockTeamPlanBillingService,
+  organizationPlanBillingService: mockOrganizationPlanBillingService,
 }));
 
 const { cronExpressions, runCron } = await import("../../src/cron.js");
@@ -85,7 +85,7 @@ describe("runCron", () => {
   it("applies due plan changes, dispatches due searches and replaces dead ones every five minutes", async () => {
     await expect(runCron(cronExpressions.everyFiveMinutes)).resolves.toBeUndefined();
 
-    expect(mockTeamPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
+    expect(mockOrganizationPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
     expect(mockDispatchDueQueries).toHaveBeenCalledExactlyOnceWith();
     expect(mockReplaceDeadSearches).toHaveBeenCalledExactlyOnceWith();
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
@@ -112,12 +112,12 @@ describe("runCron", () => {
 
   it("reports a failed job, runs the others and rejects with every failure", async () => {
     const err = new Error("pending change failed");
-    mockTeamPlanBillingService.applyDuePendingChanges.mockRejectedValueOnce(err);
+    mockOrganizationPlanBillingService.applyDuePendingChanges.mockRejectedValueOnce(err);
 
     await expect(runCron(cronExpressions.everyFiveMinutes)).rejects.toThrow(AggregateError);
 
     expect(mockCaptureException).toHaveBeenCalledWith(err, {
-      extra: { cron: cronExpressions.everyFiveMinutes, job: "team-plan-pending-change" },
+      extra: { cron: cronExpressions.everyFiveMinutes, job: "organization-plan-pending-change" },
     });
     expect(mockDispatchDueQueries).toHaveBeenCalledTimes(1);
   });
@@ -128,6 +128,6 @@ describe("runCron", () => {
     expect(mockCaptureException).toHaveBeenCalledWith(expect.any(Error), {
       extra: { cron: "13 4 * * *" },
     });
-    expect(mockTeamPlanBillingService.applyDuePendingChanges).not.toHaveBeenCalled();
+    expect(mockOrganizationPlanBillingService.applyDuePendingChanges).not.toHaveBeenCalled();
   });
 });

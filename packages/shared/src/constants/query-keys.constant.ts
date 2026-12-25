@@ -1,16 +1,19 @@
 export const queryKeys = {
-  billing: (teamId: string) => ["teams", teamId, "billing"] as const,
+  billing: (organizationId: string) => ["organizations", organizationId, "billing"] as const,
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
   oauthClient: (clientId: string) => ["oauth-client", clientId] as const,
-  onboardingState: (teamId: string) => ["teams", teamId, "onboarding"] as const,
-  teamsRoot: () => ["teams"] as const,
-  teamLast: (userId: string) => ["teams", userId, "last"] as const,
-  teamMembers: (teamId: string) => ["teams", teamId, "members"] as const,
-  teamPlan: (teamId: string) => ["teams", teamId, "subscription"] as const,
-  teams: (userId: string) => ["teams", userId] as const,
-  teamSlugAvailable: (slug: string, excludeTeamId: string | null) =>
-    ["teams", "slug-available", slug, excludeTeamId] as const,
+  onboardingState: (organizationId: string) =>
+    ["organizations", organizationId, "onboarding"] as const,
+  organizationsRoot: () => ["organizations"] as const,
+  organizationLast: (userId: string) => ["organizations", userId, "last"] as const,
+  organizationMembers: (organizationId: string) =>
+    ["organizations", organizationId, "members"] as const,
+  organizationPlan: (organizationId: string) =>
+    ["organizations", organizationId, "subscription"] as const,
+  organizations: (userId: string) => ["organizations", userId] as const,
+  organizationSlugAvailable: (slug: string, excludeOrganizationId: string | null) =>
+    ["organizations", "slug-available", slug, excludeOrganizationId] as const,
   visitorSession: () => ["visitor-session"] as const,
 } as const;
 

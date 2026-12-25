@@ -106,7 +106,7 @@ export const test = base.extend<Fixtures>({
       baseURL: apiBaseUrl,
       extraHTTPHeaders: {
         Origin: webOrigin,
-        [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE,
+        [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
       },
       storageState: typeof storageState === "string" ? storageState : undefined,
     });

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { BillingAddressFormSchema } from "../../src/components/teams/billing/billing-address-form-schema";
+import { BillingAddressFormSchema } from "../../src/components/organizations/billing/billing-address-form-schema";
 
 const blankCountry = fc.stringMatching(/^\s*$/);
 

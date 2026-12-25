@@ -6,7 +6,7 @@ import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
 interface RemoveMemberVars {
-  teamId: string;
+  organizationId: string;
   userId: string;
 }
 
@@ -15,17 +15,19 @@ export function useRemoveMember() {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, RemoveMemberVars>({
-    mutationFn: async ({ teamId, userId }) => {
+    mutationFn: async ({ organizationId, userId }) => {
       await unwrapJson(
         () =>
-          apiClient.api.teams[":teamId"].members[":userId"].$delete({
-            param: { teamId, userId },
+          apiClient.api.organizations[":organizationId"].members[":userId"].$delete({
+            param: { organizationId, userId },
           }),
         "Failed to remove member",
       );
     },
-    onSuccess: (_data, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers(teamId) });
+    onSuccess: (_data, { organizationId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizationMembers(organizationId),
+      });
     },
   });
 }

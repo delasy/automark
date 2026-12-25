@@ -6,7 +6,7 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
-import { findTeamProduct } from "../profile/team-product.js";
+import { findOrganizationProduct } from "../profile/organization-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
@@ -77,12 +77,16 @@ export const getReportTool = defineTool({
   }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { days, product_id: productId }) => {
+  handler: async ({ organizationId }, { days, product_id: productId }) => {
     if (productId !== undefined) {
-      await findTeamProduct(teamId, productId);
+      await findOrganizationProduct(organizationId, productId);
     }
 
-    const period = { foundAfter: new Date(Date.now() - days * time.ONE_DAY), productId, teamId };
+    const period = {
+      foundAfter: new Date(Date.now() - days * time.ONE_DAY),
+      productId,
+      organizationId,
+    };
     const [{ byChannel, bySearch, bySignal, totals }, withReply, withoutReply] = await Promise.all([
       repositories.leadReport.countOutcomes({ ...period, searchLimit: MAX_SEARCHES }),
       repositories.leadReport.listSentMessages({ ...period, limit: MAX_MESSAGES, replied: true }),

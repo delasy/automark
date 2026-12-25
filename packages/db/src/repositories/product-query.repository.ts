@@ -15,7 +15,7 @@ interface SubscribeInput {
   origin: ProductQueryOrigin;
   productId: string;
   queryId: string;
-  teamId: string;
+  organizationId: string;
 }
 
 interface DropInput {
@@ -36,12 +36,12 @@ interface RecordGradesInput {
 interface StartedSearchInput {
   productId?: string;
   startedAfter: Date;
-  teamId: string;
+  organizationId: string;
 }
 
 interface BuyerSearchInput {
   productId?: string;
-  teamId: string;
+  organizationId: string;
 }
 
 const BuyerSearchRowSchema = z.object({
@@ -143,7 +143,7 @@ export class ProductQueryRepository {
   public constructor(private readonly prisma: ProductQueryRepositoryParams) {}
 
   public async subscribe(
-    { now, origin, productId, queryId, teamId }: SubscribeInput,
+    { now, origin, productId, queryId, organizationId }: SubscribeInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const subscribed = await tx.$executeRaw(Prisma.sql`
@@ -151,7 +151,7 @@ export class ProductQueryRepository {
         "id", "teamId", "productId", "queryId", "origin", "subscribedAt", "createdAt", "updatedAt"
       )
       VALUES (
-        ${crypto.randomUUID()}, ${teamId}, ${productId}, ${queryId}, ${origin}, ${now}, ${now}, ${now}
+        ${crypto.randomUUID()}, ${organizationId}, ${productId}, ${queryId}, ${origin}, ${now}, ${now}, ${now}
       )
       ON CONFLICT ("productId", "queryId") DO UPDATE SET
         "droppedAt" = NULL,
@@ -177,12 +177,12 @@ export class ProductQueryRepository {
   }
 
   public async hasStartedForReadyProduct(
-    { productId, startedAfter, teamId }: StartedSearchInput,
+    { productId, startedAfter, organizationId }: StartedSearchInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const started = await tx.productQuery.count({
       where: {
-        teamId,
+        organizationId,
         productId,
         droppedAt: null,
         createdAt: { gt: startedAfter },
@@ -194,7 +194,7 @@ export class ProductQueryRepository {
   }
 
   public async listBuyerSearches(
-    { productId, teamId }: BuyerSearchInput,
+    { productId, organizationId }: BuyerSearchInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<BuyerSearch[]> {
     const ofProduct =
@@ -212,7 +212,7 @@ export class ProductQueryRepository {
         END AS "progress"
       FROM "product_query" pq
       JOIN "signal_query" q ON q."id" = pq."queryId"
-      WHERE pq."teamId" = ${teamId} ${ofProduct}
+      WHERE pq."teamId" = ${organizationId} ${ofProduct}
         AND ${liveSubscriberSql}
         AND ${ofReadyProductSql}
         AND q."source" <> 'web'

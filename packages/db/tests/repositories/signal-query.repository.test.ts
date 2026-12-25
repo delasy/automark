@@ -7,7 +7,12 @@ import {
   SignalQueryRepository,
   type SignalQueryCreate,
 } from "../../src/repositories/signal-query.repository.js";
-import { seedProduct, seedQuery, seedSubscription, seedTeam } from "../helpers/d1-fixtures.js";
+import {
+  seedOrganization,
+  seedProduct,
+  seedQuery,
+  seedSubscription,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -160,12 +165,12 @@ describe("SignalQueryRepository scheduling on D1", () => {
 
 describe("SignalQueryRepository.syncStatuses on D1", () => {
   it("stops queries without a live subscriber and makes them due again once they have one", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedSubscription(d1.client, "t_1");
 
     for (const name of ["live", "dropped"]) {
-      const link = { productId: `p_${name}`, queryId: `q_${name}`, teamId: "t_1" };
-      await seedProduct(d1.client, link.productId, link.teamId);
+      const link = { productId: `p_${name}`, queryId: `q_${name}`, organizationId: "t_1" };
+      await seedProduct(d1.client, link.productId, link.organizationId);
       await seedQuery(d1.client, link.queryId, { nextRunAt: LATER });
       await d1.client.productQuery.create({ data: link });
     }

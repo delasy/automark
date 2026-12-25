@@ -12,35 +12,39 @@ const { prisma } = await import("@huglead/db");
 
 const TAG = `engine-tools-${randomUUID().slice(0, 8)}`;
 
-interface SeededTeam {
-  teamId: string;
+interface SeededOrganization {
+  organizationId: string;
   userId: string;
 }
 
-async function paidTeam(): Promise<SeededTeam> {
-  const [teamId, userId] = [randomUUID(), randomUUID()];
+async function paidOrganization(): Promise<SeededOrganization> {
+  const [organizationId, userId] = [randomUUID(), randomUUID()];
   await prisma.user.create({
     data: { id: userId, name: TAG, email: `${userId}@${TAG}.example`, emailVerified: true },
   });
-  await prisma.team.create({
+  await prisma.organization.create({
     data: {
-      id: teamId,
+      id: organizationId,
       name: TAG,
-      slug: `${TAG}-${teamId}`,
+      slug: `${TAG}-${organizationId}`,
       members: { create: { userId, role: "owner" } },
       subscription: {
-        create: { plan: "team", status: "active", paddleSubscriptionId: `sub_${teamId}` },
+        create: { plan: "team", status: "active", paddleSubscriptionId: `sub_${organizationId}` },
       },
     },
   });
 
-  return { teamId, userId };
+  return { organizationId, userId };
 }
 
-async function addProduct({ teamId }: SeededTeam, name: string, status: ProductStatus) {
+async function addProduct(
+  { organizationId }: SeededOrganization,
+  name: string,
+  status: ProductStatus,
+) {
   return prisma.product.create({
     data: {
-      teamId,
+      organizationId,
       name,
       url: `https://${name}.example`,
       status,
@@ -52,13 +56,13 @@ async function addProduct({ teamId }: SeededTeam, name: string, status: ProductS
 }
 
 async function addLeads(
-  { teamId }: SeededTeam,
+  { organizationId }: SeededOrganization,
   productId: string,
   statuses: LeadStatus[],
 ): Promise<void> {
   await prisma.lead.createMany({
     data: statuses.map((status) => ({
-      teamId,
+      organizationId,
       productId,
       status,
       personKey: randomUUID(),
@@ -69,7 +73,7 @@ async function addLeads(
 }
 
 afterEach(async () => {
-  await prisma.team.deleteMany({ where: { name: TAG } });
+  await prisma.organization.deleteMany({ where: { name: TAG } });
   await prisma.user.deleteMany({ where: { name: TAG } });
   await prisma.signalQuery.deleteMany();
 });
@@ -79,8 +83,8 @@ afterAll(async () => {
 });
 
 describe("get_started (integration)", () => {
-  it("asks for a website when the team has no product", async () => {
-    await expect(getStarted.call(await paidTeam(), {})).resolves.toEqual({
+  it("asks for a website when the organization has no product", async () => {
+    await expect(getStarted.call(await paidOrganization(), {})).resolves.toEqual({
       plan: "active",
       products: [],
       leads_ready: 0,
@@ -116,16 +120,16 @@ describe("get_started (integration)", () => {
     ],
     ["says that nothing is waiting", ["ready", "paused"], ["contacted"], /tomorrow/u],
   ])("%s", async (_state, productStatuses, leadStatuses, nextStep) => {
-    const team = await paidTeam();
+    const organization = await paidOrganization();
     const products = [];
 
     for (const [index, status] of productStatuses.entries()) {
-      products.push(await addProduct(team, `product-${String(index)}`, status));
+      products.push(await addProduct(organization, `product-${String(index)}`, status));
     }
 
-    await addLeads(team, products[0]?.id ?? "", leadStatuses);
+    await addLeads(organization, products[0]?.id ?? "", leadStatuses);
 
-    await expect(getStarted.call(team, {})).resolves.toEqual({
+    await expect(getStarted.call(organization, {})).resolves.toEqual({
       plan: "active",
       products: products.map(({ id, name, status, url }) => ({
         product_id: id,
@@ -139,13 +143,13 @@ describe("get_started (integration)", () => {
   });
 
   it("says for 5 minutes that searches are running, and then that nobody was found once one has run", async () => {
-    const team = await paidTeam();
-    const product = await addProduct(team, "searching", "ready");
-    await addLeads(team, product.id, ["rejected"]);
+    const organization = await paidOrganization();
+    const product = await addProduct(organization, "searching", "ready");
+    await addLeads(organization, product.id, ["rejected"]);
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * time.ONE_MINUTE);
     const { query } = await subscribeProduct(phraseQuery(product, "late invoices"), minutesAgo(4));
     const expectStep = async (step: RegExp) =>
-      expect(getStarted.call(team, {})).resolves.toMatchObject({
+      expect(getStarted.call(organization, {})).resolves.toMatchObject({
         next_step: expect.stringMatching(step),
       });
 
@@ -164,22 +168,22 @@ describe("get_started (integration)", () => {
   });
 
   it("asks for a description when a build has stalled, as set_product then starts it again", async () => {
-    const team = await paidTeam();
-    const { id } = await addProduct(team, "stalled", "building");
+    const organization = await paidOrganization();
+    const { id } = await addProduct(organization, "stalled", "building");
     const updatedAt = new Date(Date.now() - 10 * time.ONE_MINUTE);
     await prisma.product.update({ where: { id }, data: { updatedAt } });
 
-    await expect(getStarted.call(team, {})).resolves.toMatchObject({
+    await expect(getStarted.call(organization, {})).resolves.toMatchObject({
       next_step: expect.stringMatching(/https:\/\/stalled\.example.*set_product.*same website/u),
     });
   });
 
   it("asks for a website by the name of a product that has none", async () => {
-    const team = await paidTeam();
-    const { id } = await addProduct(team, "Acme", "needs_description");
+    const organization = await paidOrganization();
+    const { id } = await addProduct(organization, "Acme", "needs_description");
     await prisma.product.update({ where: { id }, data: { url: null } });
 
-    const answer = await getStarted.call(team, {});
+    const answer = await getStarted.call(organization, {});
 
     expect(answer).toMatchObject({
       products: [{ product_id: id, name: "Acme", website: null }],
@@ -188,8 +192,8 @@ describe("get_started (integration)", () => {
     expect(answer.next_step).not.toMatch(/null|same website/u);
   });
 
-  it("counts nothing of another team", async () => {
-    const [mine, theirs] = [await paidTeam(), await paidTeam()];
+  it("counts nothing of another organization", async () => {
+    const [mine, theirs] = [await paidOrganization(), await paidOrganization()];
     const product = await addProduct(theirs, "theirs", "ready");
     await addLeads(theirs, product.id, ["ready"]);
 
@@ -201,21 +205,21 @@ describe("get_started (integration)", () => {
 });
 
 describe("manage_billing (integration)", () => {
-  it("gives a paying team its billing page", async () => {
-    const team = await paidTeam();
+  it("gives a paying organization its billing page", async () => {
+    const organization = await paidOrganization();
 
-    await expect(manageBilling.call(team, {})).resolves.toEqual({
+    await expect(manageBilling.call(organization, {})).resolves.toEqual({
       plan: "active",
-      billing_url: `${env.APP_URL}/${TAG}-${team.teamId}/settings/billing`,
+      billing_url: `${env.APP_URL}/${TAG}-${organization.organizationId}/settings/billing`,
       next_step: expect.any(String),
     });
   });
 
-  it("does not know a team the person is not in", async () => {
-    const [mine, theirs] = [await paidTeam(), await paidTeam()];
+  it("does not know an organization the person is not in", async () => {
+    const [mine, theirs] = [await paidOrganization(), await paidOrganization()];
 
     await expect(
-      manageBilling.call({ teamId: theirs.teamId, userId: mine.userId }, {}),
+      manageBilling.call({ organizationId: theirs.organizationId, userId: mine.userId }, {}),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 });

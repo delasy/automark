@@ -309,24 +309,30 @@ describe("limiter.middleware (E2E=false rate limiting)", () => {
       await next();
     });
 
-    app.get("/api/teams/:teamId", userLimiter(60_000, LIMIT), (c) => c.json({ ok: true }));
-    app.get("/api/teams/:teamId/members", userLimiter(60_000, LIMIT), (c) => c.json({ ok: true }));
-    app.post("/api/teams/:teamId/members", userLimiter(60_000, LIMIT), (c) => c.json({ ok: true }));
+    app.get("/api/organizations/:organizationId", userLimiter(60_000, LIMIT), (c) =>
+      c.json({ ok: true }),
+    );
+    app.get("/api/organizations/:organizationId/members", userLimiter(60_000, LIMIT), (c) =>
+      c.json({ ok: true }),
+    );
+    app.post("/api/organizations/:organizationId/members", userLimiter(60_000, LIMIT), (c) =>
+      c.json({ ok: true }),
+    );
 
     const headers = { "X-User-Id": "alice" };
 
-    await exhaust(app, headers, "/api/teams/t1/members");
-    const blocked = await app.request("/api/teams/t1/members", { headers });
+    await exhaust(app, headers, "/api/organizations/t1/members");
+    const blocked = await app.request("/api/organizations/t1/members", { headers });
     expect(blocked.status).toBe(httpStatus.TOO_MANY_REQUESTS);
 
-    const post = await app.request("/api/teams/t1/members", { method: "POST", headers });
+    const post = await app.request("/api/organizations/t1/members", { method: "POST", headers });
     expect(post.status).toBe(httpStatus.OK);
 
-    const team = await app.request("/api/teams/t1", { headers });
-    expect(team.status).toBe(httpStatus.OK);
+    const organization = await app.request("/api/organizations/t1", { headers });
+    expect(organization.status).toBe(httpStatus.OK);
 
-    const otherTeam = await app.request("/api/teams/t2/members", { headers });
-    expect(otherTeam.status).toBe(httpStatus.TOO_MANY_REQUESTS);
+    const otherOrganization = await app.request("/api/organizations/t2/members", { headers });
+    expect(otherOrganization.status).toBe(httpStatus.TOO_MANY_REQUESTS);
   });
 
   it("authLimiter applies a strict per-IP window to the sensitive sign-up endpoint", async () => {

@@ -17,8 +17,8 @@ const NOTHING = {
   reply_rate: null,
 };
 
-async function getReport({ teamId }: Subscriber, input: object = {}): Promise<ToolResult> {
-  return getReportTool.call({ teamId, userId: "user-1" }, input);
+async function getReport({ organizationId }: Subscriber, input: object = {}): Promise<ToolResult> {
+  return getReportTool.call({ organizationId, userId: "user-1" }, input);
 }
 
 async function seedQuery(source: SignalSource, spec: object): Promise<string> {
@@ -195,7 +195,7 @@ describe("get_report on D1 (integration)", () => {
     });
   });
 
-  it("covers one product when asked, and does not find another team's", async () => {
+  it("covers one product when asked, and does not find another organization's", async () => {
     const product = await seedSubscriber("acme");
     const rival = await seedSubscriber("rival");
     await seedLead(product);

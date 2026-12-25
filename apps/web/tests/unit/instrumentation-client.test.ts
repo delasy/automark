@@ -64,7 +64,7 @@ async function failedCall(response: Response): Promise<unknown> {
     fetch: () => Promise.resolve(response),
   });
 
-  return unwrapJson(() => client.api.teams.$get(), "fallback").then(
+  return unwrapJson(() => client.api.organizations.$get(), "fallback").then(
     () => {
       throw new Error("the call was expected to fail");
     },

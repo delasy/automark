@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { SignalRepository, type SignalCreate } from "../../src/repositories/signal.repository.js";
-import { seedLead, seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import {
+  seedLead,
+  seedOrganization,
+  seedProduct,
+  seedQuery,
+  seedSignal,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -208,9 +214,9 @@ describe("SignalRepository on D1", () => {
   });
 
   it("deletes the oldest signals that led nowhere with what hangs on them, and counts only signals", async () => {
-    const owner = { productId: "p_1", teamId: "t_1" };
+    const owner = { productId: "p_1", organizationId: "t_1" };
     const storedAt = (day: number) => new Date(Date.UTC(2026, 4, day));
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     await seedQuery(d1.client, "q_1");
 

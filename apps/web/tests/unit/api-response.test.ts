@@ -19,7 +19,7 @@ function answeredBy(response: Response) {
   return () =>
     createClient("https://api.huglead.com", {
       fetch: () => Promise.resolve(response),
-    }).api.teams.$get();
+    }).api.organizations.$get();
 }
 
 describe("ApiError request id", () => {

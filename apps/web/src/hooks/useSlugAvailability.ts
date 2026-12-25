@@ -1,7 +1,7 @@
 "use client";
 
 import { queryKeys } from "@huglead/shared/constants";
-import { teamSlugSchema } from "@huglead/shared/validators";
+import { organizationSlugSchema } from "@huglead/shared/validators";
 import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
@@ -26,13 +26,13 @@ export function isSlugRejected(status: SlugStatus): boolean {
 
 interface UseSlugAvailabilityOptions {
   enabled?: boolean;
-  excludeTeamId?: string;
+  excludeOrganizationId?: string;
   slug: string;
 }
 
 export function useSlugAvailability({
   enabled = true,
-  excludeTeamId,
+  excludeOrganizationId,
   slug,
 }: UseSlugAvailabilityOptions): SlugStatus {
   const apiClient = useApiClient();
@@ -41,18 +41,18 @@ export function useSlugAvailability({
   const trimmed = normalizeSlug(debouncedSlug);
   const settled = normalizeSlug(slug) === trimmed;
   const isEmpty = trimmed.length === 0;
-  const isValidFormat = teamSlugSchema.safeParse(trimmed).success;
+  const isValidFormat = organizationSlugSchema.safeParse(trimmed).success;
   const shouldQuery = enabled && settled && !isEmpty && isValidFormat;
 
   const query = useQuery({
-    queryKey: queryKeys.teamSlugAvailable(trimmed, excludeTeamId ?? null),
+    queryKey: queryKeys.organizationSlugAvailable(trimmed, excludeOrganizationId ?? null),
     enabled: shouldQuery,
     staleTime: DEBOUNCE_MS,
     queryFn: async () => {
       const body = await unwrapJson(
         () =>
-          apiClient.api.teams["slug-available"].$get({
-            query: { slug: trimmed, excludeTeamId },
+          apiClient.api.organizations["slug-available"].$get({
+            query: { slug: trimmed, excludeOrganizationId },
           }),
         "Failed to check slug",
       );

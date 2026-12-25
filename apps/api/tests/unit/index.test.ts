@@ -93,7 +93,7 @@ describe("worker module load", () => {
 });
 
 async function fetchRequest(): Promise<Response> {
-  return handlers.fetch(new Request("https://api.test/api/teams"), fakeBindings, CTX);
+  return handlers.fetch(new Request("https://api.test/api/organizations"), fakeBindings, CTX);
 }
 
 const WORKER_HANDLERS: ReadonlyArray<readonly [string, () => Promise<unknown>]> = [

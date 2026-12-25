@@ -65,7 +65,7 @@ function makeUser(overrides: Partial<UserWithAccounts> = {}): UserWithAccounts {
     email: "alice@huglead.com",
     emailVerified: true,
     image: null,
-    lastTeamId: null,
+    lastOrganizationId: null,
     paddleCustomerId: null,
     trialUsedAt: null,
     createdAt: TIMESTAMP,
@@ -213,7 +213,7 @@ describe("AccountService.resolveLoginMethod", () => {
   });
 
   it("carries a return path into the link's callback and error callback", async () => {
-    const returnPath = "/teams/alpha/billing";
+    const returnPath = "/organizations/alpha/billing";
     mockPrisma.user.findUnique.mockResolvedValueOnce(makeUser({ accounts: [] }));
     mockHandler.mockResolvedValueOnce(new Response(null, { status: httpStatus.OK }));
 

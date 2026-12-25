@@ -2,7 +2,7 @@ import { repositories } from "@huglead/db";
 import { productLimits } from "@huglead/shared/constants";
 import { visibleTextListSchema, visibleTextSchema } from "@huglead/shared/validators";
 import * as z from "zod";
-import { changeProduct, productAnswer, productIdSchema } from "../profile/team-product.js";
+import { changeProduct, productAnswer, productIdSchema } from "../profile/organization-product.js";
 import { defineTool } from "./define-tool.js";
 
 export const updateProductTool = defineTool({
@@ -41,8 +41,8 @@ export const updateProductTool = defineTool({
     ),
   hints: { readOnly: false, destructive: true },
   requiresPlan: true,
-  handler: async ({ teamId }, input) =>
-    changeProduct(teamId, input.product_id, async ({ id }) => {
+  handler: async ({ organizationId }, input) =>
+    changeProduct(organizationId, input.product_id, async ({ id }) => {
       const product = await repositories.product.update(id, {
         name: input.name,
         offer: input.offer,

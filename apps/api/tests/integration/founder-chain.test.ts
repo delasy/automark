@@ -1,6 +1,6 @@
 import { MessageChannel } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { TeamResponseSchema } from "@huglead/shared/dtos";
+import { OrganizationResponseSchema } from "@huglead/shared/dtos";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -164,16 +164,21 @@ function answerCompletions() {
   return plan;
 }
 
-async function paidTeamOf({ cookie }: Person): Promise<void> {
-  const res = await app.request("/api/teams/ensure", {
+async function paidOrganizationOf({ cookie }: Person): Promise<void> {
+  const res = await app.request("/api/organizations/ensure", {
     method: "POST",
     headers: { cookie, origin: webOrigin },
   });
   expect(res.status).toBe(httpStatus.OK);
-  const { id: teamId } = TeamResponseSchema.parse(await res.json()).data;
+  const { id: organizationId } = OrganizationResponseSchema.parse(await res.json()).data;
 
-  await prisma.teamSubscription.create({
-    data: { teamId, plan: "solo", status: "active", paddleSubscriptionId: `sub_${teamId}` },
+  await prisma.organizationSubscription.create({
+    data: {
+      organizationId,
+      plan: "solo",
+      status: "active",
+      paddleSubscriptionId: `sub_${organizationId}`,
+    },
   });
 }
 
@@ -190,7 +195,7 @@ async function deliverEveryJob(): Promise<void> {
 
 async function connectFounder(): Promise<FounderClient> {
   const founder = await assistant.signUp(TEST_EMAIL_DOMAIN);
-  await paidTeamOf(founder);
+  await paidOrganizationOf(founder);
   const { access_token: token } = await assistant.tokensFor(founder);
 
   return mcp.connect(token);
@@ -211,7 +216,7 @@ afterEach(() => {
 
 afterAll(async () => {
   const user = { email: { endsWith: TEST_EMAIL_DOMAIN } };
-  await prisma.team.deleteMany({ where: { members: { some: { user } } } });
+  await prisma.organization.deleteMany({ where: { members: { some: { user } } } });
   await prisma.user.deleteMany({ where: user });
   await prisma.oauthClient.deleteMany();
   await resetEngine();

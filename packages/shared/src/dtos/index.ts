@@ -32,83 +32,83 @@ export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
 export {
-  ProductResponseSchema,
-  ProductSchema,
-  TeamProductResponseSchema,
-  toProductDto,
-} from "./product.dto.js";
-export type { ProductDto, ProductResponse, TeamProductResponse } from "./product.dto.js";
-export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
-export type { SuccessResponse } from "./success-response.dto.js";
-export {
   AcceptInviteResponseSchema,
   INVITE_RESEND_THROTTLE_MS,
   InviteTokenResponseSchema,
-  TeamInvitePreviewResponseSchema,
-  TeamInvitePreviewSchema,
-  TeamInviteResponseSchema,
-  TeamInviteSchema,
-  TeamRosterResponseSchema,
+  OrganizationInvitePreviewResponseSchema,
+  OrganizationInvitePreviewSchema,
+  OrganizationInviteResponseSchema,
+  OrganizationInviteSchema,
+  OrganizationRosterResponseSchema,
   isInviteExpired,
-  toTeamInviteDto,
-  toTeamInvitePreviewDto,
-  toTeamRosterActiveDto,
-  toTeamRosterInvitedDto,
-} from "./team-invite.dto.js";
+  toOrganizationInviteDto,
+  toOrganizationInvitePreviewDto,
+  toOrganizationRosterActiveDto,
+  toOrganizationRosterInvitedDto,
+} from "./organization-invite.dto.js";
 export type {
   AcceptInviteResponse,
   InviteTokenResponse,
-  TeamInviteDto,
-  TeamInvitePreviewDto,
-  TeamInvitePreviewResponse,
-  TeamInviteResponse,
-  TeamRosterActiveDto,
-  TeamRosterInvitedDto,
-  TeamRosterResponse,
-} from "./team-invite.dto.js";
+  OrganizationInviteDto,
+  OrganizationInvitePreviewDto,
+  OrganizationInvitePreviewResponse,
+  OrganizationInviteResponse,
+  OrganizationRosterActiveDto,
+  OrganizationRosterInvitedDto,
+  OrganizationRosterResponse,
+} from "./organization-invite.dto.js";
 export {
-  TeamAccessStateSchema,
-  TeamPaymentMethodLinkResponseSchema,
-  TeamPaymentMethodLinkSchema,
-  TeamPlanCheckoutResponseSchema,
-  TeamPlanCheckoutResultSchema,
-  TeamPlanResponseSchema,
-  TeamPlanSchema,
-  TeamPlanStatusSchema,
-  toTeamPlanDto,
-} from "./team-plan.dto.js";
+  OrganizationAccessStateSchema,
+  OrganizationPaymentMethodLinkResponseSchema,
+  OrganizationPaymentMethodLinkSchema,
+  OrganizationPlanCheckoutResponseSchema,
+  OrganizationPlanCheckoutResultSchema,
+  OrganizationPlanResponseSchema,
+  OrganizationPlanSchema,
+  OrganizationPlanStatusSchema,
+  toOrganizationPlanDto,
+} from "./organization-plan.dto.js";
 export type {
-  TeamAccessStateDto,
-  TeamPaymentMethodLinkDto,
-  TeamPaymentMethodLinkResponse,
-  TeamPlanCheckoutResponse,
-  TeamPlanCheckoutResultDto,
-  TeamPlanDto,
-  TeamPlanResponse,
-  TeamPlanViewInput,
-} from "./team-plan.dto.js";
+  OrganizationAccessStateDto,
+  OrganizationPaymentMethodLinkDto,
+  OrganizationPaymentMethodLinkResponse,
+  OrganizationPlanCheckoutResponse,
+  OrganizationPlanCheckoutResultDto,
+  OrganizationPlanDto,
+  OrganizationPlanResponse,
+  OrganizationPlanViewInput,
+} from "./organization-plan.dto.js";
 export {
-  AssignableTeamRoleSchema,
-  LastTeamResponseSchema,
+  AssignableOrganizationRoleSchema,
+  LastOrganizationResponseSchema,
+  OrganizationListResponseSchema,
+  OrganizationLogoResponseSchema,
+  OrganizationMembershipResponseSchema,
+  OrganizationResponseSchema,
+  OrganizationRoleSchema,
+  OrganizationSchema,
   SlugAvailableResponseSchema,
   SlugUnavailableReasonSchema,
-  TeamListResponseSchema,
-  TeamLogoResponseSchema,
-  TeamMembershipResponseSchema,
-  TeamResponseSchema,
-  TeamRoleSchema,
-  TeamSchema,
-  toTeamDto,
-} from "./team.dto.js";
+  toOrganizationDto,
+} from "./organization.dto.js";
 export type {
-  AssignableTeamRole,
-  LastTeamResponse,
+  AssignableOrganizationRole,
+  LastOrganizationResponse,
+  OrganizationDto,
+  OrganizationListResponse,
+  OrganizationLogoResponse,
+  OrganizationMembershipResponse,
+  OrganizationResponse,
+  OrganizationRole,
   SlugAvailableResponse,
   SlugUnavailableReason,
-  TeamDto,
-  TeamListResponse,
-  TeamLogoResponse,
-  TeamMembershipResponse,
-  TeamResponse,
-  TeamRole,
-} from "./team.dto.js";
+} from "./organization.dto.js";
+export {
+  OrganizationProductResponseSchema,
+  ProductResponseSchema,
+  ProductSchema,
+  toProductDto,
+} from "./product.dto.js";
+export type { OrganizationProductResponse, ProductDto, ProductResponse } from "./product.dto.js";
+export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
+export type { SuccessResponse } from "./success-response.dto.js";

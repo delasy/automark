@@ -46,14 +46,19 @@ function toNewLead(lead: LeadWithContext, grades: readonly SignalGradeWithSignal
   };
 }
 
-export async function sendDigestJob({ teamId }: EngineMessageOf<"digest.send">): Promise<void> {
+export async function sendDigestJob({
+  organizationId,
+}: EngineMessageOf<"digest.send">): Promise<void> {
   const { day, ...window } = digestWindow(new Date());
-  const { count, leads } = await repositories.lead.listTopOfPayingTeam({
+  const { count, leads } = await repositories.lead.listTopOfPayingOrganization({
     ...window,
     limit: engineConstants.digestLeadCount,
-    teamId,
+    organizationId,
   });
-  const owner = leads.length === 0 ? null : await repositories.teamMember.findOwnerWithUser(teamId);
+  const owner =
+    leads.length === 0
+      ? null
+      : await repositories.organizationMember.findOwnerWithUser(organizationId);
 
   if (owner === null || (await isDigestOff(owner.userId))) {
     return;
@@ -67,7 +72,7 @@ export async function sendDigestJob({ teamId }: EngineMessageOf<"digest.send">):
   }
 
   const grades = await repositories.signalGrade.listByLeadIds(leads.map(({ id }) => id));
-  const claimKey = `engine:digest:${teamId}:${day}`;
+  const claimKey = `engine:digest:${organizationId}:${day}`;
 
   if (!(await claimOnce(claimKey, time.ONE_DAY))) {
     return;

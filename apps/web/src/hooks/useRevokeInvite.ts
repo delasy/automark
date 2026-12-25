@@ -7,7 +7,7 @@ import { useApiClient } from "../providers/ApiClientProvider";
 
 interface RevokeInviteVars {
   inviteId: string;
-  teamId: string;
+  organizationId: string;
 }
 
 export function useRevokeInvite() {
@@ -15,17 +15,19 @@ export function useRevokeInvite() {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, RevokeInviteVars>({
-    mutationFn: async ({ inviteId, teamId }) => {
+    mutationFn: async ({ inviteId, organizationId }) => {
       await unwrapJson(
         () =>
-          apiClient.api.teams[":teamId"].invites[":inviteId"].$delete({
-            param: { inviteId, teamId },
+          apiClient.api.organizations[":organizationId"].invites[":inviteId"].$delete({
+            param: { inviteId, organizationId },
           }),
         "Failed to revoke invite",
       );
     },
-    onSuccess: (_data, { teamId }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.teamMembers(teamId) });
+    onSuccess: (_data, { organizationId }) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizationMembers(organizationId),
+      });
     },
   });
 }

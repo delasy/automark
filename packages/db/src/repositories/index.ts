@@ -7,6 +7,10 @@ import { LeadRepository } from "./lead.repository.js";
 import { MessageTemplateRepository } from "./message-template.repository.js";
 import { OauthClientRepository } from "./oauth-client.repository.js";
 import { OauthConsentRepository } from "./oauth-consent.repository.js";
+import { OrganizationInviteRepository } from "./organization-invite.repository.js";
+import { OrganizationMemberRepository } from "./organization-member.repository.js";
+import { OrganizationSubscriptionRepository } from "./organization-subscription.repository.js";
+import { OrganizationRepository } from "./organization.repository.js";
 import { PaddleAddressRepository } from "./paddle-address.repository.js";
 import { PersonRepository } from "./person.repository.js";
 import { ProductQueryRepository } from "./product-query.repository.js";
@@ -18,10 +22,6 @@ import { SignalGradeRepository } from "./signal-grade.repository.js";
 import { SignalQueryRepository } from "./signal-query.repository.js";
 import { SignalRepository } from "./signal.repository.js";
 import { SystemRepository } from "./system.repository.js";
-import { TeamInviteRepository } from "./team-invite.repository.js";
-import { TeamMemberRepository } from "./team-member.repository.js";
-import { TeamSubscriptionRepository } from "./team-subscription.repository.js";
-import { TeamRepository } from "./team.repository.js";
 import { UserRepository } from "./user.repository.js";
 
 export function createRepositories(client: Prisma.TransactionClient) {
@@ -45,10 +45,10 @@ export function createRepositories(client: Prisma.TransactionClient) {
     signalGrade: new SignalGradeRepository(client),
     signalQuery: new SignalQueryRepository(client),
     system: new SystemRepository(client),
-    team: new TeamRepository(client),
-    teamInvite: new TeamInviteRepository(client),
-    teamMember: new TeamMemberRepository(client),
-    teamSubscription: new TeamSubscriptionRepository(client),
+    organization: new OrganizationRepository(client),
+    organizationInvite: new OrganizationInviteRepository(client),
+    organizationMember: new OrganizationMemberRepository(client),
+    organizationSubscription: new OrganizationSubscriptionRepository(client),
     user: new UserRepository(client),
   };
 }
@@ -76,6 +76,34 @@ export {
 } from "./message-template.repository.js";
 export { OauthClientRepository } from "./oauth-client.repository.js";
 export { OauthConsentRepository } from "./oauth-consent.repository.js";
+export {
+  OrganizationInviteRepository,
+  type OrganizationInvitePreview,
+  type OrganizationInviteSendFields,
+  type OrganizationInviteWithInviter,
+  type OrganizationInviteWithInviterAndOrganization,
+} from "./organization-invite.repository.js";
+export {
+  OrganizationMemberRepository,
+  type OrganizationMemberWithUser,
+} from "./organization-member.repository.js";
+export {
+  OrganizationSubscriptionRepository,
+  type OrganizationSubscription,
+  type OrganizationSubscriptionCreate,
+  type OrganizationSubscriptionUpdate,
+} from "./organization-subscription.repository.js";
+export {
+  OrganizationRepository,
+  type OrganizationAccessProjection,
+  type OrganizationCapAccessProjection,
+  type OrganizationCreate,
+  type OrganizationMembershipAccess,
+  type OrganizationsWithViewerAccess,
+  type OrganizationUpdate,
+  type OrganizationWithViewerAccess,
+  type OrganizationWithViewerRole,
+} from "./organization.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
 export {
@@ -112,29 +140,4 @@ export {
   type SignalCreate,
 } from "./signal.repository.js";
 export { SystemRepository } from "./system.repository.js";
-export {
-  TeamInviteRepository,
-  type TeamInvitePreview,
-  type TeamInviteSendFields,
-  type TeamInviteWithInviter,
-  type TeamInviteWithInviterAndTeam,
-} from "./team-invite.repository.js";
-export { TeamMemberRepository, type TeamMemberWithUser } from "./team-member.repository.js";
-export {
-  TeamSubscriptionRepository,
-  type TeamSubscription,
-  type TeamSubscriptionCreate,
-  type TeamSubscriptionUpdate,
-} from "./team-subscription.repository.js";
-export {
-  TeamRepository,
-  type TeamAccessProjection,
-  type TeamCapAccessProjection,
-  type TeamCreate,
-  type TeamMembershipAccess,
-  type TeamsWithViewerAccess,
-  type TeamUpdate,
-  type TeamWithViewerAccess,
-  type TeamWithViewerRole,
-} from "./team.repository.js";
 export { UserRepository } from "./user.repository.js";

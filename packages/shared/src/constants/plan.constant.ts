@@ -2,7 +2,7 @@ import type { billingIntervals, planKeys } from "@huglead/storage-values";
 
 export { accessibleSubscriptionStatuses } from "@huglead/storage-values";
 
-export type TeamPlanKey = (typeof planKeys)[number];
+type StoredPlanKey = (typeof planKeys)[number];
 
 export type BillingInterval = (typeof billingIntervals)[number];
 
@@ -13,12 +13,16 @@ interface PlanPrice {
 
 interface HugleadPlan {
   INTERVAL: BillingInterval;
-  KEY: TeamPlanKey;
+  KEY: string;
   PRICE: Readonly<PlanPrice>;
+  STORED_KEY: StoredPlanKey;
 }
 
 export const hugleadPlan = {
   INTERVAL: "month",
-  KEY: "team",
+  KEY: "organization",
   PRICE: { amount: 100, currency: "USD" },
+  STORED_KEY: "team",
 } as const satisfies HugleadPlan;
+
+export type HugleadPlanKey = (typeof hugleadPlan)["KEY"];

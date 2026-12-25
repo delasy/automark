@@ -5,14 +5,14 @@ import {
   renderEmailVerificationEmail,
   renderMagicLinkEmail,
   renderNewLeadsEmail,
+  renderOrganizationInviteEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
-  renderTeamInviteEmail,
   type RenderedEmail,
   type RenderNewLeadsParams,
 } from "@huglead/emails";
 import { emails } from "@huglead/shared/constants";
-import type { AssignableTeamRole } from "@huglead/shared/dtos";
+import type { AssignableOrganizationRole } from "@huglead/shared/dtos";
 import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
 import * as z from "zod";
@@ -31,7 +31,7 @@ const ResendErrorBodySchema = z.object({
 
 type ResendErrorBody = z.infer<typeof ResendErrorBodySchema>;
 
-const invitedRoleText: Readonly<Record<AssignableTeamRole, string>> = {
+const invitedRoleText: Readonly<Record<AssignableOrganizationRole, string>> = {
   admin: "an Admin",
   member: "a Member",
 };
@@ -244,19 +244,19 @@ export class EmailService {
     );
   }
 
-  public async sendTeamInvite(params: {
+  public async sendOrganizationInvite(params: {
     toEmail: string;
     token: string;
-    teamName: string;
+    organizationName: string;
     inviterName: string;
-    role: AssignableTeamRole;
+    role: AssignableOrganizationRole;
   }): Promise<void> {
-    await this.sendRendered("team invite", params.toEmail, () =>
-      renderTeamInviteEmail({
+    await this.sendRendered("organization invite", params.toEmail, () =>
+      renderOrganizationInviteEmail({
         appUrl: env.APP_URL,
         cdnUrl: env.CDN_URL,
         acceptUrl: `${env.APP_URL}/invite/${params.token}`,
-        teamName: params.teamName,
+        organizationName: params.organizationName,
         inviterName: params.inviterName,
         role: invitedRoleText[params.role],
       }),

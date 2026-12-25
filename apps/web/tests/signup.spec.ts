@@ -45,7 +45,7 @@ async function markEmailUnverified(page: Page): Promise<void> {
   const res = await page.context().request.post(EMAIL_UNVERIFIED_URL, {
     headers: {
       Origin: webOrigin,
-      [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE,
+      [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
     },
   });
   expect(res.ok(), `unverifying the email failed: ${await res.text()}`).toBe(true);

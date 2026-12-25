@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { PersonRepository, type PersonData } from "../../src/repositories/person.repository.js";
-import { seedLead, seedPerson, seedProduct, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import {
+  seedLead,
+  seedOrganization,
+  seedPerson,
+  seedProduct,
+  seedSignal,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -74,8 +80,8 @@ describe("PersonRepository on D1", () => {
   });
 
   it("pages through every stored profile link once, in order, and through no other key", async () => {
-    const owner = { teamId: "t_1", productId: "p_1" };
-    await seedTeam(d1.client, "t_1");
+    const owner = { organizationId: "t_1", productId: "p_1" };
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     await seedPerson(d1.client, "both", { profileUrl: "https://x.com/both" });
     await seedLead(d1.client, "l_1", owner, { personKey: "https://x.com/both" });
@@ -101,13 +107,23 @@ describe("PersonRepository on D1", () => {
   });
 
   it("deletes one person, safe to repeat, and leaves their lead without a person", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     await seedPerson(d1.client, "ada", { profileUrl: ADA });
     await seedPerson(d1.client, "bo");
-    await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_1" }, { personId: "ada" });
+    await seedLead(
+      d1.client,
+      "l_1",
+      { organizationId: "t_1", productId: "p_1" },
+      { personId: "ada" },
+    );
 
-    await seedLead(d1.client, "l_2", { teamId: "t_1", productId: "p_1" }, { personId: "ada" });
+    await seedLead(
+      d1.client,
+      "l_2",
+      { organizationId: "t_1", productId: "p_1" },
+      { personId: "ada" },
+    );
 
     await expect(people().deleteByProfileUrl(ADA)).resolves.toBe(1);
     await expect(people().deleteByProfileUrl(ADA)).resolves.toBe(0);

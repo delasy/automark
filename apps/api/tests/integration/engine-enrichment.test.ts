@@ -92,7 +92,7 @@ async function seedLead(signal: Partial<NewSignal>, owner = product) {
 
   return prisma.lead.create({
     data: {
-      teamId: owner.teamId,
+      organizationId: owner.organizationId,
       productId: owner.id,
       personKey: personKey(topSignal),
       topSignalId: topSignal.id,
@@ -558,7 +558,9 @@ describe("enriching a lead when something fails on D1 (integration)", () => {
 
 describe("enriching the lead of a removed person on D1 (integration)", () => {
   async function expectNothingLeft(): Promise<void> {
-    await expect(prisma.lead.count({ where: { teamId: product.teamId } })).resolves.toBe(0);
+    await expect(
+      prisma.lead.count({ where: { organizationId: product.organizationId } }),
+    ).resolves.toBe(0);
     await expect(prisma.person.count()).resolves.toBe(0);
     expect(sentJobs).toEqual([]);
   }

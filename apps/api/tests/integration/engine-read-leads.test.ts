@@ -52,10 +52,10 @@ const NOTHING_NEW = { status: "no_leads", next_step: expect.stringMatching(/tomo
 
 async function call(
   tool: typeof listLeadsTool,
-  { teamId }: Subscriber,
+  { organizationId }: Subscriber,
   input: object = {},
 ): Promise<ToolResult> {
-  return tool.call({ teamId, userId: "user-1" }, input);
+  return tool.call({ organizationId, userId: "user-1" }, input);
 }
 
 async function listLeads(product: Subscriber, input?: object): Promise<ToolResult> {
@@ -83,7 +83,7 @@ async function addSearch(
   source: SignalSource,
   { phrase = "late invoices", progress = "finished" }: SearchSeed = {},
 ): Promise<void> {
-  const { id: productId, teamId } = product;
+  const { id: productId, organizationId } = product;
   const search = { ...phraseQuery(product, phrase), source };
   const { query } = await subscribeProduct(search, minutesAgo(6));
 
@@ -98,17 +98,19 @@ async function addSearch(
     const { id: signalId } = await prisma.signal.create({
       data: { ...newSignal(randomUUID()), source },
     });
-    await prisma.signalGrade.create({ data: { productId, queryId: query.id, signalId, teamId } });
+    await prisma.signalGrade.create({
+      data: { productId, queryId: query.id, signalId, organizationId },
+    });
   }
 }
 
 async function addQuietProduct(
-  { teamId }: Subscriber,
+  { organizationId }: Subscriber,
   status: ProductStatus = "ready",
 ): Promise<Subscriber> {
   return prisma.product.create({
     data: {
-      teamId,
+      organizationId,
       url: "https://quiet.example",
       name: "quiet",
       status,
@@ -121,14 +123,16 @@ async function addQuietProduct(
 
 async function addSignal(
   leadId: string,
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   text: string,
   grade: Partial<Pick<SignalGrade, "kind" | "score" | "whyNow">>,
 ): Promise<void> {
   const { id: signalId } = await prisma.signal.create({
     data: { ...newSignal(randomUUID(), { text }), source: "x" },
   });
-  await prisma.signalGrade.create({ data: { ...grade, leadId, productId, signalId, teamId } });
+  await prisma.signalGrade.create({
+    data: { ...grade, leadId, productId, signalId, organizationId },
+  });
 }
 
 beforeEach(resetEngine);
@@ -248,12 +252,12 @@ describe("list_leads on D1 (integration)", () => {
   it("says what to do without a product, while leads are prepared and when nothing is new", async () => {
     const product = await seedReadySubscriber("acme");
     const quiet = await seedReadySubscriber("quiet");
-    const { id: teamId } = await prisma.team.create({
+    const { id: organizationId } = await prisma.organization.create({
       data: { name: "Bare", slug: `engine-test-bare-${randomUUID()}` },
     });
     await seedLead(product);
 
-    await expect(listLeads({ id: "none", teamId })).resolves.toEqual({
+    await expect(listLeads({ id: "none", organizationId })).resolves.toEqual({
       status: "no_product",
       next_step: expect.stringContaining("set_product"),
     });
@@ -364,7 +368,7 @@ describe("list_leads on D1 (integration)", () => {
       next_step: expect.stringMatching(/being prepared.*again in a minute\.$/),
     });
 
-    await seedLead({ id: pausedId, teamId: product.teamId }, { lead: READY });
+    await seedLead({ id: pausedId, organizationId: product.organizationId }, { lead: READY });
     await expect(listLeads(product, { product_id: pausedId })).resolves.toMatchObject({
       next_step: FOUND_ONLY,
     });
@@ -525,12 +529,12 @@ describe("list_leads on D1 (integration)", () => {
     expect(answer).toMatchObject({ status: "found", next_step: expect.stringMatching(step) });
   });
 
-  it("covers all the team's products or the one asked for, and never another team's", async () => {
+  it("covers all the organization's products or the one asked for, and never another organization's", async () => {
     const product = await seedSubscriber("acme");
     const other = await seedSubscriber("rival");
     const { id: siblingId } = await prisma.product.create({
       data: {
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         url: "https://sibling.example",
         name: "sibling",
         competitors: [],
@@ -540,7 +544,7 @@ describe("list_leads on D1 (integration)", () => {
     });
     const own = await seedLead(product, { lead: { ...READY, topScore: 90 } });
     const sibling = await seedLead(
-      { id: siblingId, teamId: product.teamId },
+      { id: siblingId, organizationId: product.organizationId },
       { lead: { ...READY, topScore: 80 } },
     );
     await seedLead(other, { lead: READY });
@@ -662,7 +666,7 @@ describe("get_lead on D1 (integration)", () => {
         createdAt: new Date(`2026-12-2${String(day)}T00:00:00.000Z`),
         leadId: lead.id,
         note: type === "contacted" ? "Sent on Reddit" : null,
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         type,
       });
     }
@@ -778,7 +782,7 @@ describe("get_lead on D1 (integration)", () => {
     });
   });
 
-  it("answers another team's lead like one that does not exist", async () => {
+  it("answers another organization's lead like one that does not exist", async () => {
     const product = await seedSubscriber("acme");
     const other = await seedSubscriber("rival");
     const { id } = await seedLead(other, { lead: READY });

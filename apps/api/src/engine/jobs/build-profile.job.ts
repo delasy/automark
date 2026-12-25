@@ -19,7 +19,7 @@ async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
 }
 
 async function createTemplates(
-  { id: productId, teamId }: Product,
+  { id: productId, organizationId }: Product,
   drafts?: Record<MessageChannel, TemplateDraft>,
 ): Promise<void> {
   await repositories.messageTemplate.createMissing(
@@ -27,7 +27,7 @@ async function createTemplates(
       ...templateOrDefault(channel, drafts?.[channel]),
       channel,
       productId,
-      teamId,
+      organizationId,
     })),
   );
 }

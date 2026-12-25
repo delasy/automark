@@ -19,7 +19,7 @@ import { batchOf, delivery, outcomes } from "./engine-batch.js";
 
 export type Subscriber = SubscribeInput["product"];
 
-const TEAM_SLUG_PREFIX = "engine-test-";
+const ORGANIZATION_SLUG_PREFIX = "engine-test-";
 
 export function newSignal(externalId: string, data: Partial<NewSignal> = {}): NewSignal {
   return {
@@ -65,12 +65,12 @@ export function memorySource({ collect, lifecycle, source = "reddit" }: MemorySo
   };
 }
 
-export async function seedTeam(name: string): Promise<string> {
+export async function seedOrganization(name: string): Promise<string> {
   const key = randomUUID();
-  const { id } = await prisma.team.create({
+  const { id } = await prisma.organization.create({
     data: {
       name,
-      slug: `${TEAM_SLUG_PREFIX}${name}-${key}`,
+      slug: `${ORGANIZATION_SLUG_PREFIX}${name}-${key}`,
       subscription: {
         create: { plan: "solo", status: "active", paddleSubscriptionId: `sub_engine_${key}` },
       },
@@ -83,7 +83,7 @@ export async function seedTeam(name: string): Promise<string> {
 export async function seedSubscriber(name: string): Promise<Subscriber> {
   return prisma.product.create({
     data: {
-      teamId: await seedTeam(name),
+      organizationId: await seedOrganization(name),
       url: `https://${name}.example`,
       name,
       competitors: [],
@@ -147,7 +147,9 @@ export async function resetEngine(): Promise<void> {
   sentJobs.length = 0;
   outcomes.clear();
   serveDurableObjects();
-  await prisma.team.deleteMany({ where: { slug: { startsWith: TEAM_SLUG_PREFIX } } });
+  await prisma.organization.deleteMany({
+    where: { slug: { startsWith: ORGANIZATION_SLUG_PREFIX } },
+  });
   await prisma.signalQuery.deleteMany();
   await prisma.signal.deleteMany();
   await prisma.person.deleteMany();

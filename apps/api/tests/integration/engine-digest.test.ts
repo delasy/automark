@@ -86,13 +86,15 @@ async function seedOwner(): Promise<{ id: string; email: string }> {
 
 async function seedOwnedProduct(name: string, userId: string): Promise<Subscriber> {
   const product = await seedSubscriber(name);
-  await prisma.teamMember.create({ data: { teamId: product.teamId, userId, role: "owner" } });
+  await prisma.organizationMember.create({
+    data: { organizationId: product.organizationId, userId, role: "owner" },
+  });
 
   return product;
 }
 
 async function seedLead(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   { person, signal, whyNow, ...data }: SeededLead = {},
 ): Promise<void> {
   const key = randomUUID();
@@ -103,7 +105,7 @@ async function seedLead(
   const lead = await prisma.lead.create({
     data: {
       productId,
-      teamId,
+      organizationId,
       personKey: key,
       topScore: 80,
       topSignalId: topSignal?.id,
@@ -126,7 +128,7 @@ async function seedLead(
     await prisma.signalGrade.create({
       data: {
         productId,
-        teamId,
+        organizationId,
         signalId: topSignal.id,
         leadId: lead.id,
         score: lead.topScore,
@@ -136,11 +138,15 @@ async function seedLead(
   }
 }
 
-async function deliver(teamIds: readonly string[], attempt = 1): Promise<void> {
+async function deliver(organizationIds: readonly string[], attempt = 1): Promise<void> {
   await consumeEngineBatch(
     batchOf(
-      ...teamIds.map((teamId) =>
-        delivery(`${teamId}-${String(attempt)}`, { type: "digest.send", teamId }, attempt),
+      ...organizationIds.map((organizationId) =>
+        delivery(
+          `${organizationId}-${String(attempt)}`,
+          { type: "digest.send", organizationId },
+          attempt,
+        ),
       ),
     ),
   );
@@ -179,12 +185,12 @@ afterAll(async () => {
 });
 
 describe("the daily email on D1 (integration)", () => {
-  it("tells the owner of a paying team once a day how many new leads there are, best first", async () => {
+  it("tells the owner of a paying organization once a day how many new leads there are, best first", async () => {
     const owner = await seedOwner();
     const product = await seedOwnedProduct("orbit", owner.id);
     const other = await prisma.product.create({
       data: {
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         url: "https://comet.example",
         name: "comet",
         competitors: [],
@@ -196,12 +202,15 @@ describe("the daily email on D1 (integration)", () => {
     const lapsed = await seedOwnedProduct("lapsed", owner.id);
     const deleted = await seedOwnedProduct("deleted", owner.id);
     const ownerless = await seedSubscriber("ownerless");
-    await prisma.teamSubscription.update({
-      where: { teamId: lapsed.teamId },
+    await prisma.organizationSubscription.update({
+      where: { organizationId: lapsed.organizationId },
       data: { status: "canceled" },
     });
-    await prisma.team.update({ where: { id: deleted.teamId }, data: { deletedAt: NOW } });
-    await Promise.all([lapsed, deleted, ownerless].map((team) => seedLead(team)));
+    await prisma.organization.update({
+      where: { id: deleted.organizationId },
+      data: { deletedAt: NOW },
+    });
+    await Promise.all([lapsed, deleted, ownerless].map((organization) => seedLead(organization)));
 
     await seedLead(product, { topScore: 99, status: "contacted", person: "Handled Invented" });
     await seedLead(product, { topScore: 99, status: "rejected", person: "Rejected Invented" });
@@ -232,11 +241,13 @@ describe("the daily email on D1 (integration)", () => {
 
     await enqueueDigests();
     await enqueueDigests();
-    const queued = sentJobs.map((job) => (job.type === "digest.send" ? job.teamId : job.type));
-    const expected = [product.teamId, ownerless.teamId];
+    const queued = sentJobs.map((job) =>
+      job.type === "digest.send" ? job.organizationId : job.type,
+    );
+    const expected = [product.organizationId, ownerless.organizationId];
     expect(queued.toSorted()).toEqual([...expected, ...expected].toSorted());
 
-    await deliver([...queued, quiet.teamId, lapsed.teamId, deleted.teamId]);
+    await deliver([...queued, quiet.organizationId, lapsed.organizationId, deleted.organizationId]);
 
     const email = await onlyEmail();
     expect(email).toMatchObject({ to: owner.email, subject: "5 new leads" });
@@ -256,6 +267,20 @@ describe("the daily email on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
+  it("sends the email a message queued before the rename asks for", async () => {
+    const owner = await seedOwner();
+    const product = await seedOwnedProduct("orbit", owner.id);
+    await seedLead(product);
+
+    await consumeEngineBatch(
+      batchOf(delivery("former", { type: "digest.send", teamId: product.organizationId })),
+    );
+
+    expect(outcomes.get("former")).toBe("acknowledged");
+    expect(mockReportMessage).not.toHaveBeenCalled();
+    await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
+  });
+
   it("names a lead by its company or its source, cuts a long name and copes without a post", async () => {
     const owner = await seedOwner();
     const product = await seedOwnedProduct("orbit", owner.id);
@@ -263,7 +288,7 @@ describe("the daily email on D1 (integration)", () => {
     await seedLead(product, { topScore: 85, signal: { source: "web", companyName: "Orbit Ltd" } });
     await seedLead(product, { topScore: 80, signal: { url: "https://forum.example/posts/1" } });
 
-    await deliver([product.teamId]);
+    await deliver([product.organizationId]);
 
     const [longName = "", ...rows] = leadRows(await onlyEmail());
     expect(longName).toHaveLength(80);
@@ -289,19 +314,19 @@ describe("the daily email on D1 (integration)", () => {
       ),
     );
 
-    await deliver([product.teamId]);
+    await deliver([product.organizationId]);
     expect(refused).toHaveLength(1);
-    expect(outcomes.get(`${product.teamId}-1`)).toEqual({ retryAfterSeconds: 30 });
+    expect(outcomes.get(`${product.organizationId}-1`)).toEqual({ retryAfterSeconds: 30 });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
       new Error("Resend send failed (validation_error): HTTP 422"),
       { extra: { type: "digest.send", attempt: 1 } },
     );
 
     requests = answerFetch(RESEND_URL, () => Response.json({ id: "email-1" }));
-    await deliver([product.teamId], 2);
-    await deliver([product.teamId], 3);
+    await deliver([product.organizationId], 2);
+    await deliver([product.organizationId], 3);
     await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
-    const key = `engine:digest:${product.teamId}:2026-06-20`;
+    const key = `engine:digest:${product.organizationId}:2026-06-20`;
     expect([...refused, ...requests].map(({ headers }) => headers.get("idempotency-key"))).toEqual([
       key,
       key,
@@ -315,23 +340,23 @@ describe("the daily email on D1 (integration)", () => {
     const failure = new Error("claims unavailable");
     vi.mocked(claims.readClaim).mockRejectedValueOnce(failure);
 
-    await deliver([product.teamId]);
+    await deliver([product.organizationId]);
 
     expect(requests).toHaveLength(0);
-    expect(outcomes.get(`${product.teamId}-1`)).toEqual({ retryAfterSeconds: 30 });
+    expect(outcomes.get(`${product.organizationId}-1`)).toEqual({ retryAfterSeconds: 30 });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(failure, expect.anything());
   });
 
   it("sends nothing without the secret that signs its link, and reports that once", async () => {
     const owner = await seedOwner();
-    const teams = [
+    const organizations = [
       await seedOwnedProduct("orbit", owner.id),
       await seedOwnedProduct("comet", owner.id),
     ];
-    await Promise.all(teams.map((team) => seedLead(team)));
+    await Promise.all(organizations.map((organization) => seedLead(organization)));
     env.WEBHOOK_SECRET = undefined;
 
-    await deliver(teams.map(({ teamId }) => teamId));
+    await deliver(organizations.map(({ organizationId }) => organizationId));
 
     expect(requests).toHaveLength(0);
     expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
@@ -341,19 +366,21 @@ describe("the daily email on D1 (integration)", () => {
 });
 
 describe("/api/email/unsubscribe/:userId (integration)", () => {
-  it("shows a page on GET, turns the email off for all the person's teams on POST, and back on", async () => {
+  it("shows a page on GET, turns the email off for all the person's organizations on POST, and back on", async () => {
     const owner = await seedOwner();
     const other = await seedOwner();
-    const teams = [
+    const organizations = [
       await seedOwnedProduct("orbit", owner.id),
       await seedOwnedProduct("comet", owner.id),
       await seedOwnedProduct("other", other.id),
     ];
-    const teamIds = teams.map(({ teamId }) => teamId);
-    await Promise.all(teams.map((team) => seedLead(team)));
-    await Promise.all(teams.map((team) => seedLead(team, { createdAt: NOW })));
+    const organizationIds = organizations.map(({ organizationId }) => organizationId);
+    await Promise.all(organizations.map((organization) => seedLead(organization)));
+    await Promise.all(
+      organizations.map((organization) => seedLead(organization, { createdAt: NOW })),
+    );
 
-    await deliver(teamIds);
+    await deliver(organizationIds);
     const emails = await sentEmails();
     expect(emails.map(({ to }) => to).toSorted()).toEqual(
       [owner.email, owner.email, other.email].toSorted(),
@@ -393,14 +420,14 @@ describe("/api/email/unsubscribe/:userId (integration)", () => {
 
     requests.length = 0;
     vi.setSystemTime(TOMORROW);
-    await deliver(teamIds);
+    await deliver(organizationIds);
     await expect(onlyEmail()).resolves.toMatchObject({ to: other.email });
 
     requests.length = 0;
     const turnedOn = await post("daily_email=on", env.BASE_URL);
     expect(turnedOn.status).toBe(httpStatus.OK);
     await expect(turnedOn.text()).resolves.toContain("The daily email is on");
-    await deliver(teamIds, 2);
+    await deliver(organizationIds, 2);
     expect((await sentEmails()).map(({ to }) => to)).toEqual([owner.email, owner.email]);
   });
 

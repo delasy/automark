@@ -23,17 +23,20 @@ function userMenuButton(scope: Page | Locator, email: string): Locator {
   return accountArea.getByRole("button", { name: displayNameCommaEmail(email) });
 }
 
-export function teamSwitcherButton(scope: Page | Locator, teamName: string): Locator {
+export function organizationSwitcherButton(
+  scope: Page | Locator,
+  organizationName: string,
+): Locator {
   const area = isPage(scope) ? sidebar(scope) : scope;
 
-  return area.getByRole("button", { name: teamName, exact: true });
+  return area.getByRole("button", { name: organizationName, exact: true });
 }
 
-export function teamSwitcherRow(scope: Page | Locator, teamName: string): Locator {
+export function organizationSwitcherRow(scope: Page | Locator, organizationName: string): Locator {
   const page = isPage(scope) ? scope : scope.page();
   const area = isPage(scope) ? sidebar(scope) : scope;
 
-  return area.getByRole("link").filter({ has: page.getByText(teamName, { exact: true }) });
+  return area.getByRole("link").filter({ has: page.getByText(organizationName, { exact: true }) });
 }
 
 export async function openAccountSettingsFromMenu(

@@ -1,28 +1,28 @@
 model User {
-  id               String    @id
-  name             String
-  email            String
-  emailVerified    Boolean   @default(false)
-  image            String?
-  lastTeamId       String?
-  paddleCustomerId String?
-  trialUsedAt      DateTime?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  id                 String    @id
+  name               String
+  email              String
+  emailVerified      Boolean   @default(false)
+  image              String?
+  lastOrganizationId String?   @map("lastTeamId")
+  paddleCustomerId   String?
+  trialUsedAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  accounts           Account[]
-  lastTeam           Team?               @relation("UserLastTeam", fields: [lastTeamId], references: [id], onDelete: SetNull)
-  oauthAccessTokens  OauthAccessToken[]
-  oauthClients       OauthClient[]
-  oauthConsents      OauthConsent[]
-  oauthRefreshTokens OauthRefreshToken[]
-  paddleAddresses    PaddleAddress[]
-  sentTeamInvites    TeamInvite[]        @relation("TeamInviteInvitedBy")
-  sessions           Session[]
-  teamMemberships    TeamMember[]
+  accounts                Account[]
+  lastOrganization        Organization?        @relation("UserLastOrganization", fields: [lastOrganizationId], references: [id], onDelete: SetNull)
+  oauthAccessTokens       OauthAccessToken[]
+  oauthClients            OauthClient[]
+  oauthConsents           OauthConsent[]
+  oauthRefreshTokens      OauthRefreshToken[]
+  paddleAddresses         PaddleAddress[]
+  sentOrganizationInvites OrganizationInvite[] @relation("OrganizationInviteInvitedBy")
+  sessions                Session[]
+  organizationMemberships OrganizationMember[]
 
   @@unique([email])
-  @@index([lastTeamId])
+  @@index([lastOrganizationId])
   @@index([createdAt])
   @@map("user")
 }

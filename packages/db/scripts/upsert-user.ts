@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import * as readline from "node:readline/promises";
 import { disconnectDatabase, prisma } from "../src/node.js";
 import { upsertCredentialAccount } from "../src/seed/credential-account.js";
-import { ensurePersonalTeam } from "../src/seed/personal-team.js";
+import { ensurePersonalOrganization } from "../src/seed/personal-organization.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KEY_BACKSPACE = 8;
@@ -60,7 +60,7 @@ interface UserStore {
 }
 
 interface RunDeps {
-  ensureTeam: (userId: string, userName: string) => Promise<string>;
+  ensureOrganization: (userId: string, userName: string) => Promise<string>;
   hashPassword: (password: string) => Promise<string>;
   prompter: Prompter;
   reporter: Reporter;
@@ -213,7 +213,7 @@ async function readPassword(prompter: Prompter, reporter: Reporter): Promise<str
 }
 
 async function run(deps: RunDeps): Promise<void> {
-  const { ensureTeam, hashPassword, prompter, reporter, saveCredential, users } = deps;
+  const { ensureOrganization, hashPassword, prompter, reporter, saveCredential, users } = deps;
 
   reporter.log("Upsert a user — create a new user or reset an existing one's password.\n");
 
@@ -244,12 +244,12 @@ async function run(deps: RunDeps): Promise<void> {
   });
 
   await saveCredential(user.id, passwordHash);
-  await ensureTeam(user.id, name);
+  await ensureOrganization(user.id, name);
   reporter.log(existing ? `\n✓ Updated ${email} and reset password.` : `\n✓ Created ${email}.`);
 }
 
 run({
-  ensureTeam: (userId, userName) => ensurePersonalTeam(prisma, userId, userName),
+  ensureOrganization: (userId, userName) => ensurePersonalOrganization(prisma, userId, userName),
   hashPassword: async (password) => (await auth.$context).password.hash(password),
   prompter: {
     ask: (question) => ask(askIo, question),

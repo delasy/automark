@@ -531,7 +531,7 @@ describe("cross-origin access to sign-in (integration)", () => {
   });
 
   it.each([
-    "/api/teams",
+    "/api/organizations",
     "/api/auth/get-session",
     "/api/auth/oauth2/authorize",
     "/api/auth/oauth2/consent",

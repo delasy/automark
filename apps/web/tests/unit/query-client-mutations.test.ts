@@ -19,9 +19,9 @@ describe("getQueryClient", () => {
     environmentManager.setIsServer(() => true);
 
     const first = getQueryClient();
-    first.setQueryData(["teams"], ["from the first request"]);
+    first.setQueryData(["organizations"], ["from the first request"]);
 
-    expect(getQueryClient().getQueryData(["teams"])).toBeUndefined();
+    expect(getQueryClient().getQueryData(["organizations"])).toBeUndefined();
   });
 });
 

@@ -1,9 +1,9 @@
 import { type LeadStatus, type Product, repositories } from "@huglead/db";
 import * as z from "zod";
-import { teamPlanService } from "../../services/index.js";
+import { organizationPlanService } from "../../services/index.js";
 import { leadsFound } from "../leads-found.js";
+import { askForDescription, needsDescription } from "../profile/organization-product.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
-import { askForDescription, needsDescription } from "../profile/team-product.js";
 import { defineTool } from "./define-tool.js";
 import { describeFewLeads } from "./few-leads.js";
 
@@ -11,10 +11,15 @@ interface Standing {
   leads: Record<LeadStatus, number>;
   products: readonly Product[];
   searching: boolean;
-  teamId: string;
+  organizationId: string;
 }
 
-async function nextStepFor({ leads, products, searching, teamId }: Standing): Promise<string> {
+async function nextStepFor({
+  leads,
+  products,
+  searching,
+  organizationId,
+}: Standing): Promise<string> {
   if (products.length === 0) {
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
@@ -46,7 +51,7 @@ async function nextStepFor({ leads, products, searching, teamId }: Standing): Pr
   }
 
   if (leadsFound(leads) === 0) {
-    return describeFewLeads({ counts: leads, teamId });
+    return describeFewLeads({ counts: leads, organizationId });
   }
 
   return "Tell the founder that nothing is waiting right now, and call get_started again tomorrow.";
@@ -60,12 +65,12 @@ export const getStarted = defineTool({
   input: z.object({}),
   hints: { readOnly: true, destructive: false },
   requiresPlan: false,
-  handler: async ({ teamId }) => {
+  handler: async ({ organizationId }) => {
     const [products, leads, searching] = await Promise.all([
-      repositories.product.listByTeamId(teamId),
-      repositories.lead.countByStatus(teamId),
-      areFirstSearchesRunning(teamId),
-      teamPlanService.assertTeamAccessible(teamId),
+      repositories.product.listByOrganizationId(organizationId),
+      repositories.lead.countByStatus(organizationId),
+      areFirstSearchesRunning(organizationId),
+      organizationPlanService.assertOrganizationAccessible(organizationId),
     ]);
 
     return {
@@ -77,7 +82,7 @@ export const getStarted = defineTool({
         status,
       })),
       leads_ready: leads.ready,
-      next_step: await nextStepFor({ leads, products, searching, teamId }),
+      next_step: await nextStepFor({ leads, products, searching, organizationId }),
     };
   },
 });

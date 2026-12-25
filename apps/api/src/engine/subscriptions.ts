@@ -7,7 +7,7 @@ import { signalSources, type SignalSources } from "./sources/registry.js";
 
 export interface SubscribeInput extends QueryDescription {
   origin?: ProductQueryOrigin;
-  product: Pick<Product, "id" | "teamId">;
+  product: Pick<Product, "id" | "organizationId">;
 }
 
 interface Subscription {
@@ -37,7 +37,7 @@ export async function subscribeProduct(
   const subscribed = await repositories.productQuery.subscribe({
     ...target,
     origin: spec.type === "phrase" ? origin : "competitor",
-    teamId: product.teamId,
+    organizationId: product.organizationId,
   });
   const reactivated = await repositories.signalQuery.activateIfStopped(found.id, now);
   const query: SignalQuery = reactivated ? { ...found, status: "active", nextRunAt: now } : found;

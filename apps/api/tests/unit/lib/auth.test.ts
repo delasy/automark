@@ -70,7 +70,9 @@ vi.mock("@huglead/auth", () => ({
 
 vi.mock("@huglead/db", () => ({
   prisma: mockPrisma,
-  repositories: { teamInvite: { hasUnexpiredPendingForEmail: mockHasUnexpiredPendingForEmail } },
+  repositories: {
+    organizationInvite: { hasUnexpiredPendingForEmail: mockHasUnexpiredPendingForEmail },
+  },
 }));
 
 vi.mock("../../../src/lib/posthog.js", () => ({ capturePosthogEvent: mockCapturePosthogEvent }));
@@ -438,7 +440,7 @@ describe("lib/auth onUserCreated", () => {
     });
   });
 
-  it("flags a signup whose email has a pending team invite as invited", async () => {
+  it("flags a signup whose email has a pending organization invite as invited", async () => {
     mockHasUnexpiredPendingForEmail.mockResolvedValueOnce(true);
 
     const capture = await resolveSignup();
@@ -447,7 +449,7 @@ describe("lib/auth onUserCreated", () => {
     expect(capture?.properties).toMatchObject({ invited: true });
   });
 
-  it("flags a signup with no pending team invite as not invited", async () => {
+  it("flags a signup with no pending organization invite as not invited", async () => {
     const capture = await resolveSignup();
 
     expect(capture?.properties).toMatchObject({ invited: false });

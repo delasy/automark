@@ -1,12 +1,12 @@
 "use client";
 
-import type { BillingAddressDto, TeamDto } from "@huglead/shared/dtos";
+import type { BillingAddressDto, OrganizationDto } from "@huglead/shared/dtos";
 import { useCallback } from "react";
 import { resolveOnboardingSetup, type OnboardingSetupOutcome } from "../lib/onboarding-setup";
 import { useOnboardingActivationCompletion } from "./useOnboardingActivationCompletion";
-import { useTeamBilling } from "./useTeamBilling";
-import { useTeamPlan } from "./useTeamPlan";
-import { useTeamPlanActivationPending } from "./useTeamPlanActivationPending";
+import { useOrganizationBilling } from "./useOrganizationBilling";
+import { useOrganizationPlan } from "./useOrganizationPlan";
+import { useOrganizationPlanActivationPending } from "./useOrganizationPlanActivationPending";
 
 export interface OnboardingSetupOutcomeState {
   activationTimedOut: boolean;
@@ -19,7 +19,7 @@ export interface OnboardingSetupOutcomeState {
 }
 
 export function useOnboardingSetupOutcome(
-  team: TeamDto,
+  organization: OrganizationDto,
   editingAddress: boolean,
 ): OnboardingSetupOutcomeState {
   const {
@@ -28,18 +28,18 @@ export function useOnboardingSetupOutcome(
     pollPace: activationPollPace,
     start: startActivationPending,
     timedOut: activationTimedOut,
-  } = useTeamPlanActivationPending(team.id);
+  } = useOrganizationPlanActivationPending(organization.id);
 
   const {
     data: plan,
     isPending: planPending,
     refetch: refetchPlan,
-  } = useTeamPlan(team.id, { activationPollPace });
+  } = useOrganizationPlan(organization.id, { activationPollPace });
   const {
     data: billing,
     isPending: billingPending,
     refetch: refetchBilling,
-  } = useTeamBilling(team.id);
+  } = useOrganizationBilling(organization.id);
 
   const activated = plan !== undefined && plan.status !== null;
   const address = billing?.address ?? null;
@@ -48,7 +48,7 @@ export function useOnboardingSetupOutcome(
     activated,
     activationPending,
     clearActivationPending,
-    teamId: team.id,
+    organizationId: organization.id,
   });
 
   const retryLoad = useCallback(() => {

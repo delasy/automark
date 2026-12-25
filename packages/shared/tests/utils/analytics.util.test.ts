@@ -40,8 +40,8 @@ describe("isAnalyticsFunnelPath", () => {
   it("rejects the logged-in product pages", () => {
     expect(isAnalyticsFunnelPath(routes.dashboard)).toBe(false);
     expect(isAnalyticsFunnelPath(routes.account)).toBe(false);
-    expect(isAnalyticsFunnelPath(routes.teamHome("huglead"))).toBe(false);
-    expect(isAnalyticsFunnelPath(routes.teamBilling("huglead"))).toBe(false);
+    expect(isAnalyticsFunnelPath(routes.organizationHome("huglead"))).toBe(false);
+    expect(isAnalyticsFunnelPath(routes.organizationBilling("huglead"))).toBe(false);
   });
 
   it("rejects a path that only shares a funnel root's prefix", () => {

@@ -5,13 +5,19 @@ import {
   LeadReportRepository,
   type OutcomeReport,
 } from "../../src/repositories/lead-report.repository.js";
-import { seedLead, seedProduct, seedQuery, seedSignal, seedTeam } from "../helpers/d1-fixtures.js";
+import {
+  seedLead,
+  seedOrganization,
+  seedProduct,
+  seedQuery,
+  seedSignal,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
 
 const SINCE = new Date("2026-06-01T00:00:00.000Z");
-const PERIOD = { foundAfter: SINCE, teamId: "t_1" };
+const PERIOD = { foundAfter: SINCE, organizationId: "t_1" };
 const NOTHING = { found: 0, contacted: 0, replied: 0, meetings: 0, won: 0, rejected: 0 };
 
 interface FoundLead extends Partial<Omit<Prisma.LeadUncheckedCreateInput, "events">> {
@@ -31,27 +37,27 @@ async function countOutcomes(productId?: string, searchLimit = 20): Promise<Outc
 async function seedFound(
   id: string,
   { events = [], grade, signal, ...data }: FoundLead = {},
-  { productId, teamId } = { teamId: "t_1", productId: "p_1" },
+  { productId, organizationId } = { organizationId: "t_1", productId: "p_1" },
 ): Promise<void> {
   const signalId = `s_${id}`;
   await seedSignal(d1.client, signalId, signal);
   await seedLead(
     d1.client,
     id,
-    { productId, teamId },
+    { productId, organizationId },
     { createdAt: SINCE, topSignalId: signalId, ...data },
   );
   await d1.client.signalGrade.create({
-    data: { leadId: id, productId, signalId, teamId, ...grade },
+    data: { leadId: id, productId, signalId, organizationId, ...grade },
   });
   await d1.client.leadEvent.createMany({
-    data: events.map((type) => ({ teamId, leadId: id, type })),
+    data: events.map((type) => ({ organizationId, leadId: id, type })),
   });
 }
 
 beforeEach(async () => {
-  await seedTeam(d1.client, "t_1");
-  await seedTeam(d1.client, "t_2");
+  await seedOrganization(d1.client, "t_1");
+  await seedOrganization(d1.client, "t_2");
   await seedProduct(d1.client, "p_1", "t_1");
   await seedProduct(d1.client, "p_2", "t_2");
 });
@@ -85,12 +91,16 @@ describe("LeadReportRepository.countOutcomes on D1", () => {
     expect(totals).toEqual({ ...NOTHING, found: 1, ...counts });
   });
 
-  it("covers the leads found since the date, of one team, and of one product when asked", async () => {
+  it("covers the leads found since the date, of one organization, and of one product when asked", async () => {
     await seedProduct(d1.client, "p_other", "t_1");
     await seedFound("l_1", { status: "won", sentChannel: "reply" });
     await seedFound("l_before", { status: "won", createdAt: new Date(SINCE.getTime() - 1) });
-    await seedFound("l_other", { status: "won" }, { teamId: "t_1", productId: "p_other" });
-    await seedFound("l_team", { status: "won" }, { teamId: "t_2", productId: "p_2" });
+    await seedFound("l_other", { status: "won" }, { organizationId: "t_1", productId: "p_other" });
+    await seedFound(
+      "l_organization",
+      { status: "won" },
+      { organizationId: "t_2", productId: "p_2" },
+    );
 
     await expect(countOutcomes()).resolves.toMatchObject({ totals: { found: 2, won: 2 } });
     await expect(countOutcomes("p_1")).resolves.toMatchObject({
@@ -173,9 +183,9 @@ describe("LeadReportRepository.listSentMessages on D1", () => {
     await seedFound("l_won", { ...changed(4), status: "won", sentChannel: "direct" });
     await seedFound("l_untold", { status: "replied", sentChannel: "direct" });
     await seedFound(
-      "l_team",
+      "l_organization",
       { ...changed(5), status: "won" },
-      { teamId: "t_2", productId: "p_2" },
+      { organizationId: "t_2", productId: "p_2" },
     );
 
     const withReply = await reports().listSentMessages({ ...PERIOD, limit: 5, replied: true });

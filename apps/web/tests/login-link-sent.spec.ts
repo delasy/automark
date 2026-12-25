@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
-  createSubjectTeam,
+  createSubjectOrganization,
   disposeSubjects,
   signUpSubject,
   subjectTag,
@@ -65,7 +65,7 @@ test.describe("Login by emailed link (guest)", () => {
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
     subject = await signUpSubject(subjectTag(), "Link");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -120,7 +120,7 @@ test.describe("Login by emailed link back to a page (guest)", () => {
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
     subject = await signUpSubject(subjectTag(), "LinkBack");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
     await removePassword(subject);
   });
 

@@ -1,20 +1,20 @@
 model MessageTemplate {
-  id           String         @id @default(uuid())
-  teamId       String
-  productId    String
-  channel      MessageChannel
-  text         String
-  fixedText    String?
-  instructions String         @default("")
-  version      Int            @default(1)
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id             String         @id @default(uuid())
+  organizationId String         @map("teamId")
+  productId      String
+  channel        MessageChannel
+  text           String
+  fixedText      String?
+  instructions   String         @default("")
+  version        Int            @default(1)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  team    Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([productId, channel])
-  @@index([teamId])
+  @@index([organizationId])
   @@map("message_template")
 }
 

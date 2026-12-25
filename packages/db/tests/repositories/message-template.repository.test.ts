@@ -3,7 +3,7 @@ import {
   MessageTemplateRepository,
   type MessageTemplateCreate,
 } from "../../src/repositories/message-template.repository.js";
-import { seedProduct, seedTeam } from "../helpers/d1-fixtures.js";
+import { seedOrganization, seedProduct } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -24,14 +24,14 @@ function template(data: Partial<MessageTemplateCreate> = {}): MessageTemplateCre
     channel: "direct",
     instructions: "",
     productId: "p_1",
-    teamId: "t_1",
+    organizationId: "t_1",
     text: "First direct",
     ...data,
   };
 }
 
 beforeEach(async () => {
-  await seedTeam(d1.client, "t_1");
+  await seedOrganization(d1.client, "t_1");
   await seedProduct(d1.client, "p_1", "t_1");
   await seedProduct(d1.client, "p_2", "t_1");
 });
@@ -51,16 +51,16 @@ describe("MessageTemplateRepository on D1", () => {
     ]);
   });
 
-  it("lists the templates of all the team's products, and of no other team", async () => {
-    await seedTeam(d1.client, "t_2");
+  it("lists the templates of all the organization's products, and of no other organization", async () => {
+    await seedOrganization(d1.client, "t_2");
     await seedProduct(d1.client, "p_3", "t_2");
     await templates().createMissing([
       template(),
       template({ productId: "p_2" }),
-      template({ productId: "p_3", teamId: "t_2" }),
+      template({ productId: "p_3", organizationId: "t_2" }),
     ]);
 
-    const listed = await templates().listByTeamId("t_1");
+    const listed = await templates().listByOrganizationId("t_1");
 
     expect(listed.map(({ productId }) => productId).toSorted()).toEqual(["p_1", "p_2"]);
   });

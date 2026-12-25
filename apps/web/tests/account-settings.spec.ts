@@ -1,5 +1,5 @@
 import { accountQueryParams, httpStatus, routes, time } from "@huglead/shared/constants";
-import { LastTeamResponseSchema } from "@huglead/shared/dtos";
+import { LastOrganizationResponseSchema } from "@huglead/shared/dtos";
 import type { Locator, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import {
@@ -26,7 +26,7 @@ import {
 import { cacheSession, lapseSessionCache } from "./support/session-cache";
 import { openAccountSettingsFromMenu } from "./support/sidebar";
 import {
-  createSubjectTeam,
+  createSubjectOrganization,
   disposeSubjects,
   openSubjectPage,
   sessionEmailViaApi,
@@ -160,14 +160,15 @@ test.describe("Account settings page (authenticated)", () => {
     page,
     testUser,
   }) => {
-    const last = await apiRequest.get("/api/teams/last");
-    const slug = LastTeamResponseSchema.parse(await last.json()).data.team?.slug ?? "";
+    const last = await apiRequest.get("/api/organizations/last");
+    const slug =
+      LastOrganizationResponseSchema.parse(await last.json()).data.organization?.slug ?? "";
 
     await test.step("open Settings from the user menu", async () => {
-      await page.goto(routes.teamHome(slug));
+      await page.goto(routes.organizationHome(slug));
       await expect(
         page.getByRole("link", { name: "Connect your assistant", exact: true }),
-      ).toHaveAttribute("href", routes.teamConnect(slug));
+      ).toHaveAttribute("href", routes.organizationConnect(slug));
 
       await openAccountSettingsFromMenu(page, testUser.email);
 
@@ -469,7 +470,7 @@ test.describe("Account settings — changing email (new account)", () => {
 
   test.beforeEach(async () => {
     subject = await signUpSubject(subjectTag(), "Email");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -715,7 +716,7 @@ test.describe("Account settings — changing password (new account)", () => {
 
   test.beforeEach(async () => {
     subject = await signUpSubject(subjectTag(), "Password");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -822,7 +823,7 @@ test.describe("Account settings — session ended elsewhere (new account)", () =
 
   test.beforeEach(async () => {
     subject = await signUpSubject(subjectTag(), "Ended");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
   });
 
   test.afterEach(async () => {
@@ -912,7 +913,7 @@ test.describe("Account settings — Google-linked account (new account)", () => 
 
   test.beforeEach(async () => {
     subject = await signUpSubject(subjectTag(), "Google");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
     await linkGoogleAccountViaApi(subject.apiRequest);
   });
 

@@ -6,7 +6,7 @@ import { expectInAppConnectPage } from "./support/connect-page";
 import { CORS_HEADERS } from "./support/cors";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
 import {
-  createSubjectTeam,
+  createSubjectOrganization,
   disposeSubjects,
   signInStatusViaApi,
   signUpSubject,
@@ -153,7 +153,7 @@ test.describe("Password reset by email (guest)", () => {
   test.beforeEach(async ({ context }) => {
     await context.clearCookies();
     subject = await signUpSubject(subjectTag(), "Reset");
-    await createSubjectTeam(subject, subject.tag);
+    await createSubjectOrganization(subject, subject.tag);
   });
 
   test.afterEach(async () => {

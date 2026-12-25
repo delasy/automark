@@ -1,0 +1,22 @@
+model OrganizationMember {
+  id             String           @id @default(uuid())
+  organizationId String           @map("teamId")
+  userId         String
+  role           OrganizationRole
+  createdAt      DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("team_member")
+}
+
+enum OrganizationRole {
+  owner
+  admin
+  member
+
+  @@map("team_role")
+}

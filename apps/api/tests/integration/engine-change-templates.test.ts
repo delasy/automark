@@ -35,16 +35,19 @@ const OLD_MESSAGES = { reply: written("Old reply"), direct: written("Old direct"
 const READY = { status: "ready", channel: "reply", messages: OLD_MESSAGES } as const;
 const NOT_FOUND = { code: "not_found", message: expect.stringContaining("get_product") };
 
-async function getTemplates({ teamId }: Subscriber, input: object = {}): Promise<ToolResult> {
-  return getTemplatesTool.call({ teamId, userId: "user-1" }, input);
+async function getTemplates(
+  { organizationId }: Subscriber,
+  input: object = {},
+): Promise<ToolResult> {
+  return getTemplatesTool.call({ organizationId, userId: "user-1" }, input);
 }
 
 async function updateTemplate(
-  { id, teamId }: Subscriber,
+  { id, organizationId }: Subscriber,
   input: object = { text: NEW_TEXT },
 ): Promise<ToolResult> {
   return updateTemplateTool.call(
-    { teamId, userId: "user-1" },
+    { organizationId, userId: "user-1" },
     { product_id: id, channel: "reply", ...input },
   );
 }
@@ -144,7 +147,7 @@ describe("get_templates on D1 (integration)", () => {
     const product = await seedProduct();
     const { id: siblingId } = await prisma.product.create({
       data: {
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         url: "https://sibling.example",
         name: "sibling",
         competitors: [],
@@ -165,7 +168,7 @@ describe("get_templates on D1 (integration)", () => {
     expect(answer.next_step).not.toContain("update_template");
   });
 
-  it("asks for a website without a product, and does not find another team's", async () => {
+  it("asks for a website without a product, and does not find another organization's", async () => {
     const product = await seedProduct();
     const bare = await seedSubscriber("bare");
     await prisma.product.delete({ where: { id: bare.id } });
@@ -559,12 +562,16 @@ describe("update_template on D1 (integration)", () => {
     });
   });
 
-  it("answers another team's product like one that does not exist", async () => {
+  it("answers another organization's product like one that does not exist", async () => {
     const product = await seedProduct();
-    const { teamId } = await seedSubscriber("rival");
+    const { organizationId } = await seedSubscriber("rival");
 
-    await expect(updateTemplate({ id: product.id, teamId })).rejects.toMatchObject(NOT_FOUND);
-    await expect(updateTemplate({ id: "unknown", teamId })).rejects.toMatchObject(NOT_FOUND);
+    await expect(updateTemplate({ id: product.id, organizationId })).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+    await expect(updateTemplate({ id: "unknown", organizationId })).rejects.toMatchObject(
+      NOT_FOUND,
+    );
     await expect(replyTemplateOf(product)).resolves.toMatchObject({ version: 1 });
   });
 });

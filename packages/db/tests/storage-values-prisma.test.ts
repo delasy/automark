@@ -3,14 +3,14 @@ import {
   LeadEventTypeSchema,
   LeadStatusSchema,
   MessageChannelSchema,
+  OrganizationPlanKeySchema,
+  OrganizationPlanStatusSchema,
+  OrganizationRoleSchema,
   ProductQueryOriginSchema,
   ProductStatusSchema,
   SignalKindSchema,
   SignalQueryStatusSchema,
   SignalSourceSchema,
-  TeamPlanKeySchema,
-  TeamPlanStatusSchema,
-  TeamRoleSchema,
   UsageProviderSchema,
 } from "@huglead/storage-values";
 import {
@@ -18,14 +18,14 @@ import {
   LeadEventType,
   LeadStatus,
   MessageChannel,
+  OrganizationPlan,
+  OrganizationRole,
+  OrganizationSubscriptionStatus,
   ProductQueryOrigin,
   ProductStatus,
   SignalKind,
   SignalQueryStatus,
   SignalSource,
-  TeamPlan,
-  TeamRole,
-  TeamSubscriptionStatus,
   UsageProvider,
 } from "@prisma/client";
 import { describe, expect, it } from "vitest";
@@ -41,9 +41,9 @@ const compatibilities = [
   ["SignalKind", SignalKind, SignalKindSchema],
   ["SignalQueryStatus", SignalQueryStatus, SignalQueryStatusSchema],
   ["SignalSource", SignalSource, SignalSourceSchema],
-  ["TeamPlan", TeamPlan, TeamPlanKeySchema],
-  ["TeamSubscriptionStatus", TeamSubscriptionStatus, TeamPlanStatusSchema],
-  ["TeamRole", TeamRole, TeamRoleSchema],
+  ["OrganizationPlan", OrganizationPlan, OrganizationPlanKeySchema],
+  ["OrganizationSubscriptionStatus", OrganizationSubscriptionStatus, OrganizationPlanStatusSchema],
+  ["OrganizationRole", OrganizationRole, OrganizationRoleSchema],
   ["UsageProvider", UsageProvider, UsageProviderSchema],
 ] as const satisfies ReadonlyArray<readonly [string, Record<string, string>, ZodEnum]>;
 

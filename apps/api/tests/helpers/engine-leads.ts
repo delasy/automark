@@ -33,28 +33,28 @@ const ALL_CHANNELS: readonly MessageChannel[] = ["reply", "direct", "email"];
 
 export interface LeadSeed {
   grade?: Partial<Pick<SignalGrade, "intent" | "kind" | "queryId" | "score" | "whyNow">>;
-  lead?: Partial<Omit<Lead, "id" | "productId" | "teamId">>;
+  lead?: Partial<Omit<Lead, "id" | "productId" | "organizationId">>;
   person?: Partial<Person>;
   signal?: Partial<Signal> | null;
 }
 
 export async function seedTemplates(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   channels: readonly MessageChannel[] = ALL_CHANNELS,
 ): Promise<void> {
   await repositories.messageTemplate.createMissing(
-    channels.map((channel) => ({ ...TEMPLATES[channel], channel, productId, teamId })),
+    channels.map((channel) => ({ ...TEMPLATES[channel], channel, productId, organizationId })),
   );
 }
 
 export async function seedLeads(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   count: number,
   status: LeadStatus,
 ): Promise<void> {
   await prisma.lead.createMany({
     data: Array.from({ length: count }, () => ({
-      teamId,
+      organizationId,
       productId,
       status,
       personKey: randomUUID(),
@@ -65,7 +65,7 @@ export async function seedLeads(
 }
 
 export async function seedLead(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   { grade, lead, person, signal = {} }: LeadSeed = {},
 ): Promise<LeadWithContext> {
   const key = randomUUID();
@@ -90,14 +90,14 @@ export async function seedLead(
       ...lead,
       personId,
       productId,
-      teamId,
+      organizationId,
       topSignalId,
     },
   });
 
   if (topSignalId !== null) {
     await prisma.signalGrade.create({
-      data: { score: 80, ...grade, leadId: id, productId, signalId: topSignalId, teamId },
+      data: { score: 80, ...grade, leadId: id, productId, signalId: topSignalId, organizationId },
     });
   }
 

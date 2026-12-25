@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LeadRepository, type LeadUpsert } from "../../src/repositories/lead.repository.js";
 import {
   seedLead,
+  seedOrganization,
   seedPerson,
   seedProduct,
   seedSignal,
   seedSubscription,
-  seedTeam,
 } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
@@ -18,7 +18,7 @@ const d1 = useScratchPrisma();
 const PROPERTY_TIMEOUT_MS = 60_000;
 
 const ADA = "https://forum.example/user/ada";
-const OWNER = { teamId: "t_1", productId: "p_1" };
+const OWNER = { organizationId: "t_1", productId: "p_1" };
 const LONG_AGO = new Date("2026-01-01T00:00:00.000Z");
 const FOUND = {
   ...OWNER,
@@ -56,8 +56,8 @@ function idsOf(rows: readonly { id: string }[]): string[] {
 }
 
 beforeEach(async () => {
-  await seedTeam(d1.client, "t_1");
-  await seedTeam(d1.client, "t_2");
+  await seedOrganization(d1.client, "t_1");
+  await seedOrganization(d1.client, "t_2");
   await seedProduct(d1.client, "p_1", "t_1");
   await seedProduct(d1.client, "p_2", "t_2");
   await seedSignal(d1.client, "s_1");
@@ -70,7 +70,11 @@ describe("LeadRepository.upsertForPerson on D1", () => {
       leads().upsertForPerson(FOUND),
       leads().upsertForPerson({ ...FOUND, topScore: 90, topSignalId: "s_2" }),
     ]);
-    const elsewhere = await leads().upsertForPerson({ ...FOUND, teamId: "t_2", productId: "p_2" });
+    const elsewhere = await leads().upsertForPerson({
+      ...FOUND,
+      organizationId: "t_2",
+      productId: "p_2",
+    });
     const weaker = await leads().upsertForPerson({ ...FOUND, topScore: 89 });
 
     expect(results.map(({ created }) => created).toSorted()).toEqual([false, true]);
@@ -232,7 +236,7 @@ describe("LeadRepository updates on D1", () => {
 });
 
 describe("LeadRepository reads on D1", () => {
-  it("finds a lead with its person and best signal, for a founder only inside their team", async () => {
+  it("finds a lead with its person and best signal, for a founder only inside their organization", async () => {
     await seedPerson(d1.client, "ada", { name: "Ada Invented" });
     await seedOwnLead("l_1", { personId: "ada", topSignalId: "s_1" });
     await seedOwnLead("l_bare");
@@ -242,8 +246,8 @@ describe("LeadRepository reads on D1", () => {
       topSignal: { id: "s_1", text: "Invented post s_1" },
     };
 
-    await expect(leads().findByIdAndTeamId("l_1", "t_1")).resolves.toMatchObject(context);
-    await expect(leads().findByIdAndTeamId("l_1", "t_2")).resolves.toBeNull();
+    await expect(leads().findByIdAndOrganizationId("l_1", "t_1")).resolves.toMatchObject(context);
+    await expect(leads().findByIdAndOrganizationId("l_1", "t_2")).resolves.toBeNull();
     await expect(leads().findById("l_1")).resolves.toMatchObject(context);
     await expect(leads().findById("l_bare")).resolves.toMatchObject({
       person: null,
@@ -252,7 +256,7 @@ describe("LeadRepository reads on D1", () => {
     await expect(leads().findById("l_none")).resolves.toBeNull();
   });
 
-  it("lists a team's leads by score, then newest first", async () => {
+  it("lists an organization's leads by score, then newest first", async () => {
     await seedProduct(d1.client, "p_other", "t_1");
     await seedOwnLead("l_old", { topScore: 80, createdAt: new Date("2026-02-01T00:00:00Z") });
     await seedOwnLead("l_new", { topScore: 80, createdAt: new Date("2026-02-02T00:00:00Z") });
@@ -261,11 +265,16 @@ describe("LeadRepository reads on D1", () => {
     await seedLead(
       d1.client,
       "l_product",
-      { teamId: "t_1", productId: "p_other" },
+      { organizationId: "t_1", productId: "p_other" },
       { topScore: 90 },
     );
-    await seedLead(d1.client, "l_team", { teamId: "t_2", productId: "p_2" }, { topScore: 95 });
-    const open = { limit: 10, statuses: ["new", "ready"], teamId: "t_1" } as const;
+    await seedLead(
+      d1.client,
+      "l_organization",
+      { organizationId: "t_2", productId: "p_2" },
+      { topScore: 95 },
+    );
+    const open = { limit: 10, statuses: ["new", "ready"], organizationId: "t_1" } as const;
 
     const all = await leads().list(open);
     const ofProduct = await leads().list({ ...open, limit: 2, productId: "p_1" });
@@ -275,12 +284,12 @@ describe("LeadRepository reads on D1", () => {
     expect(idsOf(ofProduct)).toEqual(["l_new", "l_old"]);
   });
 
-  it("counts a paying team's leads of a window and lists the best of them", async () => {
+  it("counts a paying organization's leads of a window and lists the best of them", async () => {
     const createdSince = new Date("2026-06-01T07:00:00.000Z");
     const createdBefore = new Date("2026-06-02T07:00:00.000Z");
     const justBefore = (date: Date): Date => new Date(date.getTime() - 1);
     const window = { createdBefore, createdSince, statuses: ["new", "ready"] } as const;
-    const top = { ...window, limit: 2, teamId: "t_1" };
+    const top = { ...window, limit: 2, organizationId: "t_1" };
     await seedOwnLead("l_first", { createdAt: createdSince });
     await seedOwnLead("l_last", { createdAt: justBefore(createdBefore), topSignalId: "s_1" });
     await seedOwnLead("l_best", { createdAt: createdSince, status: "ready", topScore: 90 });
@@ -289,15 +298,18 @@ describe("LeadRepository reads on D1", () => {
     await seedOwnLead("l_won", { createdAt: createdSince, status: "won", topScore: 99 });
     await seedLead(
       d1.client,
-      "l_team",
-      { teamId: "t_2", productId: "p_2" },
+      "l_organization",
+      { organizationId: "t_2", productId: "p_2" },
       { createdAt: createdSince },
     );
 
-    await expect(leads().listTopOfPayingTeam(top)).resolves.toEqual({ count: 0, leads: [] });
+    await expect(leads().listTopOfPayingOrganization(top)).resolves.toEqual({
+      count: 0,
+      leads: [],
+    });
 
     await seedSubscription(d1.client, "t_1");
-    const { count, leads: best } = await leads().listTopOfPayingTeam(top);
+    const { count, leads: best } = await leads().listTopOfPayingOrganization(top);
 
     expect(count).toBe(3);
     expect(idsOf(best)).toEqual(["l_best", "l_last"]);
@@ -311,7 +323,12 @@ describe("LeadRepository reads on D1", () => {
     await seedOwnLead("l_a", { createdAt, statusChangedAt: since });
     await seedOwnLead("l_c", { createdAt, statusChangedAt: since });
     await seedOwnLead("l_before", { topScore: 99, statusChangedAt: new Date(since.getTime() - 1) });
-    const page = { changedAfter: since, limit: 2, statuses: ["new"], teamId: "t_1" } as const;
+    const page = {
+      changedAfter: since,
+      limit: 2,
+      statuses: ["new"],
+      organizationId: "t_1",
+    } as const;
 
     expect(idsOf(await leads().list(page))).toEqual(["l_a", "l_b"]);
     expect(idsOf(await leads().list({ ...page, skip: 2 }))).toEqual(["l_c"]);
@@ -336,8 +353,8 @@ describe("LeadRepository reads on D1", () => {
     await seedOwnLead("l_open");
     await seedLead(
       d1.client,
-      "l_team",
-      { teamId: "t_2", productId: "p_2" },
+      "l_organization",
+      { organizationId: "t_2", productId: "p_2" },
       { status: "rejected" },
     );
 
@@ -355,13 +372,18 @@ describe("LeadRepository reads on D1", () => {
     expect(ids.toSorted()).toEqual(["l_first", "l_last", "l_open", "l_second"]);
   });
 
-  it("counts a team's leads, or one product's, for every status, 0 included", async () => {
+  it("counts an organization's leads, or one product's, for every status, 0 included", async () => {
     await seedProduct(d1.client, "p_other", "t_1");
     await seedOwnLead("l_1");
     await seedOwnLead("l_2");
     await seedOwnLead("l_3", { status: "won" });
-    await seedLead(d1.client, "l_product", { teamId: "t_1", productId: "p_other" });
-    await seedLead(d1.client, "l_team", { teamId: "t_2", productId: "p_2" }, { status: "ready" });
+    await seedLead(d1.client, "l_product", { organizationId: "t_1", productId: "p_other" });
+    await seedLead(
+      d1.client,
+      "l_organization",
+      { organizationId: "t_2", productId: "p_2" },
+      { status: "ready" },
+    );
     const none = {
       new: 0,
       ready: 0,
@@ -383,7 +405,7 @@ describe("LeadRepository reads on D1", () => {
     await seedOwnLead("l_without_signal", { status: "won" });
     await seedOwnLead("l_engaging", { topSignalId: "s_engaging" });
     await seedOwnLead("l_rejected", { status: "rejected", topSignalId: "s_1" });
-    await seedLead(d1.client, "l_other", { teamId: "t_2", productId: "p_2" });
+    await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" });
 
     await expect(leads().countWithoutEngagement("p_1")).resolves.toBe(2);
   });
@@ -395,14 +417,19 @@ describe("LeadRepository.deleteByProfileUrl on D1", () => {
     await seedPerson(d1.client, "bo");
     await seedOwnLead("l_key", { personKey: ADA });
     await seedOwnLead("l_handle", { personKey: "linkedin:ada" });
-    await seedLead(d1.client, "l_person", { teamId: "t_2", productId: "p_2" }, { personId: "ada" });
+    await seedLead(
+      d1.client,
+      "l_person",
+      { organizationId: "t_2", productId: "p_2" },
+      { personId: "ada" },
+    );
     await seedOwnLead("l_bo", { personId: "bo" });
     await seedOwnLead("l_unknown");
     await d1.client.leadEvent.createMany({
       data: [
-        { teamId: "t_1", leadId: "l_key", type: "created" },
-        { teamId: "t_1", leadId: "l_key", type: "ready" },
-        { teamId: "t_2", leadId: "l_person", type: "created" },
+        { organizationId: "t_1", leadId: "l_key", type: "created" },
+        { organizationId: "t_1", leadId: "l_key", type: "ready" },
+        { organizationId: "t_2", leadId: "l_person", type: "created" },
       ],
     });
 

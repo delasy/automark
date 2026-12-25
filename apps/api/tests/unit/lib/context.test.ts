@@ -7,7 +7,7 @@ import {
   requireE2eFixtureAccess,
   requireInviteIdParam,
   requireJsonBody,
-  requireTeamIdParam,
+  requireOrganizationIdParam,
   requireUser,
 } from "../../../src/lib/context.js";
 import type { AppEnv } from "../../../src/lib/factory.js";
@@ -35,9 +35,9 @@ function makeApp(user: AppEnv["Variables"]["user"]): Hono<AppEnv> {
     return c.json({ ok: true });
   });
 
-  app.get("/teams/:teamId", (c) => {
-    const teamId = requireTeamIdParam(c);
-    return c.json({ teamId });
+  app.get("/organizations/:organizationId", (c) => {
+    const organizationId = requireOrganizationIdParam(c);
+    return c.json({ organizationId });
   });
 
   app.get("/invites/:inviteId", (c) => {
@@ -115,7 +115,7 @@ describe("requireUser", () => {
 describe("requireE2eFixtureAccess", () => {
   it("lets a request with the fixture header through", async () => {
     const res = await makeApp(null).request("/e2e", {
-      headers: { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE },
+      headers: { [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE },
     });
 
     expect(res.status).toBe(httpStatus.OK);
@@ -131,7 +131,7 @@ describe("requireE2eFixtureAccess", () => {
 
   it("throws a 403 FORBIDDEN HTTPException for a fixture header with another value", async () => {
     const res = await makeApp(null).request("/e2e", {
-      headers: { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: "full-access" },
+      headers: { [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: "full-access" },
     });
 
     expect(res.status).toBe(httpStatus.FORBIDDEN);
@@ -139,17 +139,17 @@ describe("requireE2eFixtureAccess", () => {
   });
 });
 
-describe("requireTeamIdParam", () => {
-  it("returns the teamId when it is a valid UUID", async () => {
-    const teamId = "11111111-1111-4111-8111-111111111111";
-    const res = await makeApp(null).request(`/teams/${teamId}`);
+describe("requireOrganizationIdParam", () => {
+  it("returns the organizationId when it is a valid UUID", async () => {
+    const organizationId = "11111111-1111-4111-8111-111111111111";
+    const res = await makeApp(null).request(`/organizations/${organizationId}`);
 
     expect(res.status).toBe(httpStatus.OK);
-    expect(await res.json()).toEqual({ teamId });
+    expect(await res.json()).toEqual({ organizationId });
   });
 
-  it("throws a 400 INVALID_DATA HTTPException when the teamId is not a UUID", async () => {
-    const res = await makeApp(null).request("/teams/not-a-uuid");
+  it("throws a 400 INVALID_DATA HTTPException when the organizationId is not a UUID", async () => {
+    const res = await makeApp(null).request("/organizations/not-a-uuid");
 
     expect(res.status).toBe(httpStatus.BAD_REQUEST);
     expect(await res.json()).toEqual({

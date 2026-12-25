@@ -4,7 +4,7 @@ import type { ChangelogCard } from "@huglead/shared/changelog";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useOverlayDialog } from "../../hooks/useOverlayDialog";
 import { useSidebarCollapsed } from "../../hooks/useSidebarCollapsed";
-import { useActiveTeam } from "../../providers/ActiveTeamProvider";
+import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { AppFrameContext, type AppFrame } from "./AppFrameContext";
 import { AppSidebar } from "./AppSidebar";
 import { useSidebarTrigger } from "./useSidebarTrigger";
@@ -17,7 +17,7 @@ interface AppShellProps {
 export function AppShell({ children, updateCards }: Readonly<AppShellProps>) {
   const { closeMobile, collapsed, expanded, mobileOpen, toggle, toggleShortcut } =
     useSidebarCollapsed();
-  const activeTeam = useActiveTeam();
+  const activeOrganization = useActiveOrganization();
   const panelRef = useRef<HTMLElement>(null);
   const { attachTrigger, triggerRef } = useSidebarTrigger();
 
@@ -40,7 +40,7 @@ export function AppShell({ children, updateCards }: Readonly<AppShellProps>) {
         ) : null}
 
         <AppSidebar
-          activeTeam={activeTeam}
+          activeOrganization={activeOrganization}
           collapsed={collapsed}
           mobileOpen={mobileOpen}
           onNavigate={closeMobile}

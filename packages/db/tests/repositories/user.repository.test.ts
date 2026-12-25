@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { UserRepository } from "../../src/repositories/user.repository.js";
-import { seedTeam, seedUser, seedUsers } from "../helpers/d1-fixtures.js";
+import { seedOrganization, seedUser, seedUsers } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -15,9 +15,9 @@ function users(): UserRepository {
 }
 
 describe("UserRepository on D1", () => {
-  it("reads a user by id or email and writes the image, Paddle customer and last team", async () => {
+  it("reads a user by id or email and writes the image, Paddle customer and last organization", async () => {
     await seedUser(d1.client, "u_1", { image: "https://example.com/old.png" });
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
 
     await expect(users().findById("u_1")).resolves.toMatchObject({ email: "u_1@example.com" });
     await expect(users().findByEmail("u_1@example.com")).resolves.toMatchObject({ id: "u_1" });
@@ -26,26 +26,26 @@ describe("UserRepository on D1", () => {
 
     await users().updateImage("u_1", null);
     await users().setPaddleCustomerId("u_1", "ctm_1");
-    await users().updateLastTeam("u_1", "t_1");
+    await users().updateLastOrganization("u_1", "t_1");
     await expect(users().findById("u_1")).resolves.toMatchObject({
       image: null,
       paddleCustomerId: "ctm_1",
-      lastTeamId: "t_1",
+      lastOrganizationId: "t_1",
     });
 
     await users().updateImage("u_1", "https://example.com/new.png");
-    await users().updateLastTeam("u_1", null);
+    await users().updateLastOrganization("u_1", null);
     await expect(users().findById("u_1")).resolves.toMatchObject({
       image: "https://example.com/new.png",
-      lastTeamId: null,
+      lastOrganizationId: null,
     });
   });
 
   it(
-    "leaves the same last team as the connect or disconnect update it replaced, for any sequence of teams",
+    "leaves the same last organization as the connect or disconnect update it replaced, for any sequence of organizations",
     async () => {
-      await seedTeam(d1.client, "t_live");
-      await seedTeam(d1.client, "t_deleted", { deletedAt: DELETED_AT });
+      await seedOrganization(d1.client, "t_live");
+      await seedOrganization(d1.client, "t_deleted", { deletedAt: DELETED_AT });
       let run = 0;
 
       await fc.assert(
@@ -57,12 +57,15 @@ describe("UserRepository on D1", () => {
             const viaConnect = `u_connect${String(run)}`;
             await seedUsers(d1.client, [{ id: viaRepository }, { id: viaConnect }]);
 
-            for (const teamId of steps) {
-              await users().updateLastTeam(viaRepository, teamId);
+            for (const organizationId of steps) {
+              await users().updateLastOrganization(viaRepository, organizationId);
               await d1.client.user.update({
                 where: { id: viaConnect },
                 data: {
-                  lastTeam: teamId === null ? { disconnect: true } : { connect: { id: teamId } },
+                  lastOrganization:
+                    organizationId === null
+                      ? { disconnect: true }
+                      : { connect: { id: organizationId } },
                 },
               });
 
@@ -70,7 +73,7 @@ describe("UserRepository on D1", () => {
                 users().findById(viaRepository),
                 users().findById(viaConnect),
               ]);
-              expect(updated?.lastTeamId).toBe(connected?.lastTeamId);
+              expect(updated?.lastOrganizationId).toBe(connected?.lastOrganizationId);
             }
           },
         ),
@@ -80,23 +83,23 @@ describe("UserRepository on D1", () => {
     PROPERTY_TIMEOUT_MS,
   );
 
-  it("refuses a last team that doesn't exist, keeping the one set before", async () => {
+  it("refuses a last organization that doesn't exist, keeping the one set before", async () => {
     await seedUser(d1.client, "u_1");
-    await seedTeam(d1.client, "t_1");
-    await users().updateLastTeam("u_1", "t_1");
+    await seedOrganization(d1.client, "t_1");
+    await users().updateLastOrganization("u_1", "t_1");
 
-    await expect(users().updateLastTeam("u_1", "t_missing")).rejects.toMatchObject({
+    await expect(users().updateLastOrganization("u_1", "t_missing")).rejects.toMatchObject({
       code: "P2003",
     });
-    await expect(users().findById("u_1")).resolves.toMatchObject({ lastTeamId: "t_1" });
+    await expect(users().findById("u_1")).resolves.toMatchObject({ lastOrganizationId: "t_1" });
   });
 
-  it("sets the last team in one statement", async () => {
+  it("sets the last organization in one statement", async () => {
     await seedUser(d1.client, "u_1");
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     d1.resetStatements();
 
-    await users().updateLastTeam("u_1", "t_1");
+    await users().updateLastOrganization("u_1", "t_1");
 
     expect(d1.statements).toHaveLength(1);
   });

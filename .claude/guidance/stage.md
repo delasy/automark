@@ -11,7 +11,7 @@ How much risk a change may carry depends on how many people use the product. Rea
 
 ## Protected areas
 
-At every stage, auth and sessions, billing and Paddle webhooks, permissions (team roles, invites, cross-team access), data loss and security get full care: tests at the right layer, a blocker for any reviewer finding, and no merge on a known defect. Everything else is fixed forward below `established`.
+At every stage, auth and sessions, billing and Paddle webhooks, permissions (organization roles, invites, cross-organization access), data loss and security get full care: tests at the right layer, a blocker for any reviewer finding, and no merge on a known defect. Everything else is fixed forward below `established`.
 
 ## Policy
 

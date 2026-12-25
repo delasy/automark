@@ -11,6 +11,7 @@ import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { lookUpCompetitorPages, publicCompetitorDomain } from "./competitors.js";
 import { profileConstants } from "./constants.js";
+import { findOrganizationProduct } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
 import {
   BUYER_KINDS,
@@ -20,7 +21,6 @@ import {
   roomIn,
   watchedCompetitor,
 } from "./searches.js";
-import { findTeamProduct } from "./team-product.js";
 
 type Competitor = Product["competitors"][number];
 
@@ -156,7 +156,7 @@ async function storeCompetitors<T extends CompetitorChange>(
       return { change, product: stored };
     }
 
-    current = await findTeamProduct(product.teamId, product.id);
+    current = await findOrganizationProduct(product.organizationId, product.id);
   }
 
   throw new Error(`The competitors of product ${product.id} kept changing`);
@@ -344,7 +344,7 @@ async function addCompetitors(
     })),
   );
   const { change, product: stored } = await storeCompetitors(
-    await findTeamProduct(product.teamId, product.id),
+    await findOrganizationProduct(product.organizationId, product.id),
     (known) => withFound(known, results),
   );
   const live = new Set(liveOf(subscriptions).map(({ query }) => query.fingerprint));

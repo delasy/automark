@@ -38,7 +38,7 @@ const socialSignInResponseSchema = z.object({ url: z.url(), redirect: z.boolean(
 
 let ingest: PosthogIngest;
 let inviterId: string;
-let teamId: string;
+let organizationId: string;
 
 const createdEmails = new Set<string>();
 
@@ -127,14 +127,14 @@ beforeAll(async () => {
   });
   inviterId = inviter.id;
 
-  const team = await prisma.team.create({
+  const organization = await prisma.organization.create({
     data: {
-      name: "PostHog Invite Team",
+      name: "PostHog Invite Organization",
       slug: `ph${randomUUID().slice(0, 8)}`,
       members: { create: [{ userId: inviterId, role: "owner" }] },
     },
   });
-  teamId = team.id;
+  organizationId = organization.id;
 });
 
 beforeEach(() => {
@@ -146,7 +146,7 @@ beforeEach(() => {
 afterEach(async () => {
   await settleBackgroundWork();
   vi.unstubAllGlobals();
-  await prisma.teamInvite.deleteMany({ where: { teamId } });
+  await prisma.organizationInvite.deleteMany({ where: { organizationId } });
 
   for (const email of createdEmails) {
     const user = await prisma.user.findFirst({ where: { email } });
@@ -162,8 +162,8 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await prisma.teamMember.deleteMany({ where: { teamId } });
-  await prisma.team.deleteMany({ where: { id: teamId } });
+  await prisma.organizationMember.deleteMany({ where: { organizationId } });
+  await prisma.organization.deleteMany({ where: { id: organizationId } });
   await prisma.user.deleteMany({ where: { id: inviterId } });
   await prisma.$disconnect();
 });
@@ -212,11 +212,11 @@ describe("POST /api/auth/sign-up/email reports user_signed_up (integration)", ()
     });
   });
 
-  it("flags a signup whose email has a pending team invite as invited", async () => {
+  it("flags a signup whose email has a pending organization invite as invited", async () => {
     const email = makeEmail();
-    await prisma.teamInvite.create({
+    await prisma.organizationInvite.create({
       data: {
-        teamId,
+        organizationId,
         email,
         role: "member",
         token: `tok-${randomUUID()}`,
@@ -233,9 +233,9 @@ describe("POST /api/auth/sign-up/email reports user_signed_up (integration)", ()
 
   it("does not count an invite that was already accepted", async () => {
     const email = makeEmail();
-    await prisma.teamInvite.create({
+    await prisma.organizationInvite.create({
       data: {
-        teamId,
+        organizationId,
         email,
         role: "member",
         token: `tok-${randomUUID()}`,

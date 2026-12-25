@@ -77,7 +77,7 @@ describe("isBrowserNoiseError", () => {
 
   it.each([
     { label: "an Error without a stack", error: errorWithStack("boom", undefined) },
-    { label: "another NotFoundError", error: domError("No such team") },
+    { label: "another NotFoundError", error: domError("No such organization") },
     { label: "an unrelated string", error: "Network request failed" },
     {
       label: "an error of ours that only mentions a script error",

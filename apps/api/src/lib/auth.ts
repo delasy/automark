@@ -39,7 +39,7 @@ function reportSignup(user: UserCreatedParams): void {
     uuid: derivedUuid(event, user.userId),
     timestamp: user.createdAt,
     properties: {
-      invited: await repositories.teamInvite.hasUnexpiredPendingForEmail(user.email),
+      invited: await repositories.organizationInvite.hasUnexpiredPendingForEmail(user.email),
       method: user.method,
       $set: { email: user.email, name: user.name },
     },

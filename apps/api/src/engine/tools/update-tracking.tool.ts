@@ -2,7 +2,7 @@ import { productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { changeTracking, type SkippedItem } from "../profile/change-tracking.js";
 import { profileConstants } from "../profile/constants.js";
-import { changeProduct, productAnswer, productIdSchema } from "../profile/team-product.js";
+import { changeProduct, productAnswer, productIdSchema } from "../profile/organization-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
@@ -61,8 +61,8 @@ export const updateTrackingTool = defineTool({
     ),
   hints: { readOnly: false, destructive: true },
   requiresPlan: true,
-  handler: async ({ teamId }, input) =>
-    changeProduct(teamId, input.product_id, async (product) => {
+  handler: async ({ organizationId }, input) =>
+    changeProduct(organizationId, input.product_id, async (product) => {
       const { product: changed, skipped } = await changeTracking(product, {
         addCompetitors: input.add_competitors ?? [],
         addPhrases: input.add_phrases ?? [],

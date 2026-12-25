@@ -1,57 +1,76 @@
-import { authStorageStatePath, e2e, e2eBaseTeamSlug, httpStatus } from "@huglead/shared/constants";
-import { TeamListResponseSchema, TeamResponseSchema, type TeamDto } from "@huglead/shared/dtos";
+import {
+  authStorageStatePath,
+  e2e,
+  e2eBaseOrganizationSlug,
+  httpStatus,
+} from "@huglead/shared/constants";
+import {
+  OrganizationListResponseSchema,
+  OrganizationResponseSchema,
+  type OrganizationDto,
+} from "@huglead/shared/dtos";
 import type { APIRequestContext } from "@playwright/test";
 import { request as apiRequest, expect, test as setup } from "@playwright/test";
 import { apiBaseUrl, webOrigin } from "./fixtures";
 
-async function listTeams(ctx: APIRequestContext): Promise<ReadonlyArray<TeamDto>> {
-  const res = await ctx.get("/api/teams");
+async function listOrganizations(ctx: APIRequestContext): Promise<ReadonlyArray<OrganizationDto>> {
+  const res = await ctx.get("/api/organizations");
   expect(res.ok()).toBeTruthy();
-  return TeamListResponseSchema.parse(await res.json()).data;
+  return OrganizationListResponseSchema.parse(await res.json()).data;
 }
 
-async function createBaseTeam(
+async function createBaseOrganization(
   ctx: APIRequestContext,
   name: string,
   slug: string,
-): Promise<TeamDto> {
-  const res = await ctx.post("/api/teams", {
+): Promise<OrganizationDto> {
+  const res = await ctx.post("/api/organizations", {
     data: { name, slug },
-    headers: { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE },
+    headers: { [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE },
   });
 
-  expect(res.status(), `creating the base team ${slug} failed: ${await res.text()}`).toBe(
+  expect(res.status(), `creating the base organization ${slug} failed: ${await res.text()}`).toBe(
     httpStatus.CREATED,
   );
-  return TeamResponseSchema.parse(await res.json()).data;
+  return OrganizationResponseSchema.parse(await res.json()).data;
 }
 
-async function restoreBaseSubscription(ctx: APIRequestContext, team: TeamDto): Promise<void> {
-  const res = await ctx.put(`/api/e2e/teams/${team.id}/subscription`, {
+async function restoreBaseSubscription(
+  ctx: APIRequestContext,
+  organization: OrganizationDto,
+): Promise<void> {
+  const res = await ctx.put(`/api/e2e/organizations/${organization.id}/subscription`, {
     data: { status: "active" },
-    headers: { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE },
+    headers: { [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE },
   });
 
-  expect(res.ok(), `restoring the base team ${team.slug} failed: ${await res.text()}`).toBeTruthy();
+  expect(
+    res.ok(),
+    `restoring the base organization ${organization.slug} failed: ${await res.text()}`,
+  ).toBeTruthy();
 }
 
-async function resetToBaseTeam(ctx: APIRequestContext, index: number, name: string): Promise<void> {
-  const slug = e2eBaseTeamSlug(index);
-  const teams = await listTeams(ctx);
-  const reused = teams.find((team) => team.slug === slug);
-  const base = reused ?? (await createBaseTeam(ctx, name, slug));
+async function resetToBaseOrganization(
+  ctx: APIRequestContext,
+  index: number,
+  name: string,
+): Promise<void> {
+  const slug = e2eBaseOrganizationSlug(index);
+  const organizations = await listOrganizations(ctx);
+  const reused = organizations.find((organization) => organization.slug === slug);
+  const base = reused ?? (await createBaseOrganization(ctx, name, slug));
 
   if (reused !== undefined) {
     await restoreBaseSubscription(ctx, reused);
   }
 
-  for (const team of teams) {
-    if (team.id !== base.id && team.viewerRole === "owner") {
-      await ctx.delete(`/api/teams/${team.id}`);
+  for (const organization of organizations) {
+    if (organization.id !== base.id && organization.viewerRole === "owner") {
+      await ctx.delete(`/api/organizations/${organization.id}`);
     }
   }
 
-  const seen = await ctx.post(`/api/teams/${base.id}/seen`);
+  const seen = await ctx.post(`/api/organizations/${base.id}/seen`);
   expect(seen.ok()).toBeTruthy();
 }
 
@@ -85,7 +104,7 @@ setup("authenticate", async ({}, testInfo) => {
         });
 
         expect(res.ok()).toBeTruthy();
-        await resetToBaseTeam(ctx, index, `${user.name}'s Team`);
+        await resetToBaseOrganization(ctx, index, `${user.name}'s Organization`);
         await ctx.storageState({ path: authStorageStatePath(index) });
       } finally {
         await ctx.dispose();

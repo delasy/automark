@@ -8,6 +8,6 @@ export const storageKeys = {
 
 export type StorageKey = string;
 
-export function teamPlanActivationPendingKey(teamId: string): StorageKey {
-  return `huglead_team_plan_activation_pending_v1_${teamId}`;
+export function organizationPlanActivationPendingKey(organizationId: string): StorageKey {
+  return `huglead_organization_plan_activation_pending_v1_${organizationId}`;
 }

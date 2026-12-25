@@ -3,7 +3,7 @@ import { emails, httpStatus, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
-import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import {
   acmePage,
@@ -20,7 +20,7 @@ import {
   vendorFailure,
   whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
-import { resetEngine, seedTeam } from "../helpers/engine-source.js";
+import { resetEngine, seedOrganization } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 
 type MockLookup = (hostname: string) => Promise<LookupAddress[]>;
@@ -49,21 +49,21 @@ const INVISIBLE = "\u200B\u202E";
 const DescribedSchema = z.object({ description: z.literal(DESCRIPTION) });
 const LINKEDIN_PAGE = "https://www.linkedin.com/company/Rival/?trk=site";
 
-let team: ToolTeam;
+let organization: ToolOrganization;
 
 function setProduct(input: Record<string, unknown> = {}) {
-  return setProductTool.call(team, { website: WEBSITE, ...input });
+  return setProductTool.call(organization, { website: WEBSITE, ...input });
 }
 
 function getProduct(input: Record<string, unknown> = {}) {
-  return getProductTool.call(team, input);
+  return getProductTool.call(organization, input);
 }
 
 async function storedProduct() {
-  const [product] = await storedProducts(team);
+  const [product] = await storedProducts(organization);
 
   if (product === undefined) {
-    throw new Error("The team has no product");
+    throw new Error("The organization has no product");
   }
 
   return product;
@@ -74,7 +74,7 @@ async function seedProduct(
 ): Promise<string> {
   const { id } = await prisma.product.create({
     data: {
-      teamId: team.teamId,
+      organizationId: organization.organizationId,
       url: null,
       name: "Acme",
       competitors: [],
@@ -88,11 +88,13 @@ async function seedProduct(
 }
 
 function whileNextProductIsAdded(run: () => Promise<unknown>): void {
-  const create = repositories.product.createIfTeamHasNone.bind(repositories.product);
-  vi.spyOn(repositories.product, "createIfTeamHasNone").mockImplementationOnce(async (...input) => {
-    await run();
-    return create(...input);
-  });
+  const create = repositories.product.createIfOrganizationHasNone.bind(repositories.product);
+  vi.spyOn(repositories.product, "createIfOrganizationHasNone").mockImplementationOnce(
+    async (...input) => {
+      await run();
+      return create(...input);
+    },
+  );
 }
 
 async function expectAnotherRefused(
@@ -122,7 +124,7 @@ beforeEach(async () => {
   mockReportError.mockClear();
   installFetchRoutes();
   await resetEngine();
-  team = { teamId: await seedTeam("founder"), userId: "user-1" };
+  organization = { organizationId: await seedOrganization("founder"), userId: "user-1" };
 });
 
 afterEach(() => {
@@ -146,7 +148,7 @@ describe("set_product on D1 (integration)", () => {
       check_again_in_seconds: 60,
       next_step: expect.stringContaining("get_product"),
     });
-    await expect(storedProducts(team)).resolves.toMatchObject([
+    await expect(storedProducts(organization)).resolves.toMatchObject([
       {
         url: "https://www.acme.example/studio",
         name: "acme.example",
@@ -177,7 +179,7 @@ describe("set_product on D1 (integration)", () => {
       });
     }
 
-    await expect(storedProducts(team)).resolves.toEqual([]);
+    await expect(storedProducts(organization)).resolves.toEqual([]);
     expect(sentJobs).toEqual([]);
   });
 
@@ -189,7 +191,7 @@ describe("set_product on D1 (integration)", () => {
       code: "invalid_input",
       message: expect.stringMatching(/check the address.*description/is),
     });
-    await expect(storedProducts(team)).resolves.toEqual([]);
+    await expect(storedProducts(organization)).resolves.toEqual([]);
 
     await expect(setProduct({ description: DESCRIPTION })).resolves.toMatchObject({
       status: "working",
@@ -215,7 +217,7 @@ describe("set_product on D1 (integration)", () => {
       await expect(setProduct({ website })).resolves.toMatchObject({ status: "working" });
     }
 
-    await expect(storedProducts(team)).resolves.toHaveLength(1);
+    await expect(storedProducts(organization)).resolves.toHaveLength(1);
     expect(sentJobs).toHaveLength(1);
   });
 
@@ -225,29 +227,33 @@ describe("set_product on D1 (integration)", () => {
     { website: "acme.example:8443", status: "needs_description" },
     { website: "shop.acme.example", status: "paused" },
   ] as const)(
-    "refuses $website for a team whose product is $status, and changes nothing",
+    "refuses $website for an organization whose product is $status, and changes nothing",
     async ({ status, website }) => {
       await setProduct();
-      await changeProducts(team, { name: "Studio Ledger", status });
-      const before = await storedProducts(team);
+      await changeProducts(organization, { name: "Studio Ledger", status });
+      const before = await storedProducts(organization);
       sentJobs.length = 0;
 
       await expectAnotherRefused(["Studio Ledger"], { website, description: DESCRIPTION });
 
-      await expect(storedProducts(team)).resolves.toEqual(before);
+      await expect(storedProducts(organization)).resolves.toEqual(before);
       expect(sentJobs).toEqual([]);
     },
   );
 
   it("refuses the website its product had before", async () => {
     await setProduct();
-    await changeProducts(team, { name: "Acme", status: "ready", url: "https://moved.example" });
-    const before = await storedProducts(team);
+    await changeProducts(organization, {
+      name: "Acme",
+      status: "ready",
+      url: "https://moved.example",
+    });
+    const before = await storedProducts(organization);
     sentJobs.length = 0;
 
     await expectAnotherRefused(["Acme"]);
 
-    await expect(storedProducts(team)).resolves.toEqual(before);
+    await expect(storedProducts(organization)).resolves.toEqual(before);
     expect(sentJobs).toEqual([]);
   });
 
@@ -256,7 +262,7 @@ describe("set_product on D1 (integration)", () => {
 
     const answer = await setProduct({ website: "www.acme.example/" });
 
-    const products = await storedProducts(team);
+    const products = await storedProducts(organization);
     expect(products).toMatchObject([{ url: WEBSITE, status: "building" }]);
     expect(answer).toMatchObject({ status: "working", product_id: products[0]?.id });
     expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
@@ -267,7 +273,7 @@ describe("set_product on D1 (integration)", () => {
 
     await expectAnotherRefused(["other.example"]);
 
-    const products = await storedProducts(team);
+    const products = await storedProducts(organization);
     expect(products).toMatchObject([{ url: "https://other.example", status: "building" }]);
     expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
   });
@@ -280,7 +286,7 @@ describe("set_product on D1 (integration)", () => {
       given.names.map(async (name) => setProduct({ website: `${name}.example` })),
     );
 
-    const products = await storedProducts(team);
+    const products = await storedProducts(organization);
     expect(products).toHaveLength(1);
     expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
     expect(results.filter(({ status }) => status === "fulfilled")).toEqual(
@@ -298,7 +304,7 @@ describe("set_product on D1 (integration)", () => {
   });
 
   it("gives up without a job when the product can never be added", async () => {
-    vi.spyOn(repositories.product, "createIfTeamHasNone").mockResolvedValue(false);
+    vi.spyOn(repositories.product, "createIfOrganizationHasNone").mockResolvedValue(false);
 
     await expect(setProduct()).rejects.toThrow("kept changing");
 
@@ -307,32 +313,34 @@ describe("set_product on D1 (integration)", () => {
 
   it("answers for the product that was given the website later, and adds none", async () => {
     await setProduct();
-    await changeProducts(team, { status: "ready", url: "https://www.acme.example/studio" });
+    await changeProducts(organization, { status: "ready", url: "https://www.acme.example/studio" });
     const { id } = await storedProduct();
     await seedProduct();
-    const before = await storedProducts(team);
+    const before = await storedProducts(organization);
     sentJobs.length = 0;
 
     await expect(
       setProduct({ website: "http://acme.example/studio/?ref=ad" }),
     ).resolves.toMatchObject({ status: "ready", product_id: id });
 
-    await expect(storedProducts(team)).resolves.toEqual(before);
+    await expect(storedProducts(organization)).resolves.toEqual(before);
     expect(sentJobs).toEqual([]);
   });
 
   it("adds the product again when it is deleted right after it is added", async () => {
-    const find = repositories.product.findByIdAndTeamId.bind(repositories.product);
-    vi.spyOn(repositories.product, "findByIdAndTeamId").mockImplementationOnce(async (...input) => {
-      await prisma.product.deleteMany({ where: { teamId: team.teamId } });
-      return find(...input);
-    });
+    const find = repositories.product.findByIdAndOrganizationId.bind(repositories.product);
+    vi.spyOn(repositories.product, "findByIdAndOrganizationId").mockImplementationOnce(
+      async (...input) => {
+        await prisma.product.deleteMany({ where: { organizationId: organization.organizationId } });
+        return find(...input);
+      },
+    );
 
     const answer = await setProduct();
 
     const { id: productId } = await storedProduct();
     expect(answer).toMatchObject({ status: "working", product_id: productId });
-    await expect(storedProducts(team)).resolves.toMatchObject([
+    await expect(storedProducts(organization)).resolves.toMatchObject([
       { url: WEBSITE, status: "building" },
     ]);
     expect(sentJobs).toEqual([{ type: "profile.build", productId }]);
@@ -340,13 +348,15 @@ describe("set_product on D1 (integration)", () => {
 
   it("adds the product again when the one to build again is deleted first", async () => {
     await setProduct();
-    await changeProducts(team, { status: "needs_description" });
+    await changeProducts(organization, { status: "needs_description" });
     sentJobs.length = 0;
-    whileNextProductIsChanged(() => prisma.product.deleteMany({ where: { teamId: team.teamId } }));
+    whileNextProductIsChanged(() =>
+      prisma.product.deleteMany({ where: { organizationId: organization.organizationId } }),
+    );
 
     const answer = await setProduct({ description: DESCRIPTION });
 
-    const products = await storedProducts(team);
+    const products = await storedProducts(organization);
     expect(products).toMatchObject([
       { url: WEBSITE, status: "building", description: DESCRIPTION },
     ]);
@@ -356,7 +366,7 @@ describe("set_product on D1 (integration)", () => {
 
   it("refuses when the product to build again is given another website first", async () => {
     await setProduct();
-    await changeProducts(team, { name: "Acme", status: "needs_description" });
+    await changeProducts(organization, { name: "Acme", status: "needs_description" });
     const { id } = await storedProduct();
     sentJobs.length = 0;
     whileNextProductIsChanged(() =>
@@ -365,7 +375,7 @@ describe("set_product on D1 (integration)", () => {
 
     await expectAnotherRefused(["Acme"], { description: DESCRIPTION });
 
-    await expect(storedProducts(team)).resolves.toMatchObject([
+    await expect(storedProducts(organization)).resolves.toMatchObject([
       { id, url: "https://other.example", status: "needs_description", description: null },
     ]);
     expect(sentJobs).toEqual([]);
@@ -381,13 +391,13 @@ describe("set_product on D1 (integration)", () => {
       const id = await seedProduct({ name: "Studio Ledger" });
       const typed = { offer: "Keeps the books of small studios", icp: "Small studios" };
       await repositories.product.update(id, typed);
-      await changeProducts(team, { status, updatedAt: minutesAgo(age) });
+      await changeProducts(organization, { status, updatedAt: minutesAgo(age) });
 
       await expect(
         setProduct({ website: "www.acme.example/?ref=ad", description }),
       ).resolves.toMatchObject({ status: "working", product_id: id });
 
-      await expect(storedProducts(team)).resolves.toMatchObject([
+      await expect(storedProducts(organization)).resolves.toMatchObject([
         {
           ...typed,
           id,
@@ -405,24 +415,24 @@ describe("set_product on D1 (integration)", () => {
     "gives no website to a %s product that has none",
     async (status) => {
       await seedProduct();
-      await changeProducts(team, { status });
-      const before = await storedProducts(team);
+      await changeProducts(organization, { status });
+      const before = await storedProducts(organization);
 
       await expectAnotherRefused(["Acme"]);
 
-      await expect(storedProducts(team)).resolves.toEqual(before);
+      await expect(storedProducts(organization)).resolves.toEqual(before);
       expect(sentJobs).toEqual([]);
     },
   );
 
   it("stores one of two websites given to the only product at the same moment", async () => {
     const id = await seedProduct();
-    await changeProducts(team, { status: "needs_description" });
+    await changeProducts(organization, { status: "needs_description" });
     whileNextProductIsChanged(() => setProduct({ website: "first.example" }));
 
     await expectAnotherRefused(["Acme"], { website: "second.example" });
 
-    await expect(storedProducts(team)).resolves.toMatchObject([
+    await expect(storedProducts(organization)).resolves.toMatchObject([
       { id, url: "https://first.example", status: "building" },
     ]);
     expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
@@ -430,7 +440,7 @@ describe("set_product on D1 (integration)", () => {
 
   it("gives up without a job when the product keeps changing", async () => {
     await setProduct();
-    await changeProducts(team, { status: "needs_description" });
+    await changeProducts(organization, { status: "needs_description" });
     sentJobs.length = 0;
     vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValue(null);
 
@@ -441,7 +451,7 @@ describe("set_product on D1 (integration)", () => {
 
   it("fails without a job when the product cannot be created", async () => {
     const failure = new Error("D1 lost");
-    vi.spyOn(repositories.product, "createIfTeamHasNone").mockRejectedValueOnce(failure);
+    vi.spyOn(repositories.product, "createIfOrganizationHasNone").mockRejectedValueOnce(failure);
 
     await expect(setProduct()).rejects.toBe(failure);
 
@@ -452,7 +462,7 @@ describe("set_product on D1 (integration)", () => {
     "leaves a %s product alone and answers like get_product",
     async (status) => {
       await setProduct();
-      await changeProducts(team, { status, offer: "Reminds late payers" });
+      await changeProducts(organization, { status, offer: "Reminds late payers" });
       sentJobs.length = 0;
       const before = await storedProduct();
 
@@ -467,12 +477,12 @@ describe("set_product on D1 (integration)", () => {
 
   it("starts a build again after 10 minutes without a change, shown as delayed until then", async () => {
     await setProduct();
-    await changeProducts(team, { updatedAt: minutesAgo(9), offer: "Reminds late payers" });
+    await changeProducts(organization, { updatedAt: minutesAgo(9), offer: "Reminds late payers" });
     await expect(getProduct()).resolves.toMatchObject({ status: "working" });
     await setProduct();
     expect(sentJobs).toHaveLength(1);
 
-    await changeProducts(team, { updatedAt: minutesAgo(10) });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
     const { id: productId } = await storedProduct();
     await expect(getProduct()).resolves.toEqual({
       status: "delayed",
@@ -484,7 +494,7 @@ describe("set_product on D1 (integration)", () => {
     expect(sentJobs).toHaveLength(2);
     await expect(storedProduct()).resolves.toMatchObject({ offer: "Reminds late payers" });
 
-    await changeProducts(team, { updatedAt: minutesAgo(10) });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
     await setProduct({ description: DESCRIPTION });
     expect(sentJobs).toHaveLength(3);
     await expect(storedProduct()).resolves.toMatchObject({ description: DESCRIPTION, offer: "" });
@@ -511,7 +521,7 @@ describe("get_product on D1 (integration)", () => {
 
     await setProduct();
     await seedProduct({ name: "other.example", url: "https://other.example" });
-    const [first, second] = await storedProducts(team);
+    const [first, second] = await storedProducts(organization);
 
     await expect(getProduct()).resolves.toEqual({
       status: "choose_product",
@@ -529,7 +539,7 @@ describe("get_product on D1 (integration)", () => {
 
   it("asks for the website of a delayed product without one, and shows it as null in a choice", async () => {
     const id = await seedProduct();
-    await changeProducts(team, { updatedAt: minutesAgo(10) });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
 
     const delayed = await getProduct();
 
@@ -547,10 +557,10 @@ describe("get_product on D1 (integration)", () => {
     });
   });
 
-  it("answers for another team's product as for one that does not exist", async () => {
+  it("answers for another organization's product as for one that does not exist", async () => {
     await setProduct();
     const { id } = await storedProduct();
-    team = { ...team, teamId: await seedTeam("stranger") };
+    organization = { ...organization, organizationId: await seedOrganization("stranger") };
 
     const refusals = await Promise.allSettled([
       getProduct({ product_id: id }),
@@ -705,8 +715,8 @@ describe("building a profile on D1 (integration)", () => {
     answerModel({ ...acmeProfile, competitors: [] });
     await setProduct();
     await seedProduct({ description: DESCRIPTION });
-    await changeProducts(team, { name: "Studio Ledger" });
-    const products = await storedProducts(team);
+    await changeProducts(organization, { name: "Studio Ledger" });
+    const products = await storedProducts(organization);
     sentJobs.splice(
       0,
       Infinity,
@@ -716,7 +726,7 @@ describe("building a profile on D1 (integration)", () => {
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged", "acknowledged"]);
 
     const built = { status: "ready", name: "Studio Ledger", offer: acmeProfile.offer };
-    await expect(storedProducts(team)).resolves.toMatchObject([built, built]);
+    await expect(storedProducts(organization)).resolves.toMatchObject([built, built]);
   });
 
   it("keeps a profile the user typed, and gives it templates and searches", async () => {
@@ -724,7 +734,7 @@ describe("building a profile on D1 (integration)", () => {
     answerModel(acmeProfile);
     await setProduct();
     const typed = { name: "Studio Ledger", offer: "Keeps the books of small studios" };
-    await changeProducts(team, typed);
+    await changeProducts(organization, typed);
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
@@ -753,7 +763,7 @@ describe("building a profile on D1 (integration)", () => {
       painPoints: ["earlier pain"],
       exclusions: ["agencies"],
     });
-    await changeProducts(team, { updatedAt: minutesAgo(10) });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
 
     await setProduct({ description: DESCRIPTION });
     await deliverBuildJobs();
@@ -872,7 +882,7 @@ describe("building a profile on D1 (integration)", () => {
       },
     });
     await setProduct();
-    const other = { ...team, teamId: await seedTeam("bystander") };
+    const other = { ...organization, organizationId: await seedOrganization("bystander") };
     await setProductTool.call(other, { website: WEBSITE });
     const [bystander] = await storedProducts(other);
     sentJobs.length = 1;
@@ -1022,7 +1032,7 @@ describe("building a profile on D1 (integration)", () => {
           return described;
         }
 
-        await changeProducts(team, { updatedAt: minutesAgo(10) });
+        await changeProducts(organization, { updatedAt: minutesAgo(10) });
         await setProduct({ description: DESCRIPTION });
 
         if (restarted === "finished") {
@@ -1055,7 +1065,7 @@ describe("building a profile on D1 (integration)", () => {
     const { messageTemplate } = repositories;
     const createMissing = messageTemplate.createMissing.bind(messageTemplate);
     vi.spyOn(messageTemplate, "createMissing").mockImplementationOnce(async (...input) => {
-      await changeProducts(team, { updatedAt: minutesAgo(10) });
+      await changeProducts(organization, { updatedAt: minutesAgo(10) });
       await setProduct({ description: DESCRIPTION });
       return createMissing(...input);
     });
@@ -1077,7 +1087,13 @@ describe("building a profile on D1 (integration)", () => {
     await setProduct();
     const { id: productId } = await storedProduct();
     await repositories.messageTemplate.createMissing([
-      { ...team, channel: "reply", instructions: "Earlier", productId, text: "Earlier {signal}" },
+      {
+        ...organization,
+        channel: "reply",
+        instructions: "Earlier",
+        productId,
+        text: "Earlier {signal}",
+      },
     ]);
 
     await deliverBuildJobs();

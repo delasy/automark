@@ -1,17 +1,17 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { httpStatus } from "@huglead/shared/constants";
-import type { TeamInvitePreviewResponse } from "@huglead/shared/dtos";
+import type { OrganizationInvitePreviewResponse } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppEnv } from "../../../src/lib/factory.js";
-import type { TeamRosterService } from "../../../src/services/team-roster.service.js";
+import type { OrganizationRosterService } from "../../../src/services/organization-roster.service.js";
 
 const { mockPreview } = vi.hoisted(() => ({
-  mockPreview: vi.fn<TeamRosterService["preview"]>(),
+  mockPreview: vi.fn<OrganizationRosterService["preview"]>(),
 }));
 
 vi.mock("../../../src/services/index.js", () => ({
-  teamRosterService: { preview: mockPreview },
+  organizationRosterService: { preview: mockPreview },
 }));
 
 const { invitesPreviewRoute, invitesPreviewHandler } =
@@ -21,7 +21,7 @@ const TOKEN = "tok_secret_value";
 
 const previewRow = {
   id: "ti_1",
-  teamId: "t_1",
+  organizationId: "t_1",
   email: "invitee@example.com",
   role: "member" as const,
   token: TOKEN,
@@ -32,7 +32,7 @@ const previewRow = {
   expiresAt: new Date("2099-01-01T00:00:00.000Z"),
   acceptedAt: null,
   invitedBy: { name: "Alice" },
-  team: { name: "Alpha" },
+  organization: { name: "Alpha" },
 };
 
 function makeApp() {
@@ -71,7 +71,7 @@ describe("GET /api/invites/:token", () => {
     const res = await makeApp().request(`/api/invites/${TOKEN}`);
 
     expect(res.status).toBe(httpStatus.OK);
-    const json = (await res.json()) as TeamInvitePreviewResponse;
+    const json = (await res.json()) as OrganizationInvitePreviewResponse;
     expect(json.data.expired).toBe(true);
     expect(json.data.alreadyAccepted).toBe(true);
   });

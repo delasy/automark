@@ -3,8 +3,8 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { ToolError, type Tool, type ToolResult } from "../engine/tools/define-tool.js";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";
-import { teamPlanService, teamService } from "../services/index.js";
-import { TeamAccessRestrictedError } from "../services/team-plan.service.js";
+import { organizationPlanService, organizationService } from "../services/index.js";
+import { OrganizationAccessRestrictedError } from "../services/organization-plan.service.js";
 
 const CHECKOUT_ANSWER: ToolResult = {
   plan: "none",
@@ -27,17 +27,17 @@ function refuseWith(message: string): CallToolResult {
 }
 
 async function runTool(tool: Tool, userId: string, input: unknown): Promise<ToolResult> {
-  const team = await teamService.resolveLandingTeamWithAccess(userId);
+  const organization = await organizationService.resolveLandingOrganizationWithAccess(userId);
 
-  if (team === null) {
+  if (organization === null) {
     return CHECKOUT_ANSWER;
   }
 
   if (tool.requiresPlan) {
-    teamPlanService.assertAccessible(team);
+    organizationPlanService.assertAccessible(organization);
   }
 
-  return tool.call({ teamId: team.id, userId }, input);
+  return tool.call({ organizationId: organization.id, userId }, input);
 }
 
 export async function callTool(
@@ -48,7 +48,7 @@ export async function callTool(
   try {
     return answerWith(await runTool(tool, userId, input));
   } catch (err) {
-    if (err instanceof TeamAccessRestrictedError) {
+    if (err instanceof OrganizationAccessRestrictedError) {
       return answerWith(CHECKOUT_ANSWER);
     }
 

@@ -8,7 +8,7 @@ import { sourceNames } from "../source-names.js";
 interface FewLeadsInput {
   counts: Record<LeadStatus, number>;
   productId?: string;
-  teamId: string;
+  organizationId: string;
 }
 
 const LOOK_BACK_DAYS = engineConstants.signalMaxAgeMs / time.ONE_DAY;
@@ -32,9 +32,9 @@ function stillTrying(unfinished: readonly SignalSource[]): string {
 export async function describeFewLeads({
   counts,
   productId,
-  teamId,
+  organizationId,
 }: FewLeadsInput): Promise<string> {
-  const searches = await repositories.productQuery.listBuyerSearches({ productId, teamId });
+  const searches = await repositories.productQuery.listBuyerSearches({ productId, organizationId });
   const watched = BUYER_SOURCES.filter((source) =>
     searches.some((search) => search.source === source),
   );

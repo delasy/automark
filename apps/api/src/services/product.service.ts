@@ -6,8 +6,8 @@ import { publicWebsite } from "../engine/profile/public-website.js";
 import {
   findByWebsite,
   isNamedAfterHost,
-  teamWebsite,
-  type TeamWebsite,
+  organizationWebsite,
+  type OrganizationWebsite,
 } from "../engine/profile/website.js";
 
 type ProductConflict = "PRODUCT_BUILDING" | "PRODUCT_WEBSITE_TAKEN";
@@ -24,27 +24,30 @@ function conflict(message: ProductConflict): HTTPException {
 }
 
 async function requireWebsite(
-  teamId: string,
+  organizationId: string,
   website: string,
   hasDescription: boolean,
-): Promise<TeamWebsite> {
+): Promise<OrganizationWebsite> {
   const checked = await publicWebsite(website, hasDescription);
 
   if (!checked.ok) {
     throw new HTTPException(httpStatus.BAD_REQUEST, { message: WEBSITE_REFUSALS[checked.refusal] });
   }
 
-  return teamWebsite(teamId, checked.url);
+  return organizationWebsite(organizationId, checked.url);
 }
 
 export class ProductService {
-  public async findOldestOfTeam(teamId: string): Promise<Product | null> {
-    const [oldest] = await repositories.product.listByTeamId(teamId);
+  public async findOldestOfOrganization(organizationId: string): Promise<Product | null> {
+    const [oldest] = await repositories.product.listByOrganizationId(organizationId);
     return oldest ?? null;
   }
 
-  public async updateOldestOfTeam(teamId: string, changes: UpdateProductBody): Promise<Product> {
-    let product = await this.findOldestOfTeam(teamId);
+  public async updateOldestOfOrganization(
+    organizationId: string,
+    changes: UpdateProductBody,
+  ): Promise<Product> {
+    let product = await this.findOldestOfOrganization(organizationId);
 
     for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
       if (product === null) {
@@ -57,10 +60,10 @@ export class ProductService {
         return updated;
       }
 
-      product = await repositories.product.findByIdAndTeamId(product.id, teamId);
+      product = await repositories.product.findByIdAndOrganizationId(product.id, organizationId);
     }
 
-    throw new Error(`The product of team ${teamId} kept changing`);
+    throw new Error(`The product of organization ${organizationId} kept changing`);
   }
 
   private async updateIfUnchanged(
@@ -93,9 +96,9 @@ export class ProductService {
       return { name, url: website };
     }
 
-    const { id: productId, teamId } = product;
-    const site = await requireWebsite(teamId, website, description !== null);
-    const products = await repositories.product.listByTeamId(teamId);
+    const { id: productId, organizationId } = product;
+    const site = await requireWebsite(organizationId, website, description !== null);
+    const products = await repositories.product.listByOrganizationId(organizationId);
     const others = products.filter(({ id }) => id !== productId);
 
     if (findByWebsite(others, site) !== undefined) {

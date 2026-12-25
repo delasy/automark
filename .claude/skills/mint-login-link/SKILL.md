@@ -12,7 +12,7 @@ One command, one signed-in account, no signup or onboarding.
 ./dx.sh bun run --cwd packages/db db:mint-login-link {email}
 ```
 
-It prints the email, password, team slug, link and expiry. Opening the link (agent-browser or curl) sets the session cookie. `packages/db/scripts/mint-login-link.ts` is authoritative for what it creates.
+It prints the email, password, organization slug, link and expiry. Opening the link (agent-browser or curl) sets the session cookie. `packages/db/scripts/mint-login-link.ts` is authoritative for what it creates.
 
 ## Rules
 

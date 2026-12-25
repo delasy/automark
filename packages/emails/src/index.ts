@@ -11,9 +11,9 @@ import { emailChangedHtml, emailChangedText } from "./generated/email-changed.js
 import { emailVerificationHtml, emailVerificationText } from "./generated/email-verification.js";
 import { magicLinkHtml, magicLinkText } from "./generated/magic-link.js";
 import { newLeadsHtml, newLeadsText } from "./generated/new-leads.js";
+import { organizationInviteHtml, organizationInviteText } from "./generated/organization-invite.js";
 import { passwordChangedHtml, passwordChangedText } from "./generated/password-changed.js";
 import { passwordResetHtml, passwordResetText } from "./generated/password-reset.js";
-import { teamInviteHtml, teamInviteText } from "./generated/team-invite.js";
 
 const TOKENS = {
   acceptUrl: "{{acceptUrl}}",
@@ -27,7 +27,7 @@ const TOKENS = {
   resetUrl: "{{resetUrl}}",
   role: "{{role}}",
   supportEmail: "{{supportEmail}}",
-  teamName: "{{teamName}}",
+  organizationName: "{{organizationName}}",
   unsubscribeUrl: "{{unsubscribeUrl}}",
   verifyUrl: "{{verifyUrl}}",
 } as const;
@@ -225,16 +225,18 @@ export function renderPasswordResetEmail(params: RenderPasswordResetParams): Ren
   };
 }
 
-export interface RenderTeamInviteParams {
+export interface RenderOrganizationInviteParams {
   appUrl: string;
   cdnUrl: string;
   acceptUrl: string;
-  teamName: string;
+  organizationName: string;
   inviterName: string;
   role: string;
 }
 
-export function renderTeamInviteEmail(params: RenderTeamInviteParams): RenderedEmail {
+export function renderOrganizationInviteEmail(
+  params: RenderOrganizationInviteParams,
+): RenderedEmail {
   const replacements: readonly Replacement[] = [
     [TOKENS.appUrl, params.appUrl],
     [TOKENS.cdnUrl, params.cdnUrl],
@@ -243,15 +245,15 @@ export function renderTeamInviteEmail(params: RenderTeamInviteParams): RenderedE
   ];
 
   return {
-    subject: `You've been invited to ${params.teamName} on Huglead`,
-    html: replaceTokens(teamInviteHtml, [
+    subject: `You've been invited to ${params.organizationName} on Huglead`,
+    html: replaceTokens(organizationInviteHtml, [
       ...replacements,
-      [TOKENS.teamName, escapeHtml(params.teamName)],
+      [TOKENS.organizationName, escapeHtml(params.organizationName)],
       [TOKENS.inviterName, escapeHtml(params.inviterName)],
     ]),
-    text: replaceTokens(teamInviteText, [
+    text: replaceTokens(organizationInviteText, [
       ...replacements,
-      [TOKENS.teamName, params.teamName],
+      [TOKENS.organizationName, params.organizationName],
       [TOKENS.inviterName, params.inviterName],
     ]),
   };

@@ -135,16 +135,16 @@ describe("addRequestLineFields", () => {
     const timing = new RequestTiming();
 
     runWithRequestTiming(timing, () => {
-      addRequestLineFields({ teamId: "t_1", userId: "u_1" });
+      addRequestLineFields({ organizationId: "t_1", userId: "u_1" });
       addRequestLineFields({ userId: "u_2" });
     });
 
-    expect(timing.lineFields).toEqual({ teamId: "t_1", userId: "u_2" });
+    expect(timing.lineFields).toEqual({ organizationId: "t_1", userId: "u_2" });
   });
 
   it("is a no-op outside a request", () => {
     expect(() => {
-      addRequestLineFields({ teamId: "t_1" });
+      addRequestLineFields({ organizationId: "t_1" });
     }).not.toThrow();
   });
 });

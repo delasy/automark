@@ -29,12 +29,12 @@ async function seedSignals(prefix: string, count: number, createdAt: Date): Prom
 }
 
 async function seedGrade(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   signalId: string,
   data: Partial<Prisma.SignalGradeUncheckedCreateInput>,
 ): Promise<void> {
   await prisma.signalGrade.create({
-    data: { productId, signalId, teamId, createdAt: OLD, ...data },
+    data: { productId, signalId, organizationId, createdAt: OLD, ...data },
   });
 }
 
@@ -67,7 +67,7 @@ describe("the daily cleanup on D1 (integration)", () => {
       const { lead } = await repositories.lead.upsertForPerson({
         personKey: person.profileUrl,
         productId: finder.id,
-        teamId: finder.teamId,
+        organizationId: finder.organizationId,
         topScore: 90,
         topSignalId: "lead-1",
       });
@@ -108,8 +108,8 @@ describe("finishing removals on D1 (integration)", () => {
   };
 
   async function seedStored(): Promise<void> {
-    const { id: productId, teamId } = await seedSubscriber("finder");
-    const lead = { productId, teamId, topScore: 80, messages: {} };
+    const { id: productId, organizationId } = await seedSubscriber("finder");
+    const lead = { productId, organizationId, topScore: 80, messages: {} };
     const linkedin = { source: "linkedin" } as const;
     await prisma.person.createMany({
       data: [{ profileUrl: REMOVED.person }, { profileUrl: KEPT }],

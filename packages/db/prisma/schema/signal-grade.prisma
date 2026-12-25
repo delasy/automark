@@ -1,31 +1,31 @@
 model SignalGrade {
-  id           String      @id @default(uuid())
-  teamId       String
-  productId    String
-  signalId     String
-  queryId      String?
-  leadId       String?
-  intent       Int?
-  fit          Int?
-  score        Int?
-  kind         SignalKind?
-  whyNow       String?
-  filterReason String?
-  queuedAt     DateTime?
-  gradedAt     DateTime?
-  createdAt    DateTime    @default(now())
+  id             String      @id @default(uuid())
+  organizationId String      @map("teamId")
+  productId      String
+  signalId       String
+  queryId        String?
+  leadId         String?
+  intent         Int?
+  fit            Int?
+  score          Int?
+  kind           SignalKind?
+  whyNow         String?
+  filterReason   String?
+  queuedAt       DateTime?
+  gradedAt       DateTime?
+  createdAt      DateTime    @default(now())
 
-  lead    Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  product Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
-  query   SignalQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
-  signal  Signal       @relation(fields: [signalId], references: [id], onDelete: Cascade)
-  team    Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  query        SignalQuery? @relation(fields: [queryId], references: [id], onDelete: SetNull)
+  signal       Signal       @relation(fields: [signalId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([productId, signalId])
   @@index([queryId, queuedAt])
   @@index([signalId])
   @@index([leadId])
-  @@index([teamId])
+  @@index([organizationId])
   @@index([gradedAt])
   @@map("signal_grade")
 }

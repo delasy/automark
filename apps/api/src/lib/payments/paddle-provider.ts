@@ -11,7 +11,10 @@ import {
 } from "@paddle/paddle-node-sdk";
 import * as z from "zod";
 import { env } from "../../env.js";
-import { TeamPlanCustomDataSchema, type TeamPlanCustomData } from "./team-plan-custom-data.js";
+import {
+  OrganizationPlanCustomDataSchema,
+  type OrganizationPlanCustomData,
+} from "./organization-plan-custom-data.js";
 
 export interface PaddleCustomerSummary {
   id: string;
@@ -47,11 +50,11 @@ export interface PaddleCustomerUpdate {
 export interface PaddleSubscriptionCheckoutInput {
   customerId: string;
   addressId: string;
-  teamId: string;
+  organizationId: string;
   priceId: string;
 }
 
-const TEAM_PLAN_QUANTITY = 1;
+const ORGANIZATION_PLAN_QUANTITY = 1;
 
 export interface PaddleScheduledChange {
   effectiveAt: Date;
@@ -281,10 +284,10 @@ export class PaddleProvider {
         customerId: input.customerId,
         addressId: input.addressId,
         customData: {
-          kind: "team_plan",
-          teamId: input.teamId,
-        } satisfies TeamPlanCustomData,
-        items: [{ priceId: input.priceId, quantity: TEAM_PLAN_QUANTITY }],
+          kind: "organization_plan",
+          organizationId: input.organizationId,
+        } satisfies OrganizationPlanCustomData,
+        items: [{ priceId: input.priceId, quantity: ORGANIZATION_PLAN_QUANTITY }],
       });
 
       return transaction.id;
@@ -293,9 +296,9 @@ export class PaddleProvider {
     }
   }
 
-  public async closeUnpaidTeamCheckouts(
+  public async closeUnpaidOrganizationCheckouts(
     customerId: string,
-    teamId: string,
+    organizationId: string,
   ): Promise<EarlierCheckoutState> {
     const client = this.requireClient();
 
@@ -309,7 +312,7 @@ export class PaddleProvider {
       const checkouts: Transaction[] = [];
 
       for await (const transaction of collection) {
-        if (namesTeam(transaction, teamId)) {
+        if (namesOrganization(transaction, organizationId)) {
           checkouts.push(transaction);
         }
       }
@@ -330,14 +333,17 @@ export class PaddleProvider {
     }
   }
 
-  public async hasOpenTeamSubscription(customerId: string, teamId: string): Promise<boolean> {
+  public async hasOpenOrganizationSubscription(
+    customerId: string,
+    organizationId: string,
+  ): Promise<boolean> {
     const client = this.requireClient();
 
     try {
       const collection = client.subscriptions.list({ customerId: [customerId] });
 
       for await (const subscription of collection) {
-        if (subscription.status !== "canceled" && namesTeam(subscription, teamId)) {
+        if (subscription.status !== "canceled" && namesOrganization(subscription, organizationId)) {
           return true;
         }
       }
@@ -523,10 +529,13 @@ function toPeriod(period: PaddlePeriod | null): PaddlePeriod | null {
   return period === null ? null : { interval: period.interval, frequency: period.frequency };
 }
 
-function namesTeam(entity: Pick<Subscription, "customData">, teamId: string): boolean {
-  const customData = TeamPlanCustomDataSchema.safeParse(entity.customData);
+function namesOrganization(
+  entity: Pick<Subscription, "customData">,
+  organizationId: string,
+): boolean {
+  const customData = OrganizationPlanCustomDataSchema.safeParse(entity.customData);
 
-  return customData.success && customData.data.teamId === teamId;
+  return customData.success && customData.data.organizationId === organizationId;
 }
 
 function toEarlierCheckoutState(status: PaddleTransactionStatus): EarlierCheckoutState {

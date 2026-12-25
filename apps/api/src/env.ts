@@ -58,11 +58,12 @@ const schema = z
       .pipe(z.string().min(1).optional())
       .optional(),
     PADDLE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
-    PADDLE_TEAM_PLAN_PRODUCT_ID: z
+    PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: z
       .string()
       .transform((v) => (v.trim() === "" ? undefined : v))
       .pipe(z.string().min(1).optional())
       .optional(),
+    PADDLE_TEAM_PLAN_PRODUCT_ID: optionalTrimmedString(),
     PADDLE_WEBHOOK_SECRET: z
       .string()
       .transform((v) => (v.trim() === "" ? undefined : v))
@@ -117,6 +118,10 @@ const schema = z
   .refine((env) => env.NODE_ENV !== "production" || !env.R2_FORCE_PATH_STYLE, {
     path: ["R2_FORCE_PATH_STYLE"],
     message: "R2_FORCE_PATH_STYLE=true is test-only and not allowed in production",
-  });
+  })
+  .transform(({ PADDLE_TEAM_PLAN_PRODUCT_ID: formerProductId, ...env }) => ({
+    ...env,
+    PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: formerProductId ?? env.PADDLE_ORGANIZATION_PLAN_PRODUCT_ID,
+  }));
 
 export const env = parseEnv(schema, process.env);

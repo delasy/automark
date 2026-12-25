@@ -1,24 +1,24 @@
 model ProductQuery {
-  id           String             @id @default(uuid())
-  teamId       String
-  productId    String
-  queryId      String
-  origin       ProductQueryOrigin @default(planned)
-  gradedCount  Int                @default(0)
-  leadCount    Int                @default(0)
-  lastLeadAt   DateTime?
-  subscribedAt DateTime           @default(now())
-  droppedAt    DateTime?
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
+  id             String             @id @default(uuid())
+  organizationId String             @map("teamId")
+  productId      String
+  queryId        String
+  origin         ProductQueryOrigin @default(planned)
+  gradedCount    Int                @default(0)
+  leadCount      Int                @default(0)
+  lastLeadAt     DateTime?
+  subscribedAt   DateTime           @default(now())
+  droppedAt      DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
-  product Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  query   SignalQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
-  team    Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  query        SignalQuery  @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([productId, queryId])
   @@index([queryId])
-  @@index([teamId])
+  @@index([organizationId])
   @@map("product_query")
 }
 

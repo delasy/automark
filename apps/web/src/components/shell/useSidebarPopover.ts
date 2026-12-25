@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from "react";
 
-type SidebarPopover = "account" | "team" | null;
+type SidebarPopover = "account" | "organization" | null;
 
 interface SidebarPopoverState {
   accountOpen: boolean;
   handleAccountOpenChange: (open: boolean) => void;
   handleNavigate: () => void;
-  handleTeamOpenChange: (open: boolean) => void;
-  teamOpen: boolean;
+  handleOrganizationOpenChange: (open: boolean) => void;
+  organizationOpen: boolean;
 }
 
 export function useSidebarPopover(
@@ -24,8 +24,8 @@ export function useSidebarPopover(
     setOpenPopover(null);
   }
 
-  const handleTeamOpenChange = useCallback(
-    (open: boolean) => setOpenPopover(open ? "team" : null),
+  const handleOrganizationOpenChange = useCallback(
+    (open: boolean) => setOpenPopover(open ? "organization" : null),
     [],
   );
 
@@ -43,7 +43,7 @@ export function useSidebarPopover(
     accountOpen: openPopover === "account",
     handleAccountOpenChange,
     handleNavigate,
-    handleTeamOpenChange,
-    teamOpen: openPopover === "team",
+    handleOrganizationOpenChange,
+    organizationOpen: openPopover === "organization",
   };
 }

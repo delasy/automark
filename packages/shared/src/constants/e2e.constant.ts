@@ -2,11 +2,11 @@ import { CROSS_ACCOUNT_TEST_USER, ONBOARDING_TEST_USER, TEST_USERS } from "@hugl
 
 export const e2e = {
   AUTH_STORAGE_STATE_DIR: "./playwright/.auth",
-  BASE_TEAM_SLUG_PREFIX: "e2e-base",
+  BASE_ORGANIZATION_SLUG_PREFIX: "e2e-base",
   CROSS_ACCOUNT_TEST_USER,
   ONBOARDING_TEST_USER,
-  TEAM_FIXTURE_ACCESS_HEADER: "x-huglead-e2e-team-access",
-  TEAM_FIXTURE_ACCESS_VALUE: "subscribed-team",
+  ORGANIZATION_FIXTURE_ACCESS_HEADER: "x-huglead-e2e-organization-access",
+  ORGANIZATION_FIXTURE_ACCESS_VALUE: "subscribed-organization",
   TEST_USERS,
 } as const;
 
@@ -17,6 +17,6 @@ export function authStorageStatePath(index: number): string {
   return `${e2e.AUTH_STORAGE_STATE_DIR}/user-${index + 1}.json`;
 }
 
-export function e2eBaseTeamSlug(index: number): string {
-  return `${e2e.BASE_TEAM_SLUG_PREFIX}-${index + 1}`;
+export function e2eBaseOrganizationSlug(index: number): string {
+  return `${e2e.BASE_ORGANIZATION_SLUG_PREFIX}-${index + 1}`;
 }

@@ -11,7 +11,7 @@ import {
   placeholderPattern,
   templatePlaceholders,
 } from "../drafting/constants.js";
-import { findTeamProduct } from "../profile/team-product.js";
+import { findOrganizationProduct } from "../profile/organization-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool, ToolError } from "./define-tool.js";
 import { describeMessages, LEADS_IN_PREPARATION } from "./lead-answer.js";
@@ -113,8 +113,8 @@ export const updateTemplateTool = defineTool({
   }),
   hints: { readOnly: false, destructive: true },
   requiresPlan: true,
-  handler: async ({ teamId }, { channel, instructions, product_id: productId, text }) => {
-    const product = await findTeamProduct(teamId, productId);
+  handler: async ({ organizationId }, { channel, instructions, product_id: productId, text }) => {
+    const product = await findOrganizationProduct(organizationId, productId);
     const change = checkedChange(channel, { instructions, text });
     const template = await changeTemplate(product.id, channel, change);
 

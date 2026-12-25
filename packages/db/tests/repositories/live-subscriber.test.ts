@@ -1,13 +1,13 @@
-import { ProductStatusSchema, TeamPlanStatusSchema } from "@huglead/storage-values";
+import { OrganizationPlanStatusSchema, ProductStatusSchema } from "@huglead/storage-values";
 import { describe, expect, it } from "vitest";
 import { SignalGradeRepository } from "../../src/repositories/signal-grade.repository.js";
 import { SignalQueryRepository } from "../../src/repositories/signal-query.repository.js";
 import {
+  seedOrganization,
   seedProduct,
   seedQuery,
   seedSignal,
   seedSubscription,
-  seedTeam,
 } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
@@ -20,7 +20,7 @@ const PAYING = ["trialing", "active", "past_due"];
 const states = [false, true].flatMap((dropped) =>
   ProductStatusSchema.options.flatMap((product) =>
     [false, true].flatMap((deleted) =>
-      [null, ...TeamPlanStatusSchema.options].map((subscription) => ({
+      [null, ...OrganizationPlanStatusSchema.options].map((subscription) => ({
         dropped,
         product,
         deleted,
@@ -51,7 +51,7 @@ describe("a live subscriber on D1", () => {
 
       const seedState = async (state: (typeof states)[number], index: number) => {
         const id = String(index);
-        await seedTeam(d1.client, id, { deletedAt: state.deleted ? NOW : null });
+        await seedOrganization(d1.client, id, { deletedAt: state.deleted ? NOW : null });
         await seedProduct(d1.client, id, id, { status: state.product });
         await seedQuery(d1.client, id);
 
@@ -61,7 +61,12 @@ describe("a live subscriber on D1", () => {
 
         for (const queryId of [id, "shared"]) {
           await d1.client.productQuery.create({
-            data: { teamId: id, productId: id, queryId, droppedAt: state.dropped ? NOW : null },
+            data: {
+              organizationId: id,
+              productId: id,
+              queryId,
+              droppedAt: state.dropped ? NOW : null,
+            },
           });
         }
       };

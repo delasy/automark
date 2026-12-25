@@ -37,11 +37,11 @@ export const getLeadTool = defineTool({
   input: z.object({ lead_id: z.string().describe("The lead_id from list_leads.") }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { lead_id: leadId }) => {
+  handler: async ({ organizationId }, { lead_id: leadId }) => {
     const [lead, products, templates] = await Promise.all([
-      repositories.lead.findByIdAndTeamId(leadId, teamId),
-      repositories.product.listByTeamId(teamId),
-      repositories.messageTemplate.listByTeamId(teamId),
+      repositories.lead.findByIdAndOrganizationId(leadId, organizationId),
+      repositories.product.listByOrganizationId(organizationId),
+      repositories.messageTemplate.listByOrganizationId(organizationId),
     ]);
     const product = products.find(({ id }) => id === lead?.productId);
 

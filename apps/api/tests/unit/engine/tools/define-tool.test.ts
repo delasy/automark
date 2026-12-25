@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import {
   defineTool,
+  type ToolOrganization,
   type ToolResult,
-  type ToolTeam,
 } from "../../../../src/engine/tools/define-tool.js";
 
-const team: ToolTeam = { teamId: "team-1", userId: "user-1" };
+const organization: ToolOrganization = { organizationId: "organization-1", userId: "user-1" };
 const answer: ToolResult = { leads: [], next_step: "Add a product first." };
 
 const InputSchema = z.object({
@@ -15,7 +15,9 @@ const InputSchema = z.object({
 });
 
 const handler =
-  vi.fn<(team: ToolTeam, input: z.output<typeof InputSchema>) => Promise<ToolResult>>();
+  vi.fn<
+    (organization: ToolOrganization, input: z.output<typeof InputSchema>) => Promise<ToolResult>
+  >();
 
 const tool = defineTool({
   name: "find_leads",
@@ -32,17 +34,17 @@ beforeEach(() => {
 });
 
 describe("defineTool", () => {
-  it("runs the handler with the team and the parsed input", async () => {
-    await expect(tool.call(team, { query: "  crm ", filter: {} })).resolves.toBe(answer);
+  it("runs the handler with the organization and the parsed input", async () => {
+    await expect(tool.call(organization, { query: "  crm ", filter: {} })).resolves.toBe(answer);
 
-    expect(handler).toHaveBeenCalledExactlyOnceWith(team, {
+    expect(handler).toHaveBeenCalledExactlyOnceWith(organization, {
       query: "crm",
       filter: { minScore: 70 },
     });
   });
 
   it("names every invalid field, but no received value, and never reaches the handler", async () => {
-    const call = tool.call(team, { query: "zq", filter: { minScore: "private-value" } });
+    const call = tool.call(organization, { query: "zq", filter: { minScore: "private-value" } });
 
     await expect(call).rejects.toMatchObject({
       name: "ToolError",
@@ -55,7 +57,9 @@ describe("defineTool", () => {
   });
 
   it("rejects input that is not an object", async () => {
-    await expect(tool.call(team, undefined)).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(tool.call(organization, undefined)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
     expect(handler).not.toHaveBeenCalled();
   });
 });

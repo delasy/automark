@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OrganizationPlanBillingDeps } from "../../../src/services/organization-plan-billing.service.js";
+import type { OrganizationRosterServiceDeps } from "../../../src/services/organization-roster.service.js";
+import type { ApplyOrganizationSubscriptionInput } from "../../../src/services/organization-subscription-sync.service.js";
 import type { PaddleWebhookServiceDeps } from "../../../src/services/paddle-webhook.service.js";
-import type { TeamPlanBillingDeps } from "../../../src/services/team-plan-billing.service.js";
-import type { TeamRosterServiceDeps } from "../../../src/services/team-roster.service.js";
-import type { ApplyTeamSubscriptionInput } from "../../../src/services/team-subscription-sync.service.js";
 
 const { captured, mockEmailService, mockPaddleProvider, mockSync } = vi.hoisted(() => ({
   captured: {
-    billing: undefined as TeamPlanBillingDeps | undefined,
+    billing: undefined as OrganizationPlanBillingDeps | undefined,
     webhook: undefined as PaddleWebhookServiceDeps | undefined,
-    roster: undefined as TeamRosterServiceDeps | undefined,
+    roster: undefined as OrganizationRosterServiceDeps | undefined,
   },
   mockEmailService: {
-    sendTeamInvite: vi.fn<(params: unknown) => Promise<void>>(),
+    sendOrganizationInvite: vi.fn<(params: unknown) => Promise<void>>(),
   },
   mockPaddleProvider: {
     verifyAndParseWebhook:
@@ -29,16 +29,16 @@ vi.mock("../../../src/lib/payments/paddle-provider.js", () => ({
 
 vi.mock("../../../src/services/email.service.js", () => ({ emailService: mockEmailService }));
 
-vi.mock("../../../src/services/team-subscription-sync.service.js", () => ({
-  TeamSubscriptionSyncService: class {
+vi.mock("../../../src/services/organization-subscription-sync.service.js", () => ({
+  OrganizationSubscriptionSyncService: class {
     public apply = mockSync.apply;
     public applyCancellation = mockSync.applyCancellation;
   },
 }));
 
-vi.mock("../../../src/services/team-plan-billing.service.js", () => ({
-  TeamPlanBillingService: class {
-    public constructor(deps: TeamPlanBillingDeps) {
+vi.mock("../../../src/services/organization-plan-billing.service.js", () => ({
+  OrganizationPlanBillingService: class {
+    public constructor(deps: OrganizationPlanBillingDeps) {
       captured.billing = deps;
     }
   },
@@ -52,9 +52,9 @@ vi.mock("../../../src/services/paddle-webhook.service.js", () => ({
   },
 }));
 
-vi.mock("../../../src/services/team-roster.service.js", () => ({
-  TeamRosterService: class {
-    public constructor(deps: TeamRosterServiceDeps) {
+vi.mock("../../../src/services/organization-roster.service.js", () => ({
+  OrganizationRosterService: class {
+    public constructor(deps: OrganizationRosterServiceDeps) {
       captured.roster = deps;
     }
   },
@@ -70,14 +70,14 @@ function depsOf<T>(deps: T | undefined, service: string): T {
   return deps;
 }
 
-const subscriptionInput: ApplyTeamSubscriptionInput = {
+const subscriptionInput: ApplyOrganizationSubscriptionInput = {
   paddleEventId: "evt_1",
   occurredAt: new Date("2026-08-01T00:00:00.000Z"),
   paddleSubscriptionId: "sub_1",
   customerId: "ctm_1",
-  teamId: "t_1",
+  organizationId: "t_1",
   status: "canceled",
-  priceId: "pri_team",
+  priceId: "pri_organization",
   currentPeriodStart: null,
   currentPeriodEnd: null,
   cancelEffectiveAt: null,
@@ -87,9 +87,9 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("teamPlanBillingService wiring", () => {
+describe("organizationPlanBillingService wiring", () => {
   it("ends a due cancellation through the subscription sync's cancellation path", async () => {
-    await depsOf(captured.billing, "TeamPlanBillingService").cancelTeamSubscription(
+    await depsOf(captured.billing, "OrganizationPlanBillingService").cancelOrganizationSubscription(
       subscriptionInput,
     );
 
@@ -115,26 +115,26 @@ describe("paddleWebhookService wiring", () => {
   it("applies and cancels subscriptions through the subscription sync", async () => {
     const deps = depsOf(captured.webhook, "PaddleWebhookService");
 
-    await deps.applyTeamSubscription(subscriptionInput);
-    await deps.cancelTeamSubscription(subscriptionInput);
+    await deps.applyOrganizationSubscription(subscriptionInput);
+    await deps.cancelOrganizationSubscription(subscriptionInput);
 
     expect(mockSync.apply).toHaveBeenCalledExactlyOnceWith(subscriptionInput);
     expect(mockSync.applyCancellation).toHaveBeenCalledExactlyOnceWith(subscriptionInput);
   });
 });
 
-describe("teamRosterService wiring", () => {
+describe("organizationRosterService wiring", () => {
   it("sends invite emails through the email service", async () => {
     const params = {
       toEmail: "invitee@example.com",
       token: "tok_1",
-      teamName: "Alpha",
+      organizationName: "Alpha",
       inviterName: "Olivia",
       role: "member" as const,
     };
 
-    await depsOf(captured.roster, "TeamRosterService").sendInviteEmail(params);
+    await depsOf(captured.roster, "OrganizationRosterService").sendInviteEmail(params);
 
-    expect(mockEmailService.sendTeamInvite).toHaveBeenCalledExactlyOnceWith(params);
+    expect(mockEmailService.sendOrganizationInvite).toHaveBeenCalledExactlyOnceWith(params);
   });
 });

@@ -8,7 +8,7 @@ import {
   type Product,
   type ProductCreate,
 } from "../../src/repositories/product.repository.js";
-import { seedProduct, seedTeam } from "../helpers/d1-fixtures.js";
+import { seedOrganization, seedProduct } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -42,7 +42,7 @@ const jsonColumns = fc.record({
 
 const ACME: ProductCreate = {
   id: "p_1",
-  teamId: "t_1",
+  organizationId: "t_1",
   url: "https://acme.example",
   name: "Acme",
 };
@@ -55,7 +55,7 @@ function products(): ProductRepository {
 }
 
 function create(input: Partial<ProductCreate> = {}): Promise<boolean> {
-  return products().createIfTeamHasNone({ ...ACME, ...input });
+  return products().createIfOrganizationHasNone({ ...ACME, ...input });
 }
 
 function withTrimmedUrls<T extends Pick<Product, "competitors">>(columns: T): T {
@@ -83,7 +83,7 @@ describe("ProductRepository on D1", () => {
   it(
     "stores and reads back every competitor and list as updated, with trimmed links",
     async () => {
-      await seedTeam(d1.client, "t_1");
+      await seedOrganization(d1.client, "t_1");
       await seedProduct(d1.client, "p_1", "t_1");
 
       await fc.assert(
@@ -105,7 +105,7 @@ describe("ProductRepository on D1", () => {
 
   it("reads a competitor stored before X handles were known as one without a handle", async () => {
     const { linkedinUrl, xHandle: _missing, ...rival } = RIVAL;
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1", { competitors: [{ ...rival, linkedinUrl }] });
 
     await expect(readProduct("p_1")).resolves.toMatchObject({ competitors: [RIVAL] });
@@ -117,25 +117,25 @@ describe("ProductRepository on D1", () => {
     ["exclusions", [1]],
     ["keywords", [null]],
   ])("names the malformed %s column", async (column, value) => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1", { [column]: value });
 
     await expect(products().findById("p_1")).rejects.toThrow(`product.${column}`);
   });
 
   it("refuses a column it could not read back, before anything is stored", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     const product = await seedProduct(d1.client, "p_1", "t_1", { painPoints: ["slow"] });
     const malformed = [{ ...RIVAL, linkedinUrl: "linkedin.com/company/rival" }];
 
     await expect(
       products().update("p_1", { name: "Renamed", competitors: malformed }),
     ).rejects.toThrow("product.competitors");
-    await expect(products().listByTeamId("t_1")).resolves.toEqual([product]);
+    await expect(products().listByOrganizationId("t_1")).resolves.toEqual([product]);
   });
 
   it("creates a building product with empty lists once, which a later write can change", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
 
     await expect(create()).resolves.toBe(true);
     const created = await readProduct("p_1");
@@ -161,22 +161,22 @@ describe("ProductRepository on D1", () => {
     { has: "one", urls: ["https://other.example"] },
     { has: "one without a website", urls: [null] },
     { has: "two", urls: ["https://other.example", "https://third.example"] },
-  ])("creates nothing for a team that has $has, and changes nothing", async ({ urls }) => {
-    await seedTeam(d1.client, "t_1");
+  ])("creates nothing for an organization that has $has, and changes nothing", async ({ urls }) => {
+    await seedOrganization(d1.client, "t_1");
 
     for (const [index, url] of urls.entries()) {
       await seedProduct(d1.client, `p_known_${String(index)}`, "t_1", { url });
     }
 
-    const before = await products().listByTeamId("t_1");
+    const before = await products().listByOrganizationId("t_1");
 
     await expect(create()).resolves.toBe(false);
-    await expect(products().listByTeamId("t_1")).resolves.toEqual(before);
+    await expect(products().listByOrganizationId("t_1")).resolves.toEqual(before);
   });
 
-  it("creates one product of a team at the same moment, whatever other teams have", async () => {
-    await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_2");
+  it("creates one product of an organization at the same moment, whatever other organizations have", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2");
     const other = await seedProduct(d1.client, "p_other", "t_2");
 
     const created = await Promise.all(
@@ -186,13 +186,13 @@ describe("ProductRepository on D1", () => {
     );
 
     expect(created.filter(Boolean)).toHaveLength(1);
-    await expect(products().listByTeamId("t_1")).resolves.toHaveLength(1);
-    await expect(products().listByTeamId("t_2")).resolves.toEqual([other]);
+    await expect(products().listByOrganizationId("t_1")).resolves.toHaveLength(1);
+    await expect(products().listByOrganizationId("t_2")).resolves.toEqual([other]);
   });
 
-  it("creates nothing under an id that another team's product has", async () => {
-    await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_2");
+  it("creates nothing under an id that another organization's product has", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2");
     const other = await seedProduct(d1.client, "p_1", "t_2");
 
     await expect(create()).resolves.toBe(false);
@@ -200,7 +200,7 @@ describe("ProductRepository on D1", () => {
   });
 
   it("changes a product only while it is as it was read", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     const read = await readProduct("p_1");
 
@@ -213,7 +213,7 @@ describe("ProductRepository on D1", () => {
   });
 
   it("lets only one of several writers win who read the same product", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     const read = await readProduct("p_1");
 
@@ -227,7 +227,7 @@ describe("ProductRepository on D1", () => {
   });
 
   it("leaves the lists alone when an update does not name them", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1", { painPoints: ["slow"], exclusions: ["agencies"] });
 
     await expect(products().update("p_1", { name: "Renamed" })).resolves.toMatchObject({
@@ -237,24 +237,26 @@ describe("ProductRepository on D1", () => {
     });
   });
 
-  it("finds a product by id only inside its own team", async () => {
-    await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_2");
+  it("finds a product by id only inside its own organization", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2");
     await seedProduct(d1.client, "p_1", "t_1");
 
-    await expect(products().findByIdAndTeamId("p_1", "t_1")).resolves.toMatchObject({ id: "p_1" });
-    await expect(products().findByIdAndTeamId("p_1", "t_2")).resolves.toBeNull();
+    await expect(products().findByIdAndOrganizationId("p_1", "t_1")).resolves.toMatchObject({
+      id: "p_1",
+    });
+    await expect(products().findByIdAndOrganizationId("p_1", "t_2")).resolves.toBeNull();
     await expect(products().findById("p_none")).resolves.toBeNull();
   });
 
-  it("lists a team's products, oldest first", async () => {
-    await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_2");
+  it("lists an organization's products, oldest first", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2");
     await seedProduct(d1.client, "p_new", "t_1", { createdAt: new Date("2026-02-01T00:00:00Z") });
     await seedProduct(d1.client, "p_old", "t_1", { createdAt: new Date("2026-01-01T00:00:00Z") });
     await seedProduct(d1.client, "p_other", "t_2");
 
-    const listed = await products().listByTeamId("t_1");
+    const listed = await products().listByOrganizationId("t_1");
 
     expect(listed.map(({ id }) => id)).toEqual(["p_old", "p_new"]);
   });

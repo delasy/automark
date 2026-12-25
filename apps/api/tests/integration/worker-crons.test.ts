@@ -39,7 +39,7 @@ const LONG_AGO = new Date("2000-01-01T00:00:00.000Z");
 
 const tag = randomUUID().slice(0, 8);
 const userIds: string[] = [];
-const teamIds: string[] = [];
+const organizationIds: string[] = [];
 
 let ownerId: string;
 
@@ -52,17 +52,17 @@ async function seedUser(email: string): Promise<string> {
   return user.id;
 }
 
-async function seedTeam(name: string, owner: string): Promise<string> {
-  const team = await prisma.team.create({
+async function seedOrganization(name: string, owner: string): Promise<string> {
+  const organization = await prisma.organization.create({
     data: {
       name,
       slug: `worker-crons-${randomUUID().slice(0, 12)}`,
       members: { create: [{ userId: owner, role: "owner" }] },
     },
   });
-  teamIds.push(team.id);
+  organizationIds.push(organization.id);
 
-  return team.id;
+  return organization.id;
 }
 
 beforeAll(async () => {
@@ -70,8 +70,10 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await prisma.teamSubscription.deleteMany({ where: { teamId: { in: teamIds } } });
-  await prisma.team.deleteMany({ where: { id: { in: teamIds } } });
+  await prisma.organizationSubscription.deleteMany({
+    where: { organizationId: { in: organizationIds } },
+  });
+  await prisma.organization.deleteMany({ where: { id: { in: organizationIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   await prisma.$disconnect();
 });
@@ -85,9 +87,9 @@ beforeEach(() => {
 describe("Worker five-minute cron on D1 (integration)", () => {
   it("ends access on the date the subscription was cancelled for, even when the webhook got lost", async () => {
     const paddleSubscriptionId = `sub_worker_${randomUUID()}`;
-    const subscription = await prisma.teamSubscription.create({
+    const subscription = await prisma.organizationSubscription.create({
       data: {
-        teamId: await seedTeam("Worker Crons Cancelled", ownerId),
+        organizationId: await seedOrganization("Worker Crons Cancelled", ownerId),
         plan: "team",
         paddleSubscriptionId,
         status: "active",
@@ -113,15 +115,15 @@ describe("Worker five-minute cron on D1 (integration)", () => {
     await runScheduled(worker, EVERY_FIVE_MINUTES);
 
     expect(
-      await prisma.teamSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
+      await prisma.organizationSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
     ).toMatchObject({ status: "canceled", pendingCancel: false, pendingEffectiveAt: null });
   });
 
   it("keeps access until a scheduled cancellation takes effect", async () => {
     const effectiveAt = new Date(Date.now() + 30 * time.ONE_MINUTE);
-    const subscription = await prisma.teamSubscription.create({
+    const subscription = await prisma.organizationSubscription.create({
       data: {
-        teamId: await seedTeam("Worker Crons Cancelling", ownerId),
+        organizationId: await seedOrganization("Worker Crons Cancelling", ownerId),
         plan: "team",
         paddleSubscriptionId: `sub_worker_${randomUUID()}`,
         status: "active",
@@ -133,7 +135,7 @@ describe("Worker five-minute cron on D1 (integration)", () => {
     await runScheduled(worker, EVERY_FIVE_MINUTES);
 
     expect(
-      await prisma.teamSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
+      await prisma.organizationSubscription.findUniqueOrThrow({ where: { id: subscription.id } }),
     ).toMatchObject({ status: "active", pendingCancel: true, pendingEffectiveAt: effectiveAt });
   });
 });

@@ -1,16 +1,16 @@
 model LeadEvent {
-  id        String        @id @default(uuid())
-  teamId    String
-  leadId    String
-  type      LeadEventType
-  note      String?
-  createdAt DateTime      @default(now())
+  id             String        @id @default(uuid())
+  organizationId String        @map("teamId")
+  leadId         String
+  type           LeadEventType
+  note           String?
+  createdAt      DateTime      @default(now())
 
-  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  lead         Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([leadId, createdAt])
-  @@index([teamId, createdAt])
+  @@index([organizationId, createdAt])
   @@map("lead_event")
 }
 

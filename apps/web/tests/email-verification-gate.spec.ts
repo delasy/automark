@@ -3,15 +3,15 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { emailsSentTo } from "./support/mail-outbox";
 import { expectNotFoundPage } from "./support/not-found";
+import type { ActiveOrganization } from "./support/organization";
 import {
-  createSubjectTeam,
+  createSubjectOrganization,
   disposeSubjects,
   openSubjectPage,
   signUpSubject,
   subjectTag,
   type Subject,
 } from "./support/subject";
-import type { ActiveTeam } from "./support/team";
 
 const EMAIL_UNVERIFIED_PATH = "/api/e2e/users/me/email-unverified";
 const SESSION_CACHE_COOKIE = /session_data$/u;
@@ -24,11 +24,11 @@ async function verificationLinks(apiRequest: APIRequestContext, to: string): Pro
 
 test.describe("Email verification gate (new account)", () => {
   let subject: Subject;
-  let team: ActiveTeam;
+  let organization: ActiveOrganization;
 
   test.beforeEach(async () => {
     subject = await signUpSubject(subjectTag(), "Verify");
-    team = await createSubjectTeam(subject, subject.tag);
+    organization = await createSubjectOrganization(subject, subject.tag);
 
     const unverified = await subject.apiRequest.post(EMAIL_UNVERIFIED_PATH);
     expect(unverified.ok(), `unverifying the email failed: ${await unverified.text()}`).toBe(true);
@@ -44,9 +44,9 @@ test.describe("Email verification gate (new account)", () => {
   }) => {
     const { context, page } = await openSubjectPage(browser, subject);
     const gateHeading = page.getByRole("heading", { name: "Verify your email", exact: true });
-    const teamHeading = (scope: Page) =>
+    const organizationHeading = (scope: Page) =>
       scope.getByRole("heading", { name: "Huglead works inside your assistant", exact: true });
-    const blockedPage = `${routes.teamHome(team.slug)}?tab=members`;
+    const blockedPage = `${routes.organizationHome(organization.slug)}?tab=members`;
 
     try {
       await context.clearCookies({ name: SESSION_CACHE_COOKIE });
@@ -55,7 +55,7 @@ test.describe("Email verification gate (new account)", () => {
         await page.goto(blockedPage);
         await expect(gateHeading).toBeVisible();
         await expect(page.getByText(subject.email)).toBeVisible();
-        await expect(teamHeading(page)).toHaveCount(0);
+        await expect(organizationHeading(page)).toHaveCount(0);
       });
 
       const sentBefore = (await verificationLinks(apiRequest, subject.email)).length;
@@ -100,7 +100,7 @@ test.describe("Email verification gate (new account)", () => {
       await test.step("open the link in another tab and land on the blocked page", async () => {
         const linkTab = await context.newPage();
         await linkTab.goto(verifyLink);
-        await expect(teamHeading(linkTab)).toBeVisible();
+        await expect(organizationHeading(linkTab)).toBeVisible();
         await expect(linkTab, "the link should return to the page it was sent from").toHaveURL(
           (url) => `${url.pathname}${url.search}` === blockedPage,
         );
@@ -113,7 +113,7 @@ test.describe("Email verification gate (new account)", () => {
       await test.step("coming back to the first tab shows the app instead of the block", async () => {
         await page.bringToFront();
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await expect(teamHeading(page)).toBeVisible();
+        await expect(organizationHeading(page)).toBeVisible();
         await expect(gateHeading).toHaveCount(0);
       });
     } finally {
@@ -136,7 +136,7 @@ test.describe("Email verification gate (new account)", () => {
       await context.clearCookies({ name: SESSION_CACHE_COOKIE });
 
       await test.step("the app is blocked behind the verification screen", async () => {
-        await page.goto(routes.teamHome(team.slug));
+        await page.goto(routes.organizationHome(organization.slug));
         await expect(gateHeading).toBeVisible();
       });
 
@@ -156,8 +156,8 @@ test.describe("Email verification gate (new account)", () => {
         await expect(loginHeading).toBeVisible();
       });
 
-      await test.step("opening the team again finds no session: a signed-out visitor's not-found page, not the verification screen", async () => {
-        await page.goto(routes.teamHome(team.slug));
+      await test.step("opening the organization again finds no session: a signed-out visitor's not-found page, not the verification screen", async () => {
+        await page.goto(routes.organizationHome(organization.slug));
         await expectNotFoundPage(page);
         await expect(gateHeading).toHaveCount(0);
       });

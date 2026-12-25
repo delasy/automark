@@ -18,7 +18,9 @@ const { app } = await import("../../src/app.js");
 const { prisma } = await import("@huglead/db");
 
 const UNVERIFIED_PATH = "/api/e2e/users/me/email-unverified";
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 const callerEmail = `email-e2e-caller-${randomUUID()}@example.com`;
 
 let callerId: string;

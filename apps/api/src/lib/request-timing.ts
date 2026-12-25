@@ -21,7 +21,7 @@ export interface StageLogFields {
 export interface RequestLineFields {
   paddleEventId?: string;
   paddleEventType?: string;
-  teamId?: string;
+  organizationId?: string;
   userId?: string;
 }
 

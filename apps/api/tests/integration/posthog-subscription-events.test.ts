@@ -9,7 +9,7 @@ import { fakePosthogIngest, type PosthogIngest } from "../helpers/posthog-ingest
 const PLAN_PRICE_ID = "pri_posthog_webhook";
 
 const { mockReportError, paddleSdk } = vi.hoisted(() => {
-  process.env.PADDLE_TEAM_PLAN_PRODUCT_ID = "pro_posthog_webhook";
+  process.env.PADDLE_ORGANIZATION_PLAN_PRODUCT_ID = "pro_posthog_webhook";
   process.env.POSTHOG_KEY = "phc_subscriptionIntegrationToken";
 
   return {
@@ -68,7 +68,7 @@ interface CatalogPrice {
 
 const planPrice: CatalogPrice = {
   id: PLAN_PRICE_ID,
-  customData: { lookup_key: "team_month" },
+  customData: { lookup_key: "organization_month" },
   unitPrice: { amount: "10000", currencyCode: "USD" },
   billingCycle: { interval: "month", frequency: 1 },
   trialPeriod: null,
@@ -96,7 +96,7 @@ const CUSTOMER_ID = `ctm-${randomUUID()}`;
 const ownerEmail = `ph-owner-${randomUUID()}@example.com`;
 
 let ownerId: string;
-let teamId: string;
+let organizationId: string;
 let subscriptionId: string;
 let ingest: PosthogIngest;
 
@@ -130,7 +130,7 @@ function webhookBody(eventType: string, occurredAt: string, payload: Subscriptio
     status: payload.status ?? "active",
     priceId: payload.priceId ?? PLAN_PRICE_ID,
     quantity: payload.quantity,
-    customData: { kind: "team_plan", teamId },
+    customData: { kind: "organization_plan", organizationId },
     currentBillingPeriod: { startsAt: PERIOD_START, endsAt: PERIOD_END },
     scheduledChange: payload.scheduledChange ?? null,
   });
@@ -177,14 +177,14 @@ beforeAll(async () => {
   });
   ownerId = owner.id;
 
-  const team = await prisma.team.create({
+  const organization = await prisma.organization.create({
     data: {
-      name: "PostHog Webhooks Team",
-      slug: `phw${randomUUID().slice(0, 6)}-team`,
+      name: "PostHog Webhooks Organization",
+      slug: `phw${randomUUID().slice(0, 6)}-organization`,
       members: { create: [{ userId: ownerId, role: "owner" }] },
     },
   });
-  teamId = team.id;
+  organizationId = organization.id;
 });
 
 beforeEach(async () => {
@@ -200,7 +200,7 @@ beforeEach(async () => {
   installFetchRoutes();
   ingest = fakePosthogIngest();
 
-  await prisma.teamSubscription.deleteMany({ where: { teamId } });
+  await prisma.organizationSubscription.deleteMany({ where: { organizationId } });
   subscriptionId = `sub-${randomUUID()}`;
 });
 
@@ -210,9 +210,9 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  await prisma.teamSubscription.deleteMany({ where: { teamId } });
-  await prisma.teamMember.deleteMany({ where: { userId: ownerId } });
-  await prisma.team.deleteMany({ where: { id: teamId } });
+  await prisma.organizationSubscription.deleteMany({ where: { organizationId } });
+  await prisma.organizationMember.deleteMany({ where: { userId: ownerId } });
+  await prisma.organization.deleteMany({ where: { id: organizationId } });
   await prisma.user.deleteMany({ where: { id: ownerId } });
   await prisma.$disconnect();
 });
@@ -230,16 +230,16 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
     });
   });
 
-  it("carries the plan, billing cycle and team, and sets the person's plan and active status", async () => {
+  it("carries the plan, billing cycle and organization, and sets the person's plan and active status", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "active",
     });
 
     expect(ingest.named("subscription_started")[0]?.properties).toEqual({
-      plan: "team",
+      plan: "organization",
       billing_interval: "month",
-      team_id: teamId,
-      $set: { plan: "team", subscription_status: "active" },
+      organization_id: organizationId,
+      $set: { plan: "organization", subscription_status: "active" },
       $geoip_disable: true,
     });
   });
@@ -310,7 +310,7 @@ describe("POST /api/webhooks/paddle reports subscription_started (integration)",
     expect(ingest.captures.map((capture) => capture.event)).toEqual(["subscription_started"]);
   });
 
-  it("sends nothing for a subscription whose payer does not own the team", async () => {
+  it("sends nothing for a subscription whose payer does not own the organization", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", {
       status: "active",
       customerId: `ctm-${randomUUID()}`,
@@ -345,9 +345,9 @@ describe("POST /api/webhooks/paddle reports subscription_canceled (integration)"
       distinct_id: ownerId,
       timestamp: "2026-08-01T00:00:00.000Z",
       properties: {
-        plan: "team",
+        plan: "organization",
         billing_interval: "month",
-        team_id: teamId,
+        organization_id: organizationId,
         previous_status: "active",
         $set: { subscription_status: "canceled" },
       },
@@ -401,7 +401,9 @@ describe("POST /api/webhooks/paddle when PostHog fails (integration)", () => {
 
     await startSubscription("active");
 
-    expect(await prisma.teamSubscription.findUnique({ where: { teamId } })).toMatchObject({
+    expect(
+      await prisma.organizationSubscription.findUnique({ where: { organizationId } }),
+    ).toMatchObject({
       status: "active",
     });
   });

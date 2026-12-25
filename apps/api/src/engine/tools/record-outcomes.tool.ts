@@ -152,14 +152,14 @@ async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome 
 }
 
 async function recordOutcome(
-  teamId: string,
+  organizationId: string,
   entry: Outcome,
   later: readonly LeadEventType[],
 ): Promise<RecordedOutcome> {
   const { leadId, note, outcome } = entry;
 
   for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
-    const lead = await repositories.lead.findByIdAndTeamId(leadId, teamId);
+    const lead = await repositories.lead.findByIdAndOrganizationId(leadId, organizationId);
 
     if (lead === null) {
       return { lacksReason: false, leadId, result: "not_found" };
@@ -183,7 +183,7 @@ async function recordOutcome(
     });
 
     if (moved) {
-      await repositories.leadEvent.append({ teamId, leadId, type: outcome, note });
+      await repositories.leadEvent.append({ organizationId, leadId, type: outcome, note });
 
       return {
         lacksReason: outcome === "rejected" && note === undefined,
@@ -224,7 +224,7 @@ export const recordOutcomesTool = defineTool({
   }),
   hints: { readOnly: false, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { outcomes }) => {
+  handler: async ({ organizationId }, { outcomes }) => {
     const entries = outcomes.map(toOutcome);
     const recorded: RecordedOutcome[] = [];
 
@@ -233,7 +233,7 @@ export const recordOutcomesTool = defineTool({
         .slice(index + 1)
         .flatMap(({ leadId, outcome }) => (leadId === entry.leadId ? [outcome] : []));
 
-      recorded.push(await recordOutcome(teamId, entry, later));
+      recorded.push(await recordOutcome(organizationId, entry, later));
     }
 
     return {

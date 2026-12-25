@@ -43,7 +43,7 @@ const { mockClient, mockEnv, paddleCtor } = vi.hoisted(() => {
     mockEnv: {
       PADDLE_API_KEY: "pdl-env-key" as string | undefined,
       PADDLE_ENVIRONMENT: "sandbox" as "sandbox" | "production",
-      PADDLE_TEAM_PLAN_PRODUCT_ID: "pro_plans" as string | undefined,
+      PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: "pro_plans" as string | undefined,
     },
     paddleCtor: vi.fn(),
   };
@@ -368,9 +368,11 @@ describe("PaddleProvider.listPrices", () => {
 
   function price(overrides: PriceOverrides) {
     return {
-      id: overrides.id ?? "pri_team",
+      id: overrides.id ?? "pri_organization",
       customData:
-        overrides.customData === undefined ? { lookup_key: "team_month" } : overrides.customData,
+        overrides.customData === undefined
+          ? { lookup_key: "organization_month" }
+          : overrides.customData,
       unitPrice: {
         amount: overrides.amount ?? "9900",
         currencyCode: overrides.currencyCode ?? "USD",
@@ -405,8 +407,8 @@ describe("PaddleProvider.listPrices", () => {
     });
     expect(prices).toEqual([
       {
-        id: "pri_team",
-        lookupKey: "team_month",
+        id: "pri_organization",
+        lookupKey: "organization_month",
         amountMinor: 9900,
         currency: "USD",
         billingCycle: { interval: "month", frequency: 1 },
@@ -439,7 +441,7 @@ describe("PaddleProvider.listPrices", () => {
     );
 
     expect(await makeProvider().listPrices("pro_plans")).toMatchObject([
-      { id: "pri_team", lookupKey: null },
+      { id: "pri_organization", lookupKey: null },
       { id: "pri_blank", lookupKey: null },
       { id: "pri_other_shape", lookupKey: null },
     ]);
@@ -461,8 +463,8 @@ describe("PaddleProvider.listPrices", () => {
 
     expect(await makeProvider().listPrices("pro_plans")).toEqual([
       {
-        id: "pri_team",
-        lookupKey: "team_month",
+        id: "pri_organization",
+        lookupKey: "organization_month",
         amountMinor: 9900,
         currency: "USD",
         billingCycle: { interval: "year", frequency: 1 },
@@ -478,7 +480,7 @@ describe("PaddleProvider.listPrices", () => {
     mockClient.prices.list.mockReturnValueOnce(asyncIterable([price({ billingCycle: null })]));
 
     expect(await makeProvider().listPrices("pro_plans")).toMatchObject([
-      { id: "pri_team", billingCycle: null },
+      { id: "pri_organization", billingCycle: null },
     ]);
   });
 
@@ -486,7 +488,7 @@ describe("PaddleProvider.listPrices", () => {
     mockClient.prices.list.mockReturnValueOnce(asyncIterable([price({ amount: "not-a-number" })]));
 
     expect(await makeProvider().listPrices("pro_plans")).toMatchObject([
-      { id: "pri_team", amountMinor: Number.NaN },
+      { id: "pri_organization", amountMinor: Number.NaN },
     ]);
   });
 
@@ -519,11 +521,11 @@ describe("PaddleProvider.createSubscriptionTransaction", () => {
   const checkoutInput = {
     customerId: "ctm_1",
     addressId: "add_1",
-    teamId: "t_1",
-    priceId: "pri_team",
+    organizationId: "t_1",
+    priceId: "pri_organization",
   };
 
-  it("creates a one-item transaction at quantity 1 carrying the team_plan custom data", async () => {
+  it("creates a one-item transaction at quantity 1 carrying the organization_plan custom data", async () => {
     mockClient.transactions.create.mockResolvedValueOnce({ id: "txn_sub_1" });
 
     const id = await makeProvider().createSubscriptionTransaction(checkoutInput);
@@ -532,8 +534,8 @@ describe("PaddleProvider.createSubscriptionTransaction", () => {
     expect(mockClient.transactions.create).toHaveBeenCalledWith({
       customerId: "ctm_1",
       addressId: "add_1",
-      customData: { kind: "team_plan", teamId: "t_1" },
-      items: [{ priceId: "pri_team", quantity: 1 }],
+      customData: { kind: "organization_plan", organizationId: "t_1" },
+      items: [{ priceId: "pri_organization", quantity: 1 }],
     });
   });
 
@@ -549,33 +551,52 @@ describe("PaddleProvider.createSubscriptionTransaction", () => {
   });
 });
 
-describe("PaddleProvider.hasOpenTeamSubscription", () => {
-  const TEAM_ID = "0b0e7f0c-5d0b-4b0f-9a53-2f6f1b7f4c11";
-  const OTHER_TEAM_ID = "7c9f2f5e-1a35-4c55-8a5e-0d6b8f0a9d22";
+describe("PaddleProvider.hasOpenOrganizationSubscription", () => {
+  const ORGANIZATION_ID = "0b0e7f0c-5d0b-4b0f-9a53-2f6f1b7f4c11";
+  const OTHER_ORGANIZATION_ID = "7c9f2f5e-1a35-4c55-8a5e-0d6b8f0a9d22";
 
-  it("finds the team's open subscription behind the customer's other ones", async () => {
+  it("finds the organization's open subscription behind the customer's other ones", async () => {
     mockClient.subscriptions.list.mockReturnValueOnce(
       asyncIterable([
-        { status: "canceled", customData: { kind: "team_plan", teamId: TEAM_ID } },
-        { status: "active", customData: { kind: "team_plan", teamId: OTHER_TEAM_ID } },
-        { status: "past_due", customData: { kind: "team_plan", teamId: TEAM_ID } },
+        {
+          status: "canceled",
+          customData: { kind: "organization_plan", organizationId: ORGANIZATION_ID },
+        },
+        {
+          status: "active",
+          customData: { kind: "organization_plan", organizationId: OTHER_ORGANIZATION_ID },
+        },
+        {
+          status: "past_due",
+          customData: { kind: "organization_plan", organizationId: ORGANIZATION_ID },
+        },
       ]),
     );
 
-    expect(await makeProvider().hasOpenTeamSubscription("ctm_1", TEAM_ID)).toBe(true);
+    expect(await makeProvider().hasOpenOrganizationSubscription("ctm_1", ORGANIZATION_ID)).toBe(
+      true,
+    );
     expect(mockClient.subscriptions.list).toHaveBeenCalledWith({ customerId: ["ctm_1"] });
   });
 
-  it("finds none when each one has ended, pays for another team or names no team", async () => {
+  it("finds none when each one has ended, pays for another organization or names no organization", async () => {
     mockClient.subscriptions.list.mockReturnValueOnce(
       asyncIterable([
-        { status: "canceled", customData: { kind: "team_plan", teamId: TEAM_ID } },
-        { status: "active", customData: { kind: "team_plan", teamId: OTHER_TEAM_ID } },
+        {
+          status: "canceled",
+          customData: { kind: "organization_plan", organizationId: ORGANIZATION_ID },
+        },
+        {
+          status: "active",
+          customData: { kind: "organization_plan", organizationId: OTHER_ORGANIZATION_ID },
+        },
         { status: "active", customData: null },
       ]),
     );
 
-    expect(await makeProvider().hasOpenTeamSubscription("ctm_1", TEAM_ID)).toBe(false);
+    expect(await makeProvider().hasOpenOrganizationSubscription("ctm_1", ORGANIZATION_ID)).toBe(
+      false,
+    );
   });
 
   it("wraps an iteration failure as a provider error rather than finding none", async () => {
@@ -589,35 +610,39 @@ describe("PaddleProvider.hasOpenTeamSubscription", () => {
       },
     });
 
-    await expect(makeProvider().hasOpenTeamSubscription("ctm_1", TEAM_ID)).rejects.toMatchObject({
+    await expect(
+      makeProvider().hasOpenOrganizationSubscription("ctm_1", ORGANIZATION_ID),
+    ).rejects.toMatchObject({
       name: "PaddleProviderError",
       kind: "unavailable",
     });
   });
 });
 
-describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
-  const TEAM_ID = "0b0e7f0c-5d0b-4b0f-9a53-2f6f1b7f4c11";
-  const OTHER_TEAM_ID = "7c9f2f5e-1a35-4c55-8a5e-0d6b8f0a9d22";
+describe("PaddleProvider.closeUnpaidOrganizationCheckouts", () => {
+  const ORGANIZATION_ID = "0b0e7f0c-5d0b-4b0f-9a53-2f6f1b7f4c11";
+  const OTHER_ORGANIZATION_ID = "7c9f2f5e-1a35-4c55-8a5e-0d6b8f0a9d22";
   const canceled = { status: "canceled" };
 
-  function checkout(id: string, status: string, teamId = TEAM_ID) {
-    return { id, status, customData: { kind: "team_plan", teamId } };
+  function checkout(id: string, status: string, organizationId = ORGANIZATION_ID) {
+    return { id, status, customData: { kind: "organization_plan", organizationId } };
   }
 
   function stubCheckouts(...checkouts: unknown[]): void {
     mockClient.transactions.list.mockReturnValueOnce(asyncIterable(checkouts));
   }
 
-  it("cancels the team's unpaid checkouts and leaves those of another team or of none alone", async () => {
+  it("cancels the organization's unpaid checkouts and leaves those of another organization or of none alone", async () => {
     stubCheckouts(
       checkout("txn_draft", "draft"),
-      checkout("txn_other_team", "ready", OTHER_TEAM_ID),
-      { id: "txn_no_team", status: "ready", customData: null },
+      checkout("txn_other_organization", "ready", OTHER_ORGANIZATION_ID),
+      { id: "txn_no_organization", status: "ready", customData: null },
       checkout("txn_ready", "ready"),
     );
 
-    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("closed");
+    expect(await makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID)).toBe(
+      "closed",
+    );
     expect(mockClient.transactions.list).toHaveBeenCalledExactlyOnceWith({
       customerId: ["ctm_1"],
       origin: ["api"],
@@ -632,7 +657,9 @@ describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
   it("never cancels a paid checkout, but cancels the unpaid one beside it", async () => {
     stubCheckouts(checkout("txn_paid", "paid"), checkout("txn_ready", "ready"));
 
-    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paid");
+    expect(await makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID)).toBe(
+      "paid",
+    );
     expect(mockClient.transactions.update.mock.calls).toEqual([["txn_ready", canceled]]);
   });
 
@@ -642,7 +669,9 @@ describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
       makeApiError({ code: "transaction_immutable_while_processing_payment" }),
     );
 
-    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paying");
+    expect(await makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID)).toBe(
+      "paying",
+    );
     expect(mockClient.transactions.update).toHaveBeenLastCalledWith("txn_ready", canceled);
   });
 
@@ -652,7 +681,9 @@ describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
       makeApiError({ code: "transaction_immutable_while_processing_payment" }),
     );
 
-    expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe("paid");
+    expect(await makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID)).toBe(
+      "paid",
+    );
   });
 
   it.each([
@@ -669,7 +700,9 @@ describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
       );
       mockClient.transactions.get.mockResolvedValueOnce(checkout("txn_raced", status));
 
-      expect(await makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).toBe(state);
+      expect(await makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID)).toBe(
+        state,
+      );
       expect(mockClient.transactions.get).toHaveBeenCalledExactlyOnceWith("txn_raced");
     },
   );
@@ -703,7 +736,9 @@ describe("PaddleProvider.closeUnpaidTeamCheckouts", () => {
   ])("wraps a failure while $call as a provider error", async ({ fail }) => {
     fail(makeApiError({ type: "service", code: "internal_error" }));
 
-    await expect(makeProvider().closeUnpaidTeamCheckouts("ctm_1", TEAM_ID)).rejects.toMatchObject({
+    await expect(
+      makeProvider().closeUnpaidOrganizationCheckouts("ctm_1", ORGANIZATION_ID),
+    ).rejects.toMatchObject({
       name: "PaddleProviderError",
       kind: "unavailable",
     });
@@ -716,7 +751,7 @@ describe("PaddleProvider.getSubscription", () => {
       id: "sub_1",
       customerId: "ctm_buyer",
       status: "active",
-      items: [{ quantity: 1, price: { id: "pri_team" } }],
+      items: [{ quantity: 1, price: { id: "pri_organization" } }],
       currentBillingPeriod: {
         startsAt: "2026-07-01T00:00:00.000Z",
         endsAt: "2026-08-01T00:00:00.000Z",
@@ -734,7 +769,7 @@ describe("PaddleProvider.getSubscription", () => {
     expect(summary).toEqual({
       customerId: "ctm_buyer",
       status: "active",
-      priceId: "pri_team",
+      priceId: "pri_organization",
       currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
       scheduledChange: { effectiveAt: new Date("2026-08-01T00:00:00.000Z") },
@@ -765,7 +800,7 @@ describe("PaddleProvider.cancelSubscription", () => {
     mockClient.subscriptions.cancel.mockResolvedValueOnce({
       id: "sub_1",
       status: "active",
-      items: [{ quantity: 1, price: { id: "pri_team" } }],
+      items: [{ quantity: 1, price: { id: "pri_organization" } }],
       currentBillingPeriod: {
         startsAt: "2026-07-01T00:00:00.000Z",
         endsAt: "2026-08-01T00:00:00.000Z",
@@ -804,7 +839,7 @@ describe("PaddleProvider.cancelSubscriptionImmediately", () => {
       id: "sub_1",
       customerId: "ctm_buyer",
       status: "canceled",
-      items: [{ quantity: 1, price: { id: "pri_team" } }],
+      items: [{ quantity: 1, price: { id: "pri_organization" } }],
       currentBillingPeriod: {
         startsAt: "2026-07-01T00:00:00.000Z",
         endsAt: "2026-08-01T00:00:00.000Z",

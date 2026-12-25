@@ -7,8 +7,8 @@ import { useApiClient } from "../providers/ApiClientProvider";
 import { useSession } from "./useSession";
 
 interface AcceptedInvite {
-  teamId: string;
-  teamSlug: string;
+  organizationId: string;
+  organizationSlug: string;
 }
 
 export function useAcceptInvite() {
@@ -31,8 +31,8 @@ export function useAcceptInvite() {
         return;
       }
 
-      void queryClient.invalidateQueries({ queryKey: queryKeys.teams(userId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.teamLast(userId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.organizations(userId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.organizationLast(userId) });
     },
   });
 }

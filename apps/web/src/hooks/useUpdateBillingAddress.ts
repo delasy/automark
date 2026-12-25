@@ -8,7 +8,7 @@ import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
 interface UpdateBillingAddressVars {
-  teamId: string;
+  organizationId: string;
   update: UpdateBillingAddressBody;
 }
 
@@ -17,11 +17,11 @@ export function useUpdateBillingAddress() {
   const queryClient = useQueryClient();
 
   return useMutation<BillingAddressDto, Error, UpdateBillingAddressVars>({
-    mutationFn: async ({ teamId, update }) => {
+    mutationFn: async ({ organizationId, update }) => {
       const body = await unwrapJson(
         () =>
-          apiClient.api.teams[":teamId"].billing.address.$put({
-            param: { teamId },
+          apiClient.api.organizations[":organizationId"].billing.address.$put({
+            param: { organizationId },
             json: update,
           }),
         "Failed to save billing address",
@@ -29,8 +29,8 @@ export function useUpdateBillingAddress() {
 
       return body.data;
     },
-    onSuccess: (data, { teamId }) => {
-      queryClient.setQueryData(queryKeys.billing(teamId), { address: data });
+    onSuccess: (data, { organizationId }) => {
+      queryClient.setQueryData(queryKeys.billing(organizationId), { address: data });
     },
   });
 }

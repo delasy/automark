@@ -29,12 +29,12 @@ export const ProductResponseSchema = z.object({
 
 export type ProductResponse = z.infer<typeof ProductResponseSchema>;
 
-export const TeamProductResponseSchema = z.object({
+export const OrganizationProductResponseSchema = z.object({
   success: z.literal(true),
   data: ProductSchema.nullable(),
 });
 
-export type TeamProductResponse = z.infer<typeof TeamProductResponseSchema>;
+export type OrganizationProductResponse = z.infer<typeof OrganizationProductResponseSchema>;
 
 export function toProductDto(product: Product): ProductDto {
   return {

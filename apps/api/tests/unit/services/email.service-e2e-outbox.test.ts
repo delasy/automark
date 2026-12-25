@@ -23,7 +23,7 @@ vi.mock("@huglead/emails", () => ({
   renderMagicLinkEmail: h.render,
   renderPasswordChangedEmail: h.render,
   renderPasswordResetEmail: h.render,
-  renderTeamInviteEmail: h.render,
+  renderOrganizationInviteEmail: h.render,
 }));
 
 const { EmailService } = await import("../../../src/services/email.service.js");
@@ -78,10 +78,10 @@ describe("EmailService E2E outbox", () => {
   });
 
   it("leaves emails outside the auth kinds out of the outbox", async () => {
-    await new EmailService().sendTeamInvite({
+    await new EmailService().sendOrganizationInvite({
       toEmail: "invitee@example.com",
       token: "tok_invite",
-      teamName: "Team",
+      organizationName: "Organization",
       inviterName: "Owner",
       role: "member",
     });

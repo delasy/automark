@@ -2,9 +2,13 @@ import { type Product, repositories } from "@huglead/db";
 import { emails, productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { enqueue } from "../enqueue.js";
+import { needsDescription, productAnswer } from "../profile/organization-product.js";
 import { publicWebsite, type WebsiteRefusal } from "../profile/public-website.js";
-import { needsDescription, productAnswer } from "../profile/team-product.js";
-import { findByWebsite, teamWebsite, type TeamWebsite } from "../profile/website.js";
+import {
+  findByWebsite,
+  organizationWebsite,
+  type OrganizationWebsite,
+} from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
 const SET_TRIES = 10;
@@ -12,8 +16,8 @@ const UNWRITTEN_PROFILE = { offer: "", icp: "", voice: "", painPoints: [] };
 
 interface WantedProduct {
   description: string | undefined;
-  site: TeamWebsite;
-  teamId: string;
+  site: OrganizationWebsite;
+  organizationId: string;
 }
 
 const REFUSALS: Readonly<Record<WebsiteRefusal, string>> = {
@@ -24,17 +28,17 @@ const REFUSALS: Readonly<Record<WebsiteRefusal, string>> = {
 };
 
 async function websiteOf(
-  teamId: string,
+  organizationId: string,
   website: string,
   description: string | undefined,
-): Promise<TeamWebsite> {
+): Promise<OrganizationWebsite> {
   const checked = await publicWebsite(website, description !== undefined);
 
   if (!checked.ok) {
     throw new ToolError("invalid_input", REFUSALS[checked.refusal]);
   }
 
-  return teamWebsite(teamId, checked.url);
+  return organizationWebsite(organizationId, checked.url);
 }
 
 async function startBuild(product: Product): Promise<void> {
@@ -49,18 +53,18 @@ async function startBuild(product: Product): Promise<void> {
 async function createProduct({
   description,
   site,
-  teamId,
+  organizationId,
 }: WantedProduct): Promise<Product | null> {
   const { name, productId: id, url } = site;
-  const isCreated = await repositories.product.createIfTeamHasNone({
+  const isCreated = await repositories.product.createIfOrganizationHasNone({
     id,
-    teamId,
+    organizationId,
     url,
     name,
     description,
   });
 
-  return isCreated ? repositories.product.findByIdAndTeamId(id, teamId) : null;
+  return isCreated ? repositories.product.findByIdAndOrganizationId(id, organizationId) : null;
 }
 
 function refuseAnother(products: readonly Product[]): ToolError {
@@ -104,10 +108,10 @@ async function markBuilding(
 }
 
 async function setProduct(wanted: WantedProduct): Promise<Product> {
-  const { site, teamId } = wanted;
+  const { site, organizationId } = wanted;
 
   for (let attempt = 0; attempt < SET_TRIES; attempt += 1) {
-    const products = await repositories.product.listByTeamId(teamId);
+    const products = await repositories.product.listByOrganizationId(organizationId);
     const known = findByWebsite(products, site);
 
     if (known !== undefined && !needsDescription(known)) {
@@ -122,7 +126,7 @@ async function setProduct(wanted: WantedProduct): Promise<Product> {
     }
   }
 
-  throw new Error(`The product of team ${teamId} kept changing`);
+  throw new Error(`The product of organization ${organizationId} kept changing`);
 }
 
 export const setProductTool = defineTool({
@@ -149,8 +153,8 @@ export const setProductTool = defineTool({
   }),
   hints: { readOnly: false, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { description, website }) => {
-    const site = await websiteOf(teamId, website, description);
-    return productAnswer(await setProduct({ description, site, teamId }));
+  handler: async ({ organizationId }, { description, website }) => {
+    const site = await websiteOf(organizationId, website, description);
+    return productAnswer(await setProduct({ description, site, organizationId }));
   },
 });

@@ -1,9 +1,9 @@
 import { e2e, errors, httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   BillingResponseSchema,
-  TeamListResponseSchema,
+  OrganizationListResponseSchema,
   type BillingAddressDto,
-  type TeamDto,
+  type OrganizationDto,
 } from "@huglead/shared/dtos";
 import {
   request,
@@ -15,21 +15,21 @@ import {
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage, expectPublicConnectPage } from "./support/connect-page";
 import { latestEmailLink } from "./support/mail-outbox";
-import { teamSwitcherButton, teamSwitcherRow } from "./support/sidebar";
+import {
+  refuseCheckout,
+  seedOrganizationSubscriptionViaApi,
+  seedPlanActivationPending,
+} from "./support/organization-subscription";
+import { organizationSwitcherButton, organizationSwitcherRow } from "./support/sidebar";
 import { acceptAndCreate, enterEmailStep, enterProfileStep, uniqueEmail } from "./support/signup";
 import {
-  createSubjectTeam,
+  createSubjectOrganization,
   disposeSubjects,
   openSubjectPage,
   signUpSubject,
   subjectTag,
   type Subject,
 } from "./support/subject";
-import {
-  refuseCheckout,
-  seedPlanActivationPending,
-  seedTeamSubscriptionViaApi,
-} from "./support/team-subscription";
 
 type SavedAddress = Omit<BillingAddressDto, "id" | "updatedAt">;
 
@@ -43,7 +43,7 @@ const ADDRESS: SavedAddress = {
   state: "CA",
 };
 
-const DEFAULT_SLUG = /^team-[0-9a-f]{8}$/u;
+const DEFAULT_SLUG = /^org-[0-9a-f]{8}$/u;
 const CHECKOUT_REFUSED = /^Checkout is unavailable right now\./u;
 const CHECKOUT_NOT_CONFIGURED = /^Checkout isn't available right now\./u;
 const STILL_PROCESSING = /^Your last payment is still being processed\./u;
@@ -66,22 +66,24 @@ function tryAgain(page: Page): Locator {
   return page.getByRole("button", { name: "Try again", exact: true });
 }
 
-async function listTeams(apiRequest: APIRequestContext): Promise<ReadonlyArray<TeamDto>> {
-  const response = await apiRequest.get("/api/teams");
-  expect(response.ok(), `listing teams failed: ${await response.text()}`).toBe(true);
+async function listOrganizations(
+  apiRequest: APIRequestContext,
+): Promise<ReadonlyArray<OrganizationDto>> {
+  const response = await apiRequest.get("/api/organizations");
+  expect(response.ok(), `listing organizations failed: ${await response.text()}`).toBe(true);
 
-  return TeamListResponseSchema.parse(await response.json()).data;
+  return OrganizationListResponseSchema.parse(await response.json()).data;
 }
 
-async function onlyTeam(apiRequest: APIRequestContext): Promise<TeamDto> {
-  const [team, ...others] = await listTeams(apiRequest);
-  expect(others, "the account should have one team").toEqual([]);
+async function onlyOrganization(apiRequest: APIRequestContext): Promise<OrganizationDto> {
+  const [organization, ...others] = await listOrganizations(apiRequest);
+  expect(others, "the account should have one organization").toEqual([]);
 
-  if (team === undefined) {
-    throw new Error("the account has no team");
+  if (organization === undefined) {
+    throw new Error("the account has no organization");
   }
 
-  return team;
+  return organization;
 }
 
 async function founderApi(context: BrowserContext): Promise<APIRequestContext> {
@@ -92,8 +94,13 @@ async function founderApi(context: BrowserContext): Promise<APIRequestContext> {
   });
 }
 
-async function saveAddressViaApi(apiRequest: APIRequestContext, teamId: string): Promise<void> {
-  const saved = await apiRequest.put(`/api/teams/${teamId}/billing/address`, { data: ADDRESS });
+async function saveAddressViaApi(
+  apiRequest: APIRequestContext,
+  organizationId: string,
+): Promise<void> {
+  const saved = await apiRequest.put(`/api/organizations/${organizationId}/billing/address`, {
+    data: ADDRESS,
+  });
   expect(saved.ok(), `saving the address failed: ${await saved.text()}`).toBe(true);
 }
 
@@ -111,7 +118,7 @@ async function submitAddress(page: Page): Promise<void> {
 }
 
 async function stubCheckoutStart(page: Page): Promise<void> {
-  await page.route("**/api/teams/*/subscription/checkout", (route) =>
+  await page.route("**/api/organizations/*/subscription/checkout", (route) =>
     route.fulfill({
       status: httpStatus.OK,
       contentType: "application/json",
@@ -142,16 +149,16 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await page.goto(routes.dashboard);
       await expect(addressHeading(page)).toBeVisible();
       await expect(page).toHaveURL((url) => url.pathname === routes.onboarding);
-      await expect(page.getByLabel("Team name")).toHaveCount(0);
+      await expect(page.getByLabel("Organization name")).toHaveCount(0);
       await expect(page.getByLabel("Slug")).toHaveCount(0);
       await expect(page.getByRole("button", { name: /Logged in as/u })).toContainText(
         founder.email,
       );
     });
 
-    const team = await onlyTeam(founder.apiRequest);
-    expect(team.name).toBe(`${founder.name}'s team`);
-    expect(team.slug).toMatch(DEFAULT_SLUG);
+    const organization = await onlyOrganization(founder.apiRequest);
+    expect(organization.name).toBe(`${founder.name}'s organization`);
+    expect(organization.slug).toMatch(DEFAULT_SLUG);
 
     await test.step("read the public connect page before paying, then go back to checkout", async () => {
       await page.goto(routes.connect);
@@ -167,7 +174,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(page.getByText(CHECKOUT_REFUSED)).toBeVisible();
     });
 
-    await test.step("try again, and stay with the same team", async () => {
+    await test.step("try again, and stay with the same organization", async () => {
       const checkoutStarted = page.waitForRequest(
         (request) =>
           request.method() === "POST" && request.url().endsWith("/subscription/checkout"),
@@ -175,15 +182,17 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await tryAgain(page).click();
       expect((await checkoutStarted).postData(), "checkout should take no choices").toBeNull();
       await expect(page.getByText(CHECKOUT_REFUSED)).toBeVisible();
-      expect((await onlyTeam(founder.apiRequest)).id).toBe(team.id);
+      expect((await onlyOrganization(founder.apiRequest)).id).toBe(organization.id);
     });
 
     await test.step("pay, wait for the confirmation, and land on connect", async () => {
-      await seedPlanActivationPending(page, team.id);
+      await seedPlanActivationPending(page, organization.id);
       await page.reload();
       await expect(confirmingHeading(page)).toBeVisible();
 
-      await seedTeamSubscriptionViaApi(founder.apiRequest, team.id, { status: "active" });
+      await seedOrganizationSubscriptionViaApi(founder.apiRequest, organization.id, {
+        status: "active",
+      });
       await expectInAppConnectPage(page);
     });
 
@@ -199,34 +208,34 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         [routes.dashboard, "canceled"],
         [routes.onboarding, "paused"],
       ] as const) {
-        await seedTeamSubscriptionViaApi(founder.apiRequest, team.id, { status });
+        await seedOrganizationSubscriptionViaApi(founder.apiRequest, organization.id, { status });
         await page.goto(entry);
         await expect(page, `${status} should lead to billing`).toHaveURL(
-          (url) => url.pathname === routes.teamBilling(team.slug),
+          (url) => url.pathname === routes.organizationBilling(organization.slug),
         );
       }
     });
   });
 
-  test("says when the account can't be prepared, and Try again continues with one team", async () => {
-    const ensurePath = "**/api/teams/ensure";
+  test("says when the account can't be prepared, and Try again continues with one organization", async () => {
+    const ensurePath = "**/api/organizations/ensure";
     await page.route(ensurePath, (route) => route.abort());
 
     await page.goto(routes.onboarding);
     await expect(
       page.getByRole("heading", { name: "We couldn't prepare your account", exact: true }),
     ).toBeVisible();
-    expect(await listTeams(founder.apiRequest)).toEqual([]);
+    expect(await listOrganizations(founder.apiRequest)).toEqual([]);
 
     await page.unroute(ensurePath);
     await tryAgain(page).click();
     await expect(addressHeading(page)).toBeVisible();
-    await onlyTeam(founder.apiRequest);
+    await onlyOrganization(founder.apiRequest);
   });
 
   test("opens checkout for a saved address, and Back and Edit return to it", async () => {
-    const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
-    await saveAddressViaApi(founder.apiRequest, team.id);
+    const organization = await createSubjectOrganization(founder, founder.tag, { noPlan: true });
+    await saveAddressViaApi(founder.apiRequest, organization.id);
     await stubCheckoutStart(page);
     const newLine = "1 Changed Street";
 
@@ -249,7 +258,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(page.getByText(newLine, { exact: true })).toBeVisible();
     });
 
-    const billing = await founder.apiRequest.get(`/api/teams/${team.id}/billing`);
+    const billing = await founder.apiRequest.get(`/api/organizations/${organization.id}/billing`);
     expect(BillingResponseSchema.parse(await billing.json()).data.address).toMatchObject({
       ...ADDRESS,
       line1: newLine,
@@ -262,10 +271,10 @@ test.describe("Paying for a new account (throwaway founder)", () => {
   });
 
   test("offers support and no second payment once confirming outlasts two minutes", async () => {
-    const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
-    await saveAddressViaApi(founder.apiRequest, team.id);
+    const organization = await createSubjectOrganization(founder, founder.tag, { noPlan: true });
+    await saveAddressViaApi(founder.apiRequest, organization.id);
     await page.clock.install();
-    await seedPlanActivationPending(page, team.id);
+    await seedPlanActivationPending(page, organization.id);
 
     await page.goto(routes.onboarding);
     await expect(confirmingHeading(page)).toBeVisible();
@@ -277,16 +286,18 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await expect(tryAgain(page)).toHaveCount(0);
 
     await test.step("it still checks, and continues once the payment is confirmed", async () => {
-      await seedTeamSubscriptionViaApi(founder.apiRequest, team.id, { status: "active" });
+      await seedOrganizationSubscriptionViaApi(founder.apiRequest, organization.id, {
+        status: "active",
+      });
       await page.clock.fastForward(time.TWO_MINUTES);
       await expectInAppConnectPage(page);
     });
   });
 
   test("waits for the confirmation instead of opening checkout after a payment in another browser", async () => {
-    const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
-    await saveAddressViaApi(founder.apiRequest, team.id);
-    await refuseCheckout(page, team.id, errors.SUBSCRIPTION_CONFIRMING);
+    const organization = await createSubjectOrganization(founder, founder.tag, { noPlan: true });
+    await saveAddressViaApi(founder.apiRequest, organization.id);
+    await refuseCheckout(page, organization.id, errors.SUBSCRIPTION_CONFIRMING);
 
     await page.goto(routes.onboarding);
 
@@ -295,10 +306,10 @@ test.describe("Paying for a new account (throwaway founder)", () => {
   });
 
   test("says an earlier payment is still being processed, and opens checkout again once it failed", async () => {
-    const team = await createSubjectTeam(founder, founder.tag, { noPlan: true });
+    const organization = await createSubjectOrganization(founder, founder.tag, { noPlan: true });
     const processing = page.getByRole("alert").filter({ hasText: STILL_PROCESSING });
-    await saveAddressViaApi(founder.apiRequest, team.id);
-    await refuseCheckout(page, team.id, errors.PAYMENT_IN_PROGRESS);
+    await saveAddressViaApi(founder.apiRequest, organization.id);
+    await refuseCheckout(page, organization.id, errors.PAYMENT_IN_PROGRESS);
 
     await test.step("open checkout, and reload, while the payment is in progress", async () => {
       await page.goto(routes.onboarding);
@@ -318,27 +329,40 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
   });
 
-  test("switches between two teams, where an unpaid one opens its own checkout", async () => {
-    const paid = await createSubjectTeam(founder, founder.tag, { label: "Paid" });
+  test("switches between two organizations, where an unpaid one opens its own checkout", async () => {
+    const paid = await createSubjectOrganization(founder, founder.tag, { label: "Paid" });
     const sidebar = page.getByRole("complementary");
 
-    await test.step("with one team, the sidebar offers Connect and Billing and no teams", async () => {
+    await test.step("with one organization, the sidebar offers Connect and Billing and no organizations", async () => {
       await page.goto(routes.account);
       await expect(
         sidebar.getByRole("navigation", { name: "Sidebar" }).getByRole("link"),
       ).toHaveText(["Connect", "Billing"]);
-      await expect(teamSwitcherButton(page, paid.name)).toHaveCount(0);
+      await expect(organizationSwitcherButton(page, paid.name)).toHaveCount(0);
     });
 
-    const unpaid = await createSubjectTeam(founder, founder.tag, { label: "Unpaid", noPlan: true });
+    const unpaid = await createSubjectOrganization(founder, founder.tag, {
+      label: "Unpaid",
+      noPlan: true,
+    });
 
     await test.step("with two, pick the unpaid one, and pay for that one", async () => {
-      await page.goto(routes.teamHome(paid.slug));
-      await teamSwitcherButton(page, paid.name).click();
-      await expect(page.getByRole("link", { name: "Create team", exact: true })).toHaveCount(0);
-      await teamSwitcherRow(page, unpaid.name).click();
+      await page.goto(routes.organizationHome(paid.slug));
+      await organizationSwitcherButton(page, paid.name).click();
+      await expect(
+        page.getByRole("link", { name: "Create organization", exact: true }),
+      ).toHaveCount(0);
+      await organizationSwitcherRow(page, unpaid.name).click();
       await expect(addressHeading(page)).toBeVisible();
-      await expect(page).toHaveURL((url) => url.searchParams.get("team") === unpaid.id);
+      await expect(page).toHaveURL((url) => url.searchParams.get("organization") === unpaid.id);
+    });
+
+    await test.step("a link from before the rename opens the checkout of the same one", async () => {
+      const seen = page.waitForResponse((res) => res.url().endsWith(`/${paid.id}/seen`));
+      await page.goto(routes.organizationHome(paid.slug));
+      await seen;
+      await page.goto(`${routes.onboarding}?team=${unpaid.id}`);
+      await expect(addressHeading(page)).toBeVisible();
     });
   });
 
@@ -390,11 +414,13 @@ test.describe("Checkout on the way to a page (guest)", () => {
       const founderRequest = await founderApi(context);
 
       try {
-        const team = await onlyTeam(founderRequest);
-        await seedPlanActivationPending(page, team.id);
+        const organization = await onlyOrganization(founderRequest);
+        await seedPlanActivationPending(page, organization.id);
         await page.reload();
         await expect(confirmingHeading(page)).toBeVisible();
-        await seedTeamSubscriptionViaApi(founderRequest, team.id, { status: "active" });
+        await seedOrganizationSubscriptionViaApi(founderRequest, organization.id, {
+          status: "active",
+        });
         await expect(page).toHaveURL((url) => url.pathname === routes.account);
       } finally {
         await founderRequest.dispose();

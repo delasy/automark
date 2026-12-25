@@ -1,0 +1,48 @@
+model OrganizationSubscription {
+  id                     String                         @id @default(uuid())
+  organizationId         String                         @unique @map("teamId")
+  plan                   OrganizationPlan
+  paddleSubscriptionId   String                         @unique
+  status                 OrganizationSubscriptionStatus
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  billingInterval        BillingInterval                @default(month)
+  pendingPlan            OrganizationPlan?
+  pendingBillingInterval BillingInterval?
+  pendingCancel          Boolean                        @default(false)
+  pendingEffectiveAt     DateTime?
+  lastPaddleEventAt      DateTime?
+  createdAt              DateTime                       @default(now())
+  updatedAt              DateTime                       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([pendingEffectiveAt])
+  @@map("team_subscription")
+}
+
+enum OrganizationPlan {
+  solo
+  team
+  business
+  enterprise
+
+  @@map("team_plan")
+}
+
+enum BillingInterval {
+  month
+  year
+
+  @@map("billing_interval")
+}
+
+enum OrganizationSubscriptionStatus {
+  trialing
+  active
+  past_due
+  paused
+  canceled
+
+  @@map("team_subscription_status")
+}

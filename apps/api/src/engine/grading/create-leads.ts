@@ -27,9 +27,13 @@ function isBy({ signal }: ScoredGradeWithSignal, authors: ReadonlySet<string>): 
 }
 
 async function recordCreated({ grade, lead }: GradedLead, now: Date): Promise<void> {
-  const { productId, queryId, teamId } = grade;
+  const { productId, queryId, organizationId } = grade;
 
-  await repositories.leadEvent.append({ leadId: lead.id, teamId, type: LeadEventType.created });
+  await repositories.leadEvent.append({
+    leadId: lead.id,
+    organizationId,
+    type: LeadEventType.created,
+  });
 
   if (queryId !== null) {
     await repositories.signalQuery.recordLead(queryId, now);
@@ -38,11 +42,11 @@ async function recordCreated({ grade, lead }: GradedLead, now: Date): Promise<vo
 }
 
 async function upsertLead(grade: ScoredGradeWithSignal, now: Date): Promise<GradedLead> {
-  const { productId, score, signal, teamId } = grade;
+  const { productId, score, signal, organizationId } = grade;
   const { created, lead } = await repositories.lead.upsertForPerson({
     personKey: personKey(signal),
     productId,
-    teamId,
+    organizationId,
     topScore: score,
     topSignalId: signal.id,
   });
