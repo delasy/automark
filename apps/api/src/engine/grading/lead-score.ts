@@ -1,4 +1,4 @@
-import { type Signal, SignalKind } from "@huglead/db";
+import { type Signal, SignalKind, SignalSource } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { hasWords } from "../fingerprint.js";
 
@@ -16,7 +16,15 @@ export const EVENT_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
   SignalKind.engaging,
   SignalKind.funding,
   SignalKind.hiring,
+  SignalKind.job_change,
 ]);
+
+export function isStatedFact({ kind, source }: Pick<Signal, "kind" | "source">): boolean {
+  return (
+    source === SignalSource.linkedin &&
+    (kind === SignalKind.job_change || kind === SignalKind.hiring)
+  );
+}
 
 function countedIntent(
   { company, intent }: JudgedSignal,

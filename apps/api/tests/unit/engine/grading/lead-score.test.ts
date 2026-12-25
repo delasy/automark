@@ -7,7 +7,7 @@ import { leadScore } from "../../../../src/engine/grading/lead-score.js";
 type Found = Pick<Signal, "authorHeadline" | "companyName" | "kind">;
 
 const percentage = fc.integer({ min: 0, max: 100 });
-const eventKind = fc.constantFrom("engaging", "funding", "hiring");
+const eventKind = fc.constantFrom("engaging", "funding", "hiring", "job_change");
 const nameless = fc.constantFrom(null, "", "--", " | ");
 const names = fc
   .tuple(

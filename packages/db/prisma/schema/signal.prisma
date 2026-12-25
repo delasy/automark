@@ -44,6 +44,7 @@ enum SignalKind {
   hiring
   funding
   launch
+  job_change
 
   @@map("signal_kind")
 }

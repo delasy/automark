@@ -323,6 +323,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         industry: "Software",
         keyFeatures: ["reminders"],
         socialProof: ["500 studios"],
+        trackedEvents: ["funding"],
         createdAt: createdAt.toISOString(),
       },
     });
@@ -477,6 +478,23 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     expect(sentJobs).toEqual([]);
   });
 
+  it("sets which events are tracked, each once, and can switch all of them off", async () => {
+    const id = await seedProduct();
+    const chosen = { trackedEvents: ["job_opening", "job_change", "job_opening"] };
+
+    await expect(productOf(await update(chosen))).resolves.toMatchObject({
+      trackedEvents: ["job_change", "job_opening"],
+    });
+    expect(sentJobs).toEqual([{ type: "events.plan", productId: id }]);
+    await expect(productOf(await read())).resolves.toMatchObject({
+      trackedEvents: ["job_change", "job_opening"],
+    });
+    await expect(productOf(await update({ trackedEvents: [] }))).resolves.toMatchObject({
+      id,
+      trackedEvents: [],
+    });
+  });
+
   it("answers 404 for an organization without a product, and adds none", async () => {
     await expectRefusedUpdate(RENAME, httpStatus.NOT_FOUND, errors.NOT_FOUND);
   });
@@ -536,6 +554,8 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     },
     { given: "a key feature that is too long", body: { keyFeatures: ["f".repeat(161)] } },
     { given: "an industry that is too long", body: { industry: "i".repeat(101) } },
+    { given: "an event nobody can track", body: { trackedEvents: ["job_change", "birthday"] } },
+    { given: "a list of events that is null", body: { trackedEvents: null } },
   ])("refuses $given", async ({ body }) => {
     await seedProduct();
 

@@ -2,6 +2,7 @@ import { type Product, type ProductQueryOrigin, repositories, type SignalQuery }
 import { engineConstants } from "./constants.js";
 import { dispatchQueries } from "./dispatcher.js";
 import { type QueryDescription, queryFingerprint } from "./fingerprint.js";
+import { watchedCompetitor } from "./profile/searches.js";
 import { gradeStoredSignals } from "./signals.js";
 import { signalSources, type SignalSources } from "./sources/registry.js";
 
@@ -16,6 +17,18 @@ interface Subscription {
   subscribed: boolean;
 }
 
+function firstInterval({ source, spec }: Pick<QueryDescription, "source" | "spec">): number {
+  switch (spec.type) {
+    case "people":
+    case "jobs":
+      return engineConstants.eventIntervalMinutes;
+    case "followers":
+      return engineConstants.followersIntervalMinutes;
+    default:
+      return engineConstants.defaultIntervalMinutes[source];
+  }
+}
+
 export async function subscribeProduct(
   { kind, origin = "planned", product, source, spec }: SubscribeInput,
   now: Date = new Date(),
@@ -23,10 +36,7 @@ export async function subscribeProduct(
 ): Promise<Subscription> {
   const { created, query: found } = await repositories.signalQuery.createIfAbsent({
     fingerprint: queryFingerprint({ kind, source, spec }),
-    intervalMinutes:
-      spec.type === "followers"
-        ? engineConstants.followersIntervalMinutes
-        : engineConstants.defaultIntervalMinutes[source],
+    intervalMinutes: firstInterval({ source, spec }),
     kind,
     nextRunAt: now,
     source,
@@ -36,7 +46,7 @@ export async function subscribeProduct(
 
   const subscribed = await repositories.productQuery.subscribe({
     ...target,
-    origin: spec.type === "phrase" ? origin : "competitor",
+    origin: watchedCompetitor({ query: { spec } }) === null ? origin : "competitor",
     organizationId: product.organizationId,
   });
   const reactivated = await repositories.signalQuery.activateIfStopped(found.id, now);

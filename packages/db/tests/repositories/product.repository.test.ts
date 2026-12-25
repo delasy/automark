@@ -1,4 +1,4 @@
-import type { ProductCompetitor } from "@huglead/storage-values";
+import { BuyingEvent, type ProductCompetitor } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import fc from "fast-check";
 import assert from "node:assert/strict";
@@ -38,6 +38,7 @@ const jsonColumns = fc.record({
   targetCompanyTypes: stringList,
   targetCompanySizes: stringList,
   keywords: stringList,
+  trackedEvents: fc.subarray(Object.values(BuyingEvent)),
 });
 
 const ACME: ProductCreate = {

@@ -51,8 +51,8 @@ function nextEvery(days: number, now: Date, hour = 0): Date {
 }
 
 const planFirstUnknown: Planner = async (_product, subscriptions) => {
-  const known = subscriptions.map(({ query: { spec } }) =>
-    spec.type === "phrase" ? spec.phrase : spec.domain,
+  const known = subscriptions.flatMap(({ query: { spec } }) =>
+    spec.type === "phrase" ? [spec.phrase] : [],
   );
   const phrase = PHRASES.find((candidate) => !known.includes(candidate));
 

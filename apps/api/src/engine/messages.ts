@@ -13,6 +13,7 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     round: z.int().min(2).max(profileConstants.searchRounds),
     queryIds: z.array(IdSchema).min(1),
   }),
+  z.object({ type: z.literal("events.plan"), productId: IdSchema }),
   z.object({ type: z.literal("query.poll"), queryId: IdSchema }),
   z.object({ type: z.literal("query.collect"), queryId: IdSchema, externalRunId: IdSchema }),
   z.object({

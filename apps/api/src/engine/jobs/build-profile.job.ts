@@ -1,6 +1,7 @@
 import { MessageChannel, type Product, repositories } from "@huglead/db";
 import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
+import { missingEvents } from "../profile/buying-events.js";
 import { lookUpCompetitors } from "../profile/competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { type TemplateDraft, templateOrDefault } from "../profile/message-templates.js";
@@ -131,5 +132,9 @@ export async function buildProfileJob(
   if (await isStillCurrent(product)) {
     await queueSecondRound(product);
     await repositories.product.updateIfUnchanged(product, { status: "ready" });
+
+    if (missingEvents(product, []).length > 0) {
+      await enqueue({ type: "events.plan", productId });
+    }
   }
 }

@@ -80,8 +80,8 @@ export const adapter: SignalSourceAdapter = {
       return { ...(await pollFollowers(query, spec)), usage: ALREADY_RECORDED };
     }
 
-    if (spec.type === "competitor") {
-      reportMessage("X query skipped: it asks for a LinkedIn page", "warning", {
+    if (spec.type !== "phrase") {
+      reportMessage("X query skipped: it asks for LinkedIn", "warning", {
         extra: { queryId: id },
       });
       return { signals: [], cursor, usage: ALREADY_RECORDED };

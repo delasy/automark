@@ -7,6 +7,8 @@ import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
 import { apifyEngagerReader, searchLinkedInThroughApify } from "./linkedin-apify.js";
 import { type CompetitorPost, type EngagerReader, toEngagingSignals } from "./linkedin-engager.js";
+import { pollJobs } from "./linkedin-jobs.js";
+import { pollPeople } from "./linkedin-people.js";
 import { type LinkedInSearch, toLinkedInSignal } from "./linkedin-post.js";
 import {
   POST_SEARCH_ENDPOINT,
@@ -180,6 +182,10 @@ async function pollSpec(query: SignalQuery, since: Date): Promise<LinkedInPoll> 
       return pollCompetitor(query, spec.linkedinUrl);
     case "phrase":
       return { cursor, signals: await pollPhrase(query, spec.phrase, since) };
+    case "people":
+      return pollPeople(query, spec);
+    case "jobs":
+      return pollJobs(query, spec);
     case "followers":
       reportMessage("LinkedIn query skipped: it asks for followers on X", "warning", {
         extra: { queryId: id },
