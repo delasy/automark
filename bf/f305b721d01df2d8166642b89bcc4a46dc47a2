@@ -1,0 +1,37 @@
+apps/api/tests/unit/engine/drafting/template-messages.test.ts
+  s_c8ce0f90135e56::t_59566bb8667fb0 239-247
+apps/api/src/engine/drafting/own-disclosure.ts
+  s_c8ce0f90135e56::t_599f7761f5ab50 65
+apps/api/src/engine/person-name.ts
+  s_c8ce0f90135e56::t_599f7761f5ab50 99
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_59566bb8667fb0 195,222
+  s_c8ce0f90135e56::t_599f7761f5ab50 70,73-74
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_599f7761f5ab50 54,56-58,70-71
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_599f7761f5ab50 65-68
+apps/api/src/engine/drafting/template-messages.ts
+  s_c8ce0f90135e56::t_59566bb8667fb0 2,4,35-37,39-52,74
+apps/api/tests/integration/organization-message-style.test.ts
+  s_c8ce0f90135e56::t_59566bb8667fb0 215-236,522-543
+  s_c8ce0f90135e56::t_73105d498f8b53 544
+apps/api/src/engine/lead-messages.ts
+  s_c8ce0f90135e56::t_599f7761f5ab50 115,119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bff305b721d01df2d8166642b89bcc4a46dc47a2",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
