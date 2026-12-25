@@ -3,10 +3,12 @@ import { cn } from "@huglead/ui";
 import type { Metadata } from "next";
 import { LandingClosing } from "../../components/landing/LandingClosing";
 import { LandingControl } from "../../components/landing/LandingControl";
-import { LandingExampleLead } from "../../components/landing/LandingExampleLead";
 import { LandingHero } from "../../components/landing/LandingHero";
+import { LandingOutreach } from "../../components/landing/LandingOutreach";
+import { LandingScoring } from "../../components/landing/LandingScoring";
+import { LandingSetup } from "../../components/landing/LandingSetup";
 import { LandingShell } from "../../components/landing/LandingShell";
-import { LandingSteps } from "../../components/landing/LandingSteps";
+import { LandingSignals } from "../../components/landing/LandingSignals";
 import { marketingContainerClassName } from "../../components/marketing/marketing-layout.constant";
 import { loadStarCount } from "../../lib/github-stars";
 import { canonicalPageMetadata } from "../../lib/site-url";
@@ -20,15 +22,16 @@ export default async function HomePage() {
     <LandingShell starCount={await loadStarCount()}>
       <LandingHero />
 
-      <div className="bg-linear-to-b from-landing-fog from-55% to-landing-mist">
+      <LandingSignals />
+      <LandingScoring />
+      <LandingOutreach />
+      <LandingSetup />
+
+      <div className="bg-landing-dawn">
         <div className={cn(marketingContainerClassName, "py-14 md:py-28")}>
-          <div className="mx-auto max-w-250">
-            <LandingExampleLead />
-            <LandingSteps />
-            <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
-              <LandingControl />
-              <LandingClosing />
-            </div>
+          <div className="mx-auto grid max-w-250 gap-3.5 md:grid-cols-2">
+            <LandingControl />
+            <LandingClosing />
           </div>
         </div>
       </div>

@@ -21,10 +21,12 @@ test.describe("landing page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    const setup = main.getByRole("region", { name: "One prompt to set up" });
+    await expect(setup.getByRole("link", { name: "Get started" })).toHaveAttribute(
       "href",
       routes.signup,
     );
+    await expect(setup.getByRole("listitem")).toHaveCount(3);
     await expect(main.getByRole("link", { name: "See pricing" })).toHaveAttribute(
       "href",
       routes.pricing,
@@ -217,7 +219,7 @@ test.describe("landing page", () => {
   test("sends the hero call to action to the signup page", async ({ page }) => {
     await page.goto(routes.home);
 
-    await page.getByRole("main").getByRole("link", { name: "Get started" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Get started" }).first().click();
 
     await expect(page).toHaveURL(routes.signup);
   });

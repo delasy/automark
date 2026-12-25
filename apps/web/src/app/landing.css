@@ -8,31 +8,42 @@
   --breakpoint-landing-tile: 46.875rem;
   --breakpoint-landing-strip: 56.25rem;
 
-  /* Each headline grows from its 390px drawing to its 1440px drawing, size, leading and tracking. */
+  /*
+   * Each headline grows from its 390px drawing to its 1440px drawing, size, leading and tracking.
+   * Under 390px the section and value headlines shrink with the page, so they keep their two lines.
+   */
   --text-landing-hero: clamp(2.5625rem, 1.75rem + 3.334vw, 4.75rem);
   --text-landing-hero--line-height: calc(0.9714em + 0.26rem);
   --tracking-landing-hero: calc(-0.0609em + 0.0278rem);
   --text-landing-closing: clamp(2.75rem, 2.00625rem + 3.05vw, 4.75rem);
   --text-landing-closing--line-height: calc(0.9688em + 0.2734rem);
   --tracking-landing-closing: -0.055em;
-  --text-landing-section: clamp(2.375rem, 1.955rem + 1.717vw, 3.5rem);
+  --text-landing-section: min(9.75vw, clamp(2.375rem, 1.955rem + 1.717vw, 3.5rem));
   --text-landing-section--line-height: calc(1em + 0.25rem);
   --tracking-landing-section: -0.05em;
-  --text-landing-value: clamp(2.125rem, 1.8225rem + 1.24vw, 2.9375rem);
+  --text-landing-value: min(8.72vw, clamp(2.125rem, 1.8225rem + 1.24vw, 2.9375rem));
   --text-landing-value--line-height: calc(1em + 0.25rem);
   --tracking-landing-value: calc(-0.0369em - 0.0384rem);
+  --text-landing-score: 4.25rem;
+  --text-landing-quote: 1.4375rem;
+  --text-landing-rank: 1.3125rem;
   --tracking-landing-copy: -0.015em;
+  --tracking-landing-ui: -0.01em;
+  --tracking-landing-quote: -0.03em;
+  --tracking-landing-score: -0.06em;
 
   --color-landing-headline-soft: #5a6f8c;
   --color-landing-fg-muted: #40536f;
   --color-landing-fg-sky: #263a56;
   --color-landing-fg-badge: #20344f;
   --color-landing-fg-dusk: #33486a;
+  --color-landing-fg-row: #2f435f;
   --color-landing-accent-hover: #0f47cf;
   --color-landing-focus: #1656f047;
   --color-landing-tint: #eaf3fc;
   --color-landing-soon: #dcebfa;
   --color-landing-soon-ink: #1d3f70;
+  --color-landing-soon-card: #e1ecf8;
   --color-landing-why: #fff1e6;
   --color-landing-why-ink: #573a28;
   --color-landing-connected: #e0f4e9;
@@ -40,6 +51,14 @@
   --color-landing-line-list: #e3ebf4;
   --color-landing-track: #d6e5f5;
   --color-landing-warm: #f2a477;
+  --color-landing-bolt: #b5602e;
+  --color-landing-cable: #141e2c;
+
+  /* Behind each picture while its photo loads. */
+  --color-landing-photo-signal: #6e9fd6;
+  --color-landing-photo-score: #aebbcb;
+  --color-landing-photo-reach: #7c8ea2;
+  --color-landing-photo-setup: #c5d6ee;
 
   /* Where one section's background ends and the next one starts, top to bottom. */
   --color-landing-sky-top: #74aadc;
@@ -67,10 +86,32 @@
   --shadow-landing-bar: inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c786b;
   --shadow-landing-strip:
     inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c7857;
+  --shadow-landing-lead: 0 1px 2px #143c780f, 0 28px 56px -22px #0c224e8c;
+  --shadow-landing-note: 0 24px 48px -24px #0c224e80;
+  --shadow-landing-rank-1: 0 1px 2px #143c780f, 0 28px 56px -20px #14305c80;
+  --shadow-landing-rank-2: 0 20px 40px -20px #14305c57;
+  --shadow-landing-rank-3: 0 16px 32px -20px #14305c33;
+  --shadow-landing-reach: 0 1px 2px #143c780f, 0 24px 48px -24px #10203a99;
+  --shadow-landing-setup: 0 1px 2px #143c780f, 0 24px 48px -24px #102a5c8c;
 
   --animate-landing-rise: landing-rise 600ms var(--ease-arrival) both;
   --animate-landing-draw: landing-draw 700ms var(--ease-travel) both;
   --animate-landing-fog: landing-fog 30s ease-in-out infinite alternate;
+
+  /* What plays inside `LandingReveal`: each starts hidden or moved and ends on the plain classes. */
+  --animate-landing-feed: landing-feed 900ms var(--ease-travel) backwards;
+  --animate-landing-lift: landing-lift 700ms var(--ease-arrival) 700ms backwards;
+  --animate-landing-tuck: landing-tuck 500ms var(--ease-arrival) 1200ms backwards;
+  --animate-landing-rank:
+    landing-emerge 500ms var(--ease-arrival) backwards,
+    landing-rank 500ms var(--ease-travel) 1100ms backwards;
+  --animate-landing-count: landing-count 600ms ease-out 400ms backwards;
+  --animate-landing-counted: landing-counted 600ms 400ms backwards;
+  --animate-landing-glide: landing-glide 1000ms var(--ease-arrival) backwards;
+  --animate-landing-fill: landing-fill 600ms var(--ease-travel) backwards;
+  --animate-landing-type: landing-type 900ms steps(36) backwards;
+  --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
+  --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
 
   @keyframes landing-rise {
     from {
@@ -93,6 +134,110 @@
       transform: translateY(-20px);
     }
   }
+
+  @keyframes landing-feed {
+    from {
+      transform: translateY(18.75rem);
+    }
+  }
+
+  @keyframes landing-lift {
+    from {
+      transform: scale(0.94);
+    }
+    55% {
+      transform: scale(1.015);
+    }
+  }
+
+  @keyframes landing-tuck {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+
+  @keyframes landing-emerge {
+    from {
+      opacity: 0;
+      transform: translateY(2.5rem);
+    }
+  }
+
+  /* The first lead passes over the others, then lies under their edges again. */
+  @keyframes landing-rank {
+    from {
+      translate: 0 var(--landing-rank-from);
+      z-index: var(--landing-rank-over, 0);
+    }
+    90% {
+      z-index: var(--landing-rank-over, 0);
+    }
+    91%,
+    to {
+      z-index: 0;
+    }
+  }
+
+  @keyframes landing-count {
+    from {
+      --landing-count: 0;
+      visibility: visible;
+    }
+    to {
+      --landing-count: var(--landing-count-to);
+      visibility: visible;
+    }
+  }
+
+  @keyframes landing-counted {
+    from,
+    to {
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  /* Enlarged just enough that the shifted photo still covers its window. */
+  @keyframes landing-glide {
+    from {
+      transform: translateX(5%) scale(1.1);
+    }
+  }
+
+  @keyframes landing-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes landing-type {
+    from {
+      background-size: 0 100%;
+      -webkit-text-fill-color: transparent;
+    }
+    to {
+      background-size: 100% 100%;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  @keyframes landing-cable {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  @keyframes landing-arrive {
+    from {
+      opacity: 0;
+      transform: translate(var(--landing-arrive-x, 0), var(--landing-arrive-y, 0));
+    }
+  }
+}
+
+@property --landing-count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
 }
 
 /* A section inside `LandingReveal`: waiting below the viewport, then shown once 40% is in view. */
@@ -141,4 +286,25 @@
     var(--color-landing-warm) 70%,
     transparent
   );
+}
+
+/* Counts up over a number that is already in the text: `--landing-count-to` is that number. */
+@utility landing-counter {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    --tw-content: counter(landing-count);
+    content: var(--tw-content);
+    counter-reset: landing-count var(--landing-count);
+    visibility: hidden;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
+/* An inline text that `animate-landing-type` uncovers letter by letter, on through its line breaks. */
+@utility landing-typed {
+  background: linear-gradient(currentcolor, currentcolor) 0 0 / 0 100% no-repeat;
+  background-clip: text;
 }

@@ -23,7 +23,11 @@ export interface ConnectAssistant {
 
 export const DEFAULT_CONNECT_ASSISTANT: ConnectAssistantId = "claude";
 
-export const FIRST_PROMPT = "Set up Huglead for yourwebsite.com.";
+export const FIRST_PROMPT_REQUEST = "Set up Huglead for";
+
+export const FIRST_PROMPT_WEBSITE = "yourwebsite.com";
+
+export const FIRST_PROMPT = `${FIRST_PROMPT_REQUEST} ${FIRST_PROMPT_WEBSITE}.`;
 
 export const OTHER_AGENT_PROMPT = `Set up Huglead for me. It finds people who ask in public for what I sell.
 
@@ -31,7 +35,7 @@ export const OTHER_AGENT_PROMPT = `Set up Huglead for me. It finds people who as
    It uses streamable HTTP and signs in with OAuth. No API key is needed.
 2. Start its sign-in. If I have to open a link, show it to me and wait.
 3. If its tools only show up after a restart, tell me how to restart and what to send you then.
-4. Then set up Huglead for yourwebsite.com.`;
+4. Then set up Huglead for ${FIRST_PROMPT_WEBSITE}.`;
 
 export const CONNECT_ASSISTANTS: readonly ConnectAssistant[] = [
   {

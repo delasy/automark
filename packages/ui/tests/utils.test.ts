@@ -31,6 +31,9 @@ const THEME_TEXT_SIZES = [
   "landing-closing",
   "landing-section",
   "landing-value",
+  "landing-score",
+  "landing-quote",
+  "landing-rank",
 ];
 const THEME_SHADOWS = [
   "panel",
@@ -48,6 +51,13 @@ const THEME_SHADOWS = [
   "landing-button",
   "landing-menu",
   "landing-strip",
+  "landing-lead",
+  "landing-note",
+  "landing-rank-1",
+  "landing-rank-2",
+  "landing-rank-3",
+  "landing-reach",
+  "landing-setup",
 ];
 const THEME_RADII = [
   "check",

@@ -11,8 +11,6 @@ export const SIGNUP_CTA_LABEL = "Sign up";
 
 export const LOGIN_CTA_LABEL = "Log in";
 
-const LANDING_SENDER_LINE = "You send it.";
-
 export const LANDING_COPY = {
   badge: "Powered by context.dev",
   connectLabel: "Connect Huglead",
@@ -20,41 +18,180 @@ export const LANDING_COPY = {
   signupLabel: "Get started",
 } as const;
 
-interface LandingStep {
-  detail: string;
-  title: string;
-}
-
-export const LANDING_STEPS_HEADING = "How it works";
-
-export const LANDING_STEPS: readonly LandingStep[] = [
-  {
-    title: "Connect your assistant",
-    detail: "Add one URL to the assistant you already use.",
-  },
-  {
-    title: "Tell it your website",
-    detail: "Ask it to set up Huglead for yourwebsite.com.",
-  },
-  {
-    title: "Review your leads",
-    detail: "Send the messages you like.",
-  },
-];
-
 export const LANDING_EXAMPLE = {
   company: "Brindlewick Cargo",
-  heading: "What a lead looks like",
-  label: "Example",
+  initials: "TV",
   message:
     "Hi Tamsin, I saw your post about the route spreadsheet. We make a route planner for small delivery teams. Want to see it?",
   person: "Tamsin Vellacourt",
   post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What do small teams use instead?",
-  role: "Operations lead",
-  sender: LANDING_SENDER_LINE,
+  question: "What do small teams use instead?",
   source: "Found in a public LinkedIn post",
   whyNow: "She is asking for a replacement and has not named one yet.",
 } as const;
+
+export interface LandingValueCopy {
+  detail: string;
+  first: string;
+  /** What a screen reader hears in place of the value's picture. */
+  pictureLabel: string;
+  second: string;
+}
+
+export const LANDING_SIGNALS: LandingValueCopy = {
+  first: "We find your clients",
+  second: "at the right moment",
+  detail:
+    "Huglead looks every day for people who ask for what you sell, and tells you why now is the time to write.",
+  pictureLabel:
+    "Example: Huglead finds a public LinkedIn post by Tamsin Vellacourt, who asks for a replacement for her route spreadsheet",
+};
+
+export interface LandingFeedPost {
+  initials: string;
+  person: string;
+  post: string;
+  role: string;
+}
+
+/** The posts above and below the lead's own one, which Huglead passes over. */
+export const LANDING_FEED: Record<"after" | "before", LandingFeedPost> = {
+  before: {
+    initials: "RA",
+    person: "Rhoswen Attlee",
+    post: "Two new forklifts on the floor today. Everyone came out to look.",
+    role: "Warehouse manager",
+  },
+  after: {
+    initials: "DM",
+    person: "Dacre Millbrook",
+    post: "Early start, clear roads, coffee still warm at the last stop. More days like this one, please. Thank you to everyone on the morning shift.",
+    role: "Dispatcher",
+  },
+};
+
+export const LANDING_SCORING: LandingValueCopy = {
+  first: "The right ones",
+  second: "rise to the top",
+  detail:
+    "Each person is scored on intent and fit, so your list starts with the one most likely to buy.",
+  pictureLabel: "Example: four leads ranked by score. Tamsin Vellacourt is first with 94",
+};
+
+export const LANDING_TOP_SCORE = { fit: 92, intent: 96, total: 94 } as const;
+
+export type LandingChannel = "email" | "linkedin" | "news" | "reddit" | "x";
+
+export interface LandingRankedLead {
+  channel: LandingChannel;
+  initials: string;
+  name: string;
+  reason: string;
+  score: number;
+}
+
+/** The leads after the first one, best first. */
+export const LANDING_RANKED_LEADS: readonly [
+  LandingRankedLead,
+  LandingRankedLead,
+  LandingRankedLead,
+] = [
+  {
+    channel: "reddit",
+    initials: "OP",
+    name: "Osric Penhallow",
+    reason: "Is there a simple way to plan twelve drops a day?",
+    score: 89,
+  },
+  {
+    channel: "x",
+    initials: "IQ",
+    name: "Ines Quarrington",
+    reason: "Our courier app doubled its price. Open to ideas.",
+    score: 84,
+  },
+  {
+    channel: "news",
+    initials: "HW",
+    name: "Hollins & Wray Bakery",
+    reason: "Opens a second depot and hires a dispatcher",
+    score: 74,
+  },
+];
+
+export const LANDING_OUTREACH: LandingValueCopy = {
+  first: "Multi-channel outreach",
+  second: "powered by your AI agent",
+  detail:
+    "Soon your agent will reach out on LinkedIn, X and email. Today you do it, or an assistant that can use your browser does.",
+  pictureLabel:
+    "Example, coming soon: your agent writes to three leads by LinkedIn message, X reply and email",
+};
+
+export const LANDING_OFFER = {
+  label: "What you sell",
+  text: "A route planner for small delivery teams",
+} as const;
+
+export interface LandingOutreachMessage {
+  channel: LandingChannel;
+  subject?: string;
+  text: string;
+  title: string;
+}
+
+export const LANDING_OUTREACH_MESSAGES: readonly [
+  LandingOutreachMessage,
+  LandingOutreachMessage,
+  LandingOutreachMessage,
+] = [
+  {
+    channel: "linkedin",
+    text: LANDING_EXAMPLE.message,
+    title: "LinkedIn message to Tamsin",
+  },
+  {
+    channel: "x",
+    text: "If you are replacing that courier app, our route planner may fit. Want a look?",
+    title: "Reply to Ines on X",
+  },
+  {
+    channel: "email",
+    subject: "Your second depot",
+    text: "Congratulations on the second depot. We make a route planner for small delivery teams. Could it help your new dispatcher?",
+    title: "Email to Hollins & Wray",
+  },
+];
+
+interface LandingSetupStepCopy {
+  detail: string;
+  pictureLabel: string;
+  title: string;
+}
+
+export const LANDING_SETUP = {
+  first: "One prompt to set up,",
+  second: "live in minutes",
+} as const;
+
+export const LANDING_SETUP_STEPS: Record<"answer" | "prompt" | "search", LandingSetupStepCopy> = {
+  prompt: {
+    title: "Enter your website",
+    detail: "Connect your assistant once, then send one prompt.",
+    pictureLabel:
+      "Example: the Huglead URL is connected and the prompt says Set up Huglead for yourwebsite.com",
+  },
+  search: {
+    title: "Your agent finds your buyers",
+    detail: "Huglead works out who buys from you. With a plan, it starts searching.",
+    pictureLabel: "Example: Huglead searches Reddit, X, LinkedIn and news for small delivery teams",
+  },
+  answer: {
+    title: "Leads land in your assistant",
+    detail: "Each one comes with a message. Send the ones you like.",
+    pictureLabel: "Example: the assistant lists two new leads, best first",
+  },
+};
 
 export const LANDING_CONTROL = {
   heading: "You stay in control",

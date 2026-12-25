@@ -40,6 +40,7 @@ export const analyticsCtaLocations = [
   "landing_closing",
   "landing_header",
   "landing_hero",
+  "landing_setup",
   "pricing_plan_card",
 ] as const;
 
