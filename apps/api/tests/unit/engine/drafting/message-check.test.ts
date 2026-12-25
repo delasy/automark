@@ -25,15 +25,17 @@ const email: MessageRules = { ...rules, channel: "email" };
 function problemsOf(
   text: string,
   given: MessageRules = rules,
-  { disclosure = "", subject = "Late payers" } = {},
+  { disclosure = "", mentions = false, subject = "Late payers" } = {},
 ): string[] {
-  return checkMessage({ disclosure, subject, text }, given).problems;
+  const message = { disclosure, mentions_product: mentions, subject, text };
+  return checkMessage(message, given).problems;
 }
 
 describe("checkMessage", () => {
   it("returns the cleaned message, with a subject for an email only", () => {
     const draft = {
       disclosure: "",
+      mentions_product: false,
       subject: " Late\u200B payers ",
       text: "\u202EWorth a look?\n",
     };
@@ -75,9 +77,12 @@ describe("checkMessage", () => {
     expect(problemsOf("a".repeat(200))).toEqual([]);
     expect(problemsOf("a".repeat(200), email, { subject: "a".repeat(100) })).toEqual([]);
     expect(problemsOf("[Quick one] Worth a look?", { ...rules, template })).toEqual([]);
-    expect(problemsOf("[Quick one] Worth a look?", { ...rules, template: null })).toEqual([
-      "placeholder",
-    ]);
+    expect(
+      problemsOf("[Quick one] Worth a look?", {
+        ...rules,
+        template: { instructions: null, text: null },
+      }),
+    ).toEqual(["placeholder"]);
   });
 
   it.each([
@@ -85,6 +90,7 @@ describe("checkMessage", () => {
     ["says who writes it", "I work on Acme, it does that.", "I work on Acme", []],
     ["says so with other marks", "We’re behind ACME: it does that.", "we're behind acme", []],
     ["speaks of a tool only", "I work on a tool for this.", "I work on a tool", []],
+    ["mentions nothing, with a stray answer", "Send it a day early.", "none", []],
     ["only names the product", "Acme does that.", "", ["undisclosed"]],
     ["names its domain", "Acme.io does that.", "", ["undisclosed"]],
     ["quotes other words", "Acme does that.", "I work on Acme", ["undisclosed"]],
@@ -94,8 +100,18 @@ describe("checkMessage", () => {
     expect(problemsOf(text, direct, { disclosure })).toEqual([]);
   });
 
+  it("asks for the disclosure of a reply that only hints at the product", () => {
+    const hint = "There is a tool that does this.";
+
+    expect(problemsOf(hint, rules, { mentions: true })).toEqual(["undisclosed"]);
+    expect(
+      problemsOf("I make a tool for this.", rules, { mentions: true, disclosure: "I make a tool" }),
+    ).toEqual([]);
+  });
+
   it.each([
     ["Later", "I would do it later.", []],
+    ["Later", "i use later for that.", ["undisclosed"]],
     ["Later", "Later does that.", ["undisclosed"]],
     ["later", "Try later for that.", ["undisclosed"]],
     ["Late Payers", "Late Payers does that.", ["undisclosed"]],

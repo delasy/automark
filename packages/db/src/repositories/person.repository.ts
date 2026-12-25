@@ -22,6 +22,10 @@ export interface PersonDelegate {
     create: Prisma.PersonCreateManyInput;
     update: Prisma.PersonUncheckedUpdateManyInput;
   }): Promise<Person>;
+  updateMany(args: {
+    where: { profileUrl: string; companyId: null };
+    data: { companyId: string };
+  }): Promise<Prisma.BatchPayload>;
 }
 
 export interface PersonRepositoryParams {
@@ -70,6 +74,14 @@ export class PersonRepository {
       create: { ...data, profileUrl },
       update: { profileUrl },
     });
+  }
+
+  public async linkCompanyIfNone(
+    profileUrl: string,
+    companyId: string,
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.person.updateMany({ where: { profileUrl, companyId: null }, data: { companyId } });
   }
 
   public async listProfileUrlsByName(

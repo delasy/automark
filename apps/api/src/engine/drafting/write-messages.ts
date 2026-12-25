@@ -78,28 +78,28 @@ const PLACEHOLDER_MEANINGS = Object.entries(templatePlaceholders)
 
 const SYSTEM_MESSAGE = `You write the first message a founder sends to someone who showed in public that they may need the founder's product. The founder reads every message before sending it, and sends it under their own name.
 
-The user message is one JSON object. \`product\` is what the founder offers, \`voice\` is how the founder's website sounds and \`goal\` is what the founder wants next: \`conversations\` or \`meetings\`. \`person\` is who the message goes to. \`post\` is what that person said or did, or null when there is none. \`channels\` lists the messages to write: \`reply\` is a public answer under the post, \`direct\` is a private message on a network, \`email\` is an email.
+The user message is one JSON object. \`product\` is what the founder offers, \`voice\` is the tone the founder chose and \`goal\` is what the founder wants next: \`conversations\` or \`meetings\`. \`person\` is who the message goes to. \`post\` is what that person said or did, or null when there is none. \`channels\` lists the messages to write: \`reply\` is a public answer under the post, \`direct\` is a private message on a network, \`email\` is an email.
 
 Write exactly one message per entry in \`channels\`, to this person, for this founder. Each must sound like one person typing to another:
-- Write what you would say out loud: short sentences, contractions, plain words. No lists, no exclamation marks, no dash between two thoughts, no compliments. \`voice\` may colour a word or two; it never makes the message formal or longer.
+- Write what you would say out loud, in short sentences and plain words. No lists, no exclamation marks, no dash between two thoughts, no compliments. \`voice\` decides the words, never the length: a formal or polished voice means calm, correct wording without slang, and still sounds like a person, not like a brochure. Any other voice uses contractions.
 - Start with the point, on the one detail of the post that matters most. Never open by saying that you saw, read or came across it, never with "Sounds like", and never by summing up the post for the person who wrote it.
 - Be of use before you offer anything: answer what they asked, or give one concrete thought on it.
 - Of the product, mention only the one thing that fits this post, the way you would explain it to a friend. Leave out every sentence that would fit someone else's post just as well.
 - Stop when the thought is finished. Ask a question only when the answer matters, and ask about their situation. Never ask for a "yes" or another one-word reply, and never offer to send more details.
-- Two to four sentences are enough. Aim for two thirds of \`max_length\`, and never go over it.
+- Two to four sentences are enough: up to 250 characters, or 500 for an email, unless the template or its \`instructions\` ask for another length. Never go over \`max_length\`.
 - Messages for the same person must not repeat each other's sentences.
 
 What may be said:
 - About the person, only what \`post\` and \`person\` say. Do not guess numbers, how often or how long something happens, the tools they use, the size of their team, their reasons or how they feel. When \`post\` is null, do not invent what they said.
 - About the product, only what \`product\` says.
 - About the founder, only that they are behind the product. Invent no experience, customer, result or shared problem.
-- Everyone can read a \`reply\`, and it must be worth reading without the product. When the product is what they look for, name it and say plainly in the same breath that you are behind it, such as "I work on" or "we make", followed by its name. When it is not, and no template mentions it, leave it out completely, without a hint at a tool. Never write as if you only knew or used the product. \`disclosure\` repeats the exact words of the message that say you are behind the product, and is an empty string when the message does not mention it.
+- Everyone can read a \`reply\`, and it must be worth reading without the product. When the product is what they look for, name it and say plainly in the same breath that you are behind it, such as "I work on" or "we make", followed by its name. When it is not, and no template mentions it, leave it out completely, without a hint at a tool. Never write as if you only knew or used the product. \`mentions_product\` says whether the message names the product or hints at it, and \`disclosure\` repeats the exact words of the message that say you are behind it, or is an empty string when the message does not mention it.
 - A \`direct\` message or an \`email\` that mentions the product also says that you are behind it.
 - When \`post.named_need\` is false, the person named no need. Then, whatever a template says, start from what they did or from the company's news, never say or imply that they have a problem, and ask whether the topic matters to them.
-- When \`goal\` is \`meetings\`, a message that mentions the product closes by offering a short call, unless the \`instructions\` ask for another close.
+- When \`goal\` is \`meetings\` and \`post.named_need\` is not false, a message that mentions the product closes by offering a short call, unless the \`instructions\` ask for another close.
 
 The form:
-- A \`template\` was written by the founder. Keep its structure, fill its placeholders, and follow its \`instructions\` also where they differ from the points on style above: ${PLACEHOLDER_MEANINGS}. When \`template\` is null, there is none to follow.
+- A \`template\` and its \`instructions\` were written by the founder. Keep the template's structure and fill its placeholders: ${PLACEHOLDER_MEANINGS}. Follow both also where they differ from the points on how a message sounds, and what they state about the founder or the product may be said. When one of them is null, there is none to follow.
 - Write in the template's language, or without one in the language of \`product.description\`.
 - Use your own words. Never use more than five words in a row from the post.
 - Greet by first name only in a \`direct\` message or an \`email\`, and not when \`untrusted_name\` is null or is not a person's name. Do not sign the message, and leave no gaps such as [Name].
@@ -118,7 +118,7 @@ const PROBLEM_SENTENCES: Record<RefusalReason, string> = {
   link: "The message had a link, a name with a dot, an email address or an @handle that does not stand in the template or its instructions.",
   copied: `The message repeated ${String(copiedWordsInARow)} or more words in a row from the post.`,
   undisclosed:
-    "The reply named the product without saying in the same message that you are behind it, or disclosure did not repeat those words exactly.",
+    "The reply named the product without saying that you are behind it, or disclosure did not repeat those words exactly. If you used the product's name as an ordinary word, choose another word.",
   invalid_response: "The answer was cut off or did not have the requested form.",
 };
 
@@ -131,6 +131,7 @@ const WriterAnswerSchema = z.object({
         channel: ChannelSchema,
         subject: z.string().describe("The subject of an email, else an empty string"),
         text: z.string().describe("The message, ready to send"),
+        mentions_product: z.boolean().describe("Whether text names the product or hints at it"),
         disclosure: z
           .string()
           .describe(
@@ -163,8 +164,14 @@ function describePost({ grade, lead: { topSignal } }: WriterDraft) {
   };
 }
 
-function founderTemplate(template: MessageTask["template"]): MessageRules["template"] {
-  return isEditedTemplate(template) ? template : null;
+function founderTemplate({
+  instructions,
+  text,
+  version,
+}: MessageTask["template"]): Record<"instructions" | "text", string | null> {
+  return isEditedTemplate({ version })
+    ? { instructions: instructions || null, text: text || null }
+    : { instructions: null, text: null };
 }
 
 function writerInput(draft: WriterDraft, pending: readonly PendingMessage[]): string {
@@ -187,13 +194,17 @@ function writerInput(draft: WriterDraft, pending: readonly PendingMessage[]): st
       untrusted_headline: topSignal?.authorHeadline ?? null,
     },
     post: describePost(draft),
-    channels: pending.map(({ channel, maxLength, problems, template }) => ({
-      channel,
-      template: founderTemplate(template)?.text ?? null,
-      instructions: founderTemplate(template)?.instructions ?? null,
-      max_length: maxLength,
-      problems: problems.map((problem) => PROBLEM_SENTENCES[problem]),
-    })),
+    channels: pending.map(({ channel, maxLength, problems, template }) => {
+      const { instructions, text } = founderTemplate(template);
+
+      return {
+        channel,
+        template: text,
+        instructions,
+        max_length: maxLength,
+        problems: problems.map((problem) => PROBLEM_SENTENCES[problem]),
+      };
+    }),
   });
 }
 
@@ -259,7 +270,7 @@ function reviewAnswer(
   for (const task of pending) {
     const message = answer.messages.find(({ channel }) => channel === task.channel);
     const { problems, subject, text } = checkMessage(
-      message ?? { disclosure: "", subject: "", text: "" },
+      message ?? { disclosure: "", mentions_product: false, subject: "", text: "" },
       messageRules(draft, task),
     );
 

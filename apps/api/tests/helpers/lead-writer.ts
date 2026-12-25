@@ -16,6 +16,7 @@ export interface WriterCall {
 interface WrittenMessage {
   channel: MessageChannel;
   disclosure?: string;
+  mentions_product?: boolean;
   subject?: string;
   text: string;
 }
@@ -32,7 +33,12 @@ export function writes(
   choice: WriterChoice = {},
 ): WriterReply {
   const answer = {
-    messages: messages.map((message) => ({ disclosure: "", subject: "", ...message })),
+    messages: messages.map((message) => ({
+      disclosure: "",
+      mentions_product: false,
+      subject: "",
+      ...message,
+    })),
     best_channel: "reply",
     best_channel_reason: "Asked in public.",
     ...choice,

@@ -262,6 +262,43 @@ describe("SignalGradeRepository on D1", () => {
     ]);
   });
 
+  it("lists the texts behind a product's leads by their first line, oldest grade first", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_2");
+    const texts = {
+      s_1: "Late payers\n\nAny tips?",
+      s_2: "Late payers",
+      s_3: "Late payers again\n\nAny tips?",
+      s_4: "Late payers\n\nNo lead",
+      s_5: "Late payers\n\nOf another product",
+    };
+    await seedLinkedSignals(Object.keys(texts));
+
+    for (const [id, text] of Object.entries(texts)) {
+      await d1.client.signal.update({ where: { id }, data: { text } });
+    }
+
+    await grades().createPending(PENDING);
+    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_1" });
+    await seedLead(d1.client, "l_2", { organizationId: "t_2", productId: "p_2" });
+    await grades().linkToLead(
+      await Promise.all(["s_1", "s_2", "s_3"].map((id) => gradeId("p_1", id))),
+      "l_1",
+    );
+    await grades().linkToLead([await gradeId("p_2", "s_5")], "l_2");
+    await d1.client.signalGrade.update({
+      where: { id: await gradeId("p_1", "s_1") },
+      data: { createdAt: LATER },
+    });
+
+    await expect(
+      grades().listLeadTexts({ firstLines: ["Late payers", "Unknown"], productId: "p_1" }),
+    ).resolves.toEqual([
+      { leadId: "l_1", source: "reddit", text: texts.s_2 },
+      { leadId: "l_1", source: "reddit", text: texts.s_1 },
+    ]);
+  });
+
   it("lists the grades behind the given leads, highest score first", async () => {
     await subscribe("p_1", "t_1");
     await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4"]);

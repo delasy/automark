@@ -4,6 +4,7 @@ import { usageRecorder } from "../usage.js";
 import { leadChannels } from "./channels.js";
 import { draftingConstants } from "./constants.js";
 import { prepareDraft, saveDraft } from "./draft.js";
+import { isEditedTemplate } from "./edited-template.js";
 import { writeInTurn } from "./write-in-turn.js";
 import { reportWriterFailure } from "./writer-failure.js";
 
@@ -31,10 +32,11 @@ export async function changeTemplate(
     }
 
     const { version } = current;
-    const text = change.text ?? current.text;
-    const instructions = change.instructions ?? current.instructions;
+    const isEdited = isEditedTemplate(current);
+    const text = change.text ?? (isEdited ? current.text : "");
+    const instructions = change.instructions ?? (isEdited ? current.instructions : "");
 
-    if (text === current.text && instructions === current.instructions) {
+    if (isEdited && text === current.text && instructions === current.instructions) {
       return current;
     }
 

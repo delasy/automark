@@ -22,6 +22,7 @@ import { previewTimes, seedUnpaid, subscribePaying } from "../helpers/preview.js
 const PERSON_URL = "https://api.context.dev/v1/people/enrich";
 const EMPLOYEES_URL = "https://api.context.dev/v1/people/search";
 const COMPANY_URL = "https://treg.to/call/treg.companies.enrich";
+const PAGES_URL = "https://treg.to/call/harvestapi.linkedin.company.search?search=";
 const OPERATION = "treg.companies.enrich";
 const PAGE = "https://linkedin.com/company/orbit";
 const { maxCostMicros, monthlyMaxMicros } = engineConstants.companyLookup;
@@ -67,6 +68,17 @@ function answerPerson(organization: { domain?: string; name?: string } | null): 
 function answerCompany(output: unknown = ORBIT, costMicros = 1_000): Request[] {
   return answerFetch(COMPANY_URL, () =>
     Response.json({ output, raw: {} }, { headers: { "X-Treg-Cost-Micro": String(costMicros) } }),
+  );
+}
+
+function answerPages(search: string, names: readonly string[] = [search]): Request[] {
+  const elements = names.map((name, index) => ({
+    name,
+    universalName: index === 0 ? "orbit" : `orbit-${String(index)}`,
+  }));
+
+  return answerFetch(`${PAGES_URL}${encodeURIComponent(search).replace("%20", "+")}&page=1`, () =>
+    Response.json({ elements }, { headers: { "X-Treg-Cost-Micro": "4000" } }),
   );
 }
 
@@ -202,15 +214,76 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     });
   });
 
-  it("never looks up a company known by its name alone", async () => {
+  it("finds the page of an employer named in the headline, and pays for that once", async () => {
+    answerPerson(null);
+    const searches = answerPages("Orbit Labs", ["Orbit Labs", "Orbit Studio"]);
+    const lookups = answerCompany();
+    const lead = await seedLead({
+      authorHeadline: "Head of Ops at Orbit Labs, Inc.",
+      authorProfileUrl: "https://linkedin.com/in/robin",
+    });
+
+    await enrich(lead);
+    await enrich(lead);
+
+    expect(searches).toHaveLength(1);
+    expect(lookups).toHaveLength(1);
+    await expect(lookups[0]?.json()).resolves.toEqual({ linkedin_url: PAGE });
+    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+    await expect(
+      prisma.providerUsage.findMany({
+        where: { operation: OPERATION },
+        orderBy: { costMicros: "asc" },
+      }),
+    ).resolves.toMatchObject([
+      { productId: product.id, costMicros: 1_000 },
+      { productId: product.id, costMicros: 4_000 },
+    ]);
+  });
+
+  it.each([
+    { pages: "two pages have its name", names: ["Orbit", "ORBIT Inc"] },
+    { pages: "no page has its name", names: ["Orbit Studio"] },
+  ])("leaves an employer known by name unknown when $pages, and asks once", async ({ names }) => {
     answerPerson({ name: "Orbit" });
+    const searches = answerPages("Orbit", names);
     const lookups = answerCompany();
     const lead = await seedPersonLead("robin");
 
     await enrich(lead);
+    await enrich(lead);
 
+    expect(searches).toHaveLength(1);
     expect(lookups).toEqual([]);
     await expect(prisma.company.count()).resolves.toBe(0);
+  });
+
+  it("asks nothing about a person whose employer nobody names", async () => {
+    answerPerson(null);
+    const searches = answerPages("Orbit");
+    const lookups = answerCompany();
+
+    await enrich(await seedPersonLead("robin"));
+
+    expect([...searches, ...lookups]).toEqual([]);
+  });
+
+  it("does not search for an employer by name past the monthly ceiling", async () => {
+    answerPerson({ name: "Orbit" });
+    const searches = answerPages("Orbit");
+    await prisma.providerUsage.create({
+      data: {
+        provider: "treg",
+        operation: OPERATION,
+        productId: product.id,
+        units: 1,
+        costMicros: monthlyMaxMicros,
+      },
+    });
+
+    await enrich(await seedPersonLead("robin"));
+
+    expect(searches).toEqual([]);
   });
 
   it("spends nothing during an unpaid preview, and asks once the organization pays", async () => {
@@ -350,6 +423,7 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
       data: { enrichedAt: new Date(Date.now() - engineConstants.personRefreshMs) },
     });
     answerPerson({ name: "Nova Labs" });
+    answerPages("Nova Labs", []);
     const lead = await seedPersonLead("robin", await seedSubscriber("company-reader"));
 
     await enrich(lead);

@@ -1,4 +1,4 @@
-import type { MessageChannel, MessageTemplate, Product } from "@huglead/db";
+import type { MessageChannel, Product } from "@huglead/db";
 import { containsLink } from "@huglead/shared/utils";
 import { containsPhrase } from "../fingerprint.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
@@ -10,7 +10,7 @@ export type MessageProblem =
 export interface MessageSources {
   postText: string;
   product: Pick<Product, "name" | "offer">;
-  template: Pick<MessageTemplate, "instructions" | "text"> | null;
+  template: Record<"instructions" | "text", string | null>;
 }
 
 export interface MessageRules extends MessageSources {
@@ -20,6 +20,7 @@ export interface MessageRules extends MessageSources {
 
 export interface WrittenMessage {
   disclosure: string;
+  mentions_product: boolean;
   subject: string;
   text: string;
 }
@@ -44,7 +45,7 @@ const wordSegmenter = new Intl.Segmenter("en", { granularity: "word" });
 function hasPlaceholder(text: string, { template }: MessageSources): boolean {
   return (
     BRACES.test(text) ||
-    BRACKETS.some((bracket) => text.includes(bracket) && !template?.text.includes(bracket))
+    BRACKETS.some((bracket) => text.includes(bracket) && !template.text?.includes(bracket))
   );
 }
 
@@ -62,7 +63,7 @@ function looksLikeLink(word: string): boolean {
 
 function hasForeignLink(text: string, { product, template }: MessageSources): boolean {
   const allowed = new Set(
-    [template?.text ?? "", template?.instructions ?? "", product.name, product.offer].flatMap(
+    [template.text ?? "", template.instructions ?? "", product.name, product.offer].flatMap(
       bareWords,
     ),
   );
@@ -95,9 +96,12 @@ function lowercase(words: readonly string[]): string[] {
   return words.map((word) => word.toLowerCase());
 }
 
+function isUsualWord(word: string): boolean {
+  return word === word.toLowerCase();
+}
+
 function namesProduct(words: readonly string[], name: readonly string[]): boolean {
-  const isUsualWord = (word: string) => word === word.toLowerCase();
-  const isPlainName = name.every(isUsualWord);
+  const isPlainName = name.every(isUsualWord) || words.every(isUsualWord);
 
   return words.some((_, start) => {
     const found = words.slice(start, start + name.length);
@@ -109,19 +113,19 @@ function namesProduct(words: readonly string[], name: readonly string[]): boolea
   });
 }
 
-function isUndisclosed(text: string, disclosure: string, { product }: MessageSources): boolean {
+function isUndisclosed(
+  { disclosure, mentions_product: isMentioned, text }: WrittenMessage,
+  { product }: MessageSources,
+): boolean {
   const name = wordsOf(product.name.replace(DOMAIN_ENDING, ""));
   const words = wordsOf(text);
   const quoted = wordsOf(disclosure);
 
-  if (quoted.length === 0) {
-    return namesProduct(words, name);
-  }
+  const saysWho =
+    containsPhrase(lowercase(words), lowercase(quoted)) &&
+    !containsPhrase(lowercase(name), lowercase(quoted));
 
-  return (
-    !containsPhrase(lowercase(words), lowercase(quoted)) ||
-    containsPhrase(lowercase(name), lowercase(quoted))
-  );
+  return !saysWho && (isMentioned || namesProduct(words, name));
 }
 
 function contentProblems(text: string, sources: MessageSources): MessageProblem[] {
@@ -152,7 +156,7 @@ export function checkMessage(draft: WrittenMessage, rules: MessageRules): Checke
     problems.add(problem);
   }
 
-  if (rules.channel === "reply" && isUndisclosed(text, draft.disclosure, rules)) {
+  if (rules.channel === "reply" && isUndisclosed(draft, rules)) {
     problems.add("undisclosed");
   }
 

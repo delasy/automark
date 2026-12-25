@@ -14,9 +14,12 @@ import { reportError } from "../../lib/error-reporting.js";
 import { organizationPlanService } from "../../services/organization-plan.service.js";
 import { engineConstants } from "../constants.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
+import { statedEmployer } from "../grading/headline-jobs.js";
 import { reportMissingKey } from "../missing-key.js";
+import { companyPagesFor, companySearchMaxMicros } from "../profile/company-search.js";
 import { companyPageUrl } from "../profile/competitors.js";
 import { reservedTreg } from "../reserved-treg.js";
+import { isSameCompanyName } from "../targeting/company-name.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
 import { VendorError } from "../vendor-error.js";
 import { COST_MICROS_PER_USD } from "../vendors/treg.js";
@@ -27,6 +30,11 @@ interface KnownCompany {
   id: string | null;
   linkedinUrl: string | null;
   name: string | null;
+}
+
+interface NamedEmployer {
+  name: string;
+  profileUrl: string;
 }
 
 export type CompanyLookup = "asked_by_another_lead" | "settled";
@@ -87,7 +95,10 @@ export function knownCompanyOf({ person, personKey, topSignal }: LeadCompanyFiel
     domain: null,
     id: person?.companyId ?? null,
     linkedinUrl: companyPageUrl(hiringPage) ?? companyPageUrl(personKey),
-    name: person?.company ?? topSignal?.companyName ?? null,
+    name:
+      person?.company ??
+      topSignal?.companyName ??
+      statedEmployer(topSignal?.authorHeadline ?? null),
   };
 }
 
@@ -218,10 +229,57 @@ async function askAbout(company: Company, productId: string): Promise<void> {
   });
 }
 
-export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
-  const company = await storedCompanyOf(lead);
+function namedEmployerOf(lead: LeadWithContext): NamedEmployer | null {
+  const { name } = knownCompanyOf(lead);
+  const { person, topSignal } = lead;
 
-  if (company === null || company.enrichedAt !== null) {
+  return name === null || person === null || topSignal?.kind === SignalKind.job_change
+    ? null
+    : { name, profileUrl: person.profileUrl };
+}
+
+async function companyNamed(
+  { createdAt, id, productId }: LeadWithContext,
+  { name, profileUrl }: NamedEmployer,
+): Promise<Company | null> {
+  const reservation = `company-name:${id}`;
+  const earlier = await repositories.providerUsage.findById(reservation);
+  const treg =
+    earlier !== null && earlier.units > 0
+      ? null
+      : await reservedTreg({
+          attempt: { id, nextRunAt: createdAt },
+          calls: 1,
+          maxCostMicros: companySearchMaxMicros,
+          monthlyMaxMicros: engineConstants.companyLookup.monthlyMaxMicros,
+          operation: ENDPOINT,
+          productId,
+          reservation,
+        });
+
+  if (treg === null) {
+    return null;
+  }
+
+  const pages = await companyPagesFor(name, treg);
+  const [page, ...others] = pages.filter((found) => isSameCompanyName(found.name, name));
+  const linkedinUrl = companyPageUrl(page?.linkedinUrl);
+
+  if (linkedinUrl === null || others.length > 0) {
+    return null;
+  }
+
+  const company = await repositories.company.findOrCreate({ linkedinUrl });
+  await repositories.person.linkCompanyIfNone(profileUrl, company.id);
+
+  return company;
+}
+
+export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
+  const stored = await storedCompanyOf(lead);
+  const employer = stored === null ? namedEmployerOf(lead) : null;
+
+  if (stored === null ? employer === null : stored.enrichedAt !== null) {
     return "settled";
   }
 
@@ -233,6 +291,12 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLooku
 
   if (env.TREG_TOKEN === undefined) {
     await reportMissingKey("TREG_TOKEN");
+    return "settled";
+  }
+
+  const company = employer === null ? stored : await companyNamed(lead, employer);
+
+  if (company === null || company.enrichedAt !== null) {
     return "settled";
   }
 

@@ -27,6 +27,10 @@ export const EVENT_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
   SignalKind.job_change,
 ]);
 
+export function isPost({ kind }: Pick<Signal, "kind">): boolean {
+  return POST_KINDS.has(kind);
+}
+
 export function isStatedFact({ kind, source }: Pick<Signal, "kind" | "source">): boolean {
   return (
     source === SignalSource.linkedin &&
@@ -61,12 +65,12 @@ function countedIntent(judged: JudgedSignal, signal: ScoredSignal): number {
   return isBuyingEvent ? Math.max(intent, describedNeedIntent) : intent;
 }
 
-function ageLoss({ kind, postedAt }: ScoredSignal, gradedAt: Date): number {
+function ageLoss(signal: ScoredSignal, gradedAt: Date): number {
   const { freshForMs, max } = postAgeLoss;
-  const staleForMs = gradedAt.getTime() - postedAt.getTime() - freshForMs;
+  const staleForMs = gradedAt.getTime() - signal.postedAt.getTime() - freshForMs;
   const share = Math.min(Math.max(staleForMs / (signalMaxAgeMs - freshForMs), 0), 1);
 
-  return POST_KINDS.has(kind) ? max * share : 0;
+  return isPost(signal) ? max * share : 0;
 }
 
 export function leadScore(judged: JudgedSignal, signal: ScoredSignal, gradedAt: Date): number {

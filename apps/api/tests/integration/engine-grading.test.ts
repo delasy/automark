@@ -519,6 +519,42 @@ describe("turning grades into leads on D1 (integration)", () => {
     await expect(storedSubscription()).resolves.toMatchObject({ gradedCount: 4, leadCount: 1 });
   });
 
+  it("makes one lead of a post that several accounts share, in one batch or later", async () => {
+    answerGrades();
+    const words = "any tool that reminds late payers so nobody has to chase them each month";
+    const body = `We are a studio of five and lose hours to it, is there ${words}?`;
+    const shared = (id: string, text: string, day: number) =>
+      newSignal(id, {
+        text,
+        authorProfileUrl: `https://reddit.com/user/${id}`,
+        postedAt: new Date(NOW.getTime() - day * time.ONE_DAY),
+      });
+    const post = `Late payers\n\n${body}`;
+
+    await deliverSignals([
+      shared("robin", post, 1),
+      shared("sam", `Late payers\n\n\n*${body}*`, 2),
+      shared("brief", "Late payers", 1),
+      shared("curt", "Late payers", 2),
+    ]);
+    await deliverSignals([shared("kim", post, 0), shared("alex", `${post} Thanks!`, 0)]);
+
+    const leads = await storedLeads();
+    expect(leads.map(({ personKey }) => personKey).toSorted()).toEqual(
+      ["alex", "brief", "curt", "sam"].map((id) => `https://reddit.com/user/${id}`),
+    );
+    const sam = leads.find(({ personKey }) => personKey.endsWith("sam"));
+    const grades = await storedGrades();
+    expect(["robin", "sam", "kim"].map((id) => grades.get(id)?.leadId)).toEqual(
+      Array.from({ length: 3 }, () => sam?.id),
+    );
+    const alex = leads.find(({ personKey }) => personKey.endsWith("alex"));
+    expect(sentJobs.filter(({ type }) => type === "lead.enrich")).toEqual([
+      { type: "lead.enrich", leadId: alex?.id },
+    ]);
+    await expect(storedQuery(query)).resolves.toMatchObject({ leadCount: 4 });
+  });
+
   it("sends a lead on after a failed send without asking the model again", async () => {
     const requests = answerGrades();
     await storeSignals(query, [newSignal("a")], NOW);

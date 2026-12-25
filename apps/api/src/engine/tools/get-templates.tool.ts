@@ -8,13 +8,13 @@ import { describeTemplate } from "./template-answer.js";
 const STILL_READING =
   "The product has no templates yet, because its website is still being read: call get_product to see how far it is.";
 const SHOW_AND_CHANGE =
-  "Show the founder the template they want to change, and change it with update_template. Until then, Huglead writes each message for that person alone, without the template.";
+  "Show the founder the template they want to change, and change it with update_template. Huglead does not follow a template whose `in_use` is false: it writes each of those messages for that person alone.";
 
 export const getTemplatesTool = defineTool({
   name: "get_templates",
   title: "Get the message templates",
   description:
-    "Gives the message templates, one per channel: `reply` is a public answer under the post, `direct` a private message, `email` an email. Huglead follows a template once the founder has changed it (`in_use`); before that, it writes each message freely and the template is only a starting point. `text` is the message with placeholders in braces, such as {signal}, and `instructions` tell the writer about style. `placeholders` explains the only placeholders there are, and `limits` says how many characters each field may have. Call it before update_template, or to write a message yourself for a lead that has none.",
+    "Gives the message templates, one per channel: `reply` is a public answer under the post, `direct` a private message, `email` an email. Huglead follows a template once the founder has set it (`in_use`); before that, it writes each message freely and the template is only a suggestion. An empty `text` means that only the instructions count. `text` is the message with placeholders in braces, such as {signal}, and `instructions` tell the writer about style. `placeholders` explains the only placeholders there are, and `limits` says how many characters each field may have. Call it before update_template, or to write a message yourself for a lead that has none.",
   input: z.object({
     product_id: productIdSchema,
   }),

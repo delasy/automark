@@ -102,13 +102,13 @@ export const updateTemplateTool = defineTool({
       .string()
       .optional()
       .describe(
-        `The full new text, up to ${String(templateMaxLength.reply)} characters for reply and direct and ${String(templateMaxLength.email)} for email. The only placeholders are ${ALLOWED_PLACEHOLDERS}. Leave it out to keep the text.`,
+        `The full new text, up to ${String(templateMaxLength.reply)} characters for reply and direct and ${String(templateMaxLength.email)} for email. The only placeholders are ${ALLOWED_PLACEHOLDERS}. Leave it out to keep the text the founder set, or to let Huglead write freely when they set none.`,
       ),
     instructions: z
       .string()
       .optional()
       .describe(
-        `How to write, such as "casual, under 200 characters", up to ${String(instructionsMaxLength)} characters. An empty string clears them. Leave it out to keep them.`,
+        `How to write, such as "casual, under 200 characters", up to ${String(instructionsMaxLength)} characters. An empty string clears them. Leave it out to keep those the founder set.`,
       ),
   }),
   hints: { readOnly: false, destructive: true },
