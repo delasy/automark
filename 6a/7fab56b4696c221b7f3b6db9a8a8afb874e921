@@ -1,0 +1,148 @@
+apps/api/src/engine/tools/get-product.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 12
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_eb5e97d6b5ce87 759
+  s_c8ce0f90135e56::t_80f2d24b8a912c 820-824
+apps/api/src/engine/tools/confirm-setup.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 14
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 43,51
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 22
+apps/api/tests/integration/engine-tool-access.test.ts
+  s_c8ce0f90135e56::t_eb5e97d6b5ce87 23,53,71-75
+apps/api/tests/integration/engine-report.test.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 21
+apps/api/tests/integration/organization-message-style.test.ts
+  s_c8ce0f90135e56::t_80f2d24b8a912c 500-503
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 30
+apps/api/src/routes/organization-leads-undo.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 10,61
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 57
+apps/api/tests/integration/mcp.test.ts
+  s_c8ce0f90135e56::t_716ef522910419 66
+apps/api/src/routes/organization-leads-mark-sent.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 8,45
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 9,59
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 171
+apps/api/src/routes/organization-message-style-get.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 8,38
+apps/api/src/routes/organization-plan.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 17,99
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_92304a89684bac 69,79
+  s_c8ce0f90135e56::t_ce44fec6324092 62
+apps/api/src/routes/organization-leads-count.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 8,38
+apps/api/tests/integration/organization-access.test.ts
+  s_c8ce0f90135e56::t_9ad0fe32fe9394 13,43-44,147-149,151-152,154-155,159
+  s_c8ce0f90135e56::t_42e516089760b0 150,153,156-158
+  s_c8ce0f90135e56::t_4864c11acb4853 40,134
+  s_c8ce0f90135e56::t_cf9378a26497ef 160
+apps/api/tests/helpers/web-roles.ts
+  s_c8ce0f90135e56::t_4864c11acb4853 1-83,88-90
+  s_c8ce0f90135e56::t_432d0191044c3a 84-87
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 40
+apps/api/tests/integration/mcp-roles.test.ts
+  s_c8ce0f90135e56::t_4864c11acb4853 1-4,7-30
+  s_c8ce0f90135e56::t_432d0191044c3a 5,31-113,120-168
+  s_c8ce0f90135e56::t_fad807e957fc9c 6,114-119
+apps/api/src/routes/organization-setup-request.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 12-19
+  s_c8ce0f90135e56::t_6f243a897b1958 5
+apps/api/tests/integration/mcp-several-organizations.test.ts
+  s_c8ce0f90135e56::t_4864c11acb4853 24
+  s_c8ce0f90135e56::t_fad807e957fc9c 401-426
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_80f2d24b8a912c 127-131
+apps/api/tests/integration/engine-search-plan.test.ts
+  s_c8ce0f90135e56::t_f449bb909ae257 65
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 159
+apps/api/src/routes/organization-leads-get.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 8,38
+apps/api/src/engine/tools/define-tool.ts
+  s_c8ce0f90135e56::t_80f2d24b8a912c 3-7
+  s_c8ce0f90135e56::t_ce44fec6324092 1,11,34-37,39,53,78-83,88-90,93-98
+apps/api/src/engine/tools/record-outcomes.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 76
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_8da558e9ba40c2 14,117
+  s_c8ce0f90135e56::t_51c37750420024 29-30,47,51-59,61-64,67,75,84
+  s_c8ce0f90135e56::t_80f2d24b8a912c 1-5
+apps/api/src/routes/organization-message-preview.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 9,51
+apps/web/public/setup.md
+  s_c8ce0f90135e56::t_5e8d9fec92dc0f 51
+apps/api/src/routes/organization-message-style-save.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 9,49
+apps/api/src/routes/organization-billing.route.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 12,16-19,56
+apps/api/src/services/organization.service.ts
+  s_c8ce0f90135e56::t_8da558e9ba40c2 389-400
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_80f2d24b8a912c 143-147
+apps/api/tests/unit/engine/tools/define-tool.test.ts
+  s_c8ce0f90135e56::t_38b6f81d6ab0ec 27
+  s_c8ce0f90135e56::t_80f2d24b8a912c 9-13
+apps/api/src/engine/tools/manage-billing.tool.ts
+  s_c8ce0f90135e56::t_51c37750420024 5,16,29-31
+  s_c8ce0f90135e56::t_ce44fec6324092 9
+apps/api/tests/unit/engine/tools/get-playbook.tool.test.ts
+  s_c8ce0f90135e56::t_80f2d24b8a912c 35-38
+apps/api/tests/helpers/tool-workspace.ts
+  s_c8ce0f90135e56::t_4864c11acb4853 76-77
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 28
+apps/api/tests/unit/engine/tools/registry.test.ts
+  s_c8ce0f90135e56::t_38b6f81d6ab0ec 8
+apps/api/src/engine/tools/update-product.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 18,20,33,115,171,178-179,181
+apps/api/src/mcp/choose-organization.ts
+  s_c8ce0f90135e56::t_92304a89684bac 5,27-30,135-137
+apps/api/src/middlewares/organization.middleware.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 13,69-70,75-88,98-102
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 98
+apps/api/src/services/organization-actions.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 1-23
+apps/api/src/routes/organization-product-get.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 13,46
+apps/api/tests/integration/mcp-setup.test.ts
+  s_c8ce0f90135e56::t_432d0191044c3a 474,478,530,533-536,541,548
+apps/api/src/mcp/instructions.ts
+  s_c8ce0f90135e56::t_92304a89684bac 5
+apps/api/src/routes/organization-leads-list.route.ts
+  s_c8ce0f90135e56::t_6f243a897b1958 9,47
+apps/api/src/engine/tools/get-playbook.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 13
+apps/api/src/engine/tools/get-report.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 64
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_ce44fec6324092 25
+apps/api/tests/integration/engine-tools.test.ts
+  s_c8ce0f90135e56::t_fad807e957fc9c 90,131
+  s_c8ce0f90135e56::t_eb5e97d6b5ce87 17,38,227
+  s_c8ce0f90135e56::t_4864c11acb4853 7,42,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6a7fab56b4696c221b7f3b6db9a8a8afb874e921",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
