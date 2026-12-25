@@ -424,6 +424,23 @@ describe("a person with two organizations (integration)", () => {
     }
   });
 
+  it("sends the person to the owner when they own neither and neither has a plan", async () => {
+    await endPlan(acme);
+    await endPlan(ledgerly);
+    await prisma.organizationMember.updateMany({
+      where: { userId: person.id },
+      data: { role: "member" },
+    });
+
+    const playbook = await answer("get_playbook", { topic: "reply" });
+
+    expect(playbook).toMatchObject({
+      plan: "none",
+      next_step: expect.stringContaining("Only the owner of this organization can pay"),
+    });
+    expect(playbook).not.toHaveProperty("checkout_url");
+  });
+
   it("refuses an input the tool does not take before it looks for its leads", async () => {
     const lookUp = vi.spyOn(repositories.lead, "listOrganizationIds");
     const outcome = { lead_id: acme.leadId, outcome: "contacted" };
