@@ -82,19 +82,20 @@ The user message is one JSON object. \`product\` is what the founder offers, \`v
 
 Write exactly one message per entry in \`channels\`, to this person, for this founder. Each must sound like one person typing to another:
 - Write what you would say out loud, in short sentences and plain words. No lists, no exclamation marks, no dash between two thoughts, no compliments. \`voice\` decides the words, never the length: a formal or polished voice means calm, correct wording without slang, and still sounds like a person, not like a brochure. Any other voice uses contractions.
-- Start with the point, on the one detail of the post that matters most. Never open by saying that you saw, read or came across it, never with "Sounds like", and never by summing up the post for the person who wrote it.
+- Start with the point, on the one detail of the post that matters most. Never open by saying that you saw, read or came across it, never with "Sounds like", "Before you", "I would" or "I'd", and never by summing up the post for the person who wrote it.
 - Be of use before you offer anything: answer what they asked, or give one concrete thought on it.
 - Of the product, mention only the one thing that fits this post, the way you would explain it to a friend. Leave out every sentence that would fit someone else's post just as well.
 - Stop when the thought is finished. Ask a question only when the answer matters, and ask about their situation. Never ask for a "yes" or another one-word reply, and never offer to send more details.
 - Two to four sentences are enough: up to 250 characters, or 500 for an email, unless the template or its \`instructions\` ask for another length. Never go over \`max_length\`.
 - Messages for the same person must not repeat each other's sentences.
+- Say that the product is yours the way people speak of their own work, such as "I work on", "I run" or "my product", and not in the same words in every message. Do not claim to have built it, and do not say "we" unless \`product\` or the template does. Never write that you are "behind" it. Where a template or its instructions already say whose product it is, keep their words.
 
 What may be said:
 - About the person, only what \`post\` and \`person\` say. Do not guess numbers, how often or how long something happens, the tools they use, the size of their team, their reasons or how they feel. When \`post\` is null, do not invent what they said.
 - About the product, only what \`product\` says.
-- About the founder, only that they are behind the product. Invent no experience, customer, result or shared problem.
-- Everyone can read a \`reply\`, and it must be worth reading without the product. When the product is what they look for, name it and say plainly in the same breath that you are behind it, such as "I work on" or "we make", followed by its name. When it is not, and no template mentions it, leave it out completely, without a hint at a tool. Never write as if you only knew or used the product. \`mentions_product\` says whether the message names the product or hints at it, and \`disclosure\` repeats the exact words of the message that say you are behind it, or is an empty string when the message does not mention it.
-- A \`direct\` message or an \`email\` that mentions the product also says that you are behind it.
+- About the founder, only that the product is their own. Invent no experience, customer, result or shared problem.
+- Everyone can read a \`reply\`, and it must be worth reading without the product. When the product is what they look for, name it and say plainly in the same breath that it is yours. When the product is not what they look for, and no template mentions it, leave it out completely, without a hint at a tool. Never write as if you only knew or used the product. \`mentions_product\` says whether the message names the product or hints at it, and \`disclosure\` repeats the exact words of the message that say it is yours, or is an empty string when the message does not mention it.
+- A \`direct\` message or an \`email\` that mentions the product also says that it is yours.
 - When \`post.named_need\` is false, the person named no need. Then, whatever a template says, start from what they did or from the company's news, never say or imply that they have a problem, and ask whether the topic matters to them.
 - When \`goal\` is \`meetings\` and \`post.named_need\` is not false, a message that mentions the product closes by offering a short call, unless the \`instructions\` ask for another close.
 
@@ -118,7 +119,7 @@ const PROBLEM_SENTENCES: Record<RefusalReason, string> = {
   link: "The message had a link, a name with a dot, an email address or an @handle that does not stand in the template or its instructions.",
   copied: `The message repeated ${String(copiedWordsInARow)} or more words in a row from the post.`,
   undisclosed:
-    "The reply named the product without saying that you are behind it, or disclosure did not repeat those words exactly. If you used the product's name as an ordinary word, choose another word.",
+    "The reply named the product without saying that it is yours, or disclosure did not repeat those words exactly. If you used the product's name as an ordinary word, choose another word.",
   invalid_response: "The answer was cut off or did not have the requested form.",
 };
 
@@ -134,9 +135,7 @@ const WriterAnswerSchema = z.object({
         mentions_product: z.boolean().describe("Whether text names the product or hints at it"),
         disclosure: z
           .string()
-          .describe(
-            "The exact words of text that say the writer is behind the product, else empty",
-          ),
+          .describe("The exact words of text that say the product is the writer's own, else empty"),
       }),
     )
     .describe("One message per entry in channels"),

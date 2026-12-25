@@ -279,10 +279,18 @@ async function companyNamed(
   }
 
   const pages = await companyPagesFor(name, treg);
-  const [page, ...others] = pages.filter((found) => isSameCompanyName(found.name, name));
-  const linkedinUrl = companyPageUrl(page?.linkedinUrl);
+  const sameName = pages.filter((found) => isSameCompanyName(found.name, name));
+  const linkedinUrl = companyPageUrl(sameName[0]?.linkedinUrl);
 
-  if (linkedinUrl === null || others.length > 0) {
+  if (linkedinUrl === null || sameName.length > 1) {
+    console.log(
+      JSON.stringify({
+        message: "company_name_unclear",
+        productId,
+        pages: pages.length,
+        sameName: sameName.length,
+      }),
+    );
     return null;
   }
 
