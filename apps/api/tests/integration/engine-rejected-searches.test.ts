@@ -458,7 +458,7 @@ describe("taking back what a rejection taught on D1 (integration)", () => {
     });
     await prisma.signalGrade.updateMany({
       where: { leadId: similar.id },
-      data: { fit: 80, filterReason: "like_rejected" },
+      data: { fit: 80, filterReason: "like_rejected", gradedAt: START },
     });
     sentJobs.length = 0;
 
@@ -490,7 +490,7 @@ describe("taking back what a rejection taught on D1 (integration)", () => {
     });
     await prisma.signalGrade.updateMany({
       where: { leadId: similar.id },
-      data: { fit: 80, filterReason: "like_rejected" },
+      data: { fit: 80, filterReason: "like_rejected", gradedAt: START },
     });
 
     await undo(rejected[0]);

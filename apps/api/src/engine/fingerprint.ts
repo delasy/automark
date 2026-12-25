@@ -43,7 +43,7 @@ export function hasWords(text: string | null): boolean {
   return text !== null && textTerms(text).length > 0;
 }
 
-function hashOf(value: unknown): string {
+export function hashOf(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 

@@ -162,14 +162,27 @@ describe("completeStructured", () => {
   });
 
   it.each([
-    { retryAfter: null, retryable: false, waits: null },
-    { retryAfter: "30", retryable: true, waits: 30 },
+    { code: "402", metadata: null, retryAfter: null, retryable: false, waits: null },
+    {
+      code: "402",
+      metadata: { reason: "Not a code!" },
+      retryAfter: "30",
+      retryable: true,
+      waits: 30,
+    },
+    {
+      code: "402 in_flight_budget_exhausted",
+      metadata: { reason: "in_flight_budget_exhausted" },
+      retryAfter: "120",
+      retryable: true,
+      waits: 120,
+    },
   ])(
-    "reads status 402 with Retry-After $retryAfter as retryable: $retryable",
-    async ({ retryAfter, retryable, waits }) => {
+    "reads status 402 with Retry-After $retryAfter as $code, retryable: $retryable",
+    async ({ code, metadata, retryAfter, retryable, waits }) => {
       answerFetch(COMPLETIONS_URL, () =>
         Response.json(
-          { error: { code: 402, message: "Insufficient credits" } },
+          { error: { code: 402, message: "Insufficient credits", metadata } },
           {
             status: httpStatus.PAYMENT_REQUIRED,
             headers: retryAfter === null ? {} : { "Retry-After": retryAfter },
@@ -179,7 +192,7 @@ describe("completeStructured", () => {
 
       await expect(completeStructured(grade, recordUsage)).rejects.toMatchObject({
         retryable,
-        code: "402",
+        code,
         status: httpStatus.PAYMENT_REQUIRED,
         retryAfterSeconds: waits,
       });

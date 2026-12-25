@@ -105,10 +105,13 @@ describe("polling Reddit on D1 (integration)", () => {
       queryId: query.id,
       provider: "context_dev",
       operation: "reddit_search",
-      units: 1,
-      costMicros: 2000,
     };
-    await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([usage, usage]);
+    await expect(
+      prisma.providerUsage.findMany({ orderBy: { units: "desc" } }),
+    ).resolves.toMatchObject([
+      { ...usage, units: 2, costMicros: 4000 },
+      { ...usage, units: 1, costMicros: 2000 },
+    ]);
     expect(mockReportError).not.toHaveBeenCalled();
   });
 

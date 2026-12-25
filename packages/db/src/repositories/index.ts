@@ -77,6 +77,7 @@ export {
   type HiddenLead,
   type Lead,
   type LeadListInput,
+  type LeadText,
   type LeadUpdate,
   type LeadUpsert,
   type LeadWindow,

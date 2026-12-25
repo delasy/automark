@@ -1,4 +1,5 @@
 import type { LeadWithContext, MessageTemplate, Signal, SignalGradeWithSignal } from "@huglead/db";
+import { knownCompanyOf } from "../enrichment/company.js";
 import { messagesOf, profileUrlOf, whyNowOf } from "../lead-facts.js";
 import { cleanUntrustedField, cleanUntrustedText } from "../untrusted-text.js";
 
@@ -14,9 +15,10 @@ function oneLine(parts: ReadonlyArray<string | null | undefined>): string | null
 
 function describePerson(lead: LeadWithContext) {
   const { person, topSignal } = lead;
+  const company = person === null ? null : knownCompanyOf(lead).name;
   const profileUrl = profileUrlOf(lead);
   const description =
-    oneLine([person?.name, person?.role, person?.company, person?.location]) ||
+    oneLine([person?.name, person?.role, company, person?.location]) ||
     oneLine([topSignal?.authorName, topSignal?.authorHeadline]) ||
     oneLine([topSignal?.authorHandle]) ||
     oneLine([topSignal?.companyName]) ||

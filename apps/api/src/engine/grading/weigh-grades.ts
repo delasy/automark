@@ -11,14 +11,23 @@ import { fitLossFor, type RejectionLessons } from "./rejection-lessons.js";
 
 export const LIKE_REJECTED = "like_rejected";
 
+interface Weighing {
+  fitLoss: number;
+  gradedAt: Date;
+}
+
 interface WeighedGrade {
   filterReason: string | null;
   score: number;
 }
 
-export function weighedGrade(judged: JudgedSignal, signal: Signal, fitLoss: number): WeighedGrade {
-  const unweighed = leadScore(judged, signal);
-  const score = leadScore({ ...judged, fit: Math.max(judged.fit - fitLoss, 0) }, signal);
+export function weighedGrade(
+  judged: JudgedSignal,
+  signal: Signal,
+  { fitLoss, gradedAt }: Weighing,
+): WeighedGrade {
+  const unweighed = leadScore(judged, signal, gradedAt);
+  const score = leadScore({ ...judged, fit: Math.max(judged.fit - fitLoss, 0) }, signal, gradedAt);
 
   return { filterReason: score < unweighed ? LIKE_REJECTED : null, score };
 }
@@ -36,14 +45,14 @@ export async function fitLossesOf(
 }
 
 export async function weighAgain(
-  { fit, id, intent, score: earlier, signal }: SignalGradeWithSignal,
+  { fit, gradedAt, id, intent, score: earlier, signal }: SignalGradeWithSignal,
   fitLoss: number,
 ): Promise<number | null> {
-  if (fit === null || intent === null) {
+  if (fit === null || gradedAt === null || intent === null) {
     return earlier;
   }
 
-  const weighed = weighedGrade({ company: null, fit, intent }, signal, fitLoss);
+  const weighed = weighedGrade({ company: null, fit, intent }, signal, { fitLoss, gradedAt });
 
   if (weighed.score !== earlier) {
     await repositories.signalGrade.reweigh(id, weighed);

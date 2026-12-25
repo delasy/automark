@@ -11,6 +11,7 @@ import {
 } from "@huglead/db";
 import { randomUUID } from "node:crypto";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import type { EngineMessageOf } from "../../src/engine/messages.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
 import { newSignal, type Subscriber } from "./engine-source.js";
 
@@ -112,9 +113,12 @@ export function written(
   return { subject, text, templateVersion };
 }
 
-export async function deliverDraft(leadId: string): Promise<ReturnType<typeof outcomes.get>> {
+export async function deliverDraft(
+  leadId: string,
+  { waits }: Pick<EngineMessageOf<"lead.draft">, "waits"> = {},
+): Promise<ReturnType<typeof outcomes.get>> {
   const id = randomUUID();
-  await consumeEngineBatch(batchOf(delivery(id, { type: "lead.draft", leadId })));
+  await consumeEngineBatch(batchOf(delivery(id, { type: "lead.draft", leadId, waits })));
 
   return outcomes.get(id);
 }

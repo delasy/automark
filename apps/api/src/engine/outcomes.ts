@@ -192,9 +192,9 @@ function isStatusEvent(event: LeadEvent): event is StatusEvent {
   return event.type !== "created" && event.type !== "note";
 }
 
-async function continueWork(leadId: string, status: LeadStatus): Promise<void> {
+async function continueWork(leadId: string, status: LeadStatus, isRepeat: boolean): Promise<void> {
   if (status === "new") {
-    await enqueue({ type: "lead.enrich", leadId }, AFTER_UPDATE);
+    await enqueue({ type: "lead.enrich", leadId, ...(isRepeat && { isRepeat }) }, AFTER_UPDATE);
   } else if (status === "ready") {
     await enqueue({ type: "lead.draft", leadId }, AFTER_UPDATE);
   }
@@ -233,7 +233,7 @@ export async function undoOutcome(
     const before = remaining.at(-1);
     const wasSent = remaining.some(({ type }) => FORWARD_STEPS.includes(type));
     const unsent = Object.keys(lead.messages).length === 0 ? "new" : "ready";
-    const status = before?.type ?? unsent;
+    const status = before === undefined || before.type === "ready" ? unsent : before.type;
 
     if (recorded !== undefined) {
       await repositories.leadEvent.deleteById(recorded.id);
@@ -242,7 +242,7 @@ export async function undoOutcome(
     await learnAgainIfRejected(lead);
 
     if (continuesWork) {
-      await continueWork(leadId, status);
+      await continueWork(leadId, status, before?.type === "ready");
     }
 
     const undone = await repositories.lead.updateIfOutcomeUnchanged(lead, {

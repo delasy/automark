@@ -254,6 +254,34 @@ describe("reading a preview (integration)", () => {
     await expect(read()).resolves.toMatchObject({ leads: [{}], status: "done" });
   });
 
+  it("waits up to a minute for an employer known only by name that may miss a target", async () => {
+    const product = await seedProduct({
+      previewEndsAt: previewTimes.searched(),
+      targetLocations: ["Germany"],
+    });
+    await seedSearch(product, new Date());
+    const [lead] = await seedFound(product, 1, {
+      lead: { createdAt: new Date() },
+      person: { ...LOOKED_UP, company: "Orbit Labs" },
+    });
+    await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
+    await expect(read()).resolves.toMatchObject({ leads: [], status: "searching" });
+
+    const shown = { leads: [{ id: lead?.id }], status: "done" };
+    await prisma.product.update({ where: { id: product.id }, data: { targetLocations: [] } });
+    await expect(read()).resolves.toMatchObject(shown);
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { targetLocations: ["Germany"] },
+    });
+    await prisma.lead.update({
+      where: { id: lead?.id },
+      data: { createdAt: new Date(Date.now() - time.ONE_MINUTE) },
+    });
+    await expect(read()).resolves.toMatchObject(shown);
+  });
+
   it("keeps showing a person whose post is gone", async () => {
     const product = await seedProduct({ previewEndsAt: previewTimes.ended() });
     await seedSearch(product, new Date());

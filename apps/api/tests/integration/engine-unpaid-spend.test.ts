@@ -1,5 +1,5 @@
 import { prisma, repositories } from "@huglead/db";
-import { httpStatus } from "@huglead/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { engineConstants } from "../../src/engine/constants.js";
@@ -12,6 +12,7 @@ import {
   reserveCost,
 } from "../../src/engine/preview/unpaid-run.js";
 import { profileConstants } from "../../src/engine/profile/constants.js";
+import { redditSource } from "../../src/engine/sources/reddit.js";
 import { collectUsage, usageRecorder } from "../../src/engine/usage.js";
 import { runActor } from "../../src/engine/vendors/apify.js";
 import { contextDevClient } from "../../src/engine/vendors/context-dev.js";
@@ -22,6 +23,8 @@ import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { costRows, previewTimes, seedUnpaid } from "../helpers/preview.js";
+import { redditPost } from "../helpers/reddit-answers.js";
+import { signalQuery } from "../helpers/signal-query.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
@@ -343,6 +346,35 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
 
     expect(requests).toEqual([]);
     await expect(costRows(run.productId)).resolves.toEqual([]);
+  });
+
+  it("keeps the recent posts of a search when no money is left to read older ones", async () => {
+    const run = await openPreview();
+    await repositories.providerUsage.create({
+      provider: "treg",
+      operation: "preview:posts",
+      units: 1,
+      costMicros: runCapMicros - 8000,
+      productId: run.productId,
+    });
+    const recent = { posts: [redditPost("recent", { title: "Late payers" })] };
+    answerAll(() =>
+      Response.json(
+        { parsed: { success: true, data: recent } },
+        { headers: { "X-Credits-Used": "1" } },
+      ),
+    );
+
+    const answer = await inUnpaidRun(run, async () =>
+      redditSource.adapter.poll(
+        signalQuery({ spec: { type: "phrase", phrase: "late payers" } }),
+        new Date(Date.now() - time.THIRTY_DAYS),
+      ),
+    );
+
+    expect(answer).toMatchObject({ isPartial: true, signals: [{ externalId: "recent" }] });
+    expect(requests).toHaveLength(1);
+    expect(mockReportError).not.toHaveBeenCalled();
   });
 
   it("never passes fifty cents, however many calls run at once", async () => {

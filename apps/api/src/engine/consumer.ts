@@ -8,7 +8,7 @@ import {
 } from "../lib/error-reporting.js";
 import { jobHandlers, type JobHandlers } from "./handlers.js";
 import { dropJob, runWithAccess } from "./job-access.js";
-import { jobIds, logJob } from "./job-log.js";
+import { jobIds, type JobOutcome, logJob } from "./job-log.js";
 import {
   type EngineMessage,
   type EngineMessageOf,
@@ -36,18 +36,22 @@ async function runJob<T extends EngineMessageType>(
   type: T,
   message: EngineMessageOf<T>,
   handlers: JobHandlers,
-): Promise<boolean> {
+): Promise<JobOutcome> {
   const loadHandler = handlers[type];
 
   if (loadHandler === undefined) {
     reportMessage("Engine job dropped: no handler for its type", "warning", { extra: { type } });
-    return false;
+    return "dropped";
   }
 
-  return runWithAccess(message, async () => {
+  let outcome: JobOutcome = "dropped";
+
+  await runWithAccess(message, async () => {
     const handler = await loadHandler();
-    await handler(message);
+    outcome = (await handler(message)) ?? "done";
   });
+
+  return outcome;
 }
 
 function canRunAgain({ type }: EngineMessage, { reason }: BudgetRefusedError): boolean {
@@ -100,8 +104,7 @@ async function consumeMessage(
   scope.setTag("job", type);
 
   try {
-    const hasRun = await runJob(type, job, handlers);
-    logJob(run, hasRun ? "done" : "dropped");
+    logJob(run, await runJob(type, job, handlers));
   } catch (err) {
     if (err instanceof BudgetRefusedError) {
       logJob(run, "refused", err);

@@ -111,7 +111,10 @@ async function findEmployeeOnce(
   return profileUrl;
 }
 
-async function findProfile(lead: LeadWithContext): Promise<string | null> {
+async function findProfile(
+  lead: LeadWithContext,
+  { isRepeat = false }: EngineMessageOf<"lead.enrich">,
+): Promise<string | null> {
   const { person, personKey } = lead;
 
   if (person !== null) {
@@ -122,7 +125,7 @@ async function findProfile(lead: LeadWithContext): Promise<string | null> {
     return personKey;
   }
 
-  const companyDomain = employerToAsk(lead);
+  const companyDomain = isRepeat ? null : employerToAsk(lead);
   return companyDomain === null ? null : findEmployeeOnce(lead, companyDomain);
 }
 
@@ -241,7 +244,14 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   }
 }
 
-async function hasTargetedProduct({ productId }: LeadWithContext): Promise<boolean> {
+async function mustWaitFor(
+  lookup: CompanyLookup,
+  { productId }: LeadWithContext,
+): Promise<boolean> {
+  if (lookup !== "asked_by_another_lead") {
+    return lookup === "named_by_another_lead";
+  }
+
   const product = await repositories.product.findById(productId);
   return product !== null && hasTargets(product);
 }
@@ -279,7 +289,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
     return;
   }
 
-  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead));
+  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead, message));
 
   if (profileUrl !== null) {
     const [lookup] = await Promise.allSettled([
@@ -300,14 +310,15 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
 
   const lookup = await lookUpEmployer(leadId);
 
-  if (
-    lookup === "asked_by_another_lead" &&
-    companyWaits < MAX_COMPANY_WAITS &&
-    (await hasTargetedProduct(lead))
-  ) {
+  if (companyWaits < MAX_COMPANY_WAITS && (await mustWaitFor(lookup, lead))) {
     await enqueue(
       { ...message, companyWaits: companyWaits + 1 },
-      { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },
+      {
+        delaySeconds:
+          currentUnpaidRun() === undefined
+            ? PAID_BY_ANOTHER_LEAD_DELAY_SECONDS
+            : previewConstants.busyRetrySeconds,
+      },
     );
     return;
   }
