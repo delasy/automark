@@ -13,7 +13,7 @@ import { isSearchWanted } from "./buying-events.js";
 import { profileConstants } from "./constants.js";
 import { profileOf } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
-import { BUYER_KINDS, competitorSearches, roomIn } from "./searches.js";
+import { BUYER_KINDS, competitorSearches, roomIn, type SearchMix } from "./searches.js";
 
 interface PhraseSearch {
   kind: SignalKind;
@@ -83,6 +83,7 @@ Kinds for "reddit", "x" and "linkedin": "asking" (wants a recommendation or an a
 function planCompetitors(
   { competitors }: Product,
   subscriptions: readonly ProductQueryWithQuery[],
+  mix: SearchMix,
 ): QueryDescription[] {
   const known = new Set(subscriptions.map(({ query }) => query.fingerprint));
   const missing = competitors
@@ -90,7 +91,9 @@ function planCompetitors(
     .filter((search) => !known.has(queryFingerprint(search)));
 
   return COMPETITOR_BUCKETS.flatMap((bucket) =>
-    missing.filter(({ spec }) => spec.type === bucket).slice(0, roomIn(bucket, subscriptions)),
+    missing
+      .filter(({ spec }) => spec.type === bucket)
+      .slice(0, roomIn(bucket, subscriptions, mix[bucket])),
   );
 }
 
@@ -113,8 +116,9 @@ async function sourceState(
   source: SignalSource,
   terms: readonly string[],
   subscriptions: readonly ProductQueryWithQuery[],
+  mix: SearchMix,
 ): Promise<SourceState> {
-  const room = roomIn(source, subscriptions);
+  const room = roomIn(source, subscriptions, mix[source]);
   const known = subscriptions.flatMap(({ gradedCount, leadCount, query }) =>
     query.source === source && query.spec.type === "phrase"
       ? [
@@ -212,11 +216,12 @@ function usableSearches(
 export async function planSearches(
   product: Product,
   subscriptions: readonly ProductQueryWithQuery[],
+  mix: SearchMix = profileConstants.searchMix,
 ): Promise<QueryDescription[]> {
-  const competitors = planCompetitors(product, subscriptions);
+  const competitors = planCompetitors(product, subscriptions, mix);
   const terms = distinctiveTerms(product);
   const states = await Promise.all(
-    Object.values(SignalSource).map((source) => sourceState(source, terms, subscriptions)),
+    Object.values(SignalSource).map((source) => sourceState(source, terms, subscriptions, mix)),
   );
 
   if (states.every(({ room }) => room === 0)) {

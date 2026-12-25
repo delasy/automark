@@ -10,8 +10,9 @@ import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { collectChunked, D1DateSchema } from "../d1-columns.js";
 import { leadsInWindow, type LeadWindow } from "./lead.repository.js";
-import { payingOrganization } from "./live-subscriber.js";
-import { parseRawRows } from "./row-page.js";
+import { neverPaidSql, payingOrganization, paysSql } from "./live-subscriber.js";
+import { unpaidCostSinceSql } from "./provider-usage.repository.js";
+import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type Organization = OrganizationRow;
 
@@ -145,6 +146,32 @@ function toOrganizationWithViewerAccess(
   };
 }
 
+interface OwnerLimits {
+  total: number;
+  unpaid: number;
+}
+
+export interface PreviewUseInput {
+  budget: { capMicros: number; previewMicros: number; since: Date };
+  maxUnpaid: number;
+  now: Date;
+  openSince: Date;
+  organizationId: string;
+  userId: string;
+}
+
+function ownedSql(userId: string, hasAccess: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    SELECT o."id" FROM "organization_member" owner
+    JOIN "organization" o ON o."id" = owner."organizationId" AND o."deletedAt" IS NULL
+    WHERE owner."userId" = ${userId} AND owner."role" = 'owner' AND ${hasAccess}
+  `;
+}
+
+function unpaidOwnedCountSql(userId: string): Prisma.Sql {
+  return Prisma.sql`(SELECT count(*) FROM (${ownedSql(userId, Prisma.sql`NOT ${paysSql}`)}))`;
+}
+
 export interface OrganizationDelegate {
   count(args: { where: { slug: string; deletedAt: null; id?: { not: string } } }): Promise<number>;
   create(args: {
@@ -185,7 +212,7 @@ export class OrganizationRepository {
   public async createForOwnerWithinLimit(
     data: OrganizationCreate & { id: string },
     userId: string,
-    limit: number,
+    limits: OwnerLimits,
     tx: OrganizationRepositoryParams = this.prisma,
   ): Promise<Organization | null> {
     const inserted = await tx.$executeRaw(Prisma.sql`
@@ -195,11 +222,52 @@ export class OrganizationRepository {
         SELECT count(*) FROM "organization_member" membership
         JOIN "organization" existing ON existing."id" = membership."organizationId"
         WHERE membership."userId" = ${userId} AND existing."deletedAt" IS NULL
-      ) < ${limit}
+      ) < ${limits.total}
+        AND ${unpaidOwnedCountSql(userId)} < ${limits.unpaid}
       ON CONFLICT DO NOTHING
     `);
 
     return inserted === 0 ? null : this.findById(data.id, tx);
+  }
+
+  public async ownsPaying(
+    userId: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const owned = await tx.$queryRaw(Prisma.sql`${ownedSql(userId, paysSql)} LIMIT 1`);
+    return parseRawRows("ownsPaying", IdRowSchema, owned).length > 0;
+  }
+
+  public async usePreview(
+    { budget, maxUnpaid, now, openSince, organizationId, userId }: PreviewUseInput,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const used = await tx.$executeRaw(Prisma.sql`
+      UPDATE "organization" AS o SET "previewUsedAt" = ${now}, "updatedAt" = ${now}
+      WHERE o."id" = ${organizationId}
+        AND (o."previewUsedAt" IS NULL OR o."previewUsedAt" <= ${openSince})
+        AND o."id" IN (${ownedSql(userId, neverPaidSql)})
+        AND NOT EXISTS (
+          SELECT 1 FROM "product_query" searched WHERE searched."organizationId" = o."id"
+        )
+        AND ${unpaidOwnedCountSql(userId)} <= ${maxUnpaid}
+        AND ${unpaidCostSinceSql(budget.since)} + ${budget.previewMicros} * (
+          1 + (SELECT count(*) FROM "organization" open WHERE open."previewUsedAt" > ${openSince})
+        ) <= ${budget.capMicros}
+    `);
+
+    return used > 0;
+  }
+
+  public async giveBackPreview(
+    id: string,
+    usedAt: Date,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.organization.updateMany({
+      where: { id, previewUsedAt: usedAt },
+      data: { previewUsedAt: null },
+    });
   }
 
   public async findById(

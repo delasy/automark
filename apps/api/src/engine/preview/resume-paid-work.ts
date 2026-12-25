@@ -1,0 +1,97 @@
+import { isOnboarding, LeadStatus, type Product, repositories } from "@huglead/db";
+import { claimPlaces, releasePlaces } from "../../lib/claim-places.js";
+import { enqueue, enqueueAll } from "../enqueue.js";
+import { isBuildStalled } from "../profile/build-stalled.js";
+import { profileConstants } from "../profile/constants.js";
+import { reportFailure } from "../report-failure.js";
+import { previewConstants } from "./constants.js";
+
+export async function enqueueWaitingLeads(productId: string): Promise<void> {
+  const leadIds = await repositories.lead.listIdsByStatus(productId, [LeadStatus.new]);
+  await enqueueAll(leadIds.map((leadId) => ({ type: "lead.enrich", leadId })));
+}
+
+function owesBuild(product: Product): boolean {
+  return isOnboarding(product) || product.status === "building";
+}
+
+async function startFullBuild(product: Product): Promise<void> {
+  const { offer, onboardingStep, status } = product;
+  const canBuild =
+    status === "ready" ||
+    (status === "needs_description" && offer !== "") ||
+    isBuildStalled(product) ||
+    !isOnboarding(product);
+  const building = canBuild
+    ? await repositories.product.updateIfUnchanged(product, {
+        status: "building",
+        onboardingStep: onboardingStep ?? "payment",
+      })
+    : null;
+
+  if (building === null) {
+    return;
+  }
+
+  try {
+    await enqueue({ type: "profile.build", productId: product.id });
+  } catch (err) {
+    await repositories.product.updateIfUnchanged(building, { status });
+    throw err;
+  }
+}
+
+async function continueWithLeads(product: Product): Promise<void> {
+  try {
+    await enqueueWaitingLeads(product.id);
+
+    if (product.trackedEvents !== null) {
+      await enqueue({ type: "events.plan", productId: product.id });
+    }
+  } catch (err) {
+    await repositories.product.updateIfUnchanged(product, { onboardingStep: "payment" });
+    throw err;
+  }
+}
+
+export async function resumePaidWork(organizationId: string): Promise<void> {
+  const product = await repositories.product.findByOrganizationId(organizationId);
+
+  if (product !== null) {
+    await (owesBuild(product) ? startFullBuild(product) : continueWithLeads(product));
+  }
+}
+
+async function restartBuild(product: Product): Promise<void> {
+  const { paidBuildRestarts } = previewConstants;
+  const places = await claimPlaces(
+    [{ ...paidBuildRestarts, key: `engine:paid-build:${product.id}` }],
+    { id: product.id },
+  );
+
+  if (places === null) {
+    return;
+  }
+
+  try {
+    await startFullBuild(product);
+  } catch (err) {
+    await releasePlaces(places);
+    throw err;
+  }
+}
+
+export async function finishPaidOnboardings(now: Date = new Date()): Promise<void> {
+  const products = await repositories.product.listPaidInOnboarding({
+    limit: previewConstants.paidOnboardingsPerTick,
+    untouchedSince: new Date(now.getTime() - profileConstants.buildStalledAfterMs),
+  });
+
+  await Promise.all(
+    products.map((product) =>
+      reportFailure("engine_paid_onboarding", () => restartBuild(product), {
+        productId: product.id,
+      }),
+    ),
+  );
+}

@@ -17,6 +17,7 @@ import {
   type Subscriber,
 } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
+import { previewTimes, seedUnpaid, subscribePaying } from "../helpers/preview.js";
 
 const PERSON_URL = "https://api.context.dev/v1/people/enrich";
 const EMPLOYEES_URL = "https://api.context.dev/v1/people/search";
@@ -212,23 +213,18 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     await expect(prisma.company.count()).resolves.toBe(0);
   });
 
-  it("spends nothing for an organization without a subscription, and asks once it pays", async () => {
+  it("spends nothing during an unpaid preview, and asks once the organization pays", async () => {
     answerPerson({ name: "Orbit", domain: "orbit.example" });
     const lookups = answerCompany();
-    const lead = await seedPersonLead("robin");
-    const setStatus = async (status: "active" | "canceled") =>
-      prisma.organizationSubscription.update({
-        where: { organizationId: product.organizationId },
-        data: { status },
-      });
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedPersonLead("robin", unpaid);
 
-    await setStatus("canceled");
     await enrich(lead);
 
     expect(lookups).toEqual([]);
     await expect(companyOf(lead)).resolves.toMatchObject({ enrichedAt: null, name: null });
 
-    await setStatus("active");
+    await subscribePaying(unpaid.organizationId);
     await enrich(lead);
 
     expect(lookups).toHaveLength(1);

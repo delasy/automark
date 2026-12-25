@@ -12,6 +12,7 @@ const {
   mockDeleteUnusedOauthClients,
   mockDispatchDueQueries,
   mockEnqueueDigests,
+  mockFinishPaidOnboardings,
   mockFinishRemovals,
   mockReleaseOverdueGrades,
   mockReplaceDeadSearches,
@@ -24,6 +25,7 @@ const {
   mockDeleteUnusedOauthClients: vi.fn(async () => undefined),
   mockDispatchDueQueries: vi.fn(async () => undefined),
   mockEnqueueDigests: vi.fn(async () => undefined),
+  mockFinishPaidOnboardings: vi.fn(async () => undefined),
   mockFinishRemovals: vi.fn(async () => undefined),
   mockReleaseOverdueGrades: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
@@ -39,6 +41,9 @@ vi.mock("../../src/engine/digest.js", () => ({ enqueueDigests: mockEnqueueDigest
 vi.mock("../../src/engine/dispatcher.js", () => ({
   checkMonitors: mockCheckMonitors,
   dispatchDueQueries: mockDispatchDueQueries,
+}));
+vi.mock("../../src/engine/preview/resume-paid-work.js", () => ({
+  finishPaidOnboardings: mockFinishPaidOnboardings,
 }));
 vi.mock("../../src/engine/replace-searches.js", () => ({
   replaceDeadSearches: mockReplaceDeadSearches,
@@ -82,12 +87,13 @@ describe("runCron", () => {
     expect(wranglerCrons().toSorted()).toEqual(Object.values(cronExpressions).toSorted());
   });
 
-  it("applies due plan changes, dispatches due searches and replaces dead ones every five minutes", async () => {
+  it("applies due plan changes, dispatches and replaces searches, and finishes paid onboardings every five minutes", async () => {
     await expect(runCron(cronExpressions.everyFiveMinutes)).resolves.toBeUndefined();
 
     expect(mockOrganizationPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
     expect(mockDispatchDueQueries).toHaveBeenCalledExactlyOnceWith();
     expect(mockReplaceDeadSearches).toHaveBeenCalledExactlyOnceWith();
+    expect(mockFinishPaidOnboardings).toHaveBeenCalledExactlyOnceWith();
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
     expect(mockCheckMonitors).not.toHaveBeenCalled();
   });

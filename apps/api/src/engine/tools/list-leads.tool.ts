@@ -9,11 +9,10 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { topGradeOf } from "../lead-facts.js";
 import { leadsFound } from "../leads-found.js";
+import { isBuildStalled, needsDescription } from "../profile/build-stalled.js";
 import { profileConstants } from "../profile/constants.js";
 import {
   askForDescription,
-  isBuildStalled,
-  needsDescription,
   NO_PRODUCT,
   productIdSchema,
   productOf,

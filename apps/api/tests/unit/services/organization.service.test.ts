@@ -42,7 +42,7 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
               (
                 data: NewOrganization,
                 userId: string,
-                limit: number,
+                limits: { total: number; unpaid: number },
                 tx?: unknown,
               ) => Promise<unknown>
             >(),
@@ -138,10 +138,10 @@ function makeOrganizationService(): InstanceType<typeof OrganizationService> {
 beforeEach(() => {
   vi.clearAllMocks();
   mockRepositories.organization.createForOwnerWithinLimit.mockImplementation(
-    async (data, userId, limit, tx) => {
+    async (data, userId, { total }, tx) => {
       const organizations = await mockRepositories.organization.listForUser(userId, tx);
 
-      if (organizations.length >= limit) {
+      if (organizations.length >= total) {
         return null;
       }
 
@@ -179,7 +179,10 @@ describe("OrganizationService.create", () => {
     expect(mockRepositories.organization.createForOwnerWithinLimit).toHaveBeenCalledWith(
       { id: expect.any(String), name: "Alpha", slug: "alpha" },
       "u_1",
-      limits.MAX_ORGANIZATIONS_PER_USER,
+      {
+        total: limits.MAX_ORGANIZATIONS_PER_USER,
+        unpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER,
+      },
       mockTx,
     );
     expect(mockRepositories.user.updateLastOrganization).toHaveBeenCalledWith("u_1", "t_1", mockTx);

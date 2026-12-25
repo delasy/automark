@@ -1,7 +1,12 @@
 import { BuyingEventSchema } from "@huglead/storage-values";
 import * as z from "zod";
 import { productLimits } from "../constants/product.constant.js";
+import { onboardingSteps } from "../constants/route.constant.js";
 import { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";
+
+export const SaveOnboardingStepBodySchema = z.object({ step: z.enum(onboardingSteps) });
+
+export type SaveOnboardingStepBody = z.infer<typeof SaveOnboardingStepBodySchema>;
 
 export const UpdateProductBodySchema = z
   .object({

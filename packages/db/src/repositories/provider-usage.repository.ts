@@ -1,11 +1,71 @@
 import type { UsageProvider } from "@huglead/storage-values";
 import type { ProviderUsage } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import { hasOpenPreviewSql, neverPaidSql, paysSql } from "./live-subscriber.js";
 
 export type ProviderUsageCreate = Omit<
   Prisma.ProviderUsageUncheckedCreateInput,
   "createdAt" | "id"
 > & { createdAt?: Date };
+
+const unpaidRunKinds = ["analysis", "preview"] as const;
+
+export type UnpaidRunKind = (typeof unpaidRunKinds)[number];
+
+interface SpendCap {
+  capMicros: number;
+  since: Date;
+}
+
+export interface CostReservation {
+  day: SpendCap;
+  kind: UnpaidRunKind;
+  maxCostMicros: number;
+  now: Date;
+  operation: string;
+  productId: string;
+  provider: UsageProvider;
+  queryId?: string;
+  run: SpendCap;
+}
+
+interface UnpaidRunInput {
+  kind: UnpaidRunKind;
+  productId: string;
+  since: Date;
+}
+
+export interface UnpaidRunCost {
+  reservedMicros: number;
+  settledMicros: number;
+}
+
+function operationPrefix(kind: UnpaidRunKind): string {
+  return `${kind}:`;
+}
+
+const unpaidUsage = {
+  OR: unpaidRunKinds.map((kind) => ({ operation: { startsWith: operationPrefix(kind) } })),
+} satisfies Prisma.ProviderUsageWhereInput;
+
+function ofKindSql(kind: UnpaidRunKind): Prisma.Sql {
+  return Prisma.sql`u."operation" GLOB ${`${operationPrefix(kind)}*`}`;
+}
+
+function costSinceSql(since: Date, ofUsage: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`(
+    SELECT coalesce(sum(u."costMicros"), 0) FROM "provider_usage" u
+    WHERE u."createdAt" >= ${since} AND (${ofUsage})
+  )`;
+}
+
+export function unpaidCostSinceSql(since: Date): Prisma.Sql {
+  return costSinceSql(since, Prisma.join(unpaidRunKinds.map(ofKindSql), " OR "));
+}
+
+const isAnalysisOpenSql = Prisma.sql`(
+  ${neverPaidSql} AND p."onboardingStep" IS NOT NULL AND p."status" = 'building'
+)`;
 
 export interface OrganizationCostReservation {
   capMicros: number;
@@ -66,12 +126,66 @@ export class ProviderUsageRepository {
     since: Date,
     tx: ProviderUsageRepositoryParams = this.prisma,
   ): Promise<number> {
-    const { _sum: sum } = await tx.providerUsage.aggregate({
-      where: { createdAt: { gte: since } },
-      _sum: { costMicros: true },
-    });
+    return this.sumCost({ createdAt: { gte: since }, NOT: unpaidUsage }, tx);
+  }
 
-    return sum.costMicros ?? 0;
+  public async reserveCost(
+    {
+      day,
+      kind,
+      maxCostMicros,
+      now,
+      operation,
+      productId,
+      provider,
+      queryId,
+      run,
+    }: CostReservation,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<string | null> {
+    const id = crypto.randomUUID();
+    const isOpen = kind === "preview" ? hasOpenPreviewSql(now) : isAnalysisOpenSql;
+    const ofRun = Prisma.sql`u."productId" = ${productId} AND ${ofKindSql(kind)}`;
+    const reserved = await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "provider_usage" (
+        "id", "provider", "operation", "units", "costMicros", "queryId", "productId", "createdAt"
+      )
+      SELECT ${id}, ${provider}, ${`${operationPrefix(kind)}${operation}`}, 0, ${maxCostMicros},
+        ${queryId ?? null}, p."id", ${now}
+      FROM "product" p
+      JOIN "organization" o ON o."id" = p."organizationId" AND o."deletedAt" IS NULL
+      WHERE p."id" = ${productId}
+        AND (${paysSql} OR ${isOpen})
+        AND ${costSinceSql(run.since, ofRun)} + ${maxCostMicros} <= ${run.capMicros}
+        AND ${unpaidCostSinceSql(day.since)} + ${maxCostMicros} <= ${day.capMicros}
+    `);
+
+    return reserved > 0 ? id : null;
+  }
+
+  public async settleCost(
+    id: string,
+    cost: Pick<ProviderUsage, "costMicros" | "units">,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.providerUsage.updateMany({ where: { id }, data: cost });
+  }
+
+  public async costOfUnpaidRun(
+    { kind, productId, since }: UnpaidRunInput,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<UnpaidRunCost> {
+    const ofRun = {
+      createdAt: { gte: since },
+      operation: { startsWith: operationPrefix(kind) },
+      productId,
+    };
+    const [reservedMicros, settledMicros] = await Promise.all([
+      this.sumCost({ ...ofRun, units: 0 }, tx),
+      this.sumCost({ ...ofRun, units: { gt: 0 } }, tx),
+    ]);
+
+    return { reservedMicros, settledMicros };
   }
 
   public async findById(
@@ -119,11 +233,11 @@ export class ProviderUsageRepository {
     return reserved > 0;
   }
 
-  public async settleCost(
-    id: string,
-    cost: Pick<ProviderUsage, "costMicros" | "units">,
-    tx: ProviderUsageRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.providerUsage.updateMany({ where: { id }, data: cost });
+  private async sumCost(
+    where: Prisma.ProviderUsageWhereInput,
+    tx: ProviderUsageRepositoryParams,
+  ): Promise<number> {
+    const { _sum: sum } = await tx.providerUsage.aggregate({ where, _sum: { costMicros: true } });
+    return sum.costMicros ?? 0;
   }
 }

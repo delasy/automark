@@ -5,7 +5,7 @@ import { canonicalProfileUrl, isPersonProfile } from "../person.js";
 import { publicCompetitorDomain } from "../profile/competitors.js";
 import { cleanUntrustedField, cleanUntrustedText, FIELD_MAX_LENGTH } from "../untrusted-text.js";
 import type { RecordUsage } from "../usage.js";
-import { contextDevClient } from "../vendors/context-dev.js";
+import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 
 export type PersonDetails = Omit<PersonData, "enrichedAt">;
 
@@ -122,6 +122,7 @@ export async function searchEmployees(
 ): Promise<EmployeeResult[]> {
   const { results } = await contextDevClient(recordUsage).request({
     operation: "people.search",
+    highestCredits: maxCredits.peopleSearch,
     method: "POST",
     path: "/people/search",
     body: {
@@ -141,6 +142,7 @@ export async function lookUpPerson(
 ): Promise<FoundPerson | null> {
   const { match } = await contextDevClient(recordUsage).request({
     operation: "people.enrich",
+    highestCredits: maxCredits.peopleEnrich,
     method: "POST",
     path: "/people/enrich",
     body: {

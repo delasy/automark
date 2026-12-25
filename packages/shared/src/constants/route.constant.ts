@@ -1,4 +1,6 @@
-export type OnboardingStep = "address" | "payment";
+export const onboardingSteps = ["address", "payment"] as const;
+
+export type OnboardingStep = (typeof onboardingSteps)[number];
 
 export type SignupStep = "choice" | "email" | "profile" | "review" | "success";
 

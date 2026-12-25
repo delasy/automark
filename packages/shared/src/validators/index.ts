@@ -46,7 +46,7 @@ export type {
   SlugAvailableQuery,
   UpdateOrganizationBody,
 } from "./organization.validator.js";
-export { UpdateProductBodySchema } from "./product.validator.js";
-export type { UpdateProductBody } from "./product.validator.js";
+export { SaveOnboardingStepBodySchema, UpdateProductBodySchema } from "./product.validator.js";
+export type { SaveOnboardingStepBody, UpdateProductBody } from "./product.validator.js";
 export { refineSafeName } from "./safe-name.validator.js";
 export { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";

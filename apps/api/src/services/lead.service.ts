@@ -25,7 +25,7 @@ import { companiesOf, knownCompanyOf } from "../engine/enrichment/company.js";
 import { messagesOf, profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
 import { leadsFound } from "../engine/leads-found.js";
 import { recordOutcome } from "../engine/outcomes.js";
-import { needsDescription } from "../engine/profile/organization-product.js";
+import { needsDescription } from "../engine/profile/build-stalled.js";
 import { areFirstSearchesRunning } from "../engine/profile/searches.js";
 import { cleanUntrustedField, cleanUntrustedText } from "../engine/untrusted-text.js";
 import { parseWebUrl } from "../engine/web-url.js";

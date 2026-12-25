@@ -3,6 +3,7 @@ import type { QueryDescription } from "../fingerprint.js";
 import { profileConstants } from "./constants.js";
 
 export type SearchBucket = keyof typeof profileConstants.searchMix;
+export type SearchMix = Readonly<Record<SearchBucket, number>>;
 
 type Competitor = Product["competitors"][number];
 

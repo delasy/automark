@@ -22,6 +22,7 @@ interface OnboardingPaymentStepProps {
   onActivationPending: () => void;
   onEditAddress: () => void;
   organizationId: string;
+  organizationName: string;
 }
 
 export function OnboardingPaymentStep({
@@ -29,6 +30,7 @@ export function OnboardingPaymentStep({
   onActivationPending,
   onEditAddress,
   organizationId,
+  organizationName,
 }: Readonly<OnboardingPaymentStepProps>) {
   const { mutateAsync: startCheckout } = useOrganizationPlanCheckout();
   const invalidateOrganizationPlan = useInvalidateOrganizationPlan(organizationId);
@@ -80,8 +82,14 @@ export function OnboardingPaymentStep({
     <OnboardingStepShell
       aside={<BillingAddressCard address={address} onEdit={onEditAddress} />}
       back={{ label: "Back", onClick: onEditAddress }}
-      description="Billed today, then every month. Cancel any time. Tax may be added."
+      description={
+        <>
+          For <strong className="font-medium wrap-anywhere text-fg">{organizationName}</strong>.
+          Billed today, then every month. Cancel any time. Tax may be added.
+        </>
+      }
       heading={`Pay ${PLAN_MONTHLY_PRICE}`}
+      step="payment"
     >
       {failure !== null ? (
         <Note

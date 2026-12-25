@@ -1,0 +1,90 @@
+import { repositories, type UnpaidRunKind, type UsageProvider } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { claimOnce } from "../../lib/claims.js";
+import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { budgetDayStart, previewConstants } from "./constants.js";
+
+export interface UnpaidRun {
+  kind: UnpaidRunKind;
+  productId: string;
+  queryId?: string;
+  since: Date;
+}
+
+export interface PricedCall {
+  maxCostMicros?: number;
+  operation: string;
+  provider: UsageProvider;
+}
+
+type BudgetRefusal = "busy" | "over_limit" | "unknown_cost";
+
+export class BudgetRefusedError extends Error {
+  public override readonly name = "BudgetRefusedError";
+
+  public constructor(
+    public readonly run: UnpaidRun,
+    public readonly reason: BudgetRefusal,
+    { operation, provider }: PricedCall,
+  ) {
+    super(`${provider} ${operation} was refused for an unpaid ${run.kind}: ${reason}`);
+  }
+}
+
+const runs = new AsyncLocalStorage<UnpaidRun>();
+
+export async function inUnpaidRun(run: UnpaidRun, work: () => Promise<void>): Promise<void> {
+  await runs.run(run, work);
+}
+
+export function currentUnpaidRun(): UnpaidRun | undefined {
+  return runs.getStore();
+}
+
+export async function reserveCost(call: PricedCall): Promise<string | undefined> {
+  const run = currentUnpaidRun();
+
+  if (run === undefined) {
+    return undefined;
+  }
+
+  const { maxCostMicros, operation, provider } = call;
+
+  if (maxCostMicros === undefined) {
+    throw new BudgetRefusedError(run, "unknown_cost", call);
+  }
+
+  const now = new Date();
+  const reservation = await repositories.providerUsage.reserveCost({
+    ...run,
+    day: { capMicros: previewConstants.dayBudgetMicros, since: budgetDayStart(now) },
+    maxCostMicros: Math.ceil(maxCostMicros),
+    now,
+    operation,
+    provider,
+    run: { capMicros: previewConstants.runCapMicros, since: run.since },
+  });
+
+  if (reservation === null) {
+    const { reservedMicros } = await repositories.providerUsage.costOfUnpaidRun(run);
+    throw new BudgetRefusedError(run, reservedMicros > 0 ? "busy" : "over_limit", call);
+  }
+
+  return reservation;
+}
+
+export async function reportBudgetRefusal(err: BudgetRefusedError): Promise<void> {
+  const { kind, productId } = err.run;
+
+  if (err.reason === "unknown_cost") {
+    reportError(err, { extra: { phase: "engine_unknown_cost", productId } });
+    return;
+  }
+
+  if (await claimOnce(`engine:unpaid-limit:${kind}:${productId}`, time.ONE_DAY)) {
+    reportMessage("An unpaid run was stopped by its spending limits", "warning", {
+      extra: { ...(await repositories.providerUsage.costOfUnpaidRun(err.run)), kind, productId },
+    });
+  }
+}

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { AccountRepository } from "./account.repository.js";
 import { BillingAddressRepository } from "./billing-address.repository.js";
 import { CompanyRepository } from "./company.repository.js";
+import { EngineAccessRepository } from "./engine-access.repository.js";
 import { LeadEventRepository } from "./lead-event.repository.js";
 import { LeadReportRepository } from "./lead-report.repository.js";
 import { LeadRepository } from "./lead.repository.js";
@@ -30,6 +31,7 @@ export function createRepositories(client: Prisma.TransactionClient) {
     account: new AccountRepository(client),
     billingAddress: new BillingAddressRepository(client),
     company: new CompanyRepository(client),
+    engineAccess: new EngineAccessRepository(client),
     lead: new LeadRepository(client),
     leadEvent: new LeadEventRepository(client),
     leadReport: new LeadReportRepository(client),
@@ -63,6 +65,7 @@ export {
   type CompanyIdentity,
   type CompanyKeys,
 } from "./company.repository.js";
+export { EngineAccessRepository, type ProductAccess } from "./engine-access.repository.js";
 export { LeadEventRepository } from "./lead-event.repository.js";
 export {
   LeadReportRepository,
@@ -111,6 +114,7 @@ export {
   type OrganizationUpdate,
   type OrganizationWithViewerAccess,
   type OrganizationWithViewerRole,
+  type PreviewUseInput,
 } from "./organization.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
@@ -121,13 +125,19 @@ export {
   type ProductQueryWithQuery,
 } from "./product-query.repository.js";
 export {
+  isOnboarding,
   ProductRepository,
   type Product,
   type ProductCreate,
   type ProductUpdate,
 } from "./product.repository.js";
 export { ProviderHealthRepository } from "./provider-health.repository.js";
-export { ProviderUsageRepository } from "./provider-usage.repository.js";
+export {
+  ProviderUsageRepository,
+  type CostReservation,
+  type UnpaidRunCost,
+  type UnpaidRunKind,
+} from "./provider-usage.repository.js";
 export { RemovedPersonRepository } from "./removed-person.repository.js";
 export {
   SignalGradeRepository,

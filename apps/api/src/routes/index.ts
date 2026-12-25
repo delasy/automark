@@ -73,6 +73,10 @@ export {
   organizationMembersUpdateRoute,
 } from "./organization-members-update.route.js";
 export {
+  organizationOnboardingStepHandler,
+  organizationOnboardingStepRoute,
+} from "./organization-onboarding-step.route.js";
+export {
   makeOrganizationPlanCancelHandler,
   makeOrganizationPlanCheckoutHandler,
   makeOrganizationPlanGetHandler,

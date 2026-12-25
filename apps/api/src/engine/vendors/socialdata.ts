@@ -7,12 +7,12 @@ import { invalidResponseError, sendVendorRequest, statusError } from "./vendor-r
 
 const SEARCH_URL = "https://api.socialdata.tools/twitter/search";
 const COST_MICROS_PER_TWEET = 200;
+const MAX_TWEETS_PER_PAGE = 50;
 const TIMEOUT_MS = time.THIRTY_SECONDS;
 
 const TweetCountSchema = z
   .object({ tweets: z.array(z.unknown()) })
-  .transform(({ tweets }) => tweets.length)
-  .catch(0);
+  .transform(({ tweets }) => tweets.length);
 
 export const tweetSearch = { provider: "socialdata", operation: "twitter.search" } as const;
 
@@ -42,12 +42,17 @@ export async function searchTweets<T>(
     apiKey: env.SOCIALDATA_API_KEY,
     method: "GET",
     url: `${SEARCH_URL}?${params.toString()}`,
+    maxCostMicros: MAX_TWEETS_PER_PAGE * COST_MICROS_PER_TWEET,
     timeoutMs: TIMEOUT_MS,
   });
 
-  if (answer.ok) {
-    const units = Math.max(TweetCountSchema.parse(answer.body), 1);
-    await recordUsage({ ...tweetSearch, units, costMicros: units * COST_MICROS_PER_TWEET });
+  const { reservation } = answer;
+  const counted = TweetCountSchema.safeParse(answer.body);
+
+  if (answer.ok && (counted.success || reservation === undefined)) {
+    const units = Math.max(counted.data ?? 0, 1);
+    const costMicros = units * COST_MICROS_PER_TWEET;
+    await recordUsage({ ...tweetSearch, units, costMicros, reservation });
   }
 
   const reported = reportedStatus(answer);

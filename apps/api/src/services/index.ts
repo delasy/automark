@@ -10,10 +10,12 @@ import { OrganizationSubscriptionSyncService } from "./organization-subscription
 import { OrganizationService } from "./organization.service.js";
 import { PaddleAccountService } from "./paddle-account.service.js";
 import { PaddleWebhookService } from "./paddle-webhook.service.js";
+import { PreviewService } from "./preview.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
 export const leadService = new LeadService();
+export const previewService = new PreviewService();
 export const productService = new ProductService();
 export const organizationBillingService = new OrganizationBillingService();
 export const organizationLogoService = new OrganizationLogoService(storageService);
@@ -25,6 +27,8 @@ const paddleAccountService = new PaddleAccountService(paddleProvider);
 
 const organizationSubscriptionSyncService = new OrganizationSubscriptionSyncService({
   paddle: paddleProvider,
+  resumePaidWork: async (organizationId) =>
+    (await import("../engine/preview/resume-paid-work.js")).resumePaidWork(organizationId),
 });
 
 export const organizationPlanBillingService = new OrganizationPlanBillingService({

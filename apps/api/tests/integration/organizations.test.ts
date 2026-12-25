@@ -1,4 +1,4 @@
-import { e2e, errors, httpStatus } from "@huglead/shared/constants";
+import { e2e, errors, httpStatus, limits } from "@huglead/shared/constants";
 import {
   OrganizationRosterResponseSchema,
   type ErrorResponse,
@@ -124,8 +124,11 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   mockGetSession.mockReset();
+  await prisma.organization.deleteMany({
+    where: { members: { some: { userId: ownerId } }, subscription: null },
+  });
 });
 
 describe("POST /api/organizations (integration)", () => {
@@ -267,6 +270,40 @@ describe("POST /api/organizations (integration)", () => {
 
     expect(second.status).toBe(httpStatus.CONFLICT);
     expect(((await second.json()) as ErrorResponse).message).toBe(errors.CONFLICT);
+  });
+});
+
+describe("POST /api/organizations with unpaid organizations (integration)", () => {
+  async function create(slug: string): Promise<number> {
+    const body: CreateOrganizationBody = { name: "Unpaid Organization", slug };
+    const res = await app.request("/api/organizations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    return res.status;
+  }
+
+  it("refuses a third, also when all are asked for at once, until one is paid for", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    const slugs = Array.from({ length: 5 }, (_, index) => `${slugPrefix}-unpaid-${String(index)}`);
+
+    const statuses = await Promise.all(slugs.map(async (slug) => create(slug)));
+
+    expect(statuses.toSorted()).toEqual([
+      ...Array.from({ length: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER }, () => httpStatus.CREATED),
+      ...Array.from({ length: 3 }, () => httpStatus.CONFLICT),
+    ]);
+
+    const { id } = await prisma.organization.findFirstOrThrow({
+      where: { slug: { in: slugs } },
+    });
+    await prisma.organization.update({
+      where: { id },
+      data: { subscription: liveSubscription() },
+    });
+    await expect(create(`${slugPrefix}-unpaid-next`)).resolves.toBe(httpStatus.CREATED);
   });
 });
 
