@@ -3,11 +3,11 @@
 import { cn } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { isCappedPage } from "../../lib/capped-page";
+import { LogoTile } from "../LogoTile";
 import { CAPPED_PAGE_CLASS } from "../shell/app-page.constant";
-import { SidebarBrandSkeleton } from "../shell/SidebarBrand";
 
 const BAR = cn("skeleton rounded-chip");
-const NAV_ROW_WIDTHS = [cn("w-16"), cn("w-12")];
+const NAV_ROW_WIDTHS = [cn("w-15"), cn("w-16"), cn("w-11")];
 
 export function AppBootSkeleton() {
   const capped = isCappedPage(usePathname());
@@ -18,7 +18,10 @@ export function AppBootSkeleton() {
         aria-hidden="true"
         className="hidden h-dvh w-58 shrink-0 flex-col py-3.5 pr-2 pl-3.5 lg:flex lg:in-data-sidebar-collapsed:hidden"
       >
-        <SidebarBrandSkeleton />
+        <div className="flex h-11 shrink-0 items-center gap-2.5 px-2">
+          <LogoTile />
+          <span className={cn(BAR, "h-3.5 w-28")} />
+        </div>
 
         <div className="mt-3.5 flex min-h-0 flex-1 flex-col gap-0.5">
           {NAV_ROW_WIDTHS.map((width, index) => (

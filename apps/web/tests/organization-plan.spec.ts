@@ -14,6 +14,7 @@ import type {
 } from "@playwright/test";
 import { expect, test, webOrigin } from "./fixtures";
 import { addColleague, setColleagueRole, type Colleague } from "./support/colleague";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { seedConsentCookie } from "./support/consent";
 import { calendarDateText } from "./support/human-date";
 import {
@@ -25,6 +26,7 @@ import {
   waitForPlanRead,
 } from "./support/organization-subscription";
 import { recordRequests } from "./support/page-data";
+import { organizationSettingsGear, organizationSwitcherButton } from "./support/sidebar";
 import { uniqueSlug } from "./support/unique";
 
 function utcNoonDaysFromNow(days: number): string {
@@ -801,6 +803,60 @@ test.describe("A live subscription (authenticated, admin)", () => {
       await matePage.goto(routes.organizationBilling(slug));
       await expect(renewalLine(section, periodEnd)).toBeVisible();
       await expect(section.getByRole("button", { name: SUBSCRIPTION_ACTION })).toHaveCount(0);
+    } finally {
+      await mateContext?.close();
+      await mate?.apiRequest.dispose();
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+});
+
+test.describe("Without a subscription (authenticated, member)", () => {
+  test("opens Connect in the app and no other page of the organization", async ({
+    apiRequest,
+    browser,
+  }) => {
+    const slug = uniqueSlug("tp-member-ended");
+    const organizationId = await createOrganization(apiRequest, "Ended Member Organization", slug);
+    let mate: Colleague | undefined;
+    let mateContext: BrowserContext | undefined;
+
+    try {
+      const colleague = await addColleague(apiRequest, organizationId);
+      mate = colleague;
+      await saveBillingAddressViaApi(apiRequest, organizationId);
+      await lapseOrganizationViaApi(apiRequest, organizationId);
+      mateContext = await browser.newContext({
+        baseURL: webOrigin,
+        storageState: await colleague.apiRequest.storageState(),
+      });
+      await seedConsentCookie(mateContext);
+      const matePage = await mateContext.newPage();
+      const restricted = matePage.getByRole("heading", { exact: true, name: "Access restricted" });
+
+      await test.step("the member opens Connect", async () => {
+        await matePage.goto(routes.connect);
+        await expectInAppConnectPage(matePage);
+        await expect(restricted).toHaveCount(0);
+      });
+
+      await test.step("the member opens the organization's settings from the switcher", async () => {
+        await organizationSwitcherButton(matePage, "Ended Member Organization").click();
+        await organizationSettingsGear(matePage, "Ended Member Organization").click();
+        await expect(restricted).toBeVisible();
+      });
+
+      await test.step("the member opens every other page", async () => {
+        for (const path of [
+          routes.organizationHome(slug),
+          routes.organizationSettings(slug),
+          routes.organizationMembers(slug),
+          routes.organizationBilling(slug),
+        ]) {
+          await matePage.goto(path);
+          await expect(restricted, `${path} should stay closed`).toBeVisible();
+        }
+      });
     } finally {
       await mateContext?.close();
       await mate?.apiRequest.dispose();

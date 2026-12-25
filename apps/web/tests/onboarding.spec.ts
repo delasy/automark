@@ -13,14 +13,19 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
-import { expectInAppConnectPage, expectPublicConnectPage } from "./support/connect-page";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   refuseCheckout,
   seedOrganizationSubscriptionViaApi,
   seedPlanActivationPending,
 } from "./support/organization-subscription";
-import { organizationSwitcherButton, organizationSwitcherRow } from "./support/sidebar";
+import {
+  generalHeading,
+  organizationSettingsGear,
+  organizationSwitcherButton,
+  organizationSwitcherRow,
+} from "./support/sidebar";
 import { acceptAndCreate, enterEmailStep, enterProfileStep, uniqueEmail } from "./support/signup";
 import {
   createSubjectOrganization,
@@ -64,6 +69,18 @@ function confirmingHeading(page: Page): Locator {
 
 function tryAgain(page: Page): Locator {
   return page.getByRole("button", { name: "Try again", exact: true });
+}
+
+function finishSetup(page: Page): Locator {
+  return page.getByRole("link", { name: "Finish setup", exact: true });
+}
+
+async function expectCheckoutOf(page: Page, organizationId: string): Promise<void> {
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === routes.onboarding && url.searchParams.get("organization") === organizationId,
+  );
+  await expect(addressHeading(page)).toBeVisible();
 }
 
 async function listOrganizations(
@@ -160,11 +177,23 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     expect(organization.name).toBe(`${founder.name}'s organization`);
     expect(organization.slug).toMatch(DEFAULT_SLUG);
 
-    await test.step("read the public connect page before paying, then go back to checkout", async () => {
+    await test.step("open Connect in the app before paying, then go back to checkout", async () => {
       await page.goto(routes.connect);
-      await expectPublicConnectPage(page);
-      await page.goto(routes.onboarding);
+      await expectInAppConnectPage(page);
+      await finishSetup(page).click();
       await expect(addressHeading(page)).toBeVisible();
+    });
+
+    await test.step("before paying, every other page of the organization leads to its checkout", async () => {
+      for (const path of [
+        routes.organizationHome(organization.slug),
+        routes.organizationSettings(organization.slug),
+        routes.organizationMembers(organization.slug),
+        routes.organizationBilling(organization.slug),
+      ]) {
+        await page.goto(path);
+        await expectCheckoutOf(page, organization.id);
+      }
     });
 
     await test.step("save the address, and hear that checkout can't open", async () => {
@@ -329,16 +358,23 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
   });
 
-  test("switches between two organizations, where an unpaid one opens its own checkout", async () => {
+  test("switches between two organizations, where an unpaid one opens Connect or its own checkout", async () => {
     const paid = await createSubjectOrganization(founder, founder.tag, { label: "Paid" });
-    const sidebar = page.getByRole("complementary");
+    const sidebarLinks = page.getByRole("navigation", { name: "Sidebar" }).getByRole("link");
 
-    await test.step("with one organization, the sidebar offers Connect and Billing and no organizations", async () => {
+    await test.step("with one organization, its settings open from the switcher and its members from the sidebar", async () => {
       await page.goto(routes.account);
-      await expect(
-        sidebar.getByRole("navigation", { name: "Sidebar" }).getByRole("link"),
-      ).toHaveText(["Connect", "Billing"]);
-      await expect(organizationSwitcherButton(page, paid.name)).toHaveCount(0);
+      await expect(sidebarLinks).toHaveText(["Connect", "Members", "Billing"]);
+      await organizationSwitcherButton(page, paid.name).click();
+      await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      await organizationSettingsGear(page, paid.name).click();
+      await expect(generalHeading(page)).toBeVisible();
+
+      await sidebarLinks.filter({ hasText: "Members" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
     });
 
     const unpaid = await createSubjectOrganization(founder, founder.tag, {
@@ -346,15 +382,39 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       noPlan: true,
     });
 
-    await test.step("with two, pick the unpaid one, and pay for that one", async () => {
+    await test.step("with two, pick the unpaid one, pay for that one, and go back from its checkout", async () => {
       await page.goto(routes.organizationHome(paid.slug));
       await organizationSwitcherButton(page, paid.name).click();
-      await expect(
-        page.getByRole("link", { name: "Create organization", exact: true }),
-      ).toHaveCount(0);
+      await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      await expect(organizationSwitcherRow(page, unpaid.name)).not.toHaveAttribute("aria-current");
+      await expect(organizationSwitcherRow(page, unpaid.name)).toContainText("Not finished");
       await organizationSwitcherRow(page, unpaid.name).click();
-      await expect(addressHeading(page)).toBeVisible();
-      await expect(page).toHaveURL((url) => url.searchParams.get("organization") === unpaid.id);
+      await expectCheckoutOf(page, unpaid.id);
+
+      await page.getByRole("button", { name: /Logged in as/u }).click();
+      await expect(page.getByRole("link", { name: /^Go to /u })).toHaveCount(1);
+      await page.getByRole("link", { name: `Go to ${paid.name}`, exact: true }).click();
+      await expect(page).toHaveURL((url) => url.pathname === routes.organizationConnect(paid.slug));
+    });
+
+    await test.step("pick the unpaid one on Connect, stay on Connect, and finish its setup", async () => {
+      await organizationSwitcherButton(page, paid.name).click();
+      await organizationSwitcherRow(page, unpaid.name).click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === routes.organizationConnect(unpaid.slug),
+      );
+      await expectInAppConnectPage(page);
+      await sidebarLinks.filter({ hasText: "Billing" }).click();
+      await expectCheckoutOf(page, unpaid.id);
+
+      await page.goBack();
+      await expectInAppConnectPage(page);
+      await organizationSwitcherButton(page, unpaid.name).click();
+      await organizationSettingsGear(page, unpaid.name).click();
+      await expectCheckoutOf(page, unpaid.id);
     });
 
     await test.step("a link from before the rename opens the checkout of the same one", async () => {
