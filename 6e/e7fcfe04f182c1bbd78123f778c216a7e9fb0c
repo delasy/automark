@@ -1,0 +1,90 @@
+apps/web/src/components/organizations/OrganizationGate.tsx
+  s_c8ce0f90135e56::t_9197561e6516a8 4,6,18-33,37
+apps/api/tests/unit/services/organization.service.test.ts
+  s_c8ce0f90135e56::t_23a10b1df88419 43,61-62,103,106,358-362,375,393-397,423,428-431
+  s_c8ce0f90135e56::t_29d60c7b11a2d9 1
+apps/api/tests/integration/emulators/r2.test.ts
+  s_c8ce0f90135e56::t_f3e69d0dad2550 179-188,190,192-217,247-248,250-252
+  s_c8ce0f90135e56::t_0daf4f7b62fb5b 26,189,191,218-246,249
+apps/api/tests/integration/onboarding-setup.test.ts
+  s_c8ce0f90135e56::t_f3e69d0dad2550 1013
+apps/api/src/routes/organization-setup-request.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 5,12
+packages/db/src/repositories/organization.repository.ts
+  s_c8ce0f90135e56::t_e891a8c89bb0b2 11,149-160,162-163,453-500,503-506
+  s_c8ce0f90135e56::t_29d60c7b11a2d9 161
+apps/api/src/middlewares/organization.middleware.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 81,94
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_9e5275a86ef4d7 54-59
+apps/api/tests/unit/services/storage.service.test.ts
+  s_c8ce0f90135e56::t_d316317345ca68 1,100-103
+  s_c8ce0f90135e56::t_f3e69d0dad2550 2,19,21,49-54,60,85,91-99,104-111
+  s_c8ce0f90135e56::t_1cb5028931aff8 112
+apps/web/src/components/organizations/OrganizationNameSlugForm.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 21,26,123-128
+  s_c8ce0f90135e56::t_9197561e6516a8 88-91,131,135
+  s_c8ce0f90135e56::t_57df3b34578d29 129
+apps/api/src/engine/messages.ts
+  s_c8ce0f90135e56::t_9e5275a86ef4d7 25-30
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_c8ce0f90135e56::t_9e5275a86ef4d7 1,14,78
+apps/api/src/services/organization.service.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 34,53,306,327,329-333,336
+apps/api/src/cron.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 13,48-51
+apps/api/src/services/storage.service.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 4,10-11,13,28-29,31,109-115,121-125,145-165
+  s_c8ce0f90135e56::t_0daf4f7b62fb5b 30,116-120
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 3,32,34-37
+apps/api/tests/integration/api-session-access.test.ts
+  s_c8ce0f90135e56::t_29d60c7b11a2d9 12
+  s_c8ce0f90135e56::t_61637b07f13a45 9-11,13-16,57,75-79
+apps/api/src/routes/organization-companies-search.route.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 12,32
+apps/api/src/services/deleted-organization.service.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 1-85
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_e891a8c89bb0b2 118
+apps/api/tests/integration/organization-access.test.ts
+  s_c8ce0f90135e56::t_4aa58cb1a763ba 119-128,155-156,175,189,192
+  s_c8ce0f90135e56::t_c012c65330e3dc 179
+  s_c8ce0f90135e56::t_d316317345ca68 75-82,172,186,197,208
+  s_c8ce0f90135e56::t_0daf4f7b62fb5b 1-3,27,84-118,129-150,154,176-178,180-184,190-191,193-195,200-206,211-217
+  s_c8ce0f90135e56::t_29d60c7b11a2d9 6-11,35-37,187-188,198-199,209-210
+  s_c8ce0f90135e56::t_f22ec890921e9f 4-5,12-26,28-34,38-74,83,151-153,157-171,173-174,185,196,207,218
+apps/api/src/engine/enqueue.ts
+  s_c8ce0f90135e56::t_9e5275a86ef4d7 1,15-20,23
+apps/api/src/routes/organization-product-keyword-suggestions.route.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 11,32
+apps/api/tests/unit/cron.test.ts
+  s_c8ce0f90135e56::t_23a10b1df88419 11,26,69,123
+apps/api/src/services/organization-logo.service.ts
+  s_c8ce0f90135e56::t_9eb3ce1b876487 8-11,45-49,52
+apps/api/src/engine/handlers.ts
+  s_c8ce0f90135e56::t_9e5275a86ef4d7 13
+packages/db/tests/repositories/organization.repository.test.ts
+  s_c8ce0f90135e56::t_038c24e182cc5e 6,30-36,737,744,749-832
+  s_c8ce0f90135e56::t_f34e9b97576bb5 833-834
+apps/api/tests/helpers/openapi-requests.ts
+  s_c8ce0f90135e56::t_ada6fce07f2c9c 1-101
+apps/api/tests/integration/organization-deletion.test.ts
+  s_c8ce0f90135e56::t_280ec4277172f0 1-424
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ee7fcfe04f182c1bbd78123f778c216a7e9fb0c",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
