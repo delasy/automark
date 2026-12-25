@@ -6,4 +6,4 @@
 
 ---
 
-First contribution from outside the project? Accept the contributor license agreement by posting a comment on this pull request. [CONTRIBUTING.md](https://github.com/huglead/huglead/blob/main/CONTRIBUTING.md#sign-the-contributor-license-agreement) has the comment to post.
+First contribution from outside the project? Sign the contributor license agreement through the link that the CLA assistant bot posts on this pull request. If the bot is down, [CONTRIBUTING.md](https://github.com/huglead/huglead/blob/main/CONTRIBUTING.md#sign-the-contributor-license-agreement) has a comment to post instead.
