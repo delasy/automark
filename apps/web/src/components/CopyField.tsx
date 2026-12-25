@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, cn, Text } from "@huglead/ui";
-import { useCopyText, type CopyOutcome } from "../../hooks/useCopyText";
+import { useCopyText, type CopyOutcome } from "../hooks/useCopyText";
 
-interface ConnectCopyFieldProps {
+interface CopyFieldProps {
+  className?: string;
   subject: string;
   text: string;
   variant?: "secondary" | "solid";
@@ -22,18 +23,19 @@ function outcomeMessage(outcome: CopyOutcome, subject: string): string {
   }
 }
 
-export function ConnectCopyField({
+export function CopyField({
+  className,
   subject,
   text,
   variant = "solid",
-}: Readonly<ConnectCopyFieldProps>) {
+}: Readonly<CopyFieldProps>) {
   const { copy, outcome, textRef } = useCopyText<HTMLSpanElement>();
 
   return (
-    <div className="mt-2.5 max-sm:-ml-9.25">
+    <div className={className}>
       <div
         className={cn(
-          "flex max-w-100 items-center gap-2 rounded-card bg-bg-elevated py-1.5 pr-1.5 pl-3 sm:pl-3.5",
+          "flex items-center gap-2 rounded-card bg-bg-elevated py-1.5 pr-1.5 pl-3 sm:pl-3.5",
           "inset-ring inset-ring-border-strong",
         )}
       >

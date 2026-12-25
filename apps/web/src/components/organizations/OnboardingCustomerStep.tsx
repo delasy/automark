@@ -16,6 +16,7 @@ import { OnboardingStepShell } from "./OnboardingStepShell";
 const SLOW_AFTER_MS = 30 * time.ONE_SECOND;
 
 interface OnboardingCustomerStepProps {
+  isAskedFor: boolean;
   onBack: () => void;
   onFillIn: () => void;
   organizationId: string;
@@ -23,12 +24,14 @@ interface OnboardingCustomerStepProps {
 }
 
 export function OnboardingCustomerStep({
+  isAskedFor,
   onBack,
   onFillIn,
   organizationId,
   product,
 }: Readonly<OnboardingCustomerStepProps>) {
   const { fillInYourself, isChoosing, problem, retry } = useOnboardingCustomer({
+    isAskedFor,
     onFillIn,
     organizationId,
     product,

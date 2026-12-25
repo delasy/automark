@@ -1,7 +1,7 @@
 import { isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import { isPlanningPreview } from "@huglead/shared/dtos";
-import type { UpdateProductBody } from "@huglead/shared/validators";
+import type { SaveOnboardingStepBody, UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
@@ -83,8 +83,19 @@ function manualChanges(
 export class ProductService {
   public constructor(private readonly deps: ProductServiceDeps) {}
 
-  public async saveOnboardingStep(organizationId: string, step: OnboardingStep): Promise<void> {
-    await repositories.product.saveOnboardingStep(organizationId, step);
+  public async saveOnboardingStep(
+    organizationId: string,
+    save: SaveOnboardingStepBody,
+  ): Promise<void> {
+    if (await repositories.product.saveOnboardingStep(organizationId, save)) {
+      return;
+    }
+
+    const product = await repositories.product.findByOrganizationId(organizationId);
+
+    if (product !== null && product.onboardingStep !== null) {
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
+    }
   }
 
   public async startManually(

@@ -660,6 +660,9 @@ describe("the paywall at the MCP address (integration)", () => {
       list_leads: {},
     };
 
+    const page = `${env.APP_URL}${organizationId === undefined ? routes.onboarding : routes.onboardingOrganization(organizationId)}`;
+    const unfinished = { ...UNFINISHED_ANSWER, checkout_url: page };
+
     for (const tool of SETUP_TOOLS) {
       const answer = await session.answer(tool, calls[tool]);
 
@@ -668,16 +671,14 @@ describe("the paywall at the MCP address (integration)", () => {
         { plan: "none", status: tool === "set_product" ? "website_to_confirm" : "no_product" },
       ]);
       expect(TOOL_NAMES).toEqual(expect.arrayContaining(toolsNamedIn(JSON.stringify(answer))));
-      expect(answer.setup_page).toBe(
-        `${env.APP_URL}${organizationId === undefined ? routes.onboarding : routes.onboardingOrganization(organizationId)}`,
-      );
+      expect(answer.setup_page).toBe(page);
     }
 
     for (const tool of TOOL_NAMES.filter((name) => !SETUP_TOOLS.includes(name))) {
-      expect([tool, await session.answer(tool, calls[tool])]).toEqual([tool, UNFINISHED_ANSWER]);
+      expect([tool, await session.answer(tool, calls[tool])]).toEqual([tool, unfinished]);
     }
 
-    await expect(session.answer("probe_organization")).resolves.toEqual(UNFINISHED_ANSWER);
+    await expect(session.answer("probe_organization")).resolves.toEqual(unfinished);
   }
 
   it("lets an account without a plan only set up, and answers everything once it has paid", async () => {

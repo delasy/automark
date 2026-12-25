@@ -1,3 +1,5 @@
+import { setupPrompt } from "../lib/setup-prompt";
+
 export type ConnectAssistantId = "antigravity" | "chatgpt" | "claude" | "gemini" | "grok" | "other";
 
 interface ConnectGuide {
@@ -11,6 +13,7 @@ export interface ConnectStep {
 }
 
 export interface ConnectAssistant {
+  firstPrompt?: string;
   guide?: ConnectGuide;
   id: ConnectAssistantId;
   limits: string;
@@ -117,6 +120,7 @@ On Plus or Pro? Check that you can see **Add custom MCP server** before you subs
   {
     id: "other",
     name: "Other",
+    firstPrompt: setupPrompt(),
     limits: "Any assistant that accepts remote MCP servers with OAuth.",
     steps: [
       { text: "Open your assistant's connector or MCP settings." },

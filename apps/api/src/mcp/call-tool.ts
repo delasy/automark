@@ -8,6 +8,7 @@ import { reportError } from "../lib/error-reporting.js";
 import { organizationPlanService, organizationService } from "../services/index.js";
 import { OrganizationAccessRestrictedError } from "../services/organization-plan.service.js";
 import { askForAnotherAccount, chooseOrganization } from "./choose-organization.js";
+import { askToFinishSetup, withNewSlug } from "./setup/setup-answer.js";
 import type { McpCaller } from "./setup/setup-call.js";
 import { isOpenForSetup } from "./setup/setup-stage.js";
 import { setupTools } from "./setup/setup-tools.js";
@@ -19,11 +20,8 @@ const UNEXPECTED_MESSAGE = "Something went wrong on our side. Try again in a min
 
 const CHECKOUT_STEP =
   "Give the founder this checkout link. Once the plan is active, call get_started again.";
-const FINISH_SETUP_STEP =
-  "This needs a plan, and the setup is not finished. Call get_started to go on with the setup, which ends with the first leads and the checkout link.";
-
-function checkoutAnswer(path: string, nextStep = CHECKOUT_STEP): ToolResult {
-  return { plan: "none", checkout_url: `${env.APP_URL}${path}`, next_step: nextStep };
+function checkoutAnswer(path: string): ToolResult {
+  return { plan: "none", checkout_url: `${env.APP_URL}${path}`, next_step: CHECKOUT_STEP };
 }
 
 function answerWith({ next_step: nextStep, ...result }: ToolResult): CallToolResult {
@@ -78,8 +76,8 @@ async function runFor(run: ToolRun): Promise<ToolResult> {
   const runSetup = setupTools.get(tool.name);
 
   return runSetup === undefined
-    ? checkoutAnswer(checkoutPath, FINISH_SETUP_STEP)
-    : runSetup({ caller, organization, product }, input);
+    ? askToFinishSetup({ organization, product })
+    : withNewSlug(await runSetup({ caller, organization, product }, input), organization.slug);
 }
 
 async function runTool(tool: Tool, caller: McpCaller, input: unknown): Promise<ToolResult> {
@@ -93,7 +91,7 @@ async function runTool(tool: Tool, caller: McpCaller, input: unknown): Promise<T
     return (
       askForAnotherAccount(input) ??
       (runSetup === undefined
-        ? checkoutAnswer(routes.onboarding, FINISH_SETUP_STEP)
+        ? askToFinishSetup({ organization: null, product: null })
         : runSetup({ caller, organization: null, product: null }, input))
     );
   }

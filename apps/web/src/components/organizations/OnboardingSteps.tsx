@@ -1,31 +1,19 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { OnboardingStep } from "@huglead/shared/constants";
 import type { BillingAddressDto, OrganizationDto, ProductDto } from "@huglead/shared/dtos";
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useStopCustomer } from "../../hooks/useCustomerJob";
 import { useFillsInCustomer } from "../../hooks/useFillsInCustomer";
 import { useKeywordIdeas } from "../../hooks/useKeywordIdeas";
+import { useOnboardingForms } from "../../hooks/useOnboardingForms";
 import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStep } from "../../hooks/useOnboardingStep";
+import { useRefreshOrganizations } from "../../hooks/useOrganizations";
 import { useStartPreview } from "../../hooks/useStartPreview";
 import { useTargetingDraft } from "../../hooks/useTargetingDraft";
 import { getErrorMessage } from "../../lib/api-response";
-import {
-  CompanyGoalsFormSchema,
-  toCompanyGoalsFormValues,
-  type CompanyGoals,
-  type CompanyGoalsFormValues,
-} from "../../lib/company-goals-form";
-import {
-  CompanyProfileFormSchema,
-  toCompanyProfileFormValues,
-  type CompanyProfile,
-  type CompanyProfileFormValues,
-} from "../../lib/company-profile-form";
 import { onboardingProgress } from "../../lib/onboarding-progress";
 import {
   hasPreview,
@@ -51,6 +39,8 @@ import { OnboardingWebsiteStep } from "./OnboardingWebsiteStep";
 
 const NO_PREVIEW =
   "We can't show you leads before you pay right now. Huglead starts looking once you subscribe.";
+const LEFT_UNSAVED =
+  "The setup moved on, but what you changed isn't saved yet. Go back to save it.";
 
 interface OnboardingStepsProps {
   address: BillingAddressDto | null;
@@ -77,23 +67,42 @@ export function OnboardingSteps({
     () => ({ fillsInCustomer, hasAddress: address !== null, product }),
     [address, fillsInCustomer, product],
   );
-  const { goTo, step } = useOnboardingStep({ facts, organizationId, returnPath });
+  const targeting = useTargetingDraft({ organizationId, product });
+  const { goals, profile } = useOnboardingForms({ organizationId, product });
+  const refreshOrganizations = useRefreshOrganizations();
+  const productName = product?.name;
+  const knownName = useRef(productName);
+
+  useEffect(() => {
+    if (knownName.current !== productName) {
+      knownName.current = productName;
+      refreshOrganizations();
+    }
+  }, [productName, refreshOrganizations]);
+
+  const handleFollowed = (left: OnboardingStep) => {
+    refreshOrganizations();
+
+    const edited = left === "profile" ? profile : left === "goals" ? goals : targeting;
+
+    if (edited.isEdited) {
+      toast.message(LEFT_UNSAVED, { id: LEFT_UNSAVED });
+    }
+  };
+
+  const { goTo, isChosen, step } = useOnboardingStep({
+    facts,
+    onFollowed: handleFollowed,
+    organizationId,
+    returnPath,
+  });
   const progress = onboardingProgress(step, onboardingStepsOf(product));
   const previous = stepBefore(step, product);
-  const targeting = useTargetingDraft({ organizationId, product });
   const ideas = useKeywordIdeas(organizationId);
   const { mutate: stopCustomer } = useStopCustomer(organizationId);
   const { isPending: isStartingPreview, mutate: startPreview } = useStartPreview(organizationId);
-  const isLeftRunning = step !== "customer" && isWritingCustomer(product);
-
-  const profileForm = useForm<CompanyProfileFormValues, unknown, CompanyProfile>({
-    resolver: zodResolver(CompanyProfileFormSchema),
-    values: useMemo(() => toCompanyProfileFormValues(product), [product]),
-  });
-  const goalsForm = useForm<CompanyGoalsFormValues, unknown, CompanyGoals>({
-    resolver: zodResolver(CompanyGoalsFormSchema),
-    values: useMemo(() => toCompanyGoalsFormValues(product), [product]),
-  });
+  const isLeftRunning =
+    step !== "customer" && product?.onboardingStep !== "customer" && isWritingCustomer(product);
 
   useEffect(() => {
     if (isLeftRunning) {
@@ -179,10 +188,13 @@ export function OnboardingSteps({
     case "profile":
       return (
         <OnboardingProfileStep
-          form={profileForm}
+          form={profile.form}
           isPrefilled={product?.description != null}
           onBack={handleBack}
-          onSaved={handleNext}
+          onSaved={() => {
+            profile.takeSaved();
+            handleNext();
+          }}
           organizationId={organizationId}
           progress={progress}
           unreadWebsite={product?.description === null ? unreadWebsite : null}
@@ -191,9 +203,12 @@ export function OnboardingSteps({
     case "goals":
       return (
         <OnboardingGoalsStep
-          form={goalsForm}
+          form={goals.form}
           onBack={handleBack}
-          onSaved={handleNext}
+          onSaved={() => {
+            goals.takeSaved();
+            handleNext();
+          }}
           organizationId={organizationId}
           progress={progress}
         />
@@ -201,6 +216,7 @@ export function OnboardingSteps({
     case "customer":
       return (
         <OnboardingCustomerStep
+          isAskedFor={isChosen}
           onBack={handleBack}
           onFillIn={fillIn}
           organizationId={organizationId}

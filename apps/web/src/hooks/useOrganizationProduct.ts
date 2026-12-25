@@ -6,10 +6,19 @@ import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
-const ANALYSIS_POLL_MS = 2 * time.ONE_SECOND;
+const BUILD_POLL_MS = 2 * time.ONE_SECOND;
+const FOLLOW_POLL_MS = 5 * time.ONE_SECOND;
 
-export function useOrganizationProduct(organizationId: string) {
+interface UseOrganizationProductOptions {
+  followsChanges?: boolean;
+}
+
+export function useOrganizationProduct(
+  organizationId: string,
+  { followsChanges = false }: UseOrganizationProductOptions = {},
+) {
   const apiClient = useApiClient();
+  const idlePollMs = followsChanges ? FOLLOW_POLL_MS : false;
 
   return useQuery<ProductDto | null>({
     queryKey: queryKeys.organizationProduct(organizationId),
@@ -24,6 +33,8 @@ export function useOrganizationProduct(organizationId: string) {
 
       return body.data;
     },
-    refetchInterval: ({ state }) => (state.data?.status === "building" ? ANALYSIS_POLL_MS : false),
+    refetchInterval: ({ state }) =>
+      state.data?.status === "building" ? BUILD_POLL_MS : idlePollMs,
+    refetchOnWindowFocus: followsChanges ? "always" : false,
   });
 }

@@ -284,9 +284,9 @@ describe("who may read and change the product of an organization (integration)",
 });
 
 describe("PUT /api/organizations/{organizationId}/onboarding-step (integration)", () => {
-  async function save(user: SessionTestUser, step = "payment"): Promise<Response> {
+  async function save(user: SessionTestUser, step = "payment", seen?: string): Promise<Response> {
     const path = `/organizations/${organization.organizationId}/onboarding-step`;
-    return web(user, "PUT", path, { step });
+    return web(user, "PUT", path, { seen, step });
   }
 
   it("saves the step of an owner who has not paid, and leaves the build it may race alone", async () => {
@@ -300,11 +300,28 @@ describe("PUT /api/organizations/{organizationId}/onboarding-step (integration)"
     await expect(stored(id)).resolves.toEqual({ ...before, onboardingStep: "payment" });
   });
 
+  it("saves nothing over a step the page has not seen yet", async () => {
+    const id = await seedProduct({ onboardingStep: "customer", status: "building" });
+    const before = await stored(id);
+
+    await expectError(
+      await save(organization.owner, "profile", "goals"),
+      httpStatus.CONFLICT,
+      errors.CONFLICT,
+    );
+    await expect(stored(id)).resolves.toEqual(before);
+
+    expect((await save(organization.owner, "customer", "goals")).status).toBe(httpStatus.OK);
+    expect((await save(organization.owner, "profile", "customer")).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toEqual({ ...before, onboardingStep: "profile" });
+  });
+
   it("has nothing to save without a product, or once onboarding is over", async () => {
     expect((await save(organization.owner)).status).toBe(httpStatus.OK);
 
     const id = await seedProduct();
     expect((await save(organization.owner)).status).toBe(httpStatus.OK);
+    expect((await save(organization.owner, "payment", "address")).status).toBe(httpStatus.OK);
     await expect(stored(id)).resolves.toMatchObject({ onboardingStep: null });
   });
 

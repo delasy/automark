@@ -52,7 +52,7 @@ async function answerFor(
     return describeSetup(await currentSetup(organizationId), CHANGED_MEANWHILE);
   }
 
-  await productService.saveOnboardingStep(organizationId, step);
+  await productService.saveOnboardingStep(organizationId, { step });
   return describeSetup(await currentSetup(organizationId), news);
 }
 

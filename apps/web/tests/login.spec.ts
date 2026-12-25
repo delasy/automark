@@ -364,27 +364,14 @@ test.describe("Login page (sent by an assistant)", () => {
       await expect(consentHeading).toBeVisible();
     });
 
-    await test.step("switch account, and the same request offers checkout first", async () => {
+    await test.step("switch to an account that hasn't paid, and get the same question", async () => {
       await page.getByRole("button", { name: "Switch account", exact: true }).click();
       await expect(loginHeading(page)).toBeVisible();
       await submitLoginForm(page, unpaid.email, unpaid.password);
 
       await expect(consentHeading).toBeVisible();
       await expect(page.getByText(unpaid.email, { exact: true })).toBeVisible();
-      await expect(allow).toHaveCount(0);
-
-      const checkout = page.getByRole("link", { name: "Continue to checkout", exact: true });
-      const target = new URL((await checkout.getAttribute("href")) ?? "", webOrigin);
-      const next = new URL(target.searchParams.get("next") ?? "", webOrigin);
-      expect(target.pathname).toBe(routes.onboarding);
-      expect(next.pathname, "checkout should come back to the request").toBe(routes.oauthSignIn);
-      expect(next.searchParams.get("state")).toBe(assistant.state);
-    });
-
-    await test.step("skip checkout with a double-click, which agrees to nothing yet", async () => {
-      await page.getByRole("button", { name: "Connect now, pay later", exact: true }).dblclick();
       await expect(allow).toBeEnabled();
-      await expect(consentHeading).toBeVisible();
     });
 
     await test.step("allow, and the assistant receives a code", async () => {
@@ -397,14 +384,15 @@ test.describe("Login page (sent by an assistant)", () => {
     });
 
     for (const protocol of ASSISTANT_PROTOCOLS) {
-      await test.step(`the assistant lists the tools and gets a checkout link (${protocol} protocol)`, async () => {
+      await test.step(`the assistant lists the tools and can start the setup (${protocol} protocol)`, async () => {
         const client = await assistant.open(protocol);
         const { tools } = await client.listTools();
 
         expect(tools.map(({ name }) => name)).toContain("get_started");
         expect(await assistant.answerFrom(client, "get_started")).toMatchObject({
-          checkout_url: `${webOrigin}${routes.onboarding}`,
           plan: "none",
+          setup_page: `${webOrigin}${routes.onboarding}`,
+          status: "no_product",
         });
         await client.close();
       });

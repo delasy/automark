@@ -48,7 +48,7 @@ export const correctProduct = setupHandler(updateProductInput, async (call, inpu
   );
 
   if (stage === "targeting_to_confirm" && product.offer !== "" && updated.offer === "") {
-    await productService.saveOnboardingStep(organizationId, "goals");
+    await productService.saveOnboardingStep(organizationId, { step: "goals" });
   }
 
   return describeSetup(await currentSetup(organizationId));

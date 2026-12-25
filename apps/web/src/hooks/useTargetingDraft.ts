@@ -8,6 +8,7 @@ import {
   EMPTY_TARGETING_DRAFT,
   storedTargeting,
   targetingChanges,
+  targetingFields,
   typedProblem,
   withoutFields,
   withoutSaved,
@@ -33,6 +34,7 @@ type SaveFields = (
 export interface TargetingForm {
   change: (changes: TargetingChanges) => void;
   clear: (field: "keywords") => Promise<void>;
+  isEdited: boolean;
   isSaving: boolean;
   problemOf: (field: TypedField) => TypedProblem | null;
   save: SaveFields;
@@ -85,6 +87,7 @@ export function useTargetingDraft({
       setDraft((current) => ({ ...current, values: { ...current.values, ...changes } }));
     },
     clear,
+    isEdited: targetingChanges(product, draft, targetingFields) !== null,
     isSaving: isPending,
     problemOf: (field) => (problem?.field === field ? problem : null),
     save,

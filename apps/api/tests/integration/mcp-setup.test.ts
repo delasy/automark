@@ -222,13 +222,20 @@ async function goFromProfileToCheckout(organizationId: string, profile: Answer):
     next_step: expect.stringContaining("confirm_setup"),
   });
 
+  const formerSlug = (await organization()).slug;
   const finding = await confirm(profile);
   expect(finding).toMatchObject({ status: "working", check_again_in_seconds: 20 });
   await expect(storedProduct(organizationId)).resolves.toMatchObject({
     onboardingStep: "customer",
   });
   slug = slug === undefined ? undefined : (await organization()).slug;
-  expect(finding).toMatchObject({ organization: (await organization()).slug });
+  const { slug: newSlug } = await organization();
+  expect(finding.organization).toBe(newSlug);
+  expect(finding.next_step).toEqual(
+    newSlug === formerSlug
+      ? expect.not.stringContaining("slug changed")
+      : expect.stringContaining(`The organization's slug changed to ${newSlug}`),
+  );
   await finishCustomer();
 
   const targeting = await ask("get_product");
@@ -481,7 +488,7 @@ describe("who may call which tool before anyone paid (integration)", () => {
         name,
         {
           plan: "none",
-          checkout_url: `${env.APP_URL}/onboarding`,
+          checkout_url: setupPage(organization),
           next_step: expect.stringMatching(/setup is not finished.*get_started/u),
         },
       ]);
@@ -853,6 +860,12 @@ describe("the limits an assistant shares with the page (integration)", () => {
       previewEndsAt: null,
     });
     await expect(ask("list_leads")).resolves.toMatchObject({ status: "payment" });
+    await expect(ask("manage_billing")).resolves.toEqual({
+      organization: organization.slug,
+      plan: "none",
+      checkout_url: checkoutPage(organization),
+      next_step: expect.stringMatching(/only the payment is missing.*never ask them to pay twice/u),
+    });
     expect(sentJobs).toEqual([]);
   });
 

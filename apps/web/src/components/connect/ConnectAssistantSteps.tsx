@@ -2,7 +2,7 @@ import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import { MCP_URL } from "@huglead/shared/constants";
 import { cn, Text } from "@huglead/ui";
 import { type ConnectAssistant, FIRST_PROMPT } from "../../content/connect-assistants";
-import { ConnectCopyField } from "./ConnectCopyField";
+import { CopyField } from "../CopyField";
 import { ConnectMarkdown, NewTabAnchor } from "./ConnectMarkdown";
 
 interface ConnectAssistantStepsProps {
@@ -18,12 +18,14 @@ const stepClassName = cn(
 
 const stepTextClassName = cn("text-prose/6 text-fg-soft");
 
+const copyFieldClassName = cn("mt-2.5 max-w-100 max-sm:-ml-9.25");
+
 const asideClassName = cn(
   "text-row/5.5 text-fg-muted [&_p]:my-1.5 [&_strong]:font-medium [&_strong]:text-fg-soft",
 );
 
 export function ConnectAssistantSteps({ assistant }: Readonly<ConnectAssistantStepsProps>) {
-  const { guide, limits, note, steps } = assistant;
+  const { firstPrompt = FIRST_PROMPT, guide, limits, note, steps } = assistant;
 
   return (
     <>
@@ -33,13 +35,20 @@ export function ConnectAssistantSteps({ assistant }: Readonly<ConnectAssistantSt
         {steps.map(({ showsUrl, text }) => (
           <li className={stepClassName} key={text}>
             <ConnectMarkdown className={stepTextClassName}>{text}</ConnectMarkdown>
-            {showsUrl === true ? <ConnectCopyField subject="URL" text={MCP_URL} /> : null}
+            {showsUrl === true ? (
+              <CopyField className={copyFieldClassName} subject="URL" text={MCP_URL} />
+            ) : null}
           </li>
         ))}
 
         <li className={stepClassName}>
           <Text className={stepTextClassName}>Then ask it:</Text>
-          <ConnectCopyField subject="prompt" text={FIRST_PROMPT} variant="secondary" />
+          <CopyField
+            className={copyFieldClassName}
+            subject="prompt"
+            text={firstPrompt}
+            variant="secondary"
+          />
         </li>
       </ol>
 

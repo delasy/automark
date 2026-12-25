@@ -118,6 +118,11 @@ interface PaidOnboardingInput {
   untouchedSince: Date;
 }
 
+interface OnboardingStepSave {
+  seen?: string;
+  step: string;
+}
+
 export interface ProductDelegate {
   findFirst(args: { where: Prisma.ProductWhereInput }): Promise<ProductRow | null>;
   findMany(args: {
@@ -231,13 +236,19 @@ export class ProductRepository {
 
   public async saveOnboardingStep(
     organizationId: string,
-    step: string,
+    { seen, step }: OnboardingStepSave,
     tx: ProductRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.$executeRaw(Prisma.sql`
+  ): Promise<boolean> {
+    const isAsSeen =
+      seen === undefined
+        ? Prisma.sql`"onboardingStep" IS NOT NULL`
+        : Prisma.sql`"onboardingStep" IN (${seen}, ${step})`;
+    const saved = await tx.$executeRaw(Prisma.sql`
       UPDATE "product" SET "onboardingStep" = ${step}
-      WHERE "organizationId" = ${organizationId} AND "onboardingStep" IS NOT NULL
+      WHERE "organizationId" = ${organizationId} AND ${isAsSeen}
     `);
+
+    return saved > 0;
   }
 
   public async updateIfUnchanged(

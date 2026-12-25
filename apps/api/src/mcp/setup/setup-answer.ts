@@ -13,7 +13,7 @@ import { missingDetails, setupStageOf } from "./setup-stage.js";
 const CHECK_AGAIN_SECONDS = 20;
 
 export const PAY_STEP =
-  "Give the founder the checkout link: only a person can pay, on that page. After they say they paid, call get_started.";
+  "Give the founder the checkout link: only a person can pay, on that page. After they say they paid, call get_started. A payment can take a minute to show up, so look again before you say anything, and never ask them to pay twice.";
 
 export const CHANGED_MEANWHILE =
   "Nothing was started, because the setup changed at the same moment. This is where it stands now.";
@@ -28,7 +28,12 @@ const PROFILE_STEP =
   "Show the founder this company profile and ask whether it is right. Correct it with update_product, which answers with a new confirmation. After they say yes, call confirm_setup with the confirmation, and Huglead works out who to look for.";
 
 const TARGETING_STEP =
-  "Show the founder who Huglead will look for and ask what to change. Correct it with update_product, which answers with a new confirmation. After they say yes, call confirm_setup with the confirmation, and Huglead looks for their first leads. That search runs once before they pay.";
+  "Show the founder everything under targeting, which is who Huglead will look for, and ask what to change. Correct it with update_product, which answers with a new confirmation. After they say yes, call confirm_setup with the confirmation, and Huglead looks for their first leads. That search runs once before they pay.";
+
+const PAYMENT_MISSING = "This needs a plan. The setup is done, and only the payment is missing.";
+
+const FINISH_SETUP_STEP =
+  "This needs a plan, and the setup is not finished. Call get_started to go on with the setup, which ends with the first leads and the checkout link.";
 
 const GO_THROUGH_STEP =
   "The setup is under way. Call get_product for what to go through with the founder next.";
@@ -63,15 +68,19 @@ export function previewConfirmation(product: Product): string {
   return confirmationOf("preview", confirmedContent(product));
 }
 
-export function setupHead({ organization, product }: SetupState) {
+function setupPage(organization: SetupState["organization"]): string {
   const page =
     organization === null ? routes.onboarding : routes.onboardingOrganization(organization.id);
 
+  return `${env.APP_URL}${page}`;
+}
+
+export function setupHead({ organization, product }: SetupState) {
   return {
     ...(organization === null ? {} : { organization: organization.slug }),
     plan: "none",
     status: setupStageOf(product),
-    setup_page: `${env.APP_URL}${page}`,
+    setup_page: setupPage(organization),
     ...(product === null ? {} : { product_id: product.id, website: product.url }),
   };
 }
@@ -83,7 +92,7 @@ function incompleteDetails(product: Product): ToolResult {
   return {
     company: companyOf(product),
     missing,
-    next_step: `${isUnread ? "The website did not say enough. " : ""}Still missing: ${missing.join(", ")}. Suggest a value for each from what the founder told you and let them decide, then call update_product with all of them at once. ${HOW_TO_CHOOSE} Never add a fact the founder did not confirm.`,
+    next_step: `${isUnread ? "The website did not say enough. " : ""}Still missing: ${missing.join(", ")}. Show the founder the company profile so far, ask what is wrong, and suggest a value for each missing detail from what they told you. Let them decide, then call update_product with everything at once. ${HOW_TO_CHOOSE} Never add a fact the founder did not confirm.`,
   };
 }
 
@@ -147,7 +156,32 @@ export function describeSetup(state: SetupState, news?: string): ToolResult {
   };
 }
 
+export function withNewSlug(answer: ToolResult, former: string): ToolResult {
+  const { next_step: nextStep, organization } = answer;
+
+  return typeof organization === "string" && organization !== former
+    ? {
+        ...answer,
+        next_step: `The organization's slug changed to ${organization}, so name that from here on. ${nextStep}`,
+      }
+    : answer;
+}
+
+export function askToFinishSetup(state: SetupState): ToolResult {
+  const { organization, product } = state;
+  const stage = setupStageOf(product);
+
+  return organization !== null && (stage === "payment" || stage === "preview")
+    ? {
+        plan: "none",
+        checkout_url: checkoutUrl(organization.id),
+        next_step: `${PAYMENT_MISSING} ${PAY_STEP}`,
+      }
+    : { plan: "none", checkout_url: setupPage(organization), next_step: FINISH_SETUP_STEP };
+}
+
 export function summarizeSetup(state: SetupState): ToolResult {
+  const { organization } = state;
   const head = setupHead(state);
 
   switch (head.status) {
@@ -156,7 +190,11 @@ export function summarizeSetup(state: SetupState): ToolResult {
     case "profile_incomplete":
       return { ...head, next_step: GO_THROUGH_STEP };
     case "preview":
-      return { ...head, next_step: "Call list_leads for the first leads Huglead found." };
+      return {
+        ...head,
+        ...(organization === null ? {} : { checkout_url: checkoutUrl(organization.id) }),
+        next_step: `Call list_leads for the first leads Huglead found. ${PAY_STEP}`,
+      };
     case "no_product":
     case "payment":
     case "working":

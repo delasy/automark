@@ -3,7 +3,8 @@
 import type { RpcClient } from "@huglead/rpc";
 import { queryKeys } from "@huglead/shared/constants";
 import type { OrganizationDto, OrganizationListResponse } from "@huglead/shared/dtos";
-import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 import { useSessionUser } from "./useSessionUser";
@@ -43,6 +44,17 @@ export function updateCachedOrganizationList(
   queryClient.setQueryData<OrganizationList>(queryKeys.organizations(userId), (list) =>
     list === undefined ? undefined : update(list),
   );
+}
+
+export function useRefreshOrganizations(): () => void {
+  const queryClient = useQueryClient();
+  const userId = useSessionUser()?.id ?? null;
+
+  return useCallback(() => {
+    if (userId !== null) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.organizations(userId) });
+    }
+  }, [queryClient, userId]);
 }
 
 function selectOrganizations(list: OrganizationList): OrganizationDto[] {
