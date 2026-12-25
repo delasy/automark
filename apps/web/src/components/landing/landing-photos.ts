@@ -1,14 +1,5 @@
 import type { StaticImageData } from "next/image";
-import cabinDesktop from "./photos/cabin-desktop.avif";
-import cabinDesktopJpeg from "./photos/cabin-desktop.jpg";
-import cabinOffSign from "./photos/cabin-off-sign.avif";
-import cabinOffWindow from "./photos/cabin-off-window.avif";
-import cabinPhone from "./photos/cabin-phone.avif";
-import cabinPhoneJpeg from "./photos/cabin-phone.jpg";
-import footerDesktop from "./photos/footer-desktop.avif";
-import footerDesktopJpeg from "./photos/footer-desktop.jpg";
-import footerPhone from "./photos/footer-phone.avif";
-import footerPhoneJpeg from "./photos/footer-phone.jpg";
+import type { LandingPortrait } from "../../content/marketing-copy";
 import heroDesktop1440 from "./photos/hero-desktop-1440.avif";
 import heroDesktop1920 from "./photos/hero-desktop-1920.avif";
 import heroDesktop2560 from "./photos/hero-desktop-2560.avif";
@@ -16,6 +7,19 @@ import heroDesktopJpeg from "./photos/hero-desktop.jpg";
 import heroPhone1280 from "./photos/hero-phone-1280.avif";
 import heroPhone640 from "./photos/hero-phone-640.avif";
 import heroPhoneJpeg from "./photos/hero-phone.jpg";
+import houseDesktop1960 from "./photos/house-desktop-1960.avif";
+import houseDesktop3008 from "./photos/house-desktop-3008.avif";
+import houseDesktopJpeg from "./photos/house-desktop.jpg";
+import housePhone from "./photos/house-phone.avif";
+import housePhoneJpeg from "./photos/house-phone.jpg";
+import portraitBakery from "./photos/portrait-bakery.avif";
+import portraitBakeryJpeg from "./photos/portrait-bakery.jpg";
+import portraitInes from "./photos/portrait-ines.avif";
+import portraitInesJpeg from "./photos/portrait-ines.jpg";
+import portraitOsric from "./photos/portrait-osric.avif";
+import portraitOsricJpeg from "./photos/portrait-osric.jpg";
+import portraitTamsin from "./photos/portrait-tamsin.avif";
+import portraitTamsinJpeg from "./photos/portrait-tamsin.jpg";
 import pricingDesktop from "./photos/pricing-desktop.avif";
 import pricingDesktopJpeg from "./photos/pricing-desktop.jpg";
 import pricingPhone from "./photos/pricing-phone.avif";
@@ -137,34 +141,30 @@ export const PRICING_PHOTO: LandingPhotoSources = {
   },
 };
 
-export const CABIN_PHOTO: LandingPhotoSources = {
+export const HOUSE_PHOTO: LandingPhotoSources = {
   desktop: {
-    avif: [{ src: cabinDesktop.src, width: 3008 }],
-    jpeg: cabinDesktopJpeg,
-    sizes: "max(100vw, clamp(1180px, 1180px + (100vw - 390px) * 0.998, 2228px))",
+    avif: [
+      { src: houseDesktop1960.src, width: 1960 },
+      { src: houseDesktop3008.src, width: 3008 },
+    ],
+    jpeg: houseDesktopJpeg,
+    sizes: "max(100vw, min(990px + (100vw - 390px) * 0.919, 1955px))",
   },
   phone: {
-    avif: [{ src: cabinPhone.src, width: 1280 }],
-    jpeg: cabinPhoneJpeg,
+    avif: [{ src: housePhone.src, width: 1280 }],
+    jpeg: housePhoneJpeg,
     media: UNDER_SM,
-    sizes: "640px",
+    sizes: "calc(517px + (100vw - 390px) * 0.4795)",
   },
 };
 
-export const CABIN_WINDOW_OFF = cabinOffWindow.src;
+function portraitPhoto(avif: StaticImageData, jpeg: StaticImageData): LandingPhotoSources {
+  return { desktop: { avif: [{ src: avif.src, width: 144 }], jpeg, sizes: "48px" } };
+}
 
-export const CABIN_SIGN_OFF = cabinOffSign.src;
-
-export const FOOTER_PHOTO: LandingPhotoSources = {
-  desktop: {
-    avif: [{ src: footerDesktop.src, width: 3060 }],
-    jpeg: footerDesktopJpeg,
-    sizes: "max(1530px, 100vw)",
-  },
-  phone: {
-    avif: [{ src: footerPhone.src, width: 1280 }],
-    jpeg: footerPhoneJpeg,
-    media: UNDER_SM,
-    sizes: "640px",
-  },
+export const PORTRAIT_PHOTOS: Record<LandingPortrait, LandingPhotoSources> = {
+  bakery: portraitPhoto(portraitBakery, portraitBakeryJpeg),
+  ines: portraitPhoto(portraitInes, portraitInesJpeg),
+  osric: portraitPhoto(portraitOsric, portraitOsricJpeg),
+  tamsin: portraitPhoto(portraitTamsin, portraitTamsinJpeg),
 };

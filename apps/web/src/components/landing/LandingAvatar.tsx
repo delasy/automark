@@ -1,21 +1,23 @@
-import { cn, Text } from "@huglead/ui";
+import { cn } from "@huglead/ui";
+import type { LandingPortrait } from "../../content/marketing-copy";
+import { PORTRAIT_PHOTOS } from "./landing-photos";
+import { LandingPhoto } from "./LandingPhoto";
 
 interface LandingAvatarProps {
   className?: string;
-  initials: string;
+  portrait: LandingPortrait;
 }
 
-export function LandingAvatar({ className, initials }: Readonly<LandingAvatarProps>) {
+export function LandingAvatar({ className, portrait }: Readonly<LandingAvatarProps>) {
   return (
-    <Text
-      as="span"
+    <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-landing-soon font-medium",
-        "tracking-normal text-landing-soon-ink",
+        "relative block shrink-0 overflow-clip rounded-full bg-landing-soon",
+        "outline -outline-offset-1 outline-black/8",
         className,
       )}
     >
-      {initials}
-    </Text>
+      <LandingPhoto alt="" photo={PORTRAIT_PHOTOS[portrait]} />
+    </span>
   );
 }
