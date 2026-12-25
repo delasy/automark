@@ -44,14 +44,17 @@ vi.mock("../../src/lib/auth.js", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
+const { resumePaidWork } = await import("../../src/engine/preview/resume-paid-work.js");
 const { prisma, repositories } = await import("@huglead/db");
 const { setProductTool } = await import("../../src/engine/tools/set-product.tool.js");
+const { profileConstants } = await import("../../src/engine/profile/constants.js");
 
 const web = sessionClient(app, mockGetSession);
 const INVISIBLE = "\u200B\u202E";
 const PUBLIC_ADDRESS: LookupAddress = { address: "203.0.113.10", family: 4 };
 const NOT_FOUND_BODY = { success: false, message: errors.NOT_FOUND };
 
+const DESCRIBE: UpdateProductBody = { description: "Books meetings" };
 const RENAME: UpdateProductBody = { name: "Renamed", website: "https://renamed.example" };
 const REQUESTS = [
   { method: "GET", body: undefined },
@@ -537,7 +540,13 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       url: "https://www.renamed.example/app",
       updatedAt: expect.any(Date),
     });
-    expect(sentJobs).toEqual([]);
+    expect(sentJobs).toEqual([
+      {
+        type: "searches.replan",
+        productId: id,
+        changedAt: expect.any(String),
+      },
+    ]);
   });
 
   it("sets which events are tracked, each once, and can switch all of them off", async () => {
@@ -617,6 +626,11 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
         addedKeywords: ["unpaid invoices"],
         removedCompetitors: ["gone.example"],
         removedKeywords: ["invoice reminder"],
+      },
+      {
+        type: "searches.replan",
+        productId: id,
+        changedAt: updatedAt.toISOString(),
       },
     ]);
 
@@ -799,6 +813,127 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       });
     },
   );
+
+  it("starts the build of a paying organization that describes a product without a profile", async () => {
+    const requests = answerModel({ ...acmeProfile, competitors: [] });
+    const id = await seedProduct({
+      ...UNWRITTEN,
+      url: null,
+      description: null,
+      status: "needs_description",
+    });
+
+    await expect(productOf(await update(DESCRIBE))).resolves.toMatchObject({
+      ...DESCRIBE,
+      status: "building",
+    });
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    await expectRefusedUpdate(DESCRIBE, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+    expect(requests).not.toEqual([]);
+    await expect(stored(id)).resolves.toMatchObject({
+      ...DESCRIBE,
+      ...WRITTEN_PROFILE,
+      status: "ready",
+    });
+  });
+
+  it.each<[string, ProductColumns, UpdateProductBody]>([
+    ["is not a description", { status: "needs_description" }, { voice: "Calm" }],
+    ["clears the description", { status: "needs_description" }, { description: null }],
+    ["describes a product with a profile", { status: "ready" }, DESCRIBE],
+    ["describes a paused product", { status: "paused" }, DESCRIBE],
+  ])("starts no build for a change that %s", async (_case, columns, body) => {
+    const id = await seedProduct(columns);
+
+    expect((await update(body)).status).toBe(httpStatus.OK);
+
+    await expect(stored(id)).resolves.toMatchObject({ ...columns, ...body });
+    expect(sentJobs.filter(({ type }) => type === "profile.build")).toEqual([]);
+  });
+
+  it("only stores the description when the plan has lapsed, and builds when it is paid again", async () => {
+    const id = await seedProduct({ ...UNWRITTEN, status: "needs_description" });
+    await endPlan(organization);
+
+    expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toMatchObject({ ...DESCRIBE, status: "needs_description" });
+    expect(sentJobs).toEqual([]);
+
+    await prisma.organizationSubscription.update({
+      where: { organizationId: organization.organizationId },
+      data: { status: "active" },
+    });
+    await resumePaidWork(organization.organizationId);
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    await expect(stored(id)).resolves.toMatchObject({ status: "building" });
+  });
+
+  it("takes the description back when the build cannot be queued", async () => {
+    const id = await seedProduct({ status: "needs_description" });
+    const before = await stored(id);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    failNextSend(new Error("Queue is down"));
+
+    expect((await update(DESCRIBE)).status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+    await expect(stored(id)).resolves.toEqual({ ...before, updatedAt: expect.any(Date) });
+
+    expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+  });
+
+  it("is not blocked by a stalled build, which a description starts again", async () => {
+    const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+    const id = await seedProduct({ status: "building", updatedAt: stalledAt });
+    await expect(productOf(await read())).resolves.toMatchObject({ status: "needs_description" });
+
+    const kept = await update({ voice: "Calm" });
+    expect(kept.status).toBe(httpStatus.OK);
+    await expect(productOf(kept)).resolves.toMatchObject({ status: "needs_description" });
+    await expect(stored(id)).resolves.toMatchObject({
+      status: "building",
+      updatedAt: stalledAt,
+      voice: "Calm",
+    });
+    expect(sentJobs).toEqual([]);
+
+    const described = await update(DESCRIBE);
+    expect(described.status).toBe(httpStatus.OK);
+    await expect(productOf(described)).resolves.toMatchObject({ status: "building" });
+    await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    await expect(stored(id)).resolves.toMatchObject({
+      ...DESCRIBE,
+      icp: "",
+      offer: "",
+      status: "building",
+      voice: "Calm",
+    });
+    await expectRefusedUpdate({ voice: "Warm" }, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
+  });
+
+  it.each([{ onboardingStep: "website" }, { previewEndsAt: new Date() }])(
+    "still says that a stalled build runs during onboarding, given %o",
+    async (columns) => {
+      const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+      await seedProduct({ ...columns, status: "building", updatedAt });
+
+      await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
+    },
+  );
+
+  it("answers 404 when a product with a stalled build is deleted just before the change", async () => {
+    const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+    const id = await seedProduct({ status: "building", updatedAt: stalledAt });
+    const saveProgress = repositories.product.saveProgress.bind(repositories.product);
+    vi.spyOn(repositories.product, "saveProgress").mockImplementationOnce(async (...input) => {
+      await prisma.product.delete({ where: { id } });
+      return saveProgress(...input);
+    });
+
+    await expectError(await update(RENAME), httpStatus.NOT_FOUND, errors.NOT_FOUND);
+  });
 
   it("refuses a change when the build starts just before it", async () => {
     const id = await seedProduct();

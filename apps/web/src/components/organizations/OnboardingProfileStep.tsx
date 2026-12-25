@@ -1,33 +1,26 @@
 "use client";
 
-import { productLimits } from "@huglead/shared/constants";
-import { Button, Input, LabeledField, Select, Textarea } from "@huglead/ui";
-import { Controller, useFormState, type UseFormReturn } from "react-hook-form";
+import { Button } from "@huglead/ui";
+import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useUpdateProduct } from "../../hooks/useUpdateProduct";
 import { getErrorMessage } from "../../lib/api-response";
 import {
-  industryOptions,
   toCompanyProfileUpdate,
   websiteHost,
   type CompanyProfile,
   type CompanyProfileFormValues,
 } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
-import { OptionalLabel } from "../forms/OptionalLabel";
-import { TextListField } from "../forms/TextListField";
 import { Note } from "../Note";
-import { OnboardingSocialAccounts } from "./OnboardingSocialAccounts";
 import { OnboardingStepShell } from "./OnboardingStepShell";
-
-const FIELD_ID = {
-  description: "onboarding-description",
-  industry: "onboarding-industry",
-  keyFeatures: "onboarding-key-features",
-  name: "onboarding-company-name",
-  socialProof: "onboarding-social-proof",
-} as const;
+import {
+  CompanyDescriptionField,
+  CompanyNameFields,
+  CompanyProofFields,
+} from "./profile/CompanyProfileFields";
+import { SocialAccountFields } from "./profile/SocialAccountFields";
 
 export type CompanyProfileForm = UseFormReturn<CompanyProfileFormValues, unknown, CompanyProfile>;
 
@@ -51,7 +44,6 @@ export function OnboardingProfileStep({
   unreadWebsite,
 }: Readonly<OnboardingProfileStepProps>) {
   const { control, handleSubmit, register } = form;
-  const { errors } = useFormState({ control });
   const updateProduct = useUpdateProduct();
 
   useOnboardingStepViewed("profile", organizationId);
@@ -81,91 +73,10 @@ export function OnboardingProfileStep({
           </Note>
         )}
 
-        <div className="grid gap-x-3.5 gap-y-4 min-[30rem]:grid-cols-2">
-          <LabeledField error={errors.name?.message} htmlFor={FIELD_ID.name} label="Company name">
-            <Input
-              autoComplete="organization"
-              id={FIELD_ID.name}
-              maxLength={productLimits.name.MAX_LENGTH}
-              size="roomy"
-              type="text"
-              {...register("name")}
-            />
-          </LabeledField>
-
-          <LabeledField
-            error={errors.industry?.message}
-            htmlFor={FIELD_ID.industry}
-            label="Industry"
-          >
-            <Controller
-              control={control}
-              name="industry"
-              render={({ field }) => (
-                <Select
-                  id={FIELD_ID.industry}
-                  onValueChange={(industry) => field.onChange(industry ?? "")}
-                  options={industryOptions(field.value)}
-                  placeholder="Choose one"
-                  size="roomy"
-                  value={field.value === "" ? null : field.value}
-                />
-              )}
-            />
-          </LabeledField>
-        </div>
-
-        <LabeledField
-          error={errors.description?.message}
-          htmlFor={FIELD_ID.description}
-          label="Description and value proposition"
-        >
-          <Textarea
-            id={FIELD_ID.description}
-            maxLength={productLimits.description.MAX_LENGTH}
-            placeholder="What you sell, who it is for, and why they choose you"
-            rows={5}
-            {...register("description")}
-          />
-        </LabeledField>
-
-        <Controller
-          control={control}
-          name="keyFeatures"
-          render={({ field }) => (
-            <TextListField
-              error={errors.keyFeatures?.message}
-              id={FIELD_ID.keyFeatures}
-              itemName="key feature"
-              items={field.value}
-              label="Key features"
-              limits={productLimits.keyFeatures}
-              onChange={field.onChange}
-              placeholder="Add a key feature"
-              ref={field.ref}
-            />
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="socialProof"
-          render={({ field }) => (
-            <TextListField
-              error={errors.socialProof?.message}
-              id={FIELD_ID.socialProof}
-              itemName="social proof"
-              items={field.value}
-              label={<OptionalLabel>Social proof</OptionalLabel>}
-              limits={productLimits.socialProof}
-              onChange={field.onChange}
-              placeholder="Add a customer, number or result"
-              ref={field.ref}
-            />
-          )}
-        />
-
-        <OnboardingSocialAccounts errors={errors} register={register} />
+        <CompanyNameFields control={control} register={register} />
+        <CompanyDescriptionField control={control} register={register} rows={5} />
+        <CompanyProofFields control={control} />
+        <SocialAccountFields control={control} register={register} />
 
         <Button
           className="mt-1.5 w-full"

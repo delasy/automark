@@ -18,11 +18,19 @@ import {
   normalizeSlug,
   useSlugAvailability,
 } from "../../hooks/useSlugAvailability";
+import { useHasSeveralUnsavedForms, useUnsavedChanges } from "../../hooks/useUnsavedChanges";
 import { useUpdateOrganization } from "../../hooks/useUpdateOrganization";
 import { getErrorMessage } from "../../lib/api-response";
 import { FormSubmitRow } from "../forms/FormSubmitRow";
 import { LabeledNameField } from "../forms/LabeledNameField";
+import { Note } from "../Note";
 import { SlugAvailabilityHint } from "./SlugAvailabilityHint";
+
+const SLUG_WARNING =
+  "Every page of this organization gets a new address. Old links stop working, also in emails already sent, and another organization can take the old address.";
+
+const WEBSITE_FIRST =
+  "Save your website below or change it back first. Saving the new slug would lose it.";
 
 const OrganizationNameSlugFormSchema = z.object({
   name: organizationNameSchema,
@@ -83,6 +91,12 @@ export function OrganizationNameSlugForm({
   });
   const slugReady = !slugChanged || slugStatus.state === "available";
   const slugInvalid = slugChanged && isSlugRejected(slugStatus);
+  const isMoving = updateOrganization.isSuccess && updateOrganization.data.slug !== initialSlug;
+  const isSaving = updateOrganization.isPending || isMoving;
+
+  const wouldLoseWebsite = useHasSeveralUnsavedForms() && slugChanged;
+
+  useUnsavedChanges(!isMoving && (nameChanged || slugChanged));
 
   const onSubmit = form.handleSubmit(async (values) => {
     const update = changedFields(values, initialName, initialSlug);
@@ -114,12 +128,18 @@ export function OrganizationNameSlugForm({
         {slugChanged ? <SlugAvailabilityHint slug={normalizedSlug} status={slugStatus} /> : null}
       </Field>
 
+      {slugChanged ? (
+        <Note role="alert" tone="warning">
+          {wouldLoseWebsite ? WEBSITE_FIRST : SLUG_WARNING}
+        </Note>
+      ) : null}
+
       <FormSubmitRow
-        disabled={updateOrganization.isPending || !(nameChanged || slugChanged) || !slugReady}
+        disabled={isSaving || wouldLoseWebsite || !(nameChanged || slugChanged) || !slugReady}
         invalid={!form.formState.isValid}
         label="Save"
         pendingLabel="Saving…"
-        submitting={updateOrganization.isPending}
+        submitting={isSaving}
       />
     </form>
   );

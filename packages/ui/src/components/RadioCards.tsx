@@ -51,6 +51,8 @@ export function RadioCards({
               "transition-[background-color,box-shadow] duration-150 ease-quick",
               "data-checked:bg-accent-wash data-checked:ring-[1.5px] data-checked:ring-accent",
               "data-invalid:ring-danger",
+              "data-disabled:cursor-not-allowed not-data-checked:data-disabled:bg-bg-elevated",
+              "not-data-checked:data-disabled:hover:ring-border-strong",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             )}
             key={option.value}
@@ -66,7 +68,10 @@ export function RadioCards({
               <span className="size-1.75 rounded-full bg-accent-fg not-group-data-checked/radio:hidden" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm/5 font-medium text-fg" id={`${id}-${option.value}-label`}>
+              <span
+                className="text-sm/5 font-medium text-fg group-data-disabled/radio:text-fg-muted"
+                id={`${id}-${option.value}-label`}
+              >
                 {option.label}
               </span>
               <span

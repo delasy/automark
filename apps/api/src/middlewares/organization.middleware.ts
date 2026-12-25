@@ -112,7 +112,7 @@ export async function requireOrganizationMembership(
 export async function requireOrganizationAdminOf(
   organizationId: string,
   userId: string,
-): Promise<OrganizationWithMembership> {
+): Promise<OrganizationMembershipWithAccess> {
   const resolved = await requireOrganizationMembershipOf(organizationId, userId);
 
   if (!isOrganizationAdmin(resolved.viewerRole)) {
@@ -125,7 +125,7 @@ export async function requireOrganizationAdminOf(
 export async function requireOrganizationAdmin(
   c: Context<AppEnv>,
   organizationId: string,
-): Promise<OrganizationWithMembership> {
+): Promise<OrganizationMembershipWithAccess> {
   return requireOrganizationAdminOf(organizationId, requireUser(c).id);
 }
 

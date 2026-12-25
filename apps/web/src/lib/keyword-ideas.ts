@@ -1,4 +1,5 @@
 import type { KeywordSuggestionsDto, ProductDto } from "@huglead/shared/dtos";
+import { hasWrittenCustomer } from "./onboarding-steps";
 
 export type KeywordIdeasOutcome = "added" | "failed" | "limit_reached" | "none" | "not_allowed";
 
@@ -19,6 +20,12 @@ export function keywordIdeasOutcome(
 
   const reason = answer?.reason;
   return reason === "limit_reached" || reason === "not_allowed" ? reason : "failed";
+}
+
+export function canSuggestKeywords(product: ProductDto | null): boolean {
+  return product?.onboardingStep === null
+    ? product.status === "ready" || product.status === "paused"
+    : hasWrittenCustomer(product);
 }
 
 export function openSuggestions(

@@ -166,7 +166,10 @@ function fakeJobsQueue(): Queue<EngineMessage> {
       return acceptJobs([job]);
     },
     sendBatch: async (messages) => {
-      const jobs = Array.from(messages, ({ body }) => body);
+      const jobs = Array.from(messages, ({ body, delaySeconds = 0 }) => {
+        jobDelays.set(body, delaySeconds);
+        return body;
+      });
 
       if (jobs.length === 0 || jobs.length > MAX_MESSAGES_PER_SEND_BATCH) {
         throw new Error(`sendBatch takes 1 to 100 messages, got ${String(jobs.length)}`);

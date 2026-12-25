@@ -11,6 +11,7 @@ import { ComboboxMatch } from "../../combobox/ComboboxMatch";
 import { ComboboxOption } from "../../combobox/ComboboxOption";
 
 interface CompanySearchFieldProps {
+  canSearch: boolean;
   describedBy?: string;
   inputLabel: string;
   isFull: boolean;
@@ -26,6 +27,7 @@ interface CompanySearchFieldProps {
 const TYPED = "typed";
 
 export function CompanySearchField({
+  canSearch,
   describedBy,
   inputLabel,
   isFull,
@@ -42,7 +44,7 @@ export function CompanySearchField({
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const typed = text.trim();
   const isShown = isOpen && !isFull && typed !== "";
-  const search = useCompanySearch({ isActive: isShown, organizationId, text });
+  const search = useCompanySearch({ isActive: isShown && canSearch, organizationId, text });
   const companies = search.status === "found" ? search.companies : [];
   const keys = [...companies.map(({ linkedinUrl }) => linkedinUrl), TYPED];
   const position = highlighted === null ? -1 : keys.indexOf(highlighted);

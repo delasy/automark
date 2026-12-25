@@ -1,4 +1,5 @@
 import { e2e } from "@huglead/shared/constants";
+import { OrganizationProductResponseSchema, type ProductDto } from "@huglead/shared/dtos";
 import type { SeedProductE2eBody } from "@huglead/shared/validators";
 import type { APIRequestContext } from "@playwright/test";
 import { expect } from "../fixtures";
@@ -14,4 +15,14 @@ export async function seedProductViaApi(
   });
 
   expect(res.ok(), `seeding a product (${state}) failed: ${await res.text()}`).toBe(true);
+}
+
+export async function productOf(
+  apiRequest: APIRequestContext,
+  organizationId: string,
+): Promise<ProductDto | null> {
+  const response = await apiRequest.get(`/api/organizations/${organizationId}/product`);
+  expect(response.ok(), `reading the product failed: ${await response.text()}`).toBe(true);
+
+  return OrganizationProductResponseSchema.parse(await response.json()).data;
 }

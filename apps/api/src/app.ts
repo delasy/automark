@@ -106,6 +106,10 @@ import {
   organizationProductKeywordSuggestionsRoute,
   organizationProductManualHandler,
   organizationProductManualRoute,
+  organizationProductProfileDraftHandler,
+  organizationProductProfileDraftRoute,
+  organizationProductTargetingDraftHandler,
+  organizationProductTargetingDraftRoute,
   organizationProductUpdateHandler,
   organizationProductUpdateRoute,
   organizationsCreateHandler,
@@ -298,6 +302,8 @@ export const app = baseApp
   .openapi(organizationLeadPreviewStartRoute, organizationLeadPreviewStartHandler)
   .openapi(organizationProductKeywordSuggestionsRoute, organizationProductKeywordSuggestionsHandler)
   .openapi(organizationProductManualRoute, organizationProductManualHandler)
+  .openapi(organizationProductProfileDraftRoute, organizationProductProfileDraftHandler)
+  .openapi(organizationProductTargetingDraftRoute, organizationProductTargetingDraftHandler)
   .openapi(organizationCompaniesSearchRoute, organizationCompaniesSearchHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)

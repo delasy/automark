@@ -7,6 +7,8 @@ export function opensWithoutPlan(
 ): boolean {
   return (
     pathname === routes.organizationConnect(slug) ||
-    (viewerRole === "owner" && pathname === routes.organizationHome(slug))
+    (viewerRole === "owner" &&
+      (pathname === routes.organizationHome(slug) ||
+        pathname === routes.organizationSettings(slug)))
   );
 }

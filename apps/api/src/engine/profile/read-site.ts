@@ -1,5 +1,5 @@
 import type { Product } from "@huglead/db";
-import { time } from "@huglead/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
@@ -9,7 +9,17 @@ import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { profileConstants } from "./constants.js";
 
-const SCRAPE_TIMEOUT_MS = 45 * time.ONE_SECOND;
+interface ReadOptions {
+  scrapeMs: number;
+  throwsRefusedKey: boolean;
+  timeoutMs: number;
+}
+
+const BUILD_OPTIONS: ReadOptions = {
+  scrapeMs: 45 * time.ONE_SECOND,
+  throwsRefusedKey: false,
+  timeoutMs: time.ONE_MINUTE,
+};
 
 const ScrapeSchema = z.object({
   markdown: z.object({ success: z.boolean().nullable(), data: z.string().nullish() }),
@@ -27,11 +37,14 @@ function pageText({ markdown, metadata }: z.infer<typeof ScrapeSchema>): string 
   return cleanUntrustedText(text, profileConstants.pageTextMaxLength) || null;
 }
 
-export async function readSite({
-  description,
-  id: productId,
-  url,
-}: Pick<Product, "description" | "id" | "url">): Promise<string | null> {
+function isKeyRefused({ status }: VendorError): boolean {
+  return status === httpStatus.UNAUTHORIZED || status === httpStatus.PAYMENT_REQUIRED;
+}
+
+export async function readSite(
+  { description, id: productId, url }: Pick<Product, "description" | "id" | "url">,
+  { scrapeMs, throwsRefusedKey, timeoutMs }: ReadOptions = BUILD_OPTIONS,
+): Promise<string | null> {
   if (url === null || !(await assertPublicUrlWithDns(url)).ok) {
     return null;
   }
@@ -46,15 +59,19 @@ export async function readSite({
         url,
         formats: { markdown: true },
         markdownParams: { includeLinks: false },
-        timeoutOpts: { milliseconds: SCRAPE_TIMEOUT_MS, behavior: "return-partial" },
+        timeoutOpts: { milliseconds: scrapeMs, behavior: "return-partial" },
       },
       schema: ScrapeSchema,
-      timeoutMs: time.ONE_MINUTE,
+      timeoutMs,
     });
 
     return pageText(scrape);
   } catch (err) {
-    if (!(err instanceof VendorError) || (err.retryable && description === null)) {
+    if (!(err instanceof VendorError)) {
+      throw err;
+    }
+
+    if (description === null && (err.retryable || (throwsRefusedKey && isKeyRefused(err)))) {
       throw err;
     }
 

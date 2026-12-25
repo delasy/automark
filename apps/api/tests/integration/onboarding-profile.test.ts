@@ -1349,11 +1349,23 @@ describe("saving the profile during onboarding (integration)", () => {
   it("lets a better description start the build that a paid profile still waits for", async () => {
     await seedProduct({ offer: "", onboardingStep: "payment", status: "needs_description" });
     await subscribePaying(organization.organizationId);
+    answerScrape(acmePage);
+    answerModel({ ...acmeProfile, competitors: [] });
+    const described = { name: "Renamed", description: "Pays invoices early" };
 
-    await expect(
-      save({ name: "Renamed", description: "Pays invoices early" }),
-    ).resolves.toMatchObject({ onboardingStep: "payment", status: "ready" });
+    await expect(save(described)).resolves.toMatchObject({
+      onboardingStep: "payment",
+      status: "building",
+    });
     await expect(storedOrganization()).resolves.toMatchObject({ name: "Roster Organization" });
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(stored()).resolves.toMatchObject({
+      ...described,
+      offer: acmeProfile.offer,
+      onboardingStep: null,
+      status: "ready",
+    });
   });
 
   it("stores goals, the voice of the tone and the accounts in one form", async () => {

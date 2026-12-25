@@ -175,6 +175,14 @@ export const UpdateProductBodySchema = z
 
 export type UpdateProductBody = z.infer<typeof UpdateProductBodySchema>;
 
+export const WriteProfileDraftBodySchema = z.object({
+  description: visibleTextSchema(productLimits.description.MAX_LENGTH)
+    .nullable()
+    .describe("The description to start from, null to start from the website alone"),
+});
+
+export type WriteProfileDraftBody = z.infer<typeof WriteProfileDraftBodySchema>;
+
 export const SeedProductE2eBodySchema = z.object({
   state: z.enum([
     "analyzed",

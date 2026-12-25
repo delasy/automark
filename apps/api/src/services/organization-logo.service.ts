@@ -5,6 +5,10 @@ import type { StorageService } from "./storage.service.js";
 
 export type OrganizationLogo = Pick<Organization, "id" | "logoKey">;
 
+export function logoFolder(organizationId: string): string {
+  return `logos/${organizationId}`;
+}
+
 export class OrganizationLogoService {
   public constructor(private readonly storage: StorageService) {}
 
@@ -38,9 +42,14 @@ export class OrganizationLogoService {
     await this.imagesOf(id).bestEffortDelete(logoKey);
   }
 
+  public async deleteAllFiles(organizationId: string, logoKey: string): Promise<void> {
+    await this.storage.deletePublicFolder(logoFolder(organizationId));
+    await repositories.organization.clearDeletedLogo(organizationId, logoKey);
+  }
+
   private imagesOf(organizationId: string): PublicImages {
     return new PublicImages(this.storage, {
-      path: `logos/${organizationId}`,
+      path: logoFolder(organizationId),
       deleteReport: { stage: "logo-delete-object", organizationId },
     });
   }

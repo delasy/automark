@@ -117,6 +117,7 @@ export {
   type OrganizationWithViewerAccess,
   type OrganizationWithViewerRole,
   type PreviewUseInput,
+  type UnfinishedDeletion,
 } from "./organization.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";

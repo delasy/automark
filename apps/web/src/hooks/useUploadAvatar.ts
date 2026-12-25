@@ -1,37 +1,33 @@
 "use client";
 
-import type { AvatarMediaType } from "@huglead/shared/constants";
 import { useMutation } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
-import { putToStorage } from "../lib/storage-upload";
+import type { ValidAvatarFile } from "../lib/avatar.util";
+import { uploadImage } from "../lib/storage-upload";
 import { useApiClient } from "../providers/ApiClientProvider";
 
-export interface UploadAvatarInput {
-  file: File;
-  mediaType: AvatarMediaType;
-}
-
 export function useUploadAvatar() {
-  const apiClient = useApiClient();
+  const { avatar } = useApiClient().api.users;
 
-  return useMutation<string | null, Error, UploadAvatarInput>({
-    mutationFn: async ({ file, mediaType }) => {
-      const presign = await unwrapJson(
-        () =>
-          apiClient.api.users.avatar.presign.$post({
-            json: { filename: file.name, mediaType, sizeBytes: file.size },
-          }),
-        "Couldn't prepare the upload",
-      );
+  return useMutation<string | null, Error, ValidAvatarFile>({
+    mutationFn: (image) =>
+      uploadImage(image, {
+        confirm: async (json) => {
+          const { data } = await unwrapJson(
+            () => avatar.$post({ json }),
+            "Couldn't save your avatar",
+          );
 
-      await putToStorage(presign.data.uploadUrl, file, mediaType);
+          return data.image;
+        },
+        presign: async (json) => {
+          const { data } = await unwrapJson(
+            () => avatar.presign.$post({ json }),
+            "Couldn't prepare the upload",
+          );
 
-      const confirmed = await unwrapJson(
-        () => apiClient.api.users.avatar.$post({ json: { publicUrl: presign.data.publicUrl } }),
-        "Couldn't save your avatar",
-      );
-
-      return confirmed.data.image;
-    },
+          return data;
+        },
+      }),
   });
 }

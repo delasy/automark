@@ -3,12 +3,12 @@
 import { routes } from "@huglead/shared/constants";
 import { redirect } from "next/navigation";
 import { useOrganizationBilling } from "../../../hooks/useOrganizationBilling";
+import { canManageOrganization } from "../../../lib/organization-permissions";
 import { useActiveOrganization } from "../../../providers/ActiveOrganizationProvider";
 import { AccountSection } from "../../account/AccountSection";
 import { SectionPanel } from "../../account/SectionPanel";
 import { LoadErrorRetry } from "../../LoadErrorRetry";
 import { AppPage } from "../../shell/AppPage";
-import { canManageOrganization } from "../members/organization-permissions";
 import { BillingAddressSection } from "./BillingAddressSection";
 import { BillingSkeleton } from "./BillingSkeleton";
 import { OrganizationPlanSection } from "./plan/OrganizationPlanSection";

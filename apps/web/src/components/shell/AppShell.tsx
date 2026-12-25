@@ -3,8 +3,10 @@
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useOverlayDialog } from "../../hooks/useOverlayDialog";
+import { useRememberOrganizationPage } from "../../hooks/useRememberOrganizationPage";
 import { useSidebarCollapsed } from "../../hooks/useSidebarCollapsed";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
+import { UnsavedChangesGuard } from "../UnsavedChangesGuard";
 import { AppFrameContext, type AppFrame } from "./AppFrameContext";
 import { AppSidebar } from "./AppSidebar";
 import { useSidebarTrigger } from "./useSidebarTrigger";
@@ -21,6 +23,7 @@ export function AppShell({ children, updateCards }: Readonly<AppShellProps>) {
   const panelRef = useRef<HTMLElement>(null);
   const { attachTrigger, triggerRef } = useSidebarTrigger();
 
+  useRememberOrganizationPage(activeOrganization);
   useOverlayDialog({ onClose: closeMobile, open: mobileOpen, panelRef, triggerRef });
 
   const frame = useMemo<AppFrame>(
@@ -50,6 +53,7 @@ export function AppShell({ children, updateCards }: Readonly<AppShellProps>) {
 
         <main className="min-w-0 flex-1">{children}</main>
       </div>
+      <UnsavedChangesGuard />
     </AppFrameContext>
   );
 }

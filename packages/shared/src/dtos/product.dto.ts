@@ -125,6 +125,54 @@ export const KeywordSuggestionsResponseSchema = z.object({
 
 export type KeywordSuggestionsResponse = z.infer<typeof KeywordSuggestionsResponseSchema>;
 
+const DraftRefusalSchema = z.object({
+  status: z.literal("refused"),
+  reason: z.enum(["limit_reached", "not_allowed", "not_ready", "not_understood", "unavailable"]),
+});
+
+export const ProfileDraftSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("written"),
+    draft: ProductSchema.pick({ keyFeatures: true, socialProof: true }).extend({
+      description: z.string(),
+      industry: z.string(),
+    }),
+  }),
+  DraftRefusalSchema,
+]);
+
+export type ProfileDraftDto = z.infer<typeof ProfileDraftSchema>;
+
+export const ProfileDraftResponseSchema = z.object({
+  success: z.literal(true),
+  data: ProfileDraftSchema,
+});
+
+export type ProfileDraftResponse = z.infer<typeof ProfileDraftResponseSchema>;
+
+export const TargetingDraftSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("written"),
+    draft: ProductSchema.pick({
+      targetTitles: true,
+      targetIndustries: true,
+      targetLocations: true,
+      targetCompanyTypes: true,
+      targetCompanySizes: true,
+    }),
+  }),
+  DraftRefusalSchema,
+]);
+
+export type TargetingDraftDto = z.infer<typeof TargetingDraftSchema>;
+
+export const TargetingDraftResponseSchema = z.object({
+  success: z.literal(true),
+  data: TargetingDraftSchema,
+});
+
+export type TargetingDraftResponse = z.infer<typeof TargetingDraftResponseSchema>;
+
 export function isPlanningPreview(
   { previewEndsAt, status }: Pick<Product, "previewEndsAt" | "status">,
   now: Date = new Date(),

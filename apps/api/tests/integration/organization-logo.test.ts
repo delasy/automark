@@ -339,18 +339,6 @@ describe("removing a logo (integration)", () => {
     return web(user, "DELETE", `/organizations/${organization.organizationId}/logo`);
   }
 
-  async function deleteOrganization(): Promise<Response> {
-    await endPlan(organization);
-    await prisma.organizationMember.create({
-      data: {
-        organizationId: stranger.organizationId,
-        userId: organization.owner.id,
-        role: "member",
-      },
-    });
-    return web(organization.owner, "DELETE", `/organizations/${organization.organizationId}`);
-  }
-
   it("clears the logo before it deletes the file", async () => {
     const key = await setLogo(organization);
     remove.mockImplementation(async () => {
@@ -369,24 +357,9 @@ describe("removing a logo (integration)", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("clears the logo and deletes its file once the organization is deleted", async () => {
-    const key = await setLogo(organization);
-    remove.mockImplementation(async () => {
-      await expect(
-        prisma.organization.findUniqueOrThrow({ where: { id: organization.organizationId } }),
-      ).resolves.toMatchObject({ deletedAt: expect.any(Date), logoKey: null });
-    });
-
-    expect((await deleteOrganization()).status).toBe(httpStatus.OK);
-
-    expect(remove.mock.calls).toEqual([[key]]);
-    expect(mockReportError).not.toHaveBeenCalled();
-  });
-
   it.each([
     { change: "a second logo", act: async () => confirm(logoKey(organization.organizationId)) },
     { change: "a removal", act: async () => removeLogo() },
-    { change: "a deleted organization", act: deleteOrganization },
   ])(
     "still succeeds and reports it when the storage refuses the delete of $change",
     async ({ act }) => {

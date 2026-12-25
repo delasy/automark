@@ -55,6 +55,7 @@ export {
   StartAnalysisBodySchema,
   StartManualProfileBodySchema,
   UpdateProductBodySchema,
+  WriteProfileDraftBodySchema,
   ownAccountSchemas,
 } from "./product.validator.js";
 export type {
@@ -64,6 +65,7 @@ export type {
   StartAnalysisBody,
   StartManualProfileBody,
   UpdateProductBody,
+  WriteProfileDraftBody,
 } from "./product.validator.js";
 export { refineSafeName } from "./safe-name.validator.js";
 export { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";

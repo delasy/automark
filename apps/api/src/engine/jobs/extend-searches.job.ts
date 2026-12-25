@@ -1,9 +1,4 @@
-import {
-  type BuyerSearch,
-  type Product,
-  type ProductQueryWithQuery,
-  repositories,
-} from "@huglead/db";
+import { type Product, type ProductQueryWithQuery, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
@@ -16,7 +11,7 @@ import { planSearches } from "../profile/plan-searches.js";
 import { isBuyerSearch, liveOf, markDropped } from "../profile/searches.js";
 import { reportFailure } from "../report-failure.js";
 import { isSpendAlarmOn } from "../spend-alarm.js";
-import { subscribeProduct } from "../subscriptions.js";
+import { swapOneForOne } from "../swap-searches.js";
 
 const { leadGoal, roundPauseSeconds, searchRounds } = profileConstants;
 
@@ -44,36 +39,6 @@ async function planOrReportMissingKey(
 
     await reportMissingKey("OPENROUTER_API_KEY");
     return [];
-  }
-}
-
-async function swapOneForOne(
-  product: Product,
-  dead: readonly BuyerSearch[],
-  planned: readonly QueryDescription[],
-  replacements: Map<string, string>,
-): Promise<void> {
-  const mostGradedFirst = dead.toSorted((left, right) => right.gradedCount - left.gradedCount);
-
-  for (const search of planned.filter(isBuyerSearch)) {
-    const next = mostGradedFirst.find(
-      ({ queryId, source }) => source === search.source && !replacements.has(queryId),
-    );
-
-    if (next !== undefined) {
-      const { queryId } = next;
-      const { query, subscribed } = await subscribeProduct({ ...search, product });
-
-      if (subscribed) {
-        replacements.set(queryId, query.id);
-        await repositories.productQuery.drop({
-          leadCount: 0,
-          now: new Date(),
-          productId: product.id,
-          queryId,
-        });
-      }
-    }
   }
 }
 
@@ -110,7 +75,7 @@ async function runRound(
     return [];
   }
 
-  await swapOneForOne(product, dead, planned, replacements);
+  await swapOneForOne({ old: dead, planned, product, replacements, subscribedAt: new Date() });
   return replacements.size === 0 ? [] : own.map((id) => replacements.get(id) ?? id);
 }
 

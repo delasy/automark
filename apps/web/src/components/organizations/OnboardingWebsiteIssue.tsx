@@ -1,6 +1,7 @@
-import { Button } from "@huglead/ui";
+import { Button, cn } from "@huglead/ui";
 import { websiteIssueHelp, type WebsiteIssue } from "../../lib/website-issue";
 import { Note } from "../Note";
+import { UnpaidOrganizationLinks } from "./UnpaidOrganizationLinks";
 
 interface OnboardingWebsiteIssueProps {
   disabled: boolean;
@@ -31,9 +32,11 @@ export function OnboardingWebsiteIssue({
           >
             Fill it in
           </Button>
-        ) : undefined
+        ) : (
+          <UnpaidOrganizationLinks />
+        )
       }
-      className="max-sm:flex-wrap max-sm:items-start"
+      className={cn(offersForm ? "max-sm:flex-wrap max-sm:items-start" : "flex-wrap items-start")}
       role="alert"
       tone="warning"
     >

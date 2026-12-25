@@ -45,12 +45,18 @@ export const routes = {
   signup: "/signup",
   sitemapXml: "/sitemap.xml",
   organizationBilling: (organizationSlug: string) => `/${organizationSlug}/settings/billing`,
+  organizationCompetitors: (organizationSlug: string) =>
+    `/${organizationSlug}/settings/competitors`,
   organizationConnect: (organizationSlug: string) => `/${organizationSlug}/connect`,
+  organizationGoals: (organizationSlug: string) => `/${organizationSlug}/settings/goals`,
   organizationHome: (organizationSlug: string) => `/${organizationSlug}`,
   organizationMembers: (organizationSlug: string) => `/${organizationSlug}/settings/members`,
   organizationPath: (organizationSlug: string, segments: readonly string[]) =>
     segments.length === 0 ? `/${organizationSlug}` : `/${organizationSlug}/${segments.join("/")}`,
+  organizationProfile: (organizationSlug: string) => `/${organizationSlug}/settings/profile`,
   organizationSettings: (organizationSlug: string) => `/${organizationSlug}/settings`,
+  organizationSignals: (organizationSlug: string) => `/${organizationSlug}/settings/signals`,
+  organizationTargeting: (organizationSlug: string) => `/${organizationSlug}/settings/targeting`,
   terms: "/terms",
 } as const;
 

@@ -20,9 +20,9 @@ export function DeleteOrganizationDialog({
     <DeleteConfirmDialog
       description={
         <>
-          This permanently removes{" "}
-          <span className="font-medium wrap-anywhere text-fg">{organizationName}</span> for all of
-          its members.
+          Every member loses access to{" "}
+          <span className="font-medium wrap-anywhere text-fg">{organizationName}</span>, all its
+          searches stop, and any subscription is canceled at once.
         </>
       }
       entityLabel="organization"

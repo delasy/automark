@@ -89,6 +89,7 @@ beforeEach(async () => {
   installFetchRoutes();
   answerGrades();
   await resetEngine();
+  await prisma.organization.deleteMany({ where: { deletedAt: { not: null } } });
 });
 
 afterEach(() => {

@@ -23,6 +23,7 @@ vi.mock("../../../src/lib/auth.js", () => ({
 const { app } = await import("../../../src/app.js");
 const { prisma } = await import("@huglead/db");
 const { env } = await import("../../../src/env.js");
+const { deletedOrganizationService } = await import("../../../src/services/index.js");
 const { storageService } = await import("../../../src/services/storage.service.js");
 
 const { aws } = emulators();
@@ -172,6 +173,80 @@ describe("Logo storage against the aws emulator (integration, emulators)", () =>
 
     expect(deleteRes.status).toBe(httpStatus.OK);
     await expect(storageService.publicObjectHead(key)).resolves.toBeNull();
+  });
+});
+
+describe("Deleting an organization's logo files against the aws emulator (integration, emulators)", () => {
+  function logoKeys(organizationId: string, count: number): string[] {
+    return Array.from({ length: count }, () => `logos/${organizationId}/${randomUUID()}.png`);
+  }
+
+  async function storedOf(keys: readonly string[]): Promise<string[]> {
+    const heads = await Promise.all(keys.map((key) => storageService.publicObjectHead(key)));
+    return keys.filter((_, index) => heads[index] !== null);
+  }
+
+  async function deleteOrganizationWith(files: number) {
+    const [organizationId, otherId] = [randomUUID(), randomUUID()];
+    const unconfirmed = logoKeys(organizationId, files);
+    const others = [...logoKeys(otherId, 1), ...logoKeys(`${organizationId}0`, 1)];
+
+    for (const id of [organizationId, otherId]) {
+      await prisma.organization.create({
+        data: {
+          id,
+          name: "R2 Emulator",
+          slug: `r2-emulator-${id}`,
+          members: { create: { userId, role: "owner" } },
+        },
+      });
+    }
+
+    onTestFinished(async () => {
+      await prisma.organization.deleteMany({ where: { id: { in: [organizationId, otherId] } } });
+      await Promise.all(others.map((key) => storageService.deletePublicObject(key)));
+    });
+    await Promise.all(
+      [...unconfirmed, ...others].map((key) =>
+        storageService.putPublicObject(key, PNG_BYTES, PNG_TYPE),
+      ),
+    );
+
+    const res = await app.request(`/api/organizations/${organizationId}`, { method: "DELETE" });
+
+    expect(res.status).toBe(httpStatus.OK);
+    return { organizationId, others, unconfirmed };
+  }
+
+  async function storedOrganization(id: string) {
+    return prisma.organization.findUniqueOrThrow({ where: { id } });
+  }
+
+  it("deletes every file of the folder, up to two full pages, and none of another organization", async () => {
+    const { organizationId, others, unconfirmed } = await deleteOrganizationWith(200);
+
+    await expect(storedOf(unconfirmed)).resolves.toEqual([]);
+    await expect(storedOf(others)).resolves.toEqual(others);
+    await expect(storedOrganization(organizationId)).resolves.toMatchObject({
+      deletedAt: expect.any(Date),
+      logoKey: null,
+    });
+  });
+
+  it("stops after 200 files, keeps the folder marked, and deletes the rest at the next try", async () => {
+    const { organizationId, others, unconfirmed } = await deleteOrganizationWith(230);
+
+    await expect(storedOf(unconfirmed)).resolves.toHaveLength(30);
+    await expect(storedOrganization(organizationId)).resolves.toMatchObject({
+      deletedAt: expect.any(Date),
+      logoKey: `logos/${organizationId}`,
+    });
+
+    await deletedOrganizationService.finish(organizationId);
+
+    await expect(storedOf(unconfirmed)).resolves.toEqual([]);
+    await expect(storedOf(others)).resolves.toEqual(others);
+    await expect(storedOrganization(organizationId)).resolves.toMatchObject({ logoKey: null });
   });
 });
 

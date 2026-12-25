@@ -36,7 +36,9 @@ const PAID: Ran = {
   "query.poll": "paid",
   "rejection.changed": "paid",
   "searches.extend": "paid",
+  "searches.replan": "paid",
   "signals.grade": "paid",
+  "targeting.apply": "paid",
 };
 const NOTHING: Ran = { "digest.send": "paid" };
 
@@ -83,7 +85,9 @@ async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
     "query.poll": load,
     "rejection.changed": load,
     "searches.extend": load,
+    "searches.replan": load,
     "signals.grade": load,
+    "targeting.apply": load,
   });
 
   return ran;
@@ -93,13 +97,25 @@ async function jobsOf(product: Product): Promise<EngineMessage[]> {
   const { id: productId, organizationId } = product;
   const { query } = await subscribeProduct(phraseQuery(product, `rival ${productId}`), new Date());
   const { id: leadId } = await seedLead(product, { grade: { queryId: query.id } });
+  const changedAt = product.updatedAt.toISOString();
   sentJobs.length = 0;
 
   return [
     { type: "profile.build", productId },
-    { type: "customer.write", productId, startedAt: product.updatedAt.toISOString() },
+    { type: "customer.write", productId, startedAt: changedAt },
     { type: "searches.extend", productId, round: 2, queryIds: [query.id] },
+    { type: "searches.replan", productId, changedAt },
     { type: "events.plan", productId },
+    {
+      type: "targeting.apply",
+      productId,
+      changedAt,
+      haveTargetsChanged: true,
+      addedCompetitors: [],
+      addedKeywords: [],
+      removedCompetitors: [],
+      removedKeywords: [],
+    },
     { type: "query.poll", queryId: query.id },
     { type: "query.collect", queryId: query.id, externalRunId: "run-1" },
     { type: "signals.grade", productId, signalIds: ["signal-1"] },

@@ -64,7 +64,7 @@ export class CompanySearchService {
     const outcome = await askVendor(request, setup, {
       ask: () => this.deps.searchCompanies(query, setup.product.id),
       name: "companySearch",
-      secret: "TREG_TOKEN",
+      secrets: ["TREG_TOKEN"],
     });
 
     if (outcome.status === "refused") {

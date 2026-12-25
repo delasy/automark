@@ -19,6 +19,11 @@ export const messageOfType: MessageOfEachType = {
     round: 2,
     queryIds: ["query-1", "query-2"],
   },
+  "searches.replan": {
+    type: "searches.replan",
+    productId: "product-1",
+    changedAt: "2026-12-24T00:00:00.000Z",
+  },
   "events.plan": { type: "events.plan", productId: "product-1" },
   "targeting.apply": {
     type: "targeting.apply",

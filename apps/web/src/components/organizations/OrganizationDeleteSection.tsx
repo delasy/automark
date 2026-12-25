@@ -9,7 +9,9 @@ import { useAfterDone } from "../../hooks/useAfterDone";
 import { useDeleteOrganization } from "../../hooks/useDeleteOrganization";
 import { useExitOrganization } from "../../hooks/useExitOrganization";
 import { useOrganizations } from "../../hooks/useOrganizations";
+import { useIsAskingToLeave } from "../../hooks/useUnsavedChanges";
 import { getErrorMessage } from "../../lib/api-response";
+import { leaveFreely } from "../../lib/unsaved-changes";
 import { AccountSection } from "../account/AccountSection";
 import { DeleteOrganizationDialog } from "./DeleteOrganizationDialog";
 
@@ -30,6 +32,7 @@ export function OrganizationDeleteSection({
   });
   const { data: organizations } = useOrganizations();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const isAskingToLeave = useIsAskingToLeave();
 
   const isLastOrganization = organizations !== undefined && organizations.length <= 1;
   const block = isLastOrganization ? LAST_ORGANIZATION_BLOCK : null;
@@ -51,6 +54,7 @@ export function OrganizationDeleteSection({
   const handleConfirm = useCallback(async () => {
     try {
       await deleteOrganization.mutateAsync({ organizationId: organization.id });
+      leaveFreely();
       afterDone("Organization deleted");
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to delete organization"));
@@ -82,7 +86,7 @@ export function OrganizationDeleteSection({
       </div>
 
       <Presence>
-        {confirmOpen ? (
+        {confirmOpen && !isAskingToLeave ? (
           <DeleteOrganizationDialog
             onClose={closeConfirm}
             onConfirm={handleConfirm}

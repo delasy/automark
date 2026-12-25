@@ -3,7 +3,8 @@
 import type { RpcClient } from "@huglead/rpc";
 import { queryKeys } from "@huglead/shared/constants";
 import type { OrganizationDto, OrganizationListResponse } from "@huglead/shared/dtos";
-import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 import { useSessionUser } from "./useSessionUser";
@@ -42,6 +43,31 @@ export function updateCachedOrganizationList(
 ): void {
   queryClient.setQueryData<OrganizationList>(queryKeys.organizations(userId), (list) =>
     list === undefined ? undefined : update(list),
+  );
+}
+
+type CacheOrganizationChanges = (organizationId: string, changes: Partial<OrganizationDto>) => void;
+
+export function useCacheOrganizationChanges(): CacheOrganizationChanges {
+  const queryClient = useQueryClient();
+  const userId = useSessionUser()?.id ?? null;
+
+  return useCallback(
+    (organizationId, changes) => {
+      if (userId === null) {
+        return;
+      }
+
+      updateCachedOrganizationList(queryClient, userId, (list) => ({
+        ...list,
+        organizations: list.organizations.map((organization) =>
+          organization.id === organizationId ? { ...organization, ...changes } : organization,
+        ),
+      }));
+
+      void queryClient.invalidateQueries({ queryKey: queryKeys.organizations(userId) });
+    },
+    [queryClient, userId],
   );
 }
 

@@ -53,6 +53,12 @@ export const engineConstants = {
     replanEveryMs: time.ONE_DAY,
     undoableForMs: 3 * time.THIRTY_DAYS,
   },
+  searchReplans: {
+    dailyPlaces: { count: 4, lifetimeMs: time.ONE_DAY },
+    missedForMs: time.ONE_YEAR,
+    sessionMs: time.TEN_MINUTES,
+    waitForPlaceMs: 6 * time.ONE_HOUR,
+  },
   lowGradeRetentionMs: time.THIRTY_DAYS,
   cleanupBatchSize: 500,
   cleanupBatchesPerRun: 50,

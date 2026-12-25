@@ -28,6 +28,7 @@ export function TargetLocationsField({ targeting }: Readonly<TargetLocationsFiel
       maxItems={productLimits.targetLocations.MAX_ITEMS}
       onChange={(locations) => targeting.change({ targetLocations: locations })}
       options={targetLocations}
+      readOnly={targeting.isReadOnly}
       searchLabel="Search countries and regions"
     />
   );

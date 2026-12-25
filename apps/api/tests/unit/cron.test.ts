@@ -8,6 +8,7 @@ import { resetCloudflareFakes } from "../helpers/cloudflare-workers.js";
 const {
   mockCaptureException,
   mockCheckMonitors,
+  mockDeletedOrganizationService,
   mockDeleteOldSignals,
   mockDeleteUnusedOauthClients,
   mockDispatchDueQueries,
@@ -23,6 +24,7 @@ const {
 } = vi.hoisted(() => ({
   mockCaptureException: vi.fn(),
   mockCheckMonitors: vi.fn(async () => undefined),
+  mockDeletedOrganizationService: { finishAll: vi.fn(async () => undefined) },
   mockDeleteOldSignals: vi.fn(async () => undefined),
   mockDeleteUnusedOauthClients: vi.fn(async () => undefined),
   mockDispatchDueQueries: vi.fn(async () => undefined),
@@ -69,6 +71,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 vi.mock("../../src/services/index.js", () => ({
+  deletedOrganizationService: mockDeletedOrganizationService,
   organizationPlanBillingService: mockOrganizationPlanBillingService,
 }));
 
@@ -123,6 +126,7 @@ describe("runCron", () => {
     expect(mockCheckMonitors).toHaveBeenCalledExactlyOnceWith();
     expect(mockEnqueueDigests).toHaveBeenCalledExactlyOnceWith();
     expect(mockDeleteUnusedOauthClients).toHaveBeenCalledExactlyOnceWith();
+    expect(mockDeletedOrganizationService.finishAll).toHaveBeenCalledExactlyOnceWith();
     expect(mockDispatchDueQueries).not.toHaveBeenCalled();
   });
 
