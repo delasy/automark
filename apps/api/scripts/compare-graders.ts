@@ -3,7 +3,7 @@ import { time } from "@huglead/shared/constants";
 import { engineConstants } from "../src/engine/constants.js";
 import { type GraderSignal, gradeSignals, type ModelGrade } from "../src/engine/grading/grader.js";
 import { env } from "../src/env.js";
-import { labelledBatches, type LabelledPost } from "./labelled-posts.js";
+import { externalIdOf, labelledBatches, type LabelledPost } from "./labelled-posts.js";
 
 interface GradedPost {
   grade: ModelGrade | undefined;
@@ -42,7 +42,7 @@ function printCounts(): void {
 function toGraderSignal({ daysOld, signal }: LabelledPost, now: Date): GraderSignal {
   return {
     ...signal,
-    externalId: signal.id,
+    externalId: externalIdOf(signal),
     postedAt: new Date(now.getTime() - daysOld * time.ONE_DAY),
   };
 }

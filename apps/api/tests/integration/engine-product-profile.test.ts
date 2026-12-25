@@ -930,7 +930,7 @@ describe("building a profile on D1 (integration)", () => {
     await expect(repositories.messageTemplate.listByProductId(product.id)).resolves.toMatchObject([
       { channel: "direct", text: expect.stringMatching(/^Hi \{first_name\}, I saw \{signal\}\./) },
       { channel: "email", text: acmeTemplates.email.text },
-      { channel: "reply", text: expect.stringMatching(/^Sounds like \{signal\}\./) },
+      { channel: "reply", text: expect.stringMatching(/^About \{signal\}: I work on/) },
     ]);
     await expect(storedProducts(other)).resolves.toEqual([bystander]);
   });

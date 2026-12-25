@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
+import { BudgetRefusedError } from "../preview/unpaid-run.js";
 import { collectUsage, type UsageCollector } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
@@ -129,7 +130,10 @@ async function readOlderPosts(
   try {
     return await readPosts(query, "month", usage);
   } catch (err) {
-    reportError(err, { extra: { phase: "reddit_older_posts", queryId: query.id } });
+    if (!(err instanceof BudgetRefusedError)) {
+      reportError(err, { extra: { phase: "reddit_older_posts", queryId: query.id } });
+    }
+
     return null;
   }
 }

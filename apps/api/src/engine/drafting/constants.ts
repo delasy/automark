@@ -14,6 +14,7 @@ export const draftingConstants = {
   directMaxLength: { reddit: 1000, x: 1000, linkedin: 200 },
   unaddressedDirectMaxLength: 200,
   emailMaxLength: 2000,
+  untemplatedMaxLength: { reply: 400, direct: 400, email: 900 },
   subjectMaxLength: 100,
   channelReasonMaxLength: 140,
   copiedWordsInARow: 8,

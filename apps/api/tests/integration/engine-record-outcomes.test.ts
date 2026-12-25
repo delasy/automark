@@ -254,6 +254,7 @@ describe("record_outcomes on D1 (integration)", () => {
     await undoOutcome(organizationId, leadId, "rejected");
 
     await expect(storedLead(leadId)).resolves.toMatchObject({ status: "new", messages: {} });
+    expect(sentJobs).toContainEqual({ type: "lead.enrich", leadId, isRepeat: true });
   });
 
   it("finishes an undo that stopped halfway, and undoes once when two overlap", async () => {

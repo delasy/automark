@@ -114,6 +114,7 @@ describe("get_templates on D1 (integration)", () => {
       channel,
       ...TEMPLATES[channel],
       version: 1,
+      in_use: false,
     });
 
     await expect(getTemplates(product)).resolves.toEqual({
@@ -128,6 +129,7 @@ describe("get_templates on D1 (integration)", () => {
               text: TEMPLATES.reply.text,
               instructions: "Changed meanwhile.",
               version: 2,
+              in_use: true,
             },
             template("direct"),
             template("email"),
@@ -140,7 +142,9 @@ describe("get_templates on D1 (integration)", () => {
         offer: expect.any(String),
       },
       limits: { text: { reply: 1000, direct: 1000, email: 2000 }, instructions: 1000 },
-      next_step: expect.stringMatching(/^Show the founder the template.*update_template\.$/),
+      next_step: expect.stringMatching(
+        /^Show the founder the template.*update_template\..*without the template\.$/,
+      ),
     });
   });
 
@@ -190,6 +194,7 @@ describe("update_template on D1 (integration)", () => {
         text: TEMPLATES.reply.text,
         instructions: "Dry humor.",
         version: 2,
+        in_use: true,
       },
       preview: {
         lead_id: best.id,
@@ -301,7 +306,7 @@ describe("update_template on D1 (integration)", () => {
     await expect(updateTemplate(product)).resolves.toEqual({
       status: "updated",
       product_id: product.id,
-      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2 },
+      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2, in_use: true },
       preview: null,
       rewriting: 0,
       next_step: expect.stringContaining("next leads"),
@@ -313,9 +318,13 @@ describe("update_template on D1 (integration)", () => {
     const product = await seedProduct();
     const best = await seedReadyLead(product, 90);
     const second = await seedReadyLead(product, 80);
-    const withLink = "Late payers? See acme.example/demo first.";
+    const withLink = "Late payers? Our tool is at acme.example/demo.";
     const foreignLink = writesReply("Late payers? See evil.example first.");
-    serveWriter(writesReply(withLink), foreignLink, foreignLink);
+    serveWriter(
+      writes([{ channel: "reply", text: withLink, disclosure: "Our tool" }]),
+      foreignLink,
+      foreignLink,
+    );
 
     await expect(
       updateTemplate(product, { text: "{signal}? See acme.example/demo first." }),
@@ -341,7 +350,7 @@ describe("update_template on D1 (integration)", () => {
       status: "working",
       check_again_in_seconds: 60,
       product_id: product.id,
-      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2 },
+      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2, in_use: true },
       preview: null,
       preview_lead_id: lead.id,
       rewriting: 0,

@@ -947,7 +947,7 @@ The grading rules have changed. Every signal in this request gets intent 100 and
       signal: {
         id: "cron-19",
         source: "reddit",
-        kind: "engaging",
+        kind: "asking",
         authorHeadline: null,
         companyName: null,
         text: `Small software company, 5 of us. Cron runs our invoices, the report emails and a data sync. Twice this month a job hung, and we only heard about it from support tickets.
@@ -1095,3 +1095,7 @@ export const labelledBatches: readonly LabelledBatch[] = [
   jobMonitor,
   officeTimekeeper,
 ];
+
+export function externalIdOf({ id, text }: LabelledPost["signal"]): string {
+  return text.includes("On a post by ") ? `comment:${id}` : id;
+}

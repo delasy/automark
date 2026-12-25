@@ -7,6 +7,8 @@ import {
   type SignalGradeWithSignal,
 } from "@huglead/db";
 import { leadChannels, type LeadChannel } from "./channels.js";
+import { draftingConstants } from "./constants.js";
+import { isEditedTemplate } from "./edited-template.js";
 import type { WrittenMessages } from "./write-messages.js";
 
 export interface MessageTask extends LeadChannel {
@@ -21,6 +23,16 @@ export interface LeadDraft {
   templates: MessageTemplate[];
 }
 
+const { untemplatedMaxLength } = draftingConstants;
+
+function messageTask(channel: LeadChannel, template: MessageTask["template"]): MessageTask {
+  const maxLength = isEditedTemplate(template)
+    ? channel.maxLength
+    : Math.min(channel.maxLength, untemplatedMaxLength[channel.channel]);
+
+  return { ...channel, maxLength, template };
+}
+
 function messageTasks(lead: LeadWithContext, templates: readonly MessageTemplate[]): MessageTask[] {
   return leadChannels(lead).flatMap((channel) => {
     const template = templates.find((candidate) => candidate.channel === channel.channel);
@@ -28,7 +40,7 @@ function messageTasks(lead: LeadWithContext, templates: readonly MessageTemplate
 
     return template === undefined || written?.templateVersion === template.version
       ? []
-      : [{ ...channel, template }];
+      : [messageTask(channel, template)];
   });
 }
 

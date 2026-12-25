@@ -39,7 +39,13 @@ async function seedProduct() {
 
   return prisma.product.update({
     where: { id },
-    data: { name: "Acme", offer: "Reminds late payers for you", voice: "Warm and direct" },
+    data: {
+      name: "Acme",
+      description: "Acme reminds late payers for small studios.",
+      keyFeatures: ["Automatic reminders"],
+      offer: "Reminds late payers for you",
+      voice: "Warm and direct",
+    },
   });
 }
 
@@ -128,6 +134,8 @@ describe("writing a lead's messages on D1 (integration)", () => {
       product: {
         goal: "conversations",
         name: "Acme",
+        description: "Acme reminds late payers for small studios.",
+        key_features: ["Automatic reminders"],
         offer: "Reminds late payers for you",
         voice: "Warm and direct",
       },
@@ -147,9 +155,9 @@ describe("writing a lead's messages on D1 (integration)", () => {
       },
       channels: (["reply", "direct", "email"] as const).map((channel) => ({
         channel,
-        template: TEMPLATES[channel].text,
-        instructions: TEMPLATES[channel].instructions,
-        max_length: channel === "email" ? 2000 : 1000,
+        template: null,
+        instructions: null,
+        max_length: channel === "email" ? 900 : 400,
         problems: [],
       })),
     });
@@ -170,8 +178,9 @@ describe("writing a lead's messages on D1 (integration)", () => {
   it.each([
     ["an engager graded as describing", "engaging", { intent: 69, kind: "describing" }, false],
     ["news without a graded intent", "funding", {}, false],
-    ["an engager with a problem", "engaging", { intent: 70, kind: "engaging" }, true],
+    ["news with a named problem", "funding", { intent: 70, kind: "funding" }, true],
     ["an asker graded as funding", "asking", { intent: 20, kind: "funding" }, true],
+    ["an engager graded as in need before", "engaging", { intent: 75, kind: "asking" }, false],
     ["someone in a new role", "job_change", { intent: 20, kind: "job_change" }, false],
   ] as const)("tells the writer whether %s named a need", async (_, foundAs, grade, named) => {
     const lead = await seedWritableLead({ grade, signal: { kind: foundAs } });
@@ -277,6 +286,26 @@ describe("writing a lead's messages on D1 (integration)", () => {
       messages: { reply: written(REPLY), direct: written(DIRECT) },
     });
     expect(mockReportMessage).not.toHaveBeenCalled();
+  });
+
+  it("refuses a public reply that names the product without saying who writes it", async () => {
+    const lead = await seedWritableLead({ lead: { channel: "reply" } });
+    const direct = { channel: "direct", text: "Hi Robin, Acme sends the reminders." } as const;
+    const honest = "Send the reminder the day before. I work on Acme, it does that for you.";
+    const calls = serveWriter(
+      writes([{ channel: "reply", text: "Acme sends the reminders for you." }, direct]),
+      writes([{ channel: "reply", text: honest, disclosure: "I work on Acme" }]),
+    );
+
+    await deliverDraft(lead.id);
+
+    expect(calls[1]?.input.channels).toMatchObject([
+      { channel: "reply", problems: [expect.stringContaining("behind it")] },
+    ]);
+    await expect(storedLead(lead.id)).resolves.toMatchObject({
+      status: "ready",
+      messages: { reply: written(honest), direct: written(direct.text) },
+    });
   });
 
   it("saves the good message and reports the one refused twice by its reason only", async () => {
@@ -573,7 +602,15 @@ describe("writing a lead's messages on D1 (integration)", () => {
 
     await deliverDraft(lead.id);
 
-    expect(calls[0]?.input.channels).toMatchObject([{ channel: "reply" }]);
+    expect(calls[0]?.input.channels).toEqual([
+      {
+        channel: "reply",
+        template: TEMPLATES.reply.text,
+        instructions: TEMPLATES.reply.instructions,
+        max_length: 1000,
+        problems: [],
+      },
+    ]);
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",
       statusChangedAt: lead.statusChangedAt,
