@@ -1,7 +1,10 @@
-import { OrganizationHomePage } from "../../../components/organizations/OrganizationHomePage";
+import { Suspense } from "react";
+import { LeadsPage } from "../../../components/leads/LeadsPage";
 
-export default async function OrganizationHome({ params }: PageProps<"/[organizationSlug]">) {
-  const { organizationSlug } = await params;
-
-  return <OrganizationHomePage organizationSlug={organizationSlug} />;
+export default function OrganizationLeads() {
+  return (
+    <Suspense fallback={null}>
+      <LeadsPage />
+    </Suspense>
+  );
 }

@@ -1,5 +1,6 @@
 import { paddleProvider } from "../lib/payments/paddle-provider.js";
 import { emailService } from "./email.service.js";
+import { LeadService } from "./lead.service.js";
 import { OrganizationBillingService } from "./organization-billing.service.js";
 import { OrganizationLogoService } from "./organization-logo.service.js";
 import { OrganizationPlanBillingService } from "./organization-plan-billing.service.js";
@@ -13,6 +14,7 @@ import { PreviewService } from "./preview.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
+export const leadService = new LeadService();
 export const previewService = new PreviewService();
 export const productService = new ProductService();
 export const organizationBillingService = new OrganizationBillingService();

@@ -140,6 +140,34 @@ beforeEach(() => {
   mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
 });
 
+describe("PUT /api/e2e/organizations/:organizationId/leads (integration)", () => {
+  it("gives the organization a ready and a replied lead with a message to send", async () => {
+    const organizationId = await createOrganization();
+
+    const res = await app.request(`/api/e2e/organizations/${organizationId}/leads`, {
+      method: "PUT",
+      headers: FIXTURE_HEADERS,
+    });
+
+    expect(res.status).toBe(httpStatus.OK);
+    const leads = await prisma.lead.findMany({
+      where: { organizationId },
+      include: { person: true, product: true, topSignal: true },
+      orderBy: { status: "asc" },
+    });
+    expect(leads).toMatchObject(
+      ["ready", "replied"].map((status) => ({
+        channel: "direct",
+        messages: { direct: { text: expect.any(String) } },
+        person: { name: expect.any(String) },
+        product: { status: "ready" },
+        status,
+        topSignal: { kind: "asking", source: "reddit" },
+      })),
+    );
+  });
+});
+
 describe("PUT /api/e2e/organizations/:organizationId/lapsed (integration)", () => {
   it("restricts an organization that never subscribed without sending its owner to onboarding", async () => {
     const organizationId = await createOrganization();

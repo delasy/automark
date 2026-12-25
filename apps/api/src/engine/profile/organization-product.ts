@@ -17,10 +17,6 @@ export const NO_PRODUCT = {
   next_step: "Ask the founder for the website of their product, then call set_product with it.",
 } as const;
 
-export function needsDescription(product: Product): boolean {
-  return product.status === "needs_description" || isBuildStalled(product);
-}
-
 export function askForDescription({ name, url }: Product): string {
   return url === null
     ? `Ask the founder for the website of the product "${name}", then call set_product with it.`

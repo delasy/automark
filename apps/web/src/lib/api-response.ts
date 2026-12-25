@@ -1,5 +1,5 @@
 import type { ClientResponse, SuccessStatusCode } from "@huglead/rpc";
-import { errors } from "@huglead/shared/constants";
+import { errors, httpStatus } from "@huglead/shared/constants";
 import type { ErrorResponse } from "@huglead/shared/dtos";
 import { ErrorResponseSchema } from "@huglead/shared/dtos";
 import { isBrowserFetchFailure, readJsonBodyOrNull, type JsonBody } from "@huglead/shared/utils";
@@ -38,6 +38,15 @@ export class ApiError extends Error {
     this.body = body;
     this.requestId = requestId;
   }
+}
+
+const MISSING_STATUSES: ReadonlySet<number> = new Set([
+  httpStatus.BAD_REQUEST,
+  httpStatus.NOT_FOUND,
+]);
+
+export function isMissing(error: unknown): boolean {
+  return error instanceof ApiError && MISSING_STATUSES.has(error.status);
 }
 
 interface CheckedResponse extends JsonBody {

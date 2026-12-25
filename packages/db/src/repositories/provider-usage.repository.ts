@@ -84,6 +84,7 @@ export interface ProviderUsageDelegate {
     where: Prisma.ProviderUsageWhereInput;
     _sum: { costMicros: true };
   }): Promise<{ _sum: { costMicros: number | null } }>;
+  findUnique(args: { where: { id: string } }): Promise<ProviderUsage | null>;
   updateMany(args: {
     where: { id: string };
     data: Pick<ProviderUsage, "costMicros" | "units">;
@@ -185,6 +186,13 @@ export class ProviderUsageRepository {
     ]);
 
     return { reservedMicros, settledMicros };
+  }
+
+  public async findById(
+    id: string,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<ProviderUsage | null> {
+    return tx.providerUsage.findUnique({ where: { id } });
   }
 
   public async reserveOrganizationCost(

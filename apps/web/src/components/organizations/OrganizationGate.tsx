@@ -27,7 +27,7 @@ export function OrganizationGate({ children, organizationSlug }: Readonly<Organi
     return <OrganizationGateEmptyState />;
   }
 
-  if (organization.onboardingRequired && !opensWithoutPlan(pathname, organization.slug)) {
+  if (organization.onboardingRequired && !opensWithoutPlan(pathname, organization)) {
     redirect(routes.onboardingOrganization(organization.id));
   }
 

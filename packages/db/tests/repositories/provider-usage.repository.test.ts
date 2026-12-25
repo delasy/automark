@@ -127,6 +127,8 @@ describe("ProviderUsageRepository on D1", () => {
 
     await repository.settleCost("r_1", { costMicros: 6, units: 1 });
     await expect(reserve("r_2", 1)).resolves.toBe(true);
+    await expect(repository.findById("r_3")).resolves.toBeNull();
+    await expect(repository.findById("r_1")).resolves.toMatchObject({ costMicros: 6 });
     await expect(
       d1.client.providerUsage.findMany({
         where: { id: { startsWith: "r_" } },

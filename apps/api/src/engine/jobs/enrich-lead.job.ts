@@ -5,8 +5,9 @@ import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import { enqueue } from "../enqueue.js";
+import { lookUpCompany } from "../enrichment/company.js";
 import { findEmployee } from "../enrichment/find-employee.js";
-import { lookUpPerson, type PersonDetails } from "../enrichment/people.js";
+import { type FoundPerson, lookUpPerson, type PersonDetails } from "../enrichment/people.js";
 import { competitorDomain } from "../fingerprint.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
@@ -107,6 +108,17 @@ async function linkTo({ id: leadId }: LeadWithContext, { id: personId }: Person)
   await repositories.lead.updateIfStatus(leadId, [LeadStatus.new], { personId });
 }
 
+async function employerIdOf({
+  company,
+  companyDomain,
+}: FoundPerson): Promise<string | null | undefined> {
+  if (companyDomain !== null) {
+    return (await repositories.company.findOrCreate({ domain: companyDomain })).id;
+  }
+
+  return company === null ? undefined : null;
+}
+
 async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise<LookupOutcome> {
   const stored = await repositories.person.findByProfileUrl(profileUrl);
 
@@ -125,10 +137,12 @@ async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise
     return "removed";
   }
 
+  const employerId = found === null ? undefined : await employerIdOf(found);
   const current = await repositories.person.findByProfileUrl(profileUrl);
   const known = current ?? (found === null ? authorOf(lead) : NO_DETAILS);
   const person = await repositories.person.upsert(profileUrl, {
-    company: found?.company ?? known.company,
+    company: employerId === undefined ? known.company : (found?.company ?? null),
+    companyId: employerId,
     email: found?.email ?? known.email,
     enrichedAt: new Date(),
     location: found?.location ?? known.location,
@@ -161,6 +175,24 @@ async function linkPerson(lead: LeadWithContext, profileUrl: string): Promise<Lo
     return await refreshPerson(lead, profileUrl);
   } finally {
     await releaseClaim(claimKey);
+  }
+}
+
+async function lookUpEmployer(leadId: string): Promise<void> {
+  const lead = await repositories.lead.findById(leadId);
+
+  if (lead === null) {
+    return;
+  }
+
+  try {
+    await lookUpCompany(lead);
+  } catch (err) {
+    if (!(err instanceof VendorError)) {
+      throw err;
+    }
+
+    reportError(err, { extra: { phase: "lead_company", leadId } });
   }
 }
 
@@ -199,5 +231,6 @@ export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">):
     }
   }
 
+  await lookUpEmployer(leadId);
   await enqueue({ type: "lead.draft", leadId });
 }

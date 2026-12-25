@@ -58,6 +58,16 @@ export async function requireOrganizationMembershipOf(
   return resolved;
 }
 
+export async function requirePaidOrganizationMembershipOf(
+  organizationId: string,
+  userId: string,
+): Promise<OrganizationMembershipWithAccess> {
+  const resolved = await requireOrganizationMembershipOf(organizationId, userId);
+  organizationPlanService.assertAccessible(resolved.access);
+
+  return resolved;
+}
+
 export async function requireOrganizationMembership(
   c: Context<AppEnv>,
   organizationId: string,

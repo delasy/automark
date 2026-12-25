@@ -24,7 +24,7 @@ export function RestrictedOrganizationAccessGuard({
   if (
     organization.accessState === "normal" ||
     organization.viewerRole === "owner" ||
-    opensWithoutPlan(pathname, organization.slug)
+    opensWithoutPlan(pathname, organization)
   ) {
     return <>{children}</>;
   }
@@ -33,8 +33,10 @@ export function RestrictedOrganizationAccessGuard({
 }
 
 export function RestrictedOrganizationAccessMessage() {
+  const { name } = useActiveOrganization();
+
   return (
-    <AppPage title="Home">
+    <AppPage title={name}>
       <OrganizationAccessLockedMessage
         heading="Access restricted"
         reason="The subscription isn't active. Please contact the owner."

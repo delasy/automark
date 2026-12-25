@@ -564,7 +564,7 @@ describe("turning grades into leads on D1 (integration)", () => {
     );
   });
 
-  it("raises the score of a contacted or rejected lead and leaves the rest alone", async () => {
+  it("raises the score of a contacted or rejected lead and keeps the signal its message answers", async () => {
     answerGrades();
     const messages = { direct: { subject: null, text: "Invented draft", templateVersion: 1 } };
     const statuses = ["contacted", "rejected"] as const;
@@ -591,7 +591,7 @@ describe("turning grades into leads on D1 (integration)", () => {
         messages,
         events: [],
         topScore: 86,
-        topSignal: { externalId: status },
+        topSignal: { externalId: `${status} 0` },
       })),
     );
     expect(sentJobs).toEqual([]);

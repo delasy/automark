@@ -7,7 +7,8 @@ import { IdRowSchema, parseRawRows } from "./row-page.js";
 export type PersonData = Pick<
   Person,
   "company" | "email" | "enrichedAt" | "location" | "name" | "role"
->;
+> &
+  Partial<Pick<Person, "companyId">>;
 
 const ProfileUrlRowSchema = z.object({ profileUrl: z.string() });
 const NamedProfileRowSchema = ProfileUrlRowSchema.extend({ name: z.string() });

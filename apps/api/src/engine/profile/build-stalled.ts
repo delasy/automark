@@ -7,3 +7,7 @@ export function isBuildStalled({ status, updatedAt }: Product): boolean {
     Date.now() - updatedAt.getTime() >= profileConstants.buildStalledAfterMs
   );
 }
+
+export function needsDescription(product: Product): boolean {
+  return product.status === "needs_description" || isBuildStalled(product);
+}

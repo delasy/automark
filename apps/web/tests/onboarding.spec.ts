@@ -14,6 +14,7 @@ import {
 } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
+import { expectLeadsPage } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   refuseCheckout,
@@ -225,11 +226,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expectInAppConnectPage(page);
     });
 
-    await test.step("open the app or checkout again, and land on connect", async () => {
-      for (const entry of [routes.dashboard, routes.onboarding]) {
-        await page.goto(entry);
-        await expectInAppConnectPage(page);
-      }
+    await test.step("open the app again on Leads, and checkout again on connect", async () => {
+      await page.goto(routes.dashboard);
+      await expectLeadsPage(page);
+      await page.goto(routes.onboarding);
+      await expectInAppConnectPage(page);
     });
 
     await test.step("once the subscription is over, both lead to billing", async () => {
@@ -364,7 +365,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
     await test.step("with one organization, its settings open from the switcher and its members from the sidebar", async () => {
       await page.goto(routes.account);
-      await expect(sidebarLinks).toHaveText(["Connect", "Members", "Billing"]);
+      await expect(sidebarLinks).toHaveText(["Leads", "Connect", "Members", "Billing"]);
       await organizationSwitcherButton(page, paid.name).click();
       await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
         "aria-current",
@@ -397,10 +398,12 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await page.getByRole("button", { name: /Logged in as/u }).click();
       await expect(page.getByRole("link", { name: /^Go to /u })).toHaveCount(1);
       await page.getByRole("link", { name: `Go to ${paid.name}`, exact: true }).click();
-      await expect(page).toHaveURL((url) => url.pathname === routes.organizationConnect(paid.slug));
+      await expect(page).toHaveURL((url) => url.pathname === routes.organizationHome(paid.slug));
     });
 
     await test.step("pick the unpaid one on Connect, stay on Connect, and finish its setup", async () => {
+      await sidebarLinks.filter({ hasText: "Connect" }).click();
+      await expectInAppConnectPage(page);
       await organizationSwitcherButton(page, paid.name).click();
       await organizationSwitcherRow(page, unpaid.name).click();
       await expect(page).toHaveURL(

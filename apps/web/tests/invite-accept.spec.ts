@@ -70,9 +70,7 @@ async function deleteOrganization(
 
 async function expectJoined(page: Page, organization: ActiveOrganization): Promise<void> {
   await expect(page.getByText(`You joined ${organization.name}`, { exact: true })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Huglead works inside your assistant", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Leads", exact: true })).toBeVisible();
   await expect(page, "joining should open the organization's home").toHaveURL(
     (url) => url.pathname === routes.organizationHome(organization.slug),
   );

@@ -30,6 +30,7 @@ export interface TregRequest<T> {
   params: Readonly<Record<string, boolean | number | string | readonly string[]>>;
   maxCostUsd: number;
   item: number | string;
+  route?: "flash";
   schema: z.ZodType<T>;
 }
 
@@ -92,7 +93,7 @@ export function tregClient(
   return {
     isReplay: () => replayed,
     request: async (request) => {
-      const { endpoint, item, maxCostUsd, schema } = request;
+      const { endpoint, item, maxCostUsd, route, schema } = request;
       const call = { provider: "treg", operation: endpoint } as const;
       const maxCostMicros = Math.round(maxCostUsd * COST_MICROS_PER_USD);
       const answer = await sendVendorRequest({
@@ -104,6 +105,7 @@ export function tregClient(
           "Cache-Control": "no-cache",
           "Idempotency-Key": `${id}:${String(nextRunAt.getTime())}:${endpoint}:${String(item)}`,
           "X-Treg-Route-Max-Cost": String(maxCostUsd),
+          ...(route !== undefined && { "X-Treg-Route": route }),
         },
         maxCostMicros,
         timeoutMs: TIMEOUT_MS,

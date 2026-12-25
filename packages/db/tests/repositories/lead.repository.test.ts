@@ -86,7 +86,7 @@ describe("LeadRepository.upsertForPerson on D1", () => {
     await expect(d1.client.lead.count({ where: { productId: "p_1" } })).resolves.toBe(1);
   });
 
-  it("raises the score of a lead already worked on without touching the work", async () => {
+  it("raises the score of a lead already worked on without touching the work or the signal behind it", async () => {
     await seedPerson(d1.client, "ada", { profileUrl: ADA });
     const worked = {
       personKey: ADA,
@@ -94,12 +94,17 @@ describe("LeadRepository.upsertForPerson on D1", () => {
       status: "contacted",
       statusChangedAt: LONG_AGO,
       messages: DRAFT,
+      topSignalId: "s_1",
     } as const;
     await seedOwnLead("l_1", { ...worked, topScore: 75 });
 
-    const { lead } = await leads().upsertForPerson({ ...FOUND, topScore: 76 });
+    const { lead } = await leads().upsertForPerson({
+      ...FOUND,
+      topScore: 76,
+      topSignalId: "s_2",
+    });
 
-    expect(lead).toMatchObject({ ...worked, id: "l_1", topScore: 76, topSignalId: "s_1" });
+    expect(lead).toMatchObject({ ...worked, id: "l_1", topScore: 76 });
   });
 });
 

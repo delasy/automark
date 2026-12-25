@@ -1,10 +1,7 @@
 "use client";
 
 import { Button, cn, Text } from "@huglead/ui";
-import { useRef, useState } from "react";
-import { copyText } from "../../lib/clipboard";
-
-type CopyOutcome = "copied" | "idle" | "refused";
+import { useCopyText, type CopyOutcome } from "../../hooks/useCopyText";
 
 interface ConnectCopyFieldProps {
   subject: string;
@@ -30,23 +27,7 @@ export function ConnectCopyField({
   text,
   variant = "solid",
 }: Readonly<ConnectCopyFieldProps>) {
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [outcome, setOutcome] = useState<CopyOutcome>("idle");
-
-  const handleCopy = async () => {
-    setOutcome("idle");
-
-    if (await copyText(text)) {
-      setOutcome("copied");
-      return;
-    }
-
-    if (textRef.current !== null) {
-      window.getSelection()?.selectAllChildren(textRef.current);
-    }
-
-    setOutcome("refused");
-  };
+  const { copy, outcome, textRef } = useCopyText<HTMLSpanElement>();
 
   return (
     <div className="mt-2.5 max-sm:-ml-9.25">
@@ -66,7 +47,7 @@ export function ConnectCopyField({
         <Button
           className="w-23"
           doneLabel={COPIED_LABEL}
-          onClick={() => void handleCopy()}
+          onClick={() => void copy(text)}
           size="sm"
           status={outcome === "copied" ? "success" : "idle"}
           variant={variant}

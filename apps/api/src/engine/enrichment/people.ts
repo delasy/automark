@@ -2,6 +2,7 @@ import type { PersonData } from "@huglead/db";
 import * as z from "zod";
 import { engineConstants } from "../constants.js";
 import { canonicalProfileUrl, isPersonProfile } from "../person.js";
+import { publicCompetitorDomain } from "../profile/competitors.js";
 import { cleanUntrustedField, cleanUntrustedText, FIELD_MAX_LENGTH } from "../untrusted-text.js";
 import type { RecordUsage } from "../usage.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
@@ -9,6 +10,7 @@ import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 export type PersonDetails = Omit<PersonData, "enrichedAt">;
 
 export interface FoundPerson extends PersonDetails {
+  companyDomain: string | null;
   profileUrls: string[];
 }
 
@@ -69,7 +71,10 @@ const EnrichAnswerSchema = z.object({
           })
           .nullish(),
         current_role: z
-          .object({ title: TextSchema, organization: z.object({ name: TextSchema }).nullish() })
+          .object({
+            title: TextSchema,
+            organization: z.object({ name: TextSchema, domain: TextSchema }).nullish(),
+          })
           .nullish(),
         social_urls: z.array(z.string()).catch([]),
       }),
@@ -155,6 +160,7 @@ export async function lookUpPerson(
 
   return {
     company: cleanUntrustedField(role?.organization?.name),
+    companyDomain: publicCompetitorDomain(role?.organization?.domain ?? ""),
     email,
     location:
       cleanUntrustedField(location?.display) ??

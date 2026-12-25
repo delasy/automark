@@ -16,9 +16,9 @@ describe("landingRoute", () => {
     expect(landingRoute(ended, routes.account)).toBe(routes.organizationBilling("acme"));
   });
 
-  it("sends a live subscription to the return path, or to connect without one", () => {
+  it("sends a live subscription to the return path, or to its leads without one", () => {
     expect(landingRoute(live, routes.account)).toBe(routes.account);
-    expect(landingRoute(live)).toBe(routes.organizationConnect("acme"));
-    expect(landingRoute(live, null)).toBe(routes.organizationConnect("acme"));
+    expect(landingRoute(live)).toBe(routes.organizationHome("acme"));
+    expect(landingRoute(live, null)).toBe(routes.organizationHome("acme"));
   });
 });
