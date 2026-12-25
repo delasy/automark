@@ -12,8 +12,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { MEMBER_ERROR_MESSAGES } from "./invite-error-messages";
 
 interface LeaveOrganizationButtonProps {
-  size?: "md" | "sm";
   organizationId: string;
+  size?: "md" | "sm";
 }
 
 export function LeaveOrganizationButton({
@@ -42,8 +42,14 @@ export function LeaveOrganizationButton({
 
   return (
     <>
-      <Button color="danger" onClick={() => setConfirmLeave(true)} size={size} variant="outline">
-        Leave organization
+      <Button
+        aria-label="Leave organization"
+        color="danger"
+        onClick={() => setConfirmLeave(true)}
+        size={size}
+        variant="outline"
+      >
+        {size === "sm" ? "Leave" : "Leave organization"}
       </Button>
 
       <Presence>

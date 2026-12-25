@@ -8,8 +8,8 @@ import { useOrganizationPaymentMethodLink } from "../../../../hooks/useOrganizat
 import { getPaymentMethodErrorMessage } from "./plan.util";
 
 interface PlanPaymentMethodControlProps {
-  primary: boolean;
   organizationId: string;
+  primary: boolean;
 }
 
 export function PlanPaymentMethodControl({

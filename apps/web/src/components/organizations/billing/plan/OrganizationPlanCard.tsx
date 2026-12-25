@@ -147,8 +147,8 @@ function planCopy({
 
 interface OrganizationPlanCardProps extends PlanCopyInput {
   onActivationPending: () => void;
-  periodEnd: string | null;
   organizationId: string;
+  periodEnd: string | null;
 }
 
 export function OrganizationPlanCard({

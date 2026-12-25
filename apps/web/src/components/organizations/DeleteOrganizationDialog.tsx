@@ -6,8 +6,8 @@ import { DeleteConfirmDialog } from "../DeleteConfirmDialog";
 interface DeleteOrganizationDialogProps {
   onClose: () => void;
   onConfirm: () => void;
-  status: ButtonStatus;
   organizationName: string;
+  status: ButtonStatus;
 }
 
 export function DeleteOrganizationDialog({

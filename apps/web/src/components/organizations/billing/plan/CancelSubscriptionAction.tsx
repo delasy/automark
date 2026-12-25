@@ -13,8 +13,8 @@ import { getSubscriptionErrorMessage } from "./plan.util";
 
 interface CancelSubscriptionActionProps {
   canCancel: boolean;
-  periodEnd: string | null;
   organizationId: string;
+  periodEnd: string | null;
 }
 
 export function CancelSubscriptionAction({

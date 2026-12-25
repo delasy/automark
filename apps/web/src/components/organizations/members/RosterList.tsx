@@ -18,8 +18,8 @@ interface RosterListProps {
   canManage: boolean;
   invites: OrganizationRosterInvitedDto[];
   members: OrganizationRosterActiveDto[];
-  selfUserId: string | null;
   organizationId: string;
+  selfUserId: string | null;
 }
 
 export function RosterList({

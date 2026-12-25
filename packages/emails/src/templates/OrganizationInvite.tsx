@@ -21,7 +21,7 @@ export function OrganizationInvite(): React.ReactElement {
       <Text style={heading}>You&apos;ve been invited to {ORGANIZATION_NAME_TOKEN}</Text>
 
       <Text style={paragraph}>
-        <strong style={strong}>{INVITER_NAME_TOKEN}</strong> invited you to join the{" "}
+        <strong style={strong}>{INVITER_NAME_TOKEN}</strong> invited you to join{" "}
         <strong style={strong}>{ORGANIZATION_NAME_TOKEN}</strong> on Huglead as {ROLE_TOKEN}. Click
         the button below to accept the invitation and get started.
       </Text>

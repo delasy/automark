@@ -7,9 +7,9 @@ import type { SubscriptionState } from "./plan.util";
 import { PlanPaymentMethodControl } from "./PlanPaymentMethodControl";
 
 interface OrganizationPlanFooterProps {
+  organizationId: string;
   periodEnd: string | null;
   state: SubscriptionState;
-  organizationId: string;
 }
 
 export function OrganizationPlanFooter({

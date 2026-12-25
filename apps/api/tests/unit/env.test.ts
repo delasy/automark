@@ -180,6 +180,12 @@ describe("env PADDLE_ORGANIZATION_PLAN_PRODUCT_ID", () => {
       expected: "pro_real",
     },
     { name: "the current name", current: "pro_real", former: undefined, expected: "pro_real" },
+    {
+      name: "the current name beside a former placeholder",
+      current: "pro_real",
+      former: "pro_...",
+      expected: "pro_real",
+    },
     { name: "a blank former name", current: "pro_real", former: " ", expected: "pro_real" },
   ])("reads the product from $name", async ({ current, expected, former }) => {
     vi.stubEnv("PADDLE_ORGANIZATION_PLAN_PRODUCT_ID", current);
