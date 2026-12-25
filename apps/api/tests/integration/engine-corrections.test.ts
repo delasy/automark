@@ -201,6 +201,31 @@ describe("update_product on D1 (integration)", () => {
     });
   });
 
+  it("checks the hidden leads again when the exclusions of a product with targets change", async () => {
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { exclusions: ["orbit"], targetIndustries: ["Software"] },
+    });
+    sentJobs.length = 0;
+
+    await updateProductTool.call(organization, { exclusions: ["orbit"], voice: "Calm" });
+    expect(sentJobs).toEqual([]);
+
+    await updateProductTool.call(organization, { exclusions: [] });
+    expect(sentJobs).toEqual([
+      {
+        type: "targeting.apply",
+        productId: product.id,
+        changedAt: expect.any(String),
+        haveTargetsChanged: false,
+        addedCompetitors: [],
+        addedKeywords: [],
+        removedCompetitors: [],
+        removedKeywords: [],
+      },
+    ]);
+  });
+
   it.each([
     { given: "nothing", input: {} },
     { given: "only a product", input: { product_id: "any" } },

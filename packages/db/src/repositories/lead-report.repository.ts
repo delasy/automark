@@ -102,6 +102,7 @@ function withFoundLeads({ foundAfter, organizationId }: LeadReportPeriod): Prism
         ) AS "progress"
       FROM "lead" l
       WHERE l."organizationId" = ${organizationId} AND l."createdAt" >= ${foundAfter}
+        AND l."status" <> 'hidden'
     )
   `;
 }

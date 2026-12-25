@@ -160,6 +160,23 @@ describe("record_outcomes on D1 (integration)", () => {
     await expect(eventsOf(foreign.id)).resolves.toEqual([]);
   });
 
+  it("records what the founder says about a hidden lead", async () => {
+    const product = await seedSubscriber("acme");
+    const written = await seedLead(product, { lead: { status: "hidden" } });
+    const refused = await seedLead(product, { lead: { status: "hidden" } });
+
+    const answer = await record(
+      product,
+      { lead_id: written.id, outcome: "contacted" },
+      { lead_id: refused.id, outcome: "rejected", note: "agency" },
+    );
+
+    expect(answer.results).toEqual([
+      result(written.id, "recorded", "contacted"),
+      result(refused.id, "recorded", "rejected"),
+    ]);
+  });
+
   it("moves a lead only by news, and changes nothing when the call is sent again", async () => {
     const product = await seedSubscriber("acme");
     const calls = fc.array(fc.constantFrom<LeadStatus>(...FORWARD, "rejected"), {

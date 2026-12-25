@@ -1,31 +1,6 @@
-const LEGAL_FORMS: ReadonlySet<string> = new Set([
-  "a/s",
-  "ab",
-  "ag",
-  "bv",
-  "co",
-  "coltd",
-  "corp",
-  "corporation",
-  "gmbh",
-  "gmbh&cokg",
-  "inc",
-  "incorporated",
-  "limited",
-  "llc",
-  "llp",
-  "ltd",
-  "nv",
-  "oy",
-  "oyj",
-  "plc",
-  "pteltd",
-  "ptyltd",
-  "sa",
-  "sarl",
-  "sas",
-  "srl",
-]);
+import { companyLegalForms } from "@huglead/shared/constants";
+
+const LEGAL_FORMS: ReadonlySet<string> = new Set(companyLegalForms);
 const LONGEST_FORM_WORDS = 4;
 
 function withoutDots(part: string): string {

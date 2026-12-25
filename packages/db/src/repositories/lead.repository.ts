@@ -1,5 +1,6 @@
 import type { LeadMessages, LeadStatus, RejectionCode } from "@huglead/storage-values";
 import {
+  foundLeadStatuses,
   LeadMessagesSchema,
   LeadStatusSchema,
   RejectionCodeSchema,
@@ -46,6 +47,18 @@ interface RecentLeadsInput {
   limit: number;
   productId: string;
   statuses: readonly LeadStatus[];
+}
+
+interface NextLeadsInput {
+  afterId: string;
+  limit: number;
+  productId: string;
+  status: LeadStatus;
+}
+
+interface LeadMove {
+  from: LeadStatus;
+  to: LeadStatus;
 }
 
 export interface LeadWindow {
@@ -260,6 +273,20 @@ export class LeadRepository {
     return rows.map(({ id }) => id);
   }
 
+  public async listNextByStatus(
+    { afterId, limit, productId, status }: NextLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext[]> {
+    const rows = await tx.lead.findMany({
+      where: { id: { gt: afterId }, productId, status },
+      include: leadContext,
+      orderBy: { id: "asc" },
+      take: limit,
+    });
+
+    return rows.map(toLead);
+  }
+
   public async countByStatus(
     organizationId: string,
     tx: LeadRepositoryParams = this.prisma,
@@ -272,6 +299,7 @@ export class LeadRepository {
       meeting: 0,
       won: 0,
       rejected: 0,
+      hidden: 0,
     };
     const counted = await tx.$queryRaw(Prisma.sql`
       SELECT "status", count(*) AS "leads"
@@ -294,7 +322,7 @@ export class LeadRepository {
     return tx.lead.count({
       where: {
         productId,
-        status: { not: LeadStatusSchema.enum.rejected },
+        status: { in: [...foundLeadStatuses] },
         NOT: { topSignal: { kind: SignalKind.engaging } },
       },
     });
@@ -320,6 +348,25 @@ export class LeadRepository {
     });
 
     return count > 0;
+  }
+
+  public async moveStatus(
+    ids: readonly string[],
+    { from, to }: LeadMove,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const now = new Date();
+    const moved = await collectChunked(ids, async (chunk) => {
+      const rows = await tx.$queryRaw(Prisma.sql`
+        UPDATE "lead" SET "status" = ${to}, "statusChangedAt" = ${now}, "updatedAt" = ${now}
+        WHERE "status" = ${from} AND "id" IN (${Prisma.join(chunk)})
+        RETURNING "id"
+      `);
+
+      return parseRawRows("moveStatus", IdRowSchema, rows);
+    });
+
+    return moved.map(({ id }) => id);
   }
 
   public async updateIfOutcomeUnchanged(

@@ -7,6 +7,7 @@ import {
 } from "@huglead/db";
 import { productLimits } from "@huglead/shared/constants";
 import { competitorDomain, isSameSearch, queryFingerprint } from "../fingerprint.js";
+import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { lookUpCompetitorPages, publicCompetitorDomain } from "./competitors.js";
@@ -16,6 +17,7 @@ import { phraseKey, storedPhrase } from "./search-phrase.js";
 import {
   BUYER_KINDS,
   BUYER_SOURCES,
+  type BuyerSource,
   competitorKey,
   competitorSearches,
   liveOf,
@@ -75,6 +77,12 @@ interface WantedPhrase {
   item: string;
   key: string;
   phrase: string;
+}
+
+interface PhraseOptions {
+  isWantedOn?: (item: string, source: BuyerSource) => boolean;
+  limits: Readonly<Record<BuyerSource, number>>;
+  sources: SignalSources;
 }
 
 const SAME_TERMS_LIMIT = 500;
@@ -197,15 +205,18 @@ async function removeCompetitors(
 }
 
 async function addPhrasesOn(
-  source: (typeof BUYER_SOURCES)[number],
+  source: BuyerSource,
   product: Product,
   phrases: readonly WantedPhrase[],
   subscriptions: readonly ProductQueryWithQuery[],
+  { isWantedOn = () => true, limits, sources }: PhraseOptions,
 ): Promise<SkippedItem[]> {
   const own = subscriptions.filter(({ query }) => query.source === source);
   const live = liveOf(own);
-  const missing = phrases.filter(({ key }) => !live.some(({ query }) => hasTerms(query, key)));
-  const room = roomIn(source, own, trackingLimits[source]);
+  const missing = phrases.filter(
+    ({ item, key }) => isWantedOn(item, source) && !live.some(({ query }) => hasTerms(query, key)),
+  );
+  const room = roomIn(source, own, limits[source]);
   const active = await repositories.signalQuery.listActiveByTerms({
     source,
     terms: missing.flatMap(({ phrase }) =>
@@ -219,22 +230,21 @@ async function addPhrasesOn(
 
   for (const { key, phrase } of missing.slice(0, room)) {
     const kind = reusable.find((query) => hasTerms(query, key))?.kind ?? "asking";
-    await subscribeProduct({
-      product,
-      source,
-      kind,
-      spec: { type: "phrase", phrase },
-      origin: "keyword",
-    });
+    await subscribeProduct(
+      { product, source, kind, spec: { type: "phrase", phrase }, origin: "keyword" },
+      new Date(),
+      sources,
+    );
   }
 
   return missing.slice(room).map(({ item }) => ({ item, source, reason: "limit_reached" }));
 }
 
-async function addPhrases(
+export async function addPhrases(
   product: Product,
   items: readonly string[],
   subscriptions: readonly ProductQueryWithQuery[],
+  options: PhraseOptions = { limits: trackingLimits, sources: signalSources },
 ): Promise<SkippedItem[]> {
   const skipped: SkippedItem[] = [];
   const phrases = new Map<string, WantedPhrase>();
@@ -252,7 +262,7 @@ async function addPhrases(
 
   const refused = await Promise.all(
     BUYER_SOURCES.map((source) =>
-      addPhrasesOn(source, product, [...phrases.values()], subscriptions),
+      addPhrasesOn(source, product, [...phrases.values()], subscriptions, options),
     ),
   );
 

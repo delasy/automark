@@ -7,7 +7,7 @@ import {
   PauseIcon,
 } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
-import type { LeadActivity } from "@huglead/shared/dtos";
+import type { LeadActivity, LeadStatus } from "@huglead/shared/dtos";
 import { Button } from "@huglead/ui";
 import type { ComponentProps } from "react";
 import { leadsHref } from "../../lib/leads-view";
@@ -15,9 +15,9 @@ import { EmptyState } from "../EmptyState";
 
 interface LeadsEmptyStateProps {
   activity: LeadActivity;
-  filtered: boolean;
   framed: boolean;
   organizationSlug: string;
+  status: LeadStatus | null;
 }
 
 type EmptyStateCopy = Pick<ComponentProps<typeof EmptyState>, "body" | "icon" | "title"> & {
@@ -61,11 +61,11 @@ const EMPTY_COPY: Record<LeadActivity, EmptyStateCopy> = {
 
 export function LeadsEmptyState({
   activity,
-  filtered,
   framed,
   organizationSlug,
+  status,
 }: Readonly<LeadsEmptyStateProps>) {
-  if (filtered) {
+  if (status !== null) {
     return (
       <EmptyState
         action={
@@ -73,10 +73,14 @@ export function LeadsEmptyState({
             Show all leads
           </Button>
         }
-        body="Leads move here as their status changes."
+        body={
+          status === "hidden"
+            ? "Leads that don't match your targeting move here."
+            : "Leads move here as their status changes."
+        }
         framed={framed}
         icon={FunnelIcon}
-        title="No leads with this status"
+        title={status === "hidden" ? "No hidden leads" : "No leads with this status"}
       />
     );
   }

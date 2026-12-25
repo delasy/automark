@@ -85,7 +85,7 @@ describe("leads the founder just decided on", () => {
 });
 
 describe("canReject", () => {
-  it("offers it until the lead is rejected or a customer", () => {
+  it("offers it until the lead is rejected, hidden or a customer", () => {
     expect(LeadStatusSchema.options.filter(canReject)).toEqual([
       "new",
       "ready",

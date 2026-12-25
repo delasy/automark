@@ -53,7 +53,7 @@ export async function describeFewLeads({ counts, organizationId }: FewLeadsInput
     return `Tell the founder that ${stillTrying(unfinished)}, and call list_leads again in a few hours.`;
   }
 
-  const nobody = counts.rejected > 0 ? "nobody else" : "nobody";
+  const nobody = counts.rejected + counts.hidden > 0 ? "nobody else" : "nobody";
 
   return `Tell the founder that ${nobody} was found asking for this on ${listNames(searched, "disjunction")} in the last ${String(LOOK_BACK_DAYS)} days and that Huglead keeps searching, and ${OFFER}.`;
 }

@@ -8,7 +8,7 @@ import {
   isStillCurrent,
   type ProfileChanges,
 } from "../profile/store-profile.js";
-import { hasTargets, writeTargets, writeWords } from "../profile/write-customer.js";
+import { areTargetsWritten, writeTargets, writeWords } from "../profile/write-customer.js";
 import { writeProfile } from "../profile/write-profile.js";
 import { withSecondTry } from "../vendor-error.js";
 
@@ -38,7 +38,7 @@ async function describeFirst(product: Product): Promise<Partial<ProfileChanges> 
 }
 
 async function storeTargets(product: Product): Promise<void> {
-  if (!hasTargets(product)) {
+  if (!areTargetsWritten(product)) {
     await repositories.product.saveProgress(product, await writeTargets(product));
   }
 }

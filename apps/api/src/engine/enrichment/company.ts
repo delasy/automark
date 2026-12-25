@@ -29,7 +29,11 @@ interface KnownCompany {
   name: string | null;
 }
 
+export type CompanyLookup = "asked_by_another_lead" | "settled";
+
 type LeadCompanyFields = Pick<LeadWithContext, "person" | "personKey" | "topSignal">;
+
+export const COMPANY_CLAIM_MS = time.FIVE_MINUTES;
 
 const ENDPOINT = "treg.companies.enrich";
 const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set([
@@ -214,28 +218,28 @@ async function askAbout(company: Company, productId: string): Promise<void> {
   });
 }
 
-export async function lookUpCompany(lead: LeadWithContext): Promise<void> {
+export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
   const company = await storedCompanyOf(lead);
 
   if (company === null || company.enrichedAt !== null) {
-    return;
+    return "settled";
   }
 
   const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
 
   if (accessState !== "normal") {
-    return;
+    return "settled";
   }
 
   if (env.TREG_TOKEN === undefined) {
     await reportMissingKey("TREG_TOKEN");
-    return;
+    return "settled";
   }
 
   const claimKey = `engine:company:${company.id}`;
 
-  if (!(await claimOnce(claimKey, time.FIVE_MINUTES))) {
-    return;
+  if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
+    return "asked_by_another_lead";
   }
 
   try {
@@ -243,4 +247,6 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<void> {
   } finally {
     await releaseClaim(claimKey);
   }
+
+  return "settled";
 }

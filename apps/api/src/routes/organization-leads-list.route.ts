@@ -29,7 +29,8 @@ export const organizationLeadsListRoute = createRoute({
   responses: {
     [httpStatus.OK]: {
       content: { "application/json": { schema: LeadListResponseSchema } },
-      description: "One page of leads, best score first; without a status, all but rejected ones",
+      description:
+        "One page of leads, best score first; without a status, all but rejected and hidden ones",
     },
     [httpStatus.BAD_REQUEST]: invalidRequestResponse,
     [httpStatus.PAYMENT_REQUIRED]: organizationUnpaidResponse,

@@ -240,7 +240,78 @@ describe("LeadRepository updates on D1", () => {
   });
 });
 
+describe("LeadRepository.moveStatus on D1", () => {
+  it("moves the leads still in the first status, dates the change and names those alone", async () => {
+    await seedOwnLead("l_1", { status: "hidden", statusChangedAt: LONG_AGO });
+    await seedOwnLead("l_2", { status: "hidden", statusChangedAt: LONG_AGO });
+    await seedOwnLead("l_ready", { status: "ready", statusChangedAt: LONG_AGO });
+    await seedOwnLead("l_left", { status: "hidden", statusChangedAt: LONG_AGO });
+    const started = Date.now();
+    const move = async () =>
+      leads().moveStatus(["l_1", "l_2", "l_ready", "l_none"], { from: "hidden", to: "new" });
+
+    const moved = await Promise.all([move(), move()]);
+
+    expect(moved.flat().toSorted()).toEqual(["l_1", "l_2"]);
+    const rows = await d1.client.lead.findMany({ orderBy: { id: "asc" } });
+    expect(rows.map(({ id, status }) => [id, status])).toEqual([
+      ["l_1", "new"],
+      ["l_2", "new"],
+      ["l_left", "hidden"],
+      ["l_ready", "ready"],
+    ]);
+    expect(rows.map(({ statusChangedAt }) => statusChangedAt.getTime() >= started)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it("moves more leads than one statement can name, and nothing for no lead", async () => {
+    const ids = Array.from({ length: 150 }, (_, index) => `l_${String(index)}`);
+    await d1.client.lead.createMany({
+      data: ids.map((id) => ({
+        ...OWNER,
+        id,
+        messages: {},
+        personKey: id,
+        status: "hidden" as const,
+        topScore: 80,
+      })),
+    });
+
+    await expect(leads().moveStatus([], { from: "hidden", to: "new" })).resolves.toEqual([]);
+    const moved = await leads().moveStatus(ids, { from: "hidden", to: "new" });
+
+    expect(moved.toSorted()).toEqual(ids.toSorted());
+    await expect(d1.client.lead.count({ where: { status: "new" } })).resolves.toBe(ids.length);
+  });
+});
+
 describe("LeadRepository reads on D1", () => {
+  it("pages through a product's leads of one status in the order of their ids", async () => {
+    await seedPerson(d1.client, "ada", { name: "Ada Invented" });
+    await seedOwnLead("l_b", { status: "hidden", personId: "ada", topSignalId: "s_1" });
+    await seedOwnLead("l_a", { status: "hidden" });
+    await seedOwnLead("l_c", { status: "hidden" });
+    await seedOwnLead("l_new");
+    await seedLead(
+      d1.client,
+      "l_organization",
+      { organizationId: "t_2", productId: "p_2" },
+      { status: "hidden" },
+    );
+    const hidden = { limit: 2, productId: "p_1", status: "hidden" } as const;
+
+    const first = await leads().listNextByStatus({ ...hidden, afterId: "" });
+
+    expect(idsOf(first)).toEqual(["l_a", "l_b"]);
+    expect(first[1]).toMatchObject({ person: { name: "Ada Invented" }, topSignal: { id: "s_1" } });
+    expect(idsOf(await leads().listNextByStatus({ ...hidden, afterId: "l_b" }))).toEqual(["l_c"]);
+    await expect(leads().listNextByStatus({ ...hidden, afterId: "l_c" })).resolves.toEqual([]);
+  });
+
   it("finds a lead with its person and best signal, for a founder only inside their organization", async () => {
     await seedPerson(d1.client, "ada", { name: "Ada Invented" });
     await seedOwnLead("l_1", { personId: "ada", topSignalId: "s_1" });
@@ -389,6 +460,7 @@ describe("LeadRepository reads on D1", () => {
       meeting: 0,
       won: 0,
       rejected: 0,
+      hidden: 0,
     };
 
     await expect(leads().countByStatus("t_1")).resolves.toEqual({ ...none, new: 2, won: 1 });
@@ -406,12 +478,13 @@ describe("LeadRepository reads on D1", () => {
     await expect(leads().listOrganizationIds(["l_none"])).resolves.toEqual([]);
   });
 
-  it("counts a product's leads without the rejected and those found by engagement", async () => {
+  it("counts a product's leads without the rejected, the hidden and those found by engagement", async () => {
     await seedSignal(d1.client, "s_engaging", { kind: "engaging" });
     await seedOwnLead("l_asking", { topSignalId: "s_1" });
     await seedOwnLead("l_without_signal", { status: "won" });
     await seedOwnLead("l_engaging", { topSignalId: "s_engaging" });
     await seedOwnLead("l_rejected", { status: "rejected", topSignalId: "s_1" });
+    await seedOwnLead("l_hidden", { status: "hidden", topSignalId: "s_1" });
     await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" });
 
     await expect(leads().countWithoutEngagement("p_1")).resolves.toBe(2);

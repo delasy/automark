@@ -6,9 +6,10 @@ import {
   repositories,
 } from "@huglead/db";
 import { engineConstants } from "../constants.js";
-import { textTerms } from "../fingerprint.js";
+import { containsPhrase, textTerms } from "../fingerprint.js";
+import { countryOfName, isTargetedCountry } from "../targeting/countries.js";
+import { ANY_INDUSTRY, industriesMeant } from "../targeting/industries.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
-import { containsPhrase } from "./free-filters.js";
 import { factsOf, isJobTerm, type KnownFacts, placeTerms } from "./known-facts.js";
 
 export type TargetProfile = Pick<
@@ -67,6 +68,25 @@ function singular(term: string): string {
   return term.replace(/(?<=\p{L}{3})s$/u, "");
 }
 
+function meansTarget(
+  { targetIndustries, targetLocations }: TargetProfile,
+  code: RejectionCode,
+  fact: string,
+): boolean {
+  switch (code) {
+    case "wrong_role":
+      return false;
+    case "wrong_industry":
+      return [...industriesMeant(fact)].some(
+        (industry) => industry !== ANY_INDUSTRY && targetIndustries.includes(industry),
+      );
+    case "wrong_location": {
+      const country = countryOfName(fact);
+      return country !== null && isTargetedCountry(country, targetLocations);
+    }
+  }
+}
+
 function isTargeted(product: TargetProfile, code: RejectionCode, fact: string): boolean {
   const targets: Record<RejectionCode, readonly string[]> = {
     wrong_role: product.targetTitles,
@@ -76,8 +96,11 @@ function isTargeted(product: TargetProfile, code: RejectionCode, fact: string): 
   const phrase = fact.split(" ").map(singular);
   const termsOf = code === RejectionCode.wrong_location ? placeTerms : textTerms;
 
-  return [product.icp, ...targets[code]].some((text) =>
-    containsPhrase(termsOf(text).map(singular), phrase),
+  return (
+    meansTarget(product, code, fact) ||
+    [product.icp, ...targets[code]].some((text) =>
+      containsPhrase(termsOf(text).map(singular), phrase),
+    )
   );
 }
 

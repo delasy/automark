@@ -9,6 +9,7 @@ import {
   organizationWebsite,
   type OrganizationWebsite,
 } from "../engine/profile/website.js";
+import { sendTargetingChange } from "../engine/targeting/send-change.js";
 import { requirePublicWebsite } from "./require-public-website.js";
 
 const UPDATE_TRIES = 10;
@@ -144,6 +145,8 @@ export class ProductService {
       const updated = await this.updateIfUnchanged(product, changes, isSettingUp);
 
       if (updated !== null) {
+        await sendTargetingChange(product, updated);
+
         if (changes.trackedEvents !== undefined) {
           await enqueue({ type: "events.plan", productId: updated.id });
         }

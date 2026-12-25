@@ -19,6 +19,35 @@ export const companySizes = [
   "10001+",
 ] as const;
 
+export const companyLegalForms: readonly string[] = [
+  "a/s",
+  "ab",
+  "ag",
+  "bv",
+  "co",
+  "coltd",
+  "corp",
+  "corporation",
+  "gmbh",
+  "gmbh&cokg",
+  "inc",
+  "incorporated",
+  "limited",
+  "llc",
+  "llp",
+  "ltd",
+  "nv",
+  "oy",
+  "oyj",
+  "plc",
+  "pteltd",
+  "ptyltd",
+  "sa",
+  "sarl",
+  "sas",
+  "srl",
+];
+
 export const targetRegions = [
   "North America",
   "Europe",

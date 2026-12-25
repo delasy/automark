@@ -199,6 +199,21 @@ describe("replacing searches with only rejected leads on D1 (integration)", () =
     await expect(watched()).resolves.toEqual(["orbit kept"]);
   });
 
+  it("counts a hidden lead neither as rejected nor as one worth keeping the search for", async () => {
+    const hiding = await watch("orbit hiding");
+    const rejecting = await watch("orbit rejecting");
+    const hidden: LeadSeed = { lead: { status: "hidden" } };
+    await rejectedBy(hiding, 2);
+    await foundBy(hiding, hidden);
+    await foundBy(hiding, hidden);
+    await rejectedBy(rejecting, 3);
+    await foundBy(rejecting, hidden);
+
+    await replaceWith("orbit fresh");
+
+    await expect(watched()).resolves.toEqual(["orbit fresh", "orbit hiding"]);
+  });
+
   it("plans at most once a day for a product, however fast its leads are rejected", async () => {
     await rejectedBy(await watch("orbit first"), 3);
     await replaceWith("orbit second");

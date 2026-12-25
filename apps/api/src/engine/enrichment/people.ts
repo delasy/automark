@@ -3,6 +3,7 @@ import * as z from "zod";
 import { engineConstants } from "../constants.js";
 import { canonicalProfileUrl, isPersonProfile } from "../person.js";
 import { publicCompetitorDomain } from "../profile/competitors.js";
+import { countryName } from "../targeting/countries.js";
 import { cleanUntrustedField, cleanUntrustedText, FIELD_MAX_LENGTH } from "../untrusted-text.js";
 import type { RecordUsage } from "../usage.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
@@ -23,6 +24,12 @@ export interface EmployeeResult {
   details: PersonDetails;
   isFounder: boolean;
   profileUrls: string[];
+}
+
+interface Place {
+  city?: string | null;
+  country?: string | null;
+  region?: string | null;
 }
 
 const EMPLOYEE_SENIORITIES = ["executive", "director"];
@@ -84,8 +91,11 @@ const EnrichAnswerSchema = z.object({
 
 type SearchResult = z.infer<typeof SearchAnswerSchema>["results"][number];
 
-function placeName(parts: ReadonlyArray<string | null | undefined>): string | null {
-  const named = parts.map(cleanUntrustedField).filter((part) => part !== null);
+function placeName({ city, country, region }: Place): string | null {
+  const named = [city, region, countryName(country ?? "")]
+    .map(cleanUntrustedField)
+    .filter((part) => part !== null);
+
   return cleanUntrustedField(named.join(", "));
 }
 
@@ -107,7 +117,7 @@ function toEmployee({
     details: {
       company: cleanUntrustedField(role?.company?.name),
       email: null,
-      location: placeName([location?.city, location?.region, location?.country_code]),
+      location: placeName({ ...location, country: location?.country_code }),
       name: cleanUntrustedField(name),
       role: cleanUntrustedField(role?.title),
     },
@@ -162,9 +172,7 @@ export async function lookUpPerson(
     company: cleanUntrustedField(role?.organization?.name),
     companyDomain: publicCompetitorDomain(role?.organization?.domain ?? ""),
     email,
-    location:
-      cleanUntrustedField(location?.display) ??
-      placeName([location?.city, location?.region, location?.country]),
+    location: cleanUntrustedField(location?.display) ?? placeName(location ?? {}),
     name: cleanUntrustedField(name?.full),
     profileUrls: personProfiles(socialUrls),
     role: cleanUntrustedField(role?.title),

@@ -1,5 +1,6 @@
 import { routes, time } from "@huglead/shared/constants";
 import {
+  foundLeadStatuses,
   LeadStatusSchema,
   type LeadActivity,
   type LeadListDto,
@@ -42,6 +43,10 @@ export function leadsHref(
 
 export function isFindingLeads({ activity, counts }: LeadListDto): boolean {
   return WORKING_ACTIVITIES.has(activity) || counts.new > 0;
+}
+
+export function countFoundLeads({ counts }: Pick<LeadListDto, "counts">): number {
+  return foundLeadStatuses.reduce((sum, status) => sum + counts[status], 0);
 }
 
 export function leadStatusFilters(

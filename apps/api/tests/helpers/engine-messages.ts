@@ -20,6 +20,16 @@ export const messageOfType: MessageOfEachType = {
     queryIds: ["query-1", "query-2"],
   },
   "events.plan": { type: "events.plan", productId: "product-1" },
+  "targeting.apply": {
+    type: "targeting.apply",
+    productId: "product-1",
+    changedAt: "2026-12-24T00:00:00.000Z",
+    addedCompetitors: [],
+    addedKeywords: ["invoice tool"],
+    haveTargetsChanged: true,
+    removedCompetitors: ["rival.example"],
+    removedKeywords: [],
+  },
   "query.poll": { type: "query.poll", queryId: "query-1" },
   "query.collect": { type: "query.collect", queryId: "query-1", externalRunId: "run-1" },
   "signals.grade": {

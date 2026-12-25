@@ -344,6 +344,7 @@ describe("searches with only rejected leads on D1", () => {
     const rejected: Record<string, [FoundLead[], CustomerSearch?]> = {
       enough: [[REJECTED, REJECTED]],
       enough_and_undecided: [[REJECTED, REJECTED, { status: "ready" }]],
+      enough_and_hidden: [[REJECTED, REJECTED, { status: "hidden" }]],
       at_the_moment_it_was_added: [
         [REJECTED, REJECTED],
         { subscription: { subscribedAt: daysAgo(1) } },
@@ -351,6 +352,7 @@ describe("searches with only rejected leads on D1", () => {
     };
     const others: Record<string, [FoundLead[], CustomerSearch?]> = {
       too_few: [[REJECTED, { status: "new" }]],
+      too_few_and_hidden: [[REJECTED, { status: "hidden" }, { status: "hidden" }]],
       one_written_to: [[REJECTED, REJECTED, { status: "contacted" }]],
       one_rejected_after_writing: [[REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]],
       one_rejected_when_writing: [[REJECTED, REJECTED, { ...REJECTED, sentChannel: "email" }]],
@@ -404,7 +406,7 @@ describe("searches with only rejected leads on D1", () => {
 
   it("are counted per search, for one organization", async () => {
     await seedFound("p_one", [REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]);
-    await seedFound("p_two", [REJECTED]);
+    await seedFound("p_two", [REJECTED, { status: "hidden" }]);
     await seedFound("p_none", [{ status: "contacted" }]);
     const countOf = async (id: string) =>
       subscriptions().countRejected({ id, organizationId: `t_${id}` });

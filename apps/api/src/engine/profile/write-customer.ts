@@ -166,7 +166,7 @@ function chosenOr(chosen: string[], written: string[]): string[] {
   return chosen.length > 0 ? chosen : written;
 }
 
-export function hasTargets(product: Product): boolean {
+export function areTargetsWritten(product: Product): boolean {
   return (
     product.keywordSuggestions.length > 0 ||
     [

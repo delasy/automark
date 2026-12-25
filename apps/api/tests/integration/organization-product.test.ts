@@ -5,7 +5,7 @@ import type { UpdateProductBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sentJobs } from "../helpers/cloudflare-workers.js";
+import { failNextSend, sentJobs } from "../helpers/cloudflare-workers.js";
 import {
   acmePage,
   acmeProfile,
@@ -587,6 +587,58 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     expect(res.status).toBe(httpStatus.OK);
     await expect(productOf(res)).resolves.toMatchObject({ id, ...targeting });
     await expect(productOf(await read())).resolves.toMatchObject({ id, ...targeting });
+  });
+
+  it("tells the engine what changed in the targeting, and nothing when it stays the same", async () => {
+    const kept = { name: "Kept", domain: "kept.example", linkedinUrl: null, xHandle: "kept" };
+    const gone = { name: "Gone", domain: "gone.example", linkedinUrl: null, xHandle: "gone" };
+    const added = { name: "Added", domain: "added.example", linkedinUrl: null, xHandle: "added" };
+    const targeting = {
+      competitors: [kept, added],
+      keywords: ["late invoices", "unpaid invoices"],
+      targetLocations: ["Europe"],
+    };
+    const id = await seedProduct({
+      competitors: [kept, gone],
+      keywords: ["invoice reminder", "late invoices"],
+    });
+
+    expect((await update(targeting)).status).toBe(httpStatus.OK);
+
+    const { updatedAt } = await stored(id);
+    expect(sentJobs).toEqual([
+      {
+        type: "targeting.apply",
+        productId: id,
+        changedAt: updatedAt.toISOString(),
+        haveTargetsChanged: true,
+        addedCompetitors: ["added.example"],
+        addedKeywords: ["unpaid invoices"],
+        removedCompetitors: ["gone.example"],
+        removedKeywords: ["invoice reminder"],
+      },
+    ]);
+
+    sentJobs.length = 0;
+    await update({ ...targeting, name: "Acme again" });
+    expect(sentJobs).toEqual([]);
+
+    await update({ exclusions: ["agencies", "gone.example"] });
+    expect(sentJobs).toMatchObject([{ type: "targeting.apply", haveTargetsChanged: false }]);
+  });
+
+  it("keeps the targeting as it was when the engine cannot be told", async () => {
+    const id = await seedProduct({ keywords: ["late invoices"] });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    failNextSend(new Error("Queue is down"));
+
+    const res = await update({ keywords: ["unpaid invoices"], targetTitles: ["Owner"] });
+
+    expect(res.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+    await expect(stored(id)).resolves.toMatchObject({
+      keywords: ["late invoices"],
+      targetTitles: [],
+    });
   });
 
   it("answers 404 for an organization without a product, and adds none", async () => {

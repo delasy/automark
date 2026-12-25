@@ -1,6 +1,7 @@
 import { type Product, type ProductQueryWithQuery, repositories } from "@huglead/db";
 import { isSameSearch, type QueryDescription } from "../fingerprint.js";
 import { profileConstants } from "./constants.js";
+import { phraseKey, storedPhrase } from "./search-phrase.js";
 
 export type SearchBucket = keyof typeof profileConstants.searchMix;
 export type SearchMix = Readonly<Record<SearchBucket, number>>;
@@ -9,6 +10,7 @@ type Competitor = Product["competitors"][number];
 
 export const BUYER_KINDS = ["asking", "complaining", "describing"] as const;
 export const BUYER_SOURCES = ["reddit", "x", "linkedin"] as const;
+export type BuyerSource = (typeof BUYER_SOURCES)[number];
 
 export function liveOf(subscriptions: readonly ProductQueryWithQuery[]): ProductQueryWithQuery[] {
   return subscriptions.filter(({ droppedAt }) => droppedAt === null);
@@ -67,6 +69,30 @@ export function roomIn(
   );
 
   return Math.max(limit - live.length, 0);
+}
+
+export function isChosenKeyword(
+  { keywords }: Pick<Product, "keywords">,
+  { spec }: Pick<QueryDescription, "spec">,
+): boolean {
+  return (
+    spec.type === "phrase" &&
+    keywords.some((keyword) => phraseKey(storedPhrase(keyword) ?? "") === phraseKey(spec.phrase))
+  );
+}
+
+export function searchMixOf(
+  product: Pick<Product, "keywords">,
+  subscriptions: readonly ProductQueryWithQuery[],
+): SearchMix {
+  const { searchMix, trackingLimits } = profileConstants;
+  const chosen = liveOf(subscriptions).filter(({ query }) => isChosenKeyword(product, query));
+  const grown = BUYER_SOURCES.map((source) => {
+    const own = chosen.filter(({ query }) => query.source === source);
+    return [source, Math.min(searchMix[source] + own.length, trackingLimits[source])];
+  });
+
+  return { ...searchMix, ...Object.fromEntries(grown) };
 }
 
 export function competitorKey({ domain, linkedinUrl, name }: Competitor): string {

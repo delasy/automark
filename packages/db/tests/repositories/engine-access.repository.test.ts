@@ -37,6 +37,9 @@ describe("EngineAccessRepository on D1", () => {
       await seedLead(d1.client, `l_${productId}`, { organizationId, productId });
     }
 
+    const hidden = { status: "hidden" } as const;
+    await seedLead(d1.client, "l_hidden", { organizationId: "t_new", productId: "p_new" }, hidden);
+
     await expect(access().ofProduct("p_new")).resolves.toEqual({
       hasNeverPaid: true,
       isOnboarding: true,

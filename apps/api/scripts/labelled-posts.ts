@@ -20,6 +20,14 @@ export interface LabelledBatch {
   product: GraderProduct;
 }
 
+const NO_TARGETS = {
+  targetCompanySizes: [],
+  targetCompanyTypes: [],
+  targetIndustries: [],
+  targetLocations: [],
+  targetTitles: [],
+};
+
 const rotaPlanner: LabelledBatch = {
   product: {
     name: "Rotaplume",
@@ -43,6 +51,7 @@ const rotaPlanner: LabelledBatch = {
       "Chains with more than 50 locations",
       "Agencies that supply temporary staff",
     ],
+    ...NO_TARGETS,
   },
   posts: [
     {
@@ -364,6 +373,7 @@ const invoiceChaser: LabelledBatch = {
       "People chasing private debts or unpaid wages",
       "Online shops that are paid at checkout",
     ],
+    ...NO_TARGETS,
   },
   posts: [
     {
@@ -687,6 +697,7 @@ const jobMonitor: LabelledBatch = {
       "Companies that must install everything in their own data centre",
       "Coursework",
     ],
+    ...NO_TARGETS,
   },
   posts: [
     {
@@ -973,4 +984,114 @@ Fallowquill, a software company with 16 developers, has raised 3 million from tw
   ],
 };
 
-export const labelledBatches: readonly LabelledBatch[] = [rotaPlanner, invoiceChaser, jobMonitor];
+const officeTimekeeper: LabelledBatch = {
+  product: {
+    name: "Hourheron",
+    url: "https://hourheron.example",
+    description:
+      "Time tracking for architecture and design offices. Everyone books hours on a project phase in seconds, and the office sees which projects run over their fee before it is too late.",
+    offer: "Free for 30 days, then 7 euros a month per person. We import your open projects.",
+    icp: "People who run small architecture and design offices, bill by project phase and do not know until the end whether a project made money",
+    competitors: [
+      { name: "Phasewren", domain: "phasewren.example", linkedinUrl: null, xHandle: null },
+    ],
+    painPoints: [
+      "Hours are written down at the end of the month from memory",
+      "Nobody sees that a project runs over its fee",
+      "Timesheets sit in one spreadsheet per person",
+    ],
+    exclusions: ["Construction site workers"],
+    targetTitles: ["Founder", "Managing director", "Office manager"],
+    targetIndustries: ["Architecture and construction", "Design"],
+    targetLocations: ["Germany", "Austria"],
+    targetCompanyTypes: ["Private company"],
+    targetCompanySizes: ["1-10", "11-50"],
+  },
+  posts: [
+    {
+      daysOld: 1,
+      label: { kind: "asking", lead: true },
+      signal: {
+        id: "hours-01",
+        source: "linkedin",
+        kind: "asking",
+        authorHeadline: "Founder of Studio Fernloft, 14 people, architecture, Hamburg",
+        companyName: "Studio Fernloft",
+        text: `We just closed a school project and found out in the last week that it had eaten 300 hours more than the fee covers. Our timesheets are fourteen spreadsheets that nobody fills in before the 30th.
+
+Which time tracking do other architecture offices use? It has to know project phases, and I want to have it running by January.`,
+      },
+    },
+    {
+      daysOld: 2,
+      label: { kind: "asking", lead: false },
+      signal: {
+        id: "hours-02",
+        source: "linkedin",
+        kind: "asking",
+        authorHeadline: "Office manager at Brackwell Architects, 22 people, Chicago, United States",
+        companyName: "Brackwell Architects",
+        text: `Architecture people: what do you use to track hours per project phase? Ours are in one spreadsheet per person and we only see that a job ran over once it is billed. We have a budget and want to switch this quarter.`,
+      },
+    },
+    {
+      daysOld: 3,
+      label: { kind: "complaining", lead: false },
+      signal: {
+        id: "hours-03",
+        source: "linkedin",
+        kind: "complaining",
+        authorHeadline:
+          "Managing director at Quarrymoor Planning Group, 4,200 employees, Munich, Germany",
+        companyName: "Quarrymoor Planning Group",
+        text: `Every month the same: 4,200 people, eleven timesheet systems, and I learn in March that a project from last autumn lost money. We are looking for one tool for hours by project phase, for the whole group. Recommendations are welcome.`,
+      },
+    },
+    {
+      daysOld: 2,
+      label: { kind: "asking", lead: false },
+      signal: {
+        id: "hours-04",
+        source: "linkedin",
+        kind: "asking",
+        authorHeadline: "Receptionist at a design office of 25, Cologne, Germany",
+        companyName: null,
+        text: `Is there a simple app to write down my hours? I keep forgetting when I came in, and our spreadsheet is a pain on the phone. Something small and only for me would do, the office has its own way.`,
+      },
+    },
+    {
+      daysOld: 4,
+      label: { kind: "complaining", lead: true },
+      signal: {
+        id: "hours-05",
+        source: "linkedin",
+        kind: "complaining",
+        authorHeadline:
+          "Partner and head of the office at Lindquill Architektur, 30 people, Vienna",
+        companyName: "Lindquill Architektur",
+        text: `I tried Phasewren for two months. It wants a manager to approve every single entry, so my team stopped booking hours and I am back to guessing whether the hospital project still pays. I need something people fill in by themselves, with the fee per phase next to it.`,
+      },
+    },
+    {
+      daysOld: 1,
+      label: { kind: "asking", lead: true },
+      signal: {
+        id: "hours-06",
+        source: "reddit",
+        kind: "asking",
+        authorHeadline: null,
+        companyName: null,
+        text: `We are a small architecture office and I'm fed up with reconstructing everyone's hours from calendars at the end of the month. Two projects went over the fee this year and we noticed far too late.
+
+What do you use to track time by project phase? Paying for it is fine, it just has to be quick for the team.`,
+      },
+    },
+  ],
+};
+
+export const labelledBatches: readonly LabelledBatch[] = [
+  rotaPlanner,
+  invoiceChaser,
+  jobMonitor,
+  officeTimekeeper,
+];

@@ -1,7 +1,10 @@
 import { type Product, type Signal, SignalKind, type SignalSource } from "@huglead/db";
-import { competitorDomain, textTerms } from "../fingerprint.js";
+import { competitorDomain, containsPhrase, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { BUYER_KINDS, BUYER_SOURCES } from "../profile/searches.js";
+import { companyTerms } from "../targeting/company-name.js";
+import { isExcludedCompany, isExcludedWebsite } from "../targeting/exclusions.js";
+import { hasTargets, type Targets } from "../targeting/targets.js";
 
 export type FilterReason =
   | "too_old"
@@ -23,7 +26,7 @@ export type FilterableSignal = Pick<
   | "text"
 >;
 
-export type FilterProfile = Pick<Product, "competitors" | "exclusions" | "name" | "url">;
+export type FilterProfile = Pick<Product, "competitors" | "exclusions" | "name" | "url"> & Targets;
 
 interface Company {
   domain: string | null;
@@ -103,13 +106,6 @@ const JOB_LINES: ReadonlySet<string> = new Set([
 const MIN_JOB_LINES = 3;
 const MIN_JOB_AD_LENGTH = 1000;
 
-export function containsPhrase(terms: readonly string[], phrase: readonly string[]): boolean {
-  return (
-    phrase.length > 0 &&
-    terms.some((_, start) => phrase.every((term, offset) => terms[start + offset] === term))
-  );
-}
-
 function isWithinDomain(value: string | null, domain: string | null): boolean {
   const host = competitorDomain(value);
   return host !== null && domain !== null && `.${host}`.endsWith(`.${domain}`);
@@ -120,18 +116,29 @@ function isNamed(companyName: string | null, name: readonly string[]): boolean {
   return terms.length === name.length && containsPhrase(terms, name);
 }
 
-function worksAt(headline: string | null, name: readonly string[]): boolean {
+function jobsIn(headline: string | null, termsOf: (piece: string) => string[]): string[][] {
   return (headline ?? "")
     .split(HEADLINE_SEPARATORS)
-    .map((piece) => textTerms(piece.replaceAll("@", " at ")))
-    .some(
-      (terms) =>
-        !terms.some((term) => NOT_STAFF_TERMS.has(term)) &&
-        terms.some(
-          (term, index) =>
-            WORK_TERMS.has(term) && containsPhrase(terms.slice(index + 1), ["at", ...name]),
-        ),
-    );
+    .map((piece) => termsOf(piece.replaceAll("@", " at ")))
+    .filter((terms) => !terms.some((term) => NOT_STAFF_TERMS.has(term)))
+    .flatMap((terms) => {
+      const job = terms.findIndex((term) => WORK_TERMS.has(term));
+      return job === -1 ? [] : [terms.slice(job)];
+    });
+}
+
+function worksAt(headline: string | null, name: readonly string[]): boolean {
+  return jobsIn(headline, textTerms).some((job) => containsPhrase(job, ["at", ...name]));
+}
+
+function isEmployedBy(headline: string | null, company: string): boolean {
+  const name = companyTerms(company);
+  const employer = ["at", ...name].join(" ");
+
+  return (
+    name.length > 0 &&
+    jobsIn(headline, companyTerms).some((job) => job.slice(-name.length - 1).join(" ") === employer)
+  );
 }
 
 function belongsTo(signal: FilterableSignal, { domain, name }: Company): boolean {
@@ -168,10 +175,15 @@ function hasExcludedWord(
   { authorHeadline, companyName, text }: FilterableSignal,
   exclusions: readonly string[],
 ): boolean {
-  const fields = [text, authorHeadline ?? "", companyName ?? ""].map(textTerms);
-  const phrases = exclusions.map(textTerms);
+  const fields = [text, authorHeadline ?? ""].map(textTerms);
 
-  return phrases.some((phrase) => fields.some((terms) => containsPhrase(terms, phrase)));
+  return (
+    exclusions.some(
+      (exclusion) =>
+        fields.some((terms) => containsPhrase(terms, textTerms(exclusion))) ||
+        isEmployedBy(authorHeadline, exclusion),
+    ) || isExcludedCompany(companyName, exclusions)
+  );
 }
 
 function isVendorPromotion({ kind, text }: FilterableSignal): boolean {
@@ -236,7 +248,10 @@ export function findFilterReason(
     return "competitor_employee";
   }
 
-  if (hasExcludedWord(signal, product.exclusions)) {
+  if (
+    hasExcludedWord(signal, product.exclusions) ||
+    (hasTargets(product) && isExcludedWebsite(signal.companyDomain, product.exclusions))
+  ) {
     return "excluded_word";
   }
 

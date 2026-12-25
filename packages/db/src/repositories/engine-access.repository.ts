@@ -31,7 +31,8 @@ function accessColumns(countedLeads: Prisma.Sql): Prisma.Sql {
     p."onboardingStep" IS NOT NULL AS "isOnboarding",
     ${paysSql} AS "isPaying", ${neverPaidSql} AS "hasNeverPaid",
     CASE WHEN ${paysSql} THEN 0 ELSE (
-      SELECT count(*) FROM "lead" l WHERE l."productId" = p."id" ${countedLeads}
+      SELECT count(*) FROM "lead" l
+      WHERE l."productId" = p."id" AND l."status" <> 'hidden' ${countedLeads}
     ) END AS "leadCount"
   `;
 }

@@ -25,6 +25,7 @@ const LEVEL_TERMS: ReadonlySet<string> = new Set(
 );
 const NOTHING_STATED: StatedDetails = { industry: null, location: null };
 const PLACE_ALIASES: ReadonlyMap<string, string[]> = new Map([
+  ["gb", ["united", "kingdom"]],
   ["uk", ["united", "kingdom"]],
   ["us", ["united", "states"]],
   ["usa", ["united", "states"]],

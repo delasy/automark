@@ -57,6 +57,7 @@ export type { StorageKeys } from "./storage-keys.constant.js";
 export { success } from "./success.constant.js";
 export type { SuccessMessage } from "./success.constant.js";
 export {
+  companyLegalForms,
   companySizes,
   companyTypes,
   targetCountries,

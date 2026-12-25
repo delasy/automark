@@ -2,6 +2,7 @@ import { LeadStatusSchema, type LeadListDto } from "@huglead/shared/dtos";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  countFoundLeads,
   isFindingLeads,
   leadsHref,
   leadStatusFilters,
@@ -16,6 +17,7 @@ const NO_LEADS = {
   meeting: 0,
   won: 0,
   rejected: 0,
+  hidden: 0,
 };
 
 describe("the address of the leads page", () => {
@@ -70,6 +72,23 @@ describe("isFindingLeads", () => {
   });
 });
 
+describe("countFoundLeads", () => {
+  it("counts every lead but the rejected and the hidden ones", () => {
+    const counts = {
+      new: 1,
+      ready: 2,
+      contacted: 4,
+      replied: 8,
+      meeting: 16,
+      won: 32,
+      rejected: 64,
+      hidden: 128,
+    };
+
+    expect(countFoundLeads({ counts })).toBe(63);
+  });
+});
+
 describe("leadStatusFilters", () => {
   it.each<{
     counts: Partial<LeadListDto["counts"]>;
@@ -90,6 +109,12 @@ describe("leadStatusFilters", () => {
       counts: { rejected: 2 },
       shown: null,
       expected: ["rejected"],
+    },
+    {
+      when: "some leads don't match the targeting",
+      counts: { hidden: 2, ready: 1, rejected: 1 },
+      shown: null,
+      expected: ["ready", "rejected", "hidden"],
     },
     {
       when: "the open status has just lost its last lead",

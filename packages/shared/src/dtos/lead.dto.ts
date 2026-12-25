@@ -7,7 +7,7 @@ import {
 } from "@huglead/storage-values";
 import * as z from "zod";
 
-export { LeadStatusSchema, RejectionCodeSchema } from "@huglead/storage-values";
+export { foundLeadStatuses, LeadStatusSchema, RejectionCodeSchema } from "@huglead/storage-values";
 export type {
   LeadStatus,
   MessageChannel,

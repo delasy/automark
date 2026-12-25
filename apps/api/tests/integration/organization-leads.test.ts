@@ -56,6 +56,7 @@ const NO_LEADS: Record<LeadStatus, number> = {
   meeting: 0,
   won: 0,
   rejected: 0,
+  hidden: 0,
 };
 
 let organization: OrganizationRoster;
@@ -236,11 +237,12 @@ describe("listing an organization's leads (integration)", () => {
     await expect(readList()).resolves.toMatchObject({ leads: [{ company }] });
   });
 
-  it("leaves rejected leads out unless they are asked for, and counts every status", async () => {
+  it("leaves rejected and hidden leads out unless they are asked for, and counts every status", async () => {
     await seedLeads(product, 2, "ready");
     await seedLeads(product, 1, "contacted");
     await seedLeads(product, 3, "rejected");
-    const counts = { ...NO_LEADS, ready: 2, contacted: 1, rejected: 3 };
+    await seedLeads(product, 2, "hidden");
+    const counts = { ...NO_LEADS, ready: 2, contacted: 1, rejected: 3, hidden: 2 };
 
     const statusesOf = async (query: string) => {
       const list = await readList(query);
@@ -255,6 +257,10 @@ describe("listing an organization's leads (integration)", () => {
     await expect(statusesOf("?status=rejected")).resolves.toEqual({
       total: 3,
       statuses: ["rejected", "rejected", "rejected"],
+    });
+    await expect(statusesOf("?status=hidden")).resolves.toEqual({
+      total: 2,
+      statuses: ["hidden", "hidden"],
     });
     await expect(statusesOf("?status=won")).resolves.toEqual({ total: 0, statuses: [] });
   });
@@ -501,7 +507,7 @@ describe("one lead (integration)", () => {
     ]);
   });
 
-  it.each(["new", "replied", "won", "rejected"] as const)(
+  it.each(["new", "hidden", "replied", "won", "rejected"] as const)(
     "changes nothing when a %s lead is marked as sent",
     async (status) => {
       const { id } = await seedLead(product, { lead: { status } });
@@ -732,6 +738,7 @@ describe("who may see leads (integration)", () => {
     await seedLeads(product, 2, "ready");
     await seedLeads(product, 1, "contacted");
     await seedLeads(product, 2, "rejected");
+    await seedLeads(product, 2, "hidden");
     await endPlan(organization);
 
     const list = await web(organization.owner, "GET", leadsPath(organization));

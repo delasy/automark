@@ -87,6 +87,7 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
       return paidOnly(await engineAccess.ofLead(message.leadId));
     case "searches.extend":
     case "events.plan":
+    case "targeting.apply":
       return paidOnly(await engineAccess.ofProduct(message.productId));
     case "digest.send":
       return "paid";

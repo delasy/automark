@@ -129,7 +129,11 @@ export function hasSameWords(left: string, right: string): boolean {
   return textTerms(left).join(" ") === textTerms(right).join(" ");
 }
 
-export async function lookUpCompanyDomain(name: string, productId: string): Promise<string | null> {
+export async function lookUpCompanyDomain(
+  name: string,
+  productId: string,
+  isSameName = hasSameWords,
+): Promise<string | null> {
   if (name.length < BRAND_NAME_MIN_LENGTH || name.length > BRAND_NAME_MAX_LENGTH) {
     return null;
   }
@@ -137,9 +141,7 @@ export async function lookUpCompanyDomain(name: string, productId: string): Prom
   try {
     const brand = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
 
-    return hasSameWords(brand?.name ?? "", name)
-      ? publicCompetitorDomain(brand?.domain ?? "")
-      : null;
+    return isSameName(brand?.name ?? "", name) ? publicCompetitorDomain(brand?.domain ?? "") : null;
   } catch (err) {
     if (!isUnknownBrand(err)) {
       reportError(err, { extra: { phase: "signal_company", productId } });

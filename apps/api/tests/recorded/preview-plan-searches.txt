@@ -1,0 +1,4 @@
+{"source":"linkedin","kind":"complaining","spec":{"type":"phrase","phrase":"late payments hurt studios"},"origin":"planned","isLive":true}
+{"source":"reddit","kind":"asking","spec":{"type":"phrase","phrase":"how do you chase invoices"},"origin":"planned","isLive":true}
+{"source":"reddit","kind":"complaining","spec":{"type":"phrase","phrase":"clients never pay on time"},"origin":"planned","isLive":true}
+{"source":"x","kind":"describing","spec":{"type":"phrase","phrase":"still waiting for payment"},"origin":"planned","isLive":true}

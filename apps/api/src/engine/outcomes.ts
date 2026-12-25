@@ -13,11 +13,11 @@ const UPDATE_TRIES = 3;
 const AFTER_UPDATE = { delaySeconds: 10 };
 
 const APPLIES_FROM = {
-  contacted: ["new", "ready", "rejected"],
-  replied: ["new", "ready", "rejected", "contacted"],
-  meeting: ["new", "ready", "rejected", "contacted", "replied"],
-  won: ["new", "ready", "rejected", "contacted", "replied", "meeting"],
-  rejected: ["new", "ready", "contacted", "replied", "meeting", "won"],
+  contacted: ["new", "hidden", "ready", "rejected"],
+  replied: ["new", "hidden", "ready", "rejected", "contacted"],
+  meeting: ["new", "hidden", "ready", "rejected", "contacted", "replied"],
+  won: ["new", "hidden", "ready", "rejected", "contacted", "replied", "meeting"],
+  rejected: ["new", "hidden", "ready", "contacted", "replied", "meeting", "won"],
 } as const satisfies Partial<Record<LeadStatus, readonly LeadStatus[]>>;
 const FORWARD_STEPS: readonly LeadEventType[] = ["contacted", "replied", "meeting", "won"];
 

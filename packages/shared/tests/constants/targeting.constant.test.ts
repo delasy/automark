@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  companyLegalForms,
   targetCountries,
   targetLocations,
   targetRegions,
@@ -17,5 +18,12 @@ describe("target locations", () => {
 
     expect(new Set(codes).size).toBe(codes.length);
     expect(codes.filter((code) => regionNames.of(code) === undefined)).toEqual([]);
+  });
+});
+
+describe("company legal forms", () => {
+  it("are listed once, in small letters and without the dots and spaces of a typed name", () => {
+    expect(new Set(companyLegalForms).size).toBe(companyLegalForms.length);
+    expect(companyLegalForms.filter((form) => /[\s.,]|\p{Lu}/u.test(form))).toEqual([]);
   });
 });

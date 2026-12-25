@@ -32,6 +32,13 @@ export function textTerms(text: string): string[] {
   return Array.from(normalized.matchAll(TERMS), ([term]) => term);
 }
 
+export function containsPhrase(terms: readonly string[], phrase: readonly string[]): boolean {
+  return (
+    phrase.length > 0 &&
+    terms.some((_, start) => phrase.every((term, offset) => terms[start + offset] === term))
+  );
+}
+
 export function hasWords(text: string | null): boolean {
   return text !== null && textTerms(text).length > 0;
 }

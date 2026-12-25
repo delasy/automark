@@ -68,6 +68,7 @@ describe("consumeEngineBatch", () => {
         "lead.enrich": load,
         "lead.draft": load,
         "rejection.changed": load,
+        "targeting.apply": load,
         "digest.send": load,
       },
     );

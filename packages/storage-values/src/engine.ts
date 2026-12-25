@@ -47,9 +47,14 @@ export const LeadStatusSchema = z.enum([
   "meeting",
   "won",
   "rejected",
+  "hidden",
 ]);
 export type LeadStatus = z.infer<typeof LeadStatusSchema>;
 export const LeadStatus = LeadStatusSchema.enum;
+export const foundLeadStatuses: readonly LeadStatus[] = LeadStatusSchema.exclude([
+  "rejected",
+  "hidden",
+]).options;
 
 export const RejectionCodeSchema = z.enum(["wrong_role", "wrong_industry", "wrong_location"]);
 export type RejectionCode = z.infer<typeof RejectionCodeSchema>;
