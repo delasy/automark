@@ -1,0 +1,23 @@
+apps/web/src/components/landing/LandingClosing.tsx
+  s_057521c6df777f::t_bef662144f6dc7 14,34-43
+apps/web/src/components/landing/photos/README.md
+  s_057521c6df777f::t_dda5174b1b3846 5-14,21-26
+apps/web/tests/landing.spec.ts
+  s_057521c6df777f::t_fcdc552a157f04 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a68d19ba1f7ba27a7cbd02d118f57ec1fa7ca1b",
+  "prompts": {},
+  "sessions": {
+    "s_057521c6df777f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c7fa953-62eb-4978-8361-e1a3f62de557",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
