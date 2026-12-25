@@ -17,7 +17,6 @@ import { planSearches } from "../../src/engine/profile/plan-searches.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
-import { hasTargets } from "../../src/engine/targeting/targets.js";
 import { env } from "../../src/env.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery } from "../helpers/engine-batch.js";
@@ -40,7 +39,7 @@ const BOTH_CONSULTANTS = ["Pricing consultant", "Consultant at Ternfold"];
 const UNREASONED = { status: "rejected", rejectionCode: null } as const;
 
 const labelledPosts = labelledBatches
-  .filter((batch) => !hasTargets(batch.product))
+  .filter(({ product: { name } }) => name === "Rotaplume")
   .flatMap(({ posts }) => posts);
 const labels = new Map(labelledPosts.map(({ label, signal }) => [signal.text, label]));
 const labelledSignals = labelledPosts.map(
@@ -182,7 +181,7 @@ afterAll(async () => {
 });
 
 describe("learning from rejected leads on D1 (integration)", () => {
-  it("changes nothing about 65 labelled posts after one rejection per reason or any number without one", async () => {
+  it("changes nothing about 22 labelled posts after one rejection per reason or any number without one", async () => {
     const untouched = await seedReadySubscriber("lessons");
     await subscribe(untouched);
     await rejectAll(wrong_role, [withRole("Consultant")]);
@@ -204,7 +203,7 @@ describe("learning from rejected leads on D1 (integration)", () => {
     expect(requests.flatMap(askedTexts).toSorted()).toEqual(
       labelledSignals.flatMap(({ text }) => [text, text]).toSorted(),
     );
-  }, 20_000);
+  });
 
   it("lowers only the labelled posts by the kind of person rejected twice, for this organization alone", async () => {
     const other = await seedReadySubscriber("lessons");

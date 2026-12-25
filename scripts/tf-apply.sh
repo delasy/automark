@@ -42,6 +42,7 @@ cd "$root" || fail "cd $root"
 
 tfvars="$main/$ENV_DIR/terraform.tfvars"
 [ -r "$tfvars" ] || fail "no credentials file at $tfvars"
+[ -n "${AWS_PROFILE:-}" ] || fail "AWS_PROFILE is not set: pass the ~/.aws/credentials profile that holds the Terraform state bucket's keys (README, Production checklist, step 2); found: $(sed -nE 's/^\[(.+)\]$/\1/p' ~/.aws/credentials 2>/dev/null | paste -sd, - | sed 's/,/, /g')"
 
 exec 9>"$common/factory-terraform.lock"
 flock -w 1800 9 || fail "another tf-apply held the lock for 30 minutes"

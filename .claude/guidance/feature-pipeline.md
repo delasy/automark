@@ -27,7 +27,7 @@ Each subagent runs the gates for what it touched, and fixes what they report:
 
 - Every touched workspace: `./dx.sh bun run turbo run type-check lint --filter=<pkg>`.
 - Tests it added or changed: `./dx.sh bun run --cwd <workspace> vitest run <files>` (the `test` script adds coverage, whose thresholds fail on a partial run); Playwright specs: `./dx.sh bun run build`, then `./dx.sh bun run --cwd apps/web playwright test <files>` (it boots its own servers on the dev ports, so stop any dev stack first).
-- `packages/iac`: `./dx.sh bun run --cwd packages/iac format`, then `./dx.sh bun run turbo run type-check --filter=@huglead/iac`; `$S/tf-apply.sh --plan-only {name}` when a plan matters.
+- `packages/iac`: `./dx.sh bun run --cwd packages/iac format`, then `./dx.sh bun run turbo run type-check --filter=@huglead/iac`; `AWS_PROFILE=<profile> $S/tf-apply.sh --plan-only {name}` when a plan matters.
 - Workflows: `./dx.sh actionlint -pyflakes=`. Shell scripts: `./dx.sh shellcheck <files>` and `bash -n`.
 - The commit hook (`commit-push.sh`) then runs type-check, lint and the affected unit tests; CI runs the rest.
 
@@ -52,7 +52,7 @@ A stop sets `.status stopped` and `.stop_reason "<phase>: <line>"`, releases a h
 
 ## Infra apply
 
-Only when the branch changes `packages/iac/`. Before the merge: `$S/release-lock.sh acquire {name}`, then `$S/tf-apply.sh --pre-deploy {name}` (needs the lock, HEAD at the PR head and its checks green). After the deploy: `$S/sync-main.sh --fresh {name}`, `$S/tf-apply.sh {name}` (the full apply at `origin/main`), `$S/release-lock.sh release {name}`, then `$S/tf-apply.sh --dev {name}`. Plan output holds secrets: never paste it into a PR or log.
+Only when the branch changes `packages/iac/`. Before the merge: `$S/release-lock.sh acquire {name}`, then `AWS_PROFILE=<profile> $S/tf-apply.sh --pre-deploy {name}` (needs the lock, HEAD at the PR head and its checks green). After the deploy: `$S/sync-main.sh --fresh {name}`, `AWS_PROFILE=<profile> $S/tf-apply.sh {name}` (the full apply at `origin/main`), `$S/release-lock.sh release {name}`, then `AWS_PROFILE=<profile> $S/tf-apply.sh --dev {name}`. Plan output holds secrets: never paste it into a PR or log.
 
 ## Never
 
