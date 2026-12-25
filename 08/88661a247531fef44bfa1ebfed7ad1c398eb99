@@ -1,0 +1,22 @@
+apps/web/tests/support/organization-product.ts
+  s_c8ce0f90135e56::t_1b091c27a9cab2 1,29-37
+  s_c8ce0f90135e56::t_d060accb6ea770 38
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_1b091c27a9cab2 49,392,396,501
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0888661a247531fef44bfa1ebfed7ad1c398eb99",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
