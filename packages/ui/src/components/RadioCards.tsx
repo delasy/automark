@@ -2,7 +2,7 @@
 
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "../utils.js";
 import { ErrorMessage, Field, Label } from "./Field.js";
 
@@ -29,6 +29,8 @@ export function RadioCards({
   options,
   value,
 }: Readonly<RadioCardsProps>) {
+  const id = useId();
+
   return (
     <Field invalid={error !== undefined}>
       <Label nativeLabel={false} render={<span />}>
@@ -41,6 +43,8 @@ export function RadioCards({
       >
         {options.map((option) => (
           <Radio.Root
+            aria-describedby={`${id}-${option.value}-description`}
+            aria-labelledby={`${id}-${option.value}-label`}
             className={cn(
               "group/radio flex cursor-pointer items-start gap-2.75 rounded-control bg-bg-control",
               "px-3.5 py-3 ring ring-border-strong hover:ring-control-line",
@@ -62,8 +66,15 @@ export function RadioCards({
               <span className="size-1.75 rounded-full bg-accent-fg not-group-data-checked/radio:hidden" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm/5 font-medium text-fg">{option.label}</span>
-              <span className="text-dense/4.5 text-fg-muted">{option.description}</span>
+              <span className="text-sm/5 font-medium text-fg" id={`${id}-${option.value}-label`}>
+                {option.label}
+              </span>
+              <span
+                className="text-dense/4.5 text-fg-muted"
+                id={`${id}-${option.value}-description`}
+              >
+                {option.description}
+              </span>
             </span>
           </Radio.Root>
         ))}

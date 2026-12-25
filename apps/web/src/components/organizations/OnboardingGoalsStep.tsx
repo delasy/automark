@@ -73,6 +73,7 @@ export function OnboardingGoalsStep({
       description="They shape the messages we write for you."
       heading="Goals"
       progress={progress}
+      wide
     >
       <form className="flex flex-col gap-5" noValidate onSubmit={onSubmit}>
         <Controller

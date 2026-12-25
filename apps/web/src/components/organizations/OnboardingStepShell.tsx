@@ -20,6 +20,7 @@ interface OnboardingStepShellProps {
   heading: string;
   narrow?: boolean;
   progress?: OnboardingProgressState | null;
+  wide?: boolean;
 }
 
 export const stepPageClassName = cn(
@@ -41,10 +42,17 @@ export function OnboardingStepShell({
   heading,
   narrow = false,
   progress = null,
+  wide = false,
 }: Readonly<OnboardingStepShellProps>) {
   return (
     <div className={stepPageClassName}>
-      <div className={cn(stepColumnClassName, aside === undefined ? null : "lg:max-w-215")}>
+      <div
+        className={cn(
+          stepColumnClassName,
+          wide ? "max-w-160" : null,
+          aside === undefined ? null : "lg:max-w-215",
+        )}
+      >
         <LogoTile className={stepTileClassName} />
         {progress === null ? null : <OnboardingProgress progress={progress} />}
 

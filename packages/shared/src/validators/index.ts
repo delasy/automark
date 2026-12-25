@@ -50,6 +50,7 @@ export type {
 } from "./organization.validator.js";
 export {
   SaveOnboardingStepBodySchema,
+  SeedProductE2eBodySchema,
   StartAnalysisBodySchema,
   StartManualProfileBodySchema,
   UpdateProductBodySchema,
@@ -57,6 +58,7 @@ export {
 } from "./product.validator.js";
 export type {
   SaveOnboardingStepBody,
+  SeedProductE2eBody,
   StartAnalysisBody,
   StartManualProfileBody,
   UpdateProductBody,

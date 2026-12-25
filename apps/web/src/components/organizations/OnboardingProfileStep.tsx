@@ -71,6 +71,7 @@ export function OnboardingProfileStep({
       description="We use it to find your leads and to write your messages."
       heading={isPrefilled ? "Check your company profile" : "Describe your company"}
       progress={progress}
+      wide
     >
       <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
         {unreadWebsite === null ? null : (
@@ -106,6 +107,7 @@ export function OnboardingProfileStep({
                   onValueChange={(industry) => field.onChange(industry ?? "")}
                   options={industryOptions(field.value)}
                   placeholder="Choose one"
+                  size="roomy"
                   value={field.value === "" ? null : field.value}
                 />
               )}

@@ -30,10 +30,17 @@ function optionalAccountSchema(schema: AccountSchema) {
     });
 }
 
+function requiredTextSchema(maxLength: number, missing: string) {
+  return z.string().trim().min(1, missing).pipe(visibleTextSchema(maxLength));
+}
+
 export const CompanyProfileFormSchema = z.object({
-  name: visibleTextSchema(productLimits.name.MAX_LENGTH),
+  name: requiredTextSchema(productLimits.name.MAX_LENGTH, "Enter your company's name"),
   industry: z.string().min(1, "Choose an industry"),
-  description: visibleTextSchema(productLimits.description.MAX_LENGTH),
+  description: requiredTextSchema(
+    productLimits.description.MAX_LENGTH,
+    "Describe what you sell and who it is for",
+  ),
   keyFeatures: writtenTextListSchema(productLimits.keyFeatures, "Add at least one key feature"),
   socialProof: writtenTextListSchema(productLimits.socialProof),
   companyLinkedinUrl: optionalAccountSchema(ownAccountSchemas.companyLinkedinUrl),

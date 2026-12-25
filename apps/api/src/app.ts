@@ -122,6 +122,7 @@ import {
 import { registerInviteTokenE2eRoute } from "./routes/invite-token-e2e.route.js";
 import { registerOrganizationAccessE2eRoute } from "./routes/organization-access-e2e.route.js";
 import { registerOrganizationLeadsE2eRoute } from "./routes/organization-leads-e2e.route.js";
+import { registerOrganizationProductE2eRoute } from "./routes/organization-product-e2e.route.js";
 import { registerContextDevWebhookRoute } from "./routes/webhooks-context-dev.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
 import { accountService } from "./services/account.service.js";
@@ -220,6 +221,7 @@ registerEmailE2eRoutes(baseApp);
 registerAccountE2eRoutes(baseApp);
 registerOrganizationAccessE2eRoute(baseApp);
 registerOrganizationLeadsE2eRoute(baseApp);
+registerOrganizationProductE2eRoute(baseApp);
 
 const accountDeps = { accountService };
 const avatarDeps = { avatarService };

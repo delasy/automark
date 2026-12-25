@@ -1,7 +1,10 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { e2e, errors, httpStatus } from "@huglead/shared/constants";
 import { ErrorResponseSchema } from "@huglead/shared/dtos";
-import type { SeedOrganizationSubscriptionE2eBody } from "@huglead/shared/validators";
+import type {
+  SeedOrganizationSubscriptionE2eBody,
+  SeedProductE2eBody,
+} from "@huglead/shared/validators";
 import type { MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +15,8 @@ const h = vi.hoisted(() => ({
   mockDeleteSubscription: vi.fn<(organizationId: string) => Promise<void>>(),
   mockCreateSubscription: vi.fn<(data: unknown) => Promise<unknown>>(),
   mockCreateProduct: vi.fn<(data: unknown) => Promise<boolean>>(),
+  mockFindProduct: vi.fn<(organizationId: string) => Promise<{ id: string } | null>>(),
+  mockUpdateProduct: vi.fn<(id: string, data: unknown) => Promise<unknown>>(),
   mockRequireOrganizationOwner: vi.fn<(c: unknown, organizationId: string) => Promise<unknown>>(),
   userLimits: [] as Array<[number, number]>,
 }));
@@ -23,7 +28,11 @@ vi.mock("@huglead/db", () => ({
       deleteByOrganizationId: h.mockDeleteSubscription,
       create: h.mockCreateSubscription,
     },
-    product: { createIfOrganizationHasNone: h.mockCreateProduct },
+    product: {
+      createIfOrganizationHasNone: h.mockCreateProduct,
+      findByOrganizationId: h.mockFindProduct,
+      update: h.mockUpdateProduct,
+    },
   },
 }));
 vi.mock("../../../src/middlewares/organization.middleware.js", () => ({
@@ -43,12 +52,15 @@ const { registerOrganizationAccessE2eRoute } =
   await import("../../../src/routes/organization-access-e2e.route.js");
 const { registerOrganizationLeadsE2eRoute } =
   await import("../../../src/routes/organization-leads-e2e.route.js");
+const { registerOrganizationProductE2eRoute } =
+  await import("../../../src/routes/organization-product-e2e.route.js");
 
 const ORGANIZATION_ID = "22222222-2222-4222-8222-222222222222";
 const FIXTURE_HEADERS = {
   [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
 };
 const PAST_DUE_SEED: SeedOrganizationSubscriptionE2eBody = { status: "past_due" };
+const FINISHED_SEED: SeedProductE2eBody = { state: "finished" };
 
 const owner: NonNullable<AppEnv["Variables"]["user"]> = {
   id: "u_owner",
@@ -62,12 +74,13 @@ const owner: NonNullable<AppEnv["Variables"]["user"]> = {
 
 interface GuardedRouteCase {
   segment: string;
-  body?: SeedOrganizationSubscriptionE2eBody;
+  body?: SeedOrganizationSubscriptionE2eBody | SeedProductE2eBody;
 }
 
 const SEED_ROUTE_CASES: ReadonlyArray<GuardedRouteCase> = [
   { segment: "lapsed" },
   { segment: "leads" },
+  { segment: "product", body: FINISHED_SEED },
   { segment: "subscription", body: PAST_DUE_SEED },
 ];
 
@@ -81,6 +94,7 @@ function makeApp(user: AppEnv["Variables"]["user"] = owner) {
   });
   registerOrganizationAccessE2eRoute(app);
   registerOrganizationLeadsE2eRoute(app);
+  registerOrganizationProductE2eRoute(app);
   return app;
 }
 
@@ -105,6 +119,7 @@ function expectNothingWritten(): void {
   expect(h.mockDeleteSubscription).not.toHaveBeenCalled();
   expect(h.mockCreateSubscription).not.toHaveBeenCalled();
   expect(h.mockCreateProduct).not.toHaveBeenCalled();
+  expect(h.mockUpdateProduct).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -114,6 +129,7 @@ beforeEach(() => {
   h.mockRequireOrganizationOwner.mockResolvedValue({});
   h.mockDeleteSubscription.mockResolvedValue(undefined);
   h.mockCreateSubscription.mockResolvedValue({});
+  h.mockFindProduct.mockResolvedValue(null);
 });
 
 describe.each(SEED_ROUTE_CASES)(
@@ -172,6 +188,43 @@ describe("PUT /api/e2e/organizations/:organizationId/subscription body", () => {
   ])("answers 400 and seeds nothing for %s", async (_label, body) => {
     await expectError(await makeApp().request(path, put(body)), 400, errors.INVALID_DATA);
     expectNothingWritten();
+  });
+});
+
+describe("PUT /api/e2e/organizations/:organizationId/product", () => {
+  const path = `/api/e2e/organizations/${ORGANIZATION_ID}/product`;
+
+  it("answers 400 and seeds nothing for a state it doesn't know", async () => {
+    await expectError(
+      await makeApp().request(path, put({ state: "paid" })),
+      400,
+      errors.INVALID_DATA,
+    );
+    expectNothingWritten();
+  });
+
+  it("moves one product from state to state", async () => {
+    for (const state of ["analyzing", "finished"]) {
+      const res = await makeApp().request(path, put({ state }));
+      expect(res.status).toBe(httpStatus.OK);
+    }
+
+    const [[analyzingId, analyzing] = [], [finishedId, finished] = []] =
+      h.mockUpdateProduct.mock.calls;
+    expect(finishedId).toBe(analyzingId);
+    expect(analyzing).toMatchObject({ onboardingStep: "website", status: "building" });
+    expect(finished).toMatchObject({ onboardingStep: null, status: "ready" });
+  });
+
+  it("changes the product the organization already has", async () => {
+    h.mockFindProduct.mockResolvedValue({ id: "described-by-hand" });
+
+    await makeApp().request(path, put({ state: "analyzing" }));
+
+    expect(h.mockUpdateProduct).toHaveBeenCalledExactlyOnceWith(
+      "described-by-hand",
+      expect.objectContaining({ status: "building" }),
+    );
   });
 });
 

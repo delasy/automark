@@ -1,0 +1,60 @@
+import { routes } from "@huglead/shared/constants";
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "../fixtures";
+
+export const TYPED_COMPANY = {
+  description: "We draw logos for cafes that open this year.",
+  feature: "Logos in a week",
+  industry: "Design",
+  name: "Fern & Co",
+} as const;
+
+export function websiteHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Start with your website", exact: true });
+}
+
+export function goalsHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Goals", exact: true });
+}
+
+export async function continueOnboarding(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+export async function startWithoutWebsite(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "I don't have a website", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Describe your company", exact: true }),
+  ).toBeVisible();
+}
+
+export async function describeCompany(page: Page): Promise<void> {
+  const nameField = page.getByLabel("Company name", { exact: true });
+  await expect(nameField).toHaveValue("");
+  await nameField.fill(TYPED_COMPANY.name);
+  await page.getByLabel("Industry", { exact: true }).click();
+  await page.getByRole("option", { name: TYPED_COMPANY.industry, exact: true }).click();
+  await page.getByLabel("Description and value proposition").fill(TYPED_COMPANY.description);
+  await page.getByLabel("Add key feature", { exact: true }).fill(TYPED_COMPANY.feature);
+  await continueOnboarding(page);
+}
+
+export async function chooseGoals(page: Page): Promise<void> {
+  await expect(goalsHeading(page)).toBeVisible();
+  await page.getByRole("radio", { name: "Book calls or demos", exact: true }).click();
+  await page.getByRole("radio", { name: "Direct", exact: true }).click();
+  await continueOnboarding(page);
+}
+
+export async function expectOnboardingStep(
+  page: Page,
+  organizationId: string,
+  step: string,
+): Promise<void> {
+  await expect(page).toHaveURL(
+    ({ pathname, searchParams }) =>
+      pathname === routes.onboarding &&
+      searchParams.get("organization") === organizationId &&
+      searchParams.get("step") === step,
+  );
+}

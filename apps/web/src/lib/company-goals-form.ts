@@ -5,10 +5,8 @@ import { writtenTextListSchema } from "./visible-text-list";
 
 export const CompanyGoalsFormSchema = z.object({
   painPoints: writtenTextListSchema(productLimits.painPoints),
-  campaignGoal: z
-    .string()
-    .pipe(z.enum(CampaignGoalSchema.enum, { error: "Choose what you want from an answer" })),
-  tone: z.string().pipe(z.enum(MessageToneSchema.enum, { error: "Choose how you want to sound" })),
+  campaignGoal: z.string().pipe(z.enum(CampaignGoalSchema.enum, { error: "Choose a goal" })),
+  tone: z.string().pipe(z.enum(MessageToneSchema.enum, { error: "Choose a tone" })),
 });
 
 export type CompanyGoalsFormValues = z.input<typeof CompanyGoalsFormSchema>;
