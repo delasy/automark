@@ -109,15 +109,15 @@ export async function dropJob(message: EngineMessage, now: Date = new Date()): P
 export async function runWithAccess(
   message: EngineMessage,
   work: () => Promise<void>,
-): Promise<void> {
+): Promise<boolean> {
   const now = new Date();
   const access = await accessOf(message, now);
 
   if (access === "none") {
     await dropJob(message, now);
-  } else if (access === "paid") {
-    await work();
-  } else {
-    await inUnpaidRun(access, work);
+    return false;
   }
+
+  await (access === "paid" ? work() : inUnpaidRun(access, work));
+  return true;
 }

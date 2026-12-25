@@ -11,6 +11,7 @@ import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
+  withLoggedRefusal,
 } from "./organization-route-common.js";
 import { requireSetupRequest } from "./organization-setup-request.js";
 
@@ -37,7 +38,7 @@ export const organizationProductKeywordSuggestionsHandler: RouteHandler<
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
   const request = await requireSetupRequest(c, organizationId);
-  const outcome = await keepAlive(keywordIdeasService.suggest(request));
+  const outcome = withLoggedRefusal(await keepAlive(keywordIdeasService.suggest(request)));
   const data =
     outcome.status === "found" ? { ...outcome, product: toProductDto(outcome.product) } : outcome;
 

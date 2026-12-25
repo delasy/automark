@@ -309,7 +309,9 @@ describe("the daily email on D1 (integration)", () => {
     expect(outcomes.get(`${product.organizationId}-1`)).toEqual({ retryAfterSeconds: 30 });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
       new Error("Resend send failed (validation_error): HTTP 422"),
-      { extra: { type: "digest.send", attempt: 1 } },
+      {
+        extra: { type: "digest.send", attempt: 1, organizationId: product.organizationId },
+      },
     );
 
     requests = answerFetch(RESEND_URL, () => Response.json({ id: "email-1" }));

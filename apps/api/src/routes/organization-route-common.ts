@@ -14,6 +14,7 @@ import {
 } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
+import { addRequestLineFields } from "../lib/request-timing.js";
 import {
   organizationNeedsOnboarding,
   organizationPlanService,
@@ -79,7 +80,17 @@ export const organizationOwnerOnlyResponse = {
   description: "Caller is not the organization owner",
 } as const;
 
+export function withLoggedRefusal<T extends { reason?: string; status: string }>(outcome: T): T {
+  if (outcome.reason !== undefined) {
+    addRequestLineFields({ refusal: outcome.reason });
+  }
+
+  return outcome;
+}
+
 export function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
+  withLoggedRefusal(outcome);
+
   return outcome.status === "started"
     ? { status: outcome.status, product: toProductDto(outcome.product) }
     : outcome;

@@ -12,6 +12,7 @@ import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
+  withLoggedRefusal,
 } from "./organization-route-common.js";
 import { requireSetupRequest } from "./organization-setup-request.js";
 
@@ -38,7 +39,7 @@ export const organizationCompaniesSearchHandler: RouteHandler<
   const { organizationId } = c.req.valid("param");
   const { query } = c.req.valid("query");
   const request = await requireSetupRequest(c, organizationId);
-  const data = await keepAlive(companySearchService.search(request, query));
+  const data = withLoggedRefusal(await keepAlive(companySearchService.search(request, query)));
 
   return c.json({ success: true, data }, httpStatus.OK);
 };

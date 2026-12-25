@@ -17,6 +17,7 @@ import {
   respondWith,
   settleBackgroundWork,
 } from "../helpers/cloudflare-workers.js";
+import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
 import { serveDurableObjects } from "../helpers/durable-objects.js";
 import { answerModel, modelInput } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
@@ -929,6 +930,15 @@ describe.each([
     await expect(costRows(productId)).resolves.toEqual([]);
   }
 
+  async function askLogged(asker: Asker): Promise<{ lines: string[]; res: Response }> {
+    let res = new Response();
+    const lines = await captureConsoleLines(async () => {
+      res = await ask(asker);
+    });
+
+    return { lines, res };
+  }
+
   async function expectRefusal(user: SessionTestUser | null): Promise<void> {
     const res = await ask(askerOf(user));
     expect(res.status).toBe(httpStatus.OK);
@@ -950,10 +960,13 @@ describe.each([
     routeFetch(searchUrl("acme"), async () => Promise.reject(timeout));
     answerModel({}, {}, { ideas: async () => Promise.reject(timeout) });
 
-    const res = await ask(owner);
+    const { lines, res } = await askLogged(owner);
     await settleBackgroundWork();
 
     await expect(res.json()).resolves.toEqual({ data: UNAVAILABLE, success: true });
+    expect(loggedLines(lines, "request")).toMatchObject([
+      { refusal: "unavailable", status: httpStatus.OK },
+    ]);
     expect(mockReportError).toHaveBeenCalledTimes(1);
     expect(reportedErrors()).toContain("did not answer within 25 seconds");
     await expect(costRows(productId)).resolves.toEqual([
