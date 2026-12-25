@@ -1,10 +1,10 @@
 ## Individual Contributor License Agreement (ICLA)
 
-Version 1.0, 24 December 2026
+Version 1.0, 25 December 2026
 
 Thank you for your interest in contributing to Huglead. This is an agreement between You and Aaron Delasy, an individual, or whoever takes over this Agreement under Section "Transfer" ("We" or "Us").
 
-The purpose of this contributor agreement ("Agreement") is to clarify and document the rights granted by contributors to Us. To make this document effective, please follow the instructions in [CONTRIBUTING.md](./CONTRIBUTING.md#sign-the-contributor-license-agreement).
+The purpose of this contributor agreement ("Agreement") is to clarify and document the rights granted by contributors to Us. To make this document effective, please follow the instructions in [CONTRIBUTING.md](https://github.com/huglead/huglead/blob/main/CONTRIBUTING.md#sign-the-contributor-license-agreement).
 
 ### Preamble
 
@@ -119,7 +119,7 @@ You grant Us the rights in this Agreement in return for Our promises in it, incl
 
 ### Term
 
-This Agreement shall come into effect upon Your acceptance of the terms and conditions, and covers every Contribution You Submit before or after that. You accept and sign it by posting the comment given in [CONTRIBUTING.md](./CONTRIBUTING.md#sign-the-contributor-license-agreement) with Your full name. A later version applies to You only if You accept it.
+This Agreement shall come into effect upon Your acceptance of the terms and conditions, and covers every Contribution You Submit before or after that. You accept and sign it either by entering Your full name and agreeing on the signing page linked from Your pull request, or by posting the comment given in [CONTRIBUTING.md](https://github.com/huglead/huglead/blob/main/CONTRIBUTING.md#sign-the-contributor-license-agreement) with Your full name. Both count equally. A later version applies to You only if You accept it.
 
 This Agreement shall apply for the term of the copyright and patents licensed here. However, You shall have the right to terminate the Agreement if We do not fulfill the obligations as set forth in Section "License obligations by Us" and do not put this right within 60 days after You notify Us in writing. Such termination must be made in writing.
 
