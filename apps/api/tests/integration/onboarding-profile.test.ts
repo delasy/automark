@@ -29,6 +29,7 @@ import {
   SCRAPE_URL,
   takeJobs,
   vendorFailure,
+  whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
@@ -1140,6 +1141,13 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
     const [first, second] = await Promise.all([startByHand(), startByHand()]);
 
     expect(first?.id).toBe(second?.id);
+  });
+
+  it("starts from what another request stored at the same moment", async () => {
+    await seedProduct({ offer: "", icp: "", status: "building" });
+    whileNextProductIsChanged(async () => startByHand());
+
+    await expect(startByHand()).resolves.toMatchObject({ offer: "", status: "ready" });
   });
 
   it("stops a running analysis, whose late answer changes nothing", async () => {
