@@ -2,8 +2,10 @@
 
 import { routes } from "@huglead/shared/constants";
 import { Link, Text } from "@huglead/ui";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useCanSwitchOrganizations } from "../../hooks/useOrganizations";
+import { opensWithoutPlan } from "../../lib/unpaid-access";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { AppPage } from "../shell/AppPage";
 import { AccessLockedNotice } from "./AccessLockedNotice";
@@ -17,8 +19,13 @@ export function RestrictedOrganizationAccessGuard({
   children,
 }: Readonly<RestrictedOrganizationAccessGuardProps>) {
   const organization = useActiveOrganization();
+  const pathname = usePathname();
 
-  if (organization.accessState === "normal" || organization.viewerRole === "owner") {
+  if (
+    organization.accessState === "normal" ||
+    organization.viewerRole === "owner" ||
+    opensWithoutPlan(pathname, organization.slug)
+  ) {
     return <>{children}</>;
   }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckIcon } from "@heroicons/react/24/outline";
 import NextLink from "next/link";
 import {
   type AnchorHTMLAttributes,
@@ -69,8 +68,6 @@ const sideStyles: Record<MenuPanelSide, string> = {
 const EXIT_KEYFRAMES = "popover-out";
 
 export function MenuItem(props: Readonly<MenuItemProps>) {
-  const selected = props.selected === true;
-
   const classes = cn(
     "flex min-h-9 w-full items-center gap-2.5 rounded-control-sm px-2.5 py-2 text-left text-sm/5",
     "no-underline [&>[data-slot=icon]]:size-4.5 [&>[data-slot=icon]]:shrink-0",
@@ -78,36 +75,30 @@ export function MenuItem(props: Readonly<MenuItemProps>) {
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
     "disabled:pointer-events-none disabled:opacity-45",
     toneStyles[props.tone ?? "default"],
-    selected ? "bg-accent-wash font-medium text-fg" : "",
+    props.selected === true
+      ? cn(
+          "bg-accent-tint font-medium text-fg",
+          "hover:bg-accent-tint focus-visible:bg-accent-tint",
+        )
+      : "",
     props.className,
   );
 
-  const content = (
-    <>
-      {props.children}
-      {selected ? (
-        <span className="ml-auto flex shrink-0">
-          <CheckIcon aria-hidden="true" className="size-4 text-accent" />
-        </span>
-      ) : null}
-    </>
-  );
-
   if ("href" in props && props.href !== undefined) {
-    const { children: _ch, className: _cn, href, ref, selected: _se, tone: _t, ...rest } = props;
+    const { children, className: _cn, href, ref, selected: _se, tone: _t, ...rest } = props;
 
     return (
       <NextLink className={classes} href={href} ref={ref} {...rest}>
-        {content}
+        {children}
       </NextLink>
     );
   }
 
-  const { children: _ch, className: _cn, ref, selected: _se, tone: _t, type, ...rest } = props;
+  const { children, className: _cn, ref, selected: _se, tone: _t, type, ...rest } = props;
 
   return (
     <button className={classes} ref={ref} type={type ?? "button"} {...rest}>
-      {content}
+      {children}
     </button>
   );
 }

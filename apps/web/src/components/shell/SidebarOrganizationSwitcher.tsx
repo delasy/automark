@@ -1,8 +1,17 @@
 "use client";
 
-import { ChevronUpDownIcon } from "@heroicons/react/24/outline";
+import { ChevronUpDownIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
+import { routes } from "@huglead/shared/constants";
 import type { OrganizationDto } from "@huglead/shared/dtos";
-import { ActionHint, Button, cn, MenuItem, MenuPanel, useDismissable } from "@huglead/ui";
+import {
+  ActionHint,
+  Button,
+  ButtonIcon,
+  cn,
+  MenuItem,
+  MenuPanel,
+  useDismissable,
+} from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { useOrganizations } from "../../hooks/useOrganizations";
@@ -35,21 +44,35 @@ function OrganizationSwitcherRow({
   const { ref, truncated } = useTruncatedText<HTMLAnchorElement>(organization.name);
 
   return (
-    <ActionHint className="flex flex-col" hint={truncated ? organization.name : null}>
-      <MenuItem
-        aria-current={active ? "true" : undefined}
-        className="gap-2"
-        href={href}
-        onClick={onNavigate}
-        ref={ref}
-        selected={active}
-      >
-        <span className="min-w-0 flex-1 truncate" data-truncates="">
-          {organization.name}
-        </span>
-        <OrganizationAccessChip accessState={organization.accessState} />
-      </MenuItem>
-    </ActionHint>
+    <li className="relative shrink-0">
+      <ActionHint className="flex flex-col" hint={truncated ? organization.name : null}>
+        <MenuItem
+          aria-current={active ? "true" : undefined}
+          className="h-9 gap-2 py-0 pr-10 pointer-coarse:h-11"
+          href={href}
+          onClick={onNavigate}
+          ref={ref}
+          selected={active}
+        >
+          <span className="min-w-0 flex-1 truncate" data-truncates="">
+            {organization.name}
+          </span>
+          <OrganizationAccessChip organization={organization} />
+        </MenuItem>
+      </ActionHint>
+
+      <ActionHint className="absolute inset-y-0 right-1 items-center" hint="Organization settings">
+        <ButtonIcon
+          aria-label={`${organization.name} settings`}
+          href={routes.organizationSettings(organization.slug)}
+          onClick={onNavigate}
+          prefetch={false}
+          variant="row"
+        >
+          <Cog6ToothIcon />
+        </ButtonIcon>
+      </ActionHint>
+    </li>
   );
 }
 
@@ -103,16 +126,30 @@ export function SidebarOrganizationSwitcher({
         </Button>
       </ActionHint>
 
-      <MenuPanel className="top-full left-0 z-30 mt-1 w-66 origin-top-left" open={open}>
-        {organizations?.map((organization) => (
-          <OrganizationSwitcherRow
-            active={organization.id === activeOrganization.id}
-            href={organizationSwitchHref(pathname, activeOrganization.slug, organization.slug)}
-            key={organization.id}
-            onNavigate={onNavigate}
-            organization={organization}
-          />
-        ))}
+      <MenuPanel
+        className={cn(
+          "top-full left-0 z-30 mt-1 max-h-[calc(100dvh-5rem-var(--consent-height,0px))] w-full",
+          "origin-top-left lg:w-66",
+        )}
+        open={open}
+      >
+        <ul
+          aria-label="Organizations"
+          className={cn(
+            "flex min-h-0 scrollbar-subtle flex-col gap-px overflow-x-hidden overflow-y-auto",
+            "overscroll-contain",
+          )}
+        >
+          {organizations?.map((organization) => (
+            <OrganizationSwitcherRow
+              active={organization.id === activeOrganization.id}
+              href={organizationSwitchHref(pathname, activeOrganization.slug, organization.slug)}
+              key={organization.id}
+              onNavigate={onNavigate}
+              organization={organization}
+            />
+          ))}
+        </ul>
       </MenuPanel>
     </div>
   );
