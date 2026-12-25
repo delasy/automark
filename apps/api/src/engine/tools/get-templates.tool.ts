@@ -22,6 +22,7 @@ function nextStep(ownTemplate: string | null, templateCount: number): string {
 }
 
 export const getTemplatesTool = defineTool({
+  action: "readMessages",
   name: "get_templates",
   title: "Get the message templates",
   description:

@@ -59,13 +59,14 @@ async function nextStepFor({
 export const getStartedInput = z.object({});
 
 export const getStarted = defineTool({
+  action: "readLeads",
   name: "get_started",
   title: "Get started",
   description:
     "Says where an organization on this Huglead account stands and the one next step. Call it first in every conversation; it changes nothing.",
   input: getStartedInput,
   hints: { readOnly: true, destructive: false },
-  handler: async ({ organizationId }) => {
+  handler: async ({ organizationId, role }) => {
     const [product, leads, searching] = await Promise.all([
       repositories.product.findByOrganizationId(organizationId),
       repositories.lead.countByStatus(organizationId),
@@ -75,6 +76,7 @@ export const getStarted = defineTool({
 
     return {
       plan: "active",
+      role,
       products:
         product === null
           ? []

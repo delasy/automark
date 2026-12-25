@@ -62,7 +62,7 @@ const WatchingSchema = z.object({
 let organization: ToolOrganization;
 
 async function newOrganization(name: string): Promise<ToolOrganization> {
-  return { organizationId: await seedOrganization(name), userId: "user-1" };
+  return { organizationId: await seedOrganization(name), role: "owner", userId: "user-1" };
 }
 
 async function startBuild(

@@ -11,6 +11,7 @@ export const confirmSetupInput = z.object({
 });
 
 export const confirmSetupTool = defineTool({
+  action: null,
   name: "confirm_setup",
   title: "Confirm a setup step",
   description:

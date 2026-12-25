@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { profileConstants } from "../../src/engine/profile/constants.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { getStarted } from "../../src/engine/tools/get-started.tool.js";
 import { manageBilling } from "../../src/engine/tools/manage-billing.tool.js";
 import { env } from "../../src/env.js";
@@ -13,12 +14,7 @@ const { prisma } = await import("@huglead/db");
 
 const TAG = `engine-tools-${randomUUID().slice(0, 8)}`;
 
-interface SeededOrganization {
-  organizationId: string;
-  userId: string;
-}
-
-async function paidOrganization(): Promise<SeededOrganization> {
+async function paidOrganization(): Promise<ToolOrganization> {
   const [organizationId, userId] = [randomUUID(), randomUUID()];
   await prisma.user.create({
     data: { id: userId, name: TAG, email: `${userId}@${TAG}.example`, emailVerified: true },
@@ -39,11 +35,11 @@ async function paidOrganization(): Promise<SeededOrganization> {
     },
   });
 
-  return { organizationId, userId };
+  return { organizationId, role: "owner", userId };
 }
 
 async function addProduct(
-  { organizationId }: SeededOrganization,
+  { organizationId }: Pick<ToolOrganization, "organizationId">,
   name: string,
   status: ProductStatus,
 ) {
@@ -61,7 +57,7 @@ async function addProduct(
 }
 
 async function addLeads(
-  { organizationId }: SeededOrganization,
+  { organizationId }: Pick<ToolOrganization, "organizationId">,
   productId: string,
   statuses: LeadStatus[],
 ): Promise<void> {
@@ -91,6 +87,7 @@ describe("get_started (integration)", () => {
   it("asks for a website when the organization has no product", async () => {
     await expect(getStarted.call(await paidOrganization(), {})).resolves.toEqual({
       plan: "active",
+      role: "owner",
       products: [],
       leads_ready: 0,
       next_step: expect.stringMatching(/website.*set_product/u),
@@ -131,6 +128,7 @@ describe("get_started (integration)", () => {
 
     await expect(getStarted.call(organization, {})).resolves.toEqual({
       plan: "active",
+      role: "owner",
       products: [{ product_id: id, name, website: url, status }],
       leads_ready: leadStatuses.filter((leadStatus) => leadStatus === "ready").length,
       next_step: expect.stringMatching(nextStep),
@@ -226,7 +224,7 @@ describe("manage_billing (integration)", () => {
     const [mine, theirs] = [await paidOrganization(), await paidOrganization()];
 
     await expect(
-      manageBilling.call({ organizationId: theirs.organizationId, userId: mine.userId }, {}),
+      manageBilling.call({ ...mine, organizationId: theirs.organizationId }, {}),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 });

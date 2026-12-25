@@ -140,7 +140,11 @@ beforeEach(async () => {
   installFetchRoutes();
   await resetEngine();
   answerBrands({});
-  organization = { organizationId: await seedOrganization("founder"), userId: "user-1" };
+  organization = {
+    organizationId: await seedOrganization("founder"),
+    role: "owner",
+    userId: "user-1",
+  };
   product = await seedProduct();
 });
 

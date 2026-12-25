@@ -48,7 +48,7 @@ Good to know:
 Call `get_started`. Every answer that isn't an error has a `next_step`; do what it says. Most also have a `status`. Your user may have done some of the steps on the web page already, so start from the answer and not from the beginning.
 
 - `plan` is `active`: this organization is set up and paid for. Don't set it up again.
-- `plan` is `none` and there is no `status`: the setup is finished, or your user isn't its owner. Give them the `checkout_url`.
+- `plan` is `none` and there is no `status`: the setup is finished. Give your user the `checkout_url`. If there is none, your user isn't the organization's owner, and only the owner can pay.
 - `status` is `choose_organization`: your user has several organizations. Ask which one they mean, and send its slug as `organization` in every call. Setting up renames an organization after the company, so always use the slug of the last answer. With only one organization, leave `organization` out.
 - `status` is `unknown_organization`: the slug is wrong, or your user signed in here with another account than on the website.
 

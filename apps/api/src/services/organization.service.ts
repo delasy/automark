@@ -386,3 +386,15 @@ export const isOrganizationOwner = (role: OrganizationRole): boolean =>
 
 export const isOrganizationAdmin = (role: OrganizationRole): boolean =>
   role === OrganizationRoleEnum.owner || role === OrganizationRoleEnum.admin;
+
+export function resolveViewerRole(organization: OrganizationWithViewerRole): OrganizationRole {
+  const viewerRole = organization.members[0]?.role;
+
+  if (viewerRole === undefined) {
+    throw new HTTPException(httpStatus.INTERNAL_SERVER_ERROR, {
+      message: errors.INTERNAL_SERVER_ERROR,
+    });
+  }
+
+  return viewerRole;
+}

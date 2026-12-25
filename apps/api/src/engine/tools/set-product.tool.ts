@@ -156,6 +156,7 @@ export const setProductInput = z.object({
 });
 
 export const setProductTool = defineTool({
+  action: "changeProduct",
   name: "set_product",
   title: "Add a product",
   description:

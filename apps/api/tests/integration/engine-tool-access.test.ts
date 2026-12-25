@@ -20,7 +20,7 @@ const checks = (await loadTools()).flatMap((tool) =>
   idFieldsOf(tool).map((field) => ({ field, name: tool.name, tool })),
 );
 
-let member: ToolOrganization;
+let owner: ToolOrganization;
 let mine: ToolWorkspace;
 let theirs: ToolWorkspace;
 
@@ -50,7 +50,7 @@ function inputWith({ name }: Tool, field: string, id: string): unknown {
 
 async function answerFor(tool: Tool, field: string, id: string): Promise<string> {
   try {
-    const answer = await tool.call(member, inputWith(tool, field, id));
+    const answer = await tool.call(owner, inputWith(tool, field, id));
     return JSON.stringify(answer).replaceAll(id, "the id");
   } catch (err) {
     if (err instanceof ToolError) {
@@ -68,7 +68,11 @@ async function allRows() {
 beforeAll(async () => {
   await resetEngine();
   const [organization, other] = await Promise.all([seedPaidOrganization(), seedPaidOrganization()]);
-  member = { organizationId: organization.organizationId, userId: organization.member.id };
+  owner = {
+    organizationId: organization.organizationId,
+    role: "owner",
+    userId: organization.owner.id,
+  };
   mine = await seedToolWorkspace(organization.organizationId, "Acme", "https://acme.example", [
     "acme.example",
   ]);

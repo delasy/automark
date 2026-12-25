@@ -10,6 +10,7 @@ import {
   organizationService,
 } from "../services/index.js";
 import type { DecidableLead } from "../services/lead.service.js";
+import { mayDo, type OrganizationAction } from "../services/organization-actions.js";
 import {
   isOrganizationAdmin,
   isOrganizationOwner,
@@ -65,11 +66,26 @@ export async function requireOrganizationMembershipOf(
   return resolved;
 }
 
-export async function requirePaidOrganizationMembershipOf(
+export async function requireOrganizationActionOf(
+  action: OrganizationAction,
   organizationId: string,
   userId: string,
 ): Promise<OrganizationMembershipWithAccess> {
   const resolved = await requireOrganizationMembershipOf(organizationId, userId);
+
+  if (!mayDo(action, resolved.viewerRole)) {
+    throw new HTTPException(httpStatus.FORBIDDEN, { message: errors.FORBIDDEN });
+  }
+
+  return resolved;
+}
+
+export async function requirePaidOrganizationActionOf(
+  action: OrganizationAction,
+  organizationId: string,
+  userId: string,
+): Promise<OrganizationMembershipWithAccess> {
+  const resolved = await requireOrganizationActionOf(action, organizationId, userId);
   organizationPlanService.assertAccessible(resolved.access);
 
   return resolved;
@@ -79,7 +95,11 @@ export async function requireDecidableLeadOf(
   { leadId, organizationId }: OrganizationLead,
   userId: string,
 ): Promise<DecidableLead> {
-  const { access, viewerRole } = await requireOrganizationMembershipOf(organizationId, userId);
+  const { access, viewerRole } = await requireOrganizationActionOf(
+    "decideLeads",
+    organizationId,
+    userId,
+  );
   const isPreview = isOrganizationOwner(viewerRole) && access?.subscription === null;
 
   if (isPreview) {
@@ -118,16 +138,6 @@ export async function requireOrganizationAdminOf(
   if (!isOrganizationAdmin(resolved.viewerRole)) {
     throw new HTTPException(httpStatus.FORBIDDEN, { message: errors.FORBIDDEN });
   }
-
-  return resolved;
-}
-
-export async function requirePaidOrganizationAdminOf(
-  organizationId: string,
-  userId: string,
-): Promise<OrganizationMembershipWithAccess> {
-  const resolved = await requireOrganizationAdminOf(organizationId, userId);
-  organizationPlanService.assertAccessible(resolved.access);
 
   return resolved;
 }

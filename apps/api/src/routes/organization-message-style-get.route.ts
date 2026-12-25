@@ -5,7 +5,7 @@ import { MessageStyleResponseSchema } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requireOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requireOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { messageStyleService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -35,7 +35,7 @@ export const organizationMessageStyleGetHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
-  await requireOrganizationMembershipOf(organizationId, requireUser(c).id);
+  await requireOrganizationActionOf("readMessages", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await messageStyleService.find(organizationId) },

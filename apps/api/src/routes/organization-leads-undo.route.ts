@@ -7,7 +7,7 @@ import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import {
   requireDecidableLeadOf,
-  requirePaidOrganizationMembershipOf,
+  requirePaidOrganizationActionOf,
 } from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
@@ -58,7 +58,7 @@ export const organizationLeadsUndoSentHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { leadId, organizationId } = c.req.valid("param");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  await requirePaidOrganizationActionOf("decideLeads", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await leadService.undoSent(organizationId, leadId) },

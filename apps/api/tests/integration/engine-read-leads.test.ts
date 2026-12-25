@@ -54,7 +54,7 @@ async function call(
   { organizationId }: Subscriber,
   input: object = {},
 ): Promise<ToolResult> {
-  return tool.call({ organizationId, userId: "user-1" }, input);
+  return tool.call({ organizationId, role: "owner", userId: "user-1" }, input);
 }
 
 async function listLeads(product: Subscriber, input?: object): Promise<ToolResult> {

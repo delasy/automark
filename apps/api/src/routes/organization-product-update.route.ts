@@ -6,7 +6,7 @@ import { UpdateProductBodySchema, type UpdateProductBody } from "@huglead/shared
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requireOrganizationAdminOf } from "../middlewares/organization.middleware.js";
+import { requireOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { productService } from "../services/index.js";
 import {
   organizationAdminOnlyResponse,
@@ -56,7 +56,7 @@ export async function updateOrganizationProduct(
   organizationId: string,
   body: UpdateProductBody,
 ): Promise<ProductDto> {
-  await requireOrganizationAdminOf(organizationId, userId);
+  await requireOrganizationActionOf("changeProduct", organizationId, userId);
 
   return toViewerProductDto(await productService.updateOfOrganization(organizationId, body));
 }
