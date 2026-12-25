@@ -22,6 +22,12 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     round: z.int().min(2).max(profileConstants.searchRounds),
     queryIds: z.array(IdSchema).min(1),
   }),
+  z.object({
+    type: z.literal("searches.replan"),
+    productId: IdSchema,
+    changedAt: z.iso.datetime(),
+    rewritesCustomer: z.boolean(),
+  }),
   z.object({ type: z.literal("events.plan"), productId: IdSchema }),
   z.object({
     type: z.literal("targeting.apply"),

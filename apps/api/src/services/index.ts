@@ -1,5 +1,6 @@
 import { paddleProvider } from "../lib/payments/paddle-provider.js";
 import { CompanySearchService } from "./company-search.service.js";
+import { DeletedOrganizationService } from "./deleted-organization.service.js";
 import { emailService } from "./email.service.js";
 import { KeywordIdeasService } from "./keyword-ideas.service.js";
 import { LeadService } from "./lead.service.js";
@@ -28,9 +29,12 @@ export const leadService = new LeadService();
 export const previewService = new PreviewService();
 export const organizationBillingService = new OrganizationBillingService();
 export const organizationLogoService = new OrganizationLogoService(storageService);
-export const organizationService = new OrganizationService({
-  paddle: paddleProvider,
+export const deletedOrganizationService = new DeletedOrganizationService({
   organizationLogo: organizationLogoService,
+  paddle: paddleProvider,
+});
+export const organizationService = new OrganizationService({
+  finishDeletion: (organizationId) => deletedOrganizationService.finish(organizationId),
 });
 export const productService = new ProductService({
   nameOrganizationAfter: (organizationId, companyName) =>

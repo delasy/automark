@@ -10,6 +10,7 @@ export const jobHandlers: JobHandlers = {
   "profile.build": async () => (await import("./jobs/build-profile.job.js")).buildProfileJob,
   "customer.write": async () => (await import("./jobs/write-customer.job.js")).writeCustomerJob,
   "searches.extend": async () => (await import("./jobs/extend-searches.job.js")).extendSearchesJob,
+  "searches.replan": async () => (await import("./jobs/replan-searches.job.js")).replanSearchesJob,
   "events.plan": async () => (await import("./jobs/plan-events.job.js")).planEventsJob,
   "targeting.apply": async () => (await import("./jobs/apply-targeting.job.js")).applyTargetingJob,
   "query.poll": async () => (await import("./jobs/run-query.job.js")).pollQueryJob,

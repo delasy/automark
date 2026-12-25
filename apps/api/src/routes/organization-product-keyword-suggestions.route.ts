@@ -8,6 +8,7 @@ import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { keywordIdeasService } from "../services/index.js";
 import {
   invalidRequestResponse,
+  organizationAdminOnlyResponse,
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
@@ -28,6 +29,7 @@ export const organizationProductKeywordSuggestionsRoute = createRoute({
     },
     [httpStatus.BAD_REQUEST]: invalidRequestResponse,
     [httpStatus.PAYMENT_REQUIRED]: organizationRestrictedResponse,
+    [httpStatus.FORBIDDEN]: organizationAdminOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
   },
 });

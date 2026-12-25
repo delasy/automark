@@ -10,7 +10,7 @@ import {
 import { releaseOverdueGrades } from "./engine/signals.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
-import { organizationPlanBillingService } from "./services/index.js";
+import { deletedOrganizationService, organizationPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
   everyFiveMinutes: "*/5 * * * *",
@@ -45,6 +45,10 @@ const cronJobs: Record<string, CronJob[]> = {
     },
   ],
   [cronExpressions.everyMorning]: [
+    {
+      name: "organization-finish-deletions",
+      run: () => deletedOrganizationService.finishAll(),
+    },
     {
       name: "engine-cleanup",
       run: () => deleteOldSignals(),

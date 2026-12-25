@@ -6,7 +6,14 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
 import { settleBackgroundWork } from "../helpers/cloudflare-workers.js";
-import { isUuidSchema, sampleAccepted } from "../helpers/zod-sample.js";
+import {
+  documentedRoutes,
+  requestFor,
+  type RequestOverride,
+  routeKey,
+  type ServedRoute,
+  urlFor,
+} from "../helpers/openapi-requests.js";
 
 const { app } = await import("../../src/app.js");
 const { prisma } = await import("@huglead/db");
@@ -14,27 +21,11 @@ const { prisma } = await import("@huglead/db");
 const PASSWORD = "Session-access-1!";
 const NOT_A_UUID = "not-a-uuid";
 const HONO_PATH_PARAM = /:(\w+)(\{[^}]*\})?/g;
-const OPENAPI_PATH_PARAM = /\{(\w+)\}/g;
 
 const SignUpResponseSchema = z.object({ user: z.object({ id: z.string() }) });
 
 interface TableRow {
   readonly name: string;
-}
-
-interface RouteRequest {
-  readonly params: Readonly<Record<string, unknown>>;
-  readonly query: Readonly<Record<string, unknown>>;
-  readonly headers: Readonly<Record<string, string>>;
-  readonly body: unknown;
-  readonly takesBody: boolean;
-  readonly uuidParams: readonly string[];
-}
-
-interface ServedRoute {
-  readonly method: string;
-  readonly path: string;
-  readonly request: RouteRequest;
 }
 
 const GUEST_ROUTES: Readonly<Record<string, string>> = {
@@ -53,76 +44,17 @@ const GUEST_ROUTES: Readonly<Record<string, string>> = {
     "the provider signs the delivery, so the signature is checked, not a session",
 };
 
-interface RequestOverride {
-  readonly body?: unknown;
-  readonly query?: Readonly<Record<string, unknown>>;
-  readonly headers?: Readonly<Record<string, string>>;
-}
-
 const setPassword: SetPasswordBody = { newPassword: PASSWORD, confirmPassword: PASSWORD };
 
 const REQUEST_OVERRIDES: Readonly<Record<string, RequestOverride>> = {
   "POST /api/account/password/set": { body: setPassword },
 };
 
-function routeKey(method: string, template: string): string {
-  return `${method.toUpperCase()} ${template}`;
-}
-
 function templateOf(honoPath: string): string {
   return honoPath.replace(HONO_PATH_PARAM, (_, name: string) => `{${name}}`);
 }
 
-function sampleObject(schema: z.ZodType | undefined): Record<string, unknown> {
-  if (schema === undefined) {
-    return {};
-  }
-
-  return z.record(z.string(), z.unknown()).parse(sampleAccepted(schema) ?? {});
-}
-
-function uuidParamsOf(schema: z.ZodType | undefined): string[] {
-  if (!(schema instanceof z.ZodObject)) {
-    return [];
-  }
-
-  return Object.entries(schema.shape).flatMap(([name, child]) =>
-    child instanceof z.ZodType && isUuidSchema(child) ? [name] : [],
-  );
-}
-
-function jsonBodySchema(definition: OpenApiRoute | undefined): z.ZodType | undefined {
-  const schema = definition?.request?.body?.content["application/json"]?.schema;
-
-  return schema instanceof z.ZodType ? schema : undefined;
-}
-
-type OpenApiRoute = Extract<
-  (typeof app.openAPIRegistry.definitions)[number],
-  { type: "route" }
->["route"];
-
-const documented = new Map(
-  app.openAPIRegistry.definitions.flatMap((definition) =>
-    definition.type === "route"
-      ? [[routeKey(definition.route.method, definition.route.path), definition.route] as const]
-      : [],
-  ),
-);
-
-function requestFor(key: string, definition: OpenApiRoute | undefined): RouteRequest {
-  const bodySchema = jsonBodySchema(definition);
-  const override = REQUEST_OVERRIDES[key] ?? {};
-
-  return {
-    params: sampleObject(definition?.request?.params),
-    query: override.query ?? sampleObject(definition?.request?.query),
-    headers: override.headers ?? {},
-    body: override.body ?? (bodySchema === undefined ? undefined : sampleAccepted(bodySchema)),
-    takesBody: bodySchema !== undefined,
-    uuidParams: uuidParamsOf(definition?.request?.params),
-  };
-}
+const documented = documentedRoutes(app);
 
 const servedRoutes: readonly ServedRoute[] = [
   ...new Map(
@@ -140,7 +72,11 @@ const servedRoutes: readonly ServedRoute[] = [
 
         return [
           key,
-          { method: route.method, path, request: requestFor(key, documented.get(key)) },
+          {
+            method: route.method,
+            path,
+            request: requestFor(documented.get(key), REQUEST_OVERRIDES[key]),
+          },
         ] as const;
       }),
   ).values(),
@@ -165,18 +101,6 @@ const fixtureRoutes = servedRoutes.filter((route) => route.path.startsWith("/api
 let userId: string;
 let cookie: string;
 let tableNames: readonly string[] = [];
-
-function urlFor(route: ServedRoute, override: Readonly<Record<string, string>> = {}): string {
-  const { params } = route.request;
-  const path = route.path.replace(OPENAPI_PATH_PARAM, (_, name: string) =>
-    encodeURIComponent(String(override[name] ?? params[name] ?? randomUUID())),
-  );
-  const query = new URLSearchParams(
-    Object.entries(route.request.query).map(([name, value]) => [name, String(value)]),
-  ).toString();
-
-  return query === "" ? path : `${path}?${query}`;
-}
 
 async function send(
   route: ServedRoute,
