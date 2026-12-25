@@ -6,6 +6,8 @@ import {
   type EngagerReader,
   LinkedInCommentSchema,
   LinkedInReactionSchema,
+  type OwnPost,
+  OwnPostSchema,
 } from "./linkedin-engager.js";
 import { type LinkedInPost, LinkedInPostSchema, type LinkedInSearch } from "./linkedin-post.js";
 
@@ -70,4 +72,16 @@ export function tregEngagerReader(treg: TregClient): EngagerReader {
         params: { post: linkedinUrl },
       }),
   };
+}
+
+export async function readOwnPosts(
+  treg: TregClient,
+  { isPersonal, linkedinUrl }: { isPersonal: boolean; linkedinUrl: string },
+): Promise<OwnPost[]> {
+  return readFirstPage(treg, {
+    endpoint: isPersonal ? "harvestapi.linkedin.user.posts" : "harvestapi.linkedin.company.posts",
+    item: FIRST_PAGE,
+    itemSchema: OwnPostSchema,
+    params: isPersonal ? { profile: linkedinUrl } : { company: linkedinUrl },
+  });
 }

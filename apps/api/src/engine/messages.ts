@@ -28,6 +28,7 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     changedAt: z.iso.datetime(),
   }),
   z.object({ type: z.literal("events.plan"), productId: IdSchema }),
+  z.object({ type: z.literal("accounts.sync"), productId: IdSchema }),
   z.object({
     type: z.literal("targeting.apply"),
     productId: IdSchema,

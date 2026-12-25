@@ -1,5 +1,6 @@
 import type { LeadWithContext, MessageChannel } from "@huglead/db";
 import { EVENT_KINDS } from "../grading/lead-score.js";
+import { hasOwnWords } from "../sources/engagement.js";
 import { draftingConstants } from "./constants.js";
 
 export interface LeadChannel {
@@ -18,7 +19,13 @@ const PROFILE_SITES = [
 ];
 
 function replyTo(signal: LeadWithContext["topSignal"]): LeadChannel | null {
-  if (signal === null || signal.source === "web" || EVENT_KINDS.has(signal.kind)) {
+  if (signal === null || signal.source === "web") {
+    return null;
+  }
+
+  const isInOwnThread = signal.kind === "engaging_own" && hasOwnWords(signal);
+
+  if (EVENT_KINDS.has(signal.kind) && !isInOwnThread) {
     return null;
   }
 

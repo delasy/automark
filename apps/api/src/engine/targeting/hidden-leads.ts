@@ -1,8 +1,7 @@
 import { LeadStatus, type LeadWithContext, type Product, repositories } from "@huglead/db";
 import { enqueueAll } from "../enqueue.js";
 import { companiesOf } from "../enrichment/company.js";
-import { isMismatch } from "./mismatch.js";
-import { hasTargets } from "./targets.js";
+import { isMismatch, isOwnEmployee } from "./mismatch.js";
 
 const LEADS_PER_CHECK = 50;
 
@@ -10,15 +9,14 @@ async function mismatchesOf(
   leads: readonly LeadWithContext[],
   product: Product,
 ): Promise<Set<string>> {
-  if (!hasTargets(product)) {
-    return new Set();
-  }
-
   const companies = await companiesOf(leads);
 
   return new Set(
     leads
-      .filter(({ id, person }) => isMismatch({ company: companies.get(id), person }, product))
+      .filter(({ id, person }) => {
+        const facts = { company: companies.get(id), person };
+        return isOwnEmployee(facts, product) || isMismatch(facts, product);
+      })
       .map(({ id }) => id),
   );
 }

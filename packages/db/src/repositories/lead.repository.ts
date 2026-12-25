@@ -33,6 +33,12 @@ interface ListPostTextsInput {
   productId: string;
 }
 
+export interface LeadIdentityInput {
+  name: string | null;
+  productId: string;
+  profileUrls: readonly string[];
+}
+
 export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, keyof DecodedColumns> &
   Partial<DecodedColumns>;
 
@@ -333,6 +339,31 @@ export class LeadRepository {
     return rows.map(({ id }) => id);
   }
 
+  public async listByIdentity(
+    { name, productId, profileUrls }: LeadIdentityInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext[]> {
+    const rows = await collectChunked(
+      profileUrls,
+      async (chunk) =>
+        tx.lead.findMany({
+          where: {
+            productId,
+            OR: [
+              { personKey: { in: chunk } },
+              { person: { profileUrl: { in: chunk } } },
+              ...(name === null ? [] : [{ person: { name } }, { topSignal: { authorName: name } }]),
+            ],
+          },
+          include: leadContext,
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        }),
+      2,
+    );
+
+    return rows.map(toLead);
+  }
+
   public async listFirstFound(
     { limit, productId }: FirstLeadsInput,
     tx: LeadRepositoryParams = this.prisma,
@@ -408,7 +439,7 @@ export class LeadRepository {
       where: {
         productId,
         status: { in: [...foundLeadStatuses] },
-        NOT: { topSignal: { kind: SignalKind.engaging } },
+        NOT: { topSignal: { kind: { in: [SignalKind.engaging, SignalKind.engaging_own] } } },
       },
     });
   }

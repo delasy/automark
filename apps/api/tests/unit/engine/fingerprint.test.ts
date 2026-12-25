@@ -103,6 +103,25 @@ describe("the fingerprint of a search for new followers", () => {
   });
 });
 
+describe("the fingerprint of a search on an own account", () => {
+  it("keeps products, accounts and kinds of engagement apart", () => {
+    const specs: QueryDescription["spec"][] = [
+      { type: "own_mentions", productId: "p1", xHandle: "orbit" },
+      { type: "own_followers", productId: "p1", xHandle: "orbit" },
+      { type: "own_mentions", productId: "p2", xHandle: "orbit" },
+      { type: "own_mentions", productId: "p1", xHandle: "robin" },
+      { type: "own_posts", productId: "p1", linkedinUrl: "https://www.linkedin.com/in/robin" },
+      { type: "own_posts", productId: "p2", linkedinUrl: "https://www.linkedin.com/in/robin" },
+      { type: "own_posts", productId: "p1", linkedinUrl: "https://www.linkedin.com/company/orbit" },
+    ];
+    const prints = specs.map((spec) =>
+      queryFingerprint({ kind: "engaging_own", source: "x", spec }),
+    );
+
+    expect(new Set(prints).size).toBe(specs.length);
+  });
+});
+
 describe("competitorDomain", () => {
   it.each([
     ["https://www.Rival.example/pricing?x=1", "rival.example"],

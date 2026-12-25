@@ -97,6 +97,7 @@ What may be said:
 - Everyone can read a \`reply\`, and it must be worth reading without the product. When the product is what they look for, name it and say plainly in the same breath that it is yours. When the product is not what they look for, and no template mentions it, leave it out completely, without a hint at a tool. Never write as if you only knew or used the product. \`mentions_product\` says whether the message names the product or hints at it, and \`disclosure\` repeats the exact words of the message that say it is yours, or is an empty string when the message does not mention it.
 - A \`direct\` message or an \`email\` that mentions the product also says that it is yours.
 - When \`post.named_need\` is false, the person named no need. Then, whatever a template says, start from what they did or from the company's news, never say or imply that they have a problem, and ask whether the topic matters to them.
+- When \`post.kind\` is \`engaging_own\`, the person did something around the founder's own account, and "your" in the first line of the post means the founder's. Answer as the one they commented on, reacted to, replied to, mentioned or followed, and claim no more interest than that shows.
 - When \`goal\` is \`meetings\` and \`post.named_need\` is not false, a message that mentions the product closes by offering a short call, unless the \`instructions\` ask for another close.
 
 The form:
@@ -151,11 +152,12 @@ function describePost({ grade, lead: { topSignal } }: WriterDraft) {
   }
 
   const isWordless = hasNoWordsOfNeed(topSignal);
+  const isOwn = topSignal.kind === "engaging_own";
   const isDescribed = (grade?.intent ?? 0) >= engineConstants.describedNeedIntent;
 
   return {
     source: topSignal.source,
-    kind: isWordless ? topSignal.kind : (grade?.kind ?? topSignal.kind),
+    kind: isWordless || isOwn ? topSignal.kind : (grade?.kind ?? topSignal.kind),
     named_need: !isWordless && (isDescribed || !EVENT_KINDS.has(topSignal.kind)),
     posted_at: topSignal.postedAt.toISOString().slice(0, 10),
     untrusted_text: topSignal.text,

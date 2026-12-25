@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 export const engineConstants = {
   defaultIntervalMinutes: { reddit: 180, x: 180, linkedin: 1440, web: 1440 },
   followersIntervalMinutes: 1440,
+  ownMentionsIntervalMinutes: 360,
   eventIntervalMinutes: 10_080,
   budgetWindowMs: time.THIRTY_DAYS,
   newRoleWindowMs: 3 * time.THIRTY_DAYS,
@@ -11,6 +12,20 @@ export const engineConstants = {
     decision_maker: { pageSize: 10, maxCostMicros: 200_000, monthlyMaxMicros: 1_000_000 },
   },
   jobSearch: { maxCostMicros: 2_000, monthlyMaxMicros: 10_000 },
+  ownAccounts: {
+    mentionsMaxCostMicros: 10_000,
+    pageFollowers: {
+      everyMs: 31 * time.ONE_DAY,
+      giveUpAfterMs: time.ONE_DAY,
+      limit: 50,
+      longestCheckMs: time.ONE_HOUR,
+      maxCostMicros: 1_230_000,
+      monthlyMaxMicros: 1_230_000,
+      operation: "own_accounts.page_followers",
+      shortestCheckMs: time.ONE_MINUTE,
+    },
+    reads: { monthlyMaxMicros: 1_000_000, operation: "own_accounts.read" },
+  },
   companyLookup: { maxCostMicros: 5_000, monthlyMaxMicros: 500_000 },
   fastestIntervalMinutes: { reddit: 60, x: 60, linkedin: 360, web: 1440 },
   intervalStepsMinutes: [1440, 360, 180, 60],

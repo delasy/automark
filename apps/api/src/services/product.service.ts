@@ -185,6 +185,10 @@ export class ProductService {
           await enqueue({ type: "events.plan", productId: updated.id });
         }
 
+        if (changes.ownAccounts !== undefined && !isOnboarding(updated)) {
+          await enqueue({ type: "accounts.sync", productId: updated.id });
+        }
+
         if (isSettingUp && changes.name !== undefined) {
           await this.deps.nameOrganizationAfter(organizationId, changes.name);
         }
@@ -227,7 +231,9 @@ export class ProductService {
       campaignGoal: changes.campaignGoal,
       tone,
       ownAccounts:
-        changes.ownAccounts === undefined ? undefined : savedAccounts(changes.ownAccounts),
+        changes.ownAccounts === undefined
+          ? undefined
+          : savedAccounts(product.ownAccounts, changes.ownAccounts),
       trackedEvents: changes.trackedEvents,
       targetTitles: changes.targetTitles,
       targetIndustries: changes.targetIndustries,

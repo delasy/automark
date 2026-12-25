@@ -17,7 +17,7 @@ const TITLE = "Suggested message";
 function noMessageNote(status: LeadStatus): string {
   switch (status) {
     case "hidden":
-      return "This lead doesn't match your targeting, so there is no message.";
+      return "This lead works at your company or doesn't match your targeting, so there is no message.";
     case "new":
       return "Huglead is writing it. This usually takes a minute. If it takes longer, Huglead keeps trying.";
     default:

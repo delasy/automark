@@ -11,6 +11,8 @@ const POSTED_AFTER = new Date("2026-12-10T12:00:00.000Z");
 
 const signal: FilterableSignal = {
   authorHeadline: null,
+  authorMemberUrl: null,
+  authorName: null,
   authorProfileUrl: null,
   companyDomain: null,
   companyName: null,
@@ -34,6 +36,11 @@ const product: FilterProfile = {
     },
   ],
   exclusions: ["art", "Job Board", "!"],
+  ownPeople: {
+    companyNames: ["Nova Desk", "nova_desk"],
+    peopleNames: new Set(["ash example"]),
+    profileUrls: new Set(["https://linkedin.com/in/ACoAAExampleAsh", "https://x.com/nova_desk"]),
+  },
   ...NO_TARGETS,
 };
 
@@ -71,6 +78,44 @@ describe("findFilterReason", () => {
     { authorHeadline: "Engineer | Head of Sales at Nova Desk" },
   ])("filters the product's own company: %j", (data) => {
     expect(reasonFor(data)).toBe("own_company");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { authorProfileUrl: "https://twitter.com/Nova_Desk" },
+    { authorMemberUrl: "https://linkedin.com/in/ACoAAExampleAsh" },
+    { kind: "engaging", authorName: "Ash  Example" },
+    { kind: "engaging_own", authorName: "ASH EXAMPLE" },
+    { kind: "engaging_own", companyName: "Nova Desk, Inc." },
+    { kind: "engaging_own", authorHeadline: "Building Nova Desk | Runner" },
+    { kind: "engaging_own", authorHeadline: "Co-founder of Nova Desk" },
+    { kind: "engaging_own", authorHeadline: "Runner, Nova Desk" },
+    { kind: "engaging_own", authorHeadline: "making notes stick @nova_desk" },
+  ])("filters the founder, the members and the colleagues: %j", (data) => {
+    expect(reasonFor(data)).toBe("own_company");
+  });
+
+  it.each<Partial<FilterableSignal>>([
+    { kind: "asking", authorName: "Ash Example" },
+    { kind: "engaging_own", authorName: "Ash" },
+    { kind: "engaging_own", companyName: "Nova" },
+    { kind: "engaging_own", authorHeadline: "Formerly at Nova Desk" },
+    { kind: "engaging_own", authorHeadline: "Using Nova Desk every day" },
+    { kind: "engaging", authorHeadline: "Building Nova Desk" },
+  ])("keeps someone who only shares a name or used to be there: %j", (data) => {
+    expect(reasonFor(data)).toBeNull();
+  });
+
+  it("holds only their own words against someone who commented on the founder's post", () => {
+    const own = (words: string, post: string): Partial<FilterableSignal> => ({
+      kind: "engaging_own",
+      text: `Commented on your LinkedIn post\n\n${words}\n\nYour post: ${post}`,
+    });
+    const promotion = "Use my code TERN at www.tern.example";
+
+    expect(reasonFor(own("Congrats", promotion))).toBeNull();
+    expect(reasonFor(own("Congrats", "Modern art"))).toBeNull();
+    expect(reasonFor(own(promotion, "Hello"))).toBe("vendor_promotion");
+    expect(reasonFor(own("I sell art", "Hello"))).toBe("excluded_word");
   });
 
   it("goes by the name alone for a product without a website", () => {

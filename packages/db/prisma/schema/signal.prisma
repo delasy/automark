@@ -41,6 +41,7 @@ enum SignalKind {
   complaining
   describing
   engaging
+  engaging_own
   hiring
   funding
   launch

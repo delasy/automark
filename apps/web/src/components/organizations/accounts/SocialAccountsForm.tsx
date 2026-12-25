@@ -51,7 +51,7 @@ export function SocialAccountsForm({
             </Button>
           }
           icon={GlobeAltIcon}
-          text={`Your website links to ${accountNameList(found)}. Huglead reads an account only after you save it.`}
+          text={`Not confirmed yet: ${accountNameList(found)}. Huglead reads an account only after you save it.`}
         />
       ) : null}
 

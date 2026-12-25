@@ -9,6 +9,7 @@ export const SignalKindSchema = z.enum([
   "complaining",
   "describing",
   "engaging",
+  "engaging_own",
   "hiring",
   "funding",
   "launch",
@@ -114,6 +115,26 @@ export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
     productId: z.string().min(1),
     search: z.string().min(1),
     location: z.string().min(1).nullable(),
+  }),
+  z.object({
+    type: z.literal("own_posts"),
+    productId: z.string().min(1),
+    linkedinUrl: z.url(),
+  }),
+  z.object({
+    type: z.literal("own_mentions"),
+    productId: z.string().min(1),
+    xHandle: XHandleSchema,
+  }),
+  z.object({
+    type: z.literal("own_followers"),
+    productId: z.string().min(1),
+    xHandle: XHandleSchema,
+  }),
+  z.object({
+    type: z.literal("own_page_followers"),
+    productId: z.string().min(1),
+    linkedinUrl: z.url(),
   }),
 ]);
 export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;

@@ -225,7 +225,7 @@ describe("SignalQueryRepository.syncStatuses on D1", () => {
 });
 
 describe("SignalQueryRepository.listActiveByTerms on D1", () => {
-  it("lists the source's active queries holding any term, most leads first", async () => {
+  it("lists the source's active phrase searches holding any term, most leads first", async () => {
     const longDomain = `${"long-".repeat(12)}name.example`;
     await seedQuery(d1.client, "q_few", { fingerprint: "reddit:asking:crm small", leadCount: 1 });
     await seedQuery(d1.client, "q_many", { fingerprint: "reddit:asking:c++ help", leadCount: 9 });
@@ -239,6 +239,11 @@ describe("SignalQueryRepository.listActiveByTerms on D1", () => {
       fingerprint: "reddit:asking:crm",
       status: "stopped",
       leadCount: 20,
+    });
+    await seedQuery(d1.client, "q_own", {
+      fingerprint: "reddit:asking:own_posts crm",
+      leadCount: 20,
+      spec: { type: "own_posts", productId: "crm", linkedinUrl: "https://linkedin.com/in/crm" },
     });
     const unknown = Array.from({ length: 150 }, (_, index) => `absent${String(index)}`);
     const terms = [...unknown, "crm", "c++", "%", longDomain];

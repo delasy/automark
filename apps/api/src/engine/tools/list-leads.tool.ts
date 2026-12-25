@@ -143,7 +143,7 @@ export const listLeadsTool = defineTool({
       .enum(LeadStatus)
       .default("ready")
       .describe(
-        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for.",
+        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for, or is the founder's own.",
       ),
     days: z
       .int()

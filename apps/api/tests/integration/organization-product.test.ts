@@ -567,6 +567,55 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     });
   });
 
+  it("changes only the accounts it is sent, and confirms no other", async () => {
+    const stored = {
+      companyLinkedinUrl: "https://linkedin.com/company/acme",
+      companyXHandle: "acme",
+      personalLinkedinUrl: null,
+      personalXHandle: "ada",
+    };
+    await seedProduct({
+      ownAccounts: { ...stored, confirmed: ["companyXHandle", "personalXHandle"] },
+    });
+
+    await expect(
+      productOf(
+        await update({
+          ownAccounts: { companyXHandle: null, personalLinkedinUrl: "linkedin.com/in/ada" },
+        }),
+      ),
+    ).resolves.toMatchObject({
+      ownAccounts: {
+        ...stored,
+        companyXHandle: null,
+        personalLinkedinUrl: "https://linkedin.com/in/ada",
+        confirmed: ["personalLinkedinUrl", "personalXHandle"],
+      },
+    });
+  });
+
+  it("has the searches follow every change of the accounts, but not before onboarding ends", async () => {
+    const id = await seedProduct();
+    const accounts = {
+      companyLinkedinUrl: null,
+      companyXHandle: "acme",
+      personalLinkedinUrl: null,
+      personalXHandle: null,
+    };
+
+    await update({ ownAccounts: accounts });
+    await update({ ownAccounts: { ...accounts, companyXHandle: null } });
+    expect(sentJobs).toEqual([
+      { type: "accounts.sync", productId: id },
+      { type: "accounts.sync", productId: id },
+    ]);
+
+    sentJobs.length = 0;
+    await prisma.product.update({ where: { id }, data: { onboardingStep: "payment" } });
+    await update({ ownAccounts: accounts });
+    expect(sentJobs).toEqual([]);
+  });
+
   it("stores who to look for and the competitors, and answers with them", async () => {
     const id = await seedProduct();
     const targeting = {

@@ -96,6 +96,23 @@ describe("leadScore", () => {
     expect(scoreOf("engaging", [null], 95, 70, comment)).toBe(85);
   });
 
+  it("scores engagement with an own account like engagement with a competitor", () => {
+    const externalId = fc.constantFrom("comment:1", "reaction:1:2", "follow:orbit:1");
+    const known = fc.constantFrom(["Operations lead"], [null]);
+
+    fc.assert(
+      fc.property(known, percentage, percentage, externalId, (names, intent, fit, id) => {
+        const score = scoreOf("engaging", names, intent, fit, { externalId: id });
+
+        expect(scoreOf("engaging_own", names, intent, fit, { externalId: `${id}:own:p` })).toBe(
+          score,
+        );
+      }),
+    );
+    const mention = { externalId: "mention:orbit:1:own:p" };
+    expect(scoreOf("engaging_own", ["Operations lead"], 95, 70, mention)).toBe(85);
+  });
+
   it("finds no lead in the reaction of someone it knows nothing about", () => {
     expect(scoreOf("engaging", [" | "], 100, 100, { externalId: "reaction:1:2" })).toBe(40);
   });

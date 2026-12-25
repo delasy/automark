@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { ProductDto } from "@huglead/shared/dtos";
+import type { OwnAccountName, ProductDto } from "@huglead/shared/dtos";
 import { UpdateProductBodySchema } from "@huglead/shared/validators";
 import { act, createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -21,6 +21,13 @@ const FOUND = {
   personalXHandle: null,
 };
 
+const NAMES: readonly OwnAccountName[] = [
+  "companyLinkedinUrl",
+  "companyXHandle",
+  "personalLinkedinUrl",
+  "personalXHandle",
+];
+
 type OwnAccounts = ProductDto["ownAccounts"];
 
 function Settings() {
@@ -40,10 +47,17 @@ function openSettings(ownAccounts: OwnAccounts) {
   const product = productFixture({ ownAccounts, status: "ready" });
   const api = createProductApi(product, {
     "PATCH product": async (body) => {
-      const { ownAccounts: saved } = UpdateProductBodySchema.parse(body);
+      const { ownAccounts: saved = {} } = UpdateProductBodySchema.parse(body);
+      const isConfirmed = (name: OwnAccountName) =>
+        saved[name] === undefined ? ownAccounts.confirmed.includes(name) : saved[name] !== null;
+
       return {
         ...product,
-        ownAccounts: { ...saved, confirmed: ["companyLinkedinUrl", "companyXHandle"] },
+        ownAccounts: {
+          ...ownAccounts,
+          ...saved,
+          confirmed: NAMES.filter(isConfirmed),
+        },
       };
     },
   });
@@ -85,14 +99,19 @@ describe("SocialAccountsForm", () => {
     await press("Fill in");
 
     expect(field("companyLinkedinUrl").value).toBe(PAGE);
-    expect(pageText()).not.toContain("Your website links to");
+    expect(pageText()).not.toContain("Not confirmed yet");
     expect(api.calls).toEqual([]);
 
     await press("Save");
 
-    expect(api.calls).toEqual([{ body: { ownAccounts: FOUND }, name: "PATCH product" }]);
+    expect(api.calls).toEqual([
+      {
+        body: { ownAccounts: { companyLinkedinUrl: PAGE, companyXHandle: "acme" } },
+        name: "PATCH product",
+      },
+    ]);
     expect(buttonNamed("Save").disabled).toBe(true);
-    expect(pageText()).not.toContain("Your website links to");
+    expect(pageText()).not.toContain("Not confirmed yet");
   });
 
   it("removes one account and keeps the others", async () => {
@@ -102,8 +121,21 @@ describe("SocialAccountsForm", () => {
     await press("Save");
 
     expect(api.calls).toEqual([
-      { body: { ownAccounts: { ...FOUND, companyXHandle: null } }, name: "PATCH product" },
+      { body: { ownAccounts: { companyXHandle: null } }, name: "PATCH product" },
     ]);
+  });
+
+  it("saves what was typed, and leaves the found accounts as they are", async () => {
+    const api = openSettings({ ...FOUND, confirmed: [] });
+    typeInto(field("companyXHandle"), "acmehq");
+    expect(pageText()).toContain("Not confirmed yet: linkedin.com/company/acme.");
+
+    await press("Save");
+
+    expect(api.calls).toEqual([
+      { body: { ownAccounts: { companyXHandle: "acmehq" } }, name: "PATCH product" },
+    ]);
+    expect(pageText()).toContain("Not confirmed yet: linkedin.com/company/acme.");
   });
 
   it("points at an address of the wrong kind and saves nothing", async () => {

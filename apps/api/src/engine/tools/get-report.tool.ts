@@ -33,6 +33,14 @@ function searchName(spec: SignalQuery["spec"]): string {
       return `people engaging with ${spec.domain}`;
     case "followers":
       return `new X followers of ${spec.domain}`;
+    case "own_posts":
+      return "people engaging with your own LinkedIn posts";
+    case "own_mentions":
+      return `replies to and mentions of @${spec.xHandle} on X`;
+    case "own_page_followers":
+      return "followers of your company page on LinkedIn";
+    case "own_followers":
+      return `new X followers of @${spec.xHandle}`;
     case "people":
       return spec.event === "job_change" ? "people in a new role" : "new decision-makers";
     case "jobs":

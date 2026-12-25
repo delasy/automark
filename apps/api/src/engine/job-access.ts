@@ -3,6 +3,7 @@ import type { EngineMessage } from "./messages.js";
 import { previewConstants, searchingPreviewEndsAfter } from "./preview/constants.js";
 import { inUnpaidRun, type UnpaidRun } from "./preview/unpaid-run.js";
 import { isEventSearch } from "./profile/buying-events.js";
+import { dropRemovedAccounts, isOwnSearch } from "./profile/own-searches.js";
 import { rememberMissed } from "./targeting/missed-changes.js";
 
 type JobAccess = "none" | "paid" | UnpaidRun;
@@ -51,7 +52,9 @@ async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
 
 async function unpaidPollAccess(run: UnpaidRun, queryId: string): Promise<JobAccess> {
   const query = await repositories.signalQuery.findById(queryId);
-  return query === null || isEventSearch(query) ? "none" : { ...run, queryId };
+  const isPaidOnly = query === null || isEventSearch(query) || isOwnSearch(query);
+
+  return isPaidOnly ? "none" : { ...run, queryId };
 }
 
 async function pollAccess(queryId: string, now: Date): Promise<JobAccess> {
@@ -98,6 +101,7 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
     case "searches.extend":
     case "searches.replan":
     case "events.plan":
+    case "accounts.sync":
     case "targeting.apply":
       return paidOnly(await engineAccess.ofProduct(message.productId));
     case "digest.send":
@@ -114,6 +118,11 @@ export async function dropJob(message: EngineMessage, now: Date = new Date()): P
 
   if (message.type === "query.poll" || message.type === "query.collect") {
     await repositories.signalQuery.makeDueIfNeverRun(message.queryId, now);
+  }
+
+  if (message.type === "accounts.sync") {
+    const product = await repositories.product.findById(message.productId);
+    await (product === null ? undefined : dropRemovedAccounts(product));
   }
 
   if (message.type === "targeting.apply" || message.type === "searches.replan") {

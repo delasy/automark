@@ -86,12 +86,14 @@ export const ownAccountSchemas = {
   personalXHandle: accountSchema(xHandle, "Use a handle, such as @janedoe"),
 } as const satisfies Record<OwnAccountName, z.ZodType<string, string>>;
 
-const UpdateOwnAccountsSchema = z.object({
-  companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
-  companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
-  personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
-  personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
-});
+const UpdateOwnAccountsSchema = z
+  .object({
+    companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
+    companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
+    personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
+    personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
+  })
+  .partial();
 
 const CompetitorSchema = z.object({
   name: visibleTextSchema(productLimits.name.MAX_LENGTH),

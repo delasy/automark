@@ -59,11 +59,12 @@ export function toSocialAccountsFormValues({
   return writtenAccounts(confirmedAccounts(ownAccounts));
 }
 
-export function socialAccountsChangesSchema(): z.ZodType<
-  UpdateProductBody,
-  SocialAccountsFormValues
-> {
-  return SocialAccountsFormSchema.transform((ownAccounts) => ({ ownAccounts }));
+export function socialAccountsChangesSchema(
+  saved: SocialAccountsFormValues,
+): z.ZodType<UpdateProductBody, SocialAccountsFormValues> {
+  return SocialAccountsFormSchema.transform((accounts) => ({
+    ownAccounts: pickFields(accounts, (name) => (accounts[name] ?? "") !== saved[name]),
+  }));
 }
 
 export function foundAccounts(
@@ -74,7 +75,8 @@ export function foundAccounts(
   const written = writtenAccounts(ownAccounts);
   const found = pickFields(
     written,
-    (name) => written[name] !== "" && !confirmed.includes(name) && typed[name] !== written[name],
+    (name) =>
+      written[name] !== "" && !confirmed.includes(name) && (typed[name] ?? "").trim() === "",
   );
 
   return Object.keys(found).length === 0 ? null : found;
