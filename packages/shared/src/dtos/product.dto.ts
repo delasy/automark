@@ -1,6 +1,11 @@
 import type { Product } from "@huglead/db";
-import { ProductCompetitorSchema, ProductStatusSchema } from "@huglead/storage-values";
+import {
+  BuyingEventSchema,
+  ProductCompetitorSchema,
+  ProductStatusSchema,
+} from "@huglead/storage-values";
 import * as z from "zod";
+import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
 
 const StoredOnboardingStepSchema = z.enum(onboardingSteps).nullable();
@@ -21,6 +26,7 @@ export const ProductSchema = z.object({
   keyFeatures: z.array(z.string()),
   socialProof: z.array(z.string()),
   onboardingStep: StoredOnboardingStepSchema,
+  trackedEvents: z.array(BuyingEventSchema),
   createdAt: z.string(),
 });
 
@@ -57,6 +63,7 @@ export function toProductDto(product: Product): ProductDto {
     keyFeatures: product.keyFeatures,
     socialProof: product.socialProof,
     onboardingStep: StoredOnboardingStepSchema.catch(null).parse(product.onboardingStep),
+    trackedEvents: product.trackedEvents ?? [...defaultTrackedEvents],
     createdAt: product.createdAt.toISOString(),
   };
 }

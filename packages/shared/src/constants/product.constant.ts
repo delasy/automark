@@ -1,3 +1,7 @@
+import type { BuyingEvent } from "@huglead/storage-values";
+
+export const defaultTrackedEvents: readonly BuyingEvent[] = ["funding"];
+
 export const productLimits = {
   description: { MAX_LENGTH: 2000 },
   exclusions: { ITEM_MAX_LENGTH: 80, MAX_ITEMS: 50 },

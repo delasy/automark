@@ -67,6 +67,18 @@ const isAnalysisOpenSql = Prisma.sql`(
   ${neverPaidSql} AND p."onboardingStep" IS NOT NULL AND p."status" = 'building'
 )`;
 
+export interface OrganizationCostReservation {
+  capMicros: number;
+  id: string;
+  maxCostMicros: number;
+  now: Date;
+  operation: string;
+  productId: string;
+  provider: UsageProvider;
+  queryId?: string;
+  since: Date;
+}
+
 export interface ProviderUsageDelegate {
   aggregate(args: {
     where: Prisma.ProviderUsageWhereInput;
@@ -173,6 +185,44 @@ export class ProviderUsageRepository {
     ]);
 
     return { reservedMicros, settledMicros };
+  }
+
+  public async reserveOrganizationCost(
+    {
+      capMicros,
+      id,
+      maxCostMicros,
+      now,
+      operation,
+      productId,
+      provider,
+      queryId,
+      since,
+    }: OrganizationCostReservation,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const reserved = await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "provider_usage" (
+        "id", "provider", "operation", "units", "costMicros", "queryId", "productId", "createdAt"
+      )
+      SELECT ${id}, ${provider}, ${operation}, 0, ${maxCostMicros}, ${queryId ?? null}, p."id", ${now}
+      FROM "product" p
+      WHERE p."id" = ${productId}
+        AND ${maxCostMicros} + (
+          SELECT coalesce(sum(u."costMicros"), 0)
+          FROM "provider_usage" u
+          JOIN "product" s ON s."id" = u."productId"
+          WHERE s."organizationId" = p."organizationId"
+            AND u."operation" = ${operation}
+            AND u."createdAt" >= ${since}
+            AND u."id" <> ${id}
+        ) <= ${capMicros}
+      ON CONFLICT ("id") DO UPDATE SET
+        "costMicros" = excluded."costMicros",
+        "createdAt" = excluded."createdAt"
+    `);
+
+    return reserved > 0;
   }
 
   private async sumCost(

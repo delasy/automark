@@ -1,4 +1,5 @@
 import type { SignalKind, SignalQuery, SignalSource } from "@huglead/db";
+import { createHash } from "node:crypto";
 import { hostWithoutWww, parseWebUrl } from "./web-url.js";
 
 type SignalQuerySpec = SignalQuery["spec"];
@@ -37,6 +38,10 @@ export function hasWords(text: string | null): boolean {
 export function queryTerms(spec: SignalQuerySpec): string[] {
   if (spec.type === "phrase") {
     return textTerms(spec.phrase).toSorted();
+  }
+
+  if (spec.type === "people" || spec.type === "jobs") {
+    return [spec.type, createHash("sha256").update(JSON.stringify(spec)).digest("hex")];
   }
 
   const domain = competitorDomain(spec.domain) ?? spec.domain;

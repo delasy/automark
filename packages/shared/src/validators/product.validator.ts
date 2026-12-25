@@ -1,3 +1,4 @@
+import { BuyingEventSchema } from "@huglead/storage-values";
 import * as z from "zod";
 import { productLimits } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
@@ -20,6 +21,11 @@ export const UpdateProductBodySchema = z
     industry: visibleTextSchema(productLimits.industry.MAX_LENGTH).nullable().optional(),
     keyFeatures: visibleTextListSchema(productLimits.keyFeatures).optional(),
     socialProof: visibleTextListSchema(productLimits.socialProof).optional(),
+    trackedEvents: z
+      .array(BuyingEventSchema)
+      .max(BuyingEventSchema.options.length)
+      .transform((events) => BuyingEventSchema.options.filter((event) => events.includes(event)))
+      .optional(),
   })
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
     error: "Provide at least one field to update",

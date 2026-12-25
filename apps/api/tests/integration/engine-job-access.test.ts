@@ -1,4 +1,4 @@
-import { prisma, type Product, repositories } from "@huglead/db";
+import { BuyingEvent, prisma, repositories, type Product, type SignalQuery } from "@huglead/db";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { dispatchDueQueries } from "../../src/engine/dispatcher.js";
@@ -9,7 +9,7 @@ import {
   reserveCost,
   type UnpaidRun,
 } from "../../src/engine/preview/unpaid-run.js";
-import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import { subscribeProduct, type SubscribeInput } from "../../src/engine/subscriptions.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import { seedLead } from "../helpers/engine-leads.js";
@@ -27,6 +27,7 @@ type Ran = Partial<Record<EngineMessageType, UnpaidRun["kind"] | "paid">>;
 const { sources } = memorySource();
 const PAID: Ran = {
   "digest.send": "paid",
+  "events.plan": "paid",
   "lead.draft": "paid",
   "lead.enrich": "paid",
   "profile.build": "paid",
@@ -37,6 +38,32 @@ const PAID: Ran = {
 };
 const NOTHING: Ran = { "digest.send": "paid" };
 
+function eventSearch(product: Product, type: SignalQuery["spec"]["type"]): SubscribeInput {
+  const { id: productId } = product;
+
+  return type === "jobs"
+    ? {
+        product,
+        source: "linkedin",
+        kind: "hiring",
+        spec: { type: "jobs", productId, search: "sales manager", location: null },
+      }
+    : {
+        product,
+        source: "linkedin",
+        kind: "job_change",
+        spec: {
+          type: "people",
+          productId,
+          event: "job_change",
+          titles: ["head of sales"],
+          industries: [],
+          companySizes: [],
+          locations: [],
+        },
+      };
+}
+
 async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
   const ran: Ran = {};
   const load = async () => async (message: EngineMessage) => {
@@ -45,6 +72,7 @@ async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
 
   await consumeEngineBatch(batchOf(...messages.map((job) => delivery(job.type, job))), {
     "digest.send": load,
+    "events.plan": load,
     "lead.draft": load,
     "lead.enrich": load,
     "profile.build": load,
@@ -66,6 +94,7 @@ async function jobsOf(product: Product): Promise<EngineMessage[]> {
   return [
     { type: "profile.build", productId },
     { type: "searches.extend", productId, round: 2, queryIds: [query.id] },
+    { type: "events.plan", productId },
     { type: "query.poll", queryId: query.id },
     { type: "query.collect", queryId: query.id, externalRunId: "run-1" },
     { type: "signals.grade", productId, signalIds: ["signal-1"] },
@@ -204,6 +233,24 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
       undefined,
     ]);
   });
+
+  it.each<SignalQuery["spec"]["type"]>(["people", "jobs"])(
+    "runs no search for %s in a preview, even one that is already there",
+    async (type) => {
+      const product = await seedUnpaid({
+        previewEndsAt: previewTimes.searching(),
+        trackedEvents: Object.values(BuyingEvent),
+      });
+      const { query } = await subscribeProduct(eventSearch(product, type), new Date());
+      const poll: EngineMessage = { type: "query.poll", queryId: query.id };
+      const collect: EngineMessage = { ...poll, type: "query.collect", externalRunId: "run-1" };
+
+      await expect(deliverEach([poll, collect])).resolves.toEqual({});
+
+      await subscribePaying(product.organizationId);
+      await expect(deliverEach([poll])).resolves.toEqual({ "query.poll": "paid" });
+    },
+  );
 
   it("makes a first run due again when the budget refuses it", async () => {
     const product = await seedUnpaid({ previewEndsAt: previewTimes.searching() });

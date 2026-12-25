@@ -2,6 +2,7 @@ import { type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep } from "@huglead/shared/constants";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
+import { enqueue } from "../engine/enqueue.js";
 import { publicWebsite } from "../engine/profile/public-website.js";
 import {
   findByWebsite,
@@ -78,6 +79,10 @@ export class ProductService {
       const updated = await this.updateIfUnchanged(product, changes);
 
       if (updated !== null) {
+        if (changes.trackedEvents !== undefined) {
+          await enqueue({ type: "events.plan", productId: updated.id });
+        }
+
         return updated;
       }
 
@@ -106,6 +111,7 @@ export class ProductService {
       industry: changes.industry,
       keyFeatures: changes.keyFeatures,
       socialProof: changes.socialProof,
+      trackedEvents: changes.trackedEvents,
     });
   }
 

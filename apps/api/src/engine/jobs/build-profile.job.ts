@@ -10,6 +10,7 @@ import type { EngineMessageOf } from "../messages.js";
 import { hasTimeToSearch, previewConstants } from "../preview/constants.js";
 import { enqueueWaitingLeads } from "../preview/resume-paid-work.js";
 import { BudgetRefusedError, currentUnpaidRun } from "../preview/unpaid-run.js";
+import { missingEvents } from "../profile/buying-events.js";
 import { lookUpCompetitors } from "../profile/competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { type TemplateDraft, templateOrDefault } from "../profile/message-templates.js";
@@ -144,6 +145,12 @@ async function finishPaidBuild(product: Product, sources: SignalSources): Promis
     onboardingStep: null,
     previewEndsAt: null,
   });
+
+  const choseBeforePaying = isOnboarding(product) && product.trackedEvents !== null;
+
+  if (choseBeforePaying || missingEvents(product, []).length > 0) {
+    await enqueue({ type: "events.plan", productId: product.id });
+  }
 }
 
 async function finishUnpaidBuild(

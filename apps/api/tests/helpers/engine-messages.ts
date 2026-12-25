@@ -14,6 +14,7 @@ export const messageOfType: MessageOfEachType = {
     round: 2,
     queryIds: ["query-1", "query-2"],
   },
+  "events.plan": { type: "events.plan", productId: "product-1" },
   "query.poll": { type: "query.poll", queryId: "query-1" },
   "query.collect": { type: "query.collect", queryId: "query-1", externalRunId: "run-1" },
   "signals.grade": {

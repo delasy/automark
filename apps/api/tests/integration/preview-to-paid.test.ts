@@ -1,4 +1,4 @@
-import { prisma, type Product, repositories, type SignalSource } from "@huglead/db";
+import { BuyingEvent, prisma, type Product, repositories, type SignalSource } from "@huglead/db";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
@@ -192,6 +192,39 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
+  it.each([
+    { chosen: undefined, jobs: 0 },
+    { chosen: Object.values(BuyingEvent), jobs: 1 },
+  ])(
+    "looks for no people or jobs before payment, and after it only for the events in $chosen",
+    async ({ chosen, jobs }) => {
+      const product = await seedUnpaid({ onboardingStep: "address", trackedEvents: chosen });
+      const { linkedin, reddit, x } = previewConstants.searchMix;
+      const requests = answerProfile();
+      await openPreview(product);
+      await deliverBuild(product);
+      const asked = requests.length;
+
+      await consumeEngineBatch(
+        batchOf(delivery("events", { type: "events.plan", productId: product.id })),
+      );
+
+      expect(sentTypes()).toEqual(["query.poll"]);
+      expect(requests).toHaveLength(asked);
+      await expect(searchCounts(product)).resolves.toEqual({ linkedin, reddit, x });
+
+      await subscribePaying(product.organizationId);
+      await resumePaidWork(product.organizationId);
+      await deliverBuildJobs({
+        "profile.build": async () => (message) => buildProfileJob(message, memorySource().sources),
+      });
+
+      expect(sentJobs.filter(({ type }) => type === "events.plan")).toEqual(
+        Array.from({ length: jobs }, () => ({ type: "events.plan", productId: product.id })),
+      );
+    },
+  );
+
   it.each(["before", "while"])(
     "starts no search when its time runs out %s it plans, so that it can start over",
     async (when) => {
@@ -339,6 +372,15 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
     await resumePaidWork(product.organizationId);
 
     expect(sentJobs).toEqual(isStarted ? [{ type: "profile.build", productId: product.id }] : []);
+  });
+
+  it("catches up on the events chosen while the organization did not pay", async () => {
+    const product = await seedUnpaid({ trackedEvents: [BuyingEvent.job_opening] });
+    await subscribePaying(product.organizationId);
+
+    await resumePaidWork(product.organizationId);
+
+    expect(sentJobs).toEqual([{ type: "events.plan", productId: product.id }]);
   });
 
   it("puts the product back when the queue is down, and the five-minute job repairs it", async () => {

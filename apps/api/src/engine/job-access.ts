@@ -2,6 +2,7 @@ import { type ProductAccess, repositories } from "@huglead/db";
 import type { EngineMessage } from "./messages.js";
 import { previewConstants, searchingPreviewEndsAfter } from "./preview/constants.js";
 import { inUnpaidRun, type UnpaidRun } from "./preview/unpaid-run.js";
+import { isEventSearch } from "./profile/buying-events.js";
 
 type JobAccess = "none" | "paid" | UnpaidRun;
 
@@ -37,6 +38,11 @@ async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
   return previewRun(access, now) ?? analysis;
 }
 
+async function unpaidPollAccess(run: UnpaidRun, queryId: string): Promise<JobAccess> {
+  const query = await repositories.signalQuery.findById(queryId);
+  return query === null || isEventSearch(query) ? "none" : { ...run, queryId };
+}
+
 async function pollAccess(queryId: string, now: Date): Promise<JobAccess> {
   const previewEndsAfter = searchingPreviewEndsAfter(now);
   const subscribers = await repositories.engineAccess.ofQuery({ previewEndsAfter, queryId });
@@ -45,7 +51,7 @@ async function pollAccess(queryId: string, now: Date): Promise<JobAccess> {
     const access = leadSearchAccess(subscriber, previewEndsAfter);
 
     if (access !== "none") {
-      return access === "paid" ? access : { ...access, queryId };
+      return access === "paid" ? access : unpaidPollAccess(access, queryId);
     }
   }
 
@@ -75,6 +81,7 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
     case "lead.draft":
       return paidOnly(await engineAccess.ofLead(message.leadId));
     case "searches.extend":
+    case "events.plan":
       return paidOnly(await engineAccess.ofProduct(message.productId));
     case "digest.send":
       return "paid";

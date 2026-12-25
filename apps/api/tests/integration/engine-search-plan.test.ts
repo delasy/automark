@@ -1,4 +1,4 @@
-import { prisma, repositories, type SignalSource } from "@huglead/db";
+import { type BuyingEvent, prisma, repositories, type SignalSource } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import assert from "node:assert/strict";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,7 +131,7 @@ async function liveCompetitorSearches(): Promise<string[]> {
   const searches = await liveSearches();
 
   return searches
-    .flatMap(({ spec }) => (spec.type === "phrase" ? [] : [`${spec.type} of ${spec.domain}`]))
+    .flatMap(({ spec }) => ("domain" in spec ? [`${spec.type} of ${spec.domain}`] : []))
     .toSorted();
 }
 
@@ -296,7 +296,7 @@ describe("planning searches on D1 (integration)", () => {
     );
 
     const [linkedinSearch, followerSearch] = searches.filter(
-      ({ spec }) => spec.type !== "phrase" && spec.domain === "rival.example",
+      ({ spec }) => "domain" in spec && spec.domain === "rival.example",
     );
     for (const [search, leads] of [
       [linkedinSearch, 2],
@@ -317,6 +317,35 @@ describe("planning searches on D1 (integration)", () => {
         { domain: "third.example", leads_found: 0, watched: true },
       ],
     });
+  });
+
+  it.each<{ events: BuyingEvent[]; jobs: number; news: string[] }>([
+    { events: ["job_change"], jobs: 1, news: ["studio opens online"] },
+    { events: [], jobs: 0, news: ["studio opens online"] },
+    {
+      events: ["funding", "hiring_surge"],
+      jobs: 1,
+      news: ["studio hires designers", "studio opens online", "studio raises funding"],
+    },
+  ])("keeps only the web news of the events $events", async ({ events, jobs, news }) => {
+    answerModel(acmeProfile, {
+      ...acmePlan,
+      web: [
+        { phrase: "studio raises funding", kind: "funding" },
+        { phrase: "studio hires designers", kind: "hiring" },
+        { phrase: "studio opens online", kind: "launch" },
+      ],
+    });
+    await startBuild();
+    const { id } = await storedProduct();
+    await prisma.product.update({ where: { id }, data: { trackedEvents: events } });
+
+    await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
+
+    await expect(watchedPhrases("web")).resolves.toEqual(news);
+    expect(sentJobs.filter(({ type }) => type === "events.plan")).toEqual(
+      Array.from({ length: jobs }, () => ({ type: "events.plan", productId: id })),
+    );
   });
 
   it("polls new searches once at once where the source is on, stores the others, and queues the next round", async () => {

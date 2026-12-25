@@ -9,6 +9,7 @@ import * as z from "zod";
 import { type QueryDescription, queryFingerprint, queryTerms } from "../fingerprint.js";
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
+import { isSearchWanted } from "./buying-events.js";
 import { profileConstants } from "./constants.js";
 import { profileOf } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
@@ -229,5 +230,8 @@ export async function planSearches(
 
   const plan = await proposeSearches(product, states);
 
-  return [...competitors, ...states.flatMap((state) => usableSearches(plan[state.source], state))];
+  return [
+    ...competitors,
+    ...states.flatMap((state) => usableSearches(plan[state.source], state)),
+  ].filter((search) => isSearchWanted(product, search));
 }

@@ -34,7 +34,7 @@ export function nextInterval({
 }
 
 export async function adjustPace(query: SignalQuery): Promise<void> {
-  if (query.spec.type === "followers") {
+  if (query.spec.type !== "phrase" && query.spec.type !== "competitor") {
     return;
   }
 

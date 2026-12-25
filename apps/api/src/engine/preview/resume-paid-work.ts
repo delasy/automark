@@ -44,6 +44,10 @@ async function startFullBuild(product: Product): Promise<void> {
 async function continueWithLeads(product: Product): Promise<void> {
   try {
     await enqueueWaitingLeads(product.id);
+
+    if (product.trackedEvents !== null) {
+      await enqueue({ type: "events.plan", productId: product.id });
+    }
   } catch (err) {
     await repositories.product.updateIfUnchanged(product, { onboardingStep: "payment" });
     throw err;

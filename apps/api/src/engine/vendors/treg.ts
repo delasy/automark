@@ -14,8 +14,8 @@ import {
   type VendorCall,
 } from "./vendor-request.js";
 
+export const COST_MICROS_PER_USD = 1_000_000;
 const BASE_URL = "https://treg.to/call";
-const COST_MICROS_PER_USD = 1_000_000;
 const TIMEOUT_MS = time.ONE_MINUTE;
 const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([
   httpStatus.CONFLICT,
@@ -27,7 +27,7 @@ const ErrorBodySchema = z.object({ detail: z.object({ error: z.string() }) });
 export interface TregRequest<T> {
   endpoint: string;
   method: "GET" | "POST";
-  params: Readonly<Record<string, number | string>>;
+  params: Readonly<Record<string, boolean | number | string | readonly string[]>>;
   maxCostUsd: number;
   item: number | string;
   schema: z.ZodType<T>;
