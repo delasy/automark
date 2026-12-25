@@ -228,7 +228,7 @@ describe("PUT /api/e2e/organizations/:organizationId/product", () => {
       exclusions: filled,
       keywords: filled,
       keywordSuggestions: filled,
-      onboardingStep: "goals",
+      onboardingStep: "titles",
       status: "ready",
       targetCompanySizes: filled,
       targetCompanyTypes: filled,

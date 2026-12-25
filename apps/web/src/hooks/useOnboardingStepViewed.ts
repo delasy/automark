@@ -4,7 +4,15 @@ import { captureAnalyticsEvent } from "../lib/analytics";
 import { useAfterPageData } from "./useAfterPageData";
 import { useSaveOnboardingStep } from "./useSaveOnboardingStep";
 
-export function useOnboardingStepViewed(step: OnboardingStep, organizationId: string | null): void {
+interface UseOnboardingStepViewedOptions {
+  isLeaving?: boolean;
+}
+
+export function useOnboardingStepViewed(
+  step: OnboardingStep,
+  organizationId: string | null,
+  { isLeaving = false }: UseOnboardingStepViewedOptions = {},
+): void {
   const isAfterPageData = useAfterPageData();
   const { mutate: saveStep } = useSaveOnboardingStep();
 
@@ -16,8 +24,8 @@ export function useOnboardingStepViewed(step: OnboardingStep, organizationId: st
   }, [step, organizationId]);
 
   useEffect(() => {
-    if (isAfterPageData && organizationId !== null) {
+    if (isAfterPageData && organizationId !== null && !isLeaving) {
       saveStep({ organizationId, step });
     }
-  }, [isAfterPageData, organizationId, saveStep, step]);
+  }, [isAfterPageData, isLeaving, organizationId, saveStep, step]);
 }

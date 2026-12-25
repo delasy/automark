@@ -51,7 +51,7 @@ const STATES: Readonly<Record<SeedProductE2eBody["state"], ProductUpdate>> = {
   analyzing: { onboardingStep: "website", status: "building" },
   failed: { onboardingStep: "website", status: "needs_description" },
   finished: { ...PROFILE, onboardingStep: null },
-  targeted: { ...PROFILE, ...TARGETING, onboardingStep: "goals" },
+  targeted: { ...PROFILE, ...TARGETING, onboardingStep: "titles" },
 };
 
 export function registerOrganizationProductE2eRoute(app: OpenAPIHono<AppEnv>): void {

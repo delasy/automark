@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -126,11 +127,17 @@ export function useComboboxPopup({
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== "Escape" || !isTopmostOverlay(token)) {
+      if (event.defaultPrevented || !isTopmostOverlay(token)) {
         return;
       }
 
-      event.preventDefault();
+      if (event.key === "Escape") {
+        event.preventDefault();
+      } else if (event.key !== "Tab") {
+        return;
+      }
+
+      triggerRef.current?.focus();
       close();
     };
 
@@ -173,6 +180,7 @@ export function useComboboxPopup({
 
   const select = useCallback(
     (value: string) => {
+      triggerRef.current?.focus();
       onChange(value);
       setOpen(false);
       setQuery("");
@@ -201,9 +209,14 @@ interface UseComboboxParams<T> {
 export interface UseComboboxResult<T> {
   highlight: number;
   inputRef: RefObject<HTMLInputElement | null>;
+  listId: string;
   onKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   results: readonly T[];
   setHighlight: Dispatch<SetStateAction<number>>;
+}
+
+export function comboboxOptionId(listId: string, index: number): string {
+  return `${listId}-${String(index)}`;
 }
 
 export function useCombobox<T>({
@@ -215,11 +228,12 @@ export function useCombobox<T>({
   query,
 }: UseComboboxParams<T>): UseComboboxResult<T> {
   const [highlight, setHighlight] = useState(0);
-  const [highlightQuery, setHighlightQuery] = useState(query);
+  const [shown, setShown] = useState({ open, query });
   const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
 
-  if (highlightQuery !== query) {
-    setHighlightQuery(query);
+  if (shown.open !== open || shown.query !== query) {
+    setShown({ open, query });
     setHighlight(0);
   }
 
@@ -239,13 +253,19 @@ export function useCombobox<T>({
     }
   }, [open]);
 
+  const highlightNearest = (index: number) => {
+    const next = Math.max(0, Math.min(index, results.length - 1));
+    setHighlight(next);
+    document.getElementById(comboboxOptionId(listId, next))?.scrollIntoView({ block: "nearest" });
+  };
+
   const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setHighlight((index) => Math.min(index + 1, results.length - 1));
+      highlightNearest(highlight + 1);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlight((index) => Math.max(index - 1, 0));
+      highlightNearest(highlight - 1);
     } else if (event.key === "Enter") {
       event.preventDefault();
       const item = results[highlight];
@@ -256,5 +276,5 @@ export function useCombobox<T>({
     }
   };
 
-  return { highlight, inputRef, onKeyDown, results, setHighlight };
+  return { highlight, inputRef, listId, onKeyDown, results, setHighlight };
 }

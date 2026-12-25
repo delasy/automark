@@ -8,6 +8,7 @@ import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { websiteHost } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
+import { isReadingWebsite } from "../../lib/onboarding-steps";
 import { websiteIssueOf } from "../../lib/website-issue";
 import { OnboardingAnalyzing } from "./OnboardingAnalyzing";
 import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepShell";
@@ -43,7 +44,7 @@ export function OnboardingWebsiteStep({
     start.refusal === null ? savedWebsite || requestedWebsite : requestedWebsite || savedWebsite,
   );
   const [isMissing, setIsMissing] = useState(false);
-  const isBuilding = product?.status === "building";
+  const isBuilding = isReadingWebsite(product);
   const wasBuilding = useRef(isBuilding);
   const website = text.trim();
   const hasProfile = product !== null && product.description !== null;

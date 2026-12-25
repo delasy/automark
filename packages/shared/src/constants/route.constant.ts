@@ -1,4 +1,14 @@
-export const onboardingSteps = ["website", "profile", "goals", "address", "payment"] as const;
+export const onboardingSteps = [
+  "website",
+  "profile",
+  "goals",
+  "customer",
+  "titles",
+  "companies",
+  "exclusions",
+  "address",
+  "payment",
+] as const;
 
 export type OnboardingStep = (typeof onboardingSteps)[number];
 

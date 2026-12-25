@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@huglead/ui";
+import { cn, Input, Text } from "@huglead/ui";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -13,10 +13,12 @@ import { createPortal } from "react-dom";
 import type { ComboboxCoords } from "../../hooks/useCombobox";
 
 interface ComboboxPopupProps {
+  activeOptionId: string | undefined;
   children: ReactNode;
   coords: ComboboxCoords;
   hasResults: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
+  listId: string;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   onQueryChange: (query: string) => void;
   popupRef: RefObject<HTMLDivElement | null>;
@@ -26,7 +28,7 @@ interface ComboboxPopupProps {
 }
 
 function useFittedListHeight(
-  listRef: RefObject<HTMLUListElement | null>,
+  listRef: RefObject<HTMLDivElement | null>,
   viewportRef: RefObject<HTMLDivElement | null>,
   maxHeight: number,
 ): void {
@@ -59,10 +61,12 @@ function useFittedListHeight(
 }
 
 export function ComboboxPopup({
+  activeOptionId,
   children,
   coords,
   hasResults,
   inputRef,
+  listId,
   onKeyDown,
   onQueryChange,
   popupRef,
@@ -70,7 +74,7 @@ export function ComboboxPopup({
   searchLabel,
   searchPlaceholder,
 }: Readonly<ComboboxPopupProps>) {
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   useFittedListHeight(listRef, viewportRef, coords.listMaxHeight);
 
@@ -90,6 +94,10 @@ export function ComboboxPopup({
       }}
     >
       <Input
+        aria-activedescendant={activeOptionId}
+        aria-autocomplete="list"
+        aria-controls={listId}
+        aria-expanded
         aria-label={searchLabel}
         autoComplete="off"
         className="mb-1.5"
@@ -97,6 +105,7 @@ export function ComboboxPopup({
         onKeyDown={onKeyDown}
         placeholder={searchPlaceholder}
         ref={inputRef}
+        role="combobox"
         type="text"
         value={query}
       />
@@ -106,13 +115,18 @@ export function ComboboxPopup({
         ref={viewportRef}
         style={{ maxHeight: coords.listMaxHeight }}
       >
-        <ul className="flex flex-col gap-px" ref={listRef} role="listbox">
-          {hasResults ? (
-            children
-          ) : (
-            <li className="px-2.5 py-2 text-sm/5 text-fg-muted">No matches</li>
-          )}
-        </ul>
+        <div ref={listRef}>
+          <ul aria-label={searchLabel} className="flex flex-col gap-px" id={listId} role="listbox">
+            {children}
+          </ul>
+          <Text
+            as="div"
+            className={cn(hasResults ? "sr-only" : "px-2.5 py-2 text-fg-muted")}
+            role="status"
+          >
+            {hasResults ? null : "No matches"}
+          </Text>
+        </div>
       </div>
     </div>,
     document.body,

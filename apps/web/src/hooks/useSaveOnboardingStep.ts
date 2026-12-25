@@ -6,6 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
+const IN_ORDER = { id: "onboarding-step" } as const;
+
 interface SaveOnboardingStepVars {
   organizationId: string;
   step: OnboardingStep;
@@ -16,6 +18,7 @@ export function useSaveOnboardingStep() {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, SaveOnboardingStepVars>({
+    scope: IN_ORDER,
     mutationFn: async ({ organizationId, step }) => {
       await unwrapJson(
         () =>

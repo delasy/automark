@@ -21,11 +21,16 @@ import { expectLeadsPage } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   chooseGoals,
+  companiesHeading,
+  continueFromTitles,
   continueOnboarding,
   describeCompany,
   expectOnboardingStep,
+  fillInCustomerYourself,
   goalsHeading,
+  openTitlesYourself,
   startWithoutWebsite,
+  titlesHeading,
   TYPED_COMPANY,
   websiteHeading,
 } from "./support/onboarding";
@@ -63,6 +68,10 @@ const ADDRESS: SavedAddress = {
   state: "CA",
 };
 
+const TYPED_TITLES = [
+  "Operations manager for a growing group of family cafes",
+  "Head of brand partnerships",
+] as const;
 const DEFAULT_SLUG = /^org-[0-9a-f]{8}$/u;
 const CHECKOUT_REFUSED = /^Checkout is unavailable right now\./u;
 const CHECKOUT_NOT_CONFIGURED = /^Checkout isn't available right now\./u;
@@ -84,6 +93,10 @@ function confirmingHeading(page: Page): Locator {
 
 function tryAgain(page: Page): Locator {
   return page.getByRole("button", { name: "Try again", exact: true });
+}
+
+function removeButton(page: Page, value: string): Locator {
+  return page.getByRole("button", { name: `Remove ${value}`, exact: true });
 }
 
 function finishSetup(page: Page): Locator {
@@ -218,11 +231,47 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       }
     });
 
+    await test.step("describe the company by hand, and fill in the ideal customer without help", async () => {
+      await startWithoutWebsite(page);
+      await describeCompany(page);
+      await chooseGoals(page);
+      await openTitlesYourself(page);
+    });
+
+    await test.step("continue with one click while a typed title still has to move to a new row", async () => {
+      const [firstTitle, lastTitle] = TYPED_TITLES;
+      await page.getByLabel("Add job title", { exact: true }).fill(`${firstTitle}, ${lastTitle}`);
+      await expect(removeButton(page, firstTitle)).toBeVisible();
+      await expect(removeButton(page, lastTitle)).toHaveCount(0);
+      await continueOnboarding(page);
+      await expect(companiesHeading(page)).toBeVisible();
+      await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
+        targetTitles: TYPED_TITLES,
+      });
+    });
+
+    await test.step("go back to the goals, and continue without the help that was turned down", async () => {
+      const starts: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "POST" && request.url().endsWith("/product/customer")) {
+          starts.push(request.url());
+        }
+      });
+
+      for (const heading of [titlesHeading(page), goalsHeading(page)]) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(heading).toBeVisible();
+      }
+
+      await continueOnboarding(page);
+      await expect(titlesHeading(page)).toBeVisible();
+      await expect(removeButton(page, TYPED_TITLES[1])).toBeVisible();
+      expect(starts, "nothing should start by itself").toEqual([]);
+    });
+
     const named =
-      await test.step("describe the company by hand, which names the organization", async () => {
-        await startWithoutWebsite(page);
-        await describeCompany(page);
-        await chooseGoals(page);
+      await test.step("continue to the address, which names the organization", async () => {
+        await continueFromTitles(page);
         await expect(addressHeading(page)).toBeVisible();
         await expect(page.getByText(`For ${TYPED_COMPANY.name}.`)).toBeVisible();
         const renamed = await onlyOrganization(founder.apiRequest);
@@ -338,6 +387,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
     await test.step("choose goals, and pass the address that was already saved", async () => {
       await chooseGoals(page);
+      await fillInCustomerYourself(page);
       await expect(paymentHeading(page)).toBeVisible();
       await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
         campaignGoal: "meetings",
@@ -676,6 +726,7 @@ test.describe("Checkout on the way to a page (guest)", () => {
       await startWithoutWebsite(page);
       await describeCompany(page);
       await chooseGoals(page);
+      await fillInCustomerYourself(page);
       await expect(addressHeading(page)).toBeVisible();
       await submitAddress(page);
       await expect(paymentHeading(page)).toBeVisible();

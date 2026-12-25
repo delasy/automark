@@ -17,4 +17,16 @@ describe("onboardingProgress", () => {
       { count: 4, position: 4 },
     ]);
   });
+
+  it("neither counts nor numbers the loading screen", () => {
+    const steps = ["goals", "customer", "titles", "address", "payment"];
+
+    expect(steps.map((step) => onboardingProgress(step, steps))).toEqual([
+      { count: 4, position: 1 },
+      null,
+      { count: 4, position: 2 },
+      { count: 4, position: 3 },
+      { count: 4, position: 4 },
+    ]);
+  });
 });

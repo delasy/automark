@@ -1,4 +1,5 @@
 const CHECKOUT_STEPS: ReadonlySet<string> = new Set(["address", "payment"]);
+const LOADING_STEP = "customer";
 
 export interface OnboardingProgressState {
   count: number;
@@ -9,7 +10,9 @@ export function onboardingProgress(
   step: string,
   steps: readonly string[],
 ): OnboardingProgressState | null {
-  return steps.every((candidate) => CHECKOUT_STEPS.has(candidate))
+  const counted = steps.filter((candidate) => candidate !== LOADING_STEP);
+
+  return step === LOADING_STEP || counted.every((candidate) => CHECKOUT_STEPS.has(candidate))
     ? null
-    : { count: steps.length, position: steps.indexOf(step) + 1 };
+    : { count: counted.length, position: counted.indexOf(step) + 1 };
 }
