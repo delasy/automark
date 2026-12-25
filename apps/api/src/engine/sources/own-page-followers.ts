@@ -4,7 +4,7 @@ import * as z from "zod";
 import { reportError, reportMessage } from "../../lib/error-reporting.js";
 import { JsonTextSchema } from "../../lib/json-text.js";
 import { engineConstants } from "../constants.js";
-import { hasKey, isAccountConfirmed, noneIfOptedOut, type OwnQuery } from "../own-read.js";
+import { isAccountConfirmed, noneIfOptedOut, type OwnQuery } from "../own-read.js";
 import { canonicalProfileUrl } from "../person.js";
 import type { OwnSpec } from "../profile/own-searches.js";
 import { reservedTreg } from "../reserved-treg.js";
@@ -77,10 +77,6 @@ const ResultsSchema = z.object({ results: usableItems(FollowerSchema) });
 type JobState = z.infer<typeof JobStateSchema>;
 type JobStatus = z.infer<typeof JobStatusSchema>;
 type Follower = z.infer<typeof FollowerSchema>;
-
-async function canRead(query: PageFollowersQuery): Promise<boolean> {
-  return (await isAccountConfirmed(query)) && (await hasKey("TREG_TOKEN"));
-}
 
 function freeTreg(query: PageFollowersQuery): TregClient {
   return tregClient(query, usageRecorder({ productId: query.spec.productId, queryId: query.id }));
@@ -178,7 +174,7 @@ export async function pollOwnPageFollowers(query: PageFollowersQuery): Promise<J
     };
   }
 
-  if (!isDue || !(await canRead(query))) {
+  if (!isDue || !(await isAccountConfirmed(query))) {
     return { cursor, signals: [] };
   }
 
@@ -291,7 +287,7 @@ export async function collectOwnPageFollowers(
   const state = JobStateSchema.parse(cursor);
   const { job } = state;
 
-  if (job?.id !== jobId || !(await canRead(query))) {
+  if (job?.id !== jobId || !(await isAccountConfirmed(query))) {
     return null;
   }
 

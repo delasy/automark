@@ -58,7 +58,7 @@ export async function ownPeopleOf({
 
   return {
     companyNames: [name, companyXHandle ?? ""].filter((known) => textTerms(known).length > 0),
-    peopleNames: new Set(names.flatMap((known) => fullName(known) ?? [])),
+    peopleNames: new Set(names.map(fullName).filter((known) => known !== null)),
     profileUrls: new Set([...profiles, ...connected.flat()]),
   };
 }

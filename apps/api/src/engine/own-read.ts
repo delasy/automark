@@ -7,7 +7,6 @@ import { hasUsableKey, reportMissingKey } from "./missing-key.js";
 import { ownSearches, type OwnSpec } from "./profile/own-searches.js";
 import { reportFailure } from "./report-failure.js";
 import { reservedTreg } from "./reserved-treg.js";
-import type { VendorSecret } from "./sources/registry.js";
 import type { ProviderUsageInput, RecordUsage } from "./usage.js";
 import { VendorError } from "./vendor-error.js";
 import { COST_MICROS_PER_USD, type TregCaller } from "./vendors/treg.js";
@@ -19,27 +18,11 @@ export interface OwnQuery<Spec extends OwnSpec = OwnSpec> extends SignalQuery {
 interface OwnReadInput {
   maxCostMicros: number;
   provider: UsageProvider;
-  secret: VendorSecret;
 }
 
 class OwnReadRefusedError extends Error {}
 
 const { monthlyMaxMicros, operation } = engineConstants.ownAccounts.reads;
-
-export async function hasKey(secret: VendorSecret): Promise<boolean> {
-  if (hasUsableKey(secret)) {
-    return true;
-  }
-
-  await reportMissingKey(secret);
-  return false;
-}
-
-async function requireKey(secret: VendorSecret): Promise<void> {
-  if (!(await hasKey(secret))) {
-    throw new OwnReadRefusedError(`${secret} is not set`);
-  }
-}
 
 function ceilingError(): OwnReadRefusedError {
   return new OwnReadRefusedError(`${operation} reached its monthly ceiling`);
@@ -60,7 +43,12 @@ export function ownTreg(query: OwnQuery): TregCaller {
   return {
     request: async (request) => {
       const { endpoint, item, maxCostUsd } = request;
-      await requireKey("TREG_TOKEN");
+
+      if (!hasUsableKey("TREG_TOKEN")) {
+        await reportMissingKey("TREG_TOKEN");
+        throw new OwnReadRefusedError("TREG_TOKEN is not set");
+      }
+
       const treg = await reservedTreg({
         attempt: query,
         calls: 1,
@@ -83,10 +71,9 @@ export function ownTreg(query: OwnQuery): TregCaller {
 
 export async function ownRead<T>(
   { id: queryId, spec }: OwnQuery,
-  { maxCostMicros, provider, secret }: OwnReadInput,
+  { maxCostMicros, provider }: OwnReadInput,
   read: (recordUsage: RecordUsage) => Promise<T>,
 ): Promise<T> {
-  await requireKey(secret);
   const id = `own:${queryId}:${randomUUID()}`;
   const now = new Date();
   const isReserved = await repositories.providerUsage.reserveOrganizationCost({

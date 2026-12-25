@@ -51,7 +51,6 @@ export async function pollOwnMentions(
       {
         maxCostMicros: engineConstants.ownAccounts.mentionsMaxCostMicros,
         provider: "socialdata",
-        secret: "SOCIALDATA_API_KEY",
       },
       async (recordUsage) => searchSocialData(search, null, recordUsage),
     ),

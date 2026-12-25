@@ -242,21 +242,15 @@ describe("the searches of an organization's own accounts on D1 (integration)", (
     ["own_mentions", { ...X, confirmed: [] }, "https://api.socialdata.tools/"],
     ["own_followers", { ...X, confirmed: [] }, "https://treg.to/"],
   ] as const)(
-    "ask no provider for %s without the account's confirmation or without a key",
+    "ask no provider for %s without the account's confirmation",
     async (type, unconfirmed, provider) => {
       const { product, query } = await seedSearch({ ...X, ...COMPANY, ...BOTH }, type);
       const requests = answerFetch(provider, () => Response.json({}));
-      const { ownAccounts } = product;
 
       await prisma.product.update({
         where: { id: product.id },
         data: { ownAccounts: unconfirmed },
       });
-      await expect(poll(query)).resolves.toBe("acknowledged");
-
-      await prisma.product.update({ where: { id: product.id }, data: { ownAccounts } });
-      env.TREG_TOKEN = undefined;
-      env.SOCIALDATA_API_KEY = undefined;
       await expect(poll(query)).resolves.toBe("acknowledged");
 
       expect(requests).toHaveLength(0);
@@ -486,6 +480,16 @@ describe("own X accounts on D1 (integration)", () => {
 
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(requests).toHaveLength(0);
+  });
+
+  it("read no new followers without a key, and count nothing", async () => {
+    const { product, query } = await seedSearch(X, "own_followers");
+    env.TREG_TOKEN = undefined;
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    await expect(spent(product)).resolves.toEqual([]);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
   });
 
   it("read no new followers once the month's ceiling is reached", async () => {
