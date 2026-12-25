@@ -1,0 +1,22 @@
+apps/api/tests/integration/engine-buying-events.test.ts
+  s_c8ce0f90135e56::t_7ebdcbc800dc43 649-662,846-857
+  s_c8ce0f90135e56::t_2ed6b571237b04 1,11,330-388,471-483,641-648,860-885
+apps/api/src/engine/sources/linkedin-jobs.ts
+  s_c8ce0f90135e56::t_d41357d58c6f86 184-185,188-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0bf4a6afec10b54f8749a0bf3b37bccef319b8b",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
