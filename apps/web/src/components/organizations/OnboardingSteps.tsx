@@ -90,7 +90,7 @@ export function OnboardingSteps({
     }
   };
 
-  const { goTo, isChosen, step } = useOnboardingStep({
+  const { goTo, isLed, step } = useOnboardingStep({
     facts,
     onFollowed: handleFollowed,
     organizationId,
@@ -216,7 +216,7 @@ export function OnboardingSteps({
     case "customer":
       return (
         <OnboardingCustomerStep
-          isAskedFor={isChosen}
+          isAskedFor={!isLed}
           onBack={handleBack}
           onFillIn={fillIn}
           organizationId={organizationId}

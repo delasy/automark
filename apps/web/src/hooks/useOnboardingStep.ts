@@ -23,7 +23,7 @@ interface UseOnboardingStepOptions {
 
 interface UseOnboardingStep {
   goTo: (step: OnboardingStep) => void;
-  isChosen: boolean;
+  isLed: boolean;
   step: OnboardingStep;
 }
 
@@ -42,7 +42,7 @@ export function useOnboardingStep({
   const stored = facts.product?.onboardingStep ?? null;
   const { isSaving, savedStep } = useOnboardingStepSaves();
   const [known, setKnown] = useState(stored);
-  const [chosen, setChosen] = useState<OnboardingStep | null>(null);
+  const [isLed, setIsLed] = useState(true);
   const [followed, setFollowed] = useState<FollowedStep | null>(() => {
     const opened = storedStepToOpen(facts, requested);
     return opened === null ? null : { left: null, step: opened };
@@ -53,7 +53,7 @@ export function useOnboardingStep({
     setKnown(stored);
 
     if (stored !== null && stored !== savedStep && currentOnboardingStep(facts, stored) !== step) {
-      setChosen(null);
+      setIsLed(true);
       setFollowed({ left: step, step: stored });
     }
   } else if (followed !== null && requested === step) {
@@ -82,12 +82,12 @@ export function useOnboardingStep({
 
   const goTo = useCallback(
     (next: OnboardingStep) => {
-      setChosen(next);
+      setIsLed(false);
       setFollowed(null);
       pushHref(onboardingHref({ organizationId, returnPath, step: next }));
     },
     [organizationId, returnPath],
   );
 
-  return { goTo, isChosen: chosen === step, step };
+  return { goTo, isLed, step };
 }

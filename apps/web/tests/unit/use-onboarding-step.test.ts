@@ -217,18 +217,17 @@ describe("useOnboardingStep", () => {
       startCustomer();
       saveStep("customer");
     });
-    expect(page).toMatchObject({ isChosen: true, step: "customer" });
+    expect(page).toMatchObject({ isLed: false, step: "customer" });
 
-    await run(() => {
-      page.goTo("goals");
-      saveStep("goals");
-    });
+    await run(() => page.goTo("goals"));
     await run(() =>
       answerStart({
         product: { ...DESCRIBED, onboardingStep: "customer", status: "building" },
         status: "started",
       }),
     );
+    expect(page.step).toBe("goals");
+    await run(() => saveStep("goals"));
 
     expect(page.step).toBe("goals");
     expect(onFollowed).not.toHaveBeenCalled();
@@ -241,23 +240,28 @@ describe("useOnboardingStep", () => {
     openAt("website", { ...DESCRIBED, onboardingStep: "customer", status: "building" });
     await run();
 
-    expect(page).toMatchObject({ isChosen: false, step: "customer" });
+    expect(page).toMatchObject({ isLed: true, step: "customer" });
     expect(new Set(shown)).toEqual(new Set(["customer"]));
     expect(stepInAddress()).toBe("customer");
     expect(window.history.length).toBe(before);
     expect(onFollowed).not.toHaveBeenCalled();
   });
 
-  it("no longer counts a step as chosen once somebody else led there", async () => {
-    const api = openAt("goals", DESCRIBED);
+  it("tells whether the person came to a step, also through the browser's history", async () => {
+    const api = openAt("goals", { ...DESCRIBED, onboardingStep: "goals" });
+    expect(page.isLed).toBe(true);
     await run(() => page.goTo("customer"));
-    expect(page.isChosen).toBe(true);
+    await run(() => page.goTo("goals"));
+    await run(() => {
+      window.history.replaceState(null, "", window.location.href.replace("goals", "customer"));
+    });
+    expect(page).toMatchObject({ isLed: false, step: "customer" });
     await run(() => page.goTo("goals"));
 
     await api.store({ ...DESCRIBED, onboardingStep: "customer" });
     await run();
 
-    expect(page).toMatchObject({ isChosen: false, step: "customer" });
+    expect(page).toMatchObject({ isLed: true, step: "customer" });
   });
 
   it("lets the person go elsewhere after it moved along", async () => {
