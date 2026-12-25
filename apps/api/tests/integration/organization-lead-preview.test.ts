@@ -239,6 +239,32 @@ describe("reading a preview (integration)", () => {
     await expect(read()).resolves.toMatchObject({ leads: [{ id: lead?.id }], status: "done" });
   });
 
+  it("waits for the company of a person who is known", async () => {
+    const product = await seedProduct({ previewEndsAt: previewTimes.searched() });
+    await seedSearch(product, new Date());
+    const { id: companyId } = await repositories.company.findOrCreate({ domain: "orbit.example" });
+    await seedFound(product, 1, {
+      lead: { createdAt: new Date() },
+      person: { ...LOOKED_UP, companyId },
+    });
+    await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
+    await expect(read()).resolves.toMatchObject({ leads: [], status: "searching" });
+
+    await prisma.company.update({ where: { id: companyId }, data: LOOKED_UP });
+    await expect(read()).resolves.toMatchObject({ leads: [{}], status: "done" });
+  });
+
+  it("keeps showing a person whose post is gone", async () => {
+    const product = await seedProduct({ previewEndsAt: previewTimes.ended() });
+    await seedSearch(product, new Date());
+    const [lead] = await seedFound(product, 1, { signal: null });
+
+    await expect(read()).resolves.toMatchObject({
+      leads: [{ id: lead?.id, signal: null }],
+      status: "done",
+    });
+  });
+
   it("shows a person nobody can look up at once", async () => {
     const product = await seedProduct({ previewEndsAt: previewTimes.searched() });
     await seedSearch(product, new Date());

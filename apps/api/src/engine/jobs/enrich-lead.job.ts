@@ -79,7 +79,10 @@ async function skipOnVendorFailure<T>(leadId: string, run: () => Promise<T>): Pr
   }
 }
 
-async function findEmployeeOnce(lead: LeadWithContext, companyDomain: string) {
+async function findEmployeeOnce(
+  lead: LeadWithContext,
+  companyDomain: string,
+): Promise<string | null> {
   if (currentUnpaidRun() === undefined) {
     return findEmployee(lead, companyDomain);
   }

@@ -40,7 +40,7 @@ function areDetailsKnown(lead: LeadWithContext, company: Company | undefined): b
   const hasCompany = [domain, id, linkedinUrl].some((key) => key !== null);
   const isPersonLookedUp = lead.personId !== null || !hasProfileToFind(lead);
 
-  return isPersonLookedUp && (!hasCompany || (company?.enrichedAt ?? null) !== null);
+  return isPersonLookedUp && (!hasCompany || company?.enrichedAt != null);
 }
 
 function toPreviewLead(

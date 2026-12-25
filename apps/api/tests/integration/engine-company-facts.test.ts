@@ -17,6 +17,7 @@ import {
   type Subscriber,
 } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
+import { endPlan } from "../helpers/organization-roster.js";
 import { costRows, previewTimes, seedUnpaid, subscribePaying } from "../helpers/preview.js";
 
 const PERSON_URL = "https://api.context.dev/v1/people/enrich";
@@ -261,6 +262,50 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     await expect(repositories.lead.findById(lead.id)).resolves.toMatchObject({
       person: { profileUrl },
     });
+  });
+
+  it("does not ask again in a preview about a company where nobody was found", async () => {
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedLead(
+      { companyDomain: "orbit.example", companyName: "Orbit", parentUrl: PAGE },
+      unpaid,
+      "hiring",
+    );
+    const searches = answerFetch(EMPLOYEES_URL, () => Response.json({ results: [] }));
+    answerCompany();
+
+    await enrich(lead);
+    await enrich(lead);
+
+    expect(searches).toHaveLength(1);
+  });
+
+  it("looks no company up once the plan has ended, also while the person is looked up", async () => {
+    const paid = await seedUnpaid();
+    await subscribePaying(paid.organizationId);
+    const lead = await seedPersonLead("robin", paid);
+    routeFetch(PERSON_URL, async () => {
+      await endPlan(paid);
+      return Response.json({
+        match: {
+          status: "candidate",
+          score: 95,
+          person: {
+            name: { full: "Robin Orbit" },
+            current_role: {
+              title: "Head of Ops",
+              organization: { domain: "orbit.example", name: "Orbit" },
+            },
+          },
+        },
+      });
+    });
+    const lookups = answerCompany();
+
+    await expect(enrich(lead)).resolves.toBe("acknowledged");
+
+    expect(lookups).toEqual([]);
+    await expect(companyOf(lead)).resolves.toMatchObject({ enrichedAt: null });
   });
 
   it("asks again in a preview who works at a company when the search itself failed", async () => {

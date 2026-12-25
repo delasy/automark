@@ -79,6 +79,13 @@ async function seedSubscription(
   });
 }
 
+async function seedLeads(organizationId: string): Promise<Response> {
+  return app.request(`/api/e2e/organizations/${organizationId}/leads`, {
+    method: "PUT",
+    headers: FIXTURE_HEADERS,
+  });
+}
+
 async function readOrganization(organizationId: string): Promise<OrganizationDto | undefined> {
   const res = await app.request("/api/organizations");
   const json = (await res.json()) as OrganizationListResponse;
@@ -144,10 +151,7 @@ describe("PUT /api/e2e/organizations/:organizationId/leads (integration)", () =>
   it("gives the organization a ready and a replied lead with a message to send", async () => {
     const organizationId = await createOrganization();
 
-    const res = await app.request(`/api/e2e/organizations/${organizationId}/leads`, {
-      method: "PUT",
-      headers: FIXTURE_HEADERS,
-    });
+    const res = await seedLeads(organizationId);
 
     expect(res.status).toBe(httpStatus.OK);
     const leads = await prisma.lead.findMany({
@@ -165,6 +169,27 @@ describe("PUT /api/e2e/organizations/:organizationId/leads (integration)", () =>
         topSignal: { kind: "asking", source: "reddit" },
       })),
     );
+  });
+
+  it("adds the leads to the product the organization already has, and leaves it as it is", async () => {
+    const organizationId = await createOrganization();
+    const product = await prisma.product.create({
+      data: {
+        competitors: [],
+        exclusions: [],
+        name: "Acme",
+        organizationId,
+        painPoints: [],
+        status: "building",
+      },
+    });
+
+    await seedLeads(organizationId);
+
+    await expect(prisma.product.findMany({ where: { organizationId } })).resolves.toEqual([
+      product,
+    ]);
+    await expect(prisma.lead.count({ where: { productId: product.id } })).resolves.toBe(2);
   });
 });
 
