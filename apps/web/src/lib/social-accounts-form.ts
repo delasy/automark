@@ -44,11 +44,15 @@ export const EMPTY_ACCOUNTS: SocialAccountsFormValues = {
   personalXHandle: "",
 };
 
+function writtenPage(url: string | null): string {
+  return (url ?? "").replace("https://", "");
+}
+
 export function writtenAccounts(accounts: SocialAccounts): SocialAccountsFormValues {
   return {
-    companyLinkedinUrl: accounts.companyLinkedinUrl ?? "",
+    companyLinkedinUrl: writtenPage(accounts.companyLinkedinUrl),
     companyXHandle: accounts.companyXHandle ?? "",
-    personalLinkedinUrl: accounts.personalLinkedinUrl ?? "",
+    personalLinkedinUrl: writtenPage(accounts.personalLinkedinUrl),
     personalXHandle: accounts.personalXHandle ?? "",
   };
 }
@@ -62,9 +66,10 @@ export function toSocialAccountsFormValues({
 export function socialAccountsChangesSchema(
   saved: SocialAccountsFormValues,
 ): z.ZodType<UpdateProductBody, SocialAccountsFormValues> {
-  return SocialAccountsFormSchema.transform((accounts) => ({
-    ownAccounts: pickFields(accounts, (name) => (accounts[name] ?? "") !== saved[name]),
-  }));
+  return SocialAccountsFormSchema.transform((accounts) => {
+    const written = writtenAccounts(accounts);
+    return { ownAccounts: pickFields(accounts, (name) => written[name] !== saved[name]) };
+  });
 }
 
 export function foundAccounts(
@@ -84,9 +89,7 @@ export function foundAccounts(
 
 export function accountNameList(accounts: Partial<SocialAccountsFormValues>): string {
   const { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle } = accounts;
-  const pages = [companyLinkedinUrl, personalLinkedinUrl]
-    .filter((url) => url !== undefined)
-    .map((url) => url.replace("https://", ""));
+  const pages = [companyLinkedinUrl, personalLinkedinUrl].filter((page) => page !== undefined);
   const handles = [companyXHandle, personalXHandle]
     .filter((handle) => handle !== undefined)
     .map((handle) => `@${handle}`);

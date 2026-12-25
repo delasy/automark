@@ -105,9 +105,9 @@ describe("toCompanyProfileFormValues", () => {
       description: "Reminds late payers",
       keyFeatures: ["Automatic reminders"],
       socialProof: [],
-      companyLinkedinUrl: "https://linkedin.com/company/acme",
+      companyLinkedinUrl: "linkedin.com/company/acme",
       companyXHandle: "acme",
-      personalLinkedinUrl: "https://linkedin.com/in/jane",
+      personalLinkedinUrl: "linkedin.com/in/jane",
       personalXHandle: "jane",
     });
   });

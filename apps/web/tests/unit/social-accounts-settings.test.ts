@@ -98,7 +98,7 @@ describe("SocialAccountsForm", () => {
 
     await press("Fill in");
 
-    expect(field("companyLinkedinUrl").value).toBe(PAGE);
+    expect(field("companyLinkedinUrl").value).toBe("linkedin.com/company/acme");
     expect(pageText()).not.toContain("Not confirmed yet");
     expect(api.calls).toEqual([]);
 
