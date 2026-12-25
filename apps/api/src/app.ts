@@ -17,6 +17,7 @@ import { factory, type AppEnv } from "./lib/factory.js";
 import { once } from "./lib/once.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
 import { authLimiter, clientIp, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
+import { separateMcpHost } from "./middlewares/mcp-host.middleware.js";
 import { requireMcpToken } from "./middlewares/mcp-token.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
@@ -180,6 +181,7 @@ const baseApp = new OpenAPIHono<AppEnv>({ defaultHook: validationDefaultHook });
 baseApp.use("*", requestId());
 baseApp.use("*", requestLog);
 baseApp.use("*", secureHeaders());
+baseApp.use("*", separateMcpHost);
 baseApp.use(
   "*",
   except(
@@ -324,7 +326,7 @@ export const app = baseApp
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 
-app.get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /\n"));
+app.get(httpRequest.ROBOTS_PATH, (c) => c.text("User-agent: *\nDisallow: /\n"));
 
 applyErrorHandler(app);
 

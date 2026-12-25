@@ -107,7 +107,7 @@ function dispatchMagicLink({ email, url }: MagicLinkParams): Promise<void> {
   return Promise.resolve();
 }
 
-export const mcpResource = `${env.BASE_URL}${oauthServer.MCP_PATH}`;
+export const mcpResource = `${env.MCP_BASE_URL}${oauthServer.MCP_PATH}`;
 
 export const auth = createAuth({
   prisma,

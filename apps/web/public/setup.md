@@ -10,26 +10,26 @@ Huglead's answers call your user "the founder". That is the same person.
 
 Huglead is a remote MCP server (Streamable HTTP, sign-in with OAuth). If you already have a tool called `get_started` from Huglead, go to step 2.
 
-Address: `https://api.huglead.com/mcp`
+Address: `https://mcp.huglead.com/mcp`
 
 **Claude Code**
 
 ```sh
-claude mcp add --transport http --scope user huglead https://api.huglead.com/mcp
+claude mcp add --transport http --scope user huglead https://mcp.huglead.com/mcp
 claude mcp login huglead
 ```
 
 **Codex**
 
 ```sh
-codex mcp add huglead --url https://api.huglead.com/mcp
+codex mcp add huglead --url https://mcp.huglead.com/mcp
 codex mcp login huglead
 ```
 
 **Cursor**: add this to `~/.cursor/mcp.json`, keep what is already there, and ask your user to sign in to Huglead in Cursor's MCP settings.
 
 ```json
-{ "mcpServers": { "huglead": { "url": "https://api.huglead.com/mcp" } } }
+{ "mcpServers": { "huglead": { "url": "https://mcp.huglead.com/mcp" } } }
 ```
 
 **Another agent that can change its own settings**: add the address as a remote MCP server the way your own documentation describes.

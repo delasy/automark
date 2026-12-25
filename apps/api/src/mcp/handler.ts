@@ -12,7 +12,7 @@ import { MCP_INSTRUCTIONS } from "./instructions.js";
 import type { McpCaller } from "./setup/setup-call.js";
 
 const SERVER_INFO = { name: "huglead", title: "Huglead", version: "1.0.0" };
-const API_HOSTNAME = new URL(env.BASE_URL).hostname;
+const MCP_HOSTNAME = new URL(env.MCP_BASE_URL).hostname;
 
 const BATCH_REFUSAL = {
   jsonrpc: "2.0",
@@ -59,7 +59,7 @@ export async function answerMcpRequest(request: Request, caller: McpCaller): Pro
 
   const problems: Error[] = [];
   const handler = createMcpHandler(async () => createServer(caller), {
-    allowedHostnames: [API_HOSTNAME],
+    allowedHostnames: [MCP_HOSTNAME],
     allowedOriginHostnames: "*",
     corsOptions: false,
     legacy: "stateless",
