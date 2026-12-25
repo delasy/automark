@@ -123,7 +123,10 @@ async function stored(id: string) {
 }
 
 async function allStored() {
-  return prisma.product.findMany({ orderBy: { id: "asc" } });
+  return prisma.product.findMany({
+    where: { teamId: { in: [team.teamId, stranger.teamId] } },
+    orderBy: { id: "asc" },
+  });
 }
 
 function productPath(teamId: string): string {

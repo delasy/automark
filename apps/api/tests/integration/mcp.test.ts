@@ -710,8 +710,12 @@ describe("the registered tools at the MCP address (integration)", () => {
       expect(text).not.toMatch(new RegExp(`rival|${foreign.product.id}|${foreign.leadId}`, "u"));
     }
 
-    const { product_id: ownId } = await mine.session.answer("set_product", calls.set_product);
+    const refusal = await mine.session.reply("set_product", calls.set_product);
+    expect(refusal).toEqual({ isError: true, text: expect.stringContaining('"acme"') });
+    expect(refusal.text).not.toContain("rival");
 
+    const newcomer = await paidFounder();
+    const { product_id: ownId } = await newcomer.session.answer("set_product", calls.set_product);
     expect(ownId).not.toBe(foreign.product.id);
     await expect(storedRows(theirs.teamId)).resolves.toEqual(before);
     expect(mockReportError).not.toHaveBeenCalled();

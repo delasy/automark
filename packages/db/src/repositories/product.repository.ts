@@ -31,11 +31,6 @@ export type ProductCreate = Pick<
   "description" | "name" | "teamId"
 > & { id: string; url: string };
 
-export interface TeamProductsGuard {
-  knownUrls: readonly string[];
-  limit: number;
-}
-
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
   Partial<ProductJsonColumns>;
 
@@ -110,9 +105,8 @@ export interface ProductRepositoryParams {
 export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
-  public async createWithinLimit(
+  public async createIfTeamHasNone(
     { description, id, name, teamId, url }: ProductCreate,
-    { knownUrls, limit }: TeamProductsGuard,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const now = new Date();
@@ -123,13 +117,8 @@ export class ProductRepository {
       )
       SELECT ${id}, ${teamId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
         ${now}
-      WHERE (SELECT count(*) FROM "product" WHERE "teamId" = ${teamId}) < ${limit}
-        AND NOT EXISTS (
-          SELECT 1 FROM "product"
-          WHERE "teamId" = ${teamId} AND "url" IS NOT NULL
-            AND "url" NOT IN (SELECT "value" FROM json_each(${JSON.stringify(knownUrls)}))
-        )
-      ON CONFLICT ("id") DO NOTHING
+      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "teamId" = ${teamId})
+      ON CONFLICT DO NOTHING
     `);
 
     return inserted > 0;

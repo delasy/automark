@@ -27,7 +27,7 @@ export function needsDescription(product: Product): boolean {
 
 export function askForDescription({ name, url }: Product): string {
   return url === null
-    ? `Ask the founder to add a website to the project "${name}" in Huglead, then call set_product with it.`
+    ? `Ask the founder for the website of the product "${name}", then call set_product with it.`
     : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
 }
 

@@ -40,8 +40,12 @@ const jsonColumns = fc.record({
   keywords: stringList,
 });
 
-const ACME_URL = "https://acme.example";
-const ACME: ProductCreate = { id: "p_1", teamId: "t_1", url: ACME_URL, name: "Acme" };
+const ACME: ProductCreate = {
+  id: "p_1",
+  teamId: "t_1",
+  url: "https://acme.example",
+  name: "Acme",
+};
 const NO_PROFILES = { linkedinUrl: null, xHandle: null };
 const RIVAL: ProductCompetitor = { name: "Rival", domain: "rival.example", ...NO_PROFILES };
 const TWIN: ProductCompetitor = { name: "Twin", domain: "twin.example", ...NO_PROFILES };
@@ -50,8 +54,8 @@ function products(): ProductRepository {
   return new ProductRepository(d1.client);
 }
 
-function create(input: Partial<ProductCreate> = {}, limit = 5): Promise<boolean> {
-  return products().createWithinLimit({ ...ACME, ...input }, { knownUrls: [ACME_URL], limit });
+function create(input: Partial<ProductCreate> = {}): Promise<boolean> {
+  return products().createIfTeamHasNone({ ...ACME, ...input });
 }
 
 function withTrimmedUrls<T extends Pick<Product, "competitors">>(columns: T): T {
@@ -153,33 +157,46 @@ describe("ProductRepository on D1", () => {
     );
   });
 
-  it("creates nothing while the team has a website that the caller has not seen", async () => {
+  it.each([
+    { has: "one", urls: ["https://other.example"] },
+    { has: "one without a website", urls: [null] },
+    { has: "two", urls: ["https://other.example", "https://third.example"] },
+  ])("creates nothing for a team that has $has, and changes nothing", async ({ urls }) => {
     await seedTeam(d1.client, "t_1");
-    await seedTeam(d1.client, "t_2");
-    await seedProduct(d1.client, "p_known", "t_1", { url: ACME_URL });
-    await seedProduct(d1.client, "p_none", "t_1", { url: null });
-    await seedProduct(d1.client, "p_other", "t_2");
-    const { id } = await seedProduct(d1.client, "p_new", "t_1", { url: "https://new.example" });
+
+    for (const [index, url] of urls.entries()) {
+      await seedProduct(d1.client, `p_known_${String(index)}`, "t_1", { url });
+    }
+
+    const before = await products().listByTeamId("t_1");
 
     await expect(create()).resolves.toBe(false);
-    await expect(products().findById("p_1")).resolves.toBeNull();
-
-    await products().update(id, { url: null });
-    await expect(create()).resolves.toBe(true);
+    await expect(products().listByTeamId("t_1")).resolves.toEqual(before);
   });
 
-  it("creates no more of a team's products than the limit, also at the same moment", async () => {
+  it("creates one product of a team at the same moment, whatever other teams have", async () => {
     await seedTeam(d1.client, "t_1");
     await seedTeam(d1.client, "t_2");
-    await seedProduct(d1.client, "p_other", "t_2");
-    const createInTeam = async (id: string) => create({ id }, 3);
+    const other = await seedProduct(d1.client, "p_other", "t_2");
 
-    const created = await Promise.all(["p_1", "p_2", "p_3", "p_4", "p_5"].map(createInTeam));
+    const created = await Promise.all(
+      ["p_1", "p_2", "p_3", "p_4", "p_5"].map(async (id) =>
+        create({ id, url: `https://${id}.example` }),
+      ),
+    );
 
-    expect(created.filter(Boolean)).toHaveLength(3);
-    await expect(products().listByTeamId("t_1")).resolves.toHaveLength(3);
-    await expect(createInTeam("p_6")).resolves.toBe(false);
-    await expect(products().findById("p_6")).resolves.toBeNull();
+    expect(created.filter(Boolean)).toHaveLength(1);
+    await expect(products().listByTeamId("t_1")).resolves.toHaveLength(1);
+    await expect(products().listByTeamId("t_2")).resolves.toEqual([other]);
+  });
+
+  it("creates nothing under an id that another team's product has", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedTeam(d1.client, "t_2");
+    const other = await seedProduct(d1.client, "p_1", "t_2");
+
+    await expect(create()).resolves.toBe(false);
+    await expect(products().findById("p_1")).resolves.toEqual(other);
   });
 
   it("changes a product only while it is as it was read", async () => {

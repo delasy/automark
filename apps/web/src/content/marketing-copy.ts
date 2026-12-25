@@ -1,4 +1,3 @@
-import { limits } from "@huglead/shared/constants";
 import { brandHeadline } from "../lib/brand";
 import { FIRST_PAYMENT_REFUND_DAYS, PLAN_MONTHLY_PRICE } from "./plan-price";
 
@@ -84,7 +83,7 @@ export const CONNECT_COPY: MarketingPageCopy = {
 
 export const PRICING_COPY: MarketingPageCopy = {
   title: `Huglead pricing: ${PLAN_MONTHLY_PRICE}`,
-  description: `Huglead is one plan at ${PLAN_MONTHLY_PRICE} with everything included for up to ${String(limits.MAX_PRODUCTS_PER_TEAM)} products. Cancel any time.`,
+  description: `Huglead is one plan at ${PLAN_MONTHLY_PRICE} for each organization, with everything included. One organization covers one product. Cancel any time.`,
   heading: "One plan. Everything included.",
 };
 
@@ -92,7 +91,8 @@ export const PRICING_INCLUDED: readonly string[] = [
   "Leads from Reddit, X, LinkedIn and news",
   "A written message for each lead",
   "Works inside the AI assistant you already use",
-  `Up to ${String(limits.MAX_PRODUCTS_PER_TEAM)} products, with no limit on leads`,
+  "One organization, for one product",
+  "No limit on leads",
 ];
 
 export const PRICING_TERMS = "Cancel any time. Tax may be added at checkout.";
