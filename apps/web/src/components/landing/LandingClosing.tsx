@@ -13,18 +13,24 @@ function ClosingBackdrop() {
     <div className="absolute inset-0 -z-1 overflow-clip">
       <LandingReveal
         className={cn(
-          "absolute left-1/2 aspect-1960/993 w-(--house-width) -translate-x-1/2",
-          "max-sm:-translate-x-[53.261%]",
+          "absolute inset-x-0 h-[calc(var(--house-width)*993/1960)]",
           "[--house-width:max(100vw,min(990px+(100vw-390px)*0.919,1955px))]",
           "bottom-[clamp(-28px,-20px-(100vw-390px)*0.0077,-20px)]",
           "mask-[linear-gradient(transparent,black_clamp(130px,130px+(100vw-390px)*0.0667,200px))]",
         )}
       >
-        <LandingPhoto
-          alt={LANDING_CLOSING.photoAlt}
-          className="max-sm:left-[27.174%] max-sm:w-[52.174%]"
-          photo={HOUSE_PHOTO}
-        />
+        <div
+          className={cn(
+            "absolute inset-y-0 left-1/2 w-(--house-width) -translate-x-1/2",
+            "max-sm:-translate-x-[53.261%]",
+          )}
+        >
+          <LandingPhoto
+            alt={LANDING_CLOSING.photoAlt}
+            className="max-sm:left-[27.174%] max-sm:w-[52.174%]"
+            photo={HOUSE_PHOTO}
+          />
+        </div>
         <div
           className={cn(
             "absolute inset-0 bg-landing-night opacity-0 reveal-waiting:opacity-75",
