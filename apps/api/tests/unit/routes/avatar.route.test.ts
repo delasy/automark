@@ -17,13 +17,13 @@ import {
   makeAvatarDeleteHandler,
   makeAvatarPresignHandler,
 } from "../../../src/routes/avatar.route.js";
+import type { AvatarService } from "../../../src/services/avatar.service.js";
 import {
-  AvatarObjectMediaTypeError,
-  AvatarObjectMissingError,
-  AvatarObjectTooLargeError,
-  AvatarUrlNotOwnedError,
-  type AvatarService,
-} from "../../../src/services/avatar.service.js";
+  ImageMediaTypeError as AvatarObjectMediaTypeError,
+  ImageMissingError as AvatarObjectMissingError,
+  ImageTooLargeError as AvatarObjectTooLargeError,
+  ImageUrlNotOwnedError as AvatarUrlNotOwnedError,
+} from "../../../src/services/public-images.service.js";
 
 const testUser = {
   id: "u_1",

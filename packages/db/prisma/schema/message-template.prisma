@@ -4,6 +4,7 @@ model MessageTemplate {
   productId    String
   channel      MessageChannel
   text         String
+  fixedText    String?
   instructions String         @default("")
   version      Int            @default(1)
   createdAt    DateTime       @default(now())

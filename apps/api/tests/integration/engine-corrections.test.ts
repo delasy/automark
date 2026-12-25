@@ -117,6 +117,15 @@ function updateTracking(input: Record<string, unknown>) {
   return updateTrackingTool.call(team, input);
 }
 
+async function liveOrigins(): Promise<string[]> {
+  const live = await prisma.productQuery.findMany({
+    where: { productId: product.id, droppedAt: null },
+    include: { query: true },
+  });
+
+  return live.map(({ origin, query }) => `${query.source} ${query.kind}: ${origin}`).toSorted();
+}
+
 async function watching() {
   const answer = await getProductTool.call(team, { product_id: product.id });
   const { competitors, phrases } = WatchingSchema.parse(answer.watching);
@@ -336,6 +345,34 @@ describe("update_tracking phrases on D1 (integration)", () => {
     });
     await expect(prisma.signalQuery.count()).resolves.toBe(queries);
     await expect(prisma.signalQuery.count({ where: { status: "stopped" } })).resolves.toBe(0);
+  });
+
+  it("marks what the user added, leaves a watched search as it is, and marks every search about a competitor as one", async () => {
+    answerBrands({
+      "rival.example": { linkedin: companyPage("Rival"), x: "https://x.com/rival" },
+    });
+    await watch(phraseOn("reddit", "late pay", "complaining"));
+
+    await updateTracking({ add_phrases: ["late pay"], add_competitors: ["rival.example"] });
+
+    await expect(liveOrigins()).resolves.toEqual([
+      "linkedin asking: keyword",
+      "linkedin engaging: competitor",
+      "reddit complaining: planned",
+      "x asking: keyword",
+      "x engaging: competitor",
+    ]);
+
+    await updateTracking({ remove_phrases: ["late pay"], remove_competitors: ["rival.example"] });
+    await updateTracking({ add_phrases: ["late pay"], add_competitors: ["rival.example"] });
+
+    await expect(liveOrigins()).resolves.toEqual([
+      "linkedin asking: keyword",
+      "linkedin engaging: competitor",
+      "reddit complaining: keyword",
+      "x asking: keyword",
+      "x engaging: competitor",
+    ]);
   });
 
   it("stops at the limit of each source, after removals made room, and counts a repeat once", async () => {

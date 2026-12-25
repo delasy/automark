@@ -26,6 +26,7 @@ function person(data: Partial<Person> = {}): Person {
     name: null,
     role: null,
     company: null,
+    companyId: null,
     location: null,
     email: null,
     enrichedAt: null,

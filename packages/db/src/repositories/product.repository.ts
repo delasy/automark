@@ -5,18 +5,31 @@ import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn, decodeStringList } from "../d1-columns.js";
 
-interface ProductJsonColumns {
+const stringListColumns = [
+  "painPoints",
+  "exclusions",
+  "keyFeatures",
+  "socialProof",
+  "targetTitles",
+  "targetIndustries",
+  "targetLocations",
+  "targetCompanyTypes",
+  "targetCompanySizes",
+  "keywords",
+] as const;
+
+type StringListColumn = (typeof stringListColumns)[number];
+
+interface ProductJsonColumns extends Record<StringListColumn, string[]> {
   competitors: ProductCompetitor[];
-  painPoints: string[];
-  exclusions: string[];
 }
 
 export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonColumns;
 
 export type ProductCreate = Pick<
   Prisma.ProductUncheckedCreateInput,
-  "description" | "name" | "teamId" | "url"
-> & { id: string };
+  "description" | "name" | "teamId"
+> & { id: string; url: string };
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
   Partial<ProductJsonColumns>;
@@ -27,31 +40,41 @@ function decodeCompetitors(value: unknown): ProductCompetitor[] {
   return decodeJsonColumn("product.competitors", CompetitorsSchema, value);
 }
 
-function decodePainPoints(value: unknown): string[] {
-  return decodeStringList("product.painPoints", value);
-}
-
-function decodeExclusions(value: unknown): string[] {
-  return decodeStringList("product.exclusions", value);
+function decodeListColumn(column: StringListColumn, value: unknown): string[] {
+  return decodeStringList(`product.${column}`, value);
 }
 
 function toProduct(row: ProductRow): Product {
   return {
     ...row,
     competitors: decodeCompetitors(row.competitors),
-    painPoints: decodePainPoints(row.painPoints),
-    exclusions: decodeExclusions(row.exclusions),
+    painPoints: decodeListColumn("painPoints", row.painPoints),
+    exclusions: decodeListColumn("exclusions", row.exclusions),
+    keyFeatures: decodeListColumn("keyFeatures", row.keyFeatures),
+    socialProof: decodeListColumn("socialProof", row.socialProof),
+    targetTitles: decodeListColumn("targetTitles", row.targetTitles),
+    targetIndustries: decodeListColumn("targetIndustries", row.targetIndustries),
+    targetLocations: decodeListColumn("targetLocations", row.targetLocations),
+    targetCompanyTypes: decodeListColumn("targetCompanyTypes", row.targetCompanyTypes),
+    targetCompanySizes: decodeListColumn("targetCompanySizes", row.targetCompanySizes),
+    keywords: decodeListColumn("keywords", row.keywords),
   };
 }
 
 function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInput {
-  const { competitors, painPoints, exclusions } = data;
+  const { competitors } = data;
+  const lists: Partial<Record<StringListColumn, string[]>> = {};
+
+  for (const column of stringListColumns) {
+    if (data[column] !== undefined) {
+      lists[column] = decodeListColumn(column, data[column]);
+    }
+  }
 
   return {
     ...data,
     ...(competitors === undefined ? {} : { competitors: decodeCompetitors(competitors) }),
-    ...(painPoints === undefined ? {} : { painPoints: decodePainPoints(painPoints) }),
-    ...(exclusions === undefined ? {} : { exclusions: decodeExclusions(exclusions) }),
+    ...lists,
   };
 }
 
@@ -82,9 +105,8 @@ export interface ProductRepositoryParams {
 export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
-  public async createWithinLimit(
+  public async createIfTeamHasNone(
     { description, id, name, teamId, url }: ProductCreate,
-    limit: number,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const now = new Date();
@@ -95,8 +117,8 @@ export class ProductRepository {
       )
       SELECT ${id}, ${teamId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
         ${now}
-      WHERE (SELECT count(*) FROM "product" WHERE "teamId" = ${teamId}) < ${limit}
-      ON CONFLICT ("id") DO NOTHING
+      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "teamId" = ${teamId})
+      ON CONFLICT DO NOTHING
     `);
 
     return inserted > 0;
@@ -116,19 +138,6 @@ export class ProductRepository {
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product | null> {
     const row = await tx.product.findFirst({ where: { id, teamId } });
-    return row === null ? null : toProduct(row);
-  }
-
-  public async findByTeamIdAndUrl(
-    teamId: string,
-    url: string,
-    tx: ProductRepositoryParams = this.prisma,
-  ): Promise<Product | null> {
-    const row = await tx.product.findFirst({
-      where: { teamId, url },
-      orderBy: { createdAt: "asc" },
-    });
-
     return row === null ? null : toProduct(row);
   }
 

@@ -1,4 +1,4 @@
-import { type Product, repositories, type SignalQuery } from "@huglead/db";
+import { type Product, type ProductQueryOrigin, repositories, type SignalQuery } from "@huglead/db";
 import { engineConstants } from "./constants.js";
 import { dispatchQueries } from "./dispatcher.js";
 import { type QueryDescription, queryFingerprint } from "./fingerprint.js";
@@ -6,6 +6,7 @@ import { gradeStoredSignals } from "./signals.js";
 import { signalSources, type SignalSources } from "./sources/registry.js";
 
 export interface SubscribeInput extends QueryDescription {
+  origin?: ProductQueryOrigin;
   product: Pick<Product, "id" | "teamId">;
 }
 
@@ -16,7 +17,7 @@ interface Subscription {
 }
 
 export async function subscribeProduct(
-  { kind, product, source, spec }: SubscribeInput,
+  { kind, origin = "planned", product, source, spec }: SubscribeInput,
   now: Date = new Date(),
   sources: SignalSources = signalSources,
 ): Promise<Subscription> {
@@ -35,6 +36,7 @@ export async function subscribeProduct(
 
   const subscribed = await repositories.productQuery.subscribe({
     ...target,
+    origin: spec.type === "phrase" ? origin : "competitor",
     teamId: product.teamId,
   });
   const reactivated = await repositories.signalQuery.activateIfStopped(found.id, now);

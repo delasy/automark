@@ -31,6 +31,13 @@ export { ErrorResponseSchema, toErrorResponseDto } from "./error-response.dto.js
 export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
+export {
+  ProductResponseSchema,
+  ProductSchema,
+  TeamProductResponseSchema,
+  toProductDto,
+} from "./product.dto.js";
+export type { ProductDto, ProductResponse, TeamProductResponse } from "./product.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";
 export {
@@ -86,6 +93,7 @@ export {
   SlugAvailableResponseSchema,
   SlugUnavailableReasonSchema,
   TeamListResponseSchema,
+  TeamLogoResponseSchema,
   TeamMembershipResponseSchema,
   TeamResponseSchema,
   TeamRoleSchema,
@@ -99,6 +107,7 @@ export type {
   SlugUnavailableReason,
   TeamDto,
   TeamListResponse,
+  TeamLogoResponse,
   TeamMembershipResponse,
   TeamResponse,
   TeamRole,

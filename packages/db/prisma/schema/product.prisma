@@ -1,18 +1,35 @@
 model Product {
-  id          String        @id @default(uuid())
-  teamId      String
-  url         String
-  name        String
-  description String?
-  offer       String        @default("")
-  icp         String        @default("")
-  competitors Json
-  painPoints  Json
-  exclusions  Json
-  voice       String        @default("")
-  status      ProductStatus @default(building)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id                 String        @id @default(uuid())
+  teamId             String
+  url                String?
+  name               String
+  description        String?
+  industry           String?
+  offer              String        @default("")
+  icp                String        @default("")
+  competitors        Json
+  painPoints         Json
+  exclusions         Json
+  keyFeatures        Json          @default("[]")
+  socialProof        Json          @default("[]")
+  voice              String        @default("")
+  campaignGoal       String?
+  tone               String?
+  targetTitles       Json          @default("[]")
+  targetIndustries   Json          @default("[]")
+  targetLocations    Json          @default("[]")
+  targetCompanyTypes Json          @default("[]")
+  targetCompanySizes Json          @default("[]")
+  keywords           Json          @default("[]")
+  keywordSuggestions Json          @default("[]")
+  trackedEvents      Json?
+  ownAccounts        Json          @default("{}")
+  messageMode        String        @default("ai")
+  status             ProductStatus @default(building)
+  onboardingStep     String?
+  previewEndsAt      DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   team      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   grades    SignalGrade[]

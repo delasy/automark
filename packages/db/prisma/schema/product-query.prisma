@@ -1,15 +1,16 @@
 model ProductQuery {
-  id           String    @id @default(uuid())
+  id           String             @id @default(uuid())
   teamId       String
   productId    String
   queryId      String
-  gradedCount  Int       @default(0)
-  leadCount    Int       @default(0)
+  origin       ProductQueryOrigin @default(planned)
+  gradedCount  Int                @default(0)
+  leadCount    Int                @default(0)
   lastLeadAt   DateTime?
-  subscribedAt DateTime  @default(now())
+  subscribedAt DateTime           @default(now())
   droppedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
 
   product Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   query   SignalQuery @relation(fields: [queryId], references: [id], onDelete: Cascade)
@@ -19,4 +20,13 @@ model ProductQuery {
   @@index([queryId])
   @@index([teamId])
   @@map("product_query")
+}
+
+enum ProductQueryOrigin {
+  planned
+  keyword
+  competitor
+  own
+
+  @@map("product_query_origin")
 }

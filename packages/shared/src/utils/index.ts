@@ -30,4 +30,5 @@ export { resolveLinkRel } from "./link-rel.util.js";
 export { forwardToPosthog } from "./posthog-proxy.util.js";
 export { profileImageSrc } from "./profile-image.util.js";
 export { postSignInPath, safeReturnPath, withReturnPath } from "./return-path.util.js";
+export { slugFromName } from "./slug.util.js";
 export { cleanUntrustedText } from "./untrusted-text.util.js";

@@ -1,0 +1,21 @@
+model Company {
+  id          String    @id @default(uuid())
+  domain      String?   @unique
+  linkedinUrl String?
+  name        String?
+  industry    String?
+  type        String?
+  size        String?
+  location    String?
+  country     String?
+  description String?
+  logoUrl     String?
+  enrichedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  people Person[]
+
+  @@index([linkedinUrl])
+  @@map("company")
+}

@@ -111,7 +111,7 @@ export function containsPhrase(terms: readonly string[], phrase: readonly string
 }
 
 function isWithinDomain(value: string | null, domain: string | null): boolean {
-  const host = value === null ? null : competitorDomain(value);
+  const host = competitorDomain(value);
   return host !== null && domain !== null && `.${host}`.endsWith(`.${domain}`);
 }
 

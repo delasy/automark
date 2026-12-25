@@ -1,4 +1,4 @@
-import { SignalSourceSchema } from "@huglead/storage-values";
+import { type ProductQueryOrigin, SignalSourceSchema } from "@huglead/storage-values";
 import type { ProductQuery } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
@@ -12,6 +12,7 @@ export type ProductQueryWithQuery = ProductQuery & { query: SignalQuery };
 
 interface SubscribeInput {
   now: Date;
+  origin: ProductQueryOrigin;
   productId: string;
   queryId: string;
   teamId: string;
@@ -142,16 +143,19 @@ export class ProductQueryRepository {
   public constructor(private readonly prisma: ProductQueryRepositoryParams) {}
 
   public async subscribe(
-    { now, productId, queryId, teamId }: SubscribeInput,
+    { now, origin, productId, queryId, teamId }: SubscribeInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const subscribed = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product_query" (
-        "id", "teamId", "productId", "queryId", "subscribedAt", "createdAt", "updatedAt"
+        "id", "teamId", "productId", "queryId", "origin", "subscribedAt", "createdAt", "updatedAt"
       )
-      VALUES (${crypto.randomUUID()}, ${teamId}, ${productId}, ${queryId}, ${now}, ${now}, ${now})
+      VALUES (
+        ${crypto.randomUUID()}, ${teamId}, ${productId}, ${queryId}, ${origin}, ${now}, ${now}, ${now}
+      )
       ON CONFLICT ("productId", "queryId") DO UPDATE SET
         "droppedAt" = NULL,
+        "origin" = excluded."origin",
         "subscribedAt" = excluded."subscribedAt",
         "updatedAt" = excluded."updatedAt"
       WHERE "product_query"."droppedAt" IS NOT NULL

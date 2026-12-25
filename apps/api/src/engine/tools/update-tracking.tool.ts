@@ -1,3 +1,4 @@
+import { productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { changeTracking, type SkippedItem } from "../profile/change-tracking.js";
 import { profileConstants } from "../profile/constants.js";
@@ -5,12 +6,12 @@ import { changeProduct, productAnswer, productIdSchema } from "../profile/team-p
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
-const { phraseMaxLength, websiteMaxLength } = profileConstants;
+const { phraseMaxLength } = profileConstants;
 
 const PHRASE_ADVICE =
   "Name the kind of product or the task in the customer's words. When a competitor's name is also an everyday word, add the kind of product to it.";
 
-const ItemSchema = z.string().min(1).max(websiteMaxLength);
+const ItemSchema = z.string().min(1).max(productLimits.website.MAX_LENGTH);
 
 function skippedLabel({ item, reason, source }: SkippedItem): string {
   const place = source === undefined ? "" : ` on ${source}`;

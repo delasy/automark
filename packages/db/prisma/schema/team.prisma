@@ -4,6 +4,8 @@ model Team {
   slug                      String
   onboardingPlan            TeamPlan?
   onboardingBillingInterval BillingInterval?
+  logoKey                   String?
+  previewUsedAt             DateTime?
   createdAt                 DateTime         @default(now())
   updatedAt                 DateTime         @updatedAt
   deletedAt                 DateTime?

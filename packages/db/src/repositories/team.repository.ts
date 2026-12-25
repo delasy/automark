@@ -57,6 +57,8 @@ const TeamColumnsSchema = z.object({
   slug: z.string(),
   onboardingPlan: TeamPlanKeySchema.nullable(),
   onboardingBillingInterval: BillingIntervalSchema.nullable(),
+  logoKey: z.string().nullable(),
+  previewUsedAt: D1DateSchema.nullable(),
   createdAt: D1DateSchema,
   updatedAt: D1DateSchema,
   deletedAt: D1DateSchema.nullable(),
@@ -64,7 +66,7 @@ const TeamColumnsSchema = z.object({
 
 const teamColumns = Prisma.sql`
   t."id", t."name", t."slug", t."onboardingPlan", t."onboardingBillingInterval",
-  t."createdAt", t."updatedAt", t."deletedAt"
+  t."logoKey", t."previewUsedAt", t."createdAt", t."updatedAt", t."deletedAt"
 `;
 
 const TeamMembershipAccessRowsSchema = z.array(

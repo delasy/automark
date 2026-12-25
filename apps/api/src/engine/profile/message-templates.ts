@@ -52,9 +52,12 @@ function isUsableInstructions(instructions: string): boolean {
   );
 }
 
-export function templateOrDefault(channel: MessageChannel, draft: TemplateDraft): TemplateDraft {
-  const text = cleanUntrustedText(draft.text, Infinity);
-  const instructions = cleanUntrustedText(draft.instructions, Infinity);
+export function templateOrDefault(
+  channel: MessageChannel,
+  draft: TemplateDraft | undefined,
+): TemplateDraft {
+  const text = cleanUntrustedText(draft?.text ?? "", Infinity);
+  const instructions = cleanUntrustedText(draft?.instructions ?? "", Infinity);
 
   return isUsableText(channel, text) && isUsableInstructions(instructions)
     ? { instructions, text }

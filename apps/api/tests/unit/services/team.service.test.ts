@@ -72,6 +72,8 @@ const baseTeam: Team = {
   slug: "alpha",
   onboardingPlan: null,
   onboardingBillingInterval: null,
+  logoKey: null,
+  previewUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
   deletedAt: null,
@@ -113,9 +115,10 @@ const baseSubscription: TeamSubscription = {
 };
 
 const paddle = mockDeep<TeamServiceDeps["paddle"]>();
+const teamLogo = mockDeep<TeamServiceDeps["teamLogo"]>();
 
 function makeTeamService(): InstanceType<typeof TeamService> {
-  return new TeamService({ paddle });
+  return new TeamService({ paddle, teamLogo });
 }
 
 beforeEach(() => {
@@ -370,6 +373,18 @@ describe("TeamService.softDelete", () => {
 
     expect(mockReportError).toHaveBeenCalledWith(err, {
       extra: { op: "team-membership-delete", teamId: "t_1" },
+    });
+  });
+
+  it("keeps the team deleted and reports a logo that could not be cleared", async () => {
+    stubDeletableTeam();
+    const err = new Error("logo cleanup failed");
+    teamLogo.remove.mockRejectedValueOnce(err);
+
+    await expect(makeTeamService().softDelete("t_1", "u_1")).resolves.toBeUndefined();
+
+    expect(mockReportError).toHaveBeenCalledWith(err, {
+      extra: { op: "team-logo-remove", teamId: "t_1" },
     });
   });
 

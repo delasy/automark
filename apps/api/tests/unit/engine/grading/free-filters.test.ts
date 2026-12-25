@@ -70,6 +70,11 @@ describe("findFilterReason", () => {
     expect(reasonFor(data)).toBe("own_company");
   });
 
+  it("goes by the name alone for a product without a website", () => {
+    expect(reasonFor({ companyName: "Nova Desk" }, { url: null })).toBe("own_company");
+    expect(reasonFor({ companyDomain: "novadesk.example" }, { url: null })).toBeNull();
+  });
+
   it.each<Partial<FilterableSignal>>([
     { companyDomain: "app.orbit.example" },
     { companyName: "orbit" },

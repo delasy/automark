@@ -1,3 +1,4 @@
+import type { ProductQueryOrigin } from "@huglead/storage-values";
 import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ProductQueryRepository } from "../../src/repositories/product-query.repository.js";
@@ -29,15 +30,16 @@ beforeEach(async () => {
 
 describe("ProductQueryRepository on D1", () => {
   it("subscribes once, drops once and revives a dropped subscription", async () => {
-    const subscribe = async (now: Date) =>
-      subscriptions().subscribe({ ...PAIR, teamId: "t_1", now });
-    await expect(subscribe(FIRST)).resolves.toBe(true);
-    await expect(subscribe(SECOND)).resolves.toBe(false);
+    const subscribe = async (now: Date, origin: ProductQueryOrigin) =>
+      subscriptions().subscribe({ ...PAIR, teamId: "t_1", now, origin });
+    await expect(subscribe(FIRST, "competitor")).resolves.toBe(true);
+    await expect(subscribe(SECOND, "keyword")).resolves.toBe(false);
 
     const [live, ...others] = await subscriptions().listByProductId("p_1");
     expect(others).toEqual([]);
     expect(live).toMatchObject({
       ...PAIR,
+      origin: "competitor",
       droppedAt: null,
       subscribedAt: FIRST,
       query: { id: "q_1", spec: { type: "phrase", phrase: "q_1" } },
@@ -49,14 +51,14 @@ describe("ProductQueryRepository on D1", () => {
       { droppedAt: SECOND },
     ]);
 
-    await expect(subscribe(THIRD)).resolves.toBe(true);
+    await expect(subscribe(THIRD, "keyword")).resolves.toBe(true);
     await expect(subscriptions().listByProductId("p_1")).resolves.toMatchObject([
-      { id: live?.id, droppedAt: null, subscribedAt: THIRD },
+      { id: live?.id, origin: "keyword", droppedAt: null, subscribedAt: THIRD },
     ]);
   });
 
   it("drops a search only while it has the number of leads asked for", async () => {
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST, origin: "planned" });
     await subscriptions().recordGrades({ ...PAIR, graded: 0, leads: 1, now: SECOND });
 
     await expect(subscriptions().drop({ ...PAIR, leadCount: 0, now: THIRD })).resolves.toBe(false);
@@ -64,7 +66,7 @@ describe("ProductQueryRepository on D1", () => {
   });
 
   it("adds up grades and moves the last lead only when there was one", async () => {
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST });
+    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST, origin: "planned" });
 
     await subscriptions().recordGrades({ ...PAIR, graded: 5, leads: 2, now: SECOND });
     await subscriptions().recordGrades({ ...PAIR, graded: 3, leads: 0, now: THIRD });
@@ -82,7 +84,7 @@ describe("ProductQueryRepository on D1", () => {
     await seedProduct(d1.client, "p_other_team", "t_2", { status: "ready" });
     await seedQuery(d1.client, "q_2");
     const start = async (productId: string, now: Date, queryId = "q_1", teamId = "t_1") =>
-      subscriptions().subscribe({ now, productId, queryId, teamId });
+      subscriptions().subscribe({ now, origin: "planned", productId, queryId, teamId });
     const started = async (productId?: string) =>
       subscriptions().hasStartedForReadyProduct({ productId, startedAfter: SECOND, teamId: "t_1" });
 

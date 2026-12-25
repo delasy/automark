@@ -333,6 +333,12 @@ describe("planning searches on D1 (integration)", () => {
     expect(searches).toHaveLength(6);
     expect(sentJobs.slice(0, -1)).toHaveLength(2);
     expect(sentJobs).toEqual(expect.arrayContaining(polled));
+    await expect(
+      prisma.productQuery.groupBy({ by: ["origin"], _count: true, orderBy: { origin: "asc" } }),
+    ).resolves.toEqual([
+      { origin: "competitor", _count: 1 },
+      { origin: "planned", _count: 5 },
+    ]);
     const [round, ...others] = roundJobs();
     expect(others).toEqual([]);
     expect(round).toMatchObject({ productId: (await storedProduct()).id, round: 2 });

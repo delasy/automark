@@ -230,6 +230,8 @@ const guardTeams = fc.array(
     onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
       nil: null,
     }),
+    logoKey: fc.option(fc.uuid(), { nil: null }),
+    previewUsedAt: fc.option(GUARD_DATES, { nil: null }),
     subscription: fc.option(
       fc.record({
         plan: fc.constantFrom(...TeamPlanKeySchema.options),
@@ -272,6 +274,8 @@ describe("TeamRepository.findMembershipAccess on D1", () => {
               createdAt: state.createdAt,
               onboardingPlan: state.onboardingPlan,
               onboardingBillingInterval: state.onboardingBillingInterval,
+              logoKey: state.logoKey,
+              previewUsedAt: state.previewUsedAt,
             });
 
             for (const [userIndex, role] of state.roles.entries()) {

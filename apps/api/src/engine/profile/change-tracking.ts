@@ -5,6 +5,7 @@ import {
   type SignalQuery,
   type SignalSource,
 } from "@huglead/db";
+import { productLimits } from "@huglead/shared/constants";
 import { competitorDomain, queryFingerprint } from "../fingerprint.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
@@ -78,7 +79,7 @@ interface WantedPhrase {
 const SAME_TERMS_LIMIT = 500;
 const STORE_TRIES = 10;
 
-const { maxPhraseTerms, nameMaxLength, trackingLimits } = profileConstants;
+const { maxPhraseTerms, trackingLimits } = profileConstants;
 
 function hasTerms({ spec }: SignalQuery, key: string): boolean {
   return spec.type === "phrase" && phraseKey(spec.phrase) === key;
@@ -127,7 +128,7 @@ function competitorNamed(
   websiteOrName: string,
 ): Competitor | undefined {
   const website = competitorDomain(websiteOrName);
-  const wanted = cleanUntrustedText(websiteOrName, nameMaxLength).toLowerCase();
+  const wanted = cleanUntrustedText(websiteOrName, productLimits.name.MAX_LENGTH).toLowerCase();
 
   return (
     competitors.find(({ domain }) => domain === website) ??
@@ -217,7 +218,13 @@ async function addPhrasesOn(
 
   for (const { key, phrase } of missing.slice(0, room)) {
     const kind = reusable.find((query) => hasTerms(query, key))?.kind ?? "asking";
-    await subscribeProduct({ product, source, kind, spec: { type: "phrase", phrase } });
+    await subscribeProduct({
+      product,
+      source,
+      kind,
+      spec: { type: "phrase", phrase },
+      origin: "keyword",
+    });
   }
 
   return missing.slice(room).map(({ item }) => ({ item, source, reason: "limit_reached" }));

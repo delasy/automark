@@ -52,13 +52,13 @@ vi.mock("node:crypto", async (importOriginal) => {
 
 vi.mock("../../../src/env.js", () => ({ env: mockEnv }));
 
+const { AvatarService } = await import("../../../src/services/avatar.service.js");
 const {
-  AvatarService,
-  AvatarUrlNotOwnedError,
-  AvatarObjectMediaTypeError,
-  AvatarObjectMissingError,
-  AvatarObjectTooLargeError,
-} = await import("../../../src/services/avatar.service.js");
+  ImageMediaTypeError: AvatarObjectMediaTypeError,
+  ImageMissingError: AvatarObjectMissingError,
+  ImageTooLargeError: AvatarObjectTooLargeError,
+  ImageUrlNotOwnedError: AvatarUrlNotOwnedError,
+} = await import("../../../src/services/public-images.service.js");
 
 function makeStorage(): DeepMockProxy<StorageService> {
   return mockDeep<StorageService>();

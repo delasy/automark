@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ProviderUsageRepository } from "../../src/repositories/provider-usage.repository.js";
-import { seedQuery } from "../helpers/d1-fixtures.js";
+import { seedProduct, seedQuery, seedTeam } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -23,6 +23,34 @@ describe("ProviderUsageRepository on D1", () => {
     await expect(d1.client.providerUsage.findMany()).resolves.toMatchObject([
       { ...usage, productId: null },
       { ...usage, productId: null },
+    ]);
+  });
+
+  it("keeps the cost of a call whose product is deleted, before or after it is stored", async () => {
+    await seedTeam(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    await seedProduct(d1.client, "p_2", "t_1");
+    const repository = new ProviderUsageRepository(d1.client);
+    const spend = async (productId: string, costMicros: number) =>
+      repository.create({
+        provider: "openrouter",
+        operation: "profile.write",
+        units: 900,
+        costMicros,
+        productId,
+      });
+
+    await spend("p_1", 1);
+    await spend("p_2", 2);
+    await d1.client.product.delete({ where: { id: "p_1" } });
+    await spend("p_1", 3);
+
+    await expect(
+      d1.client.providerUsage.findMany({ orderBy: { costMicros: "asc" } }),
+    ).resolves.toMatchObject([
+      { costMicros: 1, productId: null },
+      { costMicros: 2, productId: "p_2" },
+      { costMicros: 3, productId: null },
     ]);
   });
 

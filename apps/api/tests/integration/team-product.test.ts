@@ -1,0 +1,647 @@
+import type { Prisma } from "@huglead/db";
+import { errors, httpStatus, productLimits } from "@huglead/shared/constants";
+import { ProductResponseSchema, type ErrorResponse, type ProductDto } from "@huglead/shared/dtos";
+import type { UpdateProductBody } from "@huglead/shared/validators";
+import { randomUUID } from "node:crypto";
+import type { LookupAddress } from "node:dns";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sentJobs } from "../helpers/cloudflare-workers.js";
+import {
+  acmePage,
+  acmeProfile,
+  answerModel,
+  answerScrape,
+  deliverBuildJobs,
+  whileNextProductIsChanged,
+} from "../helpers/engine-profile.js";
+import { resetEngine } from "../helpers/engine-source.js";
+import { installFetchRoutes } from "../helpers/fetch-routes.js";
+import { sessionClient, type SessionTestUser } from "../helpers/session-client.js";
+import {
+  endPlan,
+  removeSeededTeams,
+  seedPaidTeam,
+  seedUser,
+  type TeamRoster,
+} from "../helpers/team-roster.js";
+
+const { mockGetSession, mockLookup } = vi.hoisted(() => {
+  process.env.CONTEXT_DEV_API_KEY = "context-test-key";
+  process.env.OPENROUTER_API_KEY = "openrouter-test-key";
+
+  return {
+    mockGetSession: vi.fn<() => Promise<unknown>>(),
+    mockLookup: vi.fn<(hostname: string) => Promise<LookupAddress[]>>(),
+  };
+});
+
+vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
+vi.mock("../../src/lib/auth.js", () => ({
+  auth: {
+    api: { getSession: async () => ({ headers: new Headers(), response: await mockGetSession() }) },
+    handler: vi.fn(),
+  },
+}));
+
+const { app } = await import("../../src/app.js");
+const { prisma, repositories } = await import("@huglead/db");
+const { setProductTool } = await import("../../src/engine/tools/set-product.tool.js");
+
+const web = sessionClient(app, mockGetSession);
+const INVISIBLE = "\u200B\u202E";
+const PUBLIC_ADDRESS: LookupAddress = { address: "203.0.113.10", family: 4 };
+const NOT_FOUND_BODY = { success: false, message: errors.NOT_FOUND };
+
+const RENAME: UpdateProductBody = { name: "Renamed", website: "https://renamed.example" };
+const REQUESTS = [
+  { method: "GET", body: undefined },
+  { method: "PATCH", body: RENAME },
+];
+
+const PROTECTED_FIELDS = {
+  id: randomUUID(),
+  status: "paused",
+  onboardingStep: "targeting",
+  previewEndsAt: "2030-01-01T00:00:00.000Z",
+  competitors: [{ name: "Rival", domain: "rival.example", linkedinUrl: null, xHandle: null }],
+  icp: "Nobody",
+  url: "https://other.example",
+  messageMode: "fixed",
+  campaignGoal: "meetings",
+  tone: "bold",
+  keywords: ["invoices"],
+  targetTitles: ["Owner"],
+  createdAt: "2020-01-01T00:00:00.000Z",
+};
+
+const UNWRITTEN = { offer: "", icp: "", voice: "", painPoints: [], exclusions: [] };
+const WRITTEN_PROFILE = {
+  offer: acmeProfile.offer,
+  icp: acmeProfile.ideal_customer,
+  voice: acmeProfile.voice,
+  painPoints: acmeProfile.pain_points,
+  exclusions: [],
+};
+
+type ProductColumns = Partial<Prisma.ProductUncheckedCreateInput>;
+
+let team: TeamRoster;
+let stranger: TeamRoster;
+
+async function seedProduct(
+  columns: ProductColumns = {},
+  { teamId }: Pick<TeamRoster, "teamId"> = team,
+): Promise<string> {
+  const id = randomUUID();
+
+  await prisma.product.create({
+    data: {
+      id,
+      teamId,
+      url: `https://${id}.example`,
+      name: "Acme",
+      description: "Reminds late payers",
+      offer: "Chases invoices",
+      icp: "Small studios",
+      voice: "Warm",
+      competitors: [],
+      painPoints: ["clients pay late"],
+      exclusions: ["agencies"],
+      industry: "Software",
+      keyFeatures: ["reminders"],
+      socialProof: ["500 studios"],
+      status: "ready",
+      ...columns,
+    },
+  });
+
+  return id;
+}
+
+async function stored(id: string) {
+  return prisma.product.findUniqueOrThrow({ where: { id } });
+}
+
+async function allStored() {
+  return prisma.product.findMany({
+    where: { teamId: { in: [team.teamId, stranger.teamId] } },
+    orderBy: { id: "asc" },
+  });
+}
+
+function productPath(teamId: string): string {
+  return `/teams/${teamId}/product`;
+}
+
+async function read(user: SessionTestUser = team.owner): Promise<Response> {
+  return web(user, "GET", productPath(team.teamId));
+}
+
+async function update(body: object, user: SessionTestUser = team.owner): Promise<Response> {
+  return web(user, "PATCH", productPath(team.teamId), body);
+}
+
+async function productOf(res: Response): Promise<ProductDto> {
+  return ProductResponseSchema.parse(await res.json()).data;
+}
+
+async function expectError(res: Response, status: number, message: string): Promise<void> {
+  expect({ status: res.status, message: ((await res.json()) as ErrorResponse).message }).toEqual({
+    status,
+    message,
+  });
+}
+
+async function expectRefusedUpdate(body: object, status: number, message: string): Promise<void> {
+  const before = await allStored();
+
+  await expectError(await update(body), status, message);
+  await expect(allStored()).resolves.toEqual(before);
+}
+
+beforeEach(async () => {
+  mockLookup.mockReset().mockResolvedValue([PUBLIC_ADDRESS]);
+  installFetchRoutes();
+  await resetEngine();
+  team = await seedPaidTeam();
+  stranger = await seedPaidTeam();
+});
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  await removeSeededTeams();
+});
+
+afterAll(async () => {
+  await resetEngine();
+  await prisma.$disconnect();
+});
+
+describe("who may read and change the product of a team (integration)", () => {
+  const forbidden = [httpStatus.FORBIDDEN, errors.FORBIDDEN] as const;
+  const unpaid = [httpStatus.PAYMENT_REQUIRED, errors.TEAM_ACCESS_RESTRICTED] as const;
+
+  it.each([
+    { caller: "owner", isPaid: true, reading: null, writing: null },
+    { caller: "admin", isPaid: true, reading: null, writing: null },
+    { caller: "member", isPaid: true, reading: null, writing: forbidden },
+    { caller: "owner", isPaid: false, reading: null, writing: null },
+    { caller: "admin", isPaid: false, reading: unpaid, writing: unpaid },
+    { caller: "member", isPaid: false, reading: unpaid, writing: unpaid },
+  ] as const)(
+    "lets the $caller of a team that is paid ($isPaid) do only what the role allows",
+    async ({ caller, isPaid, reading, writing }) => {
+      const id = await seedProduct();
+
+      if (!isPaid) {
+        await endPlan(team);
+      }
+
+      const before = await allStored();
+      const readAnswer = await read(team[caller]);
+
+      if (reading === null) {
+        await expect(productOf(readAnswer)).resolves.toMatchObject({ id, name: "Acme" });
+      } else {
+        await expectError(readAnswer, reading[0], reading[1]);
+      }
+
+      const writeAnswer = await update(RENAME, team[caller]);
+
+      if (writing === null) {
+        await expect(productOf(writeAnswer)).resolves.toMatchObject({ id, ...RENAME });
+      } else {
+        await expectError(writeAnswer, writing[0], writing[1]);
+        await expect(allStored()).resolves.toEqual(before);
+      }
+    },
+  );
+
+  it.each(REQUESTS)(
+    "answers $method for another team exactly as for a missing one, and changes nothing",
+    async ({ body, method }) => {
+      await seedProduct();
+      await seedProduct({}, stranger);
+      const before = await allStored();
+      const sent = body && { ...body, teamId: stranger.teamId };
+
+      for (const user of [stranger.owner, stranger.admin, stranger.member, await seedUser()]) {
+        const foreign = await web(user, method, productPath(team.teamId), sent);
+        const missing = await web(user, method, productPath(randomUUID()), sent);
+
+        expect([foreign.status, missing.status]).toEqual([
+          httpStatus.NOT_FOUND,
+          httpStatus.NOT_FOUND,
+        ]);
+        const answers = [await foreign.json(), await missing.json()];
+        expect(answers).toEqual([NOT_FOUND_BODY, NOT_FOUND_BODY]);
+      }
+
+      await expect(allStored()).resolves.toEqual(before);
+      expect(mockLookup).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(REQUESTS)("answers $method with 401 to a signed-out caller", async ({ body, method }) => {
+    await seedProduct();
+    const before = await allStored();
+    mockGetSession.mockResolvedValue(null);
+
+    const res = await app.request(`/api${productPath(team.teamId)}`, {
+      method,
+      headers: { "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+
+    await expectError(res, httpStatus.UNAUTHORIZED, errors.UNAUTHORIZED);
+    await expect(allStored()).resolves.toEqual(before);
+  });
+
+  it.each(REQUESTS)(
+    "answers $method with 404 to everyone once the team is deleted",
+    async ({ body, method }) => {
+      await seedProduct();
+      await prisma.team.update({ where: { id: team.teamId }, data: { deletedAt: new Date() } });
+      const before = await allStored();
+
+      for (const user of [team.owner, team.admin, team.member]) {
+        const res = await web(user, method, productPath(team.teamId), body);
+        await expectError(res, httpStatus.NOT_FOUND, errors.NOT_FOUND);
+      }
+
+      await expect(allStored()).resolves.toEqual(before);
+    },
+  );
+
+  it.each(REQUESTS)("answers $method with 400 to a malformed team id", async ({ body, method }) => {
+    const res = await web(team.owner, method, productPath("team"), body);
+
+    await expectError(res, httpStatus.BAD_REQUEST, errors.INVALID_DATA);
+  });
+});
+
+describe("GET /api/teams/{teamId}/product (integration)", () => {
+  it("answers exactly the public fields", async () => {
+    const competitor = {
+      name: "Rival",
+      domain: "rival.example",
+      linkedinUrl: "https://linkedin.com/company/rival",
+      xHandle: "rival",
+    };
+    const id = await seedProduct({
+      url: null,
+      competitors: [competitor],
+      onboardingStep: "targeting",
+      keywords: ["invoices"],
+    });
+    const { createdAt } = await stored(id);
+
+    const res = await read(team.member);
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(await res.json()).toEqual({
+      success: true,
+      data: {
+        id,
+        name: "Acme",
+        website: null,
+        status: "ready",
+        description: "Reminds late payers",
+        offer: "Chases invoices",
+        idealCustomer: "Small studios",
+        voice: "Warm",
+        painPoints: ["clients pay late"],
+        exclusions: ["agencies"],
+        competitors: [competitor],
+        industry: "Software",
+        keyFeatures: ["reminders"],
+        socialProof: ["500 studios"],
+        createdAt: createdAt.toISOString(),
+      },
+    });
+  });
+
+  it("answers null for a team without a product", async () => {
+    await seedProduct({}, stranger);
+
+    const res = await read();
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(await res.json()).toEqual({ success: true, data: null });
+  });
+});
+
+describe("a team with two products (integration)", () => {
+  it("reads and changes the oldest one, and leaves the other as it is", async () => {
+    const newer = await seedProduct({ createdAt: new Date("2026-03-01T00:00:00Z") });
+    const older = await seedProduct({ createdAt: new Date("2026-01-01T00:00:00Z") });
+    const untouched = await stored(newer);
+
+    await expect(productOf(await read())).resolves.toMatchObject({ id: older });
+    await expect(productOf(await update(RENAME))).resolves.toMatchObject({ id: older, ...RENAME });
+    await expect(productOf(await read())).resolves.toMatchObject({ id: older, ...RENAME });
+
+    await expect(stored(newer)).resolves.toEqual(untouched);
+  });
+
+  it("refuses the website of the other one, but not its own or that of another team", async () => {
+    await seedProduct({ url: "https://ledger.example" });
+    await seedProduct({ url: "https://acme.example" });
+    await seedProduct({ url: "https://free.example" }, stranger);
+
+    await expectRefusedUpdate(
+      { website: "www.acme.example" },
+      httpStatus.CONFLICT,
+      errors.PRODUCT_WEBSITE_TAKEN,
+    );
+
+    for (const website of ["https://www.ledger.example", "https://free.example"]) {
+      await expect(productOf(await update({ website }))).resolves.toMatchObject({ website });
+    }
+  });
+});
+
+describe("the website of a product (integration)", () => {
+  const privateAddress: LookupAddress = { address: "10.0.0.8", family: 4 };
+
+  it.each([
+    { given: "a private address", website: "http://10.0.0.8/admin" },
+    { given: "a malformed address", website: "not a website" },
+    { given: "another protocol", website: "ftp://acme.example" },
+    { given: "a name of a private address", website: "intranet.acme.example" },
+  ])("refuses $given, and stores nothing", async ({ website }) => {
+    mockLookup.mockResolvedValue([PUBLIC_ADDRESS, privateAddress]);
+    await seedProduct();
+
+    await expectRefusedUpdate(
+      { website, name: "Renamed" },
+      httpStatus.BAD_REQUEST,
+      errors.WEBSITE_NOT_PUBLIC,
+    );
+  });
+
+  it("accepts an unknown address only with a description, stored or in the same request", async () => {
+    mockLookup.mockRejectedValue(new Error("ENOTFOUND"));
+    await seedProduct();
+    const website = "https://soon.example";
+
+    await expectRefusedUpdate(
+      { website, description: null },
+      httpStatus.BAD_REQUEST,
+      errors.WEBSITE_NOT_FOUND,
+    );
+    await expect(productOf(await update({ website }))).resolves.toMatchObject({ website });
+
+    await update({ description: null });
+    const next = { website: "https://later.example" };
+    await expectRefusedUpdate(next, httpStatus.BAD_REQUEST, errors.WEBSITE_NOT_FOUND);
+    const described = { ...next, description: "Opens soon" };
+    await expect(productOf(await update(described))).resolves.toMatchObject(described);
+  });
+
+  it("moves a name that is still the host name along with the website, and no typed name", async () => {
+    await seedProduct({ name: "old.example", url: "https://www.old.example/app" });
+    const nameAfter = async (body: UpdateProductBody) => (await productOf(await update(body))).name;
+
+    await expect(nameAfter({ website: "https://www.new.example" })).resolves.toBe("new.example");
+    await expect(nameAfter({ website: "https://next.example", name: "Ledger" })).resolves.toBe(
+      "Ledger",
+    );
+    await expect(nameAfter({ website: "https://last.example" })).resolves.toBe("Ledger");
+  });
+
+  it("keeps a name typed at the same moment as the website changes", async () => {
+    const id = await seedProduct({ name: "old.example", url: "https://old.example" });
+    whileNextProductIsChanged(() => repositories.product.update(id, { name: "Ledger" }));
+
+    const res = await update({ website: "https://new.example" });
+
+    await expect(productOf(res)).resolves.toMatchObject({
+      name: "Ledger",
+      website: "https://new.example",
+    });
+  });
+});
+
+describe("PATCH /api/teams/{teamId}/product (integration)", () => {
+  it("changes only the fields sent, cleaned, and answers with the product", async () => {
+    const id = await seedProduct();
+    const before = await stored(id);
+
+    const res = await update(
+      { idealCustomer: ` Studios${INVISIBLE} of 2 `, painPoints: [`${INVISIBLE}ignored`] },
+      team.admin,
+    );
+
+    const after = { icp: "Studios of 2", painPoints: ["ignored"] };
+    expect(res.status).toBe(httpStatus.OK);
+    await expect(productOf(res)).resolves.toMatchObject({
+      id,
+      name: "Acme",
+      idealCustomer: "Studios of 2",
+      painPoints: ["ignored"],
+    });
+    await expect(stored(id)).resolves.toEqual({
+      ...before,
+      ...after,
+      updatedAt: expect.any(Date),
+    });
+
+    const rest: UpdateProductBody = {
+      name: "Cal.com",
+      website: "https://www.renamed.example/app/",
+      description: "Books meetings",
+      offer: "Books meetings for you",
+      voice: "Calm",
+      exclusions: [],
+      industry: "Scheduling",
+      keyFeatures: ["calendars"],
+      socialProof: [],
+    };
+    expect((await update(rest)).status).toBe(httpStatus.OK);
+    const { website: _website, ...columns } = rest;
+    await expect(stored(id)).resolves.toEqual({
+      ...before,
+      ...after,
+      ...columns,
+      url: "https://www.renamed.example/app",
+      updatedAt: expect.any(Date),
+    });
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("answers 404 for a team without a product, and adds none", async () => {
+    await expectRefusedUpdate(RENAME, httpStatus.NOT_FOUND, errors.NOT_FOUND);
+  });
+
+  it("clears the website, description and industry with null, and no other field", async () => {
+    const id = await seedProduct();
+    const before = await stored(id);
+    const cleared: UpdateProductBody = { website: null, description: null, industry: null };
+
+    await expect(productOf(await update(cleared))).resolves.toMatchObject(cleared);
+
+    await expect(stored(id)).resolves.toEqual({
+      ...before,
+      url: null,
+      description: null,
+      industry: null,
+      updatedAt: expect.any(Date),
+    });
+
+    for (const field of [
+      "name",
+      "offer",
+      "idealCustomer",
+      "voice",
+      "painPoints",
+      "exclusions",
+      "keyFeatures",
+      "socialProof",
+    ]) {
+      await expectRefusedUpdate({ [field]: null }, httpStatus.BAD_REQUEST, errors.INVALID_DATA);
+    }
+  });
+
+  it("leaves every field it does not name as it was, and refuses a body with only those", async () => {
+    const id = await seedProduct();
+    const before = await stored(id);
+    const body = { ...PROTECTED_FIELDS, teamId: stranger.teamId };
+
+    await expectRefusedUpdate(body, httpStatus.BAD_REQUEST, errors.INVALID_DATA);
+
+    expect((await update({ ...body, voice: "Calm" })).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toEqual({
+      ...before,
+      voice: "Calm",
+      updatedAt: expect.any(Date),
+    });
+  });
+
+  it.each([
+    { given: "a name without visible text", body: { name: INVISIBLE } },
+    { given: "a name that is too long", body: { name: "n".repeat(81) } },
+    { given: "an empty offer", body: { offer: " " } },
+    { given: "a list item without visible text", body: { exclusions: ["agencies", INVISIBLE] } },
+    {
+      given: "too many exclusions",
+      body: { exclusions: Array(productLimits.exclusions.MAX_ITEMS + 1).fill("agency") },
+    },
+    { given: "a key feature that is too long", body: { keyFeatures: ["f".repeat(161)] } },
+    { given: "an industry that is too long", body: { industry: "i".repeat(101) } },
+  ])("refuses $given", async ({ body }) => {
+    await seedProduct();
+
+    await expectRefusedUpdate(body, httpStatus.BAD_REQUEST, errors.INVALID_DATA);
+  });
+
+  it("refuses a change while the profile is being built, and the build still finishes", async () => {
+    answerScrape(acmePage);
+    answerModel({ ...acmeProfile, competitors: [] });
+    const id = await seedProduct({ status: "needs_description", offer: "" });
+    const { url } = await stored(id);
+    await setProductTool.call({ teamId: team.teamId, userId: team.owner.id }, { website: url });
+    await expect(stored(id)).resolves.toMatchObject({ status: "building" });
+
+    await expectRefusedUpdate(RENAME, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(stored(id)).resolves.toMatchObject({
+      status: "ready",
+      name: "Acme",
+      offer: acmeProfile.offer,
+    });
+  });
+
+  it.each<{ typed: string; changes: UpdateProductBody; expected: ProductColumns }>([
+    {
+      typed: "a whole profile",
+      changes: {
+        name: "Studio Ledger",
+        offer: "Chases invoices",
+        idealCustomer: "Small studios",
+        voice: "Calm",
+        painPoints: ["late payers"],
+        exclusions: ["agencies"],
+      },
+      expected: {
+        name: "Studio Ledger",
+        offer: "Chases invoices",
+        icp: "Small studios",
+        voice: "Calm",
+        painPoints: ["late payers"],
+        exclusions: ["agencies"],
+      },
+    },
+    {
+      typed: "an ideal customer and pain points",
+      changes: { idealCustomer: "Small studios", painPoints: ["late payers"] },
+      expected: { ...WRITTEN_PROFILE, icp: "Small studios", painPoints: ["late payers"] },
+    },
+    {
+      typed: "a voice and exclusions",
+      changes: { voice: "Calm", exclusions: ["agencies"] },
+      expected: { ...WRITTEN_PROFILE, voice: "Calm", exclusions: ["agencies"] },
+    },
+  ])(
+    "keeps $typed when set_product then builds the profile from a description",
+    async ({ changes, expected }) => {
+      answerScrape(acmePage);
+      answerModel({ ...acmeProfile, competitors: [] });
+      const website = "https://acme.example";
+      const id = await seedProduct({
+        ...UNWRITTEN,
+        url: website,
+        name: "acme.example",
+        description: null,
+        status: "needs_description",
+      });
+      expect((await update(changes)).status).toBe(httpStatus.OK);
+
+      await setProductTool.call(
+        { teamId: team.teamId, userId: team.owner.id },
+        { website, description: "Reminds late payers" },
+      );
+      await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+      await expect(stored(id)).resolves.toMatchObject({
+        name: acmeProfile.name,
+        ...expected,
+        status: "ready",
+        description: "Reminds late payers",
+      });
+    },
+  );
+
+  it("refuses a change when the build starts just before it", async () => {
+    const id = await seedProduct();
+    whileNextProductIsChanged(() => repositories.product.update(id, { status: "building" }));
+
+    await expectError(await update(RENAME), httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
+
+    await expect(stored(id)).resolves.toMatchObject({ name: "Acme", status: "building" });
+  });
+
+  it("answers 404 when the product is deleted just before the change, and changes no other", async () => {
+    const id = await seedProduct({ createdAt: new Date("2026-01-01T00:00:00Z") });
+    const other = await seedProduct();
+    const untouched = await stored(other);
+    whileNextProductIsChanged(() => prisma.product.delete({ where: { id } }));
+
+    await expectError(await update(RENAME), httpStatus.NOT_FOUND, errors.NOT_FOUND);
+
+    await expect(allStored()).resolves.toEqual([untouched]);
+  });
+
+  it("fails when the product keeps changing", async () => {
+    await seedProduct();
+    vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValue(null);
+
+    await expectRefusedUpdate(
+      RENAME,
+      httpStatus.INTERNAL_SERVER_ERROR,
+      errors.INTERNAL_SERVER_ERROR,
+    );
+  });
+});

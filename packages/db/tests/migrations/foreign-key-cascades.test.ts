@@ -5,7 +5,14 @@ import { selectRows, sharedScratchD1Template, type SqlRow } from "../helpers/scr
 import { type ForeignKey, readSchema, type Schema, seedGraph } from "./schema-graph.js";
 
 const CASCADE_TIMEOUT_MS = 60_000;
-const SHARED_TABLES = ["person", "provider_usage", "query_signal", "signal", "signal_query"];
+const SHARED_TABLES = [
+  "company",
+  "person",
+  "provider_usage",
+  "query_signal",
+  "signal",
+  "signal_query",
+];
 
 interface Outcome {
   refused: boolean;

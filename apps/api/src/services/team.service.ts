@@ -19,6 +19,7 @@ import { defaultTeamName } from "../lib/default-team-name.js";
 import { reportError } from "../lib/error-reporting.js";
 import type { PaddleProvider } from "../lib/payments/paddle-provider.js";
 import { timeStage } from "../lib/request-timing.js";
+import type { TeamLogoService } from "./team-logo.service.js";
 
 export interface TeamWithMembership {
   team: TeamWithViewerRole;
@@ -37,6 +38,7 @@ export interface SlugAvailability {
 
 export interface TeamServiceDeps {
   paddle: Pick<PaddleProvider, "cancelSubscriptionImmediately">;
+  teamLogo: Pick<TeamLogoService, "remove">;
 }
 
 export interface CreateTeamOptions {
@@ -219,7 +221,7 @@ export class TeamService {
   }
 
   public async softDelete(teamId: string, userId: string): Promise<void> {
-    const subscription = await runNonAtomicSequence(async (tx) => {
+    const { subscription, team } = await runNonAtomicSequence(async (tx) => {
       const team = await repositories.team.findById(teamId, tx);
 
       if (!team) {
@@ -234,7 +236,7 @@ export class TeamService {
         throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
       }
 
-      const current = await repositories.teamSubscription.findByTeamId(teamId, tx);
+      const subscription = await repositories.teamSubscription.findByTeamId(teamId, tx);
 
       const user = await repositories.user.findById(userId, tx);
 
@@ -248,10 +250,11 @@ export class TeamService {
         repositories.teamMember.deleteByTeam(teamId, tx),
       );
 
-      return current;
+      return { subscription, team };
     });
 
     await this.cancelSubscriptionNow(subscription);
+    await runTeamCleanupStep("team-logo-remove", teamId, () => this.deps.teamLogo.remove(team));
   }
 
   private async cancelSubscriptionNow(subscription: TeamSubscription | null): Promise<void> {
