@@ -75,7 +75,7 @@ afterAll(async () => {
 });
 
 describe("a device that signs out after caching its session (integration)", () => {
-  it("is refused by GET /api/teams with 401 once its own sign-out lands", async () => {
+  it("is refused by GET /api/organizations with 401 once its own sign-out lands", async () => {
     const signedUp = await send(new Map(), "POST", "/api/auth/sign-up/email", {
       email: EMAIL,
       name: "Session Sign Out",
@@ -95,11 +95,11 @@ describe("a device that signs out after caching its session (integration)", () =
       [...device.keys()].some((name) => SESSION_CACHE_COOKIE.test(name)),
       "the device should hold a cached copy of its session",
     ).toBe(true);
-    expect((await send(device, "GET", "/api/teams")).status).toBe(httpStatus.OK);
+    expect((await send(device, "GET", "/api/organizations")).status).toBe(httpStatus.OK);
 
     expect((await send(device, "POST", "/api/auth/sign-out", {})).status).toBe(httpStatus.OK);
 
-    const refused = await send(device, "GET", "/api/teams");
+    const refused = await send(device, "GET", "/api/organizations");
 
     expect(refused.status).toBe(httpStatus.UNAUTHORIZED);
     expect(ErrorResponseSchema.parse(await refused.json()).message).toBe(errors.UNAUTHORIZED);

@@ -22,7 +22,9 @@ export function requireUser(c: Context<AppEnv>): NonNullable<AppEnv["Variables"]
 }
 
 export function requireE2eFixtureAccess(c: Context<AppEnv>): void {
-  if (c.req.header(e2e.TEAM_FIXTURE_ACCESS_HEADER) !== e2e.TEAM_FIXTURE_ACCESS_VALUE) {
+  if (
+    c.req.header(e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER) !== e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE
+  ) {
     throw new HTTPException(httpStatus.FORBIDDEN, { message: errors.FORBIDDEN });
   }
 }
@@ -37,8 +39,8 @@ function requireUuidParam(c: Context<AppEnv>, name: string): string {
   return value;
 }
 
-export function requireTeamIdParam(c: Context<AppEnv>): string {
-  return requireUuidParam(c, "teamId");
+export function requireOrganizationIdParam(c: Context<AppEnv>): string {
+  return requireUuidParam(c, "organizationId");
 }
 
 export function requireInviteIdParam(c: Context<AppEnv>): string {

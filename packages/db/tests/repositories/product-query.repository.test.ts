@@ -3,11 +3,11 @@ import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ProductQueryRepository } from "../../src/repositories/product-query.repository.js";
 import {
+  seedOrganization,
   seedProduct,
   seedQuery,
   seedSignal,
   seedSubscription,
-  seedTeam,
 } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
@@ -23,7 +23,7 @@ function subscriptions(): ProductQueryRepository {
 }
 
 beforeEach(async () => {
-  await seedTeam(d1.client, "t_1");
+  await seedOrganization(d1.client, "t_1");
   await seedProduct(d1.client, "p_1", "t_1");
   await seedQuery(d1.client, "q_1");
 });
@@ -31,7 +31,7 @@ beforeEach(async () => {
 describe("ProductQueryRepository on D1", () => {
   it("subscribes once, drops once and revives a dropped subscription", async () => {
     const subscribe = async (now: Date, origin: ProductQueryOrigin) =>
-      subscriptions().subscribe({ ...PAIR, teamId: "t_1", now, origin });
+      subscriptions().subscribe({ ...PAIR, organizationId: "t_1", now, origin });
     await expect(subscribe(FIRST, "competitor")).resolves.toBe(true);
     await expect(subscribe(SECOND, "keyword")).resolves.toBe(false);
 
@@ -58,7 +58,12 @@ describe("ProductQueryRepository on D1", () => {
   });
 
   it("drops a search only while it has the number of leads asked for", async () => {
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST, origin: "planned" });
+    await subscriptions().subscribe({
+      ...PAIR,
+      organizationId: "t_1",
+      now: FIRST,
+      origin: "planned",
+    });
     await subscriptions().recordGrades({ ...PAIR, graded: 0, leads: 1, now: SECOND });
 
     await expect(subscriptions().drop({ ...PAIR, leadCount: 0, now: THIRD })).resolves.toBe(false);
@@ -66,7 +71,12 @@ describe("ProductQueryRepository on D1", () => {
   });
 
   it("adds up grades and moves the last lead only when there was one", async () => {
-    await subscriptions().subscribe({ ...PAIR, teamId: "t_1", now: FIRST, origin: "planned" });
+    await subscriptions().subscribe({
+      ...PAIR,
+      organizationId: "t_1",
+      now: FIRST,
+      origin: "planned",
+    });
 
     await subscriptions().recordGrades({ ...PAIR, graded: 5, leads: 2, now: SECOND });
     await subscriptions().recordGrades({ ...PAIR, graded: 3, leads: 0, now: THIRD });
@@ -77,23 +87,27 @@ describe("ProductQueryRepository on D1", () => {
   });
 
   it("knows whether a live search of a ready product started after a moment", async () => {
-    await seedTeam(d1.client, "t_2");
+    await seedOrganization(d1.client, "t_2");
     await seedProduct(d1.client, "p_ready", "t_1", { status: "ready" });
     await seedProduct(d1.client, "p_building", "t_1", { status: "building" });
     await seedProduct(d1.client, "p_paused", "t_1", { status: "paused" });
-    await seedProduct(d1.client, "p_other_team", "t_2", { status: "ready" });
+    await seedProduct(d1.client, "p_other_organization", "t_2", { status: "ready" });
     await seedQuery(d1.client, "q_2");
-    const start = async (productId: string, now: Date, queryId = "q_1", teamId = "t_1") =>
-      subscriptions().subscribe({ now, origin: "planned", productId, queryId, teamId });
+    const start = async (productId: string, now: Date, queryId = "q_1", organizationId = "t_1") =>
+      subscriptions().subscribe({ now, origin: "planned", productId, queryId, organizationId });
     const started = async (productId?: string) =>
-      subscriptions().hasStartedForReadyProduct({ productId, startedAfter: SECOND, teamId: "t_1" });
+      subscriptions().hasStartedForReadyProduct({
+        productId,
+        startedAfter: SECOND,
+        organizationId: "t_1",
+      });
 
     await start("p_ready", SECOND);
     await start("p_ready", THIRD, "q_2");
     await subscriptions().drop({ productId: "p_ready", queryId: "q_2", now: THIRD });
     await start("p_building", THIRD);
     await start("p_paused", THIRD);
-    await start("p_other_team", THIRD, "q_1", "t_2");
+    await start("p_other_organization", THIRD, "q_1", "t_2");
     await expect(started()).resolves.toBe(false);
 
     await subscriptions().restartClocks(THIRD, LIMITS);
@@ -133,32 +147,32 @@ interface JudgedSearch {
   product?: Partial<Prisma.ProductUncheckedCreateInput>;
   query?: Partial<Prisma.SignalQueryUncheckedCreateInput>;
   subscription?: Partial<Prisma.ProductQueryUncheckedCreateInput>;
-  teamId?: string;
+  organizationId?: string;
 }
 
 async function seedJudged(
   id: string,
-  { grade, product, query, subscription, teamId = "t_paying" }: JudgedSearch = {},
+  { grade, product, query, subscription, organizationId = "t_paying" }: JudgedSearch = {},
 ): Promise<void> {
-  await seedProduct(d1.client, id, teamId, { status: "ready", ...product });
+  await seedProduct(d1.client, id, organizationId, { status: "ready", ...product });
   await seedQuery(d1.client, id, query);
   await d1.client.productQuery.create({
-    data: { productId: id, queryId: id, teamId, subscribedAt: daysAgo(7), ...subscription },
+    data: { productId: id, queryId: id, organizationId, subscribedAt: daysAgo(7), ...subscription },
   });
 
   if (grade !== undefined) {
     await seedSignal(d1.client, id);
     await d1.client.signalGrade.create({
-      data: { productId: id, queryId: id, signalId: id, teamId, ...grade },
+      data: { productId: id, queryId: id, signalId: id, organizationId, ...grade },
     });
   }
 }
 
 describe("dead searches on D1", () => {
   beforeEach(async () => {
-    await seedTeam(d1.client, "t_paying");
+    await seedOrganization(d1.client, "t_paying");
     await seedSubscription(d1.client, "t_paying");
-    await seedTeam(d1.client, "t_lapsed");
+    await seedOrganization(d1.client, "t_lapsed");
     await seedSubscription(d1.client, "t_lapsed", { status: "canceled" });
     await seedQuery(d1.client, "reddit_ran", { lastRunAt: daysAgo(3) });
     await seedQuery(d1.client, "x_silent", { source: "x", lastRunAt: daysAgo(3, -1) });
@@ -184,7 +198,7 @@ describe("dead searches on D1", () => {
       source_that_never_ran: { query: { source: "web" } },
       paused: { product: { status: "paused" } },
       building: { product: { status: "building" } },
-      lapsed: { teamId: "t_lapsed" },
+      lapsed: { organizationId: "t_lapsed" },
       late_grade: { grade: { createdAt: daysAgo(1) } },
       week_old_grade: { grade: { createdAt: daysAgo(7) } },
     };
@@ -243,7 +257,12 @@ describe("dead searches on D1", () => {
     for (const queryId of [...claimed, "q_other"]) {
       await seedQuery(d1.client, queryId);
       await d1.client.productQuery.create({
-        data: { productId: "p_claimed", queryId, teamId: "t_paying", subscribedAt: daysAgo(6) },
+        data: {
+          productId: "p_claimed",
+          queryId,
+          organizationId: "t_paying",
+          subscribedAt: daysAgo(6),
+        },
       });
     }
 
@@ -285,22 +304,22 @@ describe("searches for buyers on D1", () => {
       dropped: { query: ran, subscription: { droppedAt: NOW } },
       paused: { product: { status: "paused" }, query: ran },
       building: { product: { status: "building" }, query: ran },
-      lapsed: { query: ran, teamId: "t_lapsed" },
-      of_other_team: { query: ran, teamId: "t_other" },
+      lapsed: { query: ran, organizationId: "t_lapsed" },
+      of_other_organization: { query: ran, organizationId: "t_other" },
     };
-    await seedTeam(d1.client, "t_paying");
+    await seedOrganization(d1.client, "t_paying");
     await seedSubscription(d1.client, "t_paying");
-    await seedTeam(d1.client, "t_other");
+    await seedOrganization(d1.client, "t_other");
     await seedSubscription(d1.client, "t_other");
-    await seedTeam(d1.client, "t_lapsed");
+    await seedOrganization(d1.client, "t_lapsed");
     await seedSubscription(d1.client, "t_lapsed", { status: "canceled" });
 
     for (const [id, search] of Object.entries({ ...listed, ...others })) {
       await seedJudged(id, search);
     }
 
-    const list = async (teamId: string, productId?: string) =>
-      subscriptions().listBuyerSearches({ productId, teamId });
+    const list = async (organizationId: string, productId?: string) =>
+      subscriptions().listBuyerSearches({ productId, organizationId });
     const found = await list("t_paying");
 
     expect(Object.fromEntries(found.map(({ progress, queryId }) => [queryId, progress]))).toEqual({

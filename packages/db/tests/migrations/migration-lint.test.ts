@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as z from "zod";
-import { seedMember, seedTeam, seedUser } from "../helpers/d1-fixtures.js";
+import { seedMember, seedOrganization, seedUser } from "../helpers/d1-fixtures.js";
 import { sharedScratchD1Template } from "../helpers/scratch-d1.js";
 
 const D1_TIMEOUT_MS = 60_000;
@@ -111,11 +111,11 @@ describe("migrations/ cascade-delete guard", () => {
 
       try {
         const { result } = await scratch.connect(async (client) => {
-          await seedTeam(client, "t_doomed");
+          await seedOrganization(client, "t_doomed");
           await seedUser(client, "u_member");
           await seedMember(client, "t_doomed", "u_member");
           await client.$executeRawUnsafe('DROP TABLE "team"');
-          return client.teamMember.count();
+          return client.organizationMember.count();
         });
 
         expect(result).toBe(0);

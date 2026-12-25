@@ -33,7 +33,9 @@ vi.mock("../../../src/middlewares/limiter.middleware.js", () => ({
 const { applyErrorHandler } = await import("../../../src/lib/error-handler.js");
 const { registerAccountE2eRoutes } = await import("../../../src/routes/account-e2e.route.js");
 
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 
 const caller: NonNullable<AppEnv["Variables"]["user"]> = {
   id: "u_caller",

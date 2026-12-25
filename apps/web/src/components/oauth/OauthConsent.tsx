@@ -2,9 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { useAssistant } from "../../hooks/useAssistant";
+import { useLandingOrganization } from "../../hooks/useOrganizations";
 import { useSession } from "../../hooks/useSession";
 import { useSessionUser } from "../../hooks/useSessionUser";
-import { useLandingTeam } from "../../hooks/useTeams";
 import { readConsentRequest, type ConsentRequest } from "../../lib/oauth-request";
 import { OauthConsentLoadError } from "./OauthConsentLoadError";
 import { OauthConsentSkeleton } from "./OauthConsentSkeleton";
@@ -25,21 +25,21 @@ function RequestedConsent({ request }: Readonly<RequestedConsentProps>) {
   const user = useSessionUser();
   const { refetch: refetchSession } = useSession();
   const assistant = useAssistant(request.clientId);
-  const team = useLandingTeam();
+  const organization = useLandingOrganization();
 
   if (assistant.data === null) {
     return <OauthRequestIncomplete />;
   }
 
-  if (user === null || assistant.isPending || team.isPending) {
+  if (user === null || assistant.isPending || organization.isPending) {
     return <OauthConsentSkeleton />;
   }
 
-  if (assistant.data === undefined || team.data === undefined) {
+  if (assistant.data === undefined || organization.data === undefined) {
     const retry = () => {
       void refetchSession();
       void assistant.refetch();
-      void team.refetch();
+      void organization.refetch();
     };
 
     return <OauthConsentLoadError onRetry={retry} />;
@@ -49,7 +49,7 @@ function RequestedConsent({ request }: Readonly<RequestedConsentProps>) {
     <OauthConsentView
       assistantName={assistant.data.name}
       email={user.email}
-      hasActivePlan={team.data !== null && team.data.accessState !== "restricted"}
+      hasActivePlan={organization.data !== null && organization.data.accessState !== "restricted"}
       request={request}
     />
   );

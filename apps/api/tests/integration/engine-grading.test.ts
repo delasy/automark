@@ -122,7 +122,7 @@ async function seedLeads(
     });
     await prisma.lead.create({
       data: {
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         productId: product.id,
         personKey: id,
         topSignalId: signal.id,

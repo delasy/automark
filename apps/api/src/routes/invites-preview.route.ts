@@ -3,13 +3,13 @@ import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
-  TeamInvitePreviewResponseSchema,
-  toTeamInvitePreviewDto,
+  OrganizationInvitePreviewResponseSchema,
+  toOrganizationInvitePreviewDto,
 } from "@huglead/shared/dtos";
 import type { AppEnv } from "../lib/factory.js";
 import { ipLimiter } from "../middlewares/limiter.middleware.js";
-import { teamRosterService } from "../services/index.js";
-import { InviteTokenParamsSchema } from "./team-route-common.js";
+import { organizationRosterService } from "../services/index.js";
+import { InviteTokenParamsSchema } from "./organization-route-common.js";
 
 export const invitesPreviewRoute = createRoute({
   method: "get",
@@ -20,7 +20,7 @@ export const invitesPreviewRoute = createRoute({
   },
   responses: {
     [httpStatus.OK]: {
-      content: { "application/json": { schema: TeamInvitePreviewResponseSchema } },
+      content: { "application/json": { schema: OrganizationInvitePreviewResponseSchema } },
       description: "Public invite preview for the accept screen",
     },
     [httpStatus.NOT_FOUND]: {
@@ -34,7 +34,7 @@ export const invitesPreviewHandler: RouteHandler<typeof invitesPreviewRoute, App
   c,
 ) => {
   const { token } = c.req.valid("param");
-  const invite = await teamRosterService.preview(token);
+  const invite = await organizationRosterService.preview(token);
 
-  return c.json({ success: true, data: toTeamInvitePreviewDto(invite) }, httpStatus.OK);
+  return c.json({ success: true, data: toOrganizationInvitePreviewDto(invite) }, httpStatus.OK);
 };

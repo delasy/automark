@@ -1,7 +1,7 @@
 import { MessageChannel, repositories } from "@huglead/db";
 import * as z from "zod";
 import { draftingConstants, templatePlaceholders } from "../drafting/constants.js";
-import { NO_PRODUCT, productNotFound } from "../profile/team-product.js";
+import { NO_PRODUCT, productNotFound } from "../profile/organization-product.js";
 import { defineTool } from "./define-tool.js";
 import { describeTemplate } from "./template-answer.js";
 
@@ -23,12 +23,14 @@ export const getTemplatesTool = defineTool({
   }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { product_id: productId }) => {
-    const [teamProducts, templates] = await Promise.all([
-      repositories.product.listByTeamId(teamId),
-      repositories.messageTemplate.listByTeamId(teamId),
+  handler: async ({ organizationId }, { product_id: productId }) => {
+    const [organizationProducts, templates] = await Promise.all([
+      repositories.product.listByOrganizationId(organizationId),
+      repositories.messageTemplate.listByOrganizationId(organizationId),
     ]);
-    const products = teamProducts.filter(({ id }) => productId === undefined || id === productId);
+    const products = organizationProducts.filter(
+      ({ id }) => productId === undefined || id === productId,
+    );
 
     if (products.length === 0) {
       if (productId !== undefined) {

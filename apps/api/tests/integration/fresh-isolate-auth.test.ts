@@ -75,7 +75,7 @@ describe("the api Worker on a fresh isolate", () => {
     "answers a session-gated request after a CORS preflight was the isolate's first event",
     async () => {
       const preflight = await fetchWithin(
-        "/api/teams",
+        "/api/organizations",
         {
           method: "OPTIONS",
           headers: {
@@ -89,13 +89,13 @@ describe("the api Worker on a fresh isolate", () => {
 
       expect(preflight.status).toBe(httpStatus.NO_CONTENT);
 
-      const teams = await fetchWithin(
-        "/api/teams",
+      const organizations = await fetchWithin(
+        "/api/organizations",
         { headers: { origin: webOrigin() } },
         REQUEST_TIMEOUT_MS,
       );
 
-      expect(teams.status).toBe(httpStatus.UNAUTHORIZED);
+      expect(organizations.status).toBe(httpStatus.UNAUTHORIZED);
     },
     TEST_TIMEOUT_MS,
   );
@@ -103,17 +103,17 @@ describe("the api Worker on a fresh isolate", () => {
   it(
     "answers requests that arrive while the first one is still starting sign-in",
     async () => {
-      const [issuer, openId, teams] = await Promise.all(
+      const [issuer, openId, organizations] = await Promise.all(
         [
           "/.well-known/oauth-authorization-server/api/auth",
           "/api/auth/.well-known/openid-configuration",
-          "/api/teams",
+          "/api/organizations",
         ].map((path) => fetchWithin(path, {}, COLD_START_TIMEOUT_MS)),
       );
 
       expect(issuer?.status).toBe(httpStatus.OK);
       expect(openId?.status).toBe(httpStatus.OK);
-      expect(teams?.status).toBe(httpStatus.UNAUTHORIZED);
+      expect(organizations?.status).toBe(httpStatus.UNAUTHORIZED);
     },
     TEST_TIMEOUT_MS,
   );

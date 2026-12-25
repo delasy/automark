@@ -1,5 +1,5 @@
-import type { TeamSubscriptionStatus } from "@huglead/storage-values";
-import type { BillingInterval, TeamPlanKey } from "./plan.constant.js";
+import type { OrganizationSubscriptionStatus } from "@huglead/storage-values";
+import type { BillingInterval, HugleadPlanKey } from "./plan.constant.js";
 import type { OnboardingStep, SignupStep } from "./route.constant.js";
 
 export const posthogConfig = {
@@ -90,12 +90,12 @@ interface SignupCompletedProperties extends SignupProperties {
 
 interface OnboardingStepViewedProperties {
   step: OnboardingStep;
-  team_id: string;
+  organization_id: string;
 }
 
 interface OnboardingPlanProperties {
-  plan: TeamPlanKey;
-  team_id: string;
+  plan: HugleadPlanKey;
+  organization_id: string;
 }
 
 interface CheckoutProperties extends OnboardingPlanProperties {
@@ -140,18 +140,18 @@ interface UserSignedUpProperties {
 }
 
 interface StartedPersonProperties {
-  plan: TeamPlanKey;
-  subscription_status: Extract<TeamSubscriptionStatus, "active">;
+  plan: HugleadPlanKey;
+  subscription_status: Extract<OrganizationSubscriptionStatus, "active">;
 }
 
 interface CanceledPersonProperties {
-  subscription_status: Extract<TeamSubscriptionStatus, "canceled">;
+  subscription_status: Extract<OrganizationSubscriptionStatus, "canceled">;
 }
 
 interface SubscriptionProperties {
-  plan: TeamPlanKey;
+  plan: HugleadPlanKey;
   billing_interval: BillingInterval;
-  team_id: string;
+  organization_id: string;
 }
 
 interface SubscriptionStartedProperties extends SubscriptionProperties {
@@ -159,7 +159,7 @@ interface SubscriptionStartedProperties extends SubscriptionProperties {
 }
 
 interface SubscriptionCanceledProperties extends SubscriptionProperties {
-  previous_status: Exclude<TeamSubscriptionStatus, "canceled">;
+  previous_status: Exclude<OrganizationSubscriptionStatus, "canceled">;
   $set: CanceledPersonProperties;
 }
 

@@ -5,8 +5,8 @@ import { AcceptInviteResponseSchema, ErrorResponseSchema } from "@huglead/shared
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { teamRosterService } from "../services/index.js";
-import { InviteTokenParamsSchema } from "./team-route-common.js";
+import { organizationRosterService } from "../services/index.js";
+import { InviteTokenParamsSchema } from "./organization-route-common.js";
 
 export const invitesAcceptRoute = createRoute({
   method: "post",
@@ -18,7 +18,7 @@ export const invitesAcceptRoute = createRoute({
   responses: {
     [httpStatus.OK]: {
       content: { "application/json": { schema: AcceptInviteResponseSchema } },
-      description: "Invite accepted; caller joined the team",
+      description: "Invite accepted; caller joined the organization",
     },
     [httpStatus.FORBIDDEN]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -42,7 +42,7 @@ export const invitesAcceptRoute = createRoute({
 export const invitesAcceptHandler: RouteHandler<typeof invitesAcceptRoute, AppEnv> = async (c) => {
   const { token } = c.req.valid("param");
   const user = requireUser(c);
-  const result = await teamRosterService.accept(token, user.id, user.email);
+  const result = await organizationRosterService.accept(token, user.id, user.email);
 
   return c.json({ success: true, data: result }, httpStatus.OK);
 };

@@ -11,7 +11,7 @@ import {
   magicLinkIdentifier,
   magicLinkValue,
 } from "../src/seed/login-link.js";
-import { ensurePersonalTeam } from "../src/seed/personal-team.js";
+import { ensurePersonalOrganization } from "../src/seed/personal-organization.js";
 import { loadDevScriptEnv } from "./dev-script-env.js";
 
 const PASSWORD_BYTES = 12;
@@ -90,30 +90,30 @@ try {
   });
 
   await upsertCredentialAccount(prisma, user.id, passwordHash);
-  const teamId = await ensurePersonalTeam(prisma, user.id, name);
+  const organizationId = await ensurePersonalOrganization(prisma, user.id, name);
 
-  await prisma.teamSubscription.upsert({
+  await prisma.organizationSubscription.upsert({
     create: {
-      teamId,
+      organizationId,
       plan: "team",
-      paddleSubscriptionId: `sub_dev_${teamId}`,
+      paddleSubscriptionId: `sub_dev_${organizationId}`,
       status: "active",
       currentPeriodStart: new Date(),
       currentPeriodEnd: new Date(Date.now() + DEV_SUBSCRIPTION_PERIOD_DAYS * DAY_MS),
     },
     update: {},
-    where: { teamId },
+    where: { organizationId },
   });
 
-  const team = await prisma.team.findUniqueOrThrow({
+  const organization = await prisma.organization.findUniqueOrThrow({
     select: { slug: true },
-    where: { id: teamId },
+    where: { id: organizationId },
   });
 
   await prisma.billingAddress.upsert({
-    create: { ...address, country: "US", name, team: { connect: { id: teamId } } },
+    create: { ...address, country: "US", name, organization: { connect: { id: organizationId } } },
     update: { ...address, country: "US", name },
-    where: { teamId },
+    where: { organizationId },
   });
 
   await prisma.verification.create({
@@ -125,11 +125,11 @@ try {
     },
   });
 
-  const teamSlug = team.slug;
+  const organizationSlug = organization.slug;
 
   console.log(`email:      ${email}`);
   console.log(`password:   ${password}`);
-  console.log(`team slug:  ${teamSlug} (dev "team" subscription)`);
+  console.log(`organization slug:  ${organizationSlug} (dev "organization" subscription)`);
   console.log(`login link: ${buildLoginLink(token, baseUrl, appUrl)}`);
   console.log(`expires:    ${LOGIN_LINK_TTL_DAYS} days, single use`);
 } catch (err: unknown) {

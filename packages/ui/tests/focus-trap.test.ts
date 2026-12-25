@@ -21,10 +21,10 @@ function renderPanel(hide: HideWrapper): TrapPanel {
   panel.tabIndex = -1;
 
   const hiddenPane = document.createElement("div");
-  hiddenPane.append(button("Hidden team switcher"));
+  hiddenPane.append(button("Hidden organization switcher"));
   hide(hiddenPane);
 
-  const first = button("Shown team switcher");
+  const first = button("Shown organization switcher");
   const last = button("Account menu");
   panel.append(hiddenPane, first, last);
   document.body.append(panel);

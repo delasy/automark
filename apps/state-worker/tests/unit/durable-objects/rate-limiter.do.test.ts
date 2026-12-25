@@ -48,8 +48,8 @@ async function fireAlarm(): Promise<void> {
 
 const BUCKET = { capacity: 3, refillPerMs: 3 / 60_000, ttlMs: 60_000 };
 
-const TEAMS = "u1\u001fGET /api/teams";
-const MEMBERS = "u1\u001fPOST /api/teams/:teamId/members";
+const ORGANIZATIONS = "u1\u001fGET /api/organizations";
+const MEMBERS = "u1\u001fPOST /api/organizations/:organizationId/members";
 
 function increment(key: string, windowMs = 15_000): Promise<unknown> {
   return json("window-increment", { key, windowMs });
@@ -97,7 +97,7 @@ const TokenBucketReplySchema = z.object({ allowed: z.boolean() });
 const WindowSchema = z.object({ resetAt: z.number(), totalHits: z.number() });
 const BucketStateSchema = z.object({ expiresAt: z.number() });
 
-const WINDOW_KEYS = [TEAMS, MEMBERS, "u2\u001fGET /api/teams"];
+const WINDOW_KEYS = [ORGANIZATIONS, MEMBERS, "u2\u001fGET /api/organizations"];
 
 const BucketCaseArb: fc.Arbitrary<BucketCase> = fc
   .record({
@@ -310,12 +310,12 @@ describe("RateLimiterDO windows", () => {
           fresh();
 
           for (let hit = 0; hit < hits; hit += 1) {
-            await increment(TEAMS, windowMs);
+            await increment(ORGANIZATIONS, windowMs);
           }
 
           vi.setSystemTime(NOW + windowMs + offsetMs);
 
-          expect(await increment(TEAMS, nextWindowMs)).toEqual(
+          expect(await increment(ORGANIZATIONS, nextWindowMs)).toEqual(
             offsetMs < 0
               ? { resetAt: NOW + windowMs, totalHits: hits + 1 }
               : { resetAt: NOW + windowMs + nextWindowMs, totalHits: 1 },
@@ -365,7 +365,7 @@ describe("RateLimiterDO alarm run", () => {
 describe("RateLimiterDO reset", () => {
   it("clears the bucket and every window", async () => {
     await json("token-bucket", BUCKET);
-    await increment(TEAMS);
+    await increment(ORGANIZATIONS);
     await increment(MEMBERS);
 
     await expect(json("reset")).resolves.toEqual({});

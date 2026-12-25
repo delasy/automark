@@ -1,13 +1,13 @@
 import type {
   Lead,
+  Organization,
+  OrganizationSubscription,
   Person,
   Prisma,
   PrismaClient,
   Product,
   Signal,
   SignalQuery,
-  Team,
-  TeamSubscription,
   User,
 } from "@prisma/client";
 
@@ -45,25 +45,27 @@ export async function seedUsers(
   await client.user.createMany({ data: rows.map((row) => userInput(row.id, row)) });
 }
 
-export async function seedTeam(
+export async function seedOrganization(
   client: PrismaClient,
   id: string,
-  data: Partial<Prisma.TeamUncheckedCreateInput> = {},
-): Promise<Team> {
-  return client.team.create({ data: { id, name: id, slug: id.replaceAll("_", "-"), ...data } });
+  data: Partial<Prisma.OrganizationUncheckedCreateInput> = {},
+): Promise<Organization> {
+  return client.organization.create({
+    data: { id, name: id, slug: id.replaceAll("_", "-"), ...data },
+  });
 }
 
 export async function seedSubscription(
   client: PrismaClient,
-  teamId: string,
-  data: Partial<Prisma.TeamSubscriptionUncheckedCreateInput> = {},
-): Promise<TeamSubscription> {
-  return client.teamSubscription.create({
+  organizationId: string,
+  data: Partial<Prisma.OrganizationSubscriptionUncheckedCreateInput> = {},
+): Promise<OrganizationSubscription> {
+  return client.organizationSubscription.create({
     data: {
-      teamId,
+      organizationId,
       plan: "solo",
       status: "active",
-      paddleSubscriptionId: `sub_${teamId}`,
+      paddleSubscriptionId: `sub_${organizationId}`,
       ...data,
     },
   });
@@ -71,23 +73,23 @@ export async function seedSubscription(
 
 export async function seedMember(
   client: PrismaClient,
-  teamId: string,
+  organizationId: string,
   userId: string,
   role: "owner" | "admin" | "member" = "member",
 ): Promise<void> {
-  await client.teamMember.create({ data: { teamId, userId, role } });
+  await client.organizationMember.create({ data: { organizationId, userId, role } });
 }
 
 export async function seedProduct(
   client: PrismaClient,
   id: string,
-  teamId: string,
+  organizationId: string,
   data: Partial<Prisma.ProductUncheckedCreateInput> = {},
 ): Promise<Product> {
   return client.product.create({
     data: {
       id,
-      teamId,
+      organizationId,
       url: `https://${id.replaceAll("_", "-")}.example`,
       name: id,
       competitors: [],
@@ -149,7 +151,7 @@ export async function seedPerson(
 export async function seedLead(
   client: PrismaClient,
   id: string,
-  owner: Pick<Prisma.LeadUncheckedCreateInput, "productId" | "teamId">,
+  owner: Pick<Prisma.LeadUncheckedCreateInput, "productId" | "organizationId">,
   data: Partial<Prisma.LeadUncheckedCreateInput> = {},
 ): Promise<Lead> {
   return client.lead.create({

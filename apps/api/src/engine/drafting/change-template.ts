@@ -55,11 +55,16 @@ export async function changeTemplate(
 }
 
 export async function queueRewrites(
-  { id: productId, teamId }: Pick<Product, "id" | "teamId">,
+  { id: productId, organizationId }: Pick<Product, "id" | "organizationId">,
   channel: MessageChannel,
 ): Promise<QueuedRewrites> {
   const [candidates, readyIds] = await Promise.all([
-    repositories.lead.list({ limit: previewCandidates, productId, statuses: ["ready"], teamId }),
+    repositories.lead.list({
+      limit: previewCandidates,
+      productId,
+      statuses: ["ready"],
+      organizationId,
+    }),
     repositories.lead.listIdsByStatus(productId, ["ready"]),
   ]);
   const previewLeadId =

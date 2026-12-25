@@ -1,7 +1,7 @@
 import * as z from "zod";
 
-export interface ToolTeam {
-  teamId: string;
+export interface ToolOrganization {
+  organizationId: string;
   userId: string;
 }
 
@@ -22,11 +22,11 @@ export interface ToolDefinition<TInput extends z.ZodObject> {
   input: TInput;
   hints: ToolHints;
   requiresPlan: boolean;
-  handler: (team: ToolTeam, input: z.output<TInput>) => Promise<ToolResult>;
+  handler: (organization: ToolOrganization, input: z.output<TInput>) => Promise<ToolResult>;
 }
 
 export interface Tool extends Omit<ToolDefinition<z.ZodObject>, "handler"> {
-  call: (team: ToolTeam, input: unknown) => Promise<ToolResult>;
+  call: (organization: ToolOrganization, input: unknown) => Promise<ToolResult>;
 }
 
 type ToolErrorCode = "invalid_input" | "not_found";
@@ -47,14 +47,14 @@ export function defineTool<TInput extends z.ZodObject>({
 }: ToolDefinition<TInput>): Tool {
   return {
     ...definition,
-    call: async (team, input) => {
+    call: async (organization, input) => {
       const parsed = definition.input.safeParse(input);
 
       if (!parsed.success) {
         throw new ToolError("invalid_input", z.prettifyError(parsed.error));
       }
 
-      return handler(team, parsed.data);
+      return handler(organization, parsed.data);
     },
   };
 }

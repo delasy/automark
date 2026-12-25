@@ -2,11 +2,11 @@ import { prisma, type ProductStatus, repositories } from "@huglead/db";
 import { emails, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Tool, ToolResult, ToolTeam } from "../../src/engine/tools/define-tool.js";
+import type { Tool, ToolOrganization, ToolResult } from "../../src/engine/tools/define-tool.js";
 import { loadTools } from "../../src/engine/tools/registry.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { resetEngine } from "../helpers/engine-source.js";
-import { removeSeededTeams, seedPaidTeam } from "../helpers/team-roster.js";
+import { removeSeededOrganizations, seedPaidOrganization } from "../helpers/organization-roster.js";
 import {
   seedToolWorkspace,
   toolInputs,
@@ -25,7 +25,7 @@ interface ToolCall {
 
 const tools = new Map((await loadTools()).map((tool) => [tool.name, tool]));
 
-let owner: ToolTeam;
+let owner: ToolOrganization;
 let first: ToolWorkspace;
 let second: ToolWorkspace;
 
@@ -124,15 +124,15 @@ function callsFor(workspace: ToolWorkspace): Record<string, ToolCall> {
 
 beforeEach(async () => {
   await resetEngine();
-  await removeSeededTeams();
-  const roster = await seedPaidTeam();
-  owner = { teamId: roster.teamId, userId: roster.owner.id };
-  first = await seedToolWorkspace(owner.teamId, "Acme", "https://acme.example", [
+  await removeSeededOrganizations();
+  const roster = await seedPaidOrganization();
+  owner = { organizationId: roster.organizationId, userId: roster.owner.id };
+  first = await seedToolWorkspace(owner.organizationId, "Acme", "https://acme.example", [
     "http://www.acme.example/?ref=ad",
     "ACME.example/",
   ]);
   second = await seedToolWorkspace(
-    owner.teamId,
+    owner.organizationId,
     "Ledgerly",
     "https://www.ledgerly.example/studio",
     ["ledgerly.example/studio", "http://www.ledgerly.example/studio/#pricing"],
@@ -142,11 +142,11 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await resetEngine();
-  await removeSeededTeams();
+  await removeSeededOrganizations();
   await prisma.$disconnect();
 });
 
-describe("a team that already has two products (integration)", () => {
+describe("an organization that already has two products (integration)", () => {
   it("answers every tool for either product, and leaves the other one as it was", async () => {
     for (const [asked, other] of [
       [first, second],
@@ -203,7 +203,9 @@ describe("a team that already has two products (integration)", () => {
       });
     }
 
-    await expect(prisma.product.count({ where: { teamId: owner.teamId } })).resolves.toBe(2);
+    await expect(
+      prisma.product.count({ where: { organizationId: owner.organizationId } }),
+    ).resolves.toBe(2);
     await expect(allRows()).resolves.toEqual(before);
     expect(sentJobs).toEqual([]);
   });

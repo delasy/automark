@@ -9,14 +9,14 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { leadsFound } from "../leads-found.js";
 import { profileConstants } from "../profile/constants.js";
-import { areFirstSearchesRunning } from "../profile/searches.js";
 import {
   askForDescription,
   isBuildStalled,
   needsDescription,
   NO_PRODUCT,
   productNotFound,
-} from "../profile/team-product.js";
+} from "../profile/organization-product.js";
+import { areFirstSearchesRunning } from "../profile/searches.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
 import { describeFewLeads } from "./few-leads.js";
 import {
@@ -60,7 +60,7 @@ interface Situation {
   products: readonly Product[];
   searching: boolean;
   status: LeadStatus;
-  teamId: string;
+  organizationId: string;
 }
 
 function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
@@ -75,7 +75,7 @@ async function describeSituation({
   products,
   searching,
   status,
-  teamId,
+  organizationId,
 }: Situation): Promise<ToolResult> {
   const undescribed = products.find(needsDescription);
 
@@ -94,7 +94,9 @@ async function describeSituation({
     products.some((product) => product.status === "ready");
   const moreComing = shortOfLeads && searching;
   const fewLeads =
-    shortOfLeads && !searching ? await describeFewLeads({ counts, productId, teamId }) : null;
+    shortOfLeads && !searching
+      ? await describeFewLeads({ counts, productId, organizationId })
+      : null;
   const few = fewLeads === null ? "" : ` ${fewLeads}`;
 
   if (found) {
@@ -172,20 +174,20 @@ export const listLeadsTool = defineTool({
   }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { days, limit, product_id: productId, skip, status }) => {
+  handler: async ({ organizationId }, { days, limit, product_id: productId, skip, status }) => {
     const [products, leads, templates, counts, searching] = await Promise.all([
-      repositories.product.listByTeamId(teamId),
+      repositories.product.listByOrganizationId(organizationId),
       repositories.lead.list({
         changedAfter: days === undefined ? undefined : new Date(Date.now() - days * time.ONE_DAY),
         limit: limit + 1,
         productId,
         skip,
         statuses: [status],
-        teamId,
+        organizationId,
       }),
-      repositories.messageTemplate.listByTeamId(teamId),
-      repositories.lead.countByStatus(teamId, productId),
-      areFirstSearchesRunning(teamId, productId),
+      repositories.messageTemplate.listByOrganizationId(organizationId),
+      repositories.lead.countByStatus(organizationId, productId),
+      areFirstSearchesRunning(organizationId, productId),
     ]);
 
     if (productId !== undefined && !products.some(({ id }) => id === productId)) {
@@ -209,7 +211,7 @@ export const listLeadsTool = defineTool({
       products: products.filter(({ id }) => productId === undefined || id === productId),
       searching,
       status,
-      teamId,
+      organizationId,
     });
 
     return {

@@ -1,9 +1,9 @@
-import type { TeamSubscriptionStatus } from "@huglead/db";
+import type { OrganizationSubscriptionStatus } from "@huglead/db";
 import * as z from "zod";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";
-import { TeamPlanCustomDataSchema } from "../lib/payments/team-plan-custom-data.js";
-import type { ApplyTeamSubscriptionInput } from "./team-subscription-sync.service.js";
+import { OrganizationPlanCustomDataSchema } from "../lib/payments/organization-plan-custom-data.js";
+import type { ApplyOrganizationSubscriptionInput } from "./organization-subscription-sync.service.js";
 
 export interface PaddleVerifiedEvent {
   eventId: string;
@@ -18,8 +18,8 @@ export interface PaddleWebhookServiceDeps {
     secret: string,
     signature: string,
   ) => Promise<PaddleVerifiedEvent>;
-  applyTeamSubscription: (input: ApplyTeamSubscriptionInput) => Promise<void>;
-  cancelTeamSubscription: (input: ApplyTeamSubscriptionInput) => Promise<void>;
+  applyOrganizationSubscription: (input: ApplyOrganizationSubscriptionInput) => Promise<void>;
+  cancelOrganizationSubscription: (input: ApplyOrganizationSubscriptionInput) => Promise<void>;
 }
 
 const PaddleTimestampSchema = z.coerce.date();
@@ -34,8 +34,8 @@ const PaddleSubscriptionStatusSchema = z.enum([
 
 type PaddleSubscriptionStatus = z.infer<typeof PaddleSubscriptionStatusSchema>;
 
-const TEAM_SUBSCRIPTION_STATUSES: Readonly<
-  Record<PaddleSubscriptionStatus, TeamSubscriptionStatus>
+const ORGANIZATION_SUBSCRIPTION_STATUSES: Readonly<
+  Record<PaddleSubscriptionStatus, OrganizationSubscriptionStatus>
 > = {
   active: "active",
   trialing: "trialing",
@@ -62,7 +62,9 @@ const SubscriptionDataSchema = z.object({
 
 const CANCEL_SCHEDULED_CHANGE = "cancel";
 
-function toTeamSubscriptionInput(event: PaddleVerifiedEvent): ApplyTeamSubscriptionInput | null {
+function toOrganizationSubscriptionInput(
+  event: PaddleVerifiedEvent,
+): ApplyOrganizationSubscriptionInput | null {
   const parsed = SubscriptionDataSchema.safeParse(event.data);
   const occurredAt = PaddleTimestampSchema.safeParse(event.occurredAt);
 
@@ -70,7 +72,7 @@ function toTeamSubscriptionInput(event: PaddleVerifiedEvent): ApplyTeamSubscript
     return null;
   }
 
-  const customData = TeamPlanCustomDataSchema.safeParse(parsed.data.customData);
+  const customData = OrganizationPlanCustomDataSchema.safeParse(parsed.data.customData);
 
   if (!customData.success) {
     return null;
@@ -85,9 +87,9 @@ function toTeamSubscriptionInput(event: PaddleVerifiedEvent): ApplyTeamSubscript
     occurredAt: occurredAt.data,
     paddleSubscriptionId: parsed.data.id,
     customerId: parsed.data.customerId,
-    teamId: customData.data.teamId,
+    organizationId: customData.data.organizationId,
     priceId: item?.price?.id ?? null,
-    status: TEAM_SUBSCRIPTION_STATUSES[parsed.data.status],
+    status: ORGANIZATION_SUBSCRIPTION_STATUSES[parsed.data.status],
     currentPeriodStart: period === null ? null : period.startsAt,
     currentPeriodEnd: period === null ? null : period.endsAt,
     cancelEffectiveAt:
@@ -149,22 +151,22 @@ export class PaddleWebhookService {
   }
 
   private async handleSubscriptionSynced(event: PaddleVerifiedEvent): Promise<void> {
-    const input = toTeamSubscriptionInput(event);
+    const input = toOrganizationSubscriptionInput(event);
 
     if (input === null) {
       return;
     }
 
-    await this.deps.applyTeamSubscription(input);
+    await this.deps.applyOrganizationSubscription(input);
   }
 
   private async handleSubscriptionCanceled(event: PaddleVerifiedEvent): Promise<void> {
-    const input = toTeamSubscriptionInput(event);
+    const input = toOrganizationSubscriptionInput(event);
 
     if (input === null) {
       return;
     }
 
-    await this.deps.cancelTeamSubscription(input);
+    await this.deps.cancelOrganizationSubscription(input);
   }
 }

@@ -28,7 +28,7 @@ export type { AvatarMediaType } from "./avatar.constant.js";
 export { billing, billingCountryCodes } from "./billing.constant.js";
 export { brandSlogan } from "./brand.constant.js";
 export { cdnOrigins } from "./cdn.constant.js";
-export { authStorageStatePath, e2e, e2eBaseTeamSlug } from "./e2e.constant.js";
+export { authStorageStatePath, e2e, e2eBaseOrganizationSlug } from "./e2e.constant.js";
 export type { E2EKey, E2ETestUser } from "./e2e.constant.js";
 export { emails } from "./email.constant.js";
 export { errors } from "./error.constant.js";
@@ -38,8 +38,13 @@ export { limits } from "./limits.constant.js";
 export type { LimitKey } from "./limits.constant.js";
 export { HUGLEAD_LINK_DOMAIN, partnerLinkDomains } from "./link-rel.constant.js";
 export { MCP_URL } from "./mcp.constant.js";
+export {
+  isReservedOrganizationSlug,
+  organization,
+  reservedOrganizationSlugs,
+} from "./organization.constant.js";
 export { accessibleSubscriptionStatuses, hugleadPlan } from "./plan.constant.js";
-export type { BillingInterval, TeamPlanKey } from "./plan.constant.js";
+export type { BillingInterval, HugleadPlanKey } from "./plan.constant.js";
 export { productLimits } from "./product.constant.js";
 export { queryKeys } from "./query-keys.constant.js";
 export type { QueryKey } from "./query-keys.constant.js";
@@ -50,6 +55,5 @@ export { storageKeys } from "./storage-keys.constant.js";
 export type { StorageKeys } from "./storage-keys.constant.js";
 export { success } from "./success.constant.js";
 export type { SuccessMessage } from "./success.constant.js";
-export { isReservedTeamSlug, reservedTeamSlugs, team } from "./team.constant.js";
 export { time } from "./time.constant.js";
 export type { TimeKey } from "./time.constant.js";

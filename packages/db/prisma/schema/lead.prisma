@@ -1,6 +1,6 @@
 model Lead {
   id              String          @id @default(uuid())
-  teamId          String
+  organizationId  String          @map("teamId")
   productId       String
   personKey       String
   personId        String?
@@ -19,16 +19,16 @@ model Lead {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  person    Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
-  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
-  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  topSignal Signal?       @relation(fields: [topSignalId], references: [id], onDelete: SetNull)
-  events    LeadEvent[]
-  grades    SignalGrade[]
+  person       Person?       @relation(fields: [personId], references: [id], onDelete: SetNull)
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  topSignal    Signal?       @relation(fields: [topSignalId], references: [id], onDelete: SetNull)
+  events       LeadEvent[]
+  grades       SignalGrade[]
 
   @@unique([productId, personKey])
-  @@index([teamId, createdAt])
-  @@index([teamId, status, topScore])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status, topScore])
   @@index([personId])
   @@index([personKey])
   @@index([topSignalId])

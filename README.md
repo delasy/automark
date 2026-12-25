@@ -2,7 +2,7 @@
 
 Huglead finds people who show buying intent in public and hands them to your own AI assistant. It runs entirely on Cloudflare:
 
-- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`, and `/[teamSlug]/connect` inside the app), auth screens, checkout (`/onboarding`), account settings and billing, teams (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
+- `apps/web`: Next.js on Workers through OpenNext. It serves the landing page, the assistant setup steps (`/connect`, and `/[organizationSlug]/connect` inside the app), auth screens, checkout (`/onboarding`), account settings and billing, organizations (switcher, general, members and invites), the changelog, and the terms, privacy and refund pages.
 - `apps/api`: a Hono Worker with Better Auth (password, magic link, Google), an MCP server at `/mcp` that AI assistants sign in to with OAuth, Prisma on D1, Paddle billing, Resend email, Turnstile, R2 for avatars and organization logos, and PostHog error tracking.
 - `apps/state-worker`: a Worker that holds the Durable Objects.
 - `packages/*`: shared code (`auth`, `db`, `emails`, `rpc`, `shared`, `ui`, configs) and `iac`, the Terraform for the Cloudflare account and the GitHub repo settings.
@@ -102,7 +102,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 1. **Cloudflare.** Add `huglead.com` as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
 2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
 3. **Resend.** Verify `mail.huglead.com`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
-4. **Paddle.** Work in a Paddle sandbox account first. Create one product with one recurring price: 100 USD every month, no trial, quantity 1 to 1, no country overrides, and `custom_data.lookup_key` set to `team_month`. Checkout answers 502 for any other price; see `apps/api/src/lib/payments/paddle-price-catalog.ts`. Approve your domain, then create:
+4. **Paddle.** Work in a Paddle sandbox account first. Create one product with one recurring price: 100 USD every month, no trial, quantity 1 to 1, no country overrides, and `custom_data.lookup_key` set to `organization_month`. Checkout answers 502 for any other price; see `apps/api/src/lib/payments/paddle-price-catalog.ts`. Approve your domain, then create:
    - an API key;
    - a client-side token;
    - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.
@@ -153,7 +153,7 @@ Prod Terraform publishes these GitHub Actions entries, and you don't set any of 
 
 ## Removing a person
 
-The privacy page promises to delete what Huglead stored about someone who writes to privacy@huglead.com with a link to their profile. `person:remove` does that for one LinkedIn, X or Reddit profile. It deletes their leads in every team, with messages and history, their posts and their person record. It also puts a one-way fingerprint of the link on the removed list, so nothing is stored under that link again.
+The privacy page promises to delete what Huglead stored about someone who writes to privacy@huglead.com with a link to their profile. `person:remove` does that for one LinkedIn, X or Reddit profile. It deletes their leads in every organization, with messages and history, their posts and their person record. It also puts a one-way fingerprint of the link on the removed list, so nothing is stored under that link again.
 
 LinkedIn gives one person two links: their public name and their member ID. When a stored post shows both, the script removes them together. If a second link of a removed person turns up later beside the first, it is removed too. Every morning a job repeats the removals of the last 7 days, in case one was cut short.
 

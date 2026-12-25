@@ -34,12 +34,12 @@ export class UserRepository {
     return tx.user.update({ where: { id }, data: { image } });
   }
 
-  public async updateLastTeam(
+  public async updateLastOrganization(
     id: string,
-    teamId: string | null,
+    organizationId: string | null,
     tx: UserRepositoryParams = this.prisma,
   ): Promise<void> {
-    await tx.user.updateMany({ where: { id }, data: { lastTeamId: teamId } });
+    await tx.user.updateMany({ where: { id }, data: { lastOrganizationId: organizationId } });
   }
 
   public async setEmailVerified(

@@ -1,9 +1,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { slugFromName } from "../../src/utils/slug.util.js";
-import { isPossibleTeamSlug } from "../../src/validators/team.validator.js";
+import { isPossibleOrganizationSlug } from "../../src/validators/organization.validator.js";
 
-const RANDOM_SLUG = /^team-[0-9a-f]{8}$/;
+const RANDOM_SLUG = /^org-[0-9a-f]{8}$/;
 
 describe("slugFromName", () => {
   it.each([
@@ -32,7 +32,7 @@ describe("slugFromName", () => {
       fc.property(fc.string({ unit: "binary", maxLength: 100 }), (name) => {
         const slug = slugFromName(name);
 
-        expect(isPossibleTeamSlug(slug), slug).toBe(true);
+        expect(isPossibleOrganizationSlug(slug), slug).toBe(true);
       }),
     );
   });

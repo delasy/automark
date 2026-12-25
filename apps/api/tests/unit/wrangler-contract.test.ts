@@ -11,7 +11,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   addBreadcrumb: vi.fn(),
 }));
 
-vi.mock("../../src/services/index.js", () => ({ teamPlanBillingService: {} }));
+vi.mock("../../src/services/index.js", () => ({ organizationPlanBillingService: {} }));
 
 const MigrationSchema = z.object({
   tag: z.string(),

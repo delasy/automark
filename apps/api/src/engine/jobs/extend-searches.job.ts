@@ -82,12 +82,12 @@ async function runRound(
   queryIds: readonly string[],
   replacements: Map<string, string>,
 ): Promise<string[]> {
-  const { id: productId, teamId } = product;
+  const { id: productId, organizationId } = product;
   const subscriptions = await repositories.productQuery.listByProductId(productId);
   const own = liveOf(subscriptions)
     .map(({ queryId }) => queryId)
     .filter((queryId) => queryIds.includes(queryId));
-  const searches = await repositories.productQuery.listBuyerSearches({ productId, teamId });
+  const searches = await repositories.productQuery.listBuyerSearches({ productId, organizationId });
   const ownFinished = searches.filter(
     ({ progress, queryId }) => progress === "finished" && own.includes(queryId),
   );

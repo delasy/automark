@@ -44,7 +44,7 @@ const EU_INGEST = "https://eu.i.posthog.com/i/v0/e/";
 const INVITE_REQUEST: RequestErrorArgs[1] = {
   headers: {},
   method: "GET",
-  path: "/invite/tok_secret123?next=%2Fteam",
+  path: "/invite/tok_secret123?next=%2Forganization",
 };
 
 const INVITE_RENDER: RequestErrorArgs[2] = {
@@ -185,12 +185,14 @@ describe("register", () => {
     const held = heldSends();
 
     register();
-    reportError(new Error("team guard failed"), { extra: { phase: "team_route_guard" } });
+    reportError(new Error("organization guard failed"), {
+      extra: { phase: "organization_route_guard" },
+    });
 
     expect(held).toHaveLength(1);
     await held[0];
     const { body, url } = onlySent();
     expect(url).toBe(EU_INGEST);
-    expect(JSON.parse(body)).toMatchObject({ properties: { phase: "team_route_guard" } });
+    expect(JSON.parse(body)).toMatchObject({ properties: { phase: "organization_route_guard" } });
   });
 });

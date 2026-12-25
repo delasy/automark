@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import type { TeamInvite, TeamInviteRepository } from "@huglead/db";
+import type { OrganizationInvite, OrganizationInviteRepository } from "@huglead/db";
 import { e2e, errors, httpStatus } from "@huglead/shared/constants";
 import { ErrorResponseSchema, InviteTokenResponseSchema } from "@huglead/shared/dtos";
 import type { MiddlewareHandler } from "hono";
@@ -8,13 +8,13 @@ import type { AppEnv } from "../../../src/lib/factory.js";
 
 const h = vi.hoisted(() => ({
   mockEnv: { E2E: true },
-  mockFindById: vi.fn<TeamInviteRepository["findById"]>(),
+  mockFindById: vi.fn<OrganizationInviteRepository["findById"]>(),
   userLimits: [] as Array<[number, number]>,
 }));
 
 vi.mock("../../../src/env.js", () => ({ env: h.mockEnv }));
 vi.mock("@huglead/db", () => ({
-  repositories: { teamInvite: { findById: h.mockFindById } },
+  repositories: { organizationInvite: { findById: h.mockFindById } },
 }));
 vi.mock("../../../src/middlewares/limiter.middleware.js", () => ({
   userLimiter: (windowMs: number, limit: number): MiddlewareHandler => {
@@ -31,7 +31,9 @@ const { registerInviteTokenE2eRoute } =
 
 const INVITE_ID = "33333333-3333-4333-8333-333333333333";
 const PATH = `/api/e2e/invites/${INVITE_ID}/token`;
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 
 const inviter: NonNullable<AppEnv["Variables"]["user"]> = {
   id: "u_owner",
@@ -43,10 +45,10 @@ const inviter: NonNullable<AppEnv["Variables"]["user"]> = {
   image: null,
 };
 
-const pendingInvite: TeamInvite = {
+const pendingInvite: OrganizationInvite = {
   id: INVITE_ID,
-  teamId: "22222222-2222-4222-8222-222222222222",
-  email: "teammate@example.com",
+  organizationId: "22222222-2222-4222-8222-222222222222",
+  email: "colleague@example.com",
   role: "member",
   token: "tok_pending",
   invitedById: inviter.id,
@@ -116,7 +118,7 @@ describe("GET /api/e2e/invites/:inviteId/token", () => {
     expect(h.mockFindById).not.toHaveBeenCalled();
   });
 
-  it.each<[string, TeamInvite | null]>([
+  it.each<[string, OrganizationInvite | null]>([
     ["an unknown invite", null],
     [
       "anyone but the member who sent the invite",

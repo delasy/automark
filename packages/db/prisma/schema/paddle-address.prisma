@@ -1,15 +1,15 @@
 model PaddleAddress {
   id              String   @id @default(uuid())
   userId          String
-  teamId          String
+  organizationId  String   @map("teamId")
   paddleAddressId String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, teamId])
-  @@index([teamId])
+  @@unique([userId, organizationId])
+  @@index([organizationId])
   @@map("paddle_address")
 }

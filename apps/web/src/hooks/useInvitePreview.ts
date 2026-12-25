@@ -1,7 +1,7 @@
 "use client";
 
 import { httpStatus, queryKeys } from "@huglead/shared/constants";
-import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
+import type { OrganizationInvitePreviewDto } from "@huglead/shared/dtos";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
@@ -9,7 +9,7 @@ import { useApiClient } from "../providers/ApiClientProvider";
 export function useInvitePreview(token: string) {
   const apiClient = useApiClient();
 
-  return useQuery<TeamInvitePreviewDto>({
+  return useQuery<OrganizationInvitePreviewDto>({
     queryKey: queryKeys.invitePreview(token),
     retry: (failureCount, error) => {
       if (error instanceof ApiError && error.status === httpStatus.NOT_FOUND) {

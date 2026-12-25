@@ -17,7 +17,8 @@ export const routes = {
   oauthError: "/oauth/error",
   oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
-  onboardingTeam: (teamId: string) => `/onboarding?team=${encodeURIComponent(teamId)}`,
+  onboardingOrganization: (organizationId: string) =>
+    `/onboarding?organization=${encodeURIComponent(organizationId)}`,
   pricing: "/pricing",
   privacy: "/privacy",
   refunds: "/refunds",
@@ -25,13 +26,13 @@ export const routes = {
   robotsTxt: "/robots.txt",
   signup: "/signup",
   sitemapXml: "/sitemap.xml",
-  teamBilling: (teamSlug: string) => `/${teamSlug}/settings/billing`,
-  teamConnect: (teamSlug: string) => `/${teamSlug}/connect`,
-  teamHome: (teamSlug: string) => `/${teamSlug}`,
-  teamMembers: (teamSlug: string) => `/${teamSlug}/settings/members`,
-  teamPath: (teamSlug: string, segments: readonly string[]) =>
-    segments.length === 0 ? `/${teamSlug}` : `/${teamSlug}/${segments.join("/")}`,
-  teamSettings: (teamSlug: string) => `/${teamSlug}/settings`,
+  organizationBilling: (organizationSlug: string) => `/${organizationSlug}/settings/billing`,
+  organizationConnect: (organizationSlug: string) => `/${organizationSlug}/connect`,
+  organizationHome: (organizationSlug: string) => `/${organizationSlug}`,
+  organizationMembers: (organizationSlug: string) => `/${organizationSlug}/settings/members`,
+  organizationPath: (organizationSlug: string, segments: readonly string[]) =>
+    segments.length === 0 ? `/${organizationSlug}` : `/${organizationSlug}/${segments.join("/")}`,
+  organizationSettings: (organizationSlug: string) => `/${organizationSlug}/settings`,
   terms: "/terms",
 } as const;
 

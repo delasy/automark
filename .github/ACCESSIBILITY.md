@@ -15,7 +15,7 @@ Public pages have a "Skip to content" link, and the site cuts back animation whe
 
 This list comes from reading the code, not from testing, so expect barriers that aren't on it.
 
-- Team pages have no link to skip past the sidebar.
+- Organization pages have no link to skip past the sidebar.
 - There is only a light theme.
 - The site is only in English.
 - Paddle provides the checkout, and Cloudflare Turnstile provides the human check on sign-up and password reset. We can't fix barriers inside them, but tell us if one stops you.

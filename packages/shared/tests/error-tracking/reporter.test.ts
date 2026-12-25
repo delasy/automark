@@ -145,7 +145,7 @@ describe("createErrorReporter reportError", () => {
     vi.setSystemTime(new Date(NOW));
     const sent = capture();
     const scope = new ErrorScope();
-    scope.setTags({ request_id: "req_1", team_id: "team_9" });
+    scope.setTags({ request_id: "req_1", organization_id: "organization_9" });
     scope.setUser("user_1");
     scope.addBreadcrumb({ category: "db", message: "query", level: "info", data: { rows: 2 } });
     const reporter = createErrorReporter(
@@ -156,7 +156,7 @@ describe("createErrorReporter reportError", () => {
     );
 
     await reporter.reportError(errorWithStack(new Error("boom"), NODE_STACK), {
-      tags: { cron: "team-plan-pending-change", dropped: undefined },
+      tags: { cron: "organization-plan-pending-change", dropped: undefined },
       extra: { stage: "load", cause: new TypeError("bad input"), count: 3 },
     });
 
@@ -169,7 +169,7 @@ describe("createErrorReporter reportError", () => {
       timestamp: NOW,
       properties: {
         request_id: "req_1",
-        team_id: "team_9",
+        organization_id: "organization_9",
         $session_id: "session_1",
         breadcrumbs: [
           { category: "db", message: "query", level: "info", data: { rows: 2 }, timestamp: NOW },
@@ -178,7 +178,7 @@ describe("createErrorReporter reportError", () => {
         release: "3f2c1ab",
         service: "api",
         $lib: expect.any(String),
-        cron: "team-plan-pending-change",
+        cron: "organization-plan-pending-change",
         stage: "load",
         cause: "bad input",
         count: 3,
@@ -466,18 +466,21 @@ describe("createErrorReporter reportMessage and captureEvent", () => {
       }),
     );
 
-    await reporter.captureEvent("team_open_timing", { name: "team.open", duration_ms: 120 });
+    await reporter.captureEvent("organization_open_timing", {
+      name: "organization.open",
+      duration_ms: 120,
+    });
 
     expect(sent.urls()).toEqual(["/rx/i/v0/e"]);
     const event = sent.only();
-    expect(event.event).toBe("team_open_timing");
+    expect(event.event).toBe("organization_open_timing");
     expect(event.properties).toEqual({
       worker: "api",
       environment: "staging",
       release: "3f2c1ab",
       service: "web",
       $lib: expect.any(String),
-      name: "team.open",
+      name: "organization.open",
       duration_ms: 120,
       $process_person_profile: false,
     });

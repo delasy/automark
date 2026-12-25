@@ -49,7 +49,7 @@ const RETRIED = { retryAfterSeconds: 30 };
 let product: Subscriber;
 
 async function addSearches(seeds: readonly SearchSeed[]): Promise<string[]> {
-  const { id: productId, teamId } = product;
+  const { id: productId, organizationId } = product;
   const now = new Date();
   const searches = seeds.map(({ graded = 5, phrase, source = "reddit", state = "dead" }) => ({
     graded,
@@ -77,7 +77,7 @@ async function addSearches(seeds: readonly SearchSeed[]): Promise<string[]> {
     data: searches.map(({ graded, queryId, state }) => ({
       productId,
       queryId,
-      teamId,
+      organizationId,
       gradedCount: graded,
       leadCount: state === "lead" ? 1 : 0,
     })),
@@ -86,7 +86,12 @@ async function addSearches(seeds: readonly SearchSeed[]): Promise<string[]> {
     data: ungraded.map(({ signalId: id, source }) => ({ ...newSignal(id), id, source })),
   });
   await prisma.signalGrade.createMany({
-    data: ungraded.map(({ queryId, signalId }) => ({ productId, queryId, signalId, teamId })),
+    data: ungraded.map(({ queryId, signalId }) => ({
+      productId,
+      queryId,
+      signalId,
+      organizationId,
+    })),
   });
 
   return searches.map(({ queryId }) => queryId);
@@ -308,11 +313,11 @@ describe("a further round of searches on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
-  it("plans nothing for a team that stopped paying", async () => {
+  it("plans nothing for an organization that stopped paying", async () => {
     const own = [await addSearch("dead one")];
     const planner = plannerAnswers(planOf({ reddit: ["fresh one"] }));
-    await prisma.teamSubscription.update({
-      where: { teamId: product.teamId },
+    await prisma.organizationSubscription.update({
+      where: { organizationId: product.organizationId },
       data: { status: "canceled" },
     });
 

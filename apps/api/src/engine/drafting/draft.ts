@@ -72,7 +72,11 @@ export async function saveDraft(
   const data = { ...chosen, messages: { ...lead.messages, ...written }, status: LeadStatus.ready };
 
   if (await repositories.lead.updateIfStatus(lead.id, ["new"], data)) {
-    await repositories.leadEvent.append({ teamId: lead.teamId, leadId: lead.id, type: "ready" });
+    await repositories.leadEvent.append({
+      organizationId: lead.organizationId,
+      leadId: lead.id,
+      type: "ready",
+    });
   }
 }
 

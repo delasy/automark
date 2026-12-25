@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ProviderUsageRepository } from "../../src/repositories/provider-usage.repository.js";
-import { seedProduct, seedQuery, seedTeam } from "../helpers/d1-fixtures.js";
+import { seedOrganization, seedProduct, seedQuery } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -27,7 +27,7 @@ describe("ProviderUsageRepository on D1", () => {
   });
 
   it("keeps the cost of a call whose product is deleted, before or after it is stored", async () => {
-    await seedTeam(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
     await seedProduct(d1.client, "p_2", "t_1");
     const repository = new ProviderUsageRepository(d1.client);

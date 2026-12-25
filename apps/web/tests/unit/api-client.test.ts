@@ -28,8 +28,8 @@ function requestOf(spy: typeof publicFetch): Request {
   return new Request(input, init);
 }
 
-async function fetchTeams(cookie?: string | null): Promise<void> {
-  await createServerApiClient(cookie).api.teams.$get();
+async function fetchOrganizations(cookie?: string | null): Promise<void> {
+  await createServerApiClient(cookie).api.organizations.$get();
 }
 
 beforeEach(() => {
@@ -50,27 +50,27 @@ describe("createServerApiClient", () => {
     vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
     mocks.env.API = { fetch: bindingFetch };
 
-    await fetchTeams("session=abc");
+    await fetchOrganizations("session=abc");
 
     expect(publicFetch).not.toHaveBeenCalled();
     const request = requestOf(bindingFetch);
-    expect(request.url).toBe("https://api.huglead.com/api/teams");
+    expect(request.url).toBe("https://api.huglead.com/api/organizations");
     expect(request.headers.get("cookie")).toBe("session=abc");
   });
 
   it("falls back to the public URL on Workers without an API binding", async () => {
     vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
 
-    await fetchTeams();
+    await fetchOrganizations();
 
-    expect(requestOf(publicFetch).url).toBe("https://api.huglead.com/api/teams");
+    expect(requestOf(publicFetch).url).toBe("https://api.huglead.com/api/organizations");
   });
 
   it("uses the public URL outside Workers, without a cookie when none is given", async () => {
     vi.stubGlobal("navigator", { userAgent: "Node.js" });
     mocks.env.API = { fetch: bindingFetch };
 
-    await fetchTeams(null);
+    await fetchOrganizations(null);
 
     expect(bindingFetch).not.toHaveBeenCalled();
     expect(requestOf(publicFetch).headers.get("cookie")).toBeNull();

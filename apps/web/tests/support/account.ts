@@ -9,7 +9,9 @@ export const hostedAvatarUrl = `${e2eCdnUrl}/avatars/e2e/profile-picture.png`;
 
 export const cdnAvatarsPrefix = `${e2eCdnUrl}/avatars/`;
 
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 
 export async function linkGoogleAccountViaApi(apiRequest: APIRequestContext): Promise<void> {
   const res = await apiRequest.put("/api/e2e/users/me/google-account", {

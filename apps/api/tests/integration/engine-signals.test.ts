@@ -27,14 +27,16 @@ const ROBIN_MEMBER = "https://linkedin.com/in/ACoAAExampleRobin";
 const NOTHING = { leads: 0, people: 0, signals: 0 };
 
 async function seedLeadOf(
-  { id: productId, teamId }: Subscriber,
+  { id: productId, organizationId }: Subscriber,
   personKey: string,
   data: Partial<Prisma.LeadUncheckedCreateInput> = {},
 ): Promise<void> {
   const { id: leadId } = await prisma.lead.create({
-    data: { personKey, productId, teamId, topScore: 80, messages: {}, ...data },
+    data: { personKey, productId, organizationId, topScore: 80, messages: {}, ...data },
   });
-  await prisma.leadEvent.create({ data: { leadId, teamId, type: "note", note: "Invented note" } });
+  await prisma.leadEvent.create({
+    data: { leadId, organizationId, type: "note", note: "Invented note" },
+  });
 }
 
 async function seedLinkedInSignal(
@@ -157,7 +159,7 @@ describe("removing a person on D1 (integration)", () => {
     const person = await prisma.person.create({ data: { profileUrl, name: "Robin" } });
     await prisma.lead.create({
       data: {
-        teamId: product.teamId,
+        organizationId: product.organizationId,
         productId: product.id,
         personId: person.id,
         personKey: profileUrl,
@@ -208,8 +210,8 @@ describe("removing a person on D1 (integration)", () => {
     await expect(gradeJobsOf(product)).resolves.toEqual([["someone-else"]]);
   });
 
-  it("finds and deletes one person in every team, and nothing about anyone else", async () => {
-    const other = await seedSubscriber("other-team");
+  it("finds and deletes one person in every organization, and nothing about anyone else", async () => {
+    const other = await seedSubscriber("other-organization");
     await subscribeProduct(phraseQuery(other, "orbit login"), NOW, memorySource().sources);
     await storeSignals(
       query,
@@ -246,7 +248,9 @@ describe("removing a person on D1 (integration)", () => {
       "company:orbit.example",
       "https://x.com/sam_orbit",
     ]);
-    await expect(prisma.lead.count({ where: { teamId: other.teamId } })).resolves.toBe(2);
+    await expect(
+      prisma.lead.count({ where: { organizationId: other.organizationId } }),
+    ).resolves.toBe(2);
     await expect(prisma.leadEvent.count()).resolves.toBe(2);
     await expect(storedSignalIds()).resolves.toEqual(["someone-else"]);
     await expect(prisma.signalGrade.count()).resolves.toBe(2);

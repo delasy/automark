@@ -1,13 +1,13 @@
-import type { TeamPlanDto } from "@huglead/shared/dtos";
+import type { OrganizationPlanDto } from "@huglead/shared/dtos";
 import { describe, expect, it } from "vitest";
 import {
   getSubscriptionState,
   type SubscriptionState,
-} from "../../src/components/teams/billing/plan/plan.util";
+} from "../../src/components/organizations/billing/plan/plan.util";
 
 const PERIOD_END = "2027-01-24T12:00:00.000Z";
 
-const active: TeamPlanDto = {
+const active: OrganizationPlanDto = {
   accessState: "normal",
   canManage: true,
   cancelsAt: null,
@@ -20,7 +20,7 @@ interface StateCase {
   activationPending?: boolean;
   expected: SubscriptionState;
   name: string;
-  plan: Partial<TeamPlanDto>;
+  plan: Partial<OrganizationPlanDto>;
 }
 
 describe("getSubscriptionState", () => {
@@ -41,7 +41,11 @@ describe("getSubscriptionState", () => {
       name: "an overdue payment on a plan that is also ending",
       plan: { cancelsAt: PERIOD_END, status: "past_due" },
     },
-    { expected: { kind: "none" }, name: "a team that never subscribed", plan: { status: null } },
+    {
+      expected: { kind: "none" },
+      name: "an organization that never subscribed",
+      plan: { status: null },
+    },
     {
       activationPending: true,
       expected: { kind: "confirming" },

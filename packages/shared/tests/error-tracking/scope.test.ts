@@ -11,8 +11,8 @@ describe("ErrorScope", () => {
     const scope = new ErrorScope();
 
     scope.setTag("request_id", "req_1");
-    scope.setTags({ cron: "team-plan-pending-change", team_id: "team_1" });
-    scope.setTags({ team_id: undefined });
+    scope.setTags({ cron: "organization-plan-pending-change", organization_id: "organization_1" });
+    scope.setTags({ organization_id: undefined });
     scope.setTag("cron", undefined);
 
     expect(scope.getTags()).toEqual({ request_id: "req_1" });
@@ -68,19 +68,22 @@ describe("ErrorScope", () => {
     parent.addBreadcrumb({ message: "parent step" });
 
     const child = new ErrorScope(parent);
-    child.setTag("team_id", "team_1");
+    child.setTag("organization_id", "organization_1");
     child.setTag("request_id", undefined);
     child.setUser("user_2");
     child.addBreadcrumb({ message: "child step" });
-    parent.setTag("cron", "team-plan-pending-change");
+    parent.setTag("cron", "organization-plan-pending-change");
 
-    expect(child.getTags()).toEqual({ team_id: "team_1" });
+    expect(child.getTags()).toEqual({ organization_id: "organization_1" });
     expect(child.getUserId()).toBe("user_2");
     expect(child.getBreadcrumbs().map((crumb) => crumb.message)).toEqual([
       "parent step",
       "child step",
     ]);
-    expect(parent.getTags()).toEqual({ request_id: "req_1", cron: "team-plan-pending-change" });
+    expect(parent.getTags()).toEqual({
+      request_id: "req_1",
+      cron: "organization-plan-pending-change",
+    });
     expect(parent.getUserId()).toBe("user_1");
     expect(parent.getBreadcrumbs().map((crumb) => crumb.message)).toEqual(["parent step"]);
   });
@@ -124,7 +127,7 @@ describe("createAsyncErrorScopes", () => {
         expect(inner).not.toBe(outer);
         expect(inner.getTags()).toEqual({ request_id: "req_1" });
         expect(inner.getUserId()).toBe("user_1");
-        inner.setTag("cron", "team-plan-pending-change");
+        inner.setTag("cron", "organization-plan-pending-change");
         inner.setUser(null);
       });
 

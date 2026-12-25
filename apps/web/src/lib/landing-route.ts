@@ -1,19 +1,24 @@
 import { routes } from "@huglead/shared/constants";
-import type { TeamDto } from "@huglead/shared/dtos";
+import type { OrganizationDto } from "@huglead/shared/dtos";
 
-type LandingTeam = Pick<TeamDto, "accessState" | "onboardingRequired" | "slug">;
-type ConnectTeam = Pick<LandingTeam, "onboardingRequired" | "slug">;
+type LandingOrganization = Pick<OrganizationDto, "accessState" | "onboardingRequired" | "slug">;
+type ConnectOrganization = Pick<LandingOrganization, "onboardingRequired" | "slug">;
 
-export function landingRoute(team: LandingTeam | null, returnPath?: string | null): string {
-  if (team === null || team.onboardingRequired) {
+export function landingRoute(
+  organization: LandingOrganization | null,
+  returnPath?: string | null,
+): string {
+  if (organization === null || organization.onboardingRequired) {
     return routes.onboarding;
   }
 
-  return team.accessState === "restricted"
-    ? routes.teamBilling(team.slug)
-    : (returnPath ?? routes.teamConnect(team.slug));
+  return organization.accessState === "restricted"
+    ? routes.organizationBilling(organization.slug)
+    : (returnPath ?? routes.organizationConnect(organization.slug));
 }
 
-export function inAppConnectRoute(team: ConnectTeam | null): string | null {
-  return team === null || team.onboardingRequired ? null : routes.teamConnect(team.slug);
+export function inAppConnectRoute(organization: ConnectOrganization | null): string | null {
+  return organization === null || organization.onboardingRequired
+    ? null
+    : routes.organizationConnect(organization.slug);
 }

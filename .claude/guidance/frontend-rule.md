@@ -1,7 +1,7 @@
 # Frontend Rules
 
-- Navigate with the shared route constants (`routes` in `@huglead/shared/constants`); add one for every new page and reserve its top-level segment in `reservedTeamSlugs`.
-- Fetch app data client-side through TanStack Query hooks. Server-side fetches are limited to `src/middlewares/` (session and team guards) and ISR-cached public loaders; never add another per-request server fetch to a public page.
+- Navigate with the shared route constants (`routes` in `@huglead/shared/constants`); add one for every new page and reserve its top-level segment in `reservedOrganizationSlugs`.
+- Fetch app data client-side through TanStack Query hooks. Server-side fetches are limited to `src/middlewares/` (session and organization guards) and ISR-cached public loaders; never add another per-request server fetch to a public page.
 - Keep `experimental.turbopackFileSystemCacheForDev: false` in `apps/web/next.config.ts` until vercel/next.js#100251 is fixed; a restored Turbopack dev cache reloads pages forever.
 - Keep `src/proxy.ts` to cookie-presence redirects and the checks it already makes; never add another api call or membership check there, never trust a request header it sets unverified, and don't add `middleware.ts`.
 - Compose Tailwind classes with `cn` from `@huglead/ui`. Outside JSX, always wrap class strings in `cn()`, even a lone string. Inside JSX, write a lone class string that fits on one line as a plain `className="..."`; use `cn()` for strings over 100 characters, split across lines. Keep single-use `cn()` calls inline; hoist a className binding only when it's reused.

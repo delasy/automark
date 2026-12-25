@@ -25,7 +25,7 @@ const { prisma } = await import("@huglead/db");
 const web = sessionClient(app, mockGetSession);
 
 let owner: SessionTestUser;
-let teamId: string;
+let organizationId: string;
 
 interface Logged {
   res: Response;
@@ -49,9 +49,9 @@ beforeAll(async () => {
   });
   owner = { id: user.id, email };
 
-  const team = await prisma.team.create({
+  const organization = await prisma.organization.create({
     data: {
-      name: "Request log team",
+      name: "Request log organization",
       slug: `rl${randomUUID().slice(0, 8)}`,
       subscription: {
         create: { plan: "team", status: "active", paddleSubscriptionId: `sub_rl_${randomUUID()}` },
@@ -59,12 +59,12 @@ beforeAll(async () => {
       members: { create: [{ userId: owner.id, role: "owner" }] },
     },
   });
-  teamId = team.id;
+  organizationId = organization.id;
 });
 
 afterAll(async () => {
   await settleBackgroundWork();
-  await prisma.team.deleteMany({ where: { id: teamId } });
+  await prisma.organization.deleteMany({ where: { id: organizationId } });
   await prisma.user.deleteMany({ where: { id: owner.id } });
   await prisma.$disconnect();
   vi.unstubAllEnvs();
@@ -90,13 +90,13 @@ describe("the api request line (integration)", () => {
   });
 
   it("logs a signed-in web request's user id, never the email", async () => {
-    const { res, lines, requestLines } = await logged(() => web(owner, "GET", "/teams"));
+    const { res, lines, requestLines } = await logged(() => web(owner, "GET", "/organizations"));
 
     expect(res.status).toBe(httpStatus.OK);
     expect(requestLines).toEqual([
       expect.objectContaining({
         requestId: res.headers.get("X-Request-Id"),
-        path: "/api/teams",
+        path: "/api/organizations",
         status: httpStatus.OK,
         userId: owner.id,
       }),
@@ -120,25 +120,27 @@ describe("CORS and the request id (integration)", () => {
 });
 
 describe("flow ids on the request line (integration)", () => {
-  it("logs the team on a team plan read", async () => {
+  it("logs the organization on an organization plan read", async () => {
     const { res, requestLines } = await logged(() =>
-      web(owner, "GET", `/teams/${teamId}/subscription`),
+      web(owner, "GET", `/organizations/${organizationId}/subscription`),
     );
 
     expect(res.status).toBe(httpStatus.OK);
     expect(requestLines).toEqual([
-      expect.objectContaining({ requestId: res.headers.get("X-Request-Id"), teamId }),
+      expect.objectContaining({ requestId: res.headers.get("X-Request-Id"), organizationId }),
     ]);
   });
 
-  it("logs the team on a team billing read", async () => {
-    const { res, requestLines } = await logged(() => web(owner, "GET", `/teams/${teamId}/billing`));
+  it("logs the organization on an organization billing read", async () => {
+    const { res, requestLines } = await logged(() =>
+      web(owner, "GET", `/organizations/${organizationId}/billing`),
+    );
 
     expect(requestLines).toEqual([
       expect.objectContaining({
         requestId: res.headers.get("X-Request-Id"),
         status: res.status,
-        teamId,
+        organizationId,
       }),
     ]);
   });

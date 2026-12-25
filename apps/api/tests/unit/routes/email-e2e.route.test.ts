@@ -22,7 +22,9 @@ const { registerEmailE2eRoutes } = await import("../../../src/routes/email-e2e.r
 
 const EMAILS_PATH = "/api/e2e/emails";
 const UNVERIFIED_PATH = "/api/e2e/users/me/email-unverified";
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 
 const caller: NonNullable<AppEnv["Variables"]["user"]> = {
   id: "u_caller",

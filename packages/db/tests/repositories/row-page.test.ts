@@ -7,7 +7,7 @@ const RowSchema = z.object({ id: z.string(), count: z.number() });
 describe("parseRawRows", () => {
   it("returns the raw rows parsed by the schema", () => {
     expect(
-      parseRawRows("TeamRepository.listForUser", RowSchema, [
+      parseRawRows("OrganizationRepository.listForUser", RowSchema, [
         { id: "a", count: 1 },
         { id: "b", count: 2 },
       ]),
@@ -19,7 +19,7 @@ describe("parseRawRows", () => {
 
   it("names the query whose rows do not match the schema", () => {
     expect(() =>
-      parseRawRows("TeamRepository.listForUser", RowSchema, [{ id: "a", count: "1" }]),
-    ).toThrow("TeamRepository.listForUser returned unexpected rows");
+      parseRawRows("OrganizationRepository.listForUser", RowSchema, [{ id: "a", count: "1" }]),
+    ).toThrow("OrganizationRepository.listForUser returned unexpected rows");
   });
 });

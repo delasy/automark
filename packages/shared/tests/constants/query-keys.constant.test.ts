@@ -16,14 +16,14 @@ const builtKey = fc
       .map((args) => ({ name, args, key: build(...args) })),
   );
 
-const teamScopedKeys = (team: string, slug: string): (readonly unknown[])[] => [
-  queryKeys.billing(team),
-  queryKeys.onboardingState(team),
-  queryKeys.teamLast(team),
-  queryKeys.teamMembers(team),
-  queryKeys.teamPlan(team),
-  queryKeys.teamSlugAvailable(slug, team),
-  queryKeys.teams(team),
+const organizationScopedKeys = (organization: string, slug: string): (readonly unknown[])[] => [
+  queryKeys.billing(organization),
+  queryKeys.onboardingState(organization),
+  queryKeys.organizationLast(organization),
+  queryKeys.organizationMembers(organization),
+  queryKeys.organizationPlan(organization),
+  queryKeys.organizationSlugAvailable(slug, organization),
+  queryKeys.organizations(organization),
 ];
 
 describe("queryKeys", () => {
@@ -49,12 +49,12 @@ describe("queryKeys", () => {
     );
   });
 
-  it("nests every team key under the teams root, so invalidating the root reaches it", () => {
+  it("nests every organization key under the organizations root, so invalidating the root reaches it", () => {
     fc.assert(
-      fc.property(id, id, (team, slug) => {
-        const parent = queryKeys.teamsRoot();
+      fc.property(id, id, (organization, slug) => {
+        const parent = queryKeys.organizationsRoot();
 
-        for (const child of teamScopedKeys(team, slug)) {
+        for (const child of organizationScopedKeys(organization, slug)) {
           expect(child.length).toBeGreaterThan(parent.length);
           expect(child.slice(0, parent.length)).toEqual(parent);
         }

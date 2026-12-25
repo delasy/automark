@@ -36,12 +36,12 @@ export class PaddleAccountService {
 
   public async ensureCustomerAndAddress(
     buyer: PaddleBuyer,
-    teamId: string,
+    organizationId: string,
     address: BillingAddress,
   ): Promise<ResolvedPaddleAccount> {
     try {
       const customerId = await this.ensureCustomer(buyer);
-      const addressId = await this.ensureAddress(buyer.id, customerId, teamId, address);
+      const addressId = await this.ensureAddress(buyer.id, customerId, organizationId, address);
 
       return { customerId, addressId };
     } catch (err) {
@@ -101,15 +101,18 @@ export class PaddleAccountService {
   private async ensureAddress(
     userId: string,
     customerId: string,
-    teamId: string,
+    organizationId: string,
     address: BillingAddress,
   ): Promise<string> {
     const input = toAddressInput(address);
-    const mapping = await repositories.paddleAddress.findByUserAndTeam(userId, teamId);
+    const mapping = await repositories.paddleAddress.findByUserAndOrganization(
+      userId,
+      organizationId,
+    );
 
     if (mapping === null) {
       const paddleAddressId = await this.paddle.createAddress(customerId, input);
-      await repositories.paddleAddress.set(userId, teamId, paddleAddressId);
+      await repositories.paddleAddress.set(userId, organizationId, paddleAddressId);
       return paddleAddressId;
     }
 

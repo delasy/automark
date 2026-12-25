@@ -12,7 +12,7 @@ import { FRESH_SESSION } from "../../lib/auth-client";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
 import { CardPageFrame } from "../layouts/CardPageFrame";
 import { OauthConsentSkeleton } from "../oauth/OauthConsentSkeleton";
-import { OnboardingBootSkeleton } from "../teams/OnboardingBootSkeleton";
+import { OnboardingBootSkeleton } from "../organizations/OnboardingBootSkeleton";
 import { AuthBadgeIcon } from "./AuthBadgeIcon";
 import { AuthHeading } from "./AuthHeading";
 import { ResendVerificationStatus } from "./ResendVerificationStatus";

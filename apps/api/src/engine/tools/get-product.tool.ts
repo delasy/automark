@@ -1,5 +1,9 @@
 import * as z from "zod";
-import { answerForProduct, productAnswer, productIdSchema } from "../profile/team-product.js";
+import {
+  answerForProduct,
+  productAnswer,
+  productIdSchema,
+} from "../profile/organization-product.js";
 import { defineTool } from "./define-tool.js";
 
 export const getProductTool = defineTool({
@@ -10,6 +14,6 @@ export const getProductTool = defineTool({
   input: z.object({ product_id: productIdSchema }),
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
-  handler: async ({ teamId }, { product_id: productId }) =>
-    answerForProduct(teamId, productId, productAnswer),
+  handler: async ({ organizationId }, { product_id: productId }) =>
+    answerForProduct(organizationId, productId, productAnswer),
 });

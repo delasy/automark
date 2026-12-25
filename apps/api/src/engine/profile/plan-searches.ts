@@ -10,9 +10,9 @@ import { type QueryDescription, queryFingerprint, queryTerms } from "../fingerpr
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { profileConstants } from "./constants.js";
+import { profileOf } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
 import { BUYER_KINDS, competitorSearches, roomIn } from "./searches.js";
-import { profileOf } from "./team-product.js";
 
 interface PhraseSearch {
   kind: SignalKind;

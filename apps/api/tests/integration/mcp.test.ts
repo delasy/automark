@@ -6,7 +6,11 @@ import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
-import { defineTool, ToolError, type ToolTeam } from "../../src/engine/tools/define-tool.js";
+import {
+  defineTool,
+  ToolError,
+  type ToolOrganization,
+} from "../../src/engine/tools/define-tool.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
 import { seedLead, seedTemplates } from "../helpers/engine-leads.js";
 import { resetEngine } from "../helpers/engine-source.js";
@@ -24,10 +28,10 @@ import {
   type Person,
 } from "../helpers/oauth-client.js";
 
-const { mockLookup, mockReportError, probedTeams, registryState } = vi.hoisted(() => ({
+const { mockLookup, mockReportError, probedOrganizations, registryState } = vi.hoisted(() => ({
   mockLookup: vi.fn<() => Promise<LookupAddress[]>>(),
   mockReportError: vi.fn<(error: unknown, options?: unknown) => void>(),
-  probedTeams: vi.fn<(team: ToolTeam) => void>(),
+  probedOrganizations: vi.fn<(organization: ToolOrganization) => void>(),
   registryState: { broken: false },
 }));
 
@@ -67,11 +71,15 @@ const PROBE = {
 const probeTools = [
   defineTool({
     ...PROBE,
-    name: "probe_team",
+    name: "probe_organization",
     input: z.looseObject({}),
-    handler: async (team) => {
-      probedTeams(team);
-      return { team_id: team.teamId, user_id: team.userId, next_step: "Nothing." };
+    handler: async (organization) => {
+      probedOrganizations(organization);
+      return {
+        organization_id: organization.organizationId,
+        user_id: organization.userId,
+        next_step: "Nothing.",
+      };
     },
   }),
   defineTool({
@@ -79,14 +87,14 @@ const probeTools = [
     name: "probe_input",
     hints: { readOnly: false, destructive: true },
     input: z.object({ words: z.string().transform((text) => text.split(" ")) }),
-    handler: async (_team, { words }) => ({ words, next_step: "Nothing." }),
+    handler: async (_organization, { words }) => ({ words, next_step: "Nothing." }),
   }),
   defineTool({
     ...PROBE,
     name: "probe_unknown_id",
     input: z.object({}),
     handler: async () => {
-      throw new ToolError("not_found", "Lead 42 belongs to another team.");
+      throw new ToolError("not_found", "Lead 42 belongs to another organization.");
     },
   }),
   defineTool({
@@ -123,7 +131,7 @@ const { env } = await import("../../src/env.js");
 const TEST_EMAIL_DOMAIN = "@mcp.test";
 const PASSWORD = "correct-horse-battery";
 const NEW_PASSWORD = "correct-horse-staple";
-const TEAM_SLUG_PREFIX = "mcp-test-";
+const ORGANIZATION_SLUG_PREFIX = "mcp-test-";
 const ADDRESS = `${env.BASE_URL}/mcp`;
 const ISSUER = `${env.BASE_URL}/api/auth`;
 const RESOURCE_METADATA = `resource_metadata="${env.BASE_URL}/.well-known/oauth-protected-resource/mcp"`;
@@ -142,23 +150,28 @@ async function founder(): Promise<Person> {
   return assistant.signUp(TEST_EMAIL_DOMAIN);
 }
 
-async function ownTeam({ id }: Person): Promise<string> {
-  const teamId = randomUUID();
-  await prisma.team.create({
+async function ownOrganization({ id }: Person): Promise<string> {
+  const organizationId = randomUUID();
+  await prisma.organization.create({
     data: {
-      id: teamId,
+      id: organizationId,
       name: "MCP",
-      slug: `${TEAM_SLUG_PREFIX}${teamId}`,
+      slug: `${ORGANIZATION_SLUG_PREFIX}${organizationId}`,
       members: { create: { userId: id, role: "owner" } },
     },
   });
 
-  return teamId;
+  return organizationId;
 }
 
-async function pay(teamId: string): Promise<void> {
-  await prisma.teamSubscription.create({
-    data: { teamId, plan: "team", status: "active", paddleSubscriptionId: `sub_${teamId}` },
+async function pay(organizationId: string): Promise<void> {
+  await prisma.organizationSubscription.create({
+    data: {
+      organizationId,
+      plan: "team",
+      status: "active",
+      paddleSubscriptionId: `sub_${organizationId}`,
+    },
   });
 }
 
@@ -168,16 +181,20 @@ async function tokenOf(person: Person): Promise<string> {
 
 interface PaidFounder {
   session: McpSession;
-  teamId: string;
+  organizationId: string;
   userId: string;
 }
 
 async function paidFounder(protocol?: Protocol): Promise<PaidFounder> {
   const person = await founder();
-  const teamId = await ownTeam(person);
-  await pay(teamId);
+  const organizationId = await ownOrganization(person);
+  await pay(organizationId);
 
-  return { session: await mcp.connect(await tokenOf(person), protocol), teamId, userId: person.id };
+  return {
+    session: await mcp.connect(await tokenOf(person), protocol),
+    organizationId,
+    userId: person.id,
+  };
 }
 
 interface Agreement {
@@ -187,7 +204,7 @@ interface Agreement {
 
 async function agreedFounder(): Promise<Agreement> {
   const person = await founder();
-  await pay(await ownTeam(person));
+  await pay(await ownOrganization(person));
   const { client_id: clientId } = await assistant.registered();
   await assistant.code(person, clientId, newVerifier());
 
@@ -246,10 +263,10 @@ interface Workspace {
   product: Pick<Product, "id" | "url">;
 }
 
-async function seedWorkspace(teamId: string, name: string): Promise<Workspace> {
+async function seedWorkspace(organizationId: string, name: string): Promise<Workspace> {
   const product = await prisma.product.create({
     data: {
-      teamId,
+      organizationId,
       name,
       url: `https://${name}.example`,
       status: "ready",
@@ -287,8 +304,8 @@ function callsWith({ leadId, product }: Workspace): Record<ToolName, Record<stri
   };
 }
 
-async function storedRows(teamId: string) {
-  const where = { teamId };
+async function storedRows(organizationId: string) {
+  const where = { organizationId };
 
   return Promise.all([
     prisma.product.findMany({ where }),
@@ -320,7 +337,7 @@ const PROBE_CALL = {
   jsonrpc: "2.0",
   id: 1,
   method: "tools/call",
-  params: { name: "probe_team", arguments: {} },
+  params: { name: "probe_organization", arguments: {} },
 };
 
 async function callProbe(token: string): Promise<Response> {
@@ -333,14 +350,16 @@ async function callProbe(token: string): Promise<Response> {
 beforeEach(() => {
   mockLookup.mockReset().mockResolvedValue([{ address: "203.0.113.10", family: 4 }]);
   mockReportError.mockClear();
-  probedTeams.mockClear();
+  probedOrganizations.mockClear();
   mockSetUser.mockClear();
   registryState.broken = false;
 });
 
 afterEach(async () => {
   vi.useRealTimers();
-  await prisma.team.deleteMany({ where: { slug: { startsWith: TEAM_SLUG_PREFIX } } });
+  await prisma.organization.deleteMany({
+    where: { slug: { startsWith: ORGANIZATION_SLUG_PREFIX } },
+  });
   await prisma.user.deleteMany({ where: { email: { endsWith: TEST_EMAIL_DOMAIN } } });
   await prisma.oauthClient.deleteMany({});
 });
@@ -438,7 +457,7 @@ describe("an assistant at the MCP address (integration)", () => {
 
   it("runs no tool for an array of calls, whatever comes before its bracket", async () => {
     const person = await founder();
-    await pay(await ownTeam(person));
+    await pay(await ownOrganization(person));
     const token = await tokenOf(person);
     const padding = fc.string({ unit: fc.constantFrom(" ", "\t", "\n", "\r"), maxLength: 5 });
 
@@ -453,7 +472,7 @@ describe("an assistant at the MCP address (integration)", () => {
           await res.text();
 
           expect(res.status).toBe(httpStatus.BAD_REQUEST);
-          expect(probedTeams).not.toHaveBeenCalled();
+          expect(probedOrganizations).not.toHaveBeenCalled();
         },
       ),
       { numRuns: 25 },
@@ -492,7 +511,7 @@ describe("tokens at the MCP address (integration)", () => {
     const res = await callProbe(await signedToken({ sub: person.id, azp: clientId, iat }));
 
     expect(res.status).toBe(httpStatus.OK);
-    expect(probedTeams).toHaveBeenCalledOnce();
+    expect(probedOrganizations).toHaveBeenCalledOnce();
   });
 
   it.each<[string, Record<string, unknown>]>([
@@ -507,7 +526,7 @@ describe("tokens at the MCP address (integration)", () => {
     const token = await signedToken({ sub: person.id, azp: clientId, ...claims });
 
     await expectRefused(await callProbe(token));
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
   });
 
   it.each<[string, (person: Person) => Promise<Person>]>([
@@ -515,12 +534,12 @@ describe("tokens at the MCP address (integration)", () => {
     ["signs out everywhere", signOutEverywhere],
   ])("refuses a live token once the person %s, also after connecting again", async (_, act) => {
     const person = await founder();
-    await pay(await ownTeam(person));
+    await pay(await ownOrganization(person));
     const { client_id: clientId } = await assistant.registered();
     const { access_token: before } = await assistant.tokensFor(person, { clientId });
 
     expect((await callProbe(before)).status).toBe(httpStatus.OK);
-    probedTeams.mockClear();
+    probedOrganizations.mockClear();
 
     const returned = await act(person);
     await expectRefused(await callProbe(before));
@@ -528,7 +547,7 @@ describe("tokens at the MCP address (integration)", () => {
     afterOneMinute();
     const { access_token: after } = await assistant.tokensFor(returned, { clientId });
     await expectRefused(await callProbe(before));
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
     expect((await callProbe(after)).status).toBe(httpStatus.OK);
   });
 
@@ -560,32 +579,32 @@ describe("tokens at the MCP address (integration)", () => {
 
   it("refuses a real token once its hour is over", async () => {
     const person = await founder();
-    await pay(await ownTeam(person));
+    await pay(await ownOrganization(person));
     const token = await tokenOf(person);
 
     expect((await callProbe(token)).status).toBe(httpStatus.OK);
-    probedTeams.mockClear();
+    probedOrganizations.mockClear();
 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + time.ONE_HOUR + time.ONE_SECOND });
     await expectRefused(await callProbe(token));
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
   });
 
   it("refuses a token altered to name another person", async () => {
     const [person, victim] = [await founder(), await founder()];
-    await pay(await ownTeam(victim));
+    await pay(await ownOrganization(victim));
     const token = await tokenOf(person);
     const [header = "", , signature = ""] = token.split(".");
     const claims = { ...accessClaims(token), sub: victim.id };
     const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
 
     await expectRefused(await callProbe(`${header}.${payload}.${signature}`));
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
   });
 
   it("refuses a token issued without a resource", async () => {
     const person = await founder();
-    await pay(await ownTeam(person));
+    await pay(await ownOrganization(person));
     const unbound = oauthTestClient({
       app,
       apiOrigin: env.BASE_URL,
@@ -595,22 +614,22 @@ describe("tokens at the MCP address (integration)", () => {
     const { access_token: token } = await unbound.tokensFor(person);
 
     await expectRefused(await callProbe(token));
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
   });
 
   it("answers 403 to a person who has not verified their email", async () => {
     const person = await founder();
-    await pay(await ownTeam(person));
+    await pay(await ownOrganization(person));
     await prisma.user.update({ where: { id: person.id }, data: { emailVerified: false } });
 
     expect((await callProbe(await tokenOf(person))).status).toBe(httpStatus.FORBIDDEN);
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
   });
 });
 
 describe("the paywall at the MCP address (integration)", () => {
   async function expectCheckout(session: McpSession): Promise<void> {
-    for (const tool of [...TOOL_NAMES, "probe_team"]) {
+    for (const tool of [...TOOL_NAMES, "probe_organization"]) {
       await expect(session.reply(tool)).resolves.toEqual({
         isError: false,
         text: JSON.stringify(UNPAID_ANSWER),
@@ -618,34 +637,39 @@ describe("the paywall at the MCP address (integration)", () => {
     }
   }
 
-  it("gives an account without a team the checkout link, and answers once it has paid", async () => {
+  it("gives an account without an organization the checkout link, and answers once it has paid", async () => {
     const person = await founder();
     const session = await mcp.connect(await tokenOf(person));
 
     expect((await session.client.listTools()).tools.length).toBeGreaterThan(0);
     await expectCheckout(session);
 
-    const teamId = await ownTeam(person);
+    const organizationId = await ownOrganization(person);
     await expectCheckout(session);
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
 
-    await pay(teamId);
+    await pay(organizationId);
 
-    await expect(session.answer("probe_team")).resolves.toMatchObject({ team_id: teamId });
+    await expect(session.answer("probe_organization")).resolves.toMatchObject({
+      organization_id: organizationId,
+    });
     await expect(session.answer("get_started")).resolves.toMatchObject({ plan: "active" });
     await expect(session.answer("manage_billing")).resolves.toMatchObject({
       plan: "active",
-      billing_url: `${env.APP_URL}${routes.teamBilling(`${TEAM_SLUG_PREFIX}${teamId}`)}`,
+      billing_url: `${env.APP_URL}${routes.organizationBilling(`${ORGANIZATION_SLUG_PREFIX}${organizationId}`)}`,
     });
   });
 
   it("stops an owner whose plan ended, also with input the tool would refuse", async () => {
-    const { session, teamId } = await paidFounder();
-    await prisma.teamSubscription.update({ where: { teamId }, data: { status: "canceled" } });
+    const { session, organizationId } = await paidFounder();
+    await prisma.organizationSubscription.update({
+      where: { organizationId },
+      data: { status: "canceled" },
+    });
 
     await expectCheckout(session);
     await expect(session.answer("probe_input", { words: 7 })).resolves.toEqual(UNPAID_ANSWER);
-    expect(probedTeams).not.toHaveBeenCalled();
+    expect(probedOrganizations).not.toHaveBeenCalled();
     expect(mockReportError).not.toHaveBeenCalled();
   });
 });
@@ -654,8 +678,8 @@ describe("the registered tools at the MCP address (integration)", () => {
   afterEach(resetEngine);
 
   it("answers every tool, ends with next_step and names only tools that exist", async () => {
-    const { session, teamId } = await paidFounder();
-    const calls = callsWith(await seedWorkspace(teamId, "acme"));
+    const { session, organizationId } = await paidFounder();
+    const calls = callsWith(await seedWorkspace(organizationId, "acme"));
 
     for (const tool of TOOL_NAMES) {
       const { isError, text } = await session.reply(tool, calls[tool]);
@@ -669,12 +693,12 @@ describe("the registered tools at the MCP address (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it("neither shows nor changes anything of another team", async () => {
+  it("neither shows nor changes anything of another organization", async () => {
     const [mine, theirs] = [await paidFounder(), await paidFounder()];
-    await seedWorkspace(mine.teamId, "acme");
-    const foreign = await seedWorkspace(theirs.teamId, "rival");
+    await seedWorkspace(mine.organizationId, "acme");
+    const foreign = await seedWorkspace(theirs.organizationId, "rival");
     const calls = callsWith(foreign);
-    const before = await storedRows(theirs.teamId);
+    const before = await storedRows(theirs.organizationId);
 
     for (const tool of [
       "get_product",
@@ -717,24 +741,32 @@ describe("the registered tools at the MCP address (integration)", () => {
     const newcomer = await paidFounder();
     const { product_id: ownId } = await newcomer.session.answer("set_product", calls.set_product);
     expect(ownId).not.toBe(foreign.product.id);
-    await expect(storedRows(theirs.teamId)).resolves.toEqual(before);
+    await expect(storedRows(theirs.organizationId)).resolves.toEqual(before);
     expect(mockReportError).not.toHaveBeenCalled();
   });
 });
 
 describe("what a tool sees and says (integration)", () => {
-  it("only ever sees the team of the token's person, whatever the arguments say", async () => {
+  it("only ever sees the organization of the token's person, whatever the arguments say", async () => {
     const [mine, theirs] = [await paidFounder(), await paidFounder()];
-    const foreign = fc.constantFrom(theirs.teamId, theirs.userId);
+    const foreign = fc.constantFrom(theirs.organizationId, theirs.userId);
     const claims = fc.dictionary(
-      fc.constantFrom("teamId", "team_id", "userId", "user_id", "team", "sub", "__proto__"),
-      fc.oneof(foreign, fc.record({ teamId: foreign, userId: foreign }), fc.array(foreign)),
+      fc.constantFrom(
+        "organizationId",
+        "organization_id",
+        "userId",
+        "user_id",
+        "organization",
+        "sub",
+        "__proto__",
+      ),
+      fc.oneof(foreign, fc.record({ organizationId: foreign, userId: foreign }), fc.array(foreign)),
     );
 
     await fc.assert(
       fc.asyncProperty(claims, async (args) => {
-        await expect(mine.session.answer("probe_team", args)).resolves.toMatchObject({
-          team_id: mine.teamId,
+        await expect(mine.session.answer("probe_organization", args)).resolves.toMatchObject({
+          organization_id: mine.organizationId,
           user_id: mine.userId,
         });
       }),
@@ -742,11 +774,11 @@ describe("what a tool sees and says (integration)", () => {
     );
   });
 
-  it("follows the person out of a team they left", async () => {
-    const { session, teamId, userId } = await paidFounder();
-    await prisma.teamMember.deleteMany({ where: { teamId, userId } });
+  it("follows the person out of an organization they left", async () => {
+    const { session, organizationId, userId } = await paidFounder();
+    await prisma.organizationMember.deleteMany({ where: { organizationId, userId } });
 
-    await expect(session.answer("probe_team")).resolves.toEqual(UNPAID_ANSWER);
+    await expect(session.answer("probe_organization")).resolves.toEqual(UNPAID_ANSWER);
   });
 
   it("parses an input once, so a tool may transform it", async () => {

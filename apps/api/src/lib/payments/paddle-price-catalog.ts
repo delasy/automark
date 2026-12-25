@@ -1,5 +1,5 @@
 import { hugleadPlan } from "@huglead/shared/constants";
-import { teamPlan as teamPlanConstants } from "../../constants/team-plan.constant.js";
+import { organizationPlan as organizationPlanConstants } from "../../constants/organization-plan.constant.js";
 import { env } from "../../env.js";
 import { reportError } from "../error-reporting.js";
 import { onceWithTtl, type TtlReader } from "../once.js";
@@ -8,6 +8,7 @@ import { paddleProvider } from "./paddle-provider.js";
 
 const MINOR_UNITS_PER_UNIT = 100;
 const LOOKUP_KEY = `${hugleadPlan.KEY}_${hugleadPlan.INTERVAL}`;
+const FORMER_LOOKUP_KEY = "team_month";
 const NONE = "none";
 const MISMATCHED_PRICE_ISSUE = "Paddle price does not match the plan";
 
@@ -17,9 +18,13 @@ function formatPeriod(period: PaddlePeriod | null): string {
   return period === null ? NONE : `${period.frequency} ${period.interval}`;
 }
 
+function currentLookupKey(lookupKey: string | null): string {
+  return lookupKey === FORMER_LOOKUP_KEY ? LOOKUP_KEY : (lookupKey ?? NONE);
+}
+
 function findMismatches(price: PaddlePriceSummary): string[] {
   const terms: readonly PriceTerm[] = [
-    ["lookup_key", price.lookupKey ?? NONE, LOOKUP_KEY],
+    ["lookup_key", currentLookupKey(price.lookupKey), LOOKUP_KEY],
     ["billing_cycle", formatPeriod(price.billingCycle), `1 ${hugleadPlan.INTERVAL}`],
     ["trial_period", formatPeriod(price.trialPeriod), NONE],
     ["quantity", `${price.quantityMinimum} to ${price.quantityMaximum}`, "1 to 1"],
@@ -78,7 +83,7 @@ export class PlanPriceCatalog {
         planPriceIds.push(price.id);
       } else {
         reportError(new Error(MISMATCHED_PRICE_ISSUE), {
-          extra: { phase: "team_plan_price_catalog", paddlePriceId: price.id, mismatches },
+          extra: { phase: "organization_plan_price_catalog", paddlePriceId: price.id, mismatches },
         });
       }
     }
@@ -89,6 +94,6 @@ export class PlanPriceCatalog {
 
 export const planPriceCatalog = new PlanPriceCatalog({
   paddle: paddleProvider,
-  productId: env.PADDLE_TEAM_PLAN_PRODUCT_ID,
-  ttlMs: teamPlanConstants.PRICE_CATALOG_TTL_MS,
+  productId: env.PADDLE_ORGANIZATION_PLAN_PRODUCT_ID,
+  ttlMs: organizationPlanConstants.PRICE_CATALOG_TTL_MS,
 });

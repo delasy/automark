@@ -5,7 +5,7 @@ import * as z from "zod";
 import type { QueryDescription } from "../../src/engine/fingerprint.js";
 import { competitorSearches, liveOf } from "../../src/engine/profile/searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
-import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
 import { updateProductTool } from "../../src/engine/tools/update-product.tool.js";
 import { updateTrackingTool } from "../../src/engine/tools/update-tracking.tool.js";
@@ -18,7 +18,7 @@ import {
   storedProducts,
   vendorFailure,
 } from "../helpers/engine-profile.js";
-import { resetEngine, seedSubscriber, seedTeam } from "../helpers/engine-source.js";
+import { resetEngine, seedOrganization, seedSubscriber } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 
 type Competitor = Product["competitors"][number];
@@ -40,7 +40,7 @@ const WatchingSchema = z.object({
   competitors: z.array(z.object({ domain: z.string(), watched: z.boolean() })),
 });
 
-let team: ToolTeam;
+let organization: ToolOrganization;
 let product: Product;
 
 function competitor(
@@ -58,7 +58,7 @@ function companyPage(name: string): string {
 async function seedProduct(website = "acme.example"): Promise<Product> {
   const { id } = await prisma.product.create({
     data: {
-      teamId: team.teamId,
+      organizationId: organization.organizationId,
       url: `https://${website}`,
       name: "Acme",
       offer: "Reminds late payers",
@@ -114,7 +114,7 @@ function phraseOn(
 }
 
 function updateTracking(input: Record<string, unknown>) {
-  return updateTrackingTool.call(team, input);
+  return updateTrackingTool.call(organization, input);
 }
 
 async function liveOrigins(): Promise<string[]> {
@@ -127,7 +127,7 @@ async function liveOrigins(): Promise<string[]> {
 }
 
 async function watching() {
-  const answer = await getProductTool.call(team, { product_id: product.id });
+  const answer = await getProductTool.call(organization, { product_id: product.id });
   const { competitors, phrases } = WatchingSchema.parse(answer.watching);
 
   return {
@@ -141,7 +141,7 @@ beforeEach(async () => {
   installFetchRoutes();
   await resetEngine();
   answerBrands({});
-  team = { teamId: await seedTeam("founder"), userId: "user-1" };
+  organization = { organizationId: await seedOrganization("founder"), userId: "user-1" };
   product = await seedProduct();
 });
 
@@ -160,7 +160,7 @@ describe("update_product on D1 (integration)", () => {
     await watch(phraseOn("reddit", "clients never pay"));
     sentJobs.length = 0;
 
-    const answer = await updateProductTool.call(team, {
+    const answer = await updateProductTool.call(organization, {
       ideal_customer: ` Studios${INVISIBLE} with 2 to 10 people `,
       pain_points: [`${INVISIBLE}invoices get ignored`],
       exclusions: [],
@@ -173,7 +173,7 @@ describe("update_product on D1 (integration)", () => {
       exclusions: [],
     };
     await expect(storedProduct()).resolves.toEqual({ ...changed, updatedAt: expect.any(Date) });
-    await expect(getProductTool.call(team, {})).resolves.toEqual({
+    await expect(getProductTool.call(organization, {})).resolves.toEqual({
       ...answer,
       next_step: expect.any(String),
     });
@@ -189,7 +189,7 @@ describe("update_product on D1 (integration)", () => {
     });
     expect(sentJobs).toEqual([]);
 
-    await updateProductTool.call(team, {
+    await updateProductTool.call(organization, {
       name: "Acme Pay",
       offer: "Collects what studios are owed",
       voice: "Calm",
@@ -210,7 +210,7 @@ describe("update_product on D1 (integration)", () => {
     { given: "an offer that is too long", input: { offer: "o".repeat(301) } },
     { given: "too many pain points", input: { pain_points: Array(11).fill("late") } },
   ])("refuses $given", async ({ input }) => {
-    await expect(updateProductTool.call(team, input)).rejects.toMatchObject({
+    await expect(updateProductTool.call(organization, input)).rejects.toMatchObject({
       code: "invalid_input",
     });
     await expect(storedProduct()).resolves.toEqual(product);
@@ -237,21 +237,21 @@ describe("both update tools on D1 (integration)", () => {
       const lookups = answerBrands({ "twin.example": { linkedin: companyPage("Twin") } });
       await watchCompetitors(competitor("Rival"));
       await watch(phraseOn("reddit", "clients never pay"));
-      await changeProducts(team, { status });
-      const before = [await storedProduct(), await getProductTool.call(team, {})];
+      await changeProducts(organization, { status });
+      const before = [await storedProduct(), await getProductTool.call(organization, {})];
 
       for (const { input, tool } of changes) {
-        await expect(tool.call(team, input)).resolves.toEqual(before[1]);
+        await expect(tool.call(organization, input)).resolves.toEqual(before[1]);
       }
 
-      expect([await storedProduct(), await getProductTool.call(team, {})]).toEqual(before);
+      expect([await storedProduct(), await getProductTool.call(organization, {})]).toEqual(before);
       await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(2);
       expect(lookups).toEqual([]);
     },
   );
 
-  it("refuse another team's product like an unknown one, and ask which of several is meant", async () => {
-    const stranger = { ...team, teamId: await seedTeam("stranger") };
+  it("refuse another organization's product like an unknown one, and ask which of several is meant", async () => {
+    const stranger = { ...organization, organizationId: await seedOrganization("stranger") };
     const other = await seedProduct("other.example");
 
     for (const { input, tool } of changes) {
@@ -261,13 +261,15 @@ describe("both update tools on D1 (integration)", () => {
       ]);
       expect(refusals[0]).toMatchObject({ status: "rejected", reason: { code: "not_found" } });
       expect(refusals[1]).toEqual(refusals[0]);
-      await expect(tool.call(team, input)).resolves.toMatchObject({ status: "choose_product" });
+      await expect(tool.call(organization, input)).resolves.toMatchObject({
+        status: "choose_product",
+      });
     }
 
-    await expect(storedProducts(team)).resolves.toEqual([product, other]);
+    await expect(storedProducts(organization)).resolves.toEqual([product, other]);
     await expect(prisma.productQuery.count()).resolves.toBe(0);
 
-    await updateProductTool.call(team, { product_id: other.id, name: "Other" });
+    await updateProductTool.call(organization, { product_id: other.id, name: "Other" });
     await expect(storedProduct()).resolves.toEqual(product);
   });
 });

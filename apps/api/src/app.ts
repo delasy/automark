@@ -42,78 +42,78 @@ import {
   makeAvatarDeleteHandler,
   makeAvatarPresignHandler,
   makeLoginMethodHandler,
-  makeTeamBillingAddressUpdateHandler,
-  makeTeamBillingGetHandler,
-  makeTeamPlanCancelHandler,
-  makeTeamPlanCheckoutHandler,
-  makeTeamPlanGetHandler,
-  makeTeamPlanPaymentMethodHandler,
-  makeTeamPlanPendingCancelHandler,
+  makeOrganizationBillingAddressUpdateHandler,
+  makeOrganizationBillingGetHandler,
+  makeOrganizationPlanCancelHandler,
+  makeOrganizationPlanCheckoutHandler,
+  makeOrganizationPlanGetHandler,
+  makeOrganizationPlanPaymentMethodHandler,
+  makeOrganizationPlanPendingCancelHandler,
+  organizationBillingAddressUpdateRoute,
+  organizationBillingGetRoute,
+  organizationInvitesCreateHandler,
+  organizationInvitesCreateRoute,
+  organizationInvitesResendHandler,
+  organizationInvitesResendRoute,
+  organizationInvitesRevokeHandler,
+  organizationInvitesRevokeRoute,
+  organizationLogoConfirmHandler,
+  organizationLogoConfirmRoute,
+  organizationLogoDeleteHandler,
+  organizationLogoDeleteRoute,
+  organizationLogoPresignHandler,
+  organizationLogoPresignRoute,
+  organizationMembersListHandler,
+  organizationMembersListRoute,
+  organizationMembersRemoveHandler,
+  organizationMembersRemoveRoute,
+  organizationMembersUpdateHandler,
+  organizationMembersUpdateRoute,
+  organizationPlanCancelRoute,
+  organizationPlanCheckoutRoute,
+  organizationPlanGetRoute,
+  organizationPlanPaymentMethodRoute,
+  organizationPlanPendingCancelRoute,
+  organizationProductGetHandler,
+  organizationProductGetRoute,
+  organizationProductUpdateHandler,
+  organizationProductUpdateRoute,
+  organizationsCreateHandler,
+  organizationsCreateRoute,
+  organizationsDeleteHandler,
+  organizationsDeleteRoute,
+  organizationsEnsureHandler,
+  organizationsEnsureRoute,
+  organizationsLastHandler,
+  organizationsLastRoute,
+  organizationsLeaveHandler,
+  organizationsLeaveRoute,
+  organizationsListHandler,
+  organizationsListRoute,
+  organizationsMarkSeenHandler,
+  organizationsMarkSeenRoute,
+  organizationsMembershipHandler,
+  organizationsMembershipRoute,
+  organizationsSlugAvailableHandler,
+  organizationsSlugAvailableRoute,
+  organizationsUpdateHandler,
+  organizationsUpdateRoute,
   pingHandler,
   pingRoute,
   readyHandler,
   readyRoute,
-  teamBillingAddressUpdateRoute,
-  teamBillingGetRoute,
-  teamInvitesCreateHandler,
-  teamInvitesCreateRoute,
-  teamInvitesResendHandler,
-  teamInvitesResendRoute,
-  teamInvitesRevokeHandler,
-  teamInvitesRevokeRoute,
-  teamLogoConfirmHandler,
-  teamLogoConfirmRoute,
-  teamLogoDeleteHandler,
-  teamLogoDeleteRoute,
-  teamLogoPresignHandler,
-  teamLogoPresignRoute,
-  teamMembersListHandler,
-  teamMembersListRoute,
-  teamMembersRemoveHandler,
-  teamMembersRemoveRoute,
-  teamMembersUpdateHandler,
-  teamMembersUpdateRoute,
-  teamPlanCancelRoute,
-  teamPlanCheckoutRoute,
-  teamPlanGetRoute,
-  teamPlanPaymentMethodRoute,
-  teamPlanPendingCancelRoute,
-  teamProductGetHandler,
-  teamProductGetRoute,
-  teamProductUpdateHandler,
-  teamProductUpdateRoute,
-  teamsCreateHandler,
-  teamsCreateRoute,
-  teamsDeleteHandler,
-  teamsDeleteRoute,
-  teamsEnsureHandler,
-  teamsEnsureRoute,
-  teamsLastHandler,
-  teamsLastRoute,
-  teamsLeaveHandler,
-  teamsLeaveRoute,
-  teamsListHandler,
-  teamsListRoute,
-  teamsMarkSeenHandler,
-  teamsMarkSeenRoute,
-  teamsMembershipHandler,
-  teamsMembershipRoute,
-  teamsSlugAvailableHandler,
-  teamsSlugAvailableRoute,
-  teamsUpdateHandler,
-  teamsUpdateRoute,
 } from "./routes/index.js";
 import { registerInviteTokenE2eRoute } from "./routes/invite-token-e2e.route.js";
-import { registerTeamAccessE2eRoute } from "./routes/team-access-e2e.route.js";
+import { registerOrganizationAccessE2eRoute } from "./routes/organization-access-e2e.route.js";
 import { registerContextDevWebhookRoute } from "./routes/webhooks-context-dev.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
 import { accountService } from "./services/account.service.js";
 import { avatarService } from "./services/avatar.service.js";
 import {
+  organizationBillingService,
+  organizationPlanBillingService,
+  organizationPlanService,
   paddleWebhookService,
-  teamBillingService,
-  teamPlanBillingService,
-  teamPlanService,
 } from "./services/index.js";
 
 const CORS_PREFLIGHT_MAX_AGE_SECONDS = 7200;
@@ -201,12 +201,12 @@ registerEmailUnsubscribeRoutes(baseApp);
 registerInviteTokenE2eRoute(baseApp);
 registerEmailE2eRoutes(baseApp);
 registerAccountE2eRoutes(baseApp);
-registerTeamAccessE2eRoute(baseApp);
+registerOrganizationAccessE2eRoute(baseApp);
 
 const accountDeps = { accountService };
 const avatarDeps = { avatarService };
-const teamBillingDeps = { teamBillingService };
-const teamPlanDeps = { teamPlanService, teamPlanBillingService };
+const organizationBillingDeps = { organizationBillingService };
+const organizationPlanDeps = { organizationPlanService, organizationPlanBillingService };
 
 export const app = baseApp
   .openapi(healthRoute, healthHandler)
@@ -217,34 +217,43 @@ export const app = baseApp
   .openapi(avatarPresignRoute, makeAvatarPresignHandler(avatarDeps))
   .openapi(avatarConfirmRoute, makeAvatarConfirmHandler(avatarDeps))
   .openapi(avatarDeleteRoute, makeAvatarDeleteHandler(avatarDeps))
-  .openapi(teamsListRoute, teamsListHandler)
-  .openapi(teamsLastRoute, teamsLastHandler)
-  .openapi(teamsSlugAvailableRoute, teamsSlugAvailableHandler)
-  .openapi(teamsMembershipRoute, teamsMembershipHandler)
-  .openapi(teamsCreateRoute, teamsCreateHandler)
-  .openapi(teamsEnsureRoute, teamsEnsureHandler)
-  .openapi(teamsUpdateRoute, teamsUpdateHandler)
-  .openapi(teamsDeleteRoute, teamsDeleteHandler)
-  .openapi(teamsLeaveRoute, teamsLeaveHandler)
-  .openapi(teamLogoPresignRoute, teamLogoPresignHandler)
-  .openapi(teamLogoConfirmRoute, teamLogoConfirmHandler)
-  .openapi(teamLogoDeleteRoute, teamLogoDeleteHandler)
-  .openapi(teamsMarkSeenRoute, teamsMarkSeenHandler)
-  .openapi(teamMembersListRoute, teamMembersListHandler)
-  .openapi(teamMembersUpdateRoute, teamMembersUpdateHandler)
-  .openapi(teamMembersRemoveRoute, teamMembersRemoveHandler)
-  .openapi(teamInvitesCreateRoute, teamInvitesCreateHandler)
-  .openapi(teamInvitesResendRoute, teamInvitesResendHandler)
-  .openapi(teamInvitesRevokeRoute, teamInvitesRevokeHandler)
-  .openapi(teamBillingGetRoute, makeTeamBillingGetHandler(teamBillingDeps))
-  .openapi(teamBillingAddressUpdateRoute, makeTeamBillingAddressUpdateHandler(teamBillingDeps))
-  .openapi(teamPlanGetRoute, makeTeamPlanGetHandler(teamPlanDeps))
-  .openapi(teamPlanCheckoutRoute, makeTeamPlanCheckoutHandler(teamPlanDeps))
-  .openapi(teamPlanCancelRoute, makeTeamPlanCancelHandler(teamPlanDeps))
-  .openapi(teamPlanPendingCancelRoute, makeTeamPlanPendingCancelHandler(teamPlanDeps))
-  .openapi(teamPlanPaymentMethodRoute, makeTeamPlanPaymentMethodHandler(teamPlanDeps))
-  .openapi(teamProductGetRoute, teamProductGetHandler)
-  .openapi(teamProductUpdateRoute, teamProductUpdateHandler)
+  .openapi(organizationsListRoute, organizationsListHandler)
+  .openapi(organizationsLastRoute, organizationsLastHandler)
+  .openapi(organizationsSlugAvailableRoute, organizationsSlugAvailableHandler)
+  .openapi(organizationsMembershipRoute, organizationsMembershipHandler)
+  .openapi(organizationsCreateRoute, organizationsCreateHandler)
+  .openapi(organizationsEnsureRoute, organizationsEnsureHandler)
+  .openapi(organizationsUpdateRoute, organizationsUpdateHandler)
+  .openapi(organizationsDeleteRoute, organizationsDeleteHandler)
+  .openapi(organizationsLeaveRoute, organizationsLeaveHandler)
+  .openapi(organizationLogoPresignRoute, organizationLogoPresignHandler)
+  .openapi(organizationLogoConfirmRoute, organizationLogoConfirmHandler)
+  .openapi(organizationLogoDeleteRoute, organizationLogoDeleteHandler)
+  .openapi(organizationsMarkSeenRoute, organizationsMarkSeenHandler)
+  .openapi(organizationMembersListRoute, organizationMembersListHandler)
+  .openapi(organizationMembersUpdateRoute, organizationMembersUpdateHandler)
+  .openapi(organizationMembersRemoveRoute, organizationMembersRemoveHandler)
+  .openapi(organizationInvitesCreateRoute, organizationInvitesCreateHandler)
+  .openapi(organizationInvitesResendRoute, organizationInvitesResendHandler)
+  .openapi(organizationInvitesRevokeRoute, organizationInvitesRevokeHandler)
+  .openapi(organizationBillingGetRoute, makeOrganizationBillingGetHandler(organizationBillingDeps))
+  .openapi(
+    organizationBillingAddressUpdateRoute,
+    makeOrganizationBillingAddressUpdateHandler(organizationBillingDeps),
+  )
+  .openapi(organizationPlanGetRoute, makeOrganizationPlanGetHandler(organizationPlanDeps))
+  .openapi(organizationPlanCheckoutRoute, makeOrganizationPlanCheckoutHandler(organizationPlanDeps))
+  .openapi(organizationPlanCancelRoute, makeOrganizationPlanCancelHandler(organizationPlanDeps))
+  .openapi(
+    organizationPlanPendingCancelRoute,
+    makeOrganizationPlanPendingCancelHandler(organizationPlanDeps),
+  )
+  .openapi(
+    organizationPlanPaymentMethodRoute,
+    makeOrganizationPlanPaymentMethodHandler(organizationPlanDeps),
+  )
+  .openapi(organizationProductGetRoute, organizationProductGetHandler)
+  .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 

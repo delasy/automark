@@ -1,5 +1,5 @@
 import { e2e, httpStatus } from "@huglead/shared/constants";
-import { TeamResponseSchema } from "@huglead/shared/dtos";
+import { OrganizationResponseSchema } from "@huglead/shared/dtos";
 import {
   request,
   type APIRequestContext,
@@ -10,7 +10,7 @@ import {
 import * as z from "zod";
 import { apiBaseUrl, expect, webOrigin } from "../fixtures";
 import { seedConsentCookie } from "./consent";
-import type { ActiveTeam } from "./team";
+import type { ActiveOrganization } from "./organization";
 
 const SUBJECT_EMAIL_PREFIX = "e2e-subject-";
 
@@ -40,7 +40,7 @@ interface SignUpSubjectOptions {
   user?: SubjectUser;
 }
 
-interface SubjectTeamOptions {
+interface SubjectOrganizationOptions {
   label?: string;
   noPlan?: boolean;
 }
@@ -50,7 +50,7 @@ function apiContext(): Promise<APIRequestContext> {
     baseURL: apiBaseUrl,
     extraHTTPHeaders: {
       Origin: webOrigin,
-      [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE,
+      [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
     },
   });
 }
@@ -98,24 +98,26 @@ export async function signUpSubject(
   }
 }
 
-export async function createSubjectTeam(
+export async function createSubjectOrganization(
   subject: Subject,
   tag: string,
-  { label, noPlan = false }: SubjectTeamOptions = {},
-): Promise<ActiveTeam> {
+  { label, noPlan = false }: SubjectOrganizationOptions = {},
+): Promise<ActiveOrganization> {
   const suffix = label === undefined ? "" : `-${label.toLowerCase()}`;
-  const res = await subject.apiRequest.post("/api/teams", {
+  const res = await subject.apiRequest.post("/api/organizations", {
     data: {
-      name: label === undefined ? "Subject team" : `Subject team ${label} ${tag}`,
+      name: label === undefined ? "Subject organization" : `Subject organization ${label} ${tag}`,
       slug: `e2e-subject-${tag}${suffix}`,
     },
-    headers: noPlan ? { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: NO_PLAN_FIXTURE_ACCESS } : undefined,
+    headers: noPlan
+      ? { [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: NO_PLAN_FIXTURE_ACCESS }
+      : undefined,
   });
-  expect(res.status(), `creating the subject's team failed: ${await res.text()}`).toBe(
+  expect(res.status(), `creating the subject's organization failed: ${await res.text()}`).toBe(
     httpStatus.CREATED,
   );
 
-  const { data } = TeamResponseSchema.parse(await res.json());
+  const { data } = OrganizationResponseSchema.parse(await res.json());
   return { id: data.id, name: data.name, slug: data.slug };
 }
 

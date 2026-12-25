@@ -4,7 +4,7 @@ import {
   getCheckoutErrorMessage,
   getOnboardingCheckoutErrorMessage,
   isPaymentConfirming,
-} from "../../src/components/teams/billing/plan/plan.util";
+} from "../../src/components/organizations/billing/plan/plan.util";
 import { ApiError } from "../../src/lib/api-response";
 
 const paying = new ApiError(errors.PAYMENT_IN_PROGRESS, httpStatus.CONFLICT);

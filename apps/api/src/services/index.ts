@@ -1,42 +1,47 @@
 import { paddleProvider } from "../lib/payments/paddle-provider.js";
 import { emailService } from "./email.service.js";
+import { OrganizationBillingService } from "./organization-billing.service.js";
+import { OrganizationLogoService } from "./organization-logo.service.js";
+import { OrganizationPlanBillingService } from "./organization-plan-billing.service.js";
+import { organizationPlanService } from "./organization-plan.service.js";
+import { OrganizationRosterService } from "./organization-roster.service.js";
+import { OrganizationSubscriptionSyncService } from "./organization-subscription-sync.service.js";
+import { OrganizationService } from "./organization.service.js";
 import { PaddleAccountService } from "./paddle-account.service.js";
 import { PaddleWebhookService } from "./paddle-webhook.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
-import { TeamBillingService } from "./team-billing.service.js";
-import { TeamLogoService } from "./team-logo.service.js";
-import { TeamPlanBillingService } from "./team-plan-billing.service.js";
-import { teamPlanService } from "./team-plan.service.js";
-import { TeamRosterService } from "./team-roster.service.js";
-import { TeamSubscriptionSyncService } from "./team-subscription-sync.service.js";
-import { TeamService } from "./team.service.js";
 
 export const productService = new ProductService();
-export const teamBillingService = new TeamBillingService();
-export const teamLogoService = new TeamLogoService(storageService);
-export const teamService = new TeamService({ paddle: paddleProvider, teamLogo: teamLogoService });
+export const organizationBillingService = new OrganizationBillingService();
+export const organizationLogoService = new OrganizationLogoService(storageService);
+export const organizationService = new OrganizationService({
+  paddle: paddleProvider,
+  organizationLogo: organizationLogoService,
+});
 const paddleAccountService = new PaddleAccountService(paddleProvider);
 
-const teamSubscriptionSyncService = new TeamSubscriptionSyncService({
+const organizationSubscriptionSyncService = new OrganizationSubscriptionSyncService({
   paddle: paddleProvider,
 });
 
-export const teamPlanBillingService = new TeamPlanBillingService({
+export const organizationPlanBillingService = new OrganizationPlanBillingService({
   paddle: paddleProvider,
   paddleAccount: paddleAccountService,
-  cancelTeamSubscription: (input) => teamSubscriptionSyncService.applyCancellation(input),
+  cancelOrganizationSubscription: (input) =>
+    organizationSubscriptionSyncService.applyCancellation(input),
 });
 
 export const paddleWebhookService = new PaddleWebhookService({
   verifyWebhook: (rawBody, secret, signature) =>
     paddleProvider.verifyAndParseWebhook(rawBody, secret, signature),
-  applyTeamSubscription: (input) => teamSubscriptionSyncService.apply(input),
-  cancelTeamSubscription: (input) => teamSubscriptionSyncService.applyCancellation(input),
+  applyOrganizationSubscription: (input) => organizationSubscriptionSyncService.apply(input),
+  cancelOrganizationSubscription: (input) =>
+    organizationSubscriptionSyncService.applyCancellation(input),
 });
 
-export const teamRosterService = new TeamRosterService({
-  sendInviteEmail: (params) => emailService.sendTeamInvite(params),
+export const organizationRosterService = new OrganizationRosterService({
+  sendInviteEmail: (params) => emailService.sendOrganizationInvite(params),
 });
 
-export { teamPlanService };
+export { organizationPlanService };

@@ -24,7 +24,9 @@ const { prisma } = await import("@huglead/db");
 
 const GOOGLE_ACCOUNT_PATH = "/api/e2e/users/me/google-account";
 const PASSWORD_PATH = "/api/e2e/users/me/password";
-const FIXTURE_HEADERS = { [e2e.TEAM_FIXTURE_ACCESS_HEADER]: e2e.TEAM_FIXTURE_ACCESS_VALUE };
+const FIXTURE_HEADERS = {
+  [e2e.ORGANIZATION_FIXTURE_ACCESS_HEADER]: e2e.ORGANIZATION_FIXTURE_ACCESS_VALUE,
+};
 const callerEmail = `account-e2e-caller-${randomUUID()}@example.com`;
 
 const NO_TOKENS = {

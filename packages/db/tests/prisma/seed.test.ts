@@ -129,8 +129,8 @@ describe("seedDatabase on a local D1, run twice", () => {
     );
   });
 
-  it("gives every test user one personal team they own and last used", () => {
-    const teams = scratch.read((db) =>
+  it("gives every test user one personal organization they own and last used", () => {
+    const organizations = scratch.read((db) =>
       selectRows(
         db,
         `SELECT "user"."email", "team_member"."role", "user"."lastTeamId" = "team_member"."teamId" AS "lastUsed"
@@ -138,8 +138,8 @@ describe("seedDatabase on a local D1, run twice", () => {
       ),
     );
 
-    expect(teams).toHaveLength(TEST_USERS.length);
-    expect(teams).toEqual(
+    expect(organizations).toHaveLength(TEST_USERS.length);
+    expect(organizations).toEqual(
       expect.arrayContaining(
         TEST_USERS.map((user) => ({ email: user.email, role: "owner", lastUsed: 1 })),
       ),

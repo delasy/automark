@@ -5,7 +5,7 @@ import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js
 import { releaseOverdueGrades } from "./engine/signals.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
-import { teamPlanBillingService } from "./services/index.js";
+import { organizationPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
   everyFiveMinutes: "*/5 * * * *",
@@ -20,8 +20,8 @@ interface CronJob {
 const cronJobs: Record<string, CronJob[]> = {
   [cronExpressions.everyFiveMinutes]: [
     {
-      name: "team-plan-pending-change",
-      run: () => teamPlanBillingService.applyDuePendingChanges(),
+      name: "organization-plan-pending-change",
+      run: () => organizationPlanBillingService.applyDuePendingChanges(),
     },
     {
       name: "engine-dispatch",

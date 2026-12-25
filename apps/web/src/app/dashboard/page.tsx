@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { resolveLastTeamRoute } from "../../middlewares/resolve-last-team";
+import { resolveLastOrganizationRoute } from "../../middlewares/resolve-last-organization";
 
 export default async function DashboardPage() {
-  redirect(await resolveLastTeamRoute());
+  redirect(await resolveLastOrganizationRoute());
 }

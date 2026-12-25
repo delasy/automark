@@ -6,7 +6,7 @@ import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import type { JobHandlers } from "../../src/engine/handlers.js";
 import type { EngineMessage } from "../../src/engine/messages.js";
-import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { sentJobs } from "./cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
 import { answerFetch, routeFetch } from "./fetch-routes.js";
@@ -149,15 +149,15 @@ export async function modelInput(request: Request | undefined): Promise<unknown>
   return JSON.parse(messages[1].content);
 }
 
-export async function storedProducts({ teamId }: ToolTeam) {
-  return prisma.product.findMany({ where: { teamId } });
+export async function storedProducts({ organizationId }: ToolOrganization) {
+  return prisma.product.findMany({ where: { organizationId } });
 }
 
 export async function changeProducts(
-  { teamId }: ToolTeam,
+  { organizationId }: ToolOrganization,
   data: Partial<Pick<Product, "name" | "offer" | "status" | "updatedAt" | "url">>,
 ): Promise<void> {
-  await prisma.product.updateMany({ where: { teamId }, data });
+  await prisma.product.updateMany({ where: { organizationId }, data });
 }
 
 export function whileNextProductIsChanged(run: () => Promise<unknown>): void {

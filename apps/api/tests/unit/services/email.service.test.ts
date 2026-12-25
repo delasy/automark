@@ -30,7 +30,7 @@ const {
   mockRenderNewLeadsEmail,
   mockRenderPasswordResetEmail,
   mockRenderPasswordChangedEmail,
-  mockRenderTeamInviteEmail,
+  mockRenderOrganizationInviteEmail,
   mockReportError,
   mockEnv,
 } = vi.hoisted(() => ({
@@ -72,12 +72,12 @@ const {
       text: string;
     }
   >(),
-  mockRenderTeamInviteEmail: vi.fn<
+  mockRenderOrganizationInviteEmail: vi.fn<
     (params: {
       appUrl: string;
       cdnUrl: string;
       acceptUrl: string;
-      teamName: string;
+      organizationName: string;
       inviterName: string;
       role: string;
     }) => {
@@ -105,7 +105,7 @@ vi.mock("@huglead/emails", () => ({
   renderNewLeadsEmail: mockRenderNewLeadsEmail,
   renderPasswordResetEmail: mockRenderPasswordResetEmail,
   renderPasswordChangedEmail: mockRenderPasswordChangedEmail,
-  renderTeamInviteEmail: mockRenderTeamInviteEmail,
+  renderOrganizationInviteEmail: mockRenderOrganizationInviteEmail,
 }));
 
 vi.mock("@huglead/shared/constants", async (importOriginal) => ({
@@ -116,7 +116,7 @@ vi.mock("@huglead/shared/constants", async (importOriginal) => ({
     support: "support@huglead.com",
   },
   routes: {
-    teamBilling: (teamSlug: string) => `/${teamSlug}/settings/billing`,
+    organizationBilling: (organizationSlug: string) => `/${organizationSlug}/settings/billing`,
   },
 }));
 
@@ -263,15 +263,15 @@ describe("EmailService constructor", () => {
         service.sendPasswordReset("alice@huglead.com", "https://huglead.com/reset-password"),
     },
     {
-      method: "sendTeamInvite",
-      render: mockRenderTeamInviteEmail,
+      method: "sendOrganizationInvite",
+      render: mockRenderOrganizationInviteEmail,
       recipient: "invitee@huglead.com",
       typed: ["invitee@huglead.com"],
       send: (service: EmailServiceInstance) =>
-        service.sendTeamInvite({
+        service.sendOrganizationInvite({
           toEmail: "invitee@huglead.com",
           token: "tok_1",
-          teamName: "Alpha",
+          organizationName: "Alpha",
           inviterName: "Olivia",
           role: "member",
         }),

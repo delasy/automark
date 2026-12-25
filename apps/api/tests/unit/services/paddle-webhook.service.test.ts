@@ -6,7 +6,7 @@ import type {
 import { resetCloudflareFakes } from "../../helpers/cloudflare-workers.js";
 
 const WEBHOOK_SECRET = "pdl_ntfset_unit_test_secret";
-const TEAM_ID = "22222222-2222-4222-8222-222222222222";
+const ORGANIZATION_ID = "22222222-2222-4222-8222-222222222222";
 const CUSTOMER_ID = "ctm_buyer";
 
 const { mockEnv, mockReportError } = vi.hoisted(() => ({
@@ -26,18 +26,18 @@ type VerifyWebhook = PaddleWebhookServiceDeps["verifyWebhook"];
 
 function makeService() {
   const verifyWebhook = vi.fn<VerifyWebhook>();
-  const applyTeamSubscription = vi.fn<PaddleWebhookServiceDeps["applyTeamSubscription"]>(
-    async () => {},
-  );
-  const cancelTeamSubscription = vi.fn<PaddleWebhookServiceDeps["cancelTeamSubscription"]>(
-    async () => {},
-  );
+  const applyOrganizationSubscription = vi.fn<
+    PaddleWebhookServiceDeps["applyOrganizationSubscription"]
+  >(async () => {});
+  const cancelOrganizationSubscription = vi.fn<
+    PaddleWebhookServiceDeps["cancelOrganizationSubscription"]
+  >(async () => {});
   const service = new PaddleWebhookService({
     verifyWebhook,
-    applyTeamSubscription,
-    cancelTeamSubscription,
+    applyOrganizationSubscription,
+    cancelOrganizationSubscription,
   });
-  return { service, verifyWebhook, applyTeamSubscription, cancelTeamSubscription };
+  return { service, verifyWebhook, applyOrganizationSubscription, cancelOrganizationSubscription };
 }
 
 function event(eventType: string, data: object): PaddleVerifiedEvent {
@@ -50,7 +50,10 @@ function event(eventType: string, data: object): PaddleVerifiedEvent {
 }
 
 function transactionData() {
-  return { id: "txn_1", customData: { kind: "team_plan", teamId: TEAM_ID } };
+  return {
+    id: "txn_1",
+    customData: { kind: "organization_plan", organizationId: ORGANIZATION_ID },
+  };
 }
 
 function subscriptionData(overrides: Record<string, unknown> = {}) {
@@ -58,8 +61,8 @@ function subscriptionData(overrides: Record<string, unknown> = {}) {
     id: "sub_1",
     customerId: CUSTOMER_ID,
     status: "active",
-    customData: { kind: "team_plan", teamId: TEAM_ID },
-    items: [{ quantity: 1, price: { id: "pri_team" } }],
+    customData: { kind: "organization_plan", organizationId: ORGANIZATION_ID },
+    items: [{ quantity: 1, price: { id: "pri_organization" } }],
     currentBillingPeriod: {
       startsAt: "2026-07-01T00:00:00.000000Z",
       endsAt: "2026-08-01T00:00:00.000000Z",
@@ -111,29 +114,30 @@ describe("PaddleWebhookService.verify", () => {
 
 describe("PaddleWebhookService.dispatch", () => {
   it("ignores event types it does not handle, including completed transactions", async () => {
-    const { service, applyTeamSubscription, cancelTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription, cancelOrganizationSubscription } =
+      makeService();
 
     await service.dispatch(event("transaction.completed", transactionData()));
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
-    expect(cancelTeamSubscription).not.toHaveBeenCalled();
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
+    expect(cancelOrganizationSubscription).not.toHaveBeenCalled();
     expect(mockReportError).not.toHaveBeenCalled();
   });
 });
 
 describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
   it("syncs a created subscription with the plan facts read off the snapshot", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.created", subscriptionData()));
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith({
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith({
       paddleEventId: "evt_1",
       occurredAt: new Date("2026-06-20T00:00:00.000Z"),
       paddleSubscriptionId: "sub_1",
       customerId: CUSTOMER_ID,
-      teamId: TEAM_ID,
-      priceId: "pri_team",
+      organizationId: ORGANIZATION_ID,
+      priceId: "pri_organization",
       status: "active",
       currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
@@ -149,7 +153,7 @@ describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
     "subscription.trialing",
     "subscription.updated",
   ])("syncs %s through the same reconciling path", async (eventType) => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event(
@@ -158,33 +162,33 @@ describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
       ),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ priceId: "pri_business" }),
     );
   });
 
   it("keeps a past_due subscription on its plan, mapping Paddle's dunning status through", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.updated", subscriptionData({ status: "past_due" })));
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ status: "past_due" }),
     );
   });
 
-  it("preserves Paddle's paused status so the team becomes restricted", async () => {
-    const { service, applyTeamSubscription } = makeService();
+  it("preserves Paddle's paused status so the organization becomes restricted", async () => {
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.updated", subscriptionData({ status: "paused" })));
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ status: "paused" }),
     );
   });
 
   it("reports a Paddle scheduled cancel as the pending cancellation date", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event(
@@ -195,13 +199,13 @@ describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
       ),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ cancelEffectiveAt: new Date("2026-08-01T00:00:00.000Z") }),
     );
   });
 
   it("reports no pending cancellation for a scheduled change that is not a cancel", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event(
@@ -212,100 +216,108 @@ describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
       ),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ cancelEffectiveAt: null }),
     );
   });
 
   it("reports no price when the subscription snapshot carries no items", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.updated", subscriptionData({ items: [] })));
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(expect.objectContaining({ priceId: null }));
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: null }),
+    );
   });
 
   it("reports no price when the item carries no price", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event("subscription.updated", subscriptionData({ items: [{ quantity: 1, price: null }] })),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(expect.objectContaining({ priceId: null }));
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: null }),
+    );
   });
 
   it("syncs an item that carries no quantity, since every plan is one item at quantity 1", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
-      event("subscription.updated", subscriptionData({ items: [{ price: { id: "pri_team" } }] })),
+      event(
+        "subscription.updated",
+        subscriptionData({ items: [{ price: { id: "pri_organization" } }] }),
+      ),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
-      expect.objectContaining({ priceId: "pri_team" }),
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: "pri_organization" }),
     );
-    expect(applyTeamSubscription.mock.lastCall?.[0]).not.toHaveProperty("seats");
+    expect(applyOrganizationSubscription.mock.lastCall?.[0]).not.toHaveProperty("seats");
   });
 
   it("reports no billing period when the subscription snapshot omits it", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event("subscription.updated", subscriptionData({ currentBillingPeriod: null })),
     );
 
-    expect(applyTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ currentPeriodStart: null, currentPeriodEnd: null }),
     );
   });
 
-  it("cancels the team's plan from a canceled subscription", async () => {
-    const { service, applyTeamSubscription, cancelTeamSubscription } = makeService();
+  it("cancels the organization's plan from a canceled subscription", async () => {
+    const { service, applyOrganizationSubscription, cancelOrganizationSubscription } =
+      makeService();
 
     await service.dispatch(
       event("subscription.canceled", subscriptionData({ status: "canceled" })),
     );
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
-    expect(cancelTeamSubscription).toHaveBeenCalledWith(
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
+    expect(cancelOrganizationSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ paddleSubscriptionId: "sub_1", status: "canceled" }),
     );
   });
 
-  it("ignores a subscription that is not a team plan", async () => {
-    const { service, applyTeamSubscription } = makeService();
+  it("ignores a subscription that is not an organization plan", async () => {
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(
       event(
         "subscription.created",
         subscriptionData({
-          customData: { kind: "something_else", teamId: TEAM_ID },
+          customData: { kind: "something_else", organizationId: ORGANIZATION_ID },
         }),
       ),
     );
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
   });
 
   it("ignores a subscription carrying no custom data", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.created", subscriptionData({ customData: null })));
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
   });
 
   it("ignores a subscription payload that does not parse", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.updated", subscriptionData({ status: "expired" })));
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
   });
 
   it("ignores an event whose occurredAt is not a usable timestamp", async () => {
-    const { service, applyTeamSubscription } = makeService();
+    const { service, applyOrganizationSubscription } = makeService();
 
     await service.dispatch({
       eventId: "evt_1",
@@ -314,20 +326,20 @@ describe("PaddleWebhookService.dispatch subscription lifecycle", () => {
       data: subscriptionData(),
     });
 
-    expect(applyTeamSubscription).not.toHaveBeenCalled();
+    expect(applyOrganizationSubscription).not.toHaveBeenCalled();
   });
 
   it("ignores a cancellation payload that does not parse", async () => {
-    const { service, cancelTeamSubscription } = makeService();
+    const { service, cancelOrganizationSubscription } = makeService();
 
     await service.dispatch(event("subscription.canceled", { id: "sub_1" }));
 
-    expect(cancelTeamSubscription).not.toHaveBeenCalled();
+    expect(cancelOrganizationSubscription).not.toHaveBeenCalled();
   });
 
   it("reports to error tracking and rethrows so Paddle retries a failed subscription sync", async () => {
-    const { service, applyTeamSubscription } = makeService();
-    applyTeamSubscription.mockRejectedValueOnce(new Error("db down"));
+    const { service, applyOrganizationSubscription } = makeService();
+    applyOrganizationSubscription.mockRejectedValueOnce(new Error("db down"));
 
     await expect(
       service.dispatch(event("subscription.created", subscriptionData())),

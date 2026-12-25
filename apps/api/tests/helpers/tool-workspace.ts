@@ -11,7 +11,7 @@ export interface ToolWorkspace {
 }
 
 export async function seedToolWorkspace(
-  teamId: string,
+  organizationId: string,
   name: string,
   url: string,
   spellings: readonly string[],
@@ -19,7 +19,7 @@ export async function seedToolWorkspace(
   const phrase = `${name} alternatives`;
   const product = await prisma.product.create({
     data: {
-      teamId,
+      organizationId,
       name,
       url,
       status: "ready",

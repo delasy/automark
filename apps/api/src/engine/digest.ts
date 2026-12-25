@@ -21,6 +21,10 @@ export function digestWindow(now: Date): DigestWindow {
 }
 
 export async function enqueueDigests(): Promise<void> {
-  const teamIds = await repositories.team.listPayingIdsWithLeads(digestWindow(new Date()));
-  await enqueueAll(teamIds.map((teamId) => ({ type: "digest.send", teamId })));
+  const organizationIds = await repositories.organization.listPayingIdsWithLeads(
+    digestWindow(new Date()),
+  );
+  await enqueueAll(
+    organizationIds.map((organizationId) => ({ type: "digest.send", organizationId })),
+  );
 }

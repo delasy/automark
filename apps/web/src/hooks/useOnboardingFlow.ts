@@ -1,12 +1,12 @@
 "use client";
 
 import { authQueryParams } from "@huglead/shared/constants";
-import type { TeamDto } from "@huglead/shared/dtos";
+import type { OrganizationDto } from "@huglead/shared/dtos";
 import { safeReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect } from "react";
-import { useEnsureTeam } from "./useEnsureTeam";
-import { useLandingTeam, useTeams } from "./useTeams";
+import { useEnsureOrganization } from "./useEnsureOrganization";
+import { useLandingOrganization, useOrganizations } from "./useOrganizations";
 
 interface FailedOnboardingFlow {
   onRetry: () => void;
@@ -20,40 +20,48 @@ interface PendingOnboardingFlow {
 interface ReadyOnboardingFlow {
   returnPath: string | null;
   status: "ready";
-  team: TeamDto;
+  organization: OrganizationDto;
 }
 
 type OnboardingFlowState = FailedOnboardingFlow | PendingOnboardingFlow | ReadyOnboardingFlow;
 
 export function useOnboardingFlow(): OnboardingFlowState {
   const searchParams = useSearchParams();
-  const { data: teams } = useTeams();
-  const { data: landingTeam, isError: teamsFailed, refetch: refetchTeams } = useLandingTeam();
-  const { isError: ensureFailed, mutate: ensureTeam } = useEnsureTeam();
-  const hasNoTeam = landingTeam === null;
+  const { data: organizations } = useOrganizations();
+  const {
+    data: landingOrganization,
+    isError: organizationsFailed,
+    refetch: refetchOrganizations,
+  } = useLandingOrganization();
+  const { isError: ensureFailed, mutate: ensureOrganization } = useEnsureOrganization();
+  const hasNoOrganization = landingOrganization === null;
 
   useEffect(() => {
-    if (hasNoTeam) {
-      ensureTeam();
+    if (hasNoOrganization) {
+      ensureOrganization();
     }
-  }, [ensureTeam, hasNoTeam]);
+  }, [ensureOrganization, hasNoOrganization]);
 
   const onRetry = useCallback(() => {
-    if (hasNoTeam) {
-      ensureTeam();
+    if (hasNoOrganization) {
+      ensureOrganization();
     } else {
-      void refetchTeams();
+      void refetchOrganizations();
     }
-  }, [ensureTeam, hasNoTeam, refetchTeams]);
+  }, [ensureOrganization, hasNoOrganization, refetchOrganizations]);
 
-  const requestedTeamId = searchParams.get("team");
-  const team = teams?.find((candidate) => candidate.id === requestedTeamId) ?? landingTeam;
+  const requestedOrganizationId = searchParams.get("organization") ?? searchParams.get("team");
+  const organization =
+    organizations?.find((candidate) => candidate.id === requestedOrganizationId) ??
+    landingOrganization;
 
-  if (team !== null && team !== undefined) {
+  if (organization !== null && organization !== undefined) {
     const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
 
-    return { returnPath, status: "ready", team };
+    return { returnPath, status: "ready", organization };
   }
 
-  return ensureFailed || teamsFailed ? { onRetry, status: "failed" } : { status: "pending" };
+  return ensureFailed || organizationsFailed
+    ? { onRetry, status: "failed" }
+    : { status: "pending" };
 }

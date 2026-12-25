@@ -24,8 +24,9 @@ export function recordRequests(page: Page, matches: (request: Request) => boolea
   return recorded;
 }
 
-export function isTeamSeenRequest(request: Request, teamId: string): boolean {
+export function isOrganizationSeenRequest(request: Request, organizationId: string): boolean {
   return (
-    request.method() === "POST" && new URL(request.url()).pathname === `/api/teams/${teamId}/seen`
+    request.method() === "POST" &&
+    new URL(request.url()).pathname === `/api/organizations/${organizationId}/seen`
   );
 }

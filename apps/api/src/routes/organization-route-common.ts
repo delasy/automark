@@ -1,0 +1,85 @@
+import type {
+  Organization,
+  OrganizationRole,
+  OrganizationWithViewerAccess,
+  OrganizationWithViewerRole,
+} from "@huglead/db";
+import { errors, httpStatus } from "@huglead/shared/constants";
+import { ErrorResponseSchema, toOrganizationDto, type OrganizationDto } from "@huglead/shared/dtos";
+import { HTTPException } from "hono/http-exception";
+import * as z from "zod";
+import {
+  organizationNeedsOnboarding,
+  organizationPlanService,
+} from "../services/organization-plan.service.js";
+import { publicImageUrl } from "../services/public-images.service.js";
+
+export const OrganizationIdParamsSchema = z.object({
+  organizationId: z.uuid(),
+});
+
+export const OrganizationInviteParamsSchema = z.object({
+  organizationId: z.uuid(),
+  inviteId: z.uuid(),
+});
+
+export const OrganizationMemberParamsSchema = z.object({
+  organizationId: z.uuid(),
+  userId: z.string().min(1),
+});
+
+export const InviteTokenParamsSchema = z.object({
+  token: z.string().min(1).max(256),
+});
+
+export const organizationNotFoundResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Organization not found or caller is not a member",
+} as const;
+
+export const organizationRestrictedResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "The organization has no active subscription, and the caller is not its owner",
+} as const;
+
+export const organizationAdminOnlyResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Caller is not an organization owner or admin",
+} as const;
+
+export function resolveViewerRole(organization: OrganizationWithViewerRole): OrganizationRole {
+  const viewerRole = organization.members[0]?.role;
+
+  if (viewerRole === undefined) {
+    throw new HTTPException(httpStatus.INTERNAL_SERVER_ERROR, {
+      message: errors.INTERNAL_SERVER_ERROR,
+    });
+  }
+
+  return viewerRole;
+}
+
+export function resolveOnboardingRequired(
+  organization: OrganizationWithViewerAccess,
+  viewerRole: OrganizationRole,
+): boolean {
+  return viewerRole === "owner" && organizationNeedsOnboarding(organization);
+}
+
+export function organizationLogoUrl({ logoKey }: Pick<Organization, "logoKey">): string | null {
+  return logoKey === null ? null : publicImageUrl(logoKey);
+}
+
+export function toViewerOrganizationDto(
+  organization: OrganizationWithViewerAccess,
+): OrganizationDto {
+  const viewerRole = resolveViewerRole(organization);
+
+  return toOrganizationDto(
+    organization,
+    viewerRole,
+    organizationPlanService.resolveAccessState(organization),
+    resolveOnboardingRequired(organization, viewerRole),
+    organizationLogoUrl(organization),
+  );
+}

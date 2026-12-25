@@ -1,17 +1,17 @@
 model BillingAddress {
-  id         String   @id @default(uuid())
-  teamId     String   @unique
-  name       String
-  country    String
-  line1      String
-  line2      String?
-  city       String
-  state      String?
-  postalCode String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id             String   @id @default(uuid())
+  organizationId String   @unique @map("teamId")
+  name           String
+  country        String
+  line1          String
+  line2          String?
+  city           String
+  state          String?
+  postalCode     String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("billing_address")
 }

@@ -30,8 +30,8 @@ const { applyErrorHandler } = await import("../../../src/lib/error-handler.js");
 const { addRequestLineFields, recordStage } = await import("../../../src/lib/request-timing.js");
 const { requestLog } = await import("../../../src/middlewares/request-log.middleware.js");
 
-const TEAM_ID = "6f9619ff-8b86-4011-b42d-00c04fc964ff";
-const MEMBERS_PATH = `/api/teams/${TEAM_ID}/members`;
+const ORGANIZATION_ID = "6f9619ff-8b86-4011-b42d-00c04fc964ff";
+const MEMBERS_PATH = `/api/organizations/${ORGANIZATION_ID}/members`;
 
 const USER = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -73,7 +73,7 @@ function makeApp(): Hono<AppEnv> {
   });
   applyErrorHandler(app);
 
-  app.on(["GET", "POST"], "/api/teams/:teamId/members", async (c) => {
+  app.on(["GET", "POST"], "/api/organizations/:organizationId/members", async (c) => {
     await work?.();
     return c.json({ ok: true }, c.req.method === "POST" ? 201 : 200);
   });
@@ -163,7 +163,7 @@ describe("requestLog request line", () => {
 
   it("carries the ids a handler added for its flow", async () => {
     work = () => {
-      addRequestLineFields({ teamId: TEAM_ID });
+      addRequestLineFields({ organizationId: ORGANIZATION_ID });
       addRequestLineFields({ paddleEventId: "evt_1", paddleEventType: "subscription.updated" });
     };
 
@@ -171,7 +171,7 @@ describe("requestLog request line", () => {
 
     expect(requestLines(lines)).toEqual([
       expect.objectContaining({
-        teamId: TEAM_ID,
+        organizationId: ORGANIZATION_ID,
         paddleEventId: "evt_1",
         paddleEventType: "subscription.updated",
       }),
@@ -278,7 +278,7 @@ describe("requestLog timing line", () => {
       {
         message: "request",
         timing: "slow request",
-        route: "/api/teams/:teamId/members",
+        route: "/api/organizations/:organizationId/members",
         d1: { count: 2, ms: 5.3 },
         do: { count: 1, ms: 600.6 },
         stages: {

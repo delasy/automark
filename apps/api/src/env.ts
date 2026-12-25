@@ -8,6 +8,8 @@ const TURNSTILE_TEST_SECRETS: ReadonlySet<string> = new Set([
   "3x0000000000000000000000000000000AA",
 ]);
 
+const PRODUCT_ID_PLACEHOLDER = "pro_...";
+
 const optionalTrimmedUrl = () =>
   z
     .string()
@@ -58,11 +60,12 @@ const schema = z
       .pipe(z.string().min(1).optional())
       .optional(),
     PADDLE_ENVIRONMENT: z.enum(["sandbox", "production"]).default("sandbox"),
-    PADDLE_TEAM_PLAN_PRODUCT_ID: z
+    PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: z
       .string()
       .transform((v) => (v.trim() === "" ? undefined : v))
       .pipe(z.string().min(1).optional())
       .optional(),
+    PADDLE_TEAM_PLAN_PRODUCT_ID: optionalTrimmedString(),
     PADDLE_WEBHOOK_SECRET: z
       .string()
       .transform((v) => (v.trim() === "" ? undefined : v))
@@ -117,6 +120,17 @@ const schema = z
   .refine((env) => env.NODE_ENV !== "production" || !env.R2_FORCE_PATH_STYLE, {
     path: ["R2_FORCE_PATH_STYLE"],
     message: "R2_FORCE_PATH_STYLE=true is test-only and not allowed in production",
+  })
+  .transform(({ PADDLE_TEAM_PLAN_PRODUCT_ID: formerProductId, ...env }) => {
+    const productId = env.PADDLE_ORGANIZATION_PLAN_PRODUCT_ID;
+
+    return {
+      ...env,
+      PADDLE_ORGANIZATION_PLAN_PRODUCT_ID:
+        productId === undefined || productId === PRODUCT_ID_PLACEHOLDER
+          ? (formerProductId ?? productId)
+          : productId,
+    };
   });
 
 export const env = parseEnv(schema, process.env);

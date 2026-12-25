@@ -12,9 +12,9 @@ import { EmailChanged } from "../src/templates/EmailChanged.js";
 import { EmailVerification } from "../src/templates/EmailVerification.js";
 import { MagicLink } from "../src/templates/MagicLink.js";
 import { NewLeads } from "../src/templates/NewLeads.js";
+import { OrganizationInvite } from "../src/templates/OrganizationInvite.js";
 import { PasswordChanged } from "../src/templates/PasswordChanged.js";
 import { PasswordReset } from "../src/templates/PasswordReset.js";
-import { TeamInvite } from "../src/templates/TeamInvite.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const generatedDir = path.join(__dirname, "..", "src", "generated");
@@ -76,10 +76,10 @@ const templates: readonly TemplateSpec[] = [
     textConst: "passwordResetText",
   },
   {
-    component: TeamInvite,
-    fileName: "team-invite.ts",
-    htmlConst: "teamInviteHtml",
-    textConst: "teamInviteText",
+    component: OrganizationInvite,
+    fileName: "organization-invite.ts",
+    htmlConst: "organizationInviteHtml",
+    textConst: "organizationInviteText",
   },
   {
     component: NewLeads,

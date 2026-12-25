@@ -1,15 +1,15 @@
 import { accessibleSubscriptionStatuses } from "@huglead/storage-values";
 import { Prisma } from "@prisma/client";
 
-export const payingTeam = {
+export const payingOrganization = {
   deletedAt: null,
   subscription: { status: { in: [...accessibleSubscriptionStatuses] } },
-} satisfies Prisma.TeamWhereInput;
+} satisfies Prisma.OrganizationWhereInput;
 
 export const liveSubscriber = {
   droppedAt: null,
   product: { status: { not: "paused" } },
-  team: payingTeam,
+  organization: payingOrganization,
 } satisfies Prisma.ProductQueryWhereInput;
 
 export const liveSubscriberSql = Prisma.sql`(

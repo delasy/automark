@@ -11,7 +11,7 @@ const { mockReportError, mockEnv } = vi.hoisted(() => ({
   mockEnv: {
     PADDLE_API_KEY: "pdl-env-key" as string | undefined,
     PADDLE_ENVIRONMENT: "sandbox" as "sandbox" | "production",
-    PADDLE_TEAM_PLAN_PRODUCT_ID: undefined as string | undefined,
+    PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: undefined as string | undefined,
   },
 }));
 
@@ -32,7 +32,7 @@ const TTL_MS = 60_000;
 
 const planPrice: PaddlePriceSummary = {
   id: "pri_plan",
-  lookupKey: "team_month",
+  lookupKey: "organization_month",
   amountMinor: 10_000,
   currency: "USD",
   billingCycle: { interval: "month", frequency: 1 },
@@ -78,16 +78,23 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
+  it("still sells a price that carries the lookup key from before the rename", async () => {
+    const paddle = makePaddle([{ ...planPrice, lookupKey: "team_month" }]);
+
+    expect(await makeCatalog(paddle).getCheckoutPriceId()).toBe("pri_plan");
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
   it.each([
     {
       name: "another lookup key",
       price: { ...planPrice, lookupKey: "business_month" },
-      mismatch: "lookup_key is business_month, not team_month",
+      mismatch: "lookup_key is business_month, not organization_month",
     },
     {
       name: "no lookup key",
       price: { ...planPrice, lookupKey: null },
-      mismatch: "lookup_key is none, not team_month",
+      mismatch: "lookup_key is none, not organization_month",
     },
     {
       name: "a yearly cycle",
@@ -135,7 +142,7 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
       new Error("Paddle price does not match the plan"),
       {
         extra: {
-          phase: "team_plan_price_catalog",
+          phase: "organization_plan_price_catalog",
           paddlePriceId: "pri_plan",
           mismatches: [mismatch],
         },
@@ -149,7 +156,13 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
       frequency: fc.integer({ min: 1, max: 3 }),
     });
     const PriceArb = fc.record({
-      lookupKey: fc.constantFrom("team_month", "team_year", null),
+      lookupKey: fc.constantFrom(
+        "organization_month",
+        "team_month",
+        "organization_year",
+        "team_year",
+        null,
+      ),
       amountMinor: fc.oneof(fc.constant(10_000), fc.integer({ min: 0, max: 20_000 })),
       currency: fc.constantFrom("USD", "EUR"),
       billingCycle: fc.oneof(
@@ -171,7 +184,7 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
 
         const sellable = prices.filter(
           (price) =>
-            price.lookupKey === "team_month" &&
+            (price.lookupKey === "organization_month" || price.lookupKey === "team_month") &&
             price.amountMinor === 10_000 &&
             price.currency === "USD" &&
             price.billingCycle?.interval === "month" &&

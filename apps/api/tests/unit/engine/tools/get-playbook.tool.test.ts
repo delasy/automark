@@ -32,7 +32,7 @@ const DailyRunSchema = z.strictObject({
 });
 
 async function getPlaybook(input: object) {
-  return getPlaybookTool.call({ teamId: "team-1", userId: "user-1" }, input);
+  return getPlaybookTool.call({ organizationId: "organization-1", userId: "user-1" }, input);
 }
 
 async function getSending(topic: string) {

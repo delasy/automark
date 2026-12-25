@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { SignalGradeRepository } from "../../src/repositories/signal-grade.repository.js";
 import {
   seedLead,
+  seedOrganization,
   seedProduct,
   seedQuery,
   seedSignal,
   seedSubscription,
-  seedTeam,
 } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
@@ -24,11 +24,11 @@ function grades(): SignalGradeRepository {
 
 async function subscribe(
   productId: string,
-  teamId: string,
+  organizationId: string,
   data: Partial<Prisma.ProductUncheckedCreateInput> = {},
 ): Promise<void> {
-  await seedProduct(d1.client, productId, teamId, data);
-  await d1.client.productQuery.create({ data: { productId, teamId, queryId: "q_1" } });
+  await seedProduct(d1.client, productId, organizationId, data);
+  await d1.client.productQuery.create({ data: { productId, organizationId, queryId: "q_1" } });
 }
 
 async function seedLinkedSignals(ids: readonly string[]): Promise<void> {
@@ -52,14 +52,14 @@ async function gradeId(productId: string, signalId: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  await seedTeam(d1.client, "t_1");
+  await seedOrganization(d1.client, "t_1");
   await seedSubscription(d1.client, "t_1");
   await seedQuery(d1.client, "q_1");
 });
 
 describe("SignalGradeRepository.createPending on D1", () => {
   it("creates one row per subscriber and signal, however often it is asked", async () => {
-    await seedTeam(d1.client, "t_2");
+    await seedOrganization(d1.client, "t_2");
     await seedSubscription(d1.client, "t_2", { status: "past_due" });
     await subscribe("p_1", "t_1");
     await subscribe("p_2", "t_2", { status: "ready" });
@@ -73,7 +73,12 @@ describe("SignalGradeRepository.createPending on D1", () => {
     await expect(gradedPairs()).resolves.toEqual(["p_1 s_1", "p_1 s_2", "p_2 s_1", "p_2 s_2"]);
     await expect(
       d1.client.signalGrade.findUniqueOrThrow({ where: { id: await gradeId("p_2", "s_1") } }),
-    ).resolves.toMatchObject({ teamId: "t_2", queryId: "q_1", createdAt: NOW, gradedAt: null });
+    ).resolves.toMatchObject({
+      organizationId: "t_2",
+      queryId: "q_1",
+      createdAt: NOW,
+      gradedAt: null,
+    });
   });
 
   it("narrows to one product, the given signals and those posted recently enough", async () => {
@@ -215,8 +220,8 @@ describe("SignalGradeRepository on D1", () => {
     await subscribe("p_2", "t_1");
     await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4", "s_5"]);
     await grades().createPending(PENDING);
-    await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_1" });
-    await seedLead(d1.client, "l_2", { teamId: "t_1", productId: "p_1" });
+    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_1" });
+    await seedLead(d1.client, "l_2", { organizationId: "t_1", productId: "p_1" });
     const scored = [
       ["p_1", "s_1", 70],
       ["p_1", "s_2", 69],
@@ -256,7 +261,7 @@ describe("SignalGradeRepository on D1", () => {
     await grades().createPending(PENDING);
 
     for (const id of ["l_1", "l_2", "l_other"]) {
-      await seedLead(d1.client, id, { teamId: "t_1", productId: "p_1" });
+      await seedLead(d1.client, id, { organizationId: "t_1", productId: "p_1" });
     }
 
     const scored = [
@@ -286,11 +291,11 @@ describe("SignalGradeRepository on D1", () => {
 
     await seedLinkedSignals(["s_1", "s_2"]);
     await grades().createPending(PENDING);
-    await seedLead(d1.client, "l_1", { teamId: "t_1", productId: "p_lead" });
+    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_lead" });
     await seedLead(
       d1.client,
       "l_2",
-      { teamId: "t_1", productId: "p_unlinked" },
+      { organizationId: "t_1", productId: "p_unlinked" },
       { topSignalId: "s_1" },
     );
     await grades().complete(await gradeId("p_low", "s_1"), { gradedAt: NOW, score: 10 });

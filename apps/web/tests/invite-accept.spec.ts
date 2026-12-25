@@ -1,12 +1,18 @@
 import { httpStatus, routes } from "@huglead/shared/constants";
 import {
-  TeamInviteResponseSchema,
-  TeamListResponseSchema,
-  TeamResponseSchema,
+  OrganizationInviteResponseSchema,
+  OrganizationListResponseSchema,
+  OrganizationResponseSchema,
 } from "@huglead/shared/dtos";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test } from "./fixtures";
+import { inviteTokenViaApi } from "./support/colleague";
 import { expectInAppConnectPage } from "./support/connect-page";
+import type { ActiveOrganization } from "./support/organization";
+import {
+  lapseOrganizationViaApi,
+  seedOrganizationSubscriptionViaApi,
+} from "./support/organization-subscription";
 import { recordMainFrameUrls } from "./support/page-data";
 import { expectRowMenuItems, rowActionsButton } from "./support/row-menu";
 import { NAME_FIELD_NAME, TERMS_CHECKBOX_NAME } from "./support/signup";
@@ -17,34 +23,31 @@ import {
   subjectTag,
   type Subject,
 } from "./support/subject";
-import type { ActiveTeam } from "./support/team";
-import { lapseTeamViaApi, seedTeamSubscriptionViaApi } from "./support/team-subscription";
-import { inviteTokenViaApi } from "./support/teammate";
 
 const UNKNOWN_TOKEN = "e2e-unknown-invite-token-000000000000";
 
-async function createInvitingTeam(
+async function createInvitingOrganization(
   apiRequest: APIRequestContext,
   tag: string,
   label: string,
-): Promise<ActiveTeam> {
-  const created = await apiRequest.post("/api/teams", {
-    data: { name: `${label} Team ${tag}`, slug: `e2e-${label.toLowerCase()}-${tag}` },
+): Promise<ActiveOrganization> {
+  const created = await apiRequest.post("/api/organizations", {
+    data: { name: `${label} Organization ${tag}`, slug: `e2e-${label.toLowerCase()}-${tag}` },
   });
-  expect(created.status(), `creating the team failed: ${await created.text()}`).toBe(
+  expect(created.status(), `creating the organization failed: ${await created.text()}`).toBe(
     httpStatus.CREATED,
   );
 
-  const { data } = TeamResponseSchema.parse(await created.json());
+  const { data } = OrganizationResponseSchema.parse(await created.json());
   return { id: data.id, name: data.name, slug: data.slug };
 }
 
-async function inviteToTeam(
+async function inviteToOrganization(
   apiRequest: APIRequestContext,
-  teamId: string,
+  organizationId: string,
   email: string,
 ): Promise<string> {
-  const invited = await apiRequest.post(`/api/teams/${teamId}/invites`, {
+  const invited = await apiRequest.post(`/api/organizations/${organizationId}/invites`, {
     data: { email, role: "member" },
   });
   expect(invited.status(), `inviting ${email} failed: ${await invited.text()}`).toBe(
@@ -53,22 +56,25 @@ async function inviteToTeam(
 
   return inviteTokenViaApi(
     apiRequest,
-    TeamInviteResponseSchema.parse(await invited.json()).data.id,
+    OrganizationInviteResponseSchema.parse(await invited.json()).data.id,
   );
 }
 
-async function deleteTeam(apiRequest: APIRequestContext, teamId: string): Promise<void> {
-  const res = await apiRequest.delete(`/api/teams/${teamId}`);
-  expect(res.ok(), `deleting the team failed: ${await res.text()}`).toBe(true);
+async function deleteOrganization(
+  apiRequest: APIRequestContext,
+  organizationId: string,
+): Promise<void> {
+  const res = await apiRequest.delete(`/api/organizations/${organizationId}`);
+  expect(res.ok(), `deleting the organization failed: ${await res.text()}`).toBe(true);
 }
 
-async function expectJoined(page: Page, team: ActiveTeam): Promise<void> {
-  await expect(page.getByText(`You joined ${team.name}`, { exact: true })).toBeVisible();
+async function expectJoined(page: Page, organization: ActiveOrganization): Promise<void> {
+  await expect(page.getByText(`You joined ${organization.name}`, { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Huglead works inside your assistant", exact: true }),
   ).toBeVisible();
-  await expect(page, "joining should open the team's home").toHaveURL(
-    (url) => url.pathname === routes.teamHome(team.slug),
+  await expect(page, "joining should open the organization's home").toHaveURL(
+    (url) => url.pathname === routes.organizationHome(organization.slug),
   );
 }
 
@@ -86,25 +92,25 @@ test.describe("Invite accept page (authenticated)", () => {
 
 test.describe("Accepting an invite (existing account)", () => {
   let invitee: Subject;
-  let team: ActiveTeam;
+  let organization: ActiveOrganization;
   let token: string;
 
   test.beforeEach(async ({ apiRequest }) => {
     const tag = subjectTag();
     invitee = await signUpSubject(tag, "Invitee");
-    team = await createInvitingTeam(apiRequest, tag, "Invite");
-    token = await inviteToTeam(apiRequest, team.id, invitee.email);
+    organization = await createInvitingOrganization(apiRequest, tag, "Invite");
+    token = await inviteToOrganization(apiRequest, organization.id, invitee.email);
   });
 
   test.afterEach(async ({ apiRequest }) => {
     try {
-      await deleteTeam(apiRequest, team.id);
+      await deleteOrganization(apiRequest, organization.id);
     } finally {
       await disposeSubjects([invitee]);
     }
   });
 
-  test("a signed-in invitee accepts and lands in the team, and the inviter's roster lists them as a member", async ({
+  test("a signed-in invitee accepts and lands in the organization, and the inviter's roster lists them as a member", async ({
     browser,
     page,
   }) => {
@@ -114,14 +120,14 @@ test.describe("Accepting an invite (existing account)", () => {
       await test.step("the invitee opens the invite link", async () => {
         await inviteePage.goto(routes.invite(token));
         await expect(
-          inviteePage.getByRole("heading", { name: `Join ${team.name}`, exact: true }),
+          inviteePage.getByRole("heading", { name: `Join ${organization.name}`, exact: true }),
         ).toBeVisible();
         await expect(inviteePage.getByText(invitee.email, { exact: true })).toBeVisible();
       });
 
-      await test.step("accept and land on the team's home", async () => {
+      await test.step("accept and land on the organization's home", async () => {
         await inviteePage.getByRole("button", { name: "Accept invitation", exact: true }).click();
-        await expectJoined(inviteePage, team);
+        await expectJoined(inviteePage, organization);
       });
 
       await test.step("reopening the used invite says it was already accepted, with a way home", async () => {
@@ -147,7 +153,7 @@ test.describe("Accepting an invite (existing account)", () => {
     }
 
     await test.step("the inviter sees the invitee as an active member", async () => {
-      await page.goto(routes.teamMembers(team.slug));
+      await page.goto(routes.organizationMembers(organization.slug));
 
       const row = page.getByRole("listitem").filter({ hasText: invitee.email });
       await expect(row, "the roster should list the new member").toBeVisible();
@@ -175,7 +181,7 @@ test.describe("Accepting an invite (existing account)", () => {
     await test.step("open the invite while logged out", async () => {
       await page.goto(routes.invite(token));
       await expect(
-        page.getByRole("heading", { name: `Join ${team.name}`, exact: true }),
+        page.getByRole("heading", { name: `Join ${organization.name}`, exact: true }),
       ).toBeVisible();
       await expect(
         page.getByText(`${testUser.name} invited ${invitee.email} to join as a Member.`, {
@@ -210,7 +216,7 @@ test.describe("Accepting an invite (existing account)", () => {
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).toHaveURL((url) => url.pathname === routes.invite(token));
       await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
-      await expectJoined(page, team);
+      await expectJoined(page, organization);
     });
   });
 
@@ -267,7 +273,7 @@ test.describe("Accepting an invite (existing account)", () => {
     }
   });
 
-  test("an invite to a team whose subscription ended says why it can't be accepted, and works once the owner renews", async ({
+  test("an invite to an organization whose subscription ended says why it can't be accepted, and works once the owner renews", async ({
     apiRequest,
     browser,
   }) => {
@@ -275,25 +281,28 @@ test.describe("Accepting an invite (existing account)", () => {
     const accept = page.getByRole("button", { name: "Accept invitation", exact: true });
 
     try {
-      await lapseTeamViaApi(apiRequest, team.id);
+      await lapseOrganizationViaApi(apiRequest, organization.id);
 
       await test.step("accepting while the subscription is over is refused", async () => {
         await page.goto(routes.invite(token));
         await accept.click();
         await expect(
-          page.getByText("This team has no active subscription. Ask its owner to renew it.", {
-            exact: true,
-          }),
+          page.getByText(
+            "This organization has no active subscription. Ask its owner to renew it.",
+            {
+              exact: true,
+            },
+          ),
         ).toBeVisible();
         await expect(page, "the invitee stays on the invite").toHaveURL(
           (url) => url.pathname === routes.invite(token),
         );
       });
 
-      await test.step("once the owner renews, the same invite joins the team", async () => {
-        await seedTeamSubscriptionViaApi(apiRequest, team.id, { status: "active" });
+      await test.step("once the owner renews, the same invite joins the organization", async () => {
+        await seedOrganizationSubscriptionViaApi(apiRequest, organization.id, { status: "active" });
         await accept.click();
-        await expectJoined(page, team);
+        await expectJoined(page, organization);
       });
     } finally {
       await context.close();
@@ -317,16 +326,16 @@ test.describe("Invite accept page (guest)", () => {
     );
   });
 
-  test("signs a new invitee up through profile and review, then lands on the team's home with no checkout and no team of their own", async ({
+  test("signs a new invitee up through profile and review, then lands on the organization's home with no checkout and no organization of their own", async ({
     apiRequest,
     page,
   }) => {
     const tag = subjectTag();
     const email = `e2e-invitee-${tag}@example.com`;
-    const team = await createInvitingTeam(apiRequest, tag, "Signup");
+    const organization = await createInvitingOrganization(apiRequest, tag, "Signup");
 
     try {
-      const token = await inviteToTeam(apiRequest, team.id, email);
+      const token = await inviteToOrganization(apiRequest, organization.id, email);
       const visited = recordMainFrameUrls(page);
 
       await test.step("open the invite and choose to create an account", async () => {
@@ -355,26 +364,28 @@ test.describe("Invite accept page (guest)", () => {
         await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
       });
 
-      await test.step("accept the invite and land on the team with no checkout", async () => {
+      await test.step("accept the invite and land on the organization with no checkout", async () => {
         await page.goto(routes.invite(token));
         await page.getByRole("button", { name: "Accept invitation", exact: true }).click();
-        await expectJoined(page, team);
+        await expectJoined(page, organization);
         expect(
           visited.filter((url) => url.includes(routes.onboarding)),
           "an invitee should never pass through checkout",
         ).toEqual([]);
       });
 
-      await test.step("open the app, and land on connect with only the joined team", async () => {
+      await test.step("open the app, and land on connect with only the joined organization", async () => {
         await page.goto(routes.onboarding);
         await expectInAppConnectPage(page);
 
-        const listed = await page.request.get(`${apiBaseUrl}/api/teams`);
-        const teams = TeamListResponseSchema.parse(await listed.json()).data;
-        expect(teams.map((listedTeam) => listedTeam.id)).toEqual([team.id]);
+        const listed = await page.request.get(`${apiBaseUrl}/api/organizations`);
+        const organizations = OrganizationListResponseSchema.parse(await listed.json()).data;
+        expect(organizations.map((listedOrganization) => listedOrganization.id)).toEqual([
+          organization.id,
+        ]);
       });
     } finally {
-      await deleteTeam(apiRequest, team.id);
+      await deleteOrganization(apiRequest, organization.id);
     }
   });
 });

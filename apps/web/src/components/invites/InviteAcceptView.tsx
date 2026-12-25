@@ -2,7 +2,7 @@
 
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { httpStatus, routes } from "@huglead/shared/constants";
-import type { TeamInvitePreviewDto } from "@huglead/shared/dtos";
+import type { OrganizationInvitePreviewDto } from "@huglead/shared/dtos";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button, Text } from "@huglead/ui";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { getErrorMessage } from "../../lib/api-response";
 import { AuthHeading } from "../auth/AuthHeading";
 import { LogoTile } from "../LogoTile";
 import { Note } from "../Note";
-import { ROLE_LABELS } from "../teams/members/team-permissions";
+import { ROLE_LABELS } from "../organizations/members/organization-permissions";
 import { InviteShell } from "./InviteShell";
 
 interface InviteSessionUser {
@@ -21,13 +21,14 @@ interface InviteSessionUser {
 }
 
 interface InviteAcceptViewProps {
-  invite: TeamInvitePreviewDto;
+  invite: OrganizationInvitePreviewDto;
   sessionUser: InviteSessionUser | null;
   token: string;
 }
 
 const ACCEPT_ERROR_MESSAGES: Readonly<Record<number, string>> = {
-  [httpStatus.PAYMENT_REQUIRED]: "This team has no active subscription. Ask its owner to renew it.",
+  [httpStatus.PAYMENT_REQUIRED]:
+    "This organization has no active subscription. Ask its owner to renew it.",
   [httpStatus.FORBIDDEN]: "Log in with the invited email address to accept this invite.",
   [httpStatus.CONFLICT]: "This invite has already been accepted.",
   [httpStatus.GONE]: "This invite has expired. Ask for a new one.",
@@ -47,8 +48,8 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
   const handleAccept = async () => {
     try {
       const result = await acceptInvite.mutateAsync({ token });
-      toast.success(`You joined ${invite.teamName}`);
-      router.replace(routes.teamHome(result.teamSlug));
+      toast.success(`You joined ${invite.organizationName}`);
+      router.replace(routes.organizationHome(result.organizationSlug));
     } catch (err) {
       toast.error(
         getErrorMessage(err, "Couldn't accept the invite. Try again.", ACCEPT_ERROR_MESSAGES),
@@ -62,7 +63,7 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
       <AuthHeading
         level={3}
         subtitle={<InviteSummary invite={invite} />}
-        title={`Join ${invite.teamName}`}
+        title={`Join ${invite.organizationName}`}
       />
       <InviteAction
         invite={invite}
@@ -76,7 +77,7 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
 }
 
 interface InviteSummaryProps {
-  invite: TeamInvitePreviewDto;
+  invite: OrganizationInvitePreviewDto;
 }
 
 function InviteSummary({ invite }: Readonly<InviteSummaryProps>) {
@@ -96,7 +97,7 @@ function InviteSummary({ invite }: Readonly<InviteSummaryProps>) {
 }
 
 interface InviteActionProps {
-  invite: TeamInvitePreviewDto;
+  invite: OrganizationInvitePreviewDto;
   isPending: boolean;
   onAccept: () => void;
   sessionUser: InviteSessionUser | null;
@@ -140,7 +141,7 @@ function ExpiredNotice() {
   return (
     <>
       <Text className="mb-4.5 text-row/5.25 text-fg-soft">
-        This invitation has expired. Ask the team to resend it, then open the new link.
+        This invitation has expired. Ask the organization to resend it, then open the new link.
       </Text>
       <Button className="w-full" href={routes.home} size="lg" variant="outline">
         Go home

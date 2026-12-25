@@ -4,7 +4,7 @@ import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn } from "../d1-columns.js";
-import { payingTeam } from "./live-subscriber.js";
+import { payingOrganization } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type Lead = Omit<LeadRow, "messages"> & { messages: LeadMessages };
@@ -13,7 +13,7 @@ export type LeadWithContext = Lead & { person: Person | null; topSignal: Signal 
 
 export type LeadUpsert = Pick<
   Lead,
-  "personKey" | "productId" | "teamId" | "topScore" | "topSignalId"
+  "personKey" | "productId" | "organizationId" | "topScore" | "topSignalId"
 >;
 
 export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> & {
@@ -31,7 +31,7 @@ export interface LeadListInput {
   productId?: string;
   skip?: number;
   statuses: readonly LeadStatus[];
-  teamId: string;
+  organizationId: string;
 }
 
 interface RecentLeadsInput {
@@ -48,7 +48,7 @@ export interface LeadWindow {
 
 interface TopLeadsInput extends LeadWindow {
   limit: number;
-  teamId: string;
+  organizationId: string;
 }
 
 interface TopLeads {
@@ -121,7 +121,7 @@ export class LeadRepository {
   public constructor(private readonly prisma: LeadRepositoryParams) {}
 
   public async upsertForPerson(
-    { personKey, productId, teamId, topScore, topSignalId }: LeadUpsert,
+    { personKey, productId, organizationId, topScore, topSignalId }: LeadUpsert,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<UpsertedLead> {
     const now = new Date();
@@ -131,7 +131,7 @@ export class LeadRepository {
         "statusChangedAt", "messages", "createdAt", "updatedAt"
       )
       VALUES (
-        ${crypto.randomUUID()}, ${teamId}, ${productId}, ${personKey}, ${topSignalId},
+        ${crypto.randomUUID()}, ${organizationId}, ${productId}, ${personKey}, ${topSignalId},
         ${topScore}, 'new', ${now}, '{}', ${now}, ${now}
       )
       ON CONFLICT DO NOTHING
@@ -160,22 +160,22 @@ export class LeadRepository {
     return row === null ? null : withDecodedMessages(row);
   }
 
-  public async findByIdAndTeamId(
+  public async findByIdAndOrganizationId(
     id: string,
-    teamId: string,
+    organizationId: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext | null> {
-    const row = await tx.lead.findFirst({ where: { id, teamId }, include: leadContext });
+    const row = await tx.lead.findFirst({ where: { id, organizationId }, include: leadContext });
     return row === null ? null : withDecodedMessages(row);
   }
 
   public async list(
-    { changedAfter, limit, productId, skip, statuses, teamId }: LeadListInput,
+    { changedAfter, limit, productId, skip, statuses, organizationId }: LeadListInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext[]> {
     const rows = await tx.lead.findMany({
       where: {
-        teamId,
+        organizationId,
         productId,
         status: { in: [...statuses] },
         statusChangedAt: { gte: changedAfter },
@@ -189,11 +189,11 @@ export class LeadRepository {
     return rows.map(withDecodedMessages);
   }
 
-  public async listTopOfPayingTeam(
-    { limit, teamId, ...window }: TopLeadsInput,
+  public async listTopOfPayingOrganization(
+    { limit, organizationId, ...window }: TopLeadsInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<TopLeads> {
-    const where = { ...leadsInWindow(window), team: payingTeam, teamId };
+    const where = { ...leadsInWindow(window), organization: payingOrganization, organizationId };
     const count = await tx.lead.count({ where });
     const rows = await tx.lead.findMany({
       where,
@@ -233,7 +233,7 @@ export class LeadRepository {
   }
 
   public async countByStatus(
-    teamId: string,
+    organizationId: string,
     productId?: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<Record<LeadStatus, number>> {
@@ -251,7 +251,7 @@ export class LeadRepository {
     const counted = await tx.$queryRaw(Prisma.sql`
       SELECT "status", count(*) AS "leads"
       FROM "lead"
-      WHERE "teamId" = ${teamId} ${ofProduct}
+      WHERE "teamId" = ${organizationId} ${ofProduct}
       GROUP BY "status"
     `);
 

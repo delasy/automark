@@ -119,7 +119,7 @@ function makeRouteApp(
     await next();
   });
 
-  app.get("/teams/:id", handler, (c) => c.json({ ok: true }));
+  app.get("/organizations/:id", handler, (c) => c.json({ ok: true }));
 
   return app;
 }
@@ -167,10 +167,10 @@ describe("limiter key shape", () => {
   it("puts the subject before the delimiter and the route scope after it", async () => {
     const app = makeRouteApp(userLimiter(60_000, BINDING_LIMIT), SIGNED_IN_USER);
 
-    const res = await app.request("/teams/5");
+    const res = await app.request("/organizations/5");
 
     expect(res.status).toBe(httpStatus.OK);
-    expect(bindingKeys()).toEqual([`u1${D}GET /teams/:id`]);
+    expect(bindingKeys()).toEqual([`u1${D}GET /organizations/:id`]);
   });
 
   it("counts HEAD in GET's route bucket, so alternating them can't double the limit", async () => {
@@ -178,11 +178,13 @@ describe("limiter key shape", () => {
     const seen: number[] = [];
 
     for (let i = 0; i <= BINDING_LIMIT; i++) {
-      seen.push((await app.request("/teams/5", { method: i % 2 === 0 ? "HEAD" : "GET" })).status);
+      seen.push(
+        (await app.request("/organizations/5", { method: i % 2 === 0 ? "HEAD" : "GET" })).status,
+      );
     }
 
     expect(seen).toEqual([...Array.from({ length: BINDING_LIMIT }, () => 200), 429]);
-    expect(bindingKeys()).toEqual([`u1${D}GET /teams/:id`]);
+    expect(bindingKeys()).toEqual([`u1${D}GET /organizations/:id`]);
   });
 
   it("keeps the client IP and the request path in the auth subject", async () => {

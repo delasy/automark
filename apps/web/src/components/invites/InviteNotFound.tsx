@@ -10,7 +10,7 @@ export function InviteNotFound() {
       <AuthBadgeIcon kind="warning" />
       <AuthHeading
         level={3}
-        subtitle="This invitation link is invalid or no longer exists. Ask the team to send a new one."
+        subtitle="This invitation link is invalid or no longer exists. Ask the organization to send a new one."
         title="Invite not found"
       />
       <Button className="w-full" href={routes.home} size="lg" variant="outline">

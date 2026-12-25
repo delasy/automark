@@ -9,9 +9,9 @@ import {
   renderEmailVerificationEmail,
   renderMagicLinkEmail,
   renderNewLeadsEmail,
+  renderOrganizationInviteEmail,
   renderPasswordChangedEmail,
   renderPasswordResetEmail,
-  renderTeamInviteEmail,
 } from "../src/index.js";
 
 const appUrl = "https://app.example";
@@ -45,7 +45,7 @@ const TypedArb = fc.oneof(
       "}}",
       "appUrl",
       "email",
-      "teamName",
+      "organizationName",
       " ",
       "\n",
       "a",
@@ -145,18 +145,22 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
       appUrl: LinkArb,
       cdnUrl: LinkArb,
       acceptUrl: LinkArb,
-      teamName: TypedArb,
+      organizationName: TypedArb,
       inviterName: TypedArb,
       role: fc.constantFrom("an Admin", "a Member"),
     })
     .map((params) => ({
-      name: "team invite",
-      email: renderTeamInviteEmail(params),
-      benign: renderTeamInviteEmail({ ...params, teamName: BENIGN, inviterName: BENIGN }),
+      name: "organization invite",
+      email: renderOrganizationInviteEmail(params),
+      benign: renderOrganizationInviteEmail({
+        ...params,
+        organizationName: BENIGN,
+        inviterName: BENIGN,
+      }),
       cdnUrl: params.cdnUrl,
       given: [params.appUrl, params.acceptUrl, params.role],
-      typed: [params.teamName, params.inviterName],
-      subject: [params.teamName],
+      typed: [params.organizationName, params.inviterName],
+      subject: [params.organizationName],
     })),
   fc
     .record({

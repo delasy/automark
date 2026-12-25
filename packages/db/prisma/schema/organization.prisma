@@ -1,0 +1,31 @@
+model Organization {
+  id                        String            @id @default(uuid())
+  name                      String
+  slug                      String
+  onboardingPlan            OrganizationPlan?
+  onboardingBillingInterval BillingInterval?
+  logoKey                   String?
+  previewUsedAt             DateTime?
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  deletedAt                 DateTime?
+  createdByUserId           String?           @ignore
+
+  billingAddress  BillingAddress?
+  invites         OrganizationInvite[]
+  lastForUsers    User[]                    @relation("UserLastOrganization")
+  leadEvents      LeadEvent[]
+  leads           Lead[]
+  members         OrganizationMember[]
+  paddleAddresses PaddleAddress[]
+  productQueries  ProductQuery[]
+  products        Product[]
+  signalGrades    SignalGrade[]
+  subscription    OrganizationSubscription?
+  templates       MessageTemplate[]
+
+  @@unique([slug], where: { deletedAt: null }, map: "team_slug_active_key")
+
+  @@index([deletedAt])
+  @@map("team")
+}

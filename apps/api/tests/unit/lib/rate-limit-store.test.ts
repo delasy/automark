@@ -15,7 +15,7 @@ beforeEach(() => {
 
 const D = storageKeys.rateLimitKeyDelimiter;
 const RESET_AT = new Date("2026-08-27T12:00:00.000Z").getTime();
-const MEMBERS_KEY = `u1${D}GET /api/teams/:teamId/members`;
+const MEMBERS_KEY = `u1${D}GET /api/organizations/:organizationId/members`;
 
 function requestBody(index = 0): unknown {
   const init = z.object({ body: z.string() }).safeParse(durableObjectCalls[index]?.init);
@@ -62,13 +62,13 @@ describe("DurableObjectRateLimitStore.increment", () => {
     const store = new DurableObjectRateLimitStore();
 
     await store.increment(MEMBERS_KEY);
-    await store.increment(`u1${D}POST /api/teams`);
+    await store.increment(`u1${D}POST /api/organizations`);
 
     expect(objectNames()).toEqual([
       `${storageKeys.rateLimitPrefix}${MEMBERS_KEY}`,
-      `${storageKeys.rateLimitPrefix}u1${D}POST /api/teams`,
+      `${storageKeys.rateLimitPrefix}u1${D}POST /api/organizations`,
     ]);
-    expect(requestBody(1)).toEqual({ key: `u1${D}POST /api/teams`, windowMs: 60_000 });
+    expect(requestBody(1)).toEqual({ key: `u1${D}POST /api/organizations`, windowMs: 60_000 });
   });
 
   it("names the object after the whole key when the key has no delimiter", async () => {

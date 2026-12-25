@@ -24,40 +24,51 @@ describe("routes", () => {
     expect(new Set(staticRoutePaths).size).toBe(staticRoutePaths.length);
   });
 
-  it("serves a team's pages under its root, with billing and members in settings", () => {
+  it("serves an organization's pages under its root, with billing and members in settings", () => {
     fc.assert(
-      fc.property(slug, (team) => {
-        const root = routes.teamHome(team);
-        const settings = routes.teamSettings(team);
+      fc.property(slug, (organization) => {
+        const root = routes.organizationHome(organization);
+        const settings = routes.organizationSettings(organization);
 
-        expect(root).toBe(`/${team}`);
+        expect(root).toBe(`/${organization}`);
         expect(settings.startsWith(`${root}/`)).toBe(true);
 
-        for (const path of [routes.teamBilling(team), routes.teamMembers(team)]) {
+        for (const path of [
+          routes.organizationBilling(organization),
+          routes.organizationMembers(organization),
+        ]) {
           expect(path.startsWith(`${settings}/`), path).toBe(true);
         }
       }),
     );
   });
 
-  it("builds the same team path from segments as the dedicated team builders", () => {
+  it("builds the same organization path from segments as the dedicated organization builders", () => {
     fc.assert(
-      fc.property(slug, (team) => {
-        expect(routes.teamPath(team, [])).toBe(routes.teamHome(team));
-        expect(routes.teamPath(team, ["settings"])).toBe(routes.teamSettings(team));
-        expect(routes.teamPath(team, ["settings", "billing"])).toBe(routes.teamBilling(team));
-        expect(routes.teamPath(team, ["settings", "members"])).toBe(routes.teamMembers(team));
+      fc.property(slug, (organization) => {
+        expect(routes.organizationPath(organization, [])).toBe(
+          routes.organizationHome(organization),
+        );
+        expect(routes.organizationPath(organization, ["settings"])).toBe(
+          routes.organizationSettings(organization),
+        );
+        expect(routes.organizationPath(organization, ["settings", "billing"])).toBe(
+          routes.organizationBilling(organization),
+        );
+        expect(routes.organizationPath(organization, ["settings", "members"])).toBe(
+          routes.organizationMembers(organization),
+        );
       }),
     );
   });
 
-  it("resumes onboarding for a team whose id the query string reads back unchanged", () => {
+  it("resumes onboarding for an organization whose id the query string reads back unchanged", () => {
     fc.assert(
-      fc.property(anyId, (teamId) => {
-        const url = new URL(routes.onboardingTeam(teamId), ORIGIN);
+      fc.property(anyId, (organizationId) => {
+        const url = new URL(routes.onboardingOrganization(organizationId), ORIGIN);
 
         expect(url.pathname).toBe(routes.onboarding);
-        expect(url.searchParams.get("team")).toBe(teamId);
+        expect(url.searchParams.get("organization")).toBe(organizationId);
       }),
     );
   });

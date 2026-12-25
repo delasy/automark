@@ -24,7 +24,7 @@ const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
 const COMPLETIONS_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 const tag = randomUUID().slice(0, 8);
-const teamId = `vendor-usage-team-${tag}`;
+const organizationId = `vendor-usage-organization-${tag}`;
 const productId = `vendor-usage-product-${tag}`;
 const queryId = `vendor-usage-query-${tag}`;
 const operation = `scrape-${tag}`;
@@ -50,11 +50,13 @@ function answerScrape(credits: number): void {
 }
 
 beforeAll(async () => {
-  await prisma.team.create({ data: { id: teamId, name: "Vendor Usage", slug: teamId } });
+  await prisma.organization.create({
+    data: { id: organizationId, name: "Vendor Usage", slug: organizationId },
+  });
   await prisma.product.create({
     data: {
       id: productId,
-      teamId,
+      organizationId,
       url: "https://product.example",
       name: "Product",
       competitors: [],
@@ -78,7 +80,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.providerUsage.deleteMany({ where: { operation } });
   await prisma.signalQuery.deleteMany({ where: { id: queryId } });
-  await prisma.team.deleteMany({ where: { id: teamId } });
+  await prisma.organization.deleteMany({ where: { id: organizationId } });
   await prisma.$disconnect();
 });
 
@@ -125,7 +127,7 @@ describe("vendor usage on D1 (integration)", () => {
 
   it("stores what a call cost when its product is deleted before the call ends", async () => {
     const { id } = await prisma.product.create({
-      data: { teamId, name: "Deleted", competitors: [], painPoints: [], exclusions: [] },
+      data: { organizationId, name: "Deleted", competitors: [], painPoints: [], exclusions: [] },
     });
     routeFetch(SCRAPE_URL, async () => {
       await prisma.product.delete({ where: { id } });

@@ -1,6 +1,6 @@
 import { authQueryParams, httpStatus, routes } from "@huglead/shared/constants";
 import { postSignInPath, withReturnPath } from "@huglead/shared/utils";
-import { isPossibleTeamSlug } from "@huglead/shared/validators";
+import { isPossibleOrganizationSlug } from "@huglead/shared/validators";
 import { getSessionCookie } from "better-auth/cookies";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -90,8 +90,10 @@ export function proxy(request: NextRequest): NextResponse {
       : signInThenReturn(request, `${pathname}${request.nextUrl.search}`);
   }
 
-  const [, teamSlug = ""] = pathname.split("/");
-  return hasSession && isPossibleTeamSlug(teamSlug) ? NextResponse.next() : notFound(request);
+  const [, organizationSlug = ""] = pathname.split("/");
+  return hasSession && isPossibleOrganizationSlug(organizationSlug)
+    ? NextResponse.next()
+    : notFound(request);
 }
 
 export const config = {

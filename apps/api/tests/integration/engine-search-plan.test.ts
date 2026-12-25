@@ -9,7 +9,7 @@ import { planSearches } from "../../src/engine/profile/plan-searches.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { SignalSources } from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
-import type { ToolTeam } from "../../src/engine/tools/define-tool.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { getProductTool } from "../../src/engine/tools/get-product.tool.js";
 import { setProductTool } from "../../src/engine/tools/set-product.tool.js";
 import { failNextSend, jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
@@ -30,8 +30,8 @@ import {
   memorySource,
   newSignal,
   resetEngine,
+  seedOrganization,
   seedSubscriber,
-  seedTeam,
   storedQuery,
 } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
@@ -59,17 +59,17 @@ const WatchingSchema = z.object({
   competitors: z.array(z.unknown()),
 });
 
-let team: ToolTeam;
+let organization: ToolOrganization;
 
-async function newTeam(name: string): Promise<ToolTeam> {
-  return { teamId: await seedTeam(name), userId: "user-1" };
+async function newOrganization(name: string): Promise<ToolOrganization> {
+  return { organizationId: await seedOrganization(name), userId: "user-1" };
 }
 
 async function startBuild(
   website = "acme.example",
   description?: string,
 ): Promise<EngineMessage[]> {
-  await setProductTool.call(team, { website, description });
+  await setProductTool.call(organization, { website, description });
   return [...sentJobs];
 }
 
@@ -85,17 +85,17 @@ async function redeliver(jobs: readonly EngineMessage[]): Promise<unknown[]> {
 }
 
 async function storedProduct() {
-  const [product] = await storedProducts(team);
+  const [product] = await storedProducts(organization);
 
   if (product === undefined) {
-    throw new Error("The team has no product");
+    throw new Error("The organization has no product");
   }
 
   return product;
 }
 
 async function watching() {
-  const answer = await getProductTool.call(team, {});
+  const answer = await getProductTool.call(organization, {});
   const { competitors, phrases } = WatchingSchema.parse(answer.watching);
 
   return {
@@ -196,7 +196,7 @@ beforeEach(async () => {
   await resetEngine();
   answerScrape(acmePage);
   answerBrands({ "rival.example": { linkedin: "https://linkedin.com/company/rival" } });
-  team = await newTeam("founder");
+  organization = await newOrganization("founder");
 });
 
 afterEach(() => {
@@ -369,7 +369,7 @@ describe("planning searches on D1 (integration)", () => {
     const searchCount = await prisma.signalQuery.count();
     sentJobs.length = 0;
 
-    team = await newTeam("second");
+    organization = await newOrganization("second");
     const plan = vi.fn(async (input: unknown) => {
       const { reddit = [], x = [] } = PlanInputSchema.parse(input).existing_searches;
 
@@ -437,7 +437,7 @@ describe("planning searches on D1 (integration)", () => {
       await repositories.productQuery.drop({ now, productId, queryId });
     }
 
-    await changeProducts(team, { status: "building" });
+    await changeProducts(organization, { status: "building" });
     const plan = vi.fn(async () => ({
       reddit: [
         { phrase: "chase invoices: how do you?", kind: "describing" },
@@ -597,11 +597,13 @@ describe("retrying a build on D1 (integration)", () => {
     const jobs = await startBuild();
 
     await expect(deliverBuild()).resolves.toEqual(RETRIED);
-    await expect(getProductTool.call(team, {})).resolves.toMatchObject({ status: "working" });
+    await expect(getProductTool.call(organization, {})).resolves.toMatchObject({
+      status: "working",
+    });
 
     answerModel(acmeProfile);
     await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
-    await expect(getProductTool.call(team, {})).resolves.toMatchObject({ status: "ready" });
+    await expect(getProductTool.call(organization, {})).resolves.toMatchObject({ status: "ready" });
     await expect(watchedPhrases("x")).resolves.toEqual(["still waiting for payment"]);
   });
 
@@ -612,7 +614,7 @@ describe("retrying a build on D1 (integration)", () => {
     };
     const startAgain = async (description: string) => {
       sentJobs.length = 0;
-      await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
+      await changeProducts(organization, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
       await startBuild("acme.example", description);
     };
     const replaced = ["rival", "twin", "third"];
@@ -650,7 +652,9 @@ describe("retrying a build on D1 (integration)", () => {
       const plans = vi
         .fn<() => Promise<unknown>>()
         .mockImplementationOnce(async () => {
-          await changeProducts(team, { updatedAt: new Date(Date.now() - time.TEN_MINUTES) });
+          await changeProducts(organization, {
+            updatedAt: new Date(Date.now() - time.TEN_MINUTES),
+          });
           await startBuild("acme.example", description);
           return overfullPlan("older");
         })

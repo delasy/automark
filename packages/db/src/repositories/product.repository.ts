@@ -28,7 +28,7 @@ export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonCo
 
 export type ProductCreate = Pick<
   Prisma.ProductUncheckedCreateInput,
-  "description" | "name" | "teamId"
+  "description" | "name" | "organizationId"
 > & { id: string; url: string };
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
@@ -105,8 +105,8 @@ export interface ProductRepositoryParams {
 export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
-  public async createIfTeamHasNone(
-    { description, id, name, teamId, url }: ProductCreate,
+  public async createIfOrganizationHasNone(
+    { description, id, name, organizationId, url }: ProductCreate,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const now = new Date();
@@ -115,9 +115,9 @@ export class ProductRepository {
         "id", "teamId", "url", "name", "description", "competitors", "painPoints", "exclusions",
         "createdAt", "updatedAt"
       )
-      SELECT ${id}, ${teamId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
+      SELECT ${id}, ${organizationId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
         ${now}
-      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "teamId" = ${teamId})
+      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "teamId" = ${organizationId})
       ON CONFLICT DO NOTHING
     `);
 
@@ -132,20 +132,23 @@ export class ProductRepository {
     return row === null ? null : toProduct(row);
   }
 
-  public async findByIdAndTeamId(
+  public async findByIdAndOrganizationId(
     id: string,
-    teamId: string,
+    organizationId: string,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product | null> {
-    const row = await tx.product.findFirst({ where: { id, teamId } });
+    const row = await tx.product.findFirst({ where: { id, organizationId } });
     return row === null ? null : toProduct(row);
   }
 
-  public async listByTeamId(
-    teamId: string,
+  public async listByOrganizationId(
+    organizationId: string,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product[]> {
-    const rows = await tx.product.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
+    const rows = await tx.product.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: "asc" },
+    });
     return rows.map(toProduct);
   }
 

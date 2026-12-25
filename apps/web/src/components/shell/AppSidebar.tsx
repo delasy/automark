@@ -2,19 +2,19 @@
 
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import { routes } from "@huglead/shared/constants";
-import type { TeamDto } from "@huglead/shared/dtos";
+import type { OrganizationDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
 import type { Ref } from "react";
-import { useCanSwitchTeams } from "../../hooks/useTeams";
+import { useCanSwitchOrganizations } from "../../hooks/useOrganizations";
 import { SidebarAccount } from "./SidebarAccount";
 import { SidebarBrand } from "./SidebarBrand";
 import { SidebarNav } from "./SidebarNav";
-import { SidebarTeamSwitcher } from "./SidebarTeamSwitcher";
+import { SidebarOrganizationSwitcher } from "./SidebarOrganizationSwitcher";
 import { SidebarUpdateCards } from "./SidebarUpdateCards";
 import { useSidebarPopover } from "./useSidebarPopover";
 
 interface AppSidebarProps {
-  activeTeam: TeamDto;
+  activeOrganization: OrganizationDto;
   collapsed: boolean;
   mobileOpen: boolean;
   onNavigate: () => void;
@@ -25,14 +25,14 @@ interface AppSidebarProps {
 export const APP_SIDEBAR_ID = "app-sidebar";
 
 export function AppSidebar({
-  activeTeam,
+  activeOrganization,
   collapsed,
   mobileOpen,
   onNavigate,
   ref,
   updateCards,
 }: Readonly<AppSidebarProps>) {
-  const canSwitchTeams = useCanSwitchTeams();
+  const canSwitchOrganizations = useCanSwitchOrganizations();
   const popover = useSidebarPopover(mobileOpen, onNavigate);
 
   return (
@@ -73,27 +73,30 @@ export function AppSidebar({
         role={mobileOpen ? "dialog" : undefined}
         tabIndex={-1}
       >
-        {canSwitchTeams ? (
-          <SidebarTeamSwitcher
-            activeTeam={activeTeam}
+        {canSwitchOrganizations ? (
+          <SidebarOrganizationSwitcher
+            activeOrganization={activeOrganization}
             collapsed={false}
             onNavigate={popover.handleNavigate}
-            onOpenChange={popover.handleTeamOpenChange}
-            open={popover.teamOpen}
+            onOpenChange={popover.handleOrganizationOpenChange}
+            open={popover.organizationOpen}
           />
         ) : (
           <SidebarBrand
-            href={routes.teamHome(activeTeam.slug)}
+            href={routes.organizationHome(activeOrganization.slug)}
             onNavigate={popover.handleNavigate}
           />
         )}
 
         <div
           className="mt-3.5 flex min-h-0 flex-1 flex-col gap-2"
-          inert={mobileOpen && canSwitchTeams && popover.teamOpen}
+          inert={mobileOpen && canSwitchOrganizations && popover.organizationOpen}
         >
           <div className="-mx-1 -mb-1 min-h-0 scrollbar-subtle flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
-            <SidebarNav activeTeam={activeTeam} onNavigate={popover.handleNavigate} />
+            <SidebarNav
+              activeOrganization={activeOrganization}
+              onNavigate={popover.handleNavigate}
+            />
           </div>
           <SidebarUpdateCards cards={updateCards} collapsed={false} />
         </div>

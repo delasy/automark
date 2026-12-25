@@ -1,0 +1,374 @@
+import type { BillingInterval, OrganizationPlan } from "@huglead/storage-values";
+import {
+  BillingIntervalSchema,
+  OrganizationPlanKeySchema,
+  OrganizationPlanStatusSchema,
+  OrganizationRoleSchema,
+} from "@huglead/storage-values";
+import type { Organization as OrganizationRow } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import * as z from "zod";
+import { collectChunked, D1DateSchema } from "../d1-columns.js";
+import { leadsInWindow, type LeadWindow } from "./lead.repository.js";
+import { payingOrganization } from "./live-subscriber.js";
+import { parseRawRows } from "./row-page.js";
+
+export type Organization = OrganizationRow;
+
+export type OrganizationCreate = Prisma.OrganizationCreateManyInput;
+
+export type OrganizationUpdate = Prisma.OrganizationUpdateManyMutationInput;
+
+export type OrganizationWithViewerRole = Prisma.OrganizationGetPayload<{
+  include: { members: { select: { role: true } } };
+}>;
+
+export const organizationAccessSelect = {
+  id: true,
+  subscription: { select: { plan: true, status: true } },
+} satisfies Prisma.OrganizationSelect;
+
+export type OrganizationAccessProjection = Prisma.OrganizationGetPayload<{
+  select: typeof organizationAccessSelect;
+}>;
+
+const OrganizationAccessColumnsSchema = z.object({
+  subscriptionPlan: OrganizationPlanKeySchema.nullable(),
+  subscriptionStatus: OrganizationPlanStatusSchema.nullable(),
+});
+
+type OrganizationAccessColumns = z.infer<typeof OrganizationAccessColumnsSchema>;
+
+function toSubscriptionAccess({
+  subscriptionPlan,
+  subscriptionStatus,
+}: OrganizationAccessColumns): OrganizationAccessProjection["subscription"] {
+  return subscriptionPlan === null || subscriptionStatus === null
+    ? null
+    : { plan: subscriptionPlan, status: subscriptionStatus };
+}
+
+export interface OrganizationMembershipAccess {
+  organization: OrganizationWithViewerRole;
+  access: OrganizationAccessProjection;
+}
+
+const OrganizationColumnsSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  onboardingPlan: OrganizationPlanKeySchema.nullable(),
+  onboardingBillingInterval: BillingIntervalSchema.nullable(),
+  logoKey: z.string().nullable(),
+  previewUsedAt: D1DateSchema.nullable(),
+  createdAt: D1DateSchema,
+  updatedAt: D1DateSchema,
+  deletedAt: D1DateSchema.nullable(),
+});
+
+const organizationColumns = Prisma.sql`
+  t."id", t."name", t."slug", t."onboardingPlan", t."onboardingBillingInterval",
+  t."logoKey", t."previewUsedAt", t."createdAt", t."updatedAt", t."deletedAt"
+`;
+
+const OrganizationMembershipAccessRowsSchema = z.array(
+  OrganizationColumnsSchema.extend({
+    memberRole: OrganizationRoleSchema,
+    ...OrganizationAccessColumnsSchema.shape,
+  }),
+);
+
+type OrganizationMembershipAccessRow = z.infer<
+  typeof OrganizationMembershipAccessRowsSchema
+>[number];
+
+function toOrganizationMembershipAccess(
+  row: OrganizationMembershipAccessRow,
+): OrganizationMembershipAccess {
+  const { memberRole, subscriptionPlan, subscriptionStatus, ...organization } = row;
+
+  return {
+    organization: { ...organization, members: [{ role: memberRole }] },
+    access: {
+      id: organization.id,
+      subscription: toSubscriptionAccess({ subscriptionPlan, subscriptionStatus }),
+    },
+  };
+}
+
+const organizationCapAccessSelect = {
+  id: true,
+  subscription: {
+    select: { plan: true, status: true, pendingPlan: true, pendingEffectiveAt: true },
+  },
+} satisfies Prisma.OrganizationSelect;
+
+export type OrganizationCapAccessProjection = Prisma.OrganizationGetPayload<{
+  select: typeof organizationCapAccessSelect;
+}>;
+
+export type OrganizationWithViewerAccess = Prisma.OrganizationGetPayload<{
+  include: {
+    members: { select: { role: true } };
+    subscription: { select: { plan: true; status: true } };
+  };
+}>;
+
+export interface OrganizationsWithViewerAccess {
+  lastOrganizationId: string | null;
+  organizations: OrganizationWithViewerAccess[];
+}
+
+const OrganizationWithViewerAccessRowSchema = OrganizationColumnsSchema.extend({
+  memberRole: OrganizationRoleSchema,
+  ...OrganizationAccessColumnsSchema.shape,
+  viewerLastOrganizationId: z.string().nullable(),
+});
+
+type OrganizationWithViewerAccessRow = z.infer<typeof OrganizationWithViewerAccessRowSchema>;
+
+function toOrganizationWithViewerAccess(
+  row: OrganizationWithViewerAccessRow,
+): OrganizationWithViewerAccess {
+  const {
+    memberRole,
+    subscriptionPlan,
+    subscriptionStatus,
+    viewerLastOrganizationId: _viewerLastOrganizationId,
+    ...organization
+  } = row;
+
+  return {
+    ...organization,
+    members: [{ role: memberRole }],
+    subscription: toSubscriptionAccess({ subscriptionPlan, subscriptionStatus }),
+  };
+}
+
+export interface OrganizationDelegate {
+  count(args: { where: { slug: string; deletedAt: null; id?: { not: string } } }): Promise<number>;
+  create(args: {
+    data: Prisma.OrganizationCreateInput | Prisma.OrganizationUncheckedCreateInput;
+  }): Promise<OrganizationRow>;
+  findFirst<T extends Prisma.OrganizationFindFirstArgs>(
+    args: Prisma.SelectSubset<T, Prisma.OrganizationFindFirstArgs>,
+  ): Promise<Prisma.OrganizationGetPayload<T> | null>;
+  findMany<T extends Prisma.OrganizationFindManyArgs>(
+    args?: Prisma.SelectSubset<T, Prisma.OrganizationFindManyArgs>,
+  ): Promise<Array<Prisma.OrganizationGetPayload<T>>>;
+  update(args: {
+    where: { id: string };
+    data: Prisma.OrganizationUpdateInput;
+  }): Promise<OrganizationRow>;
+  updateMany(args: {
+    where: Prisma.OrganizationWhereInput;
+    data: Prisma.OrganizationUpdateManyMutationInput | Prisma.OrganizationUncheckedUpdateManyInput;
+  }): Promise<{ count: number }>;
+}
+
+export interface OrganizationRepositoryParams {
+  organization: OrganizationDelegate;
+  $executeRaw(query: Prisma.Sql): Promise<number>;
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
+}
+
+export class OrganizationRepository {
+  public constructor(private readonly prisma: OrganizationRepositoryParams) {}
+
+  public async create(
+    data: OrganizationCreate,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<Organization> {
+    return tx.organization.create({ data });
+  }
+
+  public async createForOwnerWithinLimit(
+    data: OrganizationCreate & { id: string },
+    userId: string,
+    limit: number,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<Organization | null> {
+    const inserted = await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "team" ("id", "name", "slug", "createdByUserId", "createdAt", "updatedAt")
+      SELECT ${data.id}, ${data.name}, ${data.slug}, ${userId}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      WHERE (
+        SELECT count(*) FROM "team_member" membership
+        JOIN "team" existing ON existing."id" = membership."teamId"
+        WHERE membership."userId" = ${userId} AND existing."deletedAt" IS NULL
+      ) < ${limit}
+      ON CONFLICT DO NOTHING
+    `);
+
+    return inserted === 0 ? null : this.findById(data.id, tx);
+  }
+
+  public async findById(
+    id: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<Organization | null> {
+    const row = await tx.organization.findFirst({ where: { id, deletedAt: null } });
+    return row;
+  }
+
+  public async findCapAccessById(
+    id: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<OrganizationCapAccessProjection | null> {
+    const row = await tx.organization.findFirst({
+      where: { id, deletedAt: null },
+      select: organizationCapAccessSelect,
+    });
+
+    return row;
+  }
+
+  public async findMembershipAccess(
+    organizationId: string,
+    userId: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<OrganizationMembershipAccess | null> {
+    const rows = await tx.$queryRaw<unknown>(Prisma.sql`
+      SELECT ${organizationColumns},
+        m."role" AS "memberRole",
+        s."plan" AS "subscriptionPlan", s."status" AS "subscriptionStatus"
+      FROM "team" t
+      JOIN "team_member" m ON m."teamId" = t."id" AND m."userId" = ${userId}
+      LEFT JOIN "team_subscription" s ON s."teamId" = t."id"
+      WHERE t."id" = ${organizationId} AND t."deletedAt" IS NULL
+      LIMIT 1
+    `);
+    const parsed = OrganizationMembershipAccessRowsSchema.safeParse(rows);
+
+    if (!parsed.success) {
+      throw new Error(`findMembershipAccess returned unexpected rows: ${parsed.error.message}`);
+    }
+
+    const [row] = parsed.data;
+    return row === undefined ? null : toOrganizationMembershipAccess(row);
+  }
+
+  public async isMemberBySlug(
+    slug: string,
+    userId: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const row = await tx.organization.findFirst({
+      where: { slug, deletedAt: null, members: { some: { userId } } },
+      select: { id: true },
+    });
+
+    return row !== null;
+  }
+
+  public async listForUser(
+    userId: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<OrganizationWithViewerRole[]> {
+    const rows = await tx.organization.findMany({
+      where: { deletedAt: null, members: { some: { userId } } },
+      orderBy: { createdAt: "desc" },
+      include: { members: { where: { userId }, select: { role: true }, take: 1 } },
+    });
+
+    return rows;
+  }
+
+  public async listWithAccessAndLastOrganizationForUser(
+    userId: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<OrganizationsWithViewerAccess> {
+    const rows = await tx.$queryRaw<unknown>(Prisma.sql`
+      SELECT ${organizationColumns},
+        m."role" AS "memberRole",
+        s."plan" AS "subscriptionPlan", s."status" AS "subscriptionStatus",
+        u."lastTeamId" AS "viewerLastOrganizationId"
+      FROM "team_member" m
+      JOIN "team" t ON t."id" = m."teamId"
+      LEFT JOIN "team_subscription" s ON s."teamId" = t."id"
+      LEFT JOIN "user" u ON u."id" = m."userId"
+      WHERE m."userId" = ${userId} AND t."deletedAt" IS NULL
+      ORDER BY t."createdAt" DESC
+    `);
+    const parsed = parseRawRows(
+      "listWithAccessAndLastOrganizationForUser",
+      OrganizationWithViewerAccessRowSchema,
+      rows,
+    );
+
+    return {
+      lastOrganizationId: parsed[0]?.viewerLastOrganizationId ?? null,
+      organizations: parsed.map(toOrganizationWithViewerAccess),
+    };
+  }
+
+  public async setOnboardingPlan(
+    id: string,
+    plan: OrganizationPlan,
+    interval: BillingInterval,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<Organization> {
+    return tx.organization.update({
+      where: { id },
+      data: { onboardingPlan: plan, onboardingBillingInterval: interval },
+    });
+  }
+
+  public async countActiveBySlug(
+    slug: string,
+    excludeOrganizationId: string | undefined,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<number> {
+    return tx.organization.count({
+      where: {
+        slug,
+        deletedAt: null,
+        ...(excludeOrganizationId === undefined ? {} : { id: { not: excludeOrganizationId } }),
+      },
+    });
+  }
+
+  public async listActiveSlugsIn(
+    slugs: string[],
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    if (slugs.length === 0) {
+      return [];
+    }
+
+    const rows = await collectChunked(slugs, async (chunk) =>
+      tx.organization.findMany({
+        where: { slug: { in: chunk }, deletedAt: null },
+        select: { slug: true },
+      }),
+    );
+
+    return rows.map((row) => row.slug);
+  }
+
+  public async listPayingIdsWithLeads(
+    window: LeadWindow,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await tx.organization.findMany({
+      where: { ...payingOrganization, leads: { some: leadsInWindow(window) } },
+      select: { id: true },
+    });
+
+    return rows.map(({ id }) => id);
+  }
+
+  public async update(
+    id: string,
+    data: OrganizationUpdate,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<Organization> {
+    return tx.organization.update({ where: { id }, data });
+  }
+
+  public async softDelete(
+    id: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.organization.update({ where: { id }, data: { deletedAt: new Date() } });
+  }
+}

@@ -6,7 +6,7 @@ import { TEST_USERS } from "../src/constants.js";
 import { anyRemoteD1VariableSet, env, REMOTE_D1_VARIABLES } from "../src/env.js";
 import { disconnectDatabase, prisma } from "../src/node.js";
 import { upsertCredentialAccount } from "../src/seed/credential-account.js";
-import { ensurePersonalTeam } from "../src/seed/personal-team.js";
+import { ensurePersonalOrganization } from "../src/seed/personal-organization.js";
 
 const auth = betterAuth({
   baseURL: "http://localhost",
@@ -53,7 +53,7 @@ async function seedTestUsers(): Promise<void> {
     });
 
     await upsertCredentialAccount(prisma, user.id, passwordHash);
-    await ensurePersonalTeam(prisma, user.id, user.name);
+    await ensurePersonalOrganization(prisma, user.id, user.name);
 
     console.log(`Seeded ${testUser.email}`);
   }

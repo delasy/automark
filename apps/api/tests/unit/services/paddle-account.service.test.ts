@@ -1,4 +1,4 @@
-import type { BillingAddress, PaddleAddress, Team, User } from "@huglead/db";
+import type { BillingAddress, Organization, PaddleAddress, User } from "@huglead/db";
 import { errors, httpStatus } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockDeep } from "vitest-mock-extended";
@@ -7,19 +7,22 @@ import type { PaddleProvider } from "../../../src/lib/payments/paddle-provider.j
 const { mockRepositories, mockReportError } = vi.hoisted(() => ({
   mockReportError: vi.fn(),
   mockRepositories: {
-    team: {
-      findById: vi.fn<(id: string) => Promise<Team | null>>(),
+    organization: {
+      findById: vi.fn<(id: string) => Promise<Organization | null>>(),
     },
     billingAddress: {
-      findByTeam: vi.fn<(teamId: string) => Promise<BillingAddress | null>>(),
+      findByOrganization: vi.fn<(organizationId: string) => Promise<BillingAddress | null>>(),
     },
     user: {
       findById: vi.fn<(id: string) => Promise<User | null>>(),
       setPaddleCustomerId: vi.fn<(id: string, customerId: string) => Promise<User>>(),
     },
     paddleAddress: {
-      findByUserAndTeam: vi.fn<(userId: string, teamId: string) => Promise<PaddleAddress | null>>(),
-      set: vi.fn<(userId: string, teamId: string, addressId: string) => Promise<PaddleAddress>>(),
+      findByUserAndOrganization:
+        vi.fn<(userId: string, organizationId: string) => Promise<PaddleAddress | null>>(),
+      set: vi.fn<
+        (userId: string, organizationId: string, addressId: string) => Promise<PaddleAddress>
+      >(),
     },
   },
 }));
@@ -47,7 +50,7 @@ const baseUser: User = {
   email: "buyer@example.com",
   emailVerified: true,
   image: null,
-  lastTeamId: null,
+  lastOrganizationId: null,
   paddleCustomerId: "ctm_1",
   trialUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
@@ -68,7 +71,7 @@ const buyer = { id: "u_1", email: "buyer@example.com", name: "Buyer" };
 
 const baseAddress: BillingAddress = {
   id: "ba_1",
-  teamId: "t_1",
+  organizationId: "t_1",
   name: "Huglead Inc",
   country: "US",
   line1: "1 Market St",
@@ -83,7 +86,7 @@ const baseAddress: BillingAddress = {
 const baseMapping: PaddleAddress = {
   id: "pa_1",
   userId: "u_1",
-  teamId: "t_1",
+  organizationId: "t_1",
   paddleAddressId: "add_1",
   createdAt: new Date("2026-05-26T00:00:00.000Z"),
   updatedAt: new Date("2026-05-26T00:00:00.000Z"),
@@ -93,7 +96,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("reuses the buyer's customer and mapped address, and refreshes the address", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "buyer@example.com" });
 
     const result = await new PaddleAccountService(paddle).ensureCustomerAndAddress(
@@ -119,7 +122,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("provisions a Paddle customer and address when the buyer has neither", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce({ ...baseUser, paddleCustomerId: null });
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(null);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(null);
     paddle.createCustomer.mockResolvedValueOnce("ctm_new");
     paddle.createAddress.mockResolvedValueOnce("add_new");
 
@@ -145,7 +148,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("patches the Paddle customer email when it drifted from the buyer's email", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "old@example.com" });
 
     await new PaddleAccountService(paddle).ensureCustomerAndAddress(buyer, "t_1", baseAddress);
@@ -156,7 +159,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("leaves the customer email alone when it differs from the buyer's only in case", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "Buyer@Example.com" });
 
     await new PaddleAccountService(paddle).ensureCustomerAndAddress(buyer, "t_1", baseAddress);
@@ -167,7 +170,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("recreates the customer when the stored id no longer exists in Paddle", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockResolvedValueOnce(null);
     paddle.createCustomer.mockResolvedValueOnce("ctm_recreated");
 
@@ -190,7 +193,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("reuses an existing Paddle customer found by email on a create conflict", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce({ ...baseUser, paddleCustomerId: null });
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.createCustomer.mockRejectedValueOnce(new PaddleProviderError("conflict", "exists"));
     paddle.findCustomerByEmail.mockResolvedValueOnce({
       id: "ctm_found",
@@ -244,7 +247,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
   it("maps a Paddle failure while saving the address to a 502", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "buyer@example.com" });
     paddle.updateAddress.mockRejectedValueOnce(
       new PaddleProviderError("rate_limited", "slow down"),
@@ -273,7 +276,7 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
     const paddle = makeProvider();
     const unexpected = new Error("boom");
     mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
-    mockRepositories.paddleAddress.findByUserAndTeam.mockResolvedValueOnce(baseMapping);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
     paddle.getCustomer.mockRejectedValueOnce(unexpected);
 
     await expect(

@@ -1,0 +1,24 @@
+model OrganizationInvite {
+  id             String           @id @default(uuid())
+  organizationId String           @map("teamId")
+  email          String
+  role           OrganizationRole
+  token          String           @unique
+  invitedById    String
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  lastSentAt     DateTime         @default(now())
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+
+  invitedBy    User         @relation("OrganizationInviteInvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email], where: { acceptedAt: null }, map: "team_invite_team_email_pending_key")
+
+  @@index([email], where: { acceptedAt: null }, map: "team_invite_email_pending_idx")
+
+  @@index([organizationId])
+  @@index([invitedById])
+  @@map("team_invite")
+}

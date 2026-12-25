@@ -24,8 +24,8 @@ const MESSAGES = { reply: written("Our reply"), direct: written("Our direct mess
 const READY = { status: "ready", channel: "reply", messages: MESSAGES } as const;
 const ZERO_WIDTH_SPACE = "\u200B";
 
-async function record({ teamId }: Subscriber, ...outcomes: object[]): Promise<ToolResult> {
-  return recordOutcomesTool.call({ teamId, userId: "user-1" }, { outcomes });
+async function record({ organizationId }: Subscriber, ...outcomes: object[]): Promise<ToolResult> {
+  return recordOutcomesTool.call({ organizationId, userId: "user-1" }, { outcomes });
 }
 
 async function eventsOf(leadId: string) {

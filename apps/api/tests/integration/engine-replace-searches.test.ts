@@ -263,10 +263,13 @@ describe("replacing dead searches on D1 (integration)", () => {
     await expect(watched(product)).resolves.toEqual(["orbit fresh", "orbit late"]);
   });
 
-  it("gives a search at least six more days after its team was away for a day", async () => {
+  it("gives a search at least six more days after its organization was away for a day", async () => {
     const product = await seedReadySubscriber("founder");
     const setStatus = async (status: "active" | "canceled") =>
-      prisma.teamSubscription.update({ where: { teamId: product.teamId }, data: { status } });
+      prisma.organizationSubscription.update({
+        where: { organizationId: product.organizationId },
+        data: { status },
+      });
     await watch(product, "orbit login");
     const plan = plannerOf("orbit fresh");
 

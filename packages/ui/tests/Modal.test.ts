@@ -37,7 +37,10 @@ function NestedProbe({ onCloseInner, onCloseOuter }: Readonly<NestedProbeProps>)
   });
 
   return createElement(Modal, {
-    children: [createElement("span", { id: "outer", key: "title" }, "Team settings"), inner],
+    children: [
+      createElement("span", { id: "outer", key: "title" }, "Organization settings"),
+      inner,
+    ],
     labelledBy: "outer",
     onClose: onCloseOuter,
   });
@@ -123,12 +126,12 @@ describe("Modal in a UiScope with a portal container", () => {
   function frameOnPage(): HTMLElement {
     const page = document.createElement("p");
     page.id = "page";
-    page.textContent = "Your team's workspace";
+    page.textContent = "Your organization's workspace";
 
     const frame = document.createElement("div");
     const app = document.createElement("div");
     app.id = "app";
-    app.textContent = "Give the team a task";
+    app.textContent = "Give the organization a task";
     frame.append(app);
 
     document.body.append(page, frame);
@@ -145,7 +148,7 @@ describe("Modal in a UiScope with a portal container", () => {
 
   function scoped(frame: HTMLElement): ReturnType<typeof createElement> {
     return createElement(UiScopeProvider, {
-      children: popup("Do this in your own team"),
+      children: popup("Do this in your own organization"),
       portalContainer: frame,
     });
   }
@@ -165,7 +168,7 @@ describe("Modal in a UiScope with a portal container", () => {
     render(
       createElement(UiScopeProvider, {
         children: createElement(Modal, {
-          children: createElement("span", { id: "title" }, "Do this in your own team"),
+          children: createElement("span", { id: "title" }, "Do this in your own organization"),
           labelledBy: "title",
           onClose,
         }),
@@ -201,7 +204,7 @@ describe("Modal in a UiScope with a portal container", () => {
 
   it("outside a scope, opens on the page body, blocks the page and locks its scroll", () => {
     const frame = frameOnPage();
-    render(popup("Team settings"));
+    render(popup("Organization settings"));
 
     expect(frame.contains(byId("title"))).toBe(false);
     expect(byId("page").hasAttribute("inert")).toBe(true);

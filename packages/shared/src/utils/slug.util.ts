@@ -1,6 +1,6 @@
-import { isReservedTeamSlug, team } from "../constants/team.constant.js";
+import { isReservedOrganizationSlug, organization } from "../constants/organization.constant.js";
 
-const { MAX_LENGTH, MIN_LENGTH } = team.slug;
+const { MAX_LENGTH, MIN_LENGTH } = organization.slug;
 const RANDOM_LENGTH = 8;
 
 export function slugFromName(name: string): string {
@@ -13,7 +13,7 @@ export function slugFromName(name: string): string {
     .slice(0, MAX_LENGTH)
     .replace(/-$/, "");
 
-  return slug.length < MIN_LENGTH || isReservedTeamSlug(slug)
-    ? `team-${crypto.randomUUID().slice(0, RANDOM_LENGTH)}`
+  return slug.length < MIN_LENGTH || isReservedOrganizationSlug(slug)
+    ? `org-${crypto.randomUUID().slice(0, RANDOM_LENGTH)}`
     : slug;
 }

@@ -151,14 +151,14 @@ describe("EmailService against the resend emulator (integration, emulators)", ()
     expectBodiesToCarry(email, [newEmail, emails.support]);
   });
 
-  it("sendTeamInvite delivers the invite's accept link, team, inviter and role", async () => {
+  it("sendOrganizationInvite delivers the invite's accept link, organization, inviter and role", async () => {
     const token = randomUUID();
 
     const email = await deliveredBy(() =>
-      emailService.sendTeamInvite({
+      emailService.sendOrganizationInvite({
         toEmail: resend.recipient,
         token,
-        teamName: "Emulated Builders",
+        organizationName: "Emulated Builders",
         inviterName: "Ada Emulated",
         role: "member",
       }),

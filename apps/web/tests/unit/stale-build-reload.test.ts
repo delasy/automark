@@ -16,7 +16,7 @@ const MISSING_EXPORT_ERROR: ErrorShape = {
 const STALE_BUILD_ERRORS: readonly ErrorShape[] = [
   CHUNK_LOAD_ERROR,
   MISSING_EXPORT_ERROR,
-  { message: "useTeamPlan is not a function", name: "TypeError" },
+  { message: "useOrganizationPlan is not a function", name: "TypeError" },
 ];
 const OTHER_ERRORS: readonly ErrorShape[] = [
   { message: "Something broke on the page", name: "Error" },

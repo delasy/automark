@@ -2,11 +2,11 @@ import { prisma } from "@huglead/db";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
-import { type Tool, ToolError, type ToolTeam } from "../../src/engine/tools/define-tool.js";
+import { type Tool, ToolError, type ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { loadTools } from "../../src/engine/tools/registry.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { resetEngine } from "../helpers/engine-source.js";
-import { removeSeededTeams, seedPaidTeam } from "../helpers/team-roster.js";
+import { removeSeededOrganizations, seedPaidOrganization } from "../helpers/organization-roster.js";
 import {
   seedToolWorkspace,
   toolInputs,
@@ -20,7 +20,7 @@ const checks = (await loadTools()).flatMap((tool) =>
   idFieldsOf(tool).map((field) => ({ field, name: tool.name, tool })),
 );
 
-let member: ToolTeam;
+let member: ToolOrganization;
 let mine: ToolWorkspace;
 let theirs: ToolWorkspace;
 
@@ -67,10 +67,12 @@ async function allRows() {
 
 beforeAll(async () => {
   await resetEngine();
-  const [team, other] = await Promise.all([seedPaidTeam(), seedPaidTeam()]);
-  member = { teamId: team.teamId, userId: team.member.id };
-  mine = await seedToolWorkspace(team.teamId, "Acme", "https://acme.example", ["acme.example"]);
-  theirs = await seedToolWorkspace(other.teamId, "Ledgerly", "https://ledgerly.example", [
+  const [organization, other] = await Promise.all([seedPaidOrganization(), seedPaidOrganization()]);
+  member = { organizationId: organization.organizationId, userId: organization.member.id };
+  mine = await seedToolWorkspace(organization.organizationId, "Acme", "https://acme.example", [
+    "acme.example",
+  ]);
+  theirs = await seedToolWorkspace(other.organizationId, "Ledgerly", "https://ledgerly.example", [
     "ledgerly.example",
   ]);
   sentJobs.length = 0;
@@ -78,7 +80,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await resetEngine();
-  await removeSeededTeams();
+  await removeSeededOrganizations();
   await prisma.$disconnect();
 });
 
@@ -94,7 +96,7 @@ describe("tools that take an id (integration)", () => {
   });
 
   it.each(checks)(
-    "$name answers a $field of another team as one that does not exist, and changes nothing",
+    "$name answers a $field of another organization as one that does not exist, and changes nothing",
     async ({ field, tool }) => {
       const before = await allRows();
       const foreignId = field.startsWith("lead") ? theirs.leadId : theirs.product.id;
