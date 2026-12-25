@@ -1,0 +1,66 @@
+apps/api/tests/integration/mcp-host.test.ts
+  s_91ca1b21a2b587::t_991188cade5ce5 1-251,253-297
+  s_91ca1b21a2b587::t_25b1b928860308 252
+apps/api/src/middlewares/mcp-host.middleware.ts
+  s_91ca1b21a2b587::t_4a86092d381784 1-22
+.github/workflows/main.yml
+  s_057521c6df777f::t_896865538dc297 124,243
+README.md
+  s_057521c6df777f::t_fa05c371f2ec28 6,152
+apps/api/.env.example
+  s_057521c6df777f::t_d97fb76eb2cb9f 21-23
+apps/api/src/app.ts
+  s_057521c6df777f::t_393498484c90e2 20,184,329
+apps/api/src/constants/http-request.constant.ts
+  s_057521c6df777f::t_1f8f57cc35eff8 4
+apps/api/src/constants/oauth-server.constant.ts
+  s_057521c6df777f::t_8d451160581b7e 7-11
+apps/api/src/env.ts
+  s_057521c6df777f::t_830f1c3404d972 55,130
+apps/api/src/lib/auth.ts
+  s_057521c6df777f::t_e1d9583272d223 110
+apps/api/src/mcp/handler.ts
+  s_057521c6df777f::t_fa483b350b6379 14,61
+apps/api/src/middlewares/mcp-token.middleware.ts
+  s_057521c6df777f::t_0ba7808d1a63fe 15
+apps/api/tests/helpers/oauth-client.ts
+  s_057521c6df777f::t_87d69127ee1d9f 37,74
+apps/api/tests/setup.ts
+  s_057521c6df777f::t_454fcc6e340a68 8
+apps/api/tests/unit/env.test.ts
+  s_057521c6df777f::t_274a2e42408425 231-245
+apps/web/tests/unit/clipboard.test.ts
+  s_057521c6df777f::t_cab63f1b88fa10 7
+apps/web/tests/web-servers.ts
+  s_057521c6df777f::t_9b034ba9d061c8 27
+packages/iac/environments/prod/main.tf
+  s_057521c6df777f::t_0e8df4937f0e40 6,27,157
+packages/iac/environments/prod/variables.tf
+  s_057521c6df777f::t_4137c48d51862c 50-55,64
+packages/shared/src/constants/mcp.constant.ts
+  s_057521c6df777f::t_a2361a19f7ec10 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2f1ce44a491cc45dc08c30fcea67b57e9c62d36",
+  "prompts": {},
+  "sessions": {
+    "s_057521c6df777f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c7fa953-62eb-4978-8361-e1a3f62de557",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    },
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
