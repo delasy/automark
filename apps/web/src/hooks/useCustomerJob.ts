@@ -5,15 +5,15 @@ import type { ProductAnalysisDto, ProductDto } from "@huglead/shared/dtos";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
-
-const ONE_AT_A_TIME = { id: "customer-job" } as const;
+import { ONE_SETUP_CHANGE_AT_A_TIME, START_CUSTOMER_KEY } from "./useSaveOnboardingStep";
 
 export function useStartCustomer(organizationId: string) {
   const apiClient = useApiClient();
   const queryClient = useQueryClient();
 
   return useMutation<ProductAnalysisDto>({
-    scope: ONE_AT_A_TIME,
+    mutationKey: START_CUSTOMER_KEY,
+    scope: ONE_SETUP_CHANGE_AT_A_TIME,
     mutationFn: async () => {
       const body = await unwrapJson(
         () =>
@@ -44,7 +44,7 @@ export function useStopCustomer(organizationId: string) {
   const queryClient = useQueryClient();
 
   return useMutation<ProductDto>({
-    scope: ONE_AT_A_TIME,
+    scope: ONE_SETUP_CHANGE_AT_A_TIME,
     mutationFn: async () => {
       const body = await unwrapJson(
         () =>

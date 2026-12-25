@@ -622,7 +622,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
       description: "Chases invoices",
       name: "other.example",
       offer: "",
-      onboardingStep: "payment",
+      onboardingStep: "address",
       status: "building",
       url: "https://other.example",
     });
@@ -766,6 +766,7 @@ describe("PreviewService.startCustomer, on D1 (integration)", () => {
     expect(outcome).toEqual({ product: building, status: "started" });
     expect(building).toEqual({
       ...product,
+      onboardingStep: "customer",
       status: "building",
       updatedAt: building?.updatedAt,
     });

@@ -1,4 +1,5 @@
 import { type Product, repositories } from "@huglead/db";
+import { defaultTrackedEvents } from "@huglead/shared/constants";
 import * as z from "zod";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
 import { isBuildStalled } from "./build-stalled.js";
@@ -23,14 +24,31 @@ export function askForDescription({ name, url }: Product): string {
     : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
 }
 
-export function profileOf(product: Product) {
+export function companyOf(product: Product) {
   return {
     name: product.name,
+    industry: product.industry,
+    description: product.description,
+    key_features: product.keyFeatures,
+    social_proof: product.socialProof,
+    pain_points: product.painPoints,
+    campaign_goal: product.campaignGoal,
+    tone: product.tone,
+  };
+}
+
+export function targetingOf(product: Product) {
+  return {
     offer: product.offer,
     ideal_customer: product.icp,
-    pain_points: product.painPoints,
+    target_titles: product.targetTitles,
+    target_industries: product.targetIndustries,
+    target_locations: product.targetLocations,
+    target_company_types: product.targetCompanyTypes,
+    target_company_sizes: product.targetCompanySizes,
     exclusions: product.exclusions,
-    voice: product.voice,
+    tracked_events: product.trackedEvents ?? defaultTrackedEvents,
+    keywords: product.keywords,
     competitors: product.competitors.map(({ domain, linkedinUrl, name, xHandle }) => ({
       name,
       domain,
@@ -38,6 +56,25 @@ export function profileOf(product: Product) {
       x_handle: xHandle,
     })),
   };
+}
+
+export function profileOf(product: Product) {
+  const { competitors, exclusions, ideal_customer, offer } = targetingOf(product);
+  const { name, pain_points } = companyOf(product);
+
+  return {
+    name,
+    offer,
+    ideal_customer,
+    pain_points,
+    exclusions,
+    voice: product.voice,
+    competitors,
+  };
+}
+
+export function wholeProfileOf(product: Product) {
+  return { ...companyOf(product), voice: product.voice, ...targetingOf(product) };
 }
 
 async function watchedBy({ competitors, id }: Product) {
@@ -99,7 +136,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         status,
         product_id,
         website,
-        profile: profileOf(product),
+        profile: wholeProfileOf(product),
         watching: await watchedBy(product),
         next_step:
           "Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. The first leads come through list_leads.",
@@ -109,7 +146,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         status,
         product_id,
         website,
-        profile: profileOf(product),
+        profile: wholeProfileOf(product),
         watching: await watchedBy(product),
         next_step: "Tell the founder that no new leads arrive while the product is paused.",
       };

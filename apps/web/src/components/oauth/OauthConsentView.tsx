@@ -4,7 +4,6 @@ import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import { Button, Text } from "@huglead/ui";
-import { useState } from "react";
 import { useConsentDecision } from "../../hooks/useConsentDecision";
 import { useMisclickGuard } from "../../hooks/useMisclickGuard";
 import { useSwitchAccount } from "../../hooks/useSwitchAccount";
@@ -18,21 +17,18 @@ import { Note } from "../Note";
 interface OauthConsentViewProps {
   assistantName: string;
   email: string;
-  hasActivePlan: boolean;
   request: ConsentRequest;
 }
 
 export function OauthConsentView({
   assistantName,
   email,
-  hasActivePlan,
   request,
 }: Readonly<OauthConsentViewProps>) {
   const decision = useConsentDecision();
   const { isSwitching, switchAccount } = useSwitchAccount(
     withReturnPath(routes.login, request.restartPath),
   );
-  const [payingLater, setPayingLater] = useState(false);
   const isBusy = decision.isSending || isSwitching;
 
   if (decision.isExpired) {
@@ -61,20 +57,12 @@ export function OauthConsentView({
         }
       />
 
-      {hasActivePlan || payingLater ? (
-        <ConsentQuestion
-          isAllowing={decision.isAllowing}
-          isBusy={isBusy}
-          onDecide={decision.decide}
-          returnsTo={request.returnsTo}
-        />
-      ) : (
-        <CheckoutOffer
-          isBusy={isBusy}
-          onPayLater={() => setPayingLater(true)}
-          restartPath={request.restartPath}
-        />
-      )}
+      <ConsentQuestion
+        isAllowing={decision.isAllowing}
+        isBusy={isBusy}
+        onDecide={decision.decide}
+        returnsTo={request.returnsTo}
+      />
     </InviteShell>
   );
 }
@@ -129,37 +117,6 @@ function ConsentQuestion({
           variant="outline"
         >
           Cancel
-        </Button>
-      </div>
-    </>
-  );
-}
-
-interface CheckoutOfferProps {
-  isBusy: boolean;
-  onPayLater: () => void;
-  restartPath: string;
-}
-
-function CheckoutOffer({ isBusy, onPayLater, restartPath }: Readonly<CheckoutOfferProps>) {
-  return (
-    <>
-      <Note className="mb-4" tone="accent">
-        Huglead needs an active plan to find leads.
-      </Note>
-
-      <div className="flex flex-col gap-2.5">
-        <Button className="w-full" href={withReturnPath(routes.onboarding, restartPath)} size="lg">
-          Continue to checkout
-        </Button>
-        <Button
-          className="w-full"
-          disabled={isBusy}
-          onClick={onPayLater}
-          size="lg"
-          variant="outline"
-        >
-          Connect now, pay later
         </Button>
       </div>
     </>

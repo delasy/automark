@@ -8,6 +8,7 @@ export const toolLoaders: ReadonlyArray<ToolLoader> = [
   async () => (await import("./set-product.tool.js")).setProductTool,
   async () => (await import("./get-product.tool.js")).getProductTool,
   async () => (await import("./update-product.tool.js")).updateProductTool,
+  async () => (await import("./confirm-setup.tool.js")).confirmSetupTool,
   async () => (await import("./update-tracking.tool.js")).updateTrackingTool,
   async () => (await import("./list-leads.tool.js")).listLeadsTool,
   async () => (await import("./get-lead.tool.js")).getLeadTool,

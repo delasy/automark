@@ -1,4 +1,4 @@
-import { e2e } from "@huglead/shared/constants";
+import { e2e, type OnboardingStep } from "@huglead/shared/constants";
 import { OrganizationProductResponseSchema, type ProductDto } from "@huglead/shared/dtos";
 import type { SeedProductE2eBody } from "@huglead/shared/validators";
 import type { APIRequestContext } from "@playwright/test";
@@ -25,4 +25,14 @@ export async function productOf(
   expect(response.ok(), `reading the product failed: ${await response.text()}`).toBe(true);
 
   return OrganizationProductResponseSchema.parse(await response.json()).data;
+}
+
+export async function expectSavedStep(
+  apiRequest: APIRequestContext,
+  organizationId: string,
+  step: OnboardingStep,
+): Promise<void> {
+  await expect
+    .poll(async () => (await productOf(apiRequest, organizationId))?.onboardingStep)
+    .toBe(step);
 }

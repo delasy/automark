@@ -60,7 +60,6 @@ export const updateTrackingTool = defineTool({
       "Give at least one phrase or competitor to add or remove",
     ),
   hints: { readOnly: false, destructive: true },
-  requiresPlan: true,
   handler: async ({ organizationId }, input) =>
     changeProduct(organizationId, input.product_id, async (product) => {
       const { product: changed, skipped } = await changeTracking(product, {

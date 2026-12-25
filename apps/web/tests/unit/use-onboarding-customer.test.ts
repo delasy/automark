@@ -24,8 +24,13 @@ const onFillIn = vi.fn<() => void>();
 
 let customer: OnboardingCustomer;
 
-function Screen() {
+interface ScreenProps {
+  isAskedFor: boolean;
+}
+
+function Screen({ isAskedFor }: Readonly<ScreenProps>) {
   customer = useOnboardingCustomer({
+    isAskedFor,
     onFillIn,
     organizationId: ORGANIZATION_ID,
     product: useStoredProduct(),
@@ -34,10 +39,20 @@ function Screen() {
   return null;
 }
 
-async function openScreen(product: ProductDto, answers: Parameters<typeof createProductApi>[1]) {
+async function openScreen(
+  product: ProductDto,
+  answers: Parameters<typeof createProductApi>[1],
+  isAskedFor = true,
+) {
   const api = createProductApi(product, answers);
 
-  mount(createElement(StrictMode, null, createElement(api.Provider, null, createElement(Screen))));
+  mount(
+    createElement(
+      StrictMode,
+      null,
+      createElement(api.Provider, null, createElement(Screen, { isAskedFor })),
+    ),
+  );
   await settle();
 
   return api;
@@ -71,6 +86,18 @@ afterEach(() => {
 describe("useOnboardingCustomer", () => {
   it("starts the job once, although React runs its effects twice", async () => {
     const api = await openScreen(READY, { [START]: started });
+
+    expect(api.names()).toEqual([START]);
+    expect(customer.problem).toBeNull();
+  });
+
+  it("starts nothing by itself when the person did not ask for it", async () => {
+    const api = await openScreen(READY, { [START]: started }, false);
+
+    expect(api.names()).toEqual([]);
+    expect(customer.problem).toBe("failed");
+
+    await settle(() => customer.retry());
 
     expect(api.names()).toEqual([START]);
     expect(customer.problem).toBeNull();
@@ -139,7 +166,7 @@ describe("useOnboardingCustomer", () => {
     });
 
     expect(api.names()).toEqual([START, STOP, SAVE_STEP]);
-    expect(api.calls.at(-1)?.body).toEqual({ step: "titles" });
+    expect(api.calls.at(-1)?.body).toEqual({ seen: "customer", step: "titles" });
     expect(onFillIn).toHaveBeenCalledOnce();
     expect(customer.problem).toBeNull();
   });

@@ -148,6 +148,22 @@ export function currentOnboardingStep(
   return step === "customer" && hasCustomer(facts) ? "titles" : step;
 }
 
+export function storedStepToOpen(
+  facts: OnboardingFacts,
+  requested: OnboardingStep | null,
+): OnboardingStep | null {
+  const stored = facts.product?.onboardingStep ?? null;
+
+  if (stored === null || requested === null) {
+    return null;
+  }
+
+  const opened = currentOnboardingStep(facts, requested);
+  const isCheckoutLink = CHECKOUT_STEPS.includes(requested) && opened !== "customer";
+
+  return isCheckoutLink || currentOnboardingStep(facts, stored) === opened ? null : stored;
+}
+
 const isStepSkipped: Readonly<Partial<Record<OnboardingStep, StepCheck>>> = {
   customer: hasCustomer,
   leads: ({ product }) => !hasPreview(product),

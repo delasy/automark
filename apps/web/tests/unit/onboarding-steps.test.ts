@@ -10,6 +10,7 @@ import {
   readOnboardingStep,
   stepAfter,
   stepBefore,
+  storedStepToOpen,
   type OnboardingFacts,
 } from "../../src/lib/onboarding-steps";
 
@@ -150,6 +151,31 @@ describe("currentOnboardingStep", () => {
       expect(currentOnboardingStep(saved, "payment")).toBe("address");
     },
   );
+});
+
+describe("storedStepToOpen", () => {
+  const at = (onboardingStep: OnboardingStep, product = WRITTEN) =>
+    facts({ ...product, onboardingStep });
+
+  it.each<[string, OnboardingFacts, OnboardingStep | null, OnboardingStep | null]>([
+    [
+      "an old address while the ideal customer is written",
+      facts(WRITING_CUSTOMER),
+      "website",
+      "customer",
+    ],
+    ["an old address behind the leads", at("leads", PREVIEWED), "profile", "leads"],
+    ["an address past what was cleared", at("goals", WITH_GOALS), "titles", "goals"],
+    ["a checkout link past what was cleared", at("goals", WITH_GOALS), "payment", "goals"],
+    ["the same step", at("titles"), "titles", null],
+    ["two addresses of one step", at("customer"), "titles", null],
+    ["a checkout link", at("leads", PREVIEWED), "payment", null],
+    ["no step in the address", at("titles"), null, null],
+    ["nothing stored", facts(null), "goals", null],
+    ["a finished product", facts(FINISHED), "website", null],
+  ])("opens the stored step or none: %s", (_case, input, requested, step) => {
+    expect(storedStepToOpen(input, requested)).toBe(step);
+  });
 });
 
 describe("the job that is running", () => {

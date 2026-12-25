@@ -130,6 +130,7 @@ export {
 } from "./product-query.repository.js";
 export {
   isOnboarding,
+  isSetUp,
   ProductRepository,
   type Product,
   type ProductCreate,

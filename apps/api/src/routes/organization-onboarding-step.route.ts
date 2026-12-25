@@ -39,6 +39,10 @@ export const organizationOnboardingStepRoute = createRoute({
     },
     [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
+    [httpStatus.CONFLICT]: {
+      content: { "application/json": { schema: ErrorResponseSchema } },
+      description: "Nothing saved, because the stored step is no longer the one the page has seen",
+    },
   },
 });
 
@@ -48,7 +52,7 @@ export const organizationOnboardingStepHandler: RouteHandler<
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
   await requireOrganizationOwner(c, organizationId);
-  await productService.saveOnboardingStep(organizationId, c.req.valid("json").step);
+  await productService.saveOnboardingStep(organizationId, c.req.valid("json"));
 
   return c.json(toSuccessResponseDto(), httpStatus.OK);
 };

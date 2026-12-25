@@ -47,6 +47,7 @@ const TOOLS = [
   { name: "set_product", readOnly: false },
   { name: "get_product", readOnly: true },
   { name: "update_product", readOnly: false },
+  { name: "confirm_setup", readOnly: false },
   { name: "update_tracking", readOnly: false },
   { name: "list_leads", readOnly: true },
   { name: "get_lead", readOnly: true },
@@ -65,7 +66,6 @@ const PROBE = {
   title: "Probe",
   description: "A tool of another feature.",
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
 };
 
 const probeTools = [
@@ -135,6 +135,19 @@ const ORGANIZATION_SLUG_PREFIX = "mcp-test-";
 const ADDRESS = `${env.BASE_URL}/mcp`;
 const ISSUER = `${env.BASE_URL}/api/auth`;
 const RESOURCE_METADATA = `resource_metadata="${env.BASE_URL}/.well-known/oauth-protected-resource/mcp"`;
+const SETUP_TOOLS: readonly ToolName[] = [
+  "get_started",
+  "set_product",
+  "get_product",
+  "update_product",
+  "confirm_setup",
+  "list_leads",
+];
+const UNFINISHED_ANSWER = {
+  plan: "none",
+  checkout_url: `${env.APP_URL}/onboarding`,
+  next_step: expect.stringMatching(/setup is not finished.*get_started/u),
+};
 const UNPAID_ANSWER = {
   plan: "none",
   checkout_url: `${env.APP_URL}/onboarding`,
@@ -293,6 +306,7 @@ function callsWith({ leadId, product }: Workspace): Record<ToolName, Record<stri
     set_product: { website: url, description: "Reminds late payers." },
     get_product: { product_id: id },
     update_product: { product_id: id, voice: "Warm and direct" },
+    confirm_setup: { confirmation: "of-an-earlier-answer" },
     update_tracking: { product_id: id, remove_phrases: ["late invoices"] },
     list_leads: { product_id: id },
     get_lead: { lead_id: leadId },
@@ -316,7 +330,7 @@ async function storedRows(organizationId: string) {
 }
 
 function toolsNamedIn(text: string): string[] {
-  return text.match(/\b(?:get|list|manage|record|set|update)_[a-z_]+\b/gu) ?? [];
+  return text.match(/\b(?:confirm|get|list|manage|record|set|update)_[a-z_]+\b/gu) ?? [];
 }
 
 function afterOneMinute(): void {
@@ -637,15 +651,48 @@ describe("the paywall at the MCP address (integration)", () => {
     }
   }
 
-  it("gives an account without an organization the checkout link, and answers once it has paid", async () => {
+  async function expectOnlySetup(session: McpSession, organizationId?: string): Promise<void> {
+    const calls = {
+      ...callsWith({ leadId: randomUUID(), product: { id: randomUUID(), url: null } }),
+      set_product: { website: "acme.example" },
+      get_product: {},
+      update_product: { voice: "Calm" },
+      list_leads: {},
+    };
+
+    const page = `${env.APP_URL}${organizationId === undefined ? routes.onboarding : routes.onboardingOrganization(organizationId)}`;
+    const unfinished = { ...UNFINISHED_ANSWER, checkout_url: page };
+
+    for (const tool of SETUP_TOOLS) {
+      const answer = await session.answer(tool, calls[tool]);
+
+      expect([tool, answer]).toMatchObject([
+        tool,
+        { plan: "none", status: tool === "set_product" ? "website_to_confirm" : "no_product" },
+      ]);
+      expect(TOOL_NAMES).toEqual(expect.arrayContaining(toolsNamedIn(JSON.stringify(answer))));
+      expect(answer.setup_page).toBe(page);
+    }
+
+    for (const tool of TOOL_NAMES.filter((name) => !SETUP_TOOLS.includes(name))) {
+      expect([tool, await session.answer(tool, calls[tool])]).toEqual([tool, unfinished]);
+    }
+
+    await expect(session.answer("probe_organization")).resolves.toEqual(unfinished);
+  }
+
+  it("lets an account without a plan only set up, and answers everything once it has paid", async () => {
     const person = await founder();
     const session = await mcp.connect(await tokenOf(person));
 
     expect((await session.client.listTools()).tools.length).toBeGreaterThan(0);
-    await expectCheckout(session);
+    await expectOnlySetup(session);
+    await expect(prisma.organizationMember.count({ where: { userId: person.id } })).resolves.toBe(
+      0,
+    );
 
     const organizationId = await ownOrganization(person);
-    await expectCheckout(session);
+    await expectOnlySetup(session, organizationId);
     expect(probedOrganizations).not.toHaveBeenCalled();
 
     await pay(organizationId);
@@ -770,7 +817,7 @@ describe("what a tool sees and says (integration)", () => {
     const { session, organizationId, userId } = await paidFounder();
     await prisma.organizationMember.deleteMany({ where: { organizationId, userId } });
 
-    await expect(session.answer("probe_organization")).resolves.toEqual(UNPAID_ANSWER);
+    await expect(session.answer("probe_organization")).resolves.toEqual(UNFINISHED_ANSWER);
   });
 
   it("parses an input once, so a tool may transform it", async () => {

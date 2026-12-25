@@ -100,7 +100,7 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!api/|_next/|rx(?:/|$)|.*\\.(?:css|ico|jpeg|jpg|js|json|map|png|svg|txt|webmanifest|webp|xml)$).*)",
+        "/((?!api/|_next/|rx(?:/|$)|.*\\.(?:css|ico|jpeg|jpg|js|json|map|md|png|svg|txt|webmanifest|webp|xml)$).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
     {
