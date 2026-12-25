@@ -28,6 +28,8 @@ const PROFILE: ProductUpdate = {
 };
 
 const TARGETING: ProductUpdate = {
+  campaignGoal: "conversations",
+  tone: "direct",
   targetTitles: ["Studio owner", "Creative director"],
   targetIndustries: ["Advertising and marketing", "Design"],
   targetLocations: ["Europe", "United States"],
