@@ -91,6 +91,21 @@ export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("competitor"), domain: z.string().min(1), linkedinUrl: z.url() }),
   z.object({ type: z.literal("followers"), domain: z.string().min(1), xHandle: XHandleSchema }),
+  z.object({
+    type: z.literal("people"),
+    productId: z.string().min(1),
+    event: BuyingEventSchema.extract(["job_change", "decision_maker"]),
+    titles: z.array(z.string().min(1)),
+    industries: z.array(z.string().min(1)),
+    companySizes: z.array(z.string().min(1)),
+    locations: z.array(z.string().min(1)),
+  }),
+  z.object({
+    type: z.literal("jobs"),
+    productId: z.string().min(1),
+    search: z.string().min(1),
+    location: z.string().min(1).nullable(),
+  }),
 ]);
 export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;
 

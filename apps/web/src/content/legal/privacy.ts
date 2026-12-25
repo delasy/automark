@@ -93,5 +93,5 @@ Write to Aaron Delasy at ${emails.privacy}.
 export const PRIVACY_TITLE = "Huglead Privacy Policy";
 export const PRIVACY_PAGE_TITLE = "Privacy Policy · Huglead";
 export const PRIVACY_PAGE_DESCRIPTION =
-  "What Huglead collects about customers and about people whose public posts it finds, how long it is kept and how to be removed.";
+  "What Huglead collects about customers and about people whose public posts or profiles it finds, how long it is kept and how to be removed.";
 export const PRIVACY_LAST_UPDATED = "December 25, 2026";

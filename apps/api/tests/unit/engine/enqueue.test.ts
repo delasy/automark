@@ -25,12 +25,12 @@ afterEach(() => {
 });
 
 describe("enqueue", () => {
-  it("sends each of the eight messages", async () => {
+  it("sends each message", async () => {
     for (const message of allMessages) {
       await enqueue(message);
     }
 
-    expect(allMessages).toHaveLength(8);
+    expect(allMessages).toHaveLength(9);
     expect(sentJobs).toEqual(allMessages);
   });
 

@@ -33,6 +33,10 @@ function searchName(spec: SignalQuery["spec"]): string {
       return `people engaging with ${spec.domain}`;
     case "followers":
       return `new X followers of ${spec.domain}`;
+    case "people":
+      return spec.event === "job_change" ? "people in a new role" : "new decision-makers";
+    case "jobs":
+      return `companies hiring: ${spec.search}`;
   }
 }
 

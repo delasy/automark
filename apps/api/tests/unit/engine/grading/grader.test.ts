@@ -191,22 +191,28 @@ describe("gradeSignals", () => {
       { kind: "hiring", text: "Tern is hiring: Buyer (Porto).", authorHeadline: null },
       { company: "Tern", whyNow: "Tern is hiring: Buyer (Porto)." },
     ],
-  ] as const)("gives %s its own words as the reason and keeps its kind", async (...row) => {
-    const [, fact, stated] = row;
-    answerGrades(() => [
-      gradeFor({ ref: 1 }, { fit: 80, intent: 20, kind: "asking", whyNow: "Wants your product." }),
-    ]);
+  ] as const)(
+    "gives %s its own words as the reason, keeps its kind and never counts it as a named need",
+    async (...row) => {
+      const [, fact, stated] = row;
+      answerGrades(() => [
+        gradeFor(
+          { ref: 1 },
+          { fit: 80, intent: 95, kind: "asking", whyNow: "Wants your product." },
+        ),
+      ]);
 
-    const grades = await grade([{ ...signal, ...fact }]);
+      const grades = await grade([{ ...signal, ...fact }]);
 
-    expect(grades.get("signal-1")).toEqual({
-      ...stated,
-      fit: 80,
-      intent: 20,
-      kind: fact.kind,
-      score: 74,
-    });
-  });
+      expect(grades.get("signal-1")).toEqual({
+        ...stated,
+        fit: 80,
+        intent: 69,
+        kind: fact.kind,
+        score: 74,
+      });
+    },
+  );
 
   it("tells the model about stated facts only when it grades some", async () => {
     const requests = answerGrades();

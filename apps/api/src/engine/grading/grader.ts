@@ -50,6 +50,8 @@ export interface ModelGrade {
   whyNow: string | null;
 }
 
+const { describedNeedIntent } = engineConstants;
+
 const EXAMPLE_TEXT_MAX_LENGTH = 500;
 const MAX_TOKENS = 16_000;
 const LINKS = /(?:[a-z][a-z\d+.-]{0,30}:\/\/|www\.)\S*/gi;
@@ -172,12 +174,13 @@ function namedCompany(company: string, { source, text }: GraderSignal): string |
 }
 
 function toModelGrade(
-  { company: answeredCompany, fit, intent, kind, whyNow }: AnsweredGrade,
+  { company: answeredCompany, fit, intent: answeredIntent, kind, whyNow }: AnsweredGrade,
   signal: GraderSignal,
 ): ModelGrade {
   const isFact = isStatedFact(signal);
   const company =
     isFact && signal.kind === "hiring" ? signal.companyName : namedCompany(answeredCompany, signal);
+  const intent = isFact ? Math.min(answeredIntent, describedNeedIntent - 1) : answeredIntent;
   const [fact = ""] = signal.text.split("\n", 1);
 
   return {

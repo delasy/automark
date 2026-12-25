@@ -38,8 +38,12 @@ export async function areFirstSearchesRunning(
   });
 }
 
-export function watchedCompetitor({ query: { spec } }: ProductQueryWithQuery): string | null {
-  return spec.type === "phrase" ? null : spec.domain;
+export function watchedCompetitor({
+  query: { spec },
+}: {
+  query: Pick<QueryDescription, "spec">;
+}): string | null {
+  return spec.type === "competitor" || spec.type === "followers" ? spec.domain : null;
 }
 
 export function roomIn(

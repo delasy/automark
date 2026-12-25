@@ -45,7 +45,7 @@ export {
 } from "./organization.constant.js";
 export { accessibleSubscriptionStatuses, hugleadPlan } from "./plan.constant.js";
 export type { BillingInterval, HugleadPlanKey } from "./plan.constant.js";
-export { productLimits } from "./product.constant.js";
+export { defaultTrackedEvents, productLimits } from "./product.constant.js";
 export { queryKeys } from "./query-keys.constant.js";
 export type { QueryKey } from "./query-keys.constant.js";
 export { accountQueryParams, authQueryParams, routes } from "./route.constant.js";

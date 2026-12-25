@@ -485,6 +485,7 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     await expect(productOf(await update(chosen))).resolves.toMatchObject({
       trackedEvents: ["job_change", "job_opening"],
     });
+    expect(sentJobs).toEqual([{ type: "events.plan", productId: id }]);
     await expect(productOf(await read())).resolves.toMatchObject({
       trackedEvents: ["job_change", "job_opening"],
     });
