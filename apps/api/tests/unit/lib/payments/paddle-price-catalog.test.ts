@@ -33,7 +33,7 @@ const TTL_MS = 60_000;
 const planPrice: PaddlePriceSummary = {
   id: "pri_plan",
   lookupKey: "organization_month",
-  amountMinor: 10_000,
+  amountMinor: 9900,
   currency: "USD",
   billingCycle: { interval: "month", frequency: 1 },
   trialPeriod: null,
@@ -42,7 +42,8 @@ const planPrice: PaddlePriceSummary = {
   countryPriceCount: 0,
 };
 
-const otherPrice: PaddlePriceSummary = { ...planPrice, id: "pri_other", amountMinor: 9900 };
+const formerPrice: PaddlePriceSummary = { ...planPrice, id: "pri_former", amountMinor: 10_000 };
+const otherPrice: PaddlePriceSummary = { ...planPrice, id: "pri_other", amountMinor: 12_000 };
 
 type CatalogPaddle = ReturnType<
   typeof mockDeep<Pick<PaddleProvider, "isConfigured" | "listPrices">>
@@ -86,6 +87,14 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
   });
 
   it.each([
+    { name: "next to the plan's price", prices: [formerPrice, planPrice], expected: "pri_plan" },
+    { name: "alone", prices: [formerPrice], expected: undefined },
+  ])("never sells the former price listed $name, and reports nothing", async (listed) => {
+    expect(await makeCatalog(makePaddle(listed.prices)).getCheckoutPriceId()).toBe(listed.expected);
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it.each([
     {
       name: "another lookup key",
       price: { ...planPrice, lookupKey: "business_month" },
@@ -123,8 +132,8 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
     },
     {
       name: "another amount",
-      price: { ...planPrice, amountMinor: 9900 },
-      mismatch: "amount is 9900, not 10000",
+      price: { ...planPrice, amountMinor: 12_000 },
+      mismatch: "amount is 12000, not 9900",
     },
     {
       name: "another currency",
@@ -150,7 +159,7 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
     );
   });
 
-  it("only ever answers a price of exactly 100 USD a month without a trial, and reports every other one", async () => {
+  it("only ever sells a price of exactly 99 USD a month without a trial, recognizes the same at the former 100 USD, and reports every other one", async () => {
     const PeriodArb = fc.record({
       interval: fc.constantFrom("day", "week", "month", "year"),
       frequency: fc.integer({ min: 1, max: 3 }),
@@ -163,7 +172,7 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
         "team_year",
         null,
       ),
-      amountMinor: fc.oneof(fc.constant(10_000), fc.integer({ min: 0, max: 20_000 })),
+      amountMinor: fc.oneof(fc.constantFrom(9900, 10_000), fc.integer({ min: 0, max: 20_000 })),
       currency: fc.constantFrom("USD", "EUR"),
       billingCycle: fc.oneof(
         fc.constant({ interval: "month", frequency: 1 }),
@@ -180,12 +189,14 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
         mockReportError.mockClear();
         const prices = drafts.map((draft, index) => ({ ...draft, id: `pri_${index}` }));
 
-        const priceId = await makeCatalog(makePaddle(prices)).getCheckoutPriceId();
+        const catalog = makeCatalog(makePaddle(prices));
+        const priceId = await catalog.getCheckoutPriceId();
+        const reported = reportedPriceIds();
 
-        const sellable = prices.filter(
+        const recognized = prices.filter(
           (price) =>
             (price.lookupKey === "organization_month" || price.lookupKey === "team_month") &&
-            price.amountMinor === 10_000 &&
+            (price.amountMinor === 9900 || price.amountMinor === 10_000) &&
             price.currency === "USD" &&
             price.billingCycle?.interval === "month" &&
             price.billingCycle.frequency === 1 &&
@@ -194,10 +205,14 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
             price.quantityMaximum === 1 &&
             price.countryPriceCount === 0,
         );
-        const others = prices.filter((price) => !sellable.includes(price));
+        const others = prices.filter((price) => !recognized.includes(price));
 
-        expect(priceId).toBe(sellable[0]?.id);
-        expect(reportedPriceIds()).toEqual(others.map(({ id }) => id));
+        expect(priceId).toBe(recognized.find((price) => price.amountMinor === 9900)?.id);
+        expect(reported).toEqual(others.map(({ id }) => id));
+
+        for (const price of prices) {
+          expect(await catalog.isPlanPrice(price.id)).toBe(recognized.includes(price));
+        }
       }),
     );
   });
@@ -239,10 +254,11 @@ describe("PlanPriceCatalog.getCheckoutPriceId", () => {
 });
 
 describe("PlanPriceCatalog.isPlanPrice", () => {
-  it("tells the plan's price from every other price", async () => {
-    const catalog = makeCatalog(makePaddle([otherPrice, planPrice]));
+  it("tells the plan's price, now and before, from every other price", async () => {
+    const catalog = makeCatalog(makePaddle([otherPrice, formerPrice, planPrice]));
 
     expect(await catalog.isPlanPrice("pri_plan")).toBe(true);
+    expect(await catalog.isPlanPrice("pri_former")).toBe(true);
     expect(await catalog.isPlanPrice("pri_other")).toBe(false);
   });
 

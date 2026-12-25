@@ -94,7 +94,7 @@ function addressHeading(page: Page): Locator {
 }
 
 function paymentHeading(page: Page): Locator {
-  return page.getByRole("heading", { name: "Pay $100 a month", exact: true });
+  return page.getByRole("heading", { name: "Pay $99 a month", exact: true });
 }
 
 function confirmingHeading(page: Page): Locator {
