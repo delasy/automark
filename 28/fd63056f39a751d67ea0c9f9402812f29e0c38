@@ -1,0 +1,33 @@
+apps/api/tests/integration/organization-lead-preview.test.ts
+  s_c8ce0f90135e56::t_64cea19e872031 242-266
+  s_c8ce0f90135e56::t_689587ed43d115 241
+apps/api/tests/integration/organization-access-e2e.test.ts
+  s_c8ce0f90135e56::t_ac1508ea909408 189-191
+  s_c8ce0f90135e56::t_64cea19e872031 82-88,154,173-188,192-193
+apps/api/src/services/lead-preview.service.ts
+  s_c8ce0f90135e56::t_64cea19e872031 43
+apps/api/tests/unit/routes/organization-access-e2e.route.test.ts
+  s_c8ce0f90135e56::t_ac1508ea909408 241-246,249-252
+  s_c8ce0f90135e56::t_64cea19e872031 247-248,253-254
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_64cea19e872031 82-85
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_64cea19e872031 20,267-309
+  s_c8ce0f90135e56::t_7fd1d8472bc068 310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28fd63056f39a751d67ea0c9f9402812f29e0c38",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
