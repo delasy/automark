@@ -39,6 +39,12 @@ export function organizationSwitcherRow(scope: Page | Locator, organizationName:
   return area.getByRole("link").filter({ has: page.getByText(organizationName, { exact: true }) });
 }
 
+export function organizationSettingsGear(scope: Page | Locator, organizationName: string): Locator {
+  const area = isPage(scope) ? sidebar(scope) : scope;
+
+  return area.getByRole("link", { name: `${organizationName} settings`, exact: true });
+}
+
 export async function openAccountSettingsFromMenu(
   scope: Page | Locator,
   email: string,
