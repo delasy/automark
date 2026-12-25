@@ -1,0 +1,23 @@
+apps/api/tests/integration/mcp-several-organizations.test.ts
+  s_c8ce0f90135e56::t_271f9150cbd4eb 400-413
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_271f9150cbd4eb 135,137-138,141,148,150-154
+apps/api/src/mcp/choose-organization.ts
+  s_c8ce0f90135e56::t_271f9150cbd4eb 25,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab1340cea80e553915e392d14ec89eefc1e6a41a",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
