@@ -48,8 +48,10 @@ export function chunkBoundParameters<T>(values: readonly T[], parametersPerValue
 export async function collectChunked<TValue, TRow>(
   values: readonly TValue[],
   run: (chunk: TValue[]) => Promise<TRow[]>,
+  parametersPerValue = 1,
 ): Promise<TRow[]> {
-  const pages = await Promise.all(chunkBoundParameters(values).map((chunk) => run(chunk)));
+  const chunks = chunkBoundParameters(values, parametersPerValue);
+  const pages = await Promise.all(chunks.map((chunk) => run(chunk)));
   return pages.flat();
 }
 

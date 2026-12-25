@@ -30,7 +30,10 @@ function firstInterval({ source, spec }: Pick<QueryDescription, "source" | "spec
     case "jobs":
       return engineConstants.eventIntervalMinutes;
     case "followers":
+    case "own_followers":
       return engineConstants.followersIntervalMinutes;
+    case "own_mentions":
+      return engineConstants.ownMentionsIntervalMinutes;
     default:
       return engineConstants.defaultIntervalMinutes[source];
   }

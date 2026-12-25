@@ -172,6 +172,7 @@ export type {
   KeywordSuggestionsResponse,
   MessageTone,
   OrganizationProductResponse,
+  OwnAccountName,
   OwnAccounts,
   ProductAnalysisDto,
   ProductAnalysisResponse,

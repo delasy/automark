@@ -26,6 +26,7 @@ type Ran = Partial<Record<EngineMessageType, UnpaidRun["kind"] | "paid">>;
 
 const { sources } = memorySource();
 const PAID: Ran = {
+  "accounts.sync": "paid",
   "customer.write": "paid",
   "digest.send": "paid",
   "events.plan": "paid",
@@ -42,8 +43,13 @@ const PAID: Ran = {
 };
 const NOTHING: Ran = { "digest.send": "paid" };
 
-function eventSearch(product: Product, type: SignalQuery["spec"]["type"]): SubscribeInput {
+function paidSearch(product: Product, type: SignalQuery["spec"]["type"]): SubscribeInput {
   const { id: productId } = product;
+
+  if (type === "own_mentions") {
+    const spec = { type, productId, xHandle: "orbit" } as const;
+    return { product, source: "x", kind: "engaging_own", spec };
+  }
 
   return type === "jobs"
     ? {
@@ -75,6 +81,7 @@ async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
   };
 
   await consumeEngineBatch(batchOf(...messages.map((job) => delivery(job.type, job))), {
+    "accounts.sync": load,
     "customer.write": load,
     "digest.send": load,
     "events.plan": load,
@@ -106,6 +113,7 @@ async function jobsOf(product: Product): Promise<EngineMessage[]> {
     { type: "searches.extend", productId, round: 2, queryIds: [query.id] },
     { type: "searches.replan", productId, changedAt },
     { type: "events.plan", productId },
+    { type: "accounts.sync", productId },
     {
       type: "targeting.apply",
       productId,
@@ -263,14 +271,14 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
     ]);
   });
 
-  it.each<SignalQuery["spec"]["type"]>(["people", "jobs"])(
+  it.each<SignalQuery["spec"]["type"]>(["people", "jobs", "own_mentions"])(
     "runs no search for %s in a preview, even one that is already there",
     async (type) => {
       const product = await seedUnpaid({
         previewEndsAt: previewTimes.searching(),
         trackedEvents: Object.values(BuyingEvent),
       });
-      const { query } = await subscribeProduct(eventSearch(product, type), new Date());
+      const { query } = await subscribeProduct(paidSearch(product, type), new Date());
       const poll: EngineMessage = { type: "query.poll", queryId: query.id };
       const collect: EngineMessage = { ...poll, type: "query.collect", externalRunId: "run-1" };
 

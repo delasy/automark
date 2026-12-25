@@ -18,7 +18,6 @@ import {
   CompanyProofFields,
 } from "./CompanyProfileFields";
 import { ProfileDraftPanel } from "./ProfileDraftPanel";
-import { SocialAccountFields } from "./SocialAccountFields";
 
 export function CompanyProfileForm({
   canManage,
@@ -108,9 +107,6 @@ export function CompanyProfileForm({
         </AccountSection>
         <AccountSection title="Company">
           <CompanyNameFields control={control} register={register} />
-        </AccountSection>
-        <AccountSection title="Social accounts">
-          <SocialAccountFields control={control} register={register} />
         </AccountSection>
       </ProductSettingsForm>
     </>

@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   companyAddress,
+  confirmedAccounts,
   linkedinCompanyUrl,
   linkedinProfileUrl,
   publicHostName,
@@ -163,5 +164,26 @@ describe("companyAddress", () => {
         },
       ),
     );
+  });
+});
+
+describe("confirmedAccounts", () => {
+  it("leaves out every account the user has not saved", () => {
+    const accounts = {
+      companyLinkedinUrl: ACME,
+      companyXHandle: "acme",
+      personalLinkedinUrl: ADA,
+      personalXHandle: null,
+    };
+
+    expect(
+      confirmedAccounts({ ...accounts, confirmed: ["companyXHandle", "personalXHandle"] }),
+    ).toEqual({ ...accounts, companyLinkedinUrl: null, personalLinkedinUrl: null });
+    expect(confirmedAccounts({ ...accounts, confirmed: [] })).toEqual({
+      companyLinkedinUrl: null,
+      companyXHandle: null,
+      personalLinkedinUrl: null,
+      personalXHandle: null,
+    });
   });
 });

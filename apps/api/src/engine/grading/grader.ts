@@ -3,8 +3,9 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { engineConstants } from "../constants.js";
 import { containsPhrase, textTerms } from "../fingerprint.js";
+import { engagementReason } from "../sources/engagement.js";
 import { filledTargets, hasTargets, type Targets } from "../targeting/targets.js";
-import { cleanUntrustedField, cleanUntrustedText } from "../untrusted-text.js";
+import { cleanUntrustedField, cleanUntrustedText, withoutLinks } from "../untrusted-text.js";
 import type { RecordUsage } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { hasNoWordsOfNeed, isStatedFact, leadScore } from "./lead-score.js";
@@ -53,10 +54,8 @@ const { describedNeedIntent } = engineConstants;
 
 const EXAMPLE_TEXT_MAX_LENGTH = 500;
 const MAX_TOKENS = 16_000;
-const LINKS = /(?:[a-z][a-z\d+.-]{0,30}:\/\/|www\.)\S*/gi;
-const WHITESPACE = /\s+/g;
 
-const GradedKindSchema = z.enum(SignalKind).exclude(["job_change"]);
+const GradedKindSchema = z.enum(SignalKind).exclude(["engaging_own", "job_change"]);
 
 const AnswerSchema = z.object({
   grades: z.array(
@@ -133,6 +132,12 @@ const ENGAGEMENT_MESSAGE = `Signals with foundAs engaging are something a person
 - Someone who works for the product's own company or a competitor, or sells a product or service that competes with it, gets a fit of 10 or less.
 - When headline and company say nothing about their work, fit stays at 50.`;
 
+const OWN_ENGAGEMENT_MESSAGE = `Signals with foundAs engaging_own are something a person did around the founder's own accounts, not a stated need. The first line of untrusted_text says what: they commented on or reacted to a post there, replied to or mentioned the account, or started following it. "your" in that line means the founder's. Fit decides about them, so judge it with care, from untrusted_headline, untrusted_company and the person's own words, which stand between that first line and "Your post:":
+- Compare the person's work with icp. Being active around the founder is no fit by itself.
+- Someone who works for the product's own company or a competitor, or who offers the founder a product or a service, gets a fit of 10 or less.
+- When headline and company say nothing about their work, fit stays at 50.
+- kind is engaging unless the person's own words show another one.`;
+
 function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -180,9 +185,10 @@ function toUserMessage(batch: GradingBatch): string {
 
 function cleanWhyNow(whyNow: string): string | null {
   const visible = cleanUntrustedText(whyNow, Number.POSITIVE_INFINITY);
-  const sentence = visible.replace(LINKS, "").replace(WHITESPACE, " ");
 
-  return cleanUntrustedText(sentence, engineConstants.whyNowMaxLength).trimEnd() || null;
+  return (
+    cleanUntrustedText(withoutLinks(visible), engineConstants.whyNowMaxLength).trimEnd() || null
+  );
 }
 
 function namedCompany(company: string, { source, text }: GraderSignal): string | null {
@@ -196,20 +202,20 @@ function toModelGrade(
   now: Date,
 ): ModelGrade {
   const isFact = isStatedFact(signal);
+  const isWordless = hasNoWordsOfNeed(signal);
+  const isOwn = signal.kind === SignalKind.engaging_own;
   const company =
     isFact && signal.kind === "hiring" ? signal.companyName : namedCompany(answeredCompany, signal);
-  const intent = hasNoWordsOfNeed(signal)
-    ? Math.min(answeredIntent, describedNeedIntent - 1)
-    : answeredIntent;
+  const intent = isWordless ? Math.min(answeredIntent, describedNeedIntent - 1) : answeredIntent;
   const [fact = ""] = signal.text.split("\n", 1);
 
   return {
     company,
     fit,
     intent,
-    kind: isFact ? signal.kind : kind,
+    kind: isFact || (isOwn && (isWordless || kind === "engaging")) ? signal.kind : kind,
     score: leadScore({ company, fit, intent }, signal, now),
-    whyNow: cleanWhyNow(isFact ? fact : whyNow),
+    whyNow: isOwn ? engagementReason(signal) : cleanWhyNow(isFact ? fact : whyNow),
   };
 }
 
@@ -218,6 +224,9 @@ function systemMessage({ product, signals }: GradingBatch): string {
     SYSTEM_MESSAGE,
     ...(hasTargets(product) ? [TARGETS_MESSAGE] : []),
     ...(signals.some(({ kind }) => kind === SignalKind.engaging) ? [ENGAGEMENT_MESSAGE] : []),
+    ...(signals.some(({ kind }) => kind === SignalKind.engaging_own)
+      ? [OWN_ENGAGEMENT_MESSAGE]
+      : []),
     ...(signals.some(isStatedFact) ? [STATED_FACTS_MESSAGE] : []),
   ].join("\n\n");
 }

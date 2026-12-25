@@ -2,6 +2,7 @@
 
 import {
   ArrowLeftIcon,
+  AtSymbolIcon,
   BoltIcon,
   BuildingOffice2Icon,
   ChatBubbleLeftRightIcon,
@@ -33,6 +34,7 @@ interface SidebarSettingsGroupProps {
 const BACK_ICON = <ArrowLeftIcon className="size-4.5 shrink-0" />;
 
 const SECTION_ICONS: Readonly<Record<SettingsSectionId, ReactNode>> = {
+  accounts: <AtSymbolIcon className="size-4.5 shrink-0" />,
   billing: <CreditCardIcon className="size-4.5 shrink-0" />,
   competitors: <ScaleIcon className="size-4.5 shrink-0" />,
   general: <Cog6ToothIcon className="size-4.5 shrink-0" />,

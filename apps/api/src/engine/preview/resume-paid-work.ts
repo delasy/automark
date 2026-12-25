@@ -3,6 +3,7 @@ import { claimPlaces, releasePlaces } from "../../lib/claim-places.js";
 import { enqueue, enqueueAll } from "../enqueue.js";
 import { isBuildStalled } from "../profile/build-stalled.js";
 import { profileConstants } from "../profile/constants.js";
+import { ownSearches } from "../profile/own-searches.js";
 import { reportFailure } from "../report-failure.js";
 import { sendMissedChanges } from "../targeting/missed-changes.js";
 import { previewConstants } from "./constants.js";
@@ -66,6 +67,10 @@ async function continueWithLeads(product: Product): Promise<void> {
 
     if (product.trackedEvents !== null) {
       await enqueue({ type: "events.plan", productId: product.id });
+    }
+
+    if (ownSearches(product).length > 0) {
+      await enqueue({ type: "accounts.sync", productId: product.id });
     }
 
     await sendMissedChanges(product, new Date());

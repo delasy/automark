@@ -3,10 +3,13 @@ import * as z from "zod";
 import { JsonTextSchema } from "../../lib/json-text.js";
 import { hasWords } from "../fingerprint.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
+import { isAccountConfirmed, type OwnQuery, ownTreg, unlessRefused } from "../own-read.js";
+import type { OwnSpec } from "../profile/own-searches.js";
 import { usageRecorder } from "../usage.js";
-import { tregClient } from "../vendors/treg.js";
+import { type TregCaller, tregClient } from "../vendors/treg.js";
 import { usableItems } from "../vendors/vendor-answer.js";
 import type { NewSignal, PollResult } from "./adapter.js";
+import { ownExternalId } from "./engagement.js";
 import { xPostFields } from "./x-post.js";
 
 const ENDPOINT = "getxapi.x.user.followers";
@@ -33,9 +36,16 @@ const RememberedIdsSchema = JsonTextSchema.pipe(z.array(xPostFields.id).min(1))
 type Follower = z.infer<typeof FollowerSchema>;
 type FollowersSpec = Extract<SignalQuery["spec"], { type: "followers" }>;
 
-async function readNewestFollowers(query: SignalQuery, xHandle: string): Promise<Follower[]> {
-  const treg = tregClient(query, usageRecorder({ queryId: query.id }));
+interface FollowersRead {
+  cursor: string | null;
+  toSignal: (follower: Follower, readAt: Date) => NewSignal;
+  treg: TregCaller;
+  xHandle: string;
+}
 
+type FollowersPoll = Pick<PollResult, "cursor" | "signals">;
+
+async function readNewestFollowers(treg: TregCaller, xHandle: string): Promise<Follower[]> {
   try {
     const followers = await treg.request({
       endpoint: ENDPOINT,
@@ -65,16 +75,15 @@ function followedSince(followers: readonly Follower[], remembered: readonly stri
   return above.filter(({ id }) => !known.has(id));
 }
 
-function toFollowSignal(
-  { description, id, name, userName }: Follower,
-  { domain, xHandle }: FollowersSpec,
-  readAt: Date,
+function followSignal(
+  { description, name, userName }: Follower,
+  xHandle: string,
+  follow: Pick<NewSignal, "externalId" | "kind" | "postedAt" | "text">,
 ): NewSignal {
   const profileUrl = `https://x.com/${userName}`;
 
   return {
-    externalId: `follow:${xHandle}:${id}:${domain}`,
-    kind: "engaging",
+    ...follow,
     url: profileUrl,
     authorName: name,
     authorHandle: userName,
@@ -82,18 +91,17 @@ function toFollowSignal(
     authorHeadline: description,
     companyName: null,
     companyDomain: null,
-    text: `Started following @${xHandle} (${domain}) on X`,
     parentUrl: `https://x.com/${xHandle}`,
-    postedAt: readAt,
   };
 }
 
-export async function pollFollowers(
-  query: SignalQuery,
-  spec: FollowersSpec,
-): Promise<Pick<PollResult, "cursor" | "signals">> {
-  const { cursor } = query;
-  const followers = await readNewestFollowers(query, spec.xHandle);
+async function pollNewFollowers({
+  cursor,
+  toSignal,
+  treg,
+  xHandle,
+}: FollowersRead): Promise<FollowersPoll> {
+  const followers = await readNewestFollowers(treg, xHandle);
 
   if (followers.length === 0) {
     return { cursor, signals: [] };
@@ -108,6 +116,52 @@ export async function pollFollowers(
     signals: found
       .filter((follower) => !follower.protected && hasWords(follower.description))
       .slice(0, MAX_NEW_FOLLOWERS)
-      .map((follower) => toFollowSignal(follower, spec, readAt)),
+      .map((follower) => toSignal(follower, readAt)),
   };
+}
+
+export async function pollFollowers(
+  query: SignalQuery,
+  { domain, xHandle }: FollowersSpec,
+): Promise<FollowersPoll> {
+  return pollNewFollowers({
+    cursor: query.cursor,
+    toSignal: (follower, readAt) =>
+      followSignal(follower, xHandle, {
+        externalId: `follow:${xHandle}:${follower.id}:${domain}`,
+        kind: "engaging",
+        text: `Started following @${xHandle} (${domain}) on X`,
+        postedAt: readAt,
+      }),
+    treg: tregClient(query, usageRecorder({ queryId: query.id })),
+    xHandle,
+  });
+}
+
+export async function pollOwnFollowers(
+  query: OwnQuery<OwnSpec<"own_followers">>,
+): Promise<FollowersPoll> {
+  const { cursor, spec } = query;
+  const { productId, xHandle } = spec;
+
+  if (!(await isAccountConfirmed(query))) {
+    return { cursor, signals: [] };
+  }
+
+  const found = await unlessRefused(async () =>
+    pollNewFollowers({
+      cursor,
+      toSignal: (follower, readAt) =>
+        followSignal(follower, xHandle, {
+          externalId: ownExternalId(`follow:${xHandle}:${follower.id}`, productId),
+          kind: "engaging_own",
+          text: `Started following @${xHandle} on X`,
+          postedAt: readAt,
+        }),
+      treg: ownTreg(query),
+      xHandle,
+    }),
+  );
+
+  return found ?? { cursor, signals: [] };
 }

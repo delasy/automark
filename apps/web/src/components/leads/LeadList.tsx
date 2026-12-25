@@ -112,7 +112,7 @@ export function LeadList({
           <>
             {status === "hidden" ? (
               <Text className="px-4 py-3 text-fg-soft md:px-5">
-                These leads don&apos;t match your targeting.
+                These leads work at your company or don&apos;t match your targeting.
               </Text>
             ) : null}
             <LeadListPanel dimmed={updating}>

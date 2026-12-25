@@ -75,7 +75,7 @@ export function LeadsEmptyState({
         }
         body={
           status === "hidden"
-            ? "Leads that don't match your targeting move here."
+            ? "Leads who work at your company or don't match your targeting move here."
             : "Leads move here as their status changes."
         }
         framed={framed}

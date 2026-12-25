@@ -48,6 +48,7 @@ const signalKindLabels: Record<SignalKind, string> = {
   complaining: "Complained",
   describing: "Described the problem",
   engaging: "Engaged with a competitor",
+  engaging_own: "Engaged with you",
   hiring: "Hiring",
   funding: "Raised funding",
   launch: "Launched something new",

@@ -48,16 +48,23 @@ export function hashOf(value: unknown): string {
 }
 
 export function queryTerms(spec: SignalQuerySpec): string[] {
-  if (spec.type === "phrase") {
-    return textTerms(spec.phrase).toSorted();
+  switch (spec.type) {
+    case "phrase":
+      return textTerms(spec.phrase).toSorted();
+    case "people":
+    case "jobs":
+      return [spec.type, hashOf(spec)];
+    case "own_posts":
+    case "own_page_followers":
+      return [spec.type, spec.productId, spec.linkedinUrl];
+    case "own_mentions":
+    case "own_followers":
+      return [spec.type, spec.productId, `@${spec.xHandle}`];
+    case "competitor":
+      return [competitorDomain(spec.domain) ?? spec.domain];
+    case "followers":
+      return [competitorDomain(spec.domain) ?? spec.domain, `@${spec.xHandle}`];
   }
-
-  if (spec.type === "people" || spec.type === "jobs") {
-    return [spec.type, hashOf(spec)];
-  }
-
-  const domain = competitorDomain(spec.domain) ?? spec.domain;
-  return spec.type === "followers" ? [domain, `@${spec.xHandle}`] : [domain];
 }
 
 export function queryFingerprint({ kind, source, spec }: QueryDescription): string {
