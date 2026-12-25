@@ -9,6 +9,7 @@ const TweetSchema = z
     id_str: xPostFields.id,
     full_text: xPostFields.text,
     in_reply_to_status_id_str: xPostFields.parentId,
+    in_reply_to_screen_name: xPostFields.parentHandle,
     tweet_created_at: z.iso.datetime({ offset: true }),
     user: z.object({
       name: xPostFields.name,
@@ -23,6 +24,7 @@ const TweetSchema = z
     bio: user.description,
     text: tweet.full_text,
     parentId: tweet.in_reply_to_status_id_str,
+    parentHandle: tweet.in_reply_to_screen_name,
     postedAt: new Date(tweet.tweet_created_at),
   }));
 

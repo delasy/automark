@@ -17,6 +17,7 @@ export const xPostFields = {
   bio: OptionalTextSchema,
   text: z.string().trim().min(1),
   parentId: OptionalPostIdSchema,
+  parentHandle: OptionalTextSchema,
 };
 
 export interface XPost {
@@ -26,6 +27,7 @@ export interface XPost {
   bio: string | null;
   text: string;
   parentId: string | null;
+  parentHandle: string | null;
   postedAt: Date;
 }
 

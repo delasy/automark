@@ -14,9 +14,6 @@ export function CompanyProfileSkeleton() {
       <AccountSection title="Company">
         <FieldSkeleton />
       </AccountSection>
-      <AccountSection title="Social accounts">
-        <FieldSkeleton />
-      </AccountSection>
     </SectionPanel>
   );
 }

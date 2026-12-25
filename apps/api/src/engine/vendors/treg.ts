@@ -35,9 +35,12 @@ export interface TregRequest<T> {
   timeoutMs?: number;
 }
 
-export interface TregClient {
-  isReplay: () => boolean;
+export interface TregCaller {
   request<T>(request: TregRequest<T>): Promise<T | null>;
+}
+
+export interface TregClient extends TregCaller {
+  isReplay: () => boolean;
 }
 
 function callTarget({ endpoint, method, params }: TregRequest<unknown>) {

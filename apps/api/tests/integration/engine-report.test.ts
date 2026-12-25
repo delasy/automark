@@ -200,6 +200,38 @@ describe("get_report on D1 (integration)", () => {
     });
   });
 
+  it.each([
+    {
+      search: "people engaging with your own LinkedIn posts",
+      source: "linkedin",
+      spec: { type: "own_posts", linkedinUrl: "https://linkedin.com/in/ada" },
+    },
+    {
+      search: "followers of your company page on LinkedIn",
+      source: "linkedin",
+      spec: { type: "own_page_followers", linkedinUrl: "https://linkedin.com/company/acme" },
+    },
+    {
+      search: "replies to and mentions of @acme on X",
+      source: "x",
+      spec: { type: "own_mentions", xHandle: "acme" },
+    },
+    {
+      search: "new X followers of @acme",
+      source: "x",
+      spec: { type: "own_followers", xHandle: "acme" },
+    },
+  ] as const)("names the search for $search", async ({ search, source, spec }) => {
+    const product = await seedSubscriber("acme");
+    const queryId = await seedQuery(source, { ...spec, productId: product.id });
+    await seedLead(product, { grade: { kind: "engaging_own", queryId }, signal: { source } });
+
+    await expect(getReport(product)).resolves.toMatchObject({
+      by_signal: [{ source, kind: "engaging_own", found: 1 }],
+      by_search: [{ source, search, found: 1 }],
+    });
+  });
+
   it("says that it is too early to compare below 10 contacted leads", async () => {
     const product = await seedSubscriber("acme");
     await seedLeads(product, 9, { lead: { status: "contacted" } });

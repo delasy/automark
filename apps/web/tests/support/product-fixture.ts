@@ -22,6 +22,7 @@ const EMPTY_PRODUCT: ProductDto = {
     companyXHandle: null,
     personalLinkedinUrl: null,
     personalXHandle: null,
+    confirmed: [],
   },
   onboardingStep: "profile",
   preview: null,

@@ -2,7 +2,7 @@ import { type Signal, SignalKind, SignalSource } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { hasWords } from "../fingerprint.js";
 import { BUYER_KINDS } from "../profile/searches.js";
-import { isComment } from "../sources/linkedin-engager.js";
+import { hasOwnWords } from "../sources/engagement.js";
 
 type ScoredSignal = Pick<
   Signal,
@@ -20,8 +20,13 @@ const { describedNeedIntent, notBuyerMaxIntent, postAgeLoss, scoreWeights, signa
 
 const POST_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>(BUYER_KINDS);
 
-export const EVENT_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
+export const ENGAGING_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
   SignalKind.engaging,
+  SignalKind.engaging_own,
+]);
+
+export const EVENT_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>([
+  ...ENGAGING_KINDS,
   SignalKind.funding,
   SignalKind.hiring,
   SignalKind.job_change,
@@ -39,21 +44,21 @@ export function isStatedFact({ kind, source }: Pick<Signal, "kind" | "source">):
 }
 
 export function hasNoWordsOfNeed(signal: Pick<Signal, "externalId" | "kind" | "source">): boolean {
-  return isStatedFact(signal) || (signal.kind === SignalKind.engaging && !isComment(signal));
+  return isStatedFact(signal) || (ENGAGING_KINDS.has(signal.kind) && !hasOwnWords(signal));
 }
 
 function engagementIntent({ intent }: JudgedSignal, signal: ScoredSignal): number {
   const isKnown = [signal.authorHeadline, signal.companyName].some(hasWords);
   const counted = isKnown ? describedNeedIntent : 0;
 
-  return isComment(signal) ? Math.max(intent, counted) : counted;
+  return hasOwnWords(signal) ? Math.max(intent, counted) : counted;
 }
 
 function countedIntent(judged: JudgedSignal, signal: ScoredSignal): number {
   const { company, intent } = judged;
   const { authorHeadline, companyName, kind } = signal;
 
-  if (kind === SignalKind.engaging) {
+  if (ENGAGING_KINDS.has(kind)) {
     return engagementIntent(judged, signal);
   }
 

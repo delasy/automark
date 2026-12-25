@@ -120,7 +120,8 @@ export class SignalQueryRepository {
   ): Promise<SignalQuery[]> {
     const matches = await tx.$queryRaw(Prisma.sql`
       SELECT q."id" FROM "signal_query" q
-      WHERE q."status" = 'active' AND q."source" = ${source} AND EXISTS (
+      WHERE q."status" = 'active' AND q."source" = ${source}
+        AND json_extract(q."spec", '$.type') = 'phrase' AND EXISTS (
         SELECT 1 FROM json_each(${JSON.stringify(terms)}) term
         WHERE instr(q."fingerprint", term."value") > 0
       )

@@ -1,6 +1,7 @@
 import { repositories, type SignalQuery } from "@huglead/db";
 import { reportMessage } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
+import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
 import { adjustPace } from "../pace.js";
 import { reportFailure } from "../report-failure.js";
@@ -59,6 +60,11 @@ async function runQuery(
       startedAt,
     });
     await reportFailure("engine_pace", () => adjustPace(completed));
+
+    if (result.collectNext !== undefined) {
+      const { delaySeconds, externalRunId } = result.collectNext;
+      await enqueue({ type: "query.collect", queryId, externalRunId }, { delaySeconds });
+    }
   } catch (err) {
     await repositories.signalQuery.recordFailure(queryId);
     throw err;

@@ -12,7 +12,12 @@ import { leadPreview } from "../constants/lead-preview.constant.js";
 import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
 
-export type { CampaignGoal, MessageTone, OwnAccounts } from "@huglead/storage-values";
+export type {
+  CampaignGoal,
+  MessageTone,
+  OwnAccountName,
+  OwnAccounts,
+} from "@huglead/storage-values";
 export { CampaignGoalSchema, MessageToneSchema };
 
 const StoredOnboardingStepSchema = z.enum(onboardingSteps).nullable();

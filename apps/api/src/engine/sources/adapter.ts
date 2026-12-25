@@ -17,7 +17,13 @@ export interface NewSignal {
   postedAt: Date;
 }
 
+export interface CollectTurn {
+  delaySeconds: number;
+  externalRunId: string;
+}
+
 export interface PollResult {
+  collectNext?: CollectTurn;
   signals: NewSignal[];
   cursor: string | null;
   isPartial?: boolean;
@@ -27,7 +33,7 @@ export interface PollResult {
 export interface SignalSourceAdapter {
   source: SignalSource;
   poll(query: SignalQuery, since: Date): Promise<PollResult>;
-  collect?(query: SignalQuery, externalRunId: string): Promise<PollResult>;
+  collect?(query: SignalQuery, externalRunId: string): Promise<PollResult | null>;
 }
 
 export interface SignalSourceLifecycle {

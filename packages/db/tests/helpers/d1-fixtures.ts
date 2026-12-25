@@ -86,6 +86,7 @@ export const NO_ACCOUNTS: OwnAccounts = {
   companyXHandle: null,
   personalLinkedinUrl: null,
   personalXHandle: null,
+  confirmed: [],
 };
 
 export async function seedProduct(

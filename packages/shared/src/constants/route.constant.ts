@@ -46,6 +46,7 @@ export const routes = {
   robotsTxt: "/robots.txt",
   signup: "/signup",
   sitemapXml: "/sitemap.xml",
+  organizationAccounts: (organizationSlug: string) => `/${organizationSlug}/settings/accounts`,
   organizationBilling: (organizationSlug: string) => `/${organizationSlug}/settings/billing`,
   organizationCompetitors: (organizationSlug: string) =>
     `/${organizationSlug}/settings/competitors`,

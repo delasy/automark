@@ -14,7 +14,7 @@ import {
 
 const MAX_SIGNALS = 5;
 const HIDDEN_LEAD =
-  "Tell the founder that this person does not match who they look for, so Huglead writes no message. The lead comes back when what the founder looks for or excludes changes and it fits.";
+  "Tell the founder that this person works at their own company or does not match who they look for, so Huglead writes no message. The lead comes back when what the founder looks for or excludes changes and it fits.";
 
 function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): string {
   switch (status) {

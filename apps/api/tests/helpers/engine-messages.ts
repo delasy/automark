@@ -25,6 +25,7 @@ export const messageOfType: MessageOfEachType = {
     changedAt: "2026-12-24T00:00:00.000Z",
   },
   "events.plan": { type: "events.plan", productId: "product-1" },
+  "accounts.sync": { type: "accounts.sync", productId: "product-1" },
   "targeting.apply": {
     type: "targeting.apply",
     productId: "product-1",

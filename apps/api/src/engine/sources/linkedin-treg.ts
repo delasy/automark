@@ -1,11 +1,13 @@
 import * as z from "zod";
-import type { TregClient, TregRequest } from "../vendors/treg.js";
+import type { TregCaller, TregRequest } from "../vendors/treg.js";
 import { usableItems } from "../vendors/vendor-answer.js";
 import {
   CompetitorPostSchema,
   type EngagerReader,
   LinkedInCommentSchema,
   LinkedInReactionSchema,
+  type OwnPost,
+  OwnPostSchema,
 } from "./linkedin-engager.js";
 import { type LinkedInPost, LinkedInPostSchema, type LinkedInSearch } from "./linkedin-post.js";
 
@@ -19,7 +21,7 @@ interface FirstPage<T> extends Pick<TregRequest<T>, "endpoint" | "item" | "param
 }
 
 async function readFirstPage<T>(
-  treg: TregClient,
+  treg: TregCaller,
   { endpoint, item, itemSchema, params }: FirstPage<T>,
 ): Promise<T[]> {
   const items = await treg.request({
@@ -36,7 +38,7 @@ async function readFirstPage<T>(
 
 export async function searchLinkedInThroughTreg(
   { postedLimit, sortBy, words }: LinkedInSearch,
-  treg: TregClient,
+  treg: TregCaller,
 ): Promise<LinkedInPost[]> {
   return readFirstPage(treg, {
     endpoint: POST_SEARCH_ENDPOINT,
@@ -46,7 +48,7 @@ export async function searchLinkedInThroughTreg(
   });
 }
 
-export function tregEngagerReader(treg: TregClient): EngagerReader {
+export function tregEngagerReader(treg: TregCaller): EngagerReader {
   return {
     posts: async (linkedinUrl) =>
       readFirstPage(treg, {
@@ -70,4 +72,16 @@ export function tregEngagerReader(treg: TregClient): EngagerReader {
         params: { post: linkedinUrl },
       }),
   };
+}
+
+export async function readOwnPosts(
+  treg: TregCaller,
+  { isPersonal, linkedinUrl }: { isPersonal: boolean; linkedinUrl: string },
+): Promise<OwnPost[]> {
+  return readFirstPage(treg, {
+    endpoint: isPersonal ? "harvestapi.linkedin.user.posts" : "harvestapi.linkedin.company.posts",
+    item: FIRST_PAGE,
+    itemSchema: OwnPostSchema,
+    params: isPersonal ? { profile: linkedinUrl } : { company: linkedinUrl },
+  });
 }

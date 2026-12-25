@@ -45,6 +45,10 @@ const NO_EMPLOYER_TERMS = termSet(
     "various",
 );
 const NO_EMPLOYER_NAMES = new Set(["all costs", "heart", "home", "large", "night", "scale"]);
+const COMPANY_END = /[()[\]/:;–—]|\s[-+]\s/;
+const STAFF_PHRASES = ["at", "building", "ceo of", "cto of", "founder of", "owner of"].map(
+  textTerms,
+);
 const NAME_WORD = String.raw`(?=[\p{N}&'’+-]*\p{L})[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
 const JOB_AT_EMPLOYER = new RegExp(
   String.raw`^(?<job>[^@]*?)(?:\s[Aa]t\s+|\s*@\s*)` +
@@ -73,6 +77,22 @@ export function jobsIn(headline: string | null, termsOf: (piece: string) => stri
       const job = terms.findIndex(isWorkTerm);
       return job === -1 ? [] : [terms.slice(job)];
     });
+}
+
+export function isStaffOf(headline: string | null, company: readonly string[]): boolean {
+  const name = company.join(" ");
+  const endings = STAFF_PHRASES.map((phrase) => ` ${[...phrase, name].join(" ")}`);
+
+  return piecesOf(headline)
+    .flatMap((piece) => piece.split(COMPANY_END))
+    .map((piece) => textTerms(piece.replaceAll("@", " at ")))
+    .filter((terms) => hasNoneOf(terms, NOT_STAFF_TERMS))
+    .map((terms) => terms.join(" "))
+    .some(
+      (text) =>
+        text === name ||
+        (!NO_EMPLOYER_NAMES.has(name) && endings.some((ending) => ` ${text}`.endsWith(ending))),
+    );
 }
 
 function isStatedJob(job: readonly string[]): boolean {
