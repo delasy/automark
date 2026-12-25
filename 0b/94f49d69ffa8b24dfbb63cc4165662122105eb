@@ -1,0 +1,25 @@
+apps/api/tests/integration/engine-rejected-searches.test.ts
+  s_c8ce0f90135e56::t_b0c6750a73ce04 461,493
+apps/api/tests/unit/engine/targeting/exclusions.test.ts
+  s_c8ce0f90135e56::t_b0c6750a73ce04 38
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_b0c6750a73ce04 931
+apps/api/src/engine/targeting/company-name.ts
+  s_c8ce0f90135e56::t_b0c6750a73ce04 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b94f49d69ffa8b24dfbb63cc4165662122105eb",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
