@@ -1,0 +1,29 @@
+apps/api/tests/integration/founder-chain.test.ts
+  s_91ca1b21a2b587::t_55f3357e8f4f8a 52-53,101,144,227,275,281,290
+.claude/guidance/infra-rule.md
+  s_91ca1b21a2b587::t_e0d264951fdb04 6
+scripts/tf-apply.sh
+  s_91ca1b21a2b587::t_82d2cd6fa46833 45
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_91ca1b21a2b587::t_55f3357e8f4f8a 42,184,206
+.github/workflows/main.yml
+  s_91ca1b21a2b587::t_55f3357e8f4f8a 274
+.claude/guidance/feature-pipeline.md
+  s_91ca1b21a2b587::t_2199d2e3601579 30,55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01bf597454dae5438720a778c8cc5c0cd25c27a2",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
