@@ -46,7 +46,7 @@ import {
   TYPED_COMPANY,
   websiteHeading,
 } from "./support/onboarding";
-import { productOf, seedProductViaApi } from "./support/organization-product";
+import { expectSavedStep, productOf, seedProductViaApi } from "./support/organization-product";
 import {
   refuseCheckout,
   seedOrganizationSubscriptionViaApi,
@@ -389,9 +389,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await nameField.fill("Edited product");
       await continueOnboarding(page);
       await expect(goalsHeading(page)).toBeVisible();
+      await expectSavedStep(founder.apiRequest, organization.id, "goals");
 
       await page.goBack();
       await expect(nameField).toHaveValue("Edited product");
+      await expectSavedStep(founder.apiRequest, organization.id, "profile");
       await page.reload();
       await expect(nameField).toHaveValue("Edited product");
       await continueOnboarding(page);
@@ -496,6 +498,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
 
     await test.step("reload, change two rows of the review, and get back to the payment", async () => {
+      await expectSavedStep(founder.apiRequest, organization.id, "review");
       await page.reload();
       await page.getByRole("button", { name: /^Competitors/u }).click();
       await removeButton(page, "Seeded rival").click();
