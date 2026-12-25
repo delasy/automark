@@ -1,5 +1,6 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
+import { repositories } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
@@ -11,7 +12,6 @@ import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
-import { productService } from "../services/index.js";
 import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
@@ -44,7 +44,7 @@ export async function getOrganizationProduct(
   organizationId: string,
 ): Promise<ProductDto | null> {
   await requireOrganizationMembershipOf(organizationId, userId);
-  const product = await productService.findOldestOfOrganization(organizationId);
+  const product = await repositories.product.findByOrganizationId(organizationId);
 
   return product === null ? null : toProductDto(product);
 }

@@ -1,7 +1,6 @@
 import {
   type BuyerSearch,
   prisma,
-  type ProductStatus,
   repositories,
   type SignalGrade,
   type SignalSource,
@@ -102,23 +101,6 @@ async function addSearch(
       data: { productId, queryId: query.id, signalId, organizationId },
     });
   }
-}
-
-async function addQuietProduct(
-  { organizationId }: Subscriber,
-  status: ProductStatus = "ready",
-): Promise<Subscriber> {
-  return prisma.product.create({
-    data: {
-      organizationId,
-      url: "https://quiet.example",
-      name: "quiet",
-      status,
-      competitors: [],
-      painPoints: [],
-      exclusions: [],
-    },
-  });
 }
 
 async function addSignal(
@@ -283,7 +265,6 @@ describe("list_leads on D1 (integration)", () => {
 
   it("says for 5 minutes after the newest search started that searches are running", async () => {
     const searching = await seedReadySubscriber("searching");
-    const { id: quietId } = await addQuietProduct(searching);
     await subscribeProduct(phraseQuery(searching, "late invoices"), minutesAgo(9));
     await subscribeProduct(phraseQuery(searching, "unpaid invoices"), minutesAgo(4));
 
@@ -294,9 +275,6 @@ describe("list_leads on D1 (integration)", () => {
       more: false,
       preparing: 0,
       next_step: expect.stringMatching(/searches are running.*list_leads again in a minute/),
-    });
-    await expect(listLeads(searching, { product_id: quietId })).resolves.toMatchObject({
-      status: "no_leads",
     });
     await expect(listLeads(searching, { status: "won" })).resolves.toMatchObject(NOTHING_NEW);
 
@@ -329,7 +307,6 @@ describe("list_leads on D1 (integration)", () => {
 
   it("says how many people were found, and offers more to search for, once searches ended with 1 to 9 leads", async () => {
     const product = await seedReadySubscriber("acme");
-    const { id: pausedId } = await addQuietProduct(product, "paused");
     await addSearch(product, "reddit");
     await seedLead(product, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
     await seedLeads(product, 3, "rejected");
@@ -367,11 +344,17 @@ describe("list_leads on D1 (integration)", () => {
     await expect(listLeads(product)).resolves.toMatchObject({
       next_step: expect.stringMatching(/being prepared.*again in a minute\.$/),
     });
+  });
 
-    await seedLead({ id: pausedId, organizationId: product.organizationId }, { lead: READY });
-    await expect(listLeads(product, { product_id: pausedId })).resolves.toMatchObject({
-      next_step: FOUND_ONLY,
-    });
+  it("offers a paused product no more to search for", async () => {
+    const product = await seedReadySubscriber("acme");
+    await addSearch(product, "reddit");
+    await prisma.product.update({ where: { id: product.id }, data: { status: "paused" } });
+
+    await expect(listLeads(product)).resolves.toMatchObject(NOTHING_NEW);
+
+    await seedLead(product, { lead: READY });
+    await expect(listLeads(product)).resolves.toMatchObject({ next_step: FOUND_ONLY });
   });
 
   it("names the sources that are down instead of saying that few people ask", async () => {
@@ -395,7 +378,6 @@ describe("list_leads on D1 (integration)", () => {
 
   it("says that nobody was found only on sources with no search still being graded", async () => {
     const product = await seedReadySubscriber("acme");
-    const { id: pausedId } = await addQuietProduct(product, "paused");
     const expectStep = async (step: RegExp) =>
       expect(listLeads(product)).resolves.toMatchObject({
         status: "no_leads",
@@ -419,12 +401,10 @@ describe("list_leads on D1 (integration)", () => {
 
     await seedLeads(product, 1, "rejected");
     await expectStep(/that nobody else was found asking for this on Reddit, X or LinkedIn/);
-    await expect(listLeads(product, { product_id: pausedId })).resolves.toMatchObject(NOTHING_NEW);
   });
 
   it("says that the website is still being read, and then asks what the product sells", async () => {
     const setUp = await seedSubscriber("set-up");
-    const { id: quietId } = await addQuietProduct(setUp);
     const stillReading = {
       status: "working",
       check_again_in_seconds: 60,
@@ -437,21 +417,15 @@ describe("list_leads on D1 (integration)", () => {
       status: "no_leads",
       next_step: expect.stringMatching(/https:\/\/set-up\.example.*set_product.*same website/),
     };
-    const fewLeads = {
-      status: "no_leads",
-      next_step: expect.stringMatching(/no phrase is watched on.*update_tracking\.$/),
-    };
 
     await expect(listLeads(setUp)).resolves.toEqual(stillReading);
     await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toEqual(stillReading);
-    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(fewLeads);
 
     await prisma.product.update({ where: { id: setUp.id }, data: { updatedAt: minutesAgo(10) } });
     await expect(listLeads(setUp)).resolves.toMatchObject(asksWhatItSells);
     await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toMatchObject(
       asksWhatItSells,
     );
-    await expect(listLeads(setUp, { product_id: quietId })).resolves.toMatchObject(fewLeads);
 
     await prisma.product.update({
       where: { id: setUp.id },
@@ -460,30 +434,20 @@ describe("list_leads on D1 (integration)", () => {
     await expect(listLeads(setUp)).resolves.toMatchObject(asksWhatItSells);
   });
 
-  it("asks what one product sells before it says that another has earlier leads, and still shows leads", async () => {
-    const setUp = await seedSubscriber("set-up");
-    const quiet = await addQuietProduct(setUp);
+  it("asks what the product sells before it says that earlier leads exist, and still shows leads", async () => {
+    const product = await seedSubscriber("set-up");
     await prisma.product.update({
-      where: { id: setUp.id },
+      where: { id: product.id },
       data: { status: "needs_description" },
     });
-    const lead = await seedLead(quiet, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
-    await seedLead(quiet, {
-      lead: { ...READY, status: "contacted", statusChangedAt: daysAgo(8) },
+    const lead = await seedLead(product, { lead: { ...READY, statusChangedAt: daysAgo(2) } });
+
+    await expect(listLeads(product, { days: 1 })).resolves.toMatchObject({
+      status: "no_leads",
+      leads: [],
+      next_step: expect.stringMatching(/https:\/\/set-up\.example.*set_product.*same website/),
     });
-
-    for (const input of [{ days: 1 }, { days: 7, status: "contacted" }]) {
-      await expect(listLeads(setUp, input)).resolves.toMatchObject({
-        status: "no_leads",
-        leads: [],
-        next_step: expect.stringMatching(/https:\/\/set-up\.example.*set_product.*same website/),
-      });
-      await expect(listLeads(setUp, { ...input, product_id: quiet.id })).resolves.toMatchObject({
-        next_step: expect.stringContaining("earlier leads exist"),
-      });
-    }
-
-    await expect(listLeads(setUp)).resolves.toMatchObject({
+    await expect(listLeads(product)).resolves.toMatchObject({
       status: "found",
       leads: [{ lead_id: lead.id }],
       next_step: expect.stringContaining("Show the founder each lead"),
@@ -529,29 +493,15 @@ describe("list_leads on D1 (integration)", () => {
     expect(answer).toMatchObject({ status: "found", next_step: expect.stringMatching(step) });
   });
 
-  it("covers all the organization's products or the one asked for, and never another organization's", async () => {
+  it("covers the organization's product, named or not, and never another organization's", async () => {
     const product = await seedSubscriber("acme");
     const other = await seedSubscriber("rival");
-    const { id: siblingId } = await prisma.product.create({
-      data: {
-        organizationId: product.organizationId,
-        url: "https://sibling.example",
-        name: "sibling",
-        competitors: [],
-        painPoints: [],
-        exclusions: [],
-      },
-    });
-    const own = await seedLead(product, { lead: { ...READY, topScore: 90 } });
-    const sibling = await seedLead(
-      { id: siblingId, organizationId: product.organizationId },
-      { lead: { ...READY, topScore: 80 } },
-    );
+    const own = await seedLead(product, { lead: READY });
     await seedLead(other, { lead: READY });
     const notFound = { code: "not_found", message: expect.stringContaining("get_product") };
 
-    expect(idsOf(await listLeads(product))).toEqual([own.id, sibling.id]);
-    expect(idsOf(await listLeads(product, { product_id: siblingId }))).toEqual([sibling.id]);
+    expect(idsOf(await listLeads(product))).toEqual([own.id]);
+    expect(idsOf(await listLeads(product, { product_id: product.id }))).toEqual([own.id]);
     await expect(listLeads(product, { product_id: other.id })).rejects.toMatchObject(notFound);
     await expect(listLeads(product, { product_id: "unknown" })).rejects.toMatchObject(notFound);
   });

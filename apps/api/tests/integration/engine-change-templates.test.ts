@@ -105,7 +105,7 @@ afterAll(async () => {
 });
 
 describe("get_templates on D1 (integration)", () => {
-  it("gives each product's templates in order, the placeholders and the limits", async () => {
+  it("gives the product's templates in order, the placeholders and the limits", async () => {
     const product = await seedProduct();
     await changeReplyTemplate(product, 1);
     await seedTemplates(await seedSubscriber("rival"));
@@ -144,26 +144,11 @@ describe("get_templates on D1 (integration)", () => {
   });
 
   it("says that a product without templates is still being read", async () => {
-    const product = await seedProduct();
-    const { id: siblingId } = await prisma.product.create({
-      data: {
-        organizationId: product.organizationId,
-        url: "https://sibling.example",
-        name: "sibling",
-        competitors: [],
-        painPoints: [],
-        exclusions: [],
-      },
-    });
-    const sibling = { product_id: siblingId, name: "sibling", templates: [] };
+    const product = await seedSubscriber("acme");
 
-    await expect(getTemplates(product)).resolves.toMatchObject({
-      products: [{ product_id: product.id }, sibling],
-      next_step: expect.stringMatching(/still being read.*get_product.*update_template/),
-    });
+    const answer = await getTemplates(product);
 
-    const answer = await getTemplates(product, { product_id: siblingId });
-    expect(answer.products).toEqual([sibling]);
+    expect(answer.products).toEqual([{ product_id: product.id, name: "acme", templates: [] }]);
     expect(answer.next_step).toMatch(/still being read.*get_product/);
     expect(answer.next_step).not.toContain("update_template");
   });

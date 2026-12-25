@@ -6,7 +6,7 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
-import { findOrganizationProduct } from "../profile/organization-product.js";
+import { productIdSchema, productOf } from "../profile/organization-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
@@ -62,10 +62,7 @@ export const getReportTool = defineTool({
   description:
     "Shows what became of the leads found in the last so many days: in total, by signal, by search and by channel, best first. Each lead counts for every step it reached, so a won lead is also in `meetings`, `replied` and `contacted`. `reply_rate` is the share of contacted leads that replied, in percent. `by_search` holds the searches with the most replies. `messages_with_reply` and `messages_without_reply` hold the latest messages as they were sent: compare them to see which style gets answers. Call it when the founder asks how it is going or what to change.",
   input: z.object({
-    product_id: z
-      .string()
-      .optional()
-      .describe("Only this product's leads. Leave it out for the leads of all products."),
+    product_id: productIdSchema,
     days: z
       .int()
       .min(1)
@@ -78,13 +75,9 @@ export const getReportTool = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
   handler: async ({ organizationId }, { days, product_id: productId }) => {
-    if (productId !== undefined) {
-      await findOrganizationProduct(organizationId, productId);
-    }
-
+    await productOf(organizationId, productId);
     const period = {
       foundAfter: new Date(Date.now() - days * time.ONE_DAY),
-      productId,
       organizationId,
     };
     const [{ byChannel, bySearch, bySignal, totals }, withReply, withoutReply] = await Promise.all([

@@ -38,14 +38,13 @@ export const getLeadTool = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
   handler: async ({ organizationId }, { lead_id: leadId }) => {
-    const [lead, products, templates] = await Promise.all([
+    const [lead, product, templates] = await Promise.all([
       repositories.lead.findByIdAndOrganizationId(leadId, organizationId),
-      repositories.product.listByOrganizationId(organizationId),
+      repositories.product.findByOrganizationId(organizationId),
       repositories.messageTemplate.listByOrganizationId(organizationId),
     ]);
-    const product = products.find(({ id }) => id === lead?.productId);
 
-    if (lead === null || product === undefined) {
+    if (lead === null || product === null) {
       throw new ToolError(
         "not_found",
         "There is no lead with this lead_id. Call list_leads to see which leads exist.",

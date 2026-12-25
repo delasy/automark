@@ -61,7 +61,6 @@ export async function queueRewrites(
   const [candidates, readyIds] = await Promise.all([
     repositories.lead.list({
       limit: previewCandidates,
-      productId,
       statuses: ["ready"],
       organizationId,
     }),

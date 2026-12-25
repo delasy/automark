@@ -315,7 +315,6 @@ describe("set_product on D1 (integration)", () => {
     await setProduct();
     await changeProducts(organization, { status: "ready", url: "https://www.acme.example/studio" });
     const { id } = await storedProduct();
-    await seedProduct();
     const before = await storedProducts(organization);
     sentJobs.length = 0;
 
@@ -328,13 +327,11 @@ describe("set_product on D1 (integration)", () => {
   });
 
   it("adds the product again when it is deleted right after it is added", async () => {
-    const find = repositories.product.findByIdAndOrganizationId.bind(repositories.product);
-    vi.spyOn(repositories.product, "findByIdAndOrganizationId").mockImplementationOnce(
-      async (...input) => {
-        await prisma.product.deleteMany({ where: { organizationId: organization.organizationId } });
-        return find(...input);
-      },
-    );
+    const find = repositories.product.findById.bind(repositories.product);
+    vi.spyOn(repositories.product, "findById").mockImplementationOnce(async (...input) => {
+      await prisma.product.deleteMany({ where: { organizationId: organization.organizationId } });
+      return find(...input);
+    });
 
     const answer = await setProduct();
 
@@ -513,31 +510,14 @@ describe("set_product on D1 (integration)", () => {
 });
 
 describe("get_product on D1 (integration)", () => {
-  it("asks for a website, and which of several products is meant", async () => {
+  it("asks for a website when there is no product", async () => {
     await expect(getProduct()).resolves.toEqual({
       status: "no_product",
       next_step: expect.stringContaining("set_product"),
     });
-
-    await setProduct();
-    await seedProduct({ name: "other.example", url: "https://other.example" });
-    const [first, second] = await storedProducts(organization);
-
-    await expect(getProduct()).resolves.toEqual({
-      status: "choose_product",
-      products: [
-        { id: first?.id, name: "acme.example", url: WEBSITE, status: "building" },
-        { id: second?.id, name: "other.example", url: "https://other.example", status: "building" },
-      ],
-      next_step: expect.stringContaining("product_id"),
-    });
-    await expect(getProduct({ product_id: second?.id })).resolves.toMatchObject({
-      status: "working",
-      product_id: second?.id,
-    });
   });
 
-  it("asks for the website of a delayed product without one, and shows it as null in a choice", async () => {
+  it("asks for the website of a delayed product without one", async () => {
     const id = await seedProduct();
     await changeProducts(organization, { updatedAt: minutesAgo(10) });
 
@@ -549,12 +529,6 @@ describe("get_product on D1 (integration)", () => {
       next_step: expect.stringMatching(/website.*"Acme".*set_product/),
     });
     expect(delayed.next_step).not.toMatch(/null|same website/);
-
-    await seedProduct({ url: WEBSITE });
-    await expect(getProduct()).resolves.toMatchObject({
-      status: "choose_product",
-      products: expect.arrayContaining([{ id, name: "Acme", url: null, status: "building" }]),
-    });
   });
 
   it("answers for another organization's product as for one that does not exist", async () => {

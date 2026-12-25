@@ -87,7 +87,7 @@ async function runRound(
   const own = liveOf(subscriptions)
     .map(({ queryId }) => queryId)
     .filter((queryId) => queryIds.includes(queryId));
-  const searches = await repositories.productQuery.listBuyerSearches({ productId, organizationId });
+  const searches = await repositories.productQuery.listBuyerSearches(organizationId);
   const ownFinished = searches.filter(
     ({ progress, queryId }) => progress === "finished" && own.includes(queryId),
   );

@@ -257,17 +257,10 @@ describe("LeadRepository reads on D1", () => {
   });
 
   it("lists an organization's leads by score, then newest first", async () => {
-    await seedProduct(d1.client, "p_other", "t_1");
     await seedOwnLead("l_old", { topScore: 80, createdAt: new Date("2026-02-01T00:00:00Z") });
     await seedOwnLead("l_new", { topScore: 80, createdAt: new Date("2026-02-02T00:00:00Z") });
     await seedOwnLead("l_low", { topScore: 70, status: "ready", topSignalId: "s_1" });
     await seedOwnLead("l_won", { topScore: 99, status: "won" });
-    await seedLead(
-      d1.client,
-      "l_product",
-      { organizationId: "t_1", productId: "p_other" },
-      { topScore: 90 },
-    );
     await seedLead(
       d1.client,
       "l_organization",
@@ -277,11 +270,11 @@ describe("LeadRepository reads on D1", () => {
     const open = { limit: 10, statuses: ["new", "ready"], organizationId: "t_1" } as const;
 
     const all = await leads().list(open);
-    const ofProduct = await leads().list({ ...open, limit: 2, productId: "p_1" });
+    const best = await leads().list({ ...open, limit: 2 });
 
-    expect(idsOf(all)).toEqual(["l_product", "l_new", "l_old", "l_low"]);
+    expect(idsOf(all)).toEqual(["l_new", "l_old", "l_low"]);
     expect(all.at(-1)?.topSignal).toMatchObject({ id: "s_1" });
-    expect(idsOf(ofProduct)).toEqual(["l_new", "l_old"]);
+    expect(idsOf(best)).toEqual(["l_new", "l_old"]);
   });
 
   it("counts a paying organization's leads of a window and lists the best of them", async () => {
@@ -372,12 +365,11 @@ describe("LeadRepository reads on D1", () => {
     expect(ids.toSorted()).toEqual(["l_first", "l_last", "l_open", "l_second"]);
   });
 
-  it("counts an organization's leads, or one product's, for every status, 0 included", async () => {
-    await seedProduct(d1.client, "p_other", "t_1");
+  it("counts an organization's leads for every status, 0 included", async () => {
+    await seedOrganization(d1.client, "t_none");
     await seedOwnLead("l_1");
     await seedOwnLead("l_2");
     await seedOwnLead("l_3", { status: "won" });
-    await seedLead(d1.client, "l_product", { organizationId: "t_1", productId: "p_other" });
     await seedLead(
       d1.client,
       "l_organization",
@@ -394,9 +386,19 @@ describe("LeadRepository reads on D1", () => {
       rejected: 0,
     };
 
-    await expect(leads().countByStatus("t_1")).resolves.toEqual({ ...none, new: 3, won: 1 });
-    await expect(leads().countByStatus("t_1", "p_1")).resolves.toEqual({ ...none, new: 2, won: 1 });
-    await expect(leads().countByStatus("t_1", "p_2")).resolves.toEqual(none);
+    await expect(leads().countByStatus("t_1")).resolves.toEqual({ ...none, new: 2, won: 1 });
+    await expect(leads().countByStatus("t_none")).resolves.toEqual(none);
+  });
+
+  it("names each organization that has one of the leads once, and none for an unknown lead", async () => {
+    await seedOwnLead("l_1");
+    await seedOwnLead("l_2");
+    await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" });
+
+    const both = await leads().listOrganizationIds(["l_1", "l_2", "l_other", "l_none"]);
+
+    expect(both.toSorted()).toEqual(["t_1", "t_2"]);
+    await expect(leads().listOrganizationIds(["l_none"])).resolves.toEqual([]);
   });
 
   it("counts a product's leads without the rejected and those found by engagement", async () => {

@@ -4,11 +4,7 @@ import * as z from "zod";
 import { enqueue } from "../enqueue.js";
 import { needsDescription, productAnswer } from "../profile/organization-product.js";
 import { publicWebsite, type WebsiteRefusal } from "../profile/public-website.js";
-import {
-  findByWebsite,
-  organizationWebsite,
-  type OrganizationWebsite,
-} from "../profile/website.js";
+import { isAtWebsite, organizationWebsite, type OrganizationWebsite } from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
 const SET_TRIES = 10;
@@ -64,61 +60,56 @@ async function createProduct({
     description,
   });
 
-  return isCreated ? repositories.product.findByIdAndOrganizationId(id, organizationId) : null;
+  return isCreated ? repositories.product.findById(id) : null;
 }
 
-function refuseAnother(products: readonly Product[]): ToolError {
-  const names = products.map(({ name }) => `"${name}"`).join(" and ");
-
+function refuseAnother({ name }: Product): ToolError {
   return new ToolError(
     "invalid_input",
-    `This organization already has ${names}, so nothing was added. Each product needs its own organization with its own subscription. Tell the founder, and that they can write to ${emails.support} about another one.`,
+    `This organization already has "${name}", so nothing was added. Each product needs its own organization with its own subscription. Tell the founder, and that they can write to ${emails.support} about another one.`,
   );
 }
 
 async function markBuilding(
   wanted: WantedProduct,
-  products: readonly Product[],
-  known: Product | undefined,
+  current: Product | null,
 ): Promise<Product | null> {
   const { description, site } = wanted;
-  const [first] = products;
 
-  if (known !== undefined) {
-    return repositories.product.updateIfUnchanged(known, {
-      status: "building",
-      description,
-      ...(known.status === "building" && description !== undefined ? UNWRITTEN_PROFILE : {}),
-    });
-  }
-
-  if (first === undefined) {
+  if (current === null) {
     return createProduct(wanted);
   }
 
-  if (products.length === 1 && first.url === null && needsDescription(first)) {
-    return repositories.product.updateIfUnchanged(first, {
+  if (isAtWebsite(current, site)) {
+    return repositories.product.updateIfUnchanged(current, {
+      status: "building",
+      description,
+      ...(current.status === "building" && description !== undefined ? UNWRITTEN_PROFILE : {}),
+    });
+  }
+
+  if (current.url === null && needsDescription(current)) {
+    return repositories.product.updateIfUnchanged(current, {
       status: "building",
       description,
       url: site.url,
     });
   }
 
-  throw refuseAnother(products);
+  throw refuseAnother(current);
 }
 
 async function setProduct(wanted: WantedProduct): Promise<Product> {
   const { site, organizationId } = wanted;
 
   for (let attempt = 0; attempt < SET_TRIES; attempt += 1) {
-    const products = await repositories.product.listByOrganizationId(organizationId);
-    const known = findByWebsite(products, site);
+    const current = await repositories.product.findByOrganizationId(organizationId);
 
-    if (known !== undefined && !needsDescription(known)) {
-      return known;
+    if (current !== null && isAtWebsite(current, site) && !needsDescription(current)) {
+      return current;
     }
 
-    const product = await markBuilding(wanted, products, known);
+    const product = await markBuilding(wanted, current);
 
     if (product !== null) {
       await startBuild(product);
