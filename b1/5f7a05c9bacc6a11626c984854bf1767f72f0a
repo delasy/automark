@@ -1,0 +1,349 @@
+apps/api/src/engine/profile/company-search.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8,16-17,50,55,65-71
+  s_c8ce0f90135e56::t_53f646ec1e95c3 72
+apps/web/src/hooks/useLeadPreview.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-29
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 931,933
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 44-48
+  s_c8ce0f90135e56::t_18285cd814e5df 43
+apps/api/src/services/preview.service.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 6-10,178,230-233,262,302-304
+  s_c8ce0f90135e56::t_026529847643cd 5
+apps/api/tests/integration/preview-start.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 426-433,631-646,813,827-832
+  s_c8ce0f90135e56::t_4595b7150a623c 833
+apps/api/tests/unit/engine/grading/lead-score.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,8-10,13,32,34-37,41,43,46-48,58,67-68,77-113
+apps/api/scripts/draft-samples.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 13-18,44,51-56,75,96,101-107
+  s_c8ce0f90135e56::t_635bd87e9b0cbf 108
+apps/web/tests/unit/onboarding-leads-step.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-130
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 320-350
+apps/api/src/engine/preview/constants.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1,9,11-14,17,50-51
+  s_c8ce0f90135e56::t_daed49aa671516 52-53
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 3,64-67,72,139-142
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 25,117,132,145-147,194,197,212,215,278-310,342,354,356-360,386,422-436
+  s_c8ce0f90135e56::t_ddd22609eef0b1 437
+apps/web/src/components/organizations/OnboardingCustomerStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,13,64
+apps/api/tests/integration/organization-access-e2e.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 82-88,154,173-193
+apps/api/tests/integration/onboarding-setup.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 892-919
+apps/web/tests/support/lead-preview-fixture.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-31
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 77,80,147
+apps/api/tests/integration/engine-enrichment.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 109,111-112,397-403
+  s_c8ce0f90135e56::t_fd2355ddd725cc 404-406
+apps/web/src/components/organizations/OnboardingReviewStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 12,30-37,47,49
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 522-608
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 15,950,1098-1101
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 101
+apps/api/tests/integration/preview-to-paid.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,323-401
+  s_c8ce0f90135e56::t_c4d75a90392cc3 402
+packages/shared/src/changelog/2026-12-25-onboarding-lead-preview.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-19
+apps/api/tests/integration/engine-reddit.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 109-114
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 97,105,111
+packages/db/tests/repositories/engine-access.repository.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 48
+packages/db/src/repositories/engine-access.repository.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 16,31
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 265-293
+apps/api/tests/integration/engine-rejected-searches.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 461,493
+apps/api/src/routes/organization-leads-reject.route.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8,12,34,45,47
+apps/api/src/engine/preview/unpaid-run.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 13,68-72
+apps/api/src/engine/drafting/draft.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 10-11,26-35,43,74-78,89
+apps/api/tests/integration/engine-hidden-leads.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 12,108-111,113,476-555,567,578,616,620
+apps/api/tests/unit/engine/drafting/message-check.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 22,25-31,36-41,71,75,78,80-121,157,224
+apps/api/tests/unit/engine/vendors/openrouter.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 165-179,181-182,185,195
+apps/web/src/components/organizations/OnboardingChecklist.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-65
+apps/api/src/routes/organization-leads-e2e.route.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 39-44
+apps/api/tests/integration/onboarding-profile.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1246-1259
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1,3,5,9-10,46,59-126
+  s_c8ce0f90135e56::t_9cafb817de2081 127-128
+apps/web/src/lib/customer-progress.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,22,24
+packages/shared/src/changelog/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 6,37
+apps/api/tests/unit/engine/targeting/exclusions.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 38
+apps/api/src/engine/handlers.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 3-4,7
+apps/api/src/engine/grading/create-leads.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 5,12,22-27,35,39,59,70,72-75,77-90,92-98,112,120,122
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 20,23
+apps/web/src/components/organizations/OnboardingLeadsStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-192
+apps/api/src/engine/grading/free-filters.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8
+packages/shared/src/constants/query-keys.constant.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 15-16
+apps/api/src/engine/drafting/message-check.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1,3,7-8,13,21-27,40,48,66-68,89-130,141,159-160
+  s_c8ce0f90135e56::t_d8eaa2d7da7b9d 161-162
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,17
+apps/api/src/routes/organization-leads-undo.route.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8-11,15,26,43,45
+apps/api/src/engine/job-log.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1,10
+apps/api/src/engine/sources/reddit.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4-7,16,43,45,55,60,66-72,87,93-97,105,123-148,150-152,154
+apps/api/src/engine/leads-without-message.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-28
+packages/shared/src/constants/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 38
+apps/api/tests/helpers/lead-writer.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 18-19,36-41
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 10,21,131-135,196,201-203,211,220,252
+apps/api/src/engine/messages.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 52-57
+apps/web/src/lib/lead-preview.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-72
+apps/api/src/engine/grading/weigh-grades.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 14-18,24-30,48,51,55
+apps/api/src/engine/preview/preview-status.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-71
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4,8,14,16,31,44,52-54,74,86,112-150,223-240,247,256
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 195,197,213-216,221,236,243-246
+apps/web/tests/invite-accept.spec.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 10,375,377
+apps/web/tests/unit/lead-preview.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-114
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,15,26-27,351-379,422,427,429-433,435-437,452-461
+packages/shared/src/dtos/lead.dto.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 51-96
+packages/shared/src/dtos/product.dto.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,41,176-193,214
+apps/api/tests/integration/organization-access.test.ts
+  s_c8ce0f90135e56::t_86026c24c7c1c4 52,63
+packages/db/src/repositories/person.repository.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 25-28,79-84
+  s_c8ce0f90135e56::t_66dee697fa996b 85-86
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8,17-18,20-21,24,26,28,38-51,109-112,202-213,215-216,252-263,265-278,281-283,285-286,289-290,292-293,295-299,301,305,309-341,343-347
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 76-80
+apps/api/src/middlewares/organization.middleware.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8-12,23-24,78-104,135
+  s_c8ce0f90135e56::t_ba6f88bc36fb28 7
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 127-130
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 62-65,301-302
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 247-259
+apps/api/src/services/setup-request.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 62-63,66
+apps/api/tests/helpers/engine-leads.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 14,116-119,121
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4,24,42-48,129,137-138,158-160,181,183,247,291-310,331,333,340-341,347,350,353,355-356,360-361,366,368-388,391-412,415,417-427,429-430,432-434,436-438,441,449-456,458-461,463-473,475-482,493,496,500,507,517,525-526,605-613,716-768
+  s_c8ce0f90135e56::t_b787ddfbd9b669 769
+apps/web/src/hooks/useStartPreview.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-45
+package.json
+  s_c8ce0f90135e56::t_ab4285dc7c525c 3
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8,14,31-35,58-64,77-84,110-124,222-245,336-360,457-479
+  s_c8ce0f90135e56::t_9c170edcc09fb5 480
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 25,28,40,194,202,282,306,314,317-321,520-591,769,897,942,944
+packages/shared/src/constants/lead-preview.constant.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-7
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 223-225,495-497
+  s_c8ce0f90135e56::t_9f50c5081c8573 498
+apps/web/src/components/leads/LockedLeads.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 52
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,20-21,26,75-85,131,219-221,223-226,228,231-294,297-325,333-337,343-353,355-497,619
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,38,189-208,213,236,254-259
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,52-53,68,70-71,111,119,127,129-131,139-150
+apps/api/src/engine/vendors/openrouter.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 41-50,143
+apps/api/src/engine/drafting/change-template.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 7-8,35-37,39,96,102-104
+  s_c8ce0f90135e56::t_11582f9dd2dec6 105
+apps/api/src/engine/grading/headline-jobs.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-84
+apps/web/tests/unit/onboarding-targeting-steps.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 54-57,501,521,550-551,562,577,583,592,597,602-609,611,615,620
+apps/api/src/engine/enrichment/lead-profile.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-17
+apps/api/src/engine/drafting/write-in-turn.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-32
+apps/api/src/engine/grading/copied-posts.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-50
+apps/web/src/components/organizations/OnboardingTargetingStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 40,55,63,93-94,100
+apps/api/src/engine/consumer.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11,19,22,39,44,47-49,51,53-66,74,79,107
+apps/api/src/engine/drafting/edited-template.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-11
+apps/api/tests/integration/engine-job-access.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 176,184,191-196,199,201,228
+apps/web/src/lib/progress-line.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-7
+apps/api/tests/unit/engine/preview/preview-status.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-138
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 13
+apps/api/tests/unit/cron.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 22,38,51-53,101,109
+apps/api/src/engine/sources/linkedin-engager.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 9,65-68,102
+apps/web/tests/unit/lead-labels.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2-7,16-19
+  s_c8ce0f90135e56::t_8a9238e4df8dd6 20-22
+apps/api/src/engine/tools/lead-answer.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,18,21
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 28,48-51,163-172,185,191-227
+  s_c8ce0f90135e56::t_0fb6ce81a799df 228-229
+apps/web/src/components/leads/LeadMessages.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 22
+packages/db/tests/repositories/person.repository.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 73-85
+apps/api/scripts/compare-graders.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 6,43-47
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 67-110,336-379,569-597
+  s_c8ce0f90135e56::t_248eeb7088b063 598
+apps/web/src/components/leads/LeadsEmptyState.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,41-43
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 38-39,55-58,64,153
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 407
+apps/api/src/routes/organization-product-e2e.route.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 3,31-32,51-83,103
+apps/web/src/components/leads/PreviewLeadRow.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-72
+apps/api/src/engine/targeting/company-name.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 26
+apps/api/src/engine/jobs/draft-lead.job.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4-5,8,10,13-25,28-37,44,48,52,54-55,58-60,63,67,69-72
+apps/api/src/engine/job-access.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 28-35,95-96
+apps/api/src/cron.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4,47-49
+  s_c8ce0f90135e56::t_dc54e8db99fe4a 50
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 6,36
+apps/api/tests/unit/routes/organization-access-e2e.route.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 241-254
+apps/api/src/engine/grading/lead-score.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4-5,7-10,18-21,30-33,41-59,68-80,82
+apps/web/src/components/organizations/OnboardingFlow.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 41
+packages/db/src/repositories/provider-usage.repository.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 20-23,33,40,161-165,192,201
+apps/api/src/engine/tools/template-answer.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,4-6
+apps/api/src/services/lead-preview.service.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-153
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4,10,23-29,35-36,82-111,114-117,128-129,233-237,247-254,278-282,292,313,316-321,330-331
+apps/api/src/engine/profile/message-templates.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 14,16,19,21,26-28,31
+apps/api/src/engine/fingerprint.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 46
+apps/api/src/routes/organization-lead-preview.route.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-91
+packages/db/src/repositories/signal-grade.repository.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 4,58-72,253-265
+  s_c8ce0f90135e56::t_9d4065bdb0cc85 266-267
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 38-43,91,179-182,215,219-221,224-232
+apps/web/src/components/organizations/OnboardingPaymentStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 23,33,97
+apps/api/src/engine/preview/resume-paid-work.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 11-13,17-27
+  s_c8ce0f90135e56::t_7a110a1092812b 28-29
+apps/api/tests/unit/engine/grading/headline-jobs.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-52
+apps/api/tests/unit/engine/profile/message-templates.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 60,62
+apps/web/src/components/organizations/OnboardingStepShell.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 8,23,46,80-84
+  s_c8ce0f90135e56::t_29db0d533f8b79 85
+apps/web/src/lib/lead-labels.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 59-64
+apps/web/tests/support/onboarding.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 2,5,72-93,96
+apps/web/tests/support/product-fixture.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 27
+apps/web/src/components/organizations/OnboardingAddressStep.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 12,22,40
+packages/shared/src/validators/product.validator.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 187-195
+apps/web/src/components/leads/LeadPanelHeader.tsx
+  s_c8ce0f90135e56::t_ab4285dc7c525c 14-18
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 18,98,101,112,292,296,299-318
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 717-721
+apps/web/src/lib/onboarding-steps.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 28,39,62-78,80,85-86,94,110,129-132,139-140,144-147,151-156,159-161,163,170-173,175-179,181
+apps/api/src/engine/drafting/constants.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 5,8-12,17
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 12,18,31-38,44-47,79-105,120-121,134-139,154,159-160,167-174,177,180-187,195-205,244-250,271
+apps/api/tests/integration/organization-lead-preview.test.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 1-502
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_ab4285dc7c525c 27,35,71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b15f7a05c9bacc6a11626c984854bf1767f72f0a",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
