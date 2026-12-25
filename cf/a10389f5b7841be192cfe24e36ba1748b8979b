@@ -1,0 +1,70 @@
+apps/api/src/engine/drafting/message-check.ts
+  s_c8ce0f90135e56::t_f16560ffd1f495 1,13,23,48,66,99-102,104,116-119,124-126,128,159
+apps/api/src/engine/grading/free-filters.ts
+  s_c8ce0f90135e56::t_084edb6abe4f59 8
+apps/api/src/engine/grading/headline-jobs.ts
+  s_c8ce0f90135e56::t_1448790d4d2b23 16
+  s_c8ce0f90135e56::t_084edb6abe4f59 1-15,17-52
+apps/api/src/engine/drafting/change-template.ts
+  s_c8ce0f90135e56::t_f16560ffd1f495 7,35-37,39
+apps/api/src/engine/grading/lead-score.ts
+  s_c8ce0f90135e56::t_479cb879fc2bc4 30-33,68,70,73
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_f16560ffd1f495 11,17
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_1d1778c1aa8170 25,74-84,217-247,249,253,256,261-288,426
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_1d1778c1aa8170 551
+  s_c8ce0f90135e56::t_3e6a01004ff40f 539,552-554
+  s_c8ce0f90135e56::t_d10add0c21ae3f 522-538,540-550,555-557
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_f16560ffd1f495 81,84,89,96,99,102,121,134,167-174,197-207,273
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_1d1778c1aa8170 278-291
+  s_c8ce0f90135e56::t_a72afdf065f3c4 146,194,212,215,323,367
+packages/db/src/repositories/person.repository.ts
+  s_c8ce0f90135e56::t_1448790d4d2b23 25-28,79-84
+  s_c8ce0f90135e56::t_899770e14d7e7a 85-86
+apps/api/src/engine/profile/company-search.ts
+  s_c8ce0f90135e56::t_1448790d4d2b23 8,16-17,50,55,65-71
+  s_c8ce0f90135e56::t_ca954b42802b36 72
+apps/api/src/engine/grading/create-leads.ts
+  s_c8ce0f90135e56::t_3f139c22902a9d 34-37,109,111
+  s_c8ce0f90135e56::t_479cb879fc2bc4 7,11,13,23-33,38-58,66,70,90,101,104-107,110,112-113,115-119,136,144,146
+  s_c8ce0f90135e56::t_10b1fca4e883cf 108
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_f16560ffd1f495 105,111
+apps/api/tests/helpers/lead-writer.ts
+  s_c8ce0f90135e56::t_a72afdf065f3c4 19,36-41
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_1448790d4d2b23 17,19,22,35-39,98-101,232-277,279-280,282,297-299,301
+  s_c8ce0f90135e56::t_d345b74511efe5 300,302
+apps/api/tests/unit/engine/drafting/message-check.test.ts
+  s_c8ce0f90135e56::t_a72afdf065f3c4 28,30-31,38,93,103-111,114
+  s_c8ce0f90135e56::t_1d1778c1aa8170 80-85
+packages/db/src/repositories/signal-grade.repository.ts
+  s_c8ce0f90135e56::t_479cb879fc2bc4 4,52-56,63-70,251-270
+  s_c8ce0f90135e56::t_290279e3739940 271-272
+apps/api/tests/unit/engine/grading/headline-jobs.test.ts
+  s_c8ce0f90135e56::t_a7cf302610b330 1-30
+packages/db/tests/repositories/person.repository.test.ts
+  s_c8ce0f90135e56::t_7bfff3d889e34d 73-85
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_c8ce0f90135e56::t_d36eaf340314f3 265-301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfa10389f5b7841be192cfe24e36ba1748b8979b",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
