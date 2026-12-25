@@ -1,5 +1,5 @@
 import type { MessageChannel, Product } from "@huglead/db";
-import { project } from "@huglead/shared/constants";
+import { productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { templatePlaceholders } from "../drafting/constants.js";
 import { usageRecorder } from "../usage.js";
@@ -54,7 +54,7 @@ The user message is one JSON object: "website" (its address, or null), "descript
 
 Describe the product from this data only. Where the two differ, "description" wins over "page_text". Set "understood" to false when the data does not say what the product does or who it is for, for example a parked page, a login wall or a request to enable JavaScript.
 
-Limits: "name" ${String(project.name.MAX_LENGTH)} characters, "offer" ${String(project.offer.MAX_LENGTH)}, "ideal_customer" ${String(project.idealCustomer.MAX_LENGTH)}, "voice" ${String(project.voice.MAX_LENGTH)}, at most ${String(profileConstants.maxPainPoints)} pain points of ${String(project.painPoints.ITEM_MAX_LENGTH)}. Name at most ${String(profileConstants.maxCompetitors)} competitors, and only ones you are sure exist and offer the same thing.
+Limits: "name" ${String(productLimits.name.MAX_LENGTH)} characters, "offer" ${String(productLimits.offer.MAX_LENGTH)}, "ideal_customer" ${String(productLimits.idealCustomer.MAX_LENGTH)}, "voice" ${String(productLimits.voice.MAX_LENGTH)}, at most ${String(profileConstants.maxPainPoints)} pain points of ${String(productLimits.painPoints.ITEM_MAX_LENGTH)}. Name at most ${String(profileConstants.maxCompetitors)} competitors, and only ones you are sure exist and offer the same thing.
 
 Write one template for each channel: "reply" is a public reply to a post, "direct" a direct message, "email" a cold email. Each opens with the person's situation, offers something useful and asks for a one-word reply. No link anywhere. "text" uses only these placeholders, and always {signal}:
 ${PLACEHOLDER_LIST}
@@ -83,9 +83,9 @@ export async function writeProfile(
     usageRecorder({ productId }),
   );
 
-  const name = cleanProfileText(answer.name, project.name.MAX_LENGTH);
-  const offer = cleanProfileText(answer.offer, project.offer.MAX_LENGTH);
-  const icp = cleanProfileText(answer.ideal_customer, project.idealCustomer.MAX_LENGTH);
+  const name = cleanProfileText(answer.name, productLimits.name.MAX_LENGTH);
+  const offer = cleanProfileText(answer.offer, productLimits.offer.MAX_LENGTH);
+  const icp = cleanProfileText(answer.ideal_customer, productLimits.idealCustomer.MAX_LENGTH);
 
   if (!answer.understood || name === "" || offer === "" || icp === "") {
     return null;
@@ -95,9 +95,9 @@ export async function writeProfile(
     name,
     offer,
     icp,
-    voice: cleanProfileText(answer.voice, project.voice.MAX_LENGTH),
+    voice: cleanProfileText(answer.voice, productLimits.voice.MAX_LENGTH),
     painPoints: answer.pain_points
-      .map((painPoint) => cleanProfileText(painPoint, project.painPoints.ITEM_MAX_LENGTH))
+      .map((painPoint) => cleanProfileText(painPoint, productLimits.painPoints.ITEM_MAX_LENGTH))
       .filter((painPoint) => painPoint !== "")
       .slice(0, profileConstants.maxPainPoints),
     competitors: answer.competitors,

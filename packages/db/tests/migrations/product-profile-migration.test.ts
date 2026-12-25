@@ -14,8 +14,7 @@ import {
 import { readSchema, type Schema, seedGraph } from "./schema-graph.js";
 
 const MIGRATIONS_DIR = fileURLToPath(new URL("../../migrations/", import.meta.url));
-const MIGRATION = "0006_projects.sql";
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MIGRATION = "0006_product_profile.sql";
 const NOW = "2026-03-01T00:00:00.000+00:00";
 
 const NEW_COLUMNS: Record<string, SqlRow> = {
@@ -23,7 +22,6 @@ const NEW_COLUMNS: Record<string, SqlRow> = {
   message_template: { fixedText: null },
   person: { companyId: null },
   product: {
-    logoKey: null,
     industry: null,
     keyFeatures: "[]",
     socialProof: "[]",
@@ -43,8 +41,7 @@ const NEW_COLUMNS: Record<string, SqlRow> = {
     previewEndsAt: null,
   },
   product_query: { origin: "planned" },
-  team: { previewUsedAt: null },
-  user: { lastProductId: null },
+  team: { logoKey: null, previewUsedAt: null },
 };
 
 let db: DatabaseSync;
@@ -65,6 +62,19 @@ function withValueInEveryColumn(schema: Schema): Schema {
   };
 }
 
+function migrate() {
+  const before = snapshotTables(db);
+  runMigration(MIGRATION);
+  const after = snapshotTables(db);
+  const isOld = (table: string, column: string) => column in (before[table]?.[0] ?? {});
+
+  return {
+    before,
+    kept: columnsOf(after, isOld),
+    added: columnsOf(after, (table, column) => !isOld(table, column)),
+  };
+}
+
 function columnsOf(rows: TableSnapshot, wanted: (table: string, column: string) => boolean) {
   return Object.fromEntries(
     Object.entries(rows).map(([table, tableRows]) => [
@@ -80,16 +90,15 @@ function seedTeam(): void {
   insertRow(db, "team", { id: "team", name: "Acme", slug: "acme", updatedAt: NOW });
 }
 
-function seedProduct(id: string, name: string, createdAt = NOW): void {
+function seedProduct(id: string): void {
   insertRow(db, "product", {
     id,
     teamId: "team",
-    url: "https://acme.example",
-    name,
+    url: `https://${id}.example`,
+    name: id,
     competitors: "[]",
     painPoints: "[]",
     exclusions: "[]",
-    createdAt,
     updatedAt: NOW,
   });
 }
@@ -104,6 +113,60 @@ function seedSearch(id: string, spec: Record<string, string>): void {
     intervalMinutes: 180,
     nextRunAt: NOW,
     updatedAt: NOW,
+  });
+}
+
+function seedSubscription(productId: string, queryId: string, droppedAt: string | null = null) {
+  insertRow(db, "product_query", {
+    id: queryId,
+    teamId: "team",
+    productId,
+    queryId,
+    droppedAt,
+    updatedAt: NOW,
+  });
+}
+
+function seedProductWithRows(productId: string): void {
+  const id = `${productId}-row`;
+  const owner = { id, teamId: "team", productId };
+
+  seedProduct(productId);
+  seedSearch(id, { type: "phrase", phrase: productId });
+  seedSubscription(productId, id);
+  insertRow(db, "signal", {
+    id,
+    source: "linkedin",
+    externalId: id,
+    kind: "asking",
+    url: `https://forum.example/${id}`,
+    text: "Clients pay late",
+    postedAt: NOW,
+  });
+  insertRow(db, "lead", {
+    ...owner,
+    personKey: id,
+    topSignalId: id,
+    topScore: 80,
+    messages: "{}",
+    updatedAt: NOW,
+  });
+  insertRow(db, "signal_grade", { ...owner, signalId: id, queryId: id, leadId: id, score: 80 });
+  insertRow(db, "lead_event", { id, teamId: "team", leadId: id, type: "created" });
+  insertRow(db, "message_template", {
+    ...owner,
+    channel: "reply",
+    text: "Hi {signal}",
+    updatedAt: NOW,
+  });
+  insertRow(db, "provider_usage", {
+    id,
+    productId,
+    queryId: id,
+    provider: "openrouter",
+    operation: "profile.write",
+    units: 900,
+    costMicros: 2000,
   });
 }
 
@@ -129,15 +192,10 @@ describe(MIGRATION, () => {
       seedGraph(db, schema, graph, { team: { createdByUserId: null } });
     }
 
-    const before = snapshotTables(db);
-    const isOld = (table: string, column: string) => column in (before[table]?.[0] ?? {});
+    const { added, before, kept } = migrate();
+
     expect(Object.values(before).filter((rows) => rows.length < 2)).toEqual([]);
-
-    runMigration(MIGRATION);
-
-    const after = snapshotTables(db);
-    const added = columnsOf(after, (table, column) => !isOld(table, column) && column !== "slug");
-    expect(columnsOf(after, isOld)).toEqual({ ...before, company: [] });
+    expect(kept).toEqual({ ...before, company: [] });
     expect(added).toEqual({
       ...Object.fromEntries(Object.keys(before).map((table) => [table, [{}, {}]])),
       ...Object.fromEntries(
@@ -148,44 +206,42 @@ describe(MIGRATION, () => {
     expect(integrityProblems(db)).toEqual([]);
   });
 
-  it("gives every product a valid slug of its own", () => {
-    const long = "Long ".repeat(16);
-    const expected = {
-      "10000000-aaaa-4000-8000-000000000000": ["Zebra", "zebra"],
-      "20000000-aaaa-4000-8000-000000000000": [" Night Owl v2.0 (beta)", "night-owl-v2-0-beta"],
-      "30000000-aaaa-4000-8000-000000000000": ["Caf\u00E9 Noir", "caf-noir"],
-      "40000000-aaaa-4000-8000-000000000000": ["\u65E5\u672C\u8A9E", "project-40000000"],
-      "50000000-aaaa-4000-8000-000000000000": ["X", "project-50000000"],
-      "60000000-aaaa-4000-8000-000000000000": [long, `${"long-".repeat(9)}lon`],
-      "70000000-aaaa-4000-8000-000000000000": [
-        `${"a".repeat(47)} ${"b".repeat(32)}`,
-        "a".repeat(47),
-      ],
-      "80000000-aaaa-4000-8000-000000000000": ["Projects", "project-80000000"],
-      "90000000-aaaa-4000-8000-000000000000": ["Login", "project-90000000"],
-      "a0000000-aaaa-4000-8000-000000000000": ["ACME!", "acme-a0000000"],
-      "b0000000-aaaa-4000-8000-000000000000": [long, `${"long-".repeat(7)}long-b0000000`],
-    } as const;
+  it("keeps both products of one team, each with everything that belongs to it", () => {
     seedTeam();
+    seedProductWithRows("ledger");
+    seedProductWithRows("planner");
 
-    for (const [id, [name]] of Object.entries(expected)) {
-      seedProduct(id, name);
-    }
+    const { before, kept } = migrate();
 
-    seedProduct("f0000000-aaaa-4000-8000-000000000000", "Acme", "2026-01-01T00:00:00.000+00:00");
-
-    runMigration(MIGRATION);
-
-    const stored = selectRows(db, 'SELECT "id", "slug" FROM "product"');
-    expect(Object.fromEntries(stored.map(({ id, slug }) => [id, slug]))).toEqual({
-      ...Object.fromEntries(Object.entries(expected).map(([id, [, slug]]) => [id, slug])),
-      "f0000000-aaaa-4000-8000-000000000000": "acme",
-    });
-    const slugs = stored.map(({ slug }) => String(slug));
-    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(kept).toEqual({ ...before, company: [] });
     expect(
-      slugs.filter((slug) => !SLUG_PATTERN.test(slug) || slug.length < 3 || slug.length > 48),
-    ).toEqual([]);
+      selectRows(
+        db,
+        `SELECT "product"."id", "product"."url", "product_query"."id" AS "search",
+           "signal_grade"."id" AS "grade", "lead"."id" AS "lead", "lead_event"."id" AS "event",
+           "message_template"."id" AS "template", "provider_usage"."id" AS "usage"
+         FROM "product"
+         JOIN "product_query" ON "product_query"."productId" = "product"."id"
+         JOIN "signal_grade" ON "signal_grade"."productId" = "product"."id"
+         JOIN "lead" ON "lead"."productId" = "product"."id"
+         JOIN "lead_event" ON "lead_event"."leadId" = "lead"."id"
+         JOIN "message_template" ON "message_template"."productId" = "product"."id"
+         JOIN "provider_usage" ON "provider_usage"."productId" = "product"."id"
+         WHERE "product"."teamId" = 'team' ORDER BY "product"."id"`,
+      ),
+    ).toEqual(
+      ["ledger", "planner"].map((id) => ({
+        id,
+        url: `https://${id}.example`,
+        search: `${id}-row`,
+        grade: `${id}-row`,
+        lead: `${id}-row`,
+        event: `${id}-row`,
+        template: `${id}-row`,
+        usage: `${id}-row`,
+      })),
+    );
+    expect(integrityProblems(db)).toEqual([]);
   });
 
   it("tells every search about a competitor from a phrase, also a dropped one", () => {
@@ -195,21 +251,14 @@ describe(MIGRATION, () => {
       linkedinUrl: "https://linkedin.com/company/rival",
     };
     seedTeam();
-    seedProduct("product", "Acme");
+    seedProduct("product");
     seedSearch("phrase", { type: "phrase", phrase: "competitor" });
     seedSearch("competitor", spec);
     seedSearch("followers", { type: "followers", domain: "rival.example", xHandle: "rival" });
     seedSearch("dropped", { ...spec, domain: "other.example" });
 
     for (const queryId of ["phrase", "competitor", "followers", "dropped"]) {
-      insertRow(db, "product_query", {
-        id: queryId,
-        teamId: "team",
-        productId: "product",
-        queryId,
-        droppedAt: queryId === "dropped" ? NOW : null,
-        updatedAt: NOW,
-      });
+      seedSubscription("product", queryId, queryId === "dropped" ? NOW : null);
     }
 
     runMigration(MIGRATION);
@@ -224,6 +273,7 @@ describe(MIGRATION, () => {
 
   it("still takes a product and a search from code that does not know the new columns", () => {
     seedTeam();
+    seedProduct("first");
     seedSearch("search", { type: "phrase", phrase: "late invoices" });
 
     runMigration(MIGRATION);
@@ -249,8 +299,9 @@ describe(MIGRATION, () => {
       WHERE "product_query"."droppedAt" IS NOT NULL`,
     ).run("subscription", "team", "product", "search", NOW, NOW, NOW);
 
-    expect(selectRows(db, 'SELECT "url", "slug" FROM "product"')).toEqual([
-      { url: "https://acme.example", slug: null },
+    expect(selectRows(db, 'SELECT "id", "url" FROM "product" ORDER BY "id"')).toEqual([
+      { id: "first", url: "https://first.example" },
+      { id: "product", url: "https://acme.example" },
     ]);
     expect(selectRows(db, 'SELECT "productId", "origin" FROM "product_query"')).toEqual([
       { productId: "product", origin: "planned" },

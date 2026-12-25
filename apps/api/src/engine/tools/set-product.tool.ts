@@ -1,5 +1,5 @@
 import { type Product, repositories } from "@huglead/db";
-import { emails, limits, project } from "@huglead/shared/constants";
+import { emails, limits, productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { enqueue } from "../enqueue.js";
 import { findOrCreateProduct } from "../profile/find-or-create-product.js";
@@ -64,13 +64,7 @@ async function setProduct(
   description: string | undefined,
 ): Promise<Product> {
   for (let attempt = 0; attempt < RESTART_TRIES; attempt += 1) {
-    const { outcome, product } = await findOrCreateProduct({
-      description,
-      name: site.name,
-      site,
-      status: "building",
-      teamId,
-    });
+    const { outcome, product } = await findOrCreateProduct({ description, site, teamId });
 
     if (product === null) {
       throw new ToolError(
@@ -104,13 +98,13 @@ export const setProductTool = defineTool({
       .string()
       .trim()
       .min(1)
-      .max(project.website.MAX_LENGTH)
+      .max(productLimits.website.MAX_LENGTH)
       .describe("The product's public website, such as acme.example."),
     description: z
       .string()
       .trim()
       .min(1)
-      .max(project.description.MAX_LENGTH)
+      .max(productLimits.description.MAX_LENGTH)
       .optional()
       .describe(
         "The founder's own words, in two or three sentences: what the product does, who it is for and what people use instead.",

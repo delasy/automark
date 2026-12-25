@@ -1,19 +1,10 @@
 import type { Product } from "@huglead/db";
-import {
-  ProductCompetitorSchema,
-  ProductStatusSchema,
-  TeamRoleSchema,
-} from "@huglead/storage-values";
+import { ProductCompetitorSchema, ProductStatusSchema } from "@huglead/storage-values";
 import * as z from "zod";
-import type { TeamRole } from "./team.dto.js";
 
-export const ProjectSchema = z.object({
+export const ProductSchema = z.object({
   id: z.uuid(),
-  teamId: z.uuid(),
-  viewerRole: TeamRoleSchema.describe("Your role in the project's team."),
-  slug: z.string(),
   name: z.string(),
-  logoUrl: z.url().nullable(),
   website: z.url().nullable(),
   status: ProductStatusSchema,
   description: z.string().nullable(),
@@ -29,30 +20,26 @@ export const ProjectSchema = z.object({
   createdAt: z.string(),
 });
 
-export type ProjectDto = z.infer<typeof ProjectSchema>;
+export type ProductDto = z.infer<typeof ProductSchema>;
 
-export const ProjectResponseSchema = z.object({
+export const ProductResponseSchema = z.object({
   success: z.literal(true),
-  data: ProjectSchema,
+  data: ProductSchema,
 });
 
-export type ProjectResponse = z.infer<typeof ProjectResponseSchema>;
+export type ProductResponse = z.infer<typeof ProductResponseSchema>;
 
-export const ProjectListResponseSchema = z.object({
+export const TeamProductResponseSchema = z.object({
   success: z.literal(true),
-  data: z.array(ProjectSchema),
+  data: ProductSchema.nullable(),
 });
 
-export type ProjectListResponse = z.infer<typeof ProjectListResponseSchema>;
+export type TeamProductResponse = z.infer<typeof TeamProductResponseSchema>;
 
-export function toProjectDto(product: Product, viewerRole: TeamRole): ProjectDto {
+export function toProductDto(product: Product): ProductDto {
   return {
     id: product.id,
-    teamId: product.teamId,
-    viewerRole,
-    slug: product.slug ?? product.id,
     name: product.name,
-    logoUrl: null,
     website: product.url,
     status: product.status,
     description: product.description,

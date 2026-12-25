@@ -32,12 +32,12 @@ export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
 export {
-  ProjectListResponseSchema,
-  ProjectResponseSchema,
-  ProjectSchema,
-  toProjectDto,
-} from "./project.dto.js";
-export type { ProjectDto, ProjectListResponse, ProjectResponse } from "./project.dto.js";
+  ProductResponseSchema,
+  ProductSchema,
+  TeamProductResponseSchema,
+  toProductDto,
+} from "./product.dto.js";
+export type { ProductDto, ProductResponse, TeamProductResponse } from "./product.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";
 export {

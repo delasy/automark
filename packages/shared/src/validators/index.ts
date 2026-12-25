@@ -24,16 +24,8 @@ export type {
 export { UpdateBillingAddressBodySchema } from "./billing.validator.js";
 export type { UpdateBillingAddressBody } from "./billing.validator.js";
 export { FILENAME_MAX_LENGTH, filenameSchema } from "./filename.validator.js";
-export {
-  CreateProjectBodySchema,
-  ProjectSlugAvailableQuerySchema,
-  UpdateProjectBodySchema,
-} from "./project.validator.js";
-export type {
-  CreateProjectBody,
-  ProjectSlugAvailableQuery,
-  UpdateProjectBody,
-} from "./project.validator.js";
+export { UpdateProductBodySchema } from "./product.validator.js";
+export type { UpdateProductBody } from "./product.validator.js";
 export { refineSafeName } from "./safe-name.validator.js";
 export { SeedTeamSubscriptionE2eBodySchema } from "./team-plan.validator.js";
 export type { SeedTeamSubscriptionE2eBody } from "./team-plan.validator.js";

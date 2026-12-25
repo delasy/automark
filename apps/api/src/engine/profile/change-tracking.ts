@@ -5,7 +5,7 @@ import {
   type SignalQuery,
   type SignalSource,
 } from "@huglead/db";
-import { project } from "@huglead/shared/constants";
+import { productLimits } from "@huglead/shared/constants";
 import { competitorDomain, queryFingerprint } from "../fingerprint.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
@@ -128,7 +128,7 @@ function competitorNamed(
   websiteOrName: string,
 ): Competitor | undefined {
   const website = competitorDomain(websiteOrName);
-  const wanted = cleanUntrustedText(websiteOrName, project.name.MAX_LENGTH).toLowerCase();
+  const wanted = cleanUntrustedText(websiteOrName, productLimits.name.MAX_LENGTH).toLowerCase();
 
   return (
     competitors.find(({ domain }) => domain === website) ??

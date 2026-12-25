@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
-import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
+import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
 
 const { mockReportError } = vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
@@ -41,10 +41,12 @@ function scrape(context: { productId?: string; queryId?: string }) {
   });
 }
 
+function scrapeAnswer(credits: number): Response {
+  return Response.json({ markdown: "# Rival" }, { headers: { "X-Credits-Used": String(credits) } });
+}
+
 function answerScrape(credits: number): void {
-  answerFetch(SCRAPE_URL, () =>
-    Response.json({ markdown: "# Rival" }, { headers: { "X-Credits-Used": String(credits) } }),
-  );
+  answerFetch(SCRAPE_URL, () => scrapeAnswer(credits));
 }
 
 beforeAll(async () => {
@@ -119,6 +121,23 @@ describe("vendor usage on D1 (integration)", () => {
       { provider: "context_dev", units: 3, costMicros: 6000, queryId, productId: null },
       { provider: "openrouter", units: 120, costMicros: 2000, queryId: null, productId },
     ]);
+  });
+
+  it("stores what a call cost when its product is deleted before the call ends", async () => {
+    const { id } = await prisma.product.create({
+      data: { teamId, name: "Deleted", competitors: [], painPoints: [], exclusions: [] },
+    });
+    routeFetch(SCRAPE_URL, async () => {
+      await prisma.product.delete({ where: { id } });
+      return scrapeAnswer(3);
+    });
+
+    await scrape({ productId: id });
+
+    await expect(prisma.providerUsage.findMany({ where: { operation } })).resolves.toMatchObject([
+      { provider: "context_dev", units: 3, costMicros: 6000, queryId: null, productId: null },
+    ]);
+    expect(mockReportError).not.toHaveBeenCalled();
   });
 
   it("stores nothing for a free call", async () => {

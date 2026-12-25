@@ -17,7 +17,6 @@ import {
   modelInput,
   storedProducts,
   vendorFailure,
-  whileNextProductIsAdded,
   whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
 import { resetEngine, seedTeam } from "../helpers/engine-source.js";
@@ -85,6 +84,14 @@ async function seedWithoutWebsite(description: string | null = null): Promise<st
   return id;
 }
 
+function whileNextProductIsAdded(run: () => Promise<unknown>): void {
+  const create = repositories.product.createWithinLimit.bind(repositories.product);
+  vi.spyOn(repositories.product, "createWithinLimit").mockImplementationOnce(async (...input) => {
+    await run();
+    return create(...input);
+  });
+}
+
 function minutesAgo(minutes: number): Date {
   return new Date(Date.now() - minutes * time.ONE_MINUTE);
 }
@@ -121,7 +128,6 @@ describe("set_product on D1 (integration)", () => {
     await expect(storedProducts(team)).resolves.toMatchObject([
       {
         url: "https://www.acme.example/studio",
-        slug: "acme-example",
         name: "acme.example",
         description: null,
         status: "building",
@@ -205,19 +211,6 @@ describe("set_product on D1 (integration)", () => {
     expect(sentJobs).toHaveLength(1);
   });
 
-  it("adds a product under a longer slug when another team's product has the plain one", async () => {
-    const other = { ...team, teamId: await seedTeam("bystander") };
-    await setProductTool.call(other, { website: WEBSITE });
-
-    await expect(setProduct()).resolves.toMatchObject({ status: "working" });
-
-    await expect(storedProduct()).resolves.toMatchObject({
-      slug: expect.stringMatching(/^acme-example-[0-9a-f]{8}$/),
-      name: "acme.example",
-    });
-    expect(sentJobs).toHaveLength(2);
-  });
-
   it("gives up without a job when the product can never be added", async () => {
     vi.spyOn(repositories.product, "createWithinLimit").mockResolvedValue(false);
 
@@ -281,7 +274,7 @@ describe("set_product on D1 (integration)", () => {
     async (moment) => {
       await setProduct();
       const { id } = await storedProduct();
-      const deleteFirst = async () => repositories.product.delete(id);
+      const deleteFirst = async () => prisma.product.delete({ where: { id } });
       sentJobs.length = 0;
 
       if (moment === "before it is added") {
@@ -310,7 +303,7 @@ describe("set_product on D1 (integration)", () => {
   );
 
   it.each([
-    { change: "deleted", left: 0, run: (id: string) => repositories.product.delete(id) },
+    { change: "deleted", left: 0, run: (id: string) => prisma.product.delete({ where: { id } }) },
     {
       change: "given another website",
       left: 1,

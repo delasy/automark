@@ -1,5 +1,5 @@
 import { repositories } from "@huglead/db";
-import { project } from "@huglead/shared/constants";
+import { productLimits } from "@huglead/shared/constants";
 import { visibleTextListSchema, visibleTextSchema } from "@huglead/shared/validators";
 import * as z from "zod";
 import { changeProduct, productAnswer, productIdSchema } from "../profile/team-product.js";
@@ -13,20 +13,22 @@ export const updateProductTool = defineTool({
   input: z
     .object({
       product_id: productIdSchema,
-      name: visibleTextSchema(project.name.MAX_LENGTH).optional().describe("The product's name."),
-      offer: visibleTextSchema(project.offer.MAX_LENGTH)
+      name: visibleTextSchema(productLimits.name.MAX_LENGTH)
+        .optional()
+        .describe("The product's name."),
+      offer: visibleTextSchema(productLimits.offer.MAX_LENGTH)
         .optional()
         .describe("What the product does for its customer, in one short clause."),
-      ideal_customer: visibleTextSchema(project.idealCustomer.MAX_LENGTH)
+      ideal_customer: visibleTextSchema(productLimits.idealCustomer.MAX_LENGTH)
         .optional()
         .describe("Who needs the product most, and when they need it."),
-      voice: visibleTextSchema(project.voice.MAX_LENGTH)
+      voice: visibleTextSchema(productLimits.voice.MAX_LENGTH)
         .optional()
         .describe("How the product talks to its customers, in a few words."),
-      pain_points: visibleTextListSchema(project.painPoints)
+      pain_points: visibleTextListSchema(productLimits.painPoints)
         .optional()
         .describe("The full list of problems it solves, in the words customers use."),
-      exclusions: visibleTextListSchema(project.exclusions)
+      exclusions: visibleTextListSchema(productLimits.exclusions)
         .optional()
         .describe("The full list of words or company names that must never become a lead."),
     })

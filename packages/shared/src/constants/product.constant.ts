@@ -1,4 +1,4 @@
-export const project = {
+export const productLimits = {
   description: { MAX_LENGTH: 2000 },
   exclusions: { ITEM_MAX_LENGTH: 80, MAX_ITEMS: 50 },
   idealCustomer: { MAX_LENGTH: 500 },

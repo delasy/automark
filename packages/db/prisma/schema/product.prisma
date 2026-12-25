@@ -2,9 +2,7 @@ model Product {
   id                 String        @id @default(uuid())
   teamId             String
   url                String?
-  slug               String?       @unique
   name               String
-  logoKey            String?
   description        String?
   industry           String?
   offer              String        @default("")
@@ -33,13 +31,12 @@ model Product {
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
-  team         Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  grades       SignalGrade[]
-  lastForUsers User[]            @relation("UserLastProduct")
-  leads        Lead[]
-  queries      ProductQuery[]
-  templates    MessageTemplate[]
-  usage        ProviderUsage[]
+  team      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  grades    SignalGrade[]
+  leads     Lead[]
+  queries   ProductQuery[]
+  templates MessageTemplate[]
+  usage     ProviderUsage[]
 
   @@index([teamId])
   @@map("product")

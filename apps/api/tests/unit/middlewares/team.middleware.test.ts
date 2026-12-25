@@ -34,7 +34,6 @@ const testUser = {
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
   image: null,
   lastTeamId: null,
-  lastProductId: null,
 };
 
 const baseTeam = {
@@ -43,6 +42,7 @@ const baseTeam = {
   slug: "alpha",
   onboardingPlan: null,
   onboardingBillingInterval: null,
+  logoKey: null,
   previewUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),

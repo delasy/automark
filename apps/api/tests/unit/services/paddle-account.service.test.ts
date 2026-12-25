@@ -48,7 +48,6 @@ const baseUser: User = {
   emailVerified: true,
   image: null,
   lastTeamId: null,
-  lastProductId: null,
   paddleCustomerId: "ctm_1",
   trialUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),

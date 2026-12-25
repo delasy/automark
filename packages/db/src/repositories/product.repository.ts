@@ -1,9 +1,9 @@
-import type { ProductCompetitor, ProductStatus } from "@huglead/storage-values";
+import type { ProductCompetitor } from "@huglead/storage-values";
 import { ProductCompetitorSchema } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
-import { collectChunked, decodeJsonColumn, decodeStringList } from "../d1-columns.js";
+import { decodeJsonColumn, decodeStringList } from "../d1-columns.js";
 
 const stringListColumns = [
   "painPoints",
@@ -28,8 +28,8 @@ export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonCo
 
 export type ProductCreate = Pick<
   Prisma.ProductUncheckedCreateInput,
-  "description" | "name" | "teamId" | "url"
-> & { id: string; slug: string; status: ProductStatus };
+  "description" | "name" | "teamId"
+> & { id: string; url: string };
 
 export interface TeamProductsGuard {
   knownUrls: readonly string[];
@@ -84,8 +84,6 @@ function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInp
 }
 
 export interface ProductDelegate {
-  count(args: { where: Prisma.ProductWhereInput }): Promise<number>;
-  deleteMany(args: { where: { id: string } }): Promise<{ count: number }>;
   findFirst(args: {
     where: Prisma.ProductWhereInput;
     orderBy?: Prisma.ProductOrderByWithRelationInput;
@@ -113,32 +111,28 @@ export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
   public async createWithinLimit(
-    { description, id, name, slug, status, teamId, url }: ProductCreate,
+    { description, id, name, teamId, url }: ProductCreate,
     { knownUrls, limit }: TeamProductsGuard,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const now = new Date();
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product" (
-        "id", "teamId", "url", "slug", "name", "description", "status", "competitors",
-        "painPoints", "exclusions", "createdAt", "updatedAt"
+        "id", "teamId", "url", "name", "description", "competitors", "painPoints", "exclusions",
+        "createdAt", "updatedAt"
       )
-      SELECT ${id}, ${teamId}, ${url ?? null}, ${slug}, ${name}, ${description ?? null}, ${status},
-        '[]', '[]', '[]', ${now}, ${now}
+      SELECT ${id}, ${teamId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
+        ${now}
       WHERE (SELECT count(*) FROM "product" WHERE "teamId" = ${teamId}) < ${limit}
         AND NOT EXISTS (
           SELECT 1 FROM "product"
           WHERE "teamId" = ${teamId} AND "url" IS NOT NULL
             AND "url" NOT IN (SELECT "value" FROM json_each(${JSON.stringify(knownUrls)}))
         )
-      ON CONFLICT DO NOTHING
+      ON CONFLICT ("id") DO NOTHING
     `);
 
     return inserted > 0;
-  }
-
-  public async delete(id: string, tx: ProductRepositoryParams = this.prisma): Promise<void> {
-    await tx.product.deleteMany({ where: { id } });
   }
 
   public async findById(
@@ -158,30 +152,11 @@ export class ProductRepository {
     return row === null ? null : toProduct(row);
   }
 
-  public async isSlugTaken(
-    slug: string,
-    exceptId?: string,
-    tx: ProductRepositoryParams = this.prisma,
-  ): Promise<boolean> {
-    return (await tx.product.count({ where: { slug, id: { not: exceptId } } })) > 0;
-  }
-
   public async listByTeamId(
     teamId: string,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product[]> {
     const rows = await tx.product.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
-    return rows.map(toProduct);
-  }
-
-  public async listByTeamIds(
-    teamIds: readonly string[],
-    tx: ProductRepositoryParams = this.prisma,
-  ): Promise<Product[]> {
-    const rows = await collectChunked(teamIds, async (chunk) =>
-      tx.product.findMany({ where: { teamId: { in: chunk } }, orderBy: { createdAt: "asc" } }),
-    );
-
     return rows.map(toProduct);
   }
 

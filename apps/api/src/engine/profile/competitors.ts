@@ -1,5 +1,5 @@
 import type { Product } from "@huglead/db";
-import { project, time } from "@huglead/shared/constants";
+import { productLimits, time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { assertPublicUrl } from "../../lib/web/ssrf.js";
@@ -103,7 +103,7 @@ export async function lookUpCompetitorPages(
 
     return {
       linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
-      name: cleanProfileText(brand?.name ?? "", project.name.MAX_LENGTH) || null,
+      name: cleanProfileText(brand?.name ?? "", productLimits.name.MAX_LENGTH) || null,
       xHandle: xHandleOf(brand?.socials?.x),
     };
   } catch (err) {
@@ -154,7 +154,7 @@ function usableCompetitors(
 
   for (const competitor of proposed) {
     const domain = publicCompetitorDomain(competitor.domain);
-    const name = cleanProfileText(competitor.name, project.name.MAX_LENGTH);
+    const name = cleanProfileText(competitor.name, productLimits.name.MAX_LENGTH);
 
     if (domain !== null && domain !== ownDomain && name !== "" && !names.has(domain)) {
       names.set(domain, name);

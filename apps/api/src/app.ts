@@ -51,18 +51,6 @@ import {
   makeTeamPlanPendingCancelHandler,
   pingHandler,
   pingRoute,
-  projectsCreateHandler,
-  projectsCreateRoute,
-  projectsDeleteHandler,
-  projectsDeleteRoute,
-  projectsGetHandler,
-  projectsGetRoute,
-  projectsListHandler,
-  projectsListRoute,
-  projectsSlugAvailableHandler,
-  projectsSlugAvailableRoute,
-  projectsUpdateHandler,
-  projectsUpdateRoute,
   readyHandler,
   readyRoute,
   teamBillingAddressUpdateRoute,
@@ -84,6 +72,10 @@ import {
   teamPlanGetRoute,
   teamPlanPaymentMethodRoute,
   teamPlanPendingCancelRoute,
+  teamProductGetHandler,
+  teamProductGetRoute,
+  teamProductUpdateHandler,
+  teamProductUpdateRoute,
   teamsCreateHandler,
   teamsCreateRoute,
   teamsDeleteHandler,
@@ -242,12 +234,8 @@ export const app = baseApp
   .openapi(teamPlanCancelRoute, makeTeamPlanCancelHandler(teamPlanDeps))
   .openapi(teamPlanPendingCancelRoute, makeTeamPlanPendingCancelHandler(teamPlanDeps))
   .openapi(teamPlanPaymentMethodRoute, makeTeamPlanPaymentMethodHandler(teamPlanDeps))
-  .openapi(projectsListRoute, projectsListHandler)
-  .openapi(projectsSlugAvailableRoute, projectsSlugAvailableHandler)
-  .openapi(projectsCreateRoute, projectsCreateHandler)
-  .openapi(projectsGetRoute, projectsGetHandler)
-  .openapi(projectsUpdateRoute, projectsUpdateHandler)
-  .openapi(projectsDeleteRoute, projectsDeleteHandler)
+  .openapi(teamProductGetRoute, teamProductGetHandler)
+  .openapi(teamProductUpdateRoute, teamProductUpdateHandler)
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 

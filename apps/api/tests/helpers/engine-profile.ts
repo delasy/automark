@@ -160,14 +160,6 @@ export async function changeProducts(
   await prisma.product.updateMany({ where: { teamId }, data });
 }
 
-export function whileNextProductIsAdded(run: () => Promise<unknown>): void {
-  const create = repositories.product.createWithinLimit.bind(repositories.product);
-  vi.spyOn(repositories.product, "createWithinLimit").mockImplementationOnce(async (...input) => {
-    await run();
-    return create(...input);
-  });
-}
-
 export function whileNextProductIsChanged(run: () => Promise<unknown>): void {
   const update = repositories.product.updateIfUnchanged.bind(repositories.product);
   vi.spyOn(repositories.product, "updateIfUnchanged").mockImplementationOnce(async (...input) => {

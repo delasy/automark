@@ -42,8 +42,6 @@ export const reservedTeamSlugs: ReadonlySet<string> = new Set([
   "onboarding",
   "pricing",
   "privacy",
-  "project",
-  "projects",
   "public",
   "refunds",
   "reset-password",
