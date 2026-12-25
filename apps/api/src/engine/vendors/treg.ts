@@ -94,6 +94,7 @@ export function tregClient(
     request: async (request) => {
       const { endpoint, item, maxCostUsd, schema } = request;
       const call = { provider: "treg", operation: endpoint } as const;
+      const maxCostMicros = Math.round(maxCostUsd * COST_MICROS_PER_USD);
       const answer = await sendVendorRequest({
         ...call,
         ...callTarget(request),
@@ -104,13 +105,20 @@ export function tregClient(
           "Idempotency-Key": `${id}:${String(nextRunAt.getTime())}:${endpoint}:${String(item)}`,
           "X-Treg-Route-Max-Cost": String(maxCostUsd),
         },
+        maxCostMicros,
         timeoutMs: TIMEOUT_MS,
       });
+      const { reservation } = answer;
       replayed = answer.headers.get("X-Treg-Idempotent-Replay") === "true";
-      const costCeiling = answer.ok ? Math.round(maxCostUsd * COST_MICROS_PER_USD) : 0;
-      const costMicros = numericHeader(answer.headers, "X-Treg-Cost-Micro") ?? costCeiling;
+      const reportedMicros = numericHeader(answer.headers, "X-Treg-Cost-Micro");
+      const costMicros = reportedMicros ?? (answer.ok ? maxCostMicros : 0);
 
-      await recordUsage({ ...call, units: 1, costMicros });
+      await recordUsage({
+        ...call,
+        units: 1,
+        costMicros: reservation === undefined ? costMicros : (reportedMicros ?? maxCostMicros),
+        reservation,
+      });
 
       if (isEmpty(answer)) {
         return null;

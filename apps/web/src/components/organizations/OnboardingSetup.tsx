@@ -61,6 +61,7 @@ export function OnboardingSetup({ onRetryLoad, organization }: Readonly<Onboardi
       onActivationPending={setup.startActivationPending}
       onEditAddress={handleEditAddress}
       organizationId={organization.id}
+      organizationName={organization.name}
     />
   );
 }

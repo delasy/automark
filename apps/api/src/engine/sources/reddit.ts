@@ -3,7 +3,7 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { collectUsage } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
-import { contextDevClient } from "../vendors/context-dev.js";
+import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import type { NewSignal, PollResult, SignalSourceModule } from "./adapter.js";
 import { contextDevPhrase } from "./context-dev-phrase.js";
 import { matchesPhrase } from "./phrase-match.js";
@@ -87,6 +87,7 @@ async function poll({ kind, spec }: SignalQuery, since: Date): Promise<PollResul
   const usage = collectUsage("context_dev", OPERATION);
   const { parsed } = await contextDevClient(usage.record).request({
     operation: OPERATION,
+    highestCredits: maxCredits.scrape,
     method: "POST",
     path: "/web/scrape",
     body: {

@@ -1,0 +1,636 @@
+import { type Prisma, prisma, type Product, repositories } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
+import { randomUUID } from "node:crypto";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { previewConstants } from "../../src/engine/preview/constants.js";
+import { profileConstants } from "../../src/engine/profile/constants.js";
+import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import * as claims from "../../src/lib/claims.js";
+import { previewService } from "../../src/services/index.js";
+import type { PreviewStart } from "../../src/services/preview.service.js";
+import { failNextSend, respondWith, sentJobs } from "../helpers/cloudflare-workers.js";
+import { serveDurableObjects } from "../helpers/durable-objects.js";
+import { memorySource, phraseQuery, resetEngine } from "../helpers/engine-source.js";
+import {
+  deleteStarters,
+  previewTimes,
+  seedOwned,
+  seedStarter,
+  seedUnpaid,
+  subscribePaying,
+} from "../helpers/preview.js";
+
+type Starter = PreviewStart["user"];
+
+const { mockLookup, mockReportError } = vi.hoisted(() => ({
+  mockLookup: vi.fn(),
+  mockReportError: vi.fn(),
+}));
+
+vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportError: mockReportError,
+}));
+
+const claimForReal = claims.claimOnce;
+const { dayBudgetMicros, places, runCapMicros } = previewConstants;
+const STARTED = { previewEndsAt: expect.any(Date), status: "started" };
+const LIMIT_REACHED = { reason: "limit_reached", status: "refused" };
+const NOT_ALLOWED = { reason: "not_allowed", status: "refused" };
+const NOT_READY = { reason: "not_ready", status: "refused" };
+
+let addressCount = 0;
+
+function newIpAddress(): string {
+  addressCount += 1;
+  return `203.0.113.${String(addressCount)}`;
+}
+
+function newEmail(): string {
+  return `${randomUUID()}@studio.example`;
+}
+
+async function startPreview(user: Starter, product: Product, ipAddress = newIpAddress()) {
+  return previewService.startPreview({ ipAddress, organizationId: product.organizationId, user });
+}
+
+async function startAnalysis(
+  user: Starter,
+  { organizationId }: Pick<Product, "organizationId">,
+  input: { description?: string; ipAddress?: string; website?: string } = {},
+) {
+  return previewService.startAnalysis({
+    ipAddress: newIpAddress(),
+    organizationId,
+    step: "address",
+    user,
+    website: "acme.example",
+    ...input,
+  });
+}
+
+async function usedAt({ organizationId }: Product): Promise<Date | null> {
+  const organization = await prisma.organization.findUniqueOrThrow({
+    where: { id: organizationId },
+  });
+
+  return organization.previewUsedAt;
+}
+
+async function stored({ id }: Product) {
+  return repositories.product.findById(id);
+}
+
+async function deleteOrganization({ organizationId }: Product): Promise<void> {
+  await prisma.organization.update({
+    where: { id: organizationId },
+    data: { deletedAt: new Date() },
+  });
+}
+
+async function outcomesOf(starts: ReadonlyArray<Promise<{ status: string }>>): Promise<string[]> {
+  return (await Promise.all(starts)).map(({ status }) => status).toSorted();
+}
+
+beforeEach(async () => {
+  addressCount = 0;
+  mockLookup.mockReset().mockResolvedValue([{ address: "198.51.100.7", family: 4 }]);
+  mockReportError.mockReset();
+  await resetEngine();
+  await deleteStarters();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+afterAll(async () => {
+  await resetEngine();
+  await deleteStarters();
+  await prisma.$disconnect();
+});
+
+describe("PreviewService.startPreview, on D1 (integration)", () => {
+  it("opens one window of thirty minutes and queues its build", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+
+    const outcome = await startPreview(robin, product);
+
+    expect(outcome).toEqual(STARTED);
+    await expect(stored(product)).resolves.toMatchObject({
+      previewEndsAt: "previewEndsAt" in outcome ? outcome.previewEndsAt : null,
+      status: "building",
+    });
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    await expect(startPreview(robin, product)).resolves.toEqual(outcome);
+    expect(sentJobs).toHaveLength(1);
+  });
+
+  it("gives one organization one preview for ever, however often it is asked", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+
+    await Promise.all(Array.from({ length: 6 }, async () => startPreview(robin, product)));
+    expect(sentJobs).toHaveLength(1);
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { previewEndsAt: previewTimes.ended(), status: "ready" },
+    });
+    serveDurableObjects();
+
+    await expect(startPreview(robin, product)).resolves.toEqual(LIMIT_REACHED);
+    expect(sentJobs).toHaveLength(1);
+  });
+
+  it("gives one person one preview over two organizations started at once", async () => {
+    const robin = await seedStarter(newEmail());
+    const products = [await seedOwned(robin), await seedOwned(robin)];
+
+    const starts = products.map(async (product) => startPreview(robin, product));
+
+    await expect(outcomesOf(starts)).resolves.toEqual(["refused", "started"]);
+    expect(sentJobs).toHaveLength(1);
+  });
+
+  it.each([
+    ["a +tag", "robin.doe+second@studio.example"],
+    ["capitals", "Robin.Doe@Studio.Example"],
+  ])("knows the same mailbox behind %s in another account", async (_case, email) => {
+    const robin = await seedStarter("robin.doe@studio.example");
+    await startPreview(robin, await seedOwned(robin));
+    const again: Starter = { ...(await seedStarter(newEmail())), email };
+
+    await expect(startPreview(again, await seedOwned(again))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("knows the same Gmail mailbox behind its dots", async () => {
+    const robin: Starter = { ...(await seedStarter(newEmail())), email: "robindoe@gmail.com" };
+    await startPreview(robin, await seedOwned(robin));
+    const again: Starter = {
+      ...(await seedStarter(newEmail())),
+      email: "r.obin.doe+x@googlemail.com",
+    };
+
+    await expect(startPreview(again, await seedOwned(again))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("knows a person who changed the email of the account", async () => {
+    const robin = await seedStarter(newEmail());
+    await startPreview(robin, await seedOwned(robin));
+
+    await expect(
+      startPreview({ ...robin, email: newEmail() }, await seedOwned(robin)),
+    ).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("is not renewed by deleting the organization, or the account, and starting over", async () => {
+    const email = newEmail();
+    const robin = await seedStarter(email);
+    const first = await seedOwned(robin);
+    await startPreview(robin, first);
+    await deleteOrganization(first);
+
+    await expect(startPreview(robin, first)).resolves.toEqual(NOT_ALLOWED);
+    await expect(startPreview(robin, await seedOwned(robin))).resolves.toEqual(LIMIT_REACHED);
+
+    await prisma.organization.delete({ where: { id: first.organizationId } });
+    await prisma.organizationMember.deleteMany({ where: { userId: robin.id } });
+    await prisma.user.delete({ where: { id: robin.id } });
+    const back = await seedStarter(email);
+
+    await expect(startPreview(back, await seedOwned(back))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("refuses the third sign-up for one website, however it is written", async () => {
+    const websites = [
+      "https://acme.example",
+      "https://www.acme.example:8443/pricing",
+      "https://TRY.acme.example.",
+    ];
+    const outcomes = [];
+
+    for (const url of websites) {
+      const starter = await seedStarter(newEmail());
+      outcomes.push(await startPreview(starter, await seedOwned(starter, { url })));
+    }
+
+    expect(outcomes).toEqual([STARTED, STARTED, LIMIT_REACHED]);
+  });
+
+  it("does not count pages of a store or a code host as one website", async () => {
+    const outcomes = [];
+
+    for (const app of ["one", "two", "three"]) {
+      const starter = await seedStarter(newEmail());
+      const url = `https://apps.apple.com/app/${app}`;
+      outcomes.push(await startPreview(starter, await seedOwned(starter, { url })));
+    }
+
+    expect(outcomes).toEqual([STARTED, STARTED, STARTED]);
+  });
+
+  it("limits a product without a website by the other limits", async () => {
+    const outcomes = [];
+
+    for (let count = 0; count < places.previewsPerWebsite.count + 1; count += 1) {
+      const starter = await seedStarter(newEmail());
+      outcomes.push(await startPreview(starter, await seedOwned(starter, { url: null })));
+    }
+
+    expect(outcomes).toEqual([STARTED, STARTED, STARTED]);
+  });
+
+  it("allows five a day from one network, also when an IPv6 address moves within it", async () => {
+    const allowed = places.previewsPerIpAddress.count;
+    const starts = Array.from({ length: allowed + 2 }, async (_, index) => {
+      const starter = await seedStarter(newEmail());
+      return startPreview(starter, await seedOwned(starter), `2001:db8:1:2::${String(index + 1)}`);
+    });
+
+    const outcomes = await outcomesOf(starts);
+
+    expect(outcomes.filter((status) => status === "started")).toHaveLength(allowed);
+    const other = await seedStarter(newEmail());
+    await expect(startPreview(other, await seedOwned(other), "2001:db8:1:3::1")).resolves.toEqual(
+      STARTED,
+    );
+  });
+
+  it.each(["active", "canceled", "past_due", "paused"] as const)(
+    "refuses an organization with a subscription that is %s",
+    async (status) => {
+      const robin = await seedStarter(newEmail());
+      const product = await seedOwned(robin);
+      await subscribePaying(product.organizationId, status);
+
+      await expect(startPreview(robin, product)).resolves.toEqual(NOT_ALLOWED);
+      await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_ALLOWED);
+      expect(sentJobs).toEqual([]);
+    },
+  );
+
+  it("refuses everyone but a verified owner", async () => {
+    const robin = await seedStarter(newEmail());
+    const alex = await seedStarter(newEmail());
+    const sam = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    await prisma.organizationMember.create({
+      data: { organizationId: product.organizationId, role: "member", userId: alex.id },
+    });
+
+    const refusals = [alex, sam, { ...robin, emailVerified: false }].map(async (user) =>
+      startPreview(user, product),
+    );
+
+    await expect(Promise.all(refusals)).resolves.toEqual([NOT_ALLOWED, NOT_ALLOWED, NOT_ALLOWED]);
+  });
+
+  it("refuses an organization that has searched before, and one of a third unpaid organization", async () => {
+    const robin = await seedStarter(newEmail());
+    const searched = await seedOwned(robin);
+    await subscribeProduct(phraseQuery(searched, "rival"), new Date(), memorySource().sources);
+    sentJobs.length = 0;
+
+    await expect(startPreview(robin, searched)).resolves.toEqual(LIMIT_REACHED);
+
+    const alex = await seedStarter(newEmail());
+    const owned = [await seedOwned(alex), await seedOwned(alex), await seedOwned(alex)];
+    const refusals = owned.map(async (product) => startPreview(alex, product));
+
+    await expect(Promise.all(refusals)).resolves.toEqual(owned.map(() => LIMIT_REACHED));
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("gives the owner of a paying organization two in thirty days, and none after it lapses", async () => {
+    const robin = await seedStarter(newEmail());
+    const paying = await seedOwned(robin);
+    await subscribePaying(paying.organizationId);
+    const outcomes = [];
+
+    for (let count = 0; count < places.previewsPerPayingOwner.count + 1; count += 1) {
+      const product = await seedOwned(robin);
+      outcomes.push(await startPreview(robin, product));
+      await deleteOrganization(product);
+    }
+
+    expect(outcomes).toEqual([STARTED, STARTED, LIMIT_REACHED]);
+
+    await prisma.organizationSubscription.updateMany({
+      where: { organizationId: paying.organizationId },
+      data: { status: "canceled" },
+    });
+    await expect(startPreview(robin, await seedOwned(robin))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("starts no preview the day cannot pay for in full, counting the ones still open", async () => {
+    await repositories.providerUsage.create({
+      provider: "treg",
+      operation: "preview:posts",
+      units: 1,
+      costMicros: dayBudgetMicros - 2 * runCapMicros,
+    });
+    const starts = Array.from({ length: 4 }, async () => {
+      const starter = await seedStarter(newEmail());
+      return startPreview(starter, await seedOwned(starter));
+    });
+
+    const outcomes = await outcomesOf(starts);
+
+    expect(outcomes.filter((status) => status === "started")).toHaveLength(2);
+  });
+
+  it.each<[string, Partial<Prisma.ProductUncheckedCreateInput>]>([
+    ["the analysis still runs", { status: "building", updatedAt: new Date() }],
+    ["the profile is empty", { offer: "", status: "needs_description" }],
+  ])("asks to wait while %s", async (_case, data) => {
+    const robin = await seedStarter(newEmail());
+
+    await expect(startPreview(robin, await seedOwned(robin, data))).resolves.toEqual(NOT_READY);
+  });
+
+  it("asks to wait for an organization without a product", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    await prisma.product.delete({ where: { id: product.id } });
+
+    await expect(startPreview(robin, product)).resolves.toEqual(NOT_READY);
+  });
+
+  it.each(["the queue is down", "the product changed"])(
+    "keeps the preview for later when %s",
+    async (reason) => {
+      const robin = await seedStarter(newEmail());
+      const product = await seedOwned(robin);
+
+      if (reason === "the queue is down") {
+        failNextSend(new Error("queue unavailable"));
+        await expect(startPreview(robin, product)).rejects.toThrow("queue unavailable");
+      } else {
+        vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValueOnce(null);
+        await expect(startPreview(robin, product)).resolves.toEqual(NOT_READY);
+      }
+
+      await expect(usedAt(product)).resolves.toBeNull();
+      await expect(stored(product)).resolves.toMatchObject({
+        previewEndsAt: null,
+        status: "ready",
+      });
+      await expect(startPreview(robin, product)).resolves.toEqual(STARTED);
+    },
+  );
+
+  it("may be started again when it never searched, on the same places and the same money", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    const ipAddress = newIpAddress();
+    await startPreview(robin, product, ipAddress);
+    await prisma.product.update({ where: { id: product.id }, data: { status: "ready" } });
+    const later = Date.now() + previewConstants.windowMs + time.ONE_MINUTE;
+    vi.useFakeTimers({ now: later, toFake: ["Date"] });
+
+    try {
+      const starts = Array.from({ length: 4 }, async () => startPreview(robin, product, ipAddress));
+      await expect(outcomesOf(starts)).resolves.toEqual(starts.map(() => "started"));
+      expect(sentJobs).toHaveLength(2);
+
+      const other = await seedOwned(robin);
+      await expect(startPreview(robin, other)).resolves.toEqual(LIMIT_REACHED);
+
+      vi.setSystemTime(later + previewConstants.windowMs + time.ONE_MINUTE);
+      await prisma.product.update({ where: { id: product.id }, data: { status: "ready" } });
+      await subscribeProduct(phraseQuery(product, "rival"), new Date(), memorySource().sources);
+      sentJobs.length = 0;
+      await expect(startPreview(robin, product, ipAddress)).resolves.toEqual(LIMIT_REACHED);
+      expect(sentJobs).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps to the place it holds when another one is free again", async () => {
+    const [first, second, third] = [
+      await seedStarter(newEmail()),
+      await seedStarter(newEmail()),
+      await seedStarter(newEmail()),
+    ];
+    const url = "https://acme.example";
+    const held = await seedOwned(second, { url });
+    await startPreview(first, await seedOwned(first, { url }));
+    await startPreview(second, held);
+    await prisma.product.update({ where: { id: held.id }, data: { status: "ready" } });
+    const firstPlace = "onboarding:previewsPerWebsite:acme.example:1";
+    await claims.releaseClaim(firstPlace, (await claims.readClaim(firstPlace)) ?? "");
+    vi.useFakeTimers({
+      now: Date.now() + previewConstants.windowMs + time.ONE_MINUTE,
+      toFake: ["Date"],
+    });
+
+    try {
+      await expect(startPreview(second, held)).resolves.toEqual(STARTED);
+      await expect(startPreview(third, await seedOwned(third, { url }))).resolves.toEqual(STARTED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is not started again when its money is nearly gone", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    await repositories.providerUsage.create({
+      provider: "openrouter",
+      operation: "preview:profile.plan",
+      units: 1,
+      costMicros: runCapMicros - previewConstants.leastStartMicros + 1,
+      productId: product.id,
+    });
+
+    await expect(startPreview(robin, product)).resolves.toEqual(LIMIT_REACHED);
+    await expect(usedAt(product)).resolves.toBeNull();
+  });
+
+  it.each(["first", "last"])(
+    "keeps no place when the answer to the %s claim is lost",
+    async (which) => {
+      const robin = await seedStarter(newEmail());
+      const product = await seedOwned(robin);
+      const claim = vi.spyOn(claims, "claimOnce");
+      const lost = async (...input: Parameters<typeof claims.claimOnce>): Promise<boolean> => {
+        await claimForReal(...input);
+        throw new Error("answer lost");
+      };
+
+      if (which === "last") {
+        claim
+          .mockImplementationOnce(claimForReal)
+          .mockImplementationOnce(claimForReal)
+          .mockImplementationOnce(claimForReal);
+      }
+
+      claim.mockImplementationOnce(lost);
+
+      await expect(startPreview(robin, product)).rejects.toThrow("answer lost");
+      await expect(startPreview(robin, product)).resolves.toEqual(STARTED);
+    },
+  );
+
+  it("starts nothing when the limits cannot be read", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    respondWith("CLAIMS", "*", async () => {
+      throw new Error("claims unavailable");
+    });
+
+    await expect(startPreview(robin, product)).rejects.toThrow("claims unavailable");
+    await expect(usedAt(product)).resolves.toBeNull();
+    expect(sentJobs).toEqual([]);
+  });
+});
+
+describe("PreviewService.startAnalysis, on D1 (integration)", () => {
+  async function withoutProduct(starter: Starter): Promise<Product> {
+    const product = await seedOwned(starter);
+    await prisma.product.delete({ where: { id: product.id } });
+    return product;
+  }
+
+  async function productOf({ organizationId }: Product): Promise<Product | undefined> {
+    const [product] = await repositories.product.listByOrganizationId(organizationId);
+    return product;
+  }
+
+  it("creates the product and queues its build, and saves the step", async () => {
+    const robin = await seedStarter(newEmail());
+    const empty = await withoutProduct(robin);
+
+    const outcome = await startAnalysis(robin, empty, { website: "www.acme.example/en/" });
+
+    const product = await productOf(empty);
+    expect(outcome).toEqual({ productId: product?.id, status: "started" });
+    expect(product).toMatchObject({
+      description: null,
+      name: "acme.example",
+      onboardingStep: "address",
+      previewEndsAt: null,
+      status: "building",
+      url: "https://www.acme.example/en",
+    });
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: product?.id }]);
+  });
+
+  it("starts over for another website, with nothing left of the first", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin, { onboardingStep: "payment" });
+
+    await expect(
+      startAnalysis(robin, product, { description: "Chases invoices", website: "other.example" }),
+    ).resolves.toEqual({ productId: product.id, status: "started" });
+    await expect(stored(product)).resolves.toMatchObject({
+      description: "Chases invoices",
+      name: "other.example",
+      offer: "",
+      onboardingStep: "payment",
+      status: "building",
+      url: "https://other.example",
+    });
+  });
+
+  it("allows three a day for one person, over organizations and +tag addresses", async () => {
+    const robin = await seedStarter("sam.poe@studio.example");
+    const again: Starter = {
+      ...(await seedStarter(newEmail())),
+      email: "sam.poe+2@studio.example",
+    };
+    const starts = [robin, robin, again, again, robin].map(async (user) =>
+      startAnalysis(user, await seedOwned(user)),
+    );
+
+    const outcomes = await outcomesOf(starts);
+
+    expect(outcomes.filter((status) => status === "started")).toHaveLength(3);
+    await expect(startAnalysis(again, await seedOwned(again))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("allows ten a day from one IP address", async () => {
+    const outcomes = [];
+
+    for (let count = 0; count < places.analysesPerIpAddress.count + 1; count += 1) {
+      const starter = await seedStarter(newEmail());
+      outcomes.push(
+        await startAnalysis(starter, await seedOwned(starter), { ipAddress: "198.51.100.1" }),
+      );
+    }
+
+    expect(outcomes.at(-2)).toMatchObject({ status: "started" });
+    expect(outcomes.at(-1)).toEqual(LIMIT_REACHED);
+  });
+
+  it.each([
+    ["10.0.0.1", [], "not_public"],
+    ["gone.example", undefined, "not_found"],
+  ])("refuses the website %s before it takes a place", async (website, addresses, reason) => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+
+    if (addresses === undefined) {
+      mockLookup.mockRejectedValue(new Error("ENOTFOUND"));
+    }
+
+    for (let count = 0; count < places.analysesPerPerson.count + 1; count += 1) {
+      await expect(startAnalysis(robin, product, { website })).resolves.toEqual({
+        reason,
+        status: "refused",
+      });
+    }
+
+    expect(sentJobs).toEqual([]);
+  });
+
+  it.each<[string, Partial<Prisma.ProductUncheckedCreateInput>]>([
+    ["a build runs", { status: "building", updatedAt: new Date() }],
+    ["a preview is open", { previewEndsAt: previewTimes.searching() }],
+  ])("asks to wait while %s, without using up a place", async (_case, data) => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin, data);
+
+    for (let count = 0; count < places.analysesPerPerson.count + 1; count += 1) {
+      await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_READY);
+    }
+  });
+
+  it("starts again after a build that never finished", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin, {
+      status: "building",
+      updatedAt: new Date(Date.now() - profileConstants.buildStalledAfterMs - time.ONE_MINUTE),
+    });
+
+    await expect(startAnalysis(robin, product)).resolves.toMatchObject({ status: "started" });
+  });
+
+  it("asks to wait when the product changes at the same moment", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValueOnce(null);
+
+    await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_READY);
+  });
+
+  it("leaves the product ready to try again when the queue is down", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    failNextSend(new Error("queue unavailable"));
+
+    await expect(startAnalysis(robin, product)).rejects.toThrow("queue unavailable");
+    await expect(stored(product)).resolves.toMatchObject({ status: "needs_description" });
+    await expect(startAnalysis(robin, product)).resolves.toMatchObject({ status: "started" });
+  });
+
+  it("does nothing for an organization of someone else", async () => {
+    const robin = await seedStarter(newEmail());
+
+    await expect(startAnalysis(robin, await seedUnpaid())).resolves.toEqual(NOT_ALLOWED);
+  });
+});

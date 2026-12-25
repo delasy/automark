@@ -3,7 +3,7 @@ import type { ProductQuery } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { countChunked } from "../d1-columns.js";
-import { liveSubscriberSql } from "./live-subscriber.js";
+import { payingSubscriberSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 import type { SignalQuery } from "./signal-query.repository.js";
 import { toSignalQuery } from "./signal-query.repository.js";
@@ -95,7 +95,7 @@ function canFindLeadsSql({
   sourceRanSince,
 }: DeadSearchLimits): Prisma.Sql {
   return Prisma.sql`(
-    ${liveSubscriberSql}
+    ${payingSubscriberSql}
     AND ${ofReadyProductSql}
     AND EXISTS (
       SELECT 1 FROM "signal_query" q
@@ -214,7 +214,7 @@ export class ProductQueryRepository {
       FROM "product_query" pq
       JOIN "signal_query" q ON q."id" = pq."queryId"
       WHERE pq."organizationId" = ${organizationId} ${ofProduct}
-        AND ${liveSubscriberSql}
+        AND ${payingSubscriberSql}
         AND ${ofReadyProductSql}
         AND q."source" <> 'web'
         AND ${isPhraseSql}

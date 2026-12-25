@@ -7,6 +7,7 @@ import type {
 } from "@huglead/db";
 import { repositories, runNonAtomicSequence } from "@huglead/db";
 import {
+  accessibleSubscriptionStatuses,
   hugleadPlan,
   serverAnalyticsEvents,
   storageKeys,
@@ -15,6 +16,7 @@ import {
   type ServerAnalyticsEventProperties,
 } from "@huglead/shared/constants";
 import { organizationPlan as organizationPlanConstants } from "../constants/organization-plan.constant.js";
+import { reportFailure } from "../engine/report-failure.js";
 import { claimOnce, readClaim, releaseClaim } from "../lib/claims.js";
 import { reportError } from "../lib/error-reporting.js";
 import { derivedUuid } from "../lib/idempotency.js";
@@ -30,6 +32,7 @@ export interface OrganizationSubscriptionSyncDeps {
     | "listPaidTransactions"
     | "refundTransaction"
   >;
+  resumePaidWork: (organizationId: string) => Promise<void>;
 }
 
 export interface ApplyOrganizationSubscriptionInput {
@@ -65,6 +68,10 @@ type SubscriptionAnalyticsEventName = Exclude<
   ServerAnalyticsEventName,
   typeof serverAnalyticsEvents.userSignedUp
 >;
+
+const PAYING_STATUSES: ReadonlySet<OrganizationSubscriptionStatus | null> = new Set(
+  accessibleSubscriptionStatuses,
+);
 
 type FirstSyncOutcome =
   | { kind: "written" }
@@ -355,6 +362,10 @@ export class OrganizationSubscriptionSyncService {
     if (replaced !== null && onPlanPrice) {
       reportStatusChange(replaced, input);
     }
+
+    if (replaced !== null) {
+      await this.resumeIfNowPaying(replaced.organizationId, replaced.status, input.status);
+    }
   }
 
   public async applyCancellation(input: ApplyOrganizationSubscriptionInput): Promise<void> {
@@ -439,7 +450,21 @@ export class OrganizationSubscriptionSyncService {
       reportStarted(input, input.organizationId);
     }
 
+    await this.resumeIfNowPaying(input.organizationId, null, input.status);
+
     return null;
+  }
+
+  private async resumeIfNowPaying(
+    organizationId: string,
+    before: OrganizationSubscriptionStatus | null,
+    after: OrganizationSubscriptionStatus,
+  ): Promise<void> {
+    if (!PAYING_STATUSES.has(before) && PAYING_STATUSES.has(after)) {
+      await reportFailure("organization_resume", () => this.deps.resumePaidWork(organizationId), {
+        organizationId,
+      });
+    }
   }
 
   private async endOrphan(input: ApplyOrganizationSubscriptionInput, issue: string): Promise<void> {

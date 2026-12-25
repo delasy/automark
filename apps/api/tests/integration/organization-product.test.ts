@@ -287,6 +287,73 @@ describe("who may read and change the product of an organization (integration)",
   );
 });
 
+describe("PUT /api/organizations/{organizationId}/onboarding-step (integration)", () => {
+  async function save(user: SessionTestUser, step = "payment"): Promise<Response> {
+    const path = `/organizations/${organization.organizationId}/onboarding-step`;
+    return web(user, "PUT", path, { step });
+  }
+
+  it("saves the step of an owner who has not paid, and leaves the build it may race alone", async () => {
+    const id = await seedProduct({ onboardingStep: "address", status: "building" });
+    await prisma.organizationSubscription.deleteMany({
+      where: { organizationId: organization.organizationId },
+    });
+    const before = await stored(id);
+
+    expect((await save(organization.owner)).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toEqual({ ...before, onboardingStep: "payment" });
+  });
+
+  it("has nothing to save without a product, or once onboarding is over", async () => {
+    expect((await save(organization.owner)).status).toBe(httpStatus.OK);
+
+    const id = await seedProduct();
+    expect((await save(organization.owner)).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toMatchObject({ onboardingStep: null });
+  });
+
+  it("refuses everyone but the owner, and a step that does not exist", async () => {
+    const id = await seedProduct({ onboardingStep: "address" });
+
+    for (const user of [organization.admin, organization.member]) {
+      await expectError(await save(user), httpStatus.FORBIDDEN, errors.FORBIDDEN);
+    }
+
+    await expectError(await save(stranger.owner), httpStatus.NOT_FOUND, errors.NOT_FOUND);
+    await expectError(
+      await save(organization.owner, "finished"),
+      httpStatus.BAD_REQUEST,
+      errors.INVALID_DATA,
+    );
+    await expect(stored(id)).resolves.toMatchObject({ onboardingStep: "address" });
+  });
+});
+
+describe("PATCH /api/organizations/{organizationId}/product before the first payment (integration)", () => {
+  it.each([null, "https://renamed.example"])(
+    "refuses to change the website to %s, and changes the rest",
+    async (website) => {
+      const id = await seedProduct({ url: "https://acme.example" });
+      await prisma.organizationSubscription.deleteMany({
+        where: { organizationId: organization.organizationId },
+      });
+
+      await expectRefusedUpdate(
+        { name: "Renamed", website },
+        httpStatus.PAYMENT_REQUIRED,
+        errors.ORGANIZATION_ACCESS_RESTRICTED,
+      );
+
+      const same = await update({ name: "Renamed", website: "https://acme.example" });
+      expect(same.status).toBe(httpStatus.OK);
+      await expect(stored(id)).resolves.toMatchObject({
+        name: "Renamed",
+        url: "https://acme.example",
+      });
+    },
+  );
+});
+
 describe("GET /api/organizations/{organizationId}/product (integration)", () => {
   it("answers exactly the public fields", async () => {
     const competitor = {
@@ -323,9 +390,16 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         industry: "Software",
         keyFeatures: ["reminders"],
         socialProof: ["500 studios"],
+        onboardingStep: null,
         createdAt: createdAt.toISOString(),
       },
     });
+  });
+
+  it("names the onboarding step it knows", async () => {
+    await seedProduct({ onboardingStep: "payment" });
+
+    await expect(productOf(await read())).resolves.toMatchObject({ onboardingStep: "payment" });
   });
 
   it("answers null for an organization without a product", async () => {

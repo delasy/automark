@@ -9,12 +9,14 @@ import { describe, expect, it } from "vitest";
 import {
   organizationAccessSelect,
   OrganizationRepository,
+  type PreviewUseInput,
 } from "../../src/repositories/organization.repository.js";
 import {
   seedLead,
   seedMember,
   seedOrganization,
   seedProduct,
+  seedQuery,
   seedSubscription,
   seedUser,
 } from "../helpers/d1-fixtures.js";
@@ -75,7 +77,7 @@ describe("OrganizationRepository.createForOwnerWithinLimit on D1", () => {
     const organization = await organizations().createForOwnerWithinLimit(
       { id: "t_new", name: "Huglead", slug: "huglead" },
       "u_1",
-      1,
+      { total: 1, unpaid: 1 },
     );
 
     expect(organization).toMatchObject({
@@ -111,7 +113,7 @@ describe("OrganizationRepository.createForOwnerWithinLimit on D1", () => {
             const organization = await organizations().createForOwnerWithinLimit(
               { id, name: id, slug: id.replaceAll("_", "-") },
               owner,
-              limit,
+              { total: limit, unpaid: limit },
             );
             const allowed = live < limit;
 
@@ -135,7 +137,10 @@ describe("OrganizationRepository.createForOwnerWithinLimit on D1", () => {
     const results = await Promise.all(
       Array.from({ length: 5 }, async (_, index) => {
         const id = `t_race_${String(index)}`;
-        return organizations().createForOwnerWithinLimit({ id, name: id, slug: id }, "u_race", 3);
+        return organizations().createForOwnerWithinLimit({ id, name: id, slug: id }, "u_race", {
+          total: 3,
+          unpaid: 3,
+        });
       }),
     );
 
@@ -151,10 +156,160 @@ describe("OrganizationRepository.createForOwnerWithinLimit on D1", () => {
       organizations().createForOwnerWithinLimit(
         { id: "t_new", name: "Huglead", slug: "huglead" },
         "u_1",
-        3,
+        { total: 3, unpaid: 3 },
       ),
     ).resolves.toBeNull();
     await expect(d1.client.organization.count({ where: { slug: "huglead" } })).resolves.toBe(1);
+  });
+});
+
+describe("unpaid organizations of one owner on D1", () => {
+  it("stops at the limit, however many creates race, and frees a place on payment", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOwnedOrganizations("u_1", [true, false]);
+    await seedOrganization(d1.client, "t_joined");
+    await seedMember(d1.client, "t_joined", "u_1", "admin");
+    const create = async (id: string) =>
+      organizations().createForOwnerWithinLimit({ id, name: id, slug: id }, "u_1", {
+        total: 20,
+        unpaid: 2,
+      });
+
+    const created = await Promise.all(["race-1", "race-2", "race-3"].map(create));
+    expect(created.filter((organization) => organization !== null)).toHaveLength(1);
+
+    await seedSubscription(d1.client, "t_u_1_1");
+    await expect(create("next")).resolves.toMatchObject({ id: "next" });
+    await d1.client.organizationSubscription.updateMany({ data: { status: "canceled" } });
+    await expect(create("after-cancel")).resolves.toBeNull();
+  });
+
+  it("knows who owns a paying organization", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOwnedOrganizations("u_1", [false]);
+    await seedOrganization(d1.client, "t_joined");
+    await seedMember(d1.client, "t_joined", "u_1", "admin");
+    await seedSubscription(d1.client, "t_joined");
+    await expect(organizations().ownsPaying("u_1")).resolves.toBe(false);
+
+    await seedSubscription(d1.client, "t_u_1_0");
+    await expect(organizations().ownsPaying("u_1")).resolves.toBe(true);
+
+    await d1.client.organizationSubscription.updateMany({ data: { status: "canceled" } });
+    await expect(organizations().ownsPaying("u_1")).resolves.toBe(false);
+  });
+});
+
+describe("OrganizationRepository.usePreview on D1", () => {
+  const NOW = new Date("2026-06-02T12:00:00.000Z");
+  const EARLIER = new Date(NOW.getTime() - 60_000);
+  const input: PreviewUseInput = {
+    budget: { capMicros: 100, previewMicros: 50, since: EARLIER },
+    maxUnpaid: 2,
+    now: NOW,
+    openSince: EARLIER,
+    organizationId: "t_u_1_0",
+    userId: "u_1",
+  };
+
+  async function previewUsedAt(id: string): Promise<Date | null> {
+    const { previewUsedAt: usedAt } = await d1.client.organization.findUniqueOrThrow({
+      where: { id },
+    });
+    return usedAt;
+  }
+
+  it("is used once, however many starts race, and can be given back", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOwnedOrganizations("u_1", [false]);
+
+    const used = await Promise.all(
+      Array.from({ length: 5 }, async () => organizations().usePreview(input)),
+    );
+    expect(used.filter(Boolean)).toHaveLength(1);
+    await expect(previewUsedAt("t_u_1_0")).resolves.toEqual(NOW);
+
+    await organizations().giveBackPreview("t_u_1_0", EARLIER);
+    await expect(previewUsedAt("t_u_1_0")).resolves.toEqual(NOW);
+
+    await organizations().giveBackPreview("t_u_1_0", NOW);
+    await expect(organizations().usePreview(input)).resolves.toBe(true);
+  });
+
+  it("may be used again after its window when it never searched", async () => {
+    await seedUser(d1.client, "u_1");
+    await seedOwnedOrganizations("u_1", [false]);
+    await organizations().usePreview({ ...input, now: EARLIER });
+
+    await expect(
+      organizations().usePreview({ ...input, openSince: new Date(EARLIER.getTime() - 1) }),
+    ).resolves.toBe(false);
+
+    const again = await Promise.all(
+      Array.from({ length: 3 }, async () => organizations().usePreview(input)),
+    );
+    expect(again.filter(Boolean)).toHaveLength(1);
+    await expect(previewUsedAt("t_u_1_0")).resolves.toEqual(NOW);
+  });
+
+  it.each<[string, Partial<typeof input>, () => Promise<void>]>([
+    ["the organization is deleted", { organizationId: "t_u_1_1" }, async () => {}],
+    ["someone else starts it", { userId: "u_2" }, async () => {}],
+    [
+      "it once had a subscription",
+      {},
+      async () => {
+        await seedSubscription(d1.client, "t_u_1_0", { status: "canceled" });
+      },
+    ],
+    [
+      "it searched before",
+      {},
+      async () => {
+        await seedProduct(d1.client, "p_1", "t_u_1_0");
+        await seedQuery(d1.client, "q_1");
+        await d1.client.productQuery.create({
+          data: { organizationId: "t_u_1_0", productId: "p_1", queryId: "q_1", droppedAt: NOW },
+        });
+      },
+    ],
+    [
+      "its owner has too many unpaid organizations",
+      {},
+      async () => {
+        await seedOwnedOrganizations("u_1b", [false, false]);
+        await d1.client.organizationMember.updateMany({
+          where: { userId: "u_1b" },
+          data: { userId: "u_1" },
+        });
+      },
+    ],
+    [
+      "previews that are open hold the rest of the day's budget",
+      {},
+      async () => {
+        await seedOrganization(d1.client, "t_open", { previewUsedAt: NOW });
+        await d1.client.providerUsage.create({
+          data: {
+            provider: "treg",
+            operation: "preview:posts",
+            units: 1,
+            costMicros: 1,
+            createdAt: NOW,
+          },
+        });
+      },
+    ],
+  ])("is refused when %s", async (_case, change, prepare) => {
+    await seedUser(d1.client, "u_1");
+    await seedUser(d1.client, "u_1b");
+    await seedUser(d1.client, "u_2");
+    await seedOwnedOrganizations("u_1", [false, true]);
+    await seedMember(d1.client, "t_u_1_0", "u_2", "admin");
+    await prepare();
+
+    await expect(organizations().usePreview({ ...input, ...change })).resolves.toBe(false);
+    await expect(previewUsedAt("t_u_1_0")).resolves.toBeNull();
   });
 });
 

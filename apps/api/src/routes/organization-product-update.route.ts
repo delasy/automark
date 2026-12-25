@@ -41,7 +41,12 @@ export const organizationProductUpdateRoute = createRoute({
         "Invalid request, or a website that is not public (`WEBSITE_NOT_PUBLIC`) or was not " +
         "found (`WEBSITE_NOT_FOUND`)",
     },
-    [httpStatus.PAYMENT_REQUIRED]: organizationRestrictedResponse,
+    [httpStatus.PAYMENT_REQUIRED]: {
+      ...organizationRestrictedResponse,
+      description:
+        "The organization has no active subscription, and the caller is not its owner or changes " +
+        "the website before the first payment",
+    },
     [httpStatus.FORBIDDEN]: organizationAdminOnlyResponse,
     [httpStatus.NOT_FOUND]: {
       content: { "application/json": { schema: ErrorResponseSchema } },

@@ -12,6 +12,7 @@ import {
 
 const BASE_URL = "https://api.context.dev/v1";
 export const COST_MICROS_PER_CREDIT = 2000;
+export const maxCredits = { brand: 20, peopleEnrich: 40, peopleSearch: 20, scrape: 4 } as const;
 const DEFAULT_TIMEOUT_MS = time.TWO_MINUTES + time.TEN_SECONDS;
 
 const CreditsBodySchema = z.object({
@@ -28,6 +29,7 @@ const ErrorBodySchema = z
 export interface ContextDevRequest<T> {
   operation: string;
   method: "DELETE" | "GET" | "PATCH" | "POST";
+  highestCredits?: number;
   path: `/${string}`;
   body?: unknown;
   schema: z.ZodType<T>;
@@ -38,7 +40,7 @@ export interface ContextDevClient {
   request<T>(request: ContextDevRequest<T>): Promise<T>;
 }
 
-function creditsUsed({ body, headers }: Pick<VendorAnswer, "body" | "headers">): number {
+function creditsUsed({ body, headers }: Pick<VendorAnswer, "body" | "headers">): number | null {
   const fromHeader = numericHeader(headers, "X-Credits-Used");
 
   if (fromHeader !== null) {
@@ -46,26 +48,46 @@ function creditsUsed({ body, headers }: Pick<VendorAnswer, "body" | "headers">):
   }
 
   const parsed = CreditsBodySchema.safeParse(body);
-  return parsed.success ? parsed.data.key_metadata.credits_consumed : 0;
+  return parsed.success ? parsed.data.key_metadata.credits_consumed : null;
 }
 
 export function contextDevClient(recordUsage: RecordUsage): ContextDevClient {
   return {
-    request: async ({ operation, method, path, body, schema, timeoutMs = DEFAULT_TIMEOUT_MS }) => {
+    request: async ({
+      operation,
+      method,
+      path,
+      body,
+      highestCredits,
+      schema,
+      timeoutMs = DEFAULT_TIMEOUT_MS,
+    }) => {
       const call = { provider: "context_dev", operation } as const;
-      const recordCredits = async (credits: number): Promise<void> =>
-        recordUsage({ ...call, units: credits, costMicros: credits * COST_MICROS_PER_CREDIT });
+      const recordCredits = async (
+        answer: Pick<VendorAnswer, "body" | "headers" | "reservation">,
+      ): Promise<void> => {
+        const { reservation } = answer;
+        const credits = creditsUsed(answer);
+
+        if (credits !== null || reservation === undefined) {
+          const units = credits ?? 0;
+          const costMicros = units * COST_MICROS_PER_CREDIT;
+          await recordUsage({ ...call, units, costMicros, reservation });
+        }
+      };
       const answer = await sendVendorRequest({
         ...call,
         apiKey: env.CONTEXT_DEV_API_KEY,
         method,
         url: `${BASE_URL}${path}`,
         body,
-        onBrokenBody: async (headers) => recordCredits(creditsUsed({ body: undefined, headers })),
+        maxCostMicros:
+          highestCredits === undefined ? undefined : highestCredits * COST_MICROS_PER_CREDIT,
+        onBrokenBody: async (broken) => recordCredits({ ...broken, body: undefined }),
         timeoutMs,
       });
 
-      await recordCredits(creditsUsed(answer));
+      await recordCredits(answer);
 
       if (!answer.ok) {
         const { error_code: code, request_id: requestId } = ErrorBodySchema.parse(answer.body);

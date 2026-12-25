@@ -2,6 +2,7 @@ import { timeoutSignal } from "@huglead/async-utils";
 import type { UsageProvider } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { reserveCost } from "../preview/unpaid-run.js";
 import { VendorError } from "../vendor-error.js";
 
 const MAX_NAMED_ISSUES = 3;
@@ -30,7 +31,8 @@ export interface VendorRequest extends VendorCall {
   method: string;
   url: string;
   body?: unknown;
-  onBrokenBody?: (headers: Headers) => Promise<void>;
+  maxCostMicros?: number;
+  onBrokenBody?: (answer: Pick<VendorAnswer, "headers" | "reservation">) => Promise<void>;
   timeoutMs: number;
 }
 
@@ -38,6 +40,7 @@ export interface VendorAnswer {
   body: unknown;
   headers: Headers;
   ok: boolean;
+  reservation?: string;
   status: number;
 }
 
@@ -113,25 +116,31 @@ function unreachableError({ provider, operation, timeoutMs }: VendorRequest, err
   });
 }
 
-async function readText({ onBrokenBody }: VendorRequest, response: Response): Promise<string> {
+async function readText(
+  { onBrokenBody }: VendorRequest,
+  response: Response,
+  reservation: string | undefined,
+): Promise<string> {
   try {
     return await response.text();
   } catch (err) {
-    await onBrokenBody?.(response.headers);
+    await onBrokenBody?.({ headers: response.headers, reservation });
     throw err;
   }
 }
 
 export async function sendVendorRequest(request: VendorRequest): Promise<VendorAnswer> {
   const init = requestInit(request);
+  const reservation = await reserveCost(request);
 
   try {
     const response = await fetch(request.url, init);
 
     return {
-      body: parseBody(await readText(request, response)),
+      body: parseBody(await readText(request, response, reservation)),
       headers: response.headers,
       ok: response.ok,
+      reservation,
       status: response.status,
     };
   } catch (err) {

@@ -4,11 +4,12 @@ import fc from "fast-check";
 import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import {
+  isOnboarding,
   ProductRepository,
   type Product,
   type ProductCreate,
 } from "../../src/repositories/product.repository.js";
-import { seedOrganization, seedProduct } from "../helpers/d1-fixtures.js";
+import { seedOrganization, seedProduct, seedSubscription } from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -78,6 +79,16 @@ async function readProduct(id: string): Promise<Product> {
 async function stored(id: string): Promise<ProductRow> {
   return d1.client.product.findUniqueOrThrow({ where: { id } });
 }
+
+describe("isOnboarding", () => {
+  it.each([
+    [null, null, false],
+    ["address", null, true],
+    [null, new Date(), true],
+  ])("with step %s and preview end %s is %s", (onboardingStep, previewEndsAt, expected) => {
+    expect(isOnboarding({ onboardingStep, previewEndsAt })).toBe(expected);
+  });
+});
 
 describe("ProductRepository on D1", () => {
   it(
@@ -259,5 +270,58 @@ describe("ProductRepository on D1", () => {
     const listed = await products().listByOrganizationId("t_1");
 
     expect(listed.map(({ id }) => id)).toEqual(["p_old", "p_new"]);
+  });
+});
+
+describe("ProductRepository.saveOnboardingStep on D1", () => {
+  it("moves an onboarding along without touching anything else, and never starts one", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedOrganization(d1.client, "t_2");
+    await seedProduct(d1.client, "p_open", "t_1", { onboardingStep: "address" });
+    await seedProduct(d1.client, "p_done", "t_2");
+    const before = await d1.client.product.findMany({ orderBy: { id: "desc" } });
+
+    await products().saveOnboardingStep("t_1", "payment");
+    await products().saveOnboardingStep("t_2", "payment");
+
+    await expect(d1.client.product.findMany({ orderBy: { id: "desc" } })).resolves.toEqual(
+      before.map((row) => (row.id === "p_open" ? { ...row, onboardingStep: "payment" } : row)),
+    );
+  });
+});
+
+describe("ProductRepository.listPaidInOnboarding on D1", () => {
+  it("lists what a paying organization still has to finish, the longest waiting first", async () => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 5, 2, 12, minute));
+    await seedOrganization(d1.client, "t_paid");
+    await seedSubscription(d1.client, "t_paid");
+    await seedOrganization(d1.client, "t_unpaid");
+    const onboarding = { onboardingStep: "website", updatedAt: at(3) };
+    const paid = {
+      p_previewed: { previewEndsAt: at(0), status: "ready", updatedAt: at(2) },
+      p_analysed: { ...onboarding, status: "ready" },
+      p_described: { ...onboarding, offer: "Reminds late payers", status: "needs_description" },
+      p_stalled: { ...onboarding, updatedAt: at(1) },
+      p_unknown: { ...onboarding, status: "needs_description" },
+      p_paused: { ...onboarding, status: "paused" },
+      p_building: { ...onboarding, updatedAt: at(9) },
+      p_finished: { status: "ready" },
+    } as const;
+
+    for (const [id, data] of Object.entries(paid)) {
+      await seedProduct(d1.client, id, "t_paid", data);
+    }
+    await seedProduct(d1.client, "p_unpaid", "t_unpaid", { ...onboarding, status: "ready" });
+
+    const list = async (limit: number) =>
+      products().listPaidInOnboarding({ limit, untouchedSince: at(5) });
+
+    expect((await list(2)).map(({ id }) => id)).toEqual(["p_stalled", "p_previewed"]);
+    expect((await list(10)).map(({ id }) => id).toSorted()).toEqual([
+      "p_analysed",
+      "p_described",
+      "p_previewed",
+      "p_stalled",
+    ]);
   });
 });

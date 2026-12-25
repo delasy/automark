@@ -175,21 +175,44 @@ describe("SignalQueryRepository.syncStatuses on D1", () => {
       await d1.client.productQuery.create({ data: link });
     }
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 0 });
+    await expect(queries().syncStatuses({ now: NOW, previewEndsAfter: NOW })).resolves.toEqual({
+      activated: 0,
+      stopped: 0,
+    });
 
     const dropped = { productId_queryId: { productId: "p_dropped", queryId: "q_dropped" } };
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: NOW } });
     d1.resetStatements();
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 0, stopped: 1 });
+    await expect(queries().syncStatuses({ now: NOW, previewEndsAfter: NOW })).resolves.toEqual({
+      activated: 0,
+      stopped: 1,
+    });
     expect(d1.statements).toHaveLength(2);
     await expect(stored("q_live")).resolves.toMatchObject({ status: "active", nextRunAt: LATER });
     await expect(stored("q_dropped")).resolves.toMatchObject({ status: "stopped" });
 
     await d1.client.productQuery.update({ where: dropped, data: { droppedAt: null } });
 
-    await expect(queries().syncStatuses(NOW)).resolves.toEqual({ activated: 1, stopped: 0 });
+    await expect(queries().syncStatuses({ now: NOW, previewEndsAfter: NOW })).resolves.toEqual({
+      activated: 1,
+      stopped: 0,
+    });
     await expect(stored("q_dropped")).resolves.toMatchObject({ status: "active", nextRunAt: NOW });
+  });
+
+  it("makes an active query that never ran due again, and no other", async () => {
+    await seedQuery(d1.client, "q_new", { nextRunAt: LATER });
+    await seedQuery(d1.client, "q_ran", { nextRunAt: LATER, runCount: 1 });
+    await seedQuery(d1.client, "q_stopped", { nextRunAt: LATER, status: "stopped" });
+
+    for (const id of ["q_new", "q_ran", "q_stopped"]) {
+      await queries().makeDueIfNeverRun(id, NOW);
+    }
+
+    await expect(stored("q_new")).resolves.toMatchObject({ nextRunAt: NOW });
+    await expect(stored("q_ran")).resolves.toMatchObject({ nextRunAt: LATER });
+    await expect(stored("q_stopped")).resolves.toMatchObject({ nextRunAt: LATER });
   });
 
   it("activates a stopped query once and leaves an active one alone", async () => {

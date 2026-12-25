@@ -69,6 +69,8 @@ import {
   organizationMembersRemoveRoute,
   organizationMembersUpdateHandler,
   organizationMembersUpdateRoute,
+  organizationOnboardingStepHandler,
+  organizationOnboardingStepRoute,
   organizationPlanCancelRoute,
   organizationPlanCheckoutRoute,
   organizationPlanGetRoute,
@@ -252,6 +254,7 @@ export const app = baseApp
     organizationPlanPaymentMethodRoute,
     makeOrganizationPlanPaymentMethodHandler(organizationPlanDeps),
   )
+  .openapi(organizationOnboardingStepRoute, organizationOnboardingStepHandler)
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(invitesPreviewRoute, invitesPreviewHandler)

@@ -8,15 +8,13 @@ import { invalidResponseError, sendVendorRequest, statusError } from "./vendor-r
 const ACTORS_URL = "https://api.apify.com/v2/actors";
 const ACTOR_OWNER = "harvestapi";
 const COST_MICROS_PER_ITEM = 2000;
+const COST_MICROS_PER_USD = 1_000_000;
 const COST_MICROS_PER_EMPTY_RUN = 1000;
 const RUN_TIMEOUT_SECONDS = 90;
 const RUN_FAILED_CODE = "run-failed";
 const TIMEOUT_MS = RUN_TIMEOUT_SECONDS * time.ONE_SECOND + time.TEN_SECONDS;
 
-const ItemCountSchema = z
-  .array(z.unknown())
-  .transform((items) => items.length)
-  .catch(0);
+const ItemCountSchema = z.array(z.unknown()).transform((items) => items.length);
 
 const ErrorBodySchema = z.object({ error: z.object({ type: z.string() }) });
 
@@ -42,6 +40,7 @@ export async function runActor<T>(
     method: "POST",
     url: `${ACTORS_URL}/${ACTOR_OWNER}~${actor}/run-sync-get-dataset-items?${params.toString()}`,
     body: input,
+    maxCostMicros: maxCostUsd * COST_MICROS_PER_USD,
     timeoutMs: TIMEOUT_MS,
   });
 
@@ -50,10 +49,14 @@ export async function runActor<T>(
     throw statusError(call, answer, { code, retryable: code === RUN_FAILED_CODE });
   }
 
-  const count = ItemCountSchema.parse(answer.body);
+  const counted = ItemCountSchema.safeParse(answer.body);
+  const count = counted.data ?? 0;
   const costMicros = count === 0 ? COST_MICROS_PER_EMPTY_RUN : count * COST_MICROS_PER_ITEM;
+  const { reservation } = answer;
 
-  await recordUsage({ ...call, units: Math.max(count, 1), costMicros });
+  if (counted.success || reservation === undefined) {
+    await recordUsage({ ...call, units: Math.max(count, 1), costMicros, reservation });
+  }
 
   const items = usableItems(itemSchema).safeParse(answer.body);
 

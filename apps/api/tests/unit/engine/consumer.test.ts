@@ -23,6 +23,10 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => {
   return { ...actual, reportError: vi.fn(recordScope), reportMessage: vi.fn(recordScope) };
 });
 
+vi.mock("../../../src/engine/job-access.js", () => ({
+  runWithAccess: async (_message: EngineMessage, work: () => Promise<void>) => work(),
+}));
+
 const { consumeEngineBatch } = await import("../../../src/engine/consumer.js");
 const { VendorError } = await import("../../../src/engine/vendor-error.js");
 const { reportError, reportMessage, withErrorScope } =

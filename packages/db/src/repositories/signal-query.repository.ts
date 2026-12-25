@@ -30,6 +30,11 @@ interface DueInput {
   limit: number;
 }
 
+interface SyncStatusesInput {
+  now: Date;
+  previewEndsAfter: Date;
+}
+
 interface StatusSync {
   activated: number;
   stopped: number;
@@ -179,16 +184,28 @@ export class SignalQueryRepository {
     return count > 0;
   }
 
-  public async syncStatuses(
+  public async makeDueIfNeverRun(
+    id: string,
     now: Date,
     tx: SignalQueryRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.signalQuery.updateMany({
+      where: { id, status: "active", runCount: 0 },
+      data: { nextRunAt: now },
+    });
+  }
+
+  public async syncStatuses(
+    { now, previewEndsAfter }: SyncStatusesInput,
+    tx: SignalQueryRepositoryParams = this.prisma,
   ): Promise<StatusSync> {
+    const subscriber = liveSubscriber(previewEndsAfter);
     const stopped = await tx.signalQuery.updateMany({
-      where: { status: "active", products: { none: liveSubscriber } },
+      where: { status: "active", products: { none: subscriber } },
       data: { status: "stopped" },
     });
     const activated = await tx.signalQuery.updateMany({
-      where: { status: "stopped", products: { some: liveSubscriber } },
+      where: { status: "stopped", products: { some: subscriber } },
       data: { status: "active", nextRunAt: now },
     });
 

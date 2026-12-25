@@ -1,5 +1,5 @@
 import { type Product, type ProductUpdate, repositories } from "@huglead/db";
-import { errors, httpStatus } from "@huglead/shared/constants";
+import { errors, httpStatus, type OnboardingStep } from "@huglead/shared/constants";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { publicWebsite } from "../engine/profile/public-website.js";
@@ -37,10 +37,31 @@ async function requireWebsite(
   return organizationWebsite(organizationId, checked.url);
 }
 
+async function requireChangeableWebsite(
+  { id, url }: Product,
+  newUrl: string | null,
+): Promise<void> {
+  if (url === newUrl) {
+    return;
+  }
+
+  const access = await repositories.engineAccess.ofProduct(id);
+
+  if (access?.hasNeverPaid === true) {
+    throw new HTTPException(httpStatus.PAYMENT_REQUIRED, {
+      message: errors.ORGANIZATION_ACCESS_RESTRICTED,
+    });
+  }
+}
+
 export class ProductService {
   public async findOldestOfOrganization(organizationId: string): Promise<Product | null> {
     const [oldest] = await repositories.product.listByOrganizationId(organizationId);
     return oldest ?? null;
+  }
+
+  public async saveOnboardingStep(organizationId: string, step: OnboardingStep): Promise<void> {
+    await repositories.product.saveOnboardingStep(organizationId, step);
   }
 
   public async updateOldestOfOrganization(
@@ -92,12 +113,18 @@ export class ProductService {
     product: Product,
     { description = product.description, name, website }: UpdateProductBody,
   ): Promise<Pick<ProductUpdate, "name" | "url">> {
-    if (website === undefined || website === null) {
-      return { name, url: website };
+    if (website === undefined) {
+      return { name };
+    }
+
+    if (website === null) {
+      await requireChangeableWebsite(product, null);
+      return { name, url: null };
     }
 
     const { id: productId, organizationId } = product;
     const site = await requireWebsite(organizationId, website, description !== null);
+    await requireChangeableWebsite(product, site.url);
     const products = await repositories.product.listByOrganizationId(organizationId);
     const others = products.filter(({ id }) => id !== productId);
 

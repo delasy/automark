@@ -6,6 +6,7 @@ import { engineConstants } from "../../src/engine/constants.js";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { dispatchDueQueries, dispatchQueries } from "../../src/engine/dispatcher.js";
 import { enqueue } from "../../src/engine/enqueue.js";
+import { pollQueryJob } from "../../src/engine/jobs/run-query.job.js";
 import type { SignalSourceAdapter } from "../../src/engine/sources/adapter.js";
 import {
   createSignalSources,
@@ -269,6 +270,14 @@ describe("running a search on D1 (integration)", () => {
     await expect(storedQuery(query)).resolves.toMatchObject({ failureCount: 0, lastRunAt: null });
   });
 
+  it("does nothing when the query is gone by the time its job runs", async () => {
+    const { poll, sources } = memorySource();
+
+    await pollQueryJob({ type: "query.poll", queryId: randomUUID() }, sources);
+
+    expect(poll).not.toHaveBeenCalled();
+  });
+
   it("collects a provider's run through the adapter", async () => {
     const collect = vi.fn<Required<SignalSourceAdapter>["collect"]>(async () =>
       pollResult([newSignal("a")], "cursor-1"),
@@ -418,7 +427,7 @@ describe("a search its provider runs, on D1 (integration)", () => {
       lifecycle: {
         start: async (query) => {
           await dropSubscribers(query);
-          await repositories.signalQuery.syncStatuses(NOW);
+          await repositories.signalQuery.syncStatuses({ now: NOW, previewEndsAfter: NOW });
         },
         stop: vi.fn(),
       },

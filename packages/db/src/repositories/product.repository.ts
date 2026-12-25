@@ -4,6 +4,7 @@ import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { decodeJsonColumn, decodeStringList } from "../d1-columns.js";
+import { payingOrganization } from "./live-subscriber.js";
 
 const stringListColumns = [
   "painPoints",
@@ -78,6 +79,18 @@ function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInp
   };
 }
 
+export function isOnboarding({
+  onboardingStep,
+  previewEndsAt,
+}: Pick<Product, "onboardingStep" | "previewEndsAt">): boolean {
+  return onboardingStep !== null || previewEndsAt !== null;
+}
+
+interface PaidOnboardingInput {
+  limit: number;
+  untouchedSince: Date;
+}
+
 export interface ProductDelegate {
   findFirst(args: {
     where: Prisma.ProductWhereInput;
@@ -86,6 +99,7 @@ export interface ProductDelegate {
   findMany(args: {
     where: Prisma.ProductWhereInput;
     orderBy: Prisma.ProductOrderByWithRelationInput;
+    take?: number;
   }): Promise<ProductRow[]>;
   update(args: {
     where: { id: string };
@@ -152,12 +166,48 @@ export class ProductRepository {
     return rows.map(toProduct);
   }
 
+  public async listPaidInOnboarding(
+    { limit, untouchedSince }: PaidOnboardingInput,
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<Product[]> {
+    const rows = await tx.product.findMany({
+      where: {
+        organization: payingOrganization,
+        AND: [
+          { OR: [{ onboardingStep: { not: null } }, { previewEndsAt: { not: null } }] },
+          {
+            OR: [
+              { status: "ready" },
+              { status: "needs_description", offer: { not: "" } },
+              { status: "building", updatedAt: { lt: untouchedSince } },
+            ],
+          },
+        ],
+      },
+      orderBy: { updatedAt: "asc" },
+      take: limit,
+    });
+
+    return rows.map(toProduct);
+  }
+
   public async update(
     id: string,
     data: ProductUpdate,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product> {
     return toProduct(await tx.product.update({ where: { id }, data: toUpdateData(data) }));
+  }
+
+  public async saveOnboardingStep(
+    organizationId: string,
+    step: string,
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.$executeRaw(Prisma.sql`
+      UPDATE "product" SET "onboardingStep" = ${step}
+      WHERE "organizationId" = ${organizationId} AND "onboardingStep" IS NOT NULL
+    `);
   }
 
   public async updateIfUnchanged(

@@ -168,7 +168,10 @@ export class OrganizationService {
       const organization = await repositories.organization.createForOwnerWithinLimit(
         { id: organizationId, name, slug: normalizedSlug },
         userId,
-        limits.MAX_ORGANIZATIONS_PER_USER,
+        {
+          total: limits.MAX_ORGANIZATIONS_PER_USER,
+          unpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER,
+        },
         client,
       );
 
@@ -204,7 +207,7 @@ export class OrganizationService {
       const created = await repositories.organization.createForOwnerWithinLimit(
         { id: randomUUID(), name, slug: `org-${randomUUID().slice(0, 8)}` },
         userId,
-        1,
+        { total: 1, unpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER },
       );
 
       if (created !== null) {

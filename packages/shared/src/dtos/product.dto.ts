@@ -1,6 +1,9 @@
 import type { Product } from "@huglead/db";
 import { ProductCompetitorSchema, ProductStatusSchema } from "@huglead/storage-values";
 import * as z from "zod";
+import { onboardingSteps } from "../constants/route.constant.js";
+
+const StoredOnboardingStepSchema = z.enum(onboardingSteps).nullable();
 
 export const ProductSchema = z.object({
   id: z.uuid(),
@@ -17,6 +20,7 @@ export const ProductSchema = z.object({
   industry: z.string().nullable(),
   keyFeatures: z.array(z.string()),
   socialProof: z.array(z.string()),
+  onboardingStep: StoredOnboardingStepSchema,
   createdAt: z.string(),
 });
 
@@ -52,6 +56,7 @@ export function toProductDto(product: Product): ProductDto {
     industry: product.industry,
     keyFeatures: product.keyFeatures,
     socialProof: product.socialProof,
+    onboardingStep: StoredOnboardingStepSchema.catch(null).parse(product.onboardingStep),
     createdAt: product.createdAt.toISOString(),
   };
 }

@@ -4,6 +4,7 @@ import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
 import { type EngineMessageOf, MAX_SIGNALS_PER_GRADE } from "./messages.js";
 import { authorProfileUrlOf, removedAuthorsOf } from "./person.js";
+import { searchingPreviewEndsAfter } from "./preview/constants.js";
 import type { NewSignal } from "./sources/adapter.js";
 import { cleanUntrustedField, cleanUntrustedText } from "./untrusted-text.js";
 import { parseWebUrl } from "./web-url.js";
@@ -126,6 +127,7 @@ export async function storeSignals(
   await repositories.signalGrade.createPending({
     now,
     postedAfter,
+    previewEndsAfter: searchingPreviewEndsAfter(new Date()),
     queryId: query.id,
     signalIds: ids,
   });
@@ -142,6 +144,7 @@ export async function gradeStoredSignals({
   await repositories.signalGrade.createPending({
     now,
     postedAfter: oldestPostedAt(now),
+    previewEndsAfter: searchingPreviewEndsAfter(new Date()),
     productId,
     queryId,
   });

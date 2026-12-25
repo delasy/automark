@@ -1,0 +1,297 @@
+import { type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { limits, type OnboardingStep } from "@huglead/shared/constants";
+import { enqueue } from "../engine/enqueue.js";
+import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
+import { emailKey, networkKey, websiteKey } from "../engine/preview/limit-keys.js";
+import { isBuildStalled } from "../engine/profile/organization-product.js";
+import { publicWebsite, type WebsiteRefusal } from "../engine/profile/public-website.js";
+import { organizationWebsite } from "../engine/profile/website.js";
+import { reportFailure } from "../engine/report-failure.js";
+import {
+  type ClaimedPlaces,
+  claimPlaces,
+  type PlaceLimit,
+  releasePlaces,
+} from "../lib/claim-places.js";
+import { isOrganizationOwner } from "./organization.service.js";
+
+export interface OnboardingStarter {
+  ipAddress: string;
+  user: { email: string; emailVerified: boolean; id: string };
+}
+
+export interface PreviewStart extends OnboardingStarter {
+  organizationId: string;
+}
+
+export interface AnalysisStart extends PreviewStart {
+  description?: string;
+  step: OnboardingStep;
+  website: string;
+}
+
+type StartRefusal = "limit_reached" | "not_allowed" | "not_ready";
+
+export type StartOutcome<Started> =
+  (Started & { status: "started" }) | { reason: StartRefusal; status: "refused" };
+
+export type AnalysisOutcome =
+  StartOutcome<{ productId: string }> | { reason: WebsiteRefusal; status: "refused" };
+
+export type PreviewOutcome = StartOutcome<{ previewEndsAt: Date }>;
+
+interface PersonKeys {
+  email: string;
+  user: string;
+}
+
+type PlaceName = keyof typeof previewConstants.places;
+
+const UNWRITTEN_PROFILE = {
+  offer: "",
+  icp: "",
+  voice: "",
+  painPoints: [],
+} satisfies ProductUpdate;
+
+function refused(reason: StartRefusal) {
+  return { reason, status: "refused" } as const;
+}
+
+function placeLimit(name: PlaceName, key: string): PlaceLimit {
+  return { ...previewConstants.places[name], key: `onboarding:${name}:${key}` };
+}
+
+function personKeys({ user }: OnboardingStarter): PersonKeys {
+  return { email: `email:${emailKey(user.email)}`, user: `user:${user.id}` };
+}
+
+function personLimits(name: PlaceName, { email, user }: PersonKeys): PlaceLimit[] {
+  return [placeLimit(name, user), placeLimit(name, email)];
+}
+
+async function mayStart({ organizationId, user }: PreviewStart): Promise<boolean> {
+  const membership = await repositories.organization.findMembershipAccess(organizationId, user.id);
+  const role = membership?.organization.members[0]?.role;
+
+  return (
+    user.emailVerified &&
+    membership !== null &&
+    membership.access.subscription === null &&
+    role !== undefined &&
+    isOrganizationOwner(role)
+  );
+}
+
+async function findProduct(organizationId: string): Promise<Product | null> {
+  const [product] = await repositories.product.listByOrganizationId(organizationId);
+  return product ?? null;
+}
+
+function openPreviewOf(product: Product | null): PreviewOutcome | null {
+  const previewEndsAt = product?.previewEndsAt ?? null;
+  return previewEndsAt !== null && previewEndsAt > new Date()
+    ? { previewEndsAt, status: "started" }
+    : null;
+}
+
+async function canPayForStart({ id: productId }: Product): Promise<boolean> {
+  const { countedSince: since, leastStartMicros, runCapMicros } = previewConstants;
+  const { reservedMicros, settledMicros } = await repositories.providerUsage.costOfUnpaidRun({
+    kind: "preview",
+    productId,
+    since,
+  });
+
+  return reservedMicros + settledMicros + leastStartMicros <= runCapMicros;
+}
+
+function isBuilding(product: Product): boolean {
+  return product.status === "building" && !isBuildStalled(product);
+}
+
+async function startBuild(product: Product, changes: ProductUpdate): Promise<Product | null> {
+  const building = await repositories.product.updateIfUnchanged(product, {
+    ...changes,
+    status: "building",
+  });
+
+  if (building !== null) {
+    try {
+      await enqueue({ type: "profile.build", productId: product.id });
+    } catch (err) {
+      await repositories.product.updateIfUnchanged(building, {
+        previewEndsAt: product.previewEndsAt,
+        status: building.offer === "" ? "needs_description" : "ready",
+      });
+      throw err;
+    }
+  }
+
+  return building;
+}
+
+export class PreviewService {
+  public async startAnalysis(input: AnalysisStart): Promise<AnalysisOutcome> {
+    const { description, ipAddress, organizationId, step, website } = input;
+
+    if (!(await mayStart(input))) {
+      return refused("not_allowed");
+    }
+
+    const checked = await publicWebsite(website, description !== undefined);
+
+    if (!checked.ok) {
+      return { reason: checked.refusal, status: "refused" };
+    }
+
+    const places = await claimPlaces(
+      [
+        ...personLimits("analysesPerPerson", personKeys(input)),
+        placeLimit("analysesPerIpAddress", networkKey(ipAddress)),
+      ],
+      { id: organizationId },
+    );
+
+    if (places === null) {
+      return refused("limit_reached");
+    }
+
+    return this.startOrRelease(places, async () => {
+      const { name, productId: id, url } = organizationWebsite(organizationId, checked.url);
+      const isCreated = await repositories.product.createIfOrganizationHasNone({
+        id,
+        organizationId,
+        url,
+        name,
+        description,
+      });
+      const product = await findProduct(organizationId);
+
+      const isBusy = !isCreated && product !== null && isBuilding(product);
+
+      if (product === null || isBusy || openPreviewOf(product) !== null) {
+        return refused("not_ready");
+      }
+
+      const building = await startBuild(product, {
+        ...UNWRITTEN_PROFILE,
+        name,
+        url,
+        description: description ?? null,
+        onboardingStep: product.onboardingStep ?? step,
+      });
+
+      return building === null
+        ? refused("not_ready")
+        : { productId: building.id, status: "started" };
+    });
+  }
+
+  public async startPreview(input: PreviewStart): Promise<PreviewOutcome> {
+    const { ipAddress, organizationId, user } = input;
+
+    if (!(await mayStart(input))) {
+      return refused("not_allowed");
+    }
+
+    const product = await findProduct(organizationId);
+    const open = openPreviewOf(product);
+
+    if (open !== null) {
+      return open;
+    }
+
+    if (product === null || product.offer === "" || isBuilding(product)) {
+      return refused("not_ready");
+    }
+
+    if (!(await canPayForStart(product))) {
+      return refused("limit_reached");
+    }
+
+    const keys = personKeys(input);
+    const isPayingOwner = await repositories.organization.ownsPaying(user.id);
+    const website = product.url === null ? null : websiteKey(product.url);
+    const places = await claimPlaces(
+      [
+        ...personLimits(isPayingOwner ? "previewsPerPayingOwner" : "previewsPerPerson", keys),
+        ...(website === null ? [] : [placeLimit("previewsPerWebsite", website)]),
+        placeLimit("previewsPerIpAddress", networkKey(ipAddress)),
+      ],
+      { id: organizationId, reuseAfterMs: previewConstants.windowMs },
+    );
+
+    if (places === null) {
+      return openPreviewOf(await findProduct(organizationId)) ?? refused("limit_reached");
+    }
+
+    const outcome = await this.startOrRelease(places, () => this.openPreview(product, user.id));
+
+    if (isPayingOwner && outcome.status === "started") {
+      await reportFailure("preview_free_place", async () => {
+        await Promise.all(
+          personLimits("previewsPerPerson", keys).map((limit) =>
+            claimPlaces([limit], { id: organizationId }),
+          ),
+        );
+      });
+    }
+
+    return outcome;
+  }
+
+  private async openPreview(product: Product, userId: string): Promise<PreviewOutcome> {
+    const { organizationId } = product;
+    const now = new Date();
+    const previewEndsAt = new Date(now.getTime() + previewConstants.windowMs);
+    const isUsed = await repositories.organization.usePreview({
+      budget: {
+        capMicros: previewConstants.dayBudgetMicros,
+        previewMicros: previewConstants.runCapMicros,
+        since: budgetDayStart(now),
+      },
+      maxUnpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER,
+      now,
+      openSince: previewStartOf(now),
+      organizationId,
+      userId,
+    });
+
+    if (!isUsed) {
+      return openPreviewOf(await findProduct(organizationId)) ?? refused("limit_reached");
+    }
+
+    try {
+      if ((await startBuild(product, { previewEndsAt })) !== null) {
+        return { previewEndsAt, status: "started" };
+      }
+    } catch (err) {
+      await repositories.organization.giveBackPreview(organizationId, now);
+      throw err;
+    }
+
+    await repositories.organization.giveBackPreview(organizationId, now);
+    return refused("not_ready");
+  }
+
+  private async startOrRelease<Outcome extends { status: string }>(
+    places: ClaimedPlaces,
+    start: () => Promise<Outcome>,
+  ): Promise<Outcome> {
+    let outcome: Outcome;
+
+    try {
+      outcome = await start();
+    } catch (err) {
+      await releasePlaces(places);
+      throw err;
+    }
+
+    if (outcome.status !== "started") {
+      await releasePlaces(places);
+    }
+
+    return outcome;
+  }
+}
