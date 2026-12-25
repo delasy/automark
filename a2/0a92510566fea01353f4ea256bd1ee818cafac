@@ -1,0 +1,40 @@
+apps/web/src/components/organizations/OnboardingWebsiteIssue.tsx
+  s_c8ce0f90135e56::t_77fb9f74fbdfe6 1-43
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_5a82ae5caed494 350-356,359-369,371,373-383,397,404-412
+  s_c8ce0f90135e56::t_b22c5f95d0b125 357-358,370,372
+  s_c8ce0f90135e56::t_0f0db02894c9b2 19
+  s_c8ce0f90135e56::t_d6332157f71183 413
+apps/api/src/routes/organization-product-e2e.route.ts
+  s_c8ce0f90135e56::t_5a82ae5caed494 33
+apps/api/tests/helpers/engine-source.ts
+  s_c8ce0f90135e56::t_4ed596a5354ec1 153
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_77fb9f74fbdfe6 11,14,41-44,50,90-91,93
+  s_c8ce0f90135e56::t_158f766f9e0eff 92,94-96
+apps/web/tests/unit/website-issue.test.ts
+  s_c8ce0f90135e56::t_6865ea0d103c8b 1-53
+apps/web/src/hooks/useOnboardingStart.ts
+  s_c8ce0f90135e56::t_0f0db02894c9b2 11
+  s_c8ce0f90135e56::t_77fb9f74fbdfe6 116,147,164
+apps/web/src/lib/website-issue.ts
+  s_c8ce0f90135e56::t_77fb9f74fbdfe6 1-81
+packages/shared/src/validators/product.validator.ts
+  s_c8ce0f90135e56::t_5a82ae5caed494 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a20a92510566fea01353f4ea256bd1ee818cafac",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
