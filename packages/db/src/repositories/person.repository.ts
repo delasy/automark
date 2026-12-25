@@ -1,6 +1,7 @@
 import type { Person } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
+import { collectChunked } from "../d1-columns.js";
 import { isSameName, sameNamePattern } from "./name-match.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
@@ -14,6 +15,7 @@ const ProfileUrlRowSchema = z.object({ profileUrl: z.string() });
 const NamedProfileRowSchema = ProfileUrlRowSchema.extend({ name: z.string() });
 
 export interface PersonDelegate {
+  findMany(args: { where: { profileUrl: { in: string[] } } }): Promise<Person[]>;
   findUnique(args: { where: { profileUrl: string } }): Promise<Person | null>;
   upsert(args: {
     where: { profileUrl: string };
@@ -35,6 +37,15 @@ export class PersonRepository {
     tx: PersonRepositoryParams = this.prisma,
   ): Promise<Person | null> {
     return tx.person.findUnique({ where: { profileUrl } });
+  }
+
+  public async listByProfileUrls(
+    profileUrls: readonly string[],
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<Person[]> {
+    return collectChunked([...new Set(profileUrls)], async (chunk) =>
+      tx.person.findMany({ where: { profileUrl: { in: chunk } } }),
+    );
   }
 
   public async upsert(

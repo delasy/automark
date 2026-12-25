@@ -1,5 +1,10 @@
-import type { LeadMessages, LeadStatus } from "@huglead/storage-values";
-import { LeadMessagesSchema, LeadStatusSchema, SignalKind } from "@huglead/storage-values";
+import type { LeadMessages, LeadStatus, RejectionCode } from "@huglead/storage-values";
+import {
+  LeadMessagesSchema,
+  LeadStatusSchema,
+  RejectionCodeSchema,
+  SignalKind,
+} from "@huglead/storage-values";
 import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
@@ -7,7 +12,12 @@ import { collectChunked, decodeJsonColumn } from "../d1-columns.js";
 import { payingOrganization } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
-export type Lead = Omit<LeadRow, "messages"> & { messages: LeadMessages };
+interface DecodedColumns {
+  messages: LeadMessages;
+  rejectionCode: RejectionCode | null;
+}
+
+export type Lead = Omit<LeadRow, keyof DecodedColumns> & DecodedColumns;
 
 export type LeadWithContext = Lead & { person: Person | null; topSignal: Signal | null };
 
@@ -16,13 +26,12 @@ export type LeadUpsert = Pick<
   "personKey" | "productId" | "organizationId" | "topScore" | "topSignalId"
 >;
 
-export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, "messages"> & {
-  messages?: LeadMessages;
-};
+export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, keyof DecodedColumns> &
+  Partial<DecodedColumns>;
 
 type LeadOutcomeState = Pick<
   Lead,
-  "id" | "rejectionReason" | "sentChannel" | "sentText" | "status"
+  "id" | "rejectionCode" | "rejectionReason" | "sentChannel" | "sentText" | "status"
 >;
 
 export interface LeadListInput {
@@ -62,6 +71,8 @@ interface UpsertedLead {
 
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
+const StoredRejectionCodeSchema = RejectionCodeSchema.nullable();
+
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
 
 export function leadsInWindow({ createdBefore, createdSince, statuses }: LeadWindow) {
@@ -75,10 +86,16 @@ function decodeMessages(value: unknown): LeadMessages {
   return decodeJsonColumn("lead.messages", LeadMessagesSchema, value);
 }
 
-function withDecodedMessages<T extends LeadRow>(
-  row: T,
-): Omit<T, "messages"> & Pick<Lead, "messages"> {
-  return { ...row, messages: decodeMessages(row.messages) };
+function toLead<T extends LeadRow>(row: T): Omit<T, keyof DecodedColumns> & DecodedColumns {
+  return {
+    ...row,
+    messages: decodeMessages(row.messages),
+    rejectionCode: decodeJsonColumn(
+      "lead.rejectionCode",
+      StoredRejectionCodeSchema,
+      row.rejectionCode,
+    ),
+  };
 }
 
 function toUpdateData(data: LeadUpdate): Prisma.LeadUncheckedUpdateManyInput {
@@ -150,7 +167,7 @@ export class LeadRepository {
       where: { productId_personKey: { productId, personKey } },
     });
 
-    return { lead: withDecodedMessages(row), created };
+    return { lead: toLead(row), created };
   }
 
   public async findById(
@@ -158,7 +175,7 @@ export class LeadRepository {
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext | null> {
     const row = await tx.lead.findFirst({ where: { id }, include: leadContext });
-    return row === null ? null : withDecodedMessages(row);
+    return row === null ? null : toLead(row);
   }
 
   public async findByIdAndOrganizationId(
@@ -167,7 +184,7 @@ export class LeadRepository {
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext | null> {
     const row = await tx.lead.findFirst({ where: { id, organizationId }, include: leadContext });
-    return row === null ? null : withDecodedMessages(row);
+    return row === null ? null : toLead(row);
   }
 
   public async listOrganizationIds(
@@ -197,7 +214,7 @@ export class LeadRepository {
       take: limit,
     });
 
-    return rows.map(withDecodedMessages);
+    return rows.map(toLead);
   }
 
   public async listTopOfPayingOrganization(
@@ -213,7 +230,7 @@ export class LeadRepository {
       take: limit,
     });
 
-    return { count, leads: rows.map(withDecodedMessages) };
+    return { count, leads: rows.map(toLead) };
   }
 
   public async listRecentByStatus(
@@ -227,7 +244,7 @@ export class LeadRepository {
       take: limit,
     });
 
-    return rows.map(withDecodedMessages);
+    return rows.map(toLead);
   }
 
   public async listIdsByStatus(
@@ -288,7 +305,7 @@ export class LeadRepository {
     data: LeadUpdate,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<Lead> {
-    return withDecodedMessages(await tx.lead.update({ where: { id }, data: toUpdateData(data) }));
+    return toLead(await tx.lead.update({ where: { id }, data: toUpdateData(data) }));
   }
 
   public async updateIfStatus(
@@ -306,12 +323,12 @@ export class LeadRepository {
   }
 
   public async updateIfOutcomeUnchanged(
-    { id, rejectionReason, sentChannel, sentText, status }: LeadOutcomeState,
+    { id, rejectionCode, rejectionReason, sentChannel, sentText, status }: LeadOutcomeState,
     data: LeadUpdate,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const { count } = await tx.lead.updateMany({
-      where: { id, rejectionReason, sentChannel, sentText, status },
+      where: { id, rejectionCode, rejectionReason, sentChannel, sentText, status },
       data: toUpdateData(data),
     });
 

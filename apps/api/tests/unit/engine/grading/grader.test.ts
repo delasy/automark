@@ -1,4 +1,4 @@
-import { SignalKind } from "@huglead/db";
+import { RejectionCode, SignalKind } from "@huglead/db";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -42,15 +42,20 @@ const batch: GradingBatch = {
     exclusions: ["Students"],
   },
   accepted: [{ headline: "Founder", text: "x".repeat(501) }],
-  rejected: [{ headline: null, text: "Homework help", reason: "A student" }],
+  rejected: ["A student"],
   signals: [signal, other],
+  turnedDownFor: [],
 };
 
 const usage: ProviderUsageInput[] = [];
 
-async function grade(signals = batch.signals, product = batch.product) {
+async function grade(
+  signals = batch.signals,
+  product = batch.product,
+  turnedDownFor = batch.turnedDownFor,
+) {
   return gradeSignals(
-    { ...batch, product, signals },
+    { ...batch, product, signals, turnedDownFor },
     {
       model: "example/small-model",
       recordUsage: async (row) => {
@@ -126,9 +131,7 @@ describe("gradeSignals", () => {
         exclusions: ["Students"],
       },
       accepted: [{ untrusted_text: "x".repeat(500), untrusted_headline: "Founder" }],
-      rejected: [
-        { untrusted_text: "Homework help", untrusted_headline: null, reason: "A student" },
-      ],
+      rejected: ["A student"],
       signals: [
         {
           ref: 1,
@@ -164,6 +167,19 @@ describe("gradeSignals", () => {
     expect(requests[0]?.user.product).toEqual(
       expect.objectContaining({ name: "Nova Desk", url: null }),
     );
+  });
+
+  it("tells the model why several leads were turned down, once there is such a reason", async () => {
+    const requests = answerGrades();
+    const turnedDownFor = [{ leads: 2, reason: RejectionCode.wrong_role }];
+
+    await grade();
+    await grade(batch.signals, batch.product, turnedDownFor);
+
+    const [without, withReason] = requests;
+    expect(without?.user).not.toHaveProperty("turnedDownFor");
+    expect(withReason?.user).toEqual({ ...without?.user, turnedDownFor });
+    expect(withReason?.system).toBe(without?.system);
   });
 
   it("explains every kind of signal to the model", async () => {

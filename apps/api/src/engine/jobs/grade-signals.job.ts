@@ -1,5 +1,4 @@
 import {
-  LeadStatus,
   type LeadWithContext,
   type Product,
   repositories,
@@ -9,8 +8,16 @@ import {
 import { engineConstants } from "../constants.js";
 import { createLeads } from "../grading/create-leads.js";
 import { findFilterReason } from "../grading/free-filters.js";
-import { gradeSignals, type ModelGrade, type RejectedExample } from "../grading/grader.js";
+import { type GradeExample, gradeSignals, type ModelGrade } from "../grading/grader.js";
 import { companyLookup, nameCompany } from "../grading/name-company.js";
+import {
+  type DecidedLeads,
+  decidedLeadsOf,
+  founderNotes,
+  learnFrom,
+  type RejectionLessons,
+} from "../grading/rejection-lessons.js";
+import { fitLossesOf, weighedGrade } from "../grading/weigh-grades.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import { oldestPostedAt } from "../signals.js";
@@ -26,30 +33,17 @@ interface GradeUpdate {
   result: SignalGradeResult;
 }
 
-const ACCEPTED_STATUSES = [
-  LeadStatus.contacted,
-  LeadStatus.replied,
-  LeadStatus.meeting,
-  LeadStatus.won,
-];
-
-function toExample({ rejectionReason, topSignal }: LeadWithContext): RejectedExample[] {
-  return topSignal === null
-    ? []
-    : [{ headline: topSignal.authorHeadline, reason: rejectionReason, text: topSignal.text }];
+interface GradingContext {
+  decided: DecidedLeads;
+  learned: RejectionLessons;
+  now: Date;
+  product: Product;
 }
 
-async function listExamples(
-  productId: string,
-  statuses: readonly LeadStatus[],
-): Promise<RejectedExample[]> {
-  const leads = await repositories.lead.listRecentByStatus({
-    limit: engineConstants.gradeExamplesPerOutcome,
-    productId,
-    statuses,
-  });
+const { gradeExamplesPerOutcome } = engineConstants;
 
-  return leads.flatMap(toExample);
+function toExample({ topSignal }: LeadWithContext): GradeExample[] {
+  return topSignal === null ? [] : [{ headline: topSignal.authorHeadline, text: topSignal.text }];
 }
 
 async function storeGrades(updates: readonly GradeUpdate[]): Promise<SignalGradeWithSignal[]> {
@@ -84,21 +78,22 @@ async function applyFreeFilters(
 }
 
 async function askGrader(
-  product: Product,
+  { decided, learned, now, product }: GradingContext,
   grades: readonly SignalGradeWithSignal[],
-  now: Date,
 ): Promise<ReadonlyMap<string, ModelGrade>> {
   if (grades.length === 0) {
     return new Map();
   }
 
-  const [accepted, rejected] = await Promise.all([
-    listExamples(product.id, ACCEPTED_STATUSES),
-    listExamples(product.id, [LeadStatus.rejected]),
-  ]);
-
   return gradeSignals(
-    { accepted, now, product, rejected, signals: grades.map(({ signal }) => signal) },
+    {
+      accepted: decided.accepted.slice(0, gradeExamplesPerOutcome).flatMap(toExample),
+      now,
+      product,
+      rejected: founderNotes(decided.rejected.slice(0, gradeExamplesPerOutcome)),
+      signals: grades.map(({ signal }) => signal),
+      turnedDownFor: learned.turnedDownFor,
+    },
     {
       model: engineConstants.graderModel,
       recordUsage: usageRecorder({ productId: product.id }),
@@ -107,12 +102,15 @@ async function askGrader(
 }
 
 async function toUpdates(
-  product: Product,
+  { learned, now, product }: GradingContext,
   grades: readonly SignalGradeWithSignal[],
   answers: ReadonlyMap<string, ModelGrade>,
-  now: Date,
 ): Promise<GradeUpdate[]> {
   const findDomain = companyLookup(product.id);
+  const fitLosses = await fitLossesOf(
+    grades.map(({ signal }) => signal),
+    learned,
+  );
   const updates = await Promise.all(
     grades.map(async (grade) => {
       const answer = answers.get(grade.signalId);
@@ -125,11 +123,13 @@ async function toUpdates(
       const isLead = scored.score >= engineConstants.leadScoreThreshold;
       const signal = await nameCompany(grade.signal, isLead ? company : null, findDomain);
       const filterReason = findFilterReason(signal, product, oldestPostedAt(now), scored.kind);
+      const fitLoss = fitLosses.get(grade.signalId) ?? 0;
+      const weighed = { ...scored, ...weighedGrade(answer, grade.signal, fitLoss) };
 
       return [
         {
           grade,
-          result: { ...(filterReason === null ? scored : { filterReason }), gradedAt: now },
+          result: { ...(filterReason === null ? weighed : { filterReason }), gradedAt: now },
         },
       ];
     }),
@@ -167,9 +167,12 @@ export async function gradeSignalsJob({
 
   const pending = await repositories.signalGrade.listUngraded(productId, signalIds);
   const { filtered, passed } = await applyFreeFilters(product, pending, now);
-  const [answer] = await Promise.allSettled([askGrader(product, passed, now)]);
+  const decided = await decidedLeadsOf(productId);
+  const learned = await learnFrom(product, decided);
+  const context = { decided, learned, now, product };
+  const [answer] = await Promise.allSettled([askGrader(context, passed)]);
   const answers = answer.status === "fulfilled" ? answer.value : new Map<string, ModelGrade>();
-  const graded = await storeGrades(await toUpdates(product, passed, answers, now));
+  const graded = await storeGrades(await toUpdates(context, passed, answers));
   const unanswered = passed.filter(({ signalId }) => !answers.has(signalId));
 
   await repositories.signalGrade.release(unanswered.map(({ id }) => id));

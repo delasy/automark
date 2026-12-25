@@ -4,10 +4,13 @@ import {
   type LeadEventType,
   type LeadStatus,
   type MessageChannel,
+  type RejectionCode,
   repositories,
 } from "@huglead/db";
+import { enqueue } from "./enqueue.js";
 
 const UPDATE_TRIES = 3;
+const AFTER_UPDATE = { delaySeconds: 10 };
 
 const APPLIES_FROM = {
   contacted: ["new", "ready", "rejected"],
@@ -19,12 +22,16 @@ const APPLIES_FROM = {
 const FORWARD_STEPS: readonly LeadEventType[] = ["contacted", "replied", "meeting", "won"];
 
 export interface Outcome {
-  channel: MessageChannel | undefined;
+  channel?: MessageChannel;
   leadId: string;
-  note: string | undefined;
+  note?: string;
   outcome: keyof typeof APPLIES_FROM;
-  sentText: string | undefined;
+  rejectionCode?: RejectionCode;
+  sentText?: string;
 }
+
+type StatusEvent = LeadEvent & { type: Extract<LeadEventType, LeadStatus> };
+type UndoableOutcome = Extract<LeadStatus, "contacted" | "rejected">;
 
 export interface RecordedOutcome {
   lacksReason: boolean;
@@ -79,10 +86,11 @@ async function isNews(
 
 async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome | null> {
   const isRejection = lead.status === "rejected" && entry.outcome === "rejected";
-  const reason = isRejection ? entry.note : undefined;
+  const { note, rejectionCode }: Partial<Outcome> = isRejection ? entry : {};
   const missing = {
     ...givenSent(lead, entry),
-    ...(lead.rejectionReason === null && reason !== undefined && { rejectionReason: reason }),
+    ...(lead.rejectionReason === null && note !== undefined && { rejectionReason: note }),
+    ...(lead.rejectionCode === null && rejectionCode !== undefined && { rejectionCode }),
   };
 
   if (
@@ -93,11 +101,23 @@ async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome 
   }
 
   return {
-    lacksReason: lead.status === "rejected" && (lead.rejectionReason ?? reason) === undefined,
+    lacksReason:
+      lead.status === "rejected" &&
+      (lead.rejectionReason ?? lead.rejectionCode ?? note ?? rejectionCode) === undefined,
     leadId: lead.id,
     result: "already_recorded",
     status: lead.status,
   };
+}
+
+async function learnAgain(leadId: string): Promise<void> {
+  await enqueue({ type: "rejection.changed", leadId }, AFTER_UPDATE);
+}
+
+async function learnAgainIfRejected({ id, status }: Lead): Promise<void> {
+  if (status === "rejected") {
+    await learnAgain(id);
+  }
 }
 
 export async function recordOutcome(
@@ -105,7 +125,7 @@ export async function recordOutcome(
   entry: Outcome,
   later: readonly LeadEventType[] = [],
 ): Promise<RecordedOutcome> {
-  const { leadId, note, outcome } = entry;
+  const { leadId, note, outcome, rejectionCode } = entry;
 
   for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
     const lead = await repositories.lead.findByIdAndOrganizationId(leadId, organizationId);
@@ -124,22 +144,108 @@ export async function recordOutcome(
       continue;
     }
 
+    await learnAgainIfRejected(lead);
     const moved = await repositories.lead.updateIfOutcomeUnchanged(lead, {
       status: outcome,
       ...(outcome === "rejected"
-        ? { rejectionReason: note ?? null, ...givenSent(lead, entry) }
-        : { rejectionReason: null, ...contactedWith(lead, entry) }),
+        ? {
+            rejectionCode: rejectionCode ?? null,
+            rejectionReason: note ?? null,
+            ...givenSent(lead, entry),
+          }
+        : { rejectionCode: null, rejectionReason: null, ...contactedWith(lead, entry) }),
     });
 
     if (moved) {
       await repositories.leadEvent.append({ organizationId, leadId, type: outcome, note });
 
       return {
-        lacksReason: outcome === "rejected" && note === undefined,
+        lacksReason: outcome === "rejected" && (note ?? rejectionCode) === undefined,
         leadId,
         result: "recorded",
         status: outcome,
       };
+    }
+  }
+
+  throw new Error(`Lead ${leadId} kept changing`);
+}
+
+export async function rejectLead(
+  organizationId: string,
+  leadId: string,
+  rejectionCode: RejectionCode | null,
+): Promise<void> {
+  const { result } = await recordOutcome(organizationId, {
+    leadId,
+    outcome: "rejected",
+    ...(rejectionCode !== null && { rejectionCode }),
+  });
+
+  if (result === "already_recorded") {
+    await learnAgain(leadId);
+    await repositories.lead.updateIfStatus(leadId, ["rejected"], { rejectionCode });
+  }
+}
+
+function isStatusEvent(event: LeadEvent): event is StatusEvent {
+  return event.type !== "created" && event.type !== "note";
+}
+
+async function continueWork(leadId: string, status: LeadStatus): Promise<void> {
+  if (status === "new") {
+    await enqueue({ type: "lead.enrich", leadId }, AFTER_UPDATE);
+  } else if (status === "ready") {
+    await enqueue({ type: "lead.draft", leadId }, AFTER_UPDATE);
+  }
+}
+
+function latestOf(
+  steps: readonly StatusEvent[],
+  outcome: UndoableOutcome,
+): StatusEvent | undefined {
+  const latestAt = steps.at(-1)?.createdAt.getTime();
+  return steps.findLast(
+    ({ createdAt, type }) => type === outcome && createdAt.getTime() === latestAt,
+  );
+}
+
+export async function undoOutcome(
+  organizationId: string,
+  leadId: string,
+  outcome: UndoableOutcome,
+): Promise<void> {
+  for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
+    const lead = await repositories.lead.findByIdAndOrganizationId(leadId, organizationId);
+
+    if (lead?.status !== outcome) {
+      return;
+    }
+
+    const steps = (await repositories.leadEvent.listByLeadId(leadId)).filter(isStatusEvent);
+    const recorded = latestOf(steps, outcome);
+    const remaining = steps.filter((step) => step !== recorded);
+    const before = remaining.at(-1);
+    const wasSent = remaining.some(({ type }) => FORWARD_STEPS.includes(type));
+    const unsent = Object.keys(lead.messages).length === 0 ? "new" : "ready";
+    const status = before?.type ?? unsent;
+
+    if (recorded !== undefined) {
+      await repositories.leadEvent.deleteById(recorded.id);
+    }
+
+    await learnAgainIfRejected(lead);
+    await continueWork(leadId, status);
+
+    const undone = await repositories.lead.updateIfOutcomeUnchanged(lead, {
+      status,
+      rejectionCode: null,
+      rejectionReason: status === "rejected" ? (before?.note ?? null) : null,
+      ...(!wasSent && { sentChannel: null, sentText: null }),
+    });
+
+    if (undone) {
+      return;
     }
   }
 

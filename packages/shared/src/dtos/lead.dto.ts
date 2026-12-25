@@ -1,13 +1,20 @@
 import {
   LeadStatusSchema,
   MessageChannelSchema,
+  RejectionCodeSchema,
   SignalKindSchema,
   SignalSourceSchema,
 } from "@huglead/storage-values";
 import * as z from "zod";
 
-export { LeadStatusSchema } from "@huglead/storage-values";
-export type { LeadStatus, MessageChannel, SignalKind, SignalSource } from "@huglead/storage-values";
+export { LeadStatusSchema, RejectionCodeSchema } from "@huglead/storage-values";
+export type {
+  LeadStatus,
+  MessageChannel,
+  RejectionCode,
+  SignalKind,
+  SignalSource,
+} from "@huglead/storage-values";
 
 export const LeadActivitySchema = z.enum([
   "not_described",
@@ -29,6 +36,7 @@ const LeadHeadSchema = z.object({
   role: z.string().nullable(),
   company: z.string().nullable(),
   whyNow: z.string().nullable(),
+  rejectionCode: RejectionCodeSchema.nullable(),
 });
 
 export type LeadHeadDto = z.infer<typeof LeadHeadSchema>;
@@ -106,5 +114,7 @@ export const LeadResponseSchema = z.object({
 });
 
 export type LeadResponse = z.infer<typeof LeadResponseSchema>;
+
+export const RejectLeadSchema = z.object({ reason: RejectionCodeSchema.nullable() });
 
 export const MarkLeadSentSchema = z.object({ channel: MessageChannelSchema });

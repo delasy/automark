@@ -1,5 +1,6 @@
 import { cn } from "@huglead/ui";
 import {
+  LEAD_ACTION_CLASS,
   LEAD_COMPANY_CLASS,
   LEAD_CONTACT_CLASS,
   LEAD_FOUND_CLASS,
@@ -36,6 +37,9 @@ export function LeadsSkeleton() {
             <span className="skeleton h-5.5 w-15 rounded-chip" />
             <div className={LEAD_FOUND_CLASS}>
               <span className={cn(BAR, "inline-block w-12 align-middle")} />
+            </div>
+            <div className={LEAD_ACTION_CLASS}>
+              <span className={cn(BAR, "w-14")} />
             </div>
           </li>
         ))}

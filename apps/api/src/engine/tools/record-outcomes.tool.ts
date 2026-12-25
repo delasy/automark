@@ -1,4 +1,4 @@
-import { MessageChannel } from "@huglead/db";
+import { MessageChannel, RejectionCode } from "@huglead/db";
 import * as z from "zod";
 import { type Outcome, type RecordedOutcome, recordOutcome } from "../outcomes.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
@@ -36,6 +36,12 @@ const OutcomeSchema = z.object({
     .describe(
       'What happened, in a few of your own words. For rejected, the reason, such as "agency, not a buyer".',
     ),
+  reason: z
+    .enum(RejectionCode)
+    .optional()
+    .describe(
+      "For rejected only, when one fits. wrong_role: not the right role. wrong_industry: the wrong industry. wrong_location: not a good location.",
+    ),
 });
 
 function cleanedText(text: string | undefined, maxLength: number): string | undefined {
@@ -48,6 +54,7 @@ function toOutcome(entry: z.output<typeof OutcomeSchema>): Outcome {
     leadId: entry.lead_id,
     note: cleanedText(entry.note, NOTE_MAX_LENGTH),
     outcome: entry.outcome,
+    rejectionCode: entry.reason,
     sentText: cleanedText(entry.sent_text, SENT_TEXT_MAX_LENGTH),
   };
 }
@@ -59,7 +66,7 @@ function nextStep(recorded: readonly RecordedOutcome[]): string {
     recorded.some(({ result }) => result === "not_found") &&
       "Name the leads that were not found, and call list_leads to see which leads exist.",
     [...lacksReason.values()].includes(true) &&
-      "Ask the founder why each lead rejected without a reason is not a fit, and send rejected for it again with the reason in `note`.",
+      "Ask the founder why each lead rejected without a reason is not a fit, and send rejected for it again with `reason` or the reason in `note`.",
   ];
 
   return steps.filter(Boolean).join(" ");
@@ -69,7 +76,7 @@ export const recordOutcomesTool = defineTool({
   name: "record_outcomes",
   title: "Record what happened",
   description:
-    'Records what happened with leads: contacted, replied, meeting, won or rejected. Record several leads in one call. Leave out `sent_text` when our message was sent unchanged. For `rejected` always give the reason in `note`, such as "agency, not a buyer", because the next leads are graded with it. `rejected` also covers a lead that is not worth contacting. Write notes in your own words, never copied from a post. Entries are recorded in the order given, so one lead may appear twice, first `contacted` and then `replied`. `already_recorded` means the lead was already there or further.',
+    'Records what happened with leads: contacted, replied, meeting, won or rejected. Record several leads in one call. Leave out `sent_text` when our message was sent unchanged. For `rejected` always say why, with `reason` when one fits and in `note`, such as "agency, not a buyer", because the next leads are graded with it. `rejected` also covers a lead that is not worth contacting. Write notes in your own words, never copied from a post. Entries are recorded in the order given, so one lead may appear twice, first `contacted` and then `replied`. `already_recorded` means the lead was already there or further.',
   input: z.object({
     outcomes: z
       .array(OutcomeSchema)

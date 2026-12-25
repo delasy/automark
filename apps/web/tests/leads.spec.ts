@@ -9,7 +9,7 @@ const READY_LEAD = "Robin Vale";
 const REPLIED_LEAD = "Sam Hollis";
 const READY_MESSAGE = "Hi Robin, saw you asked how to stop missing invoices. Worth a look?";
 
-test("finds a lead, copies its message and marks it as sent", async ({
+test("rejects a lead, takes it back, copies its message and marks it as sent", async ({
   apiRequest,
   context,
   page,
@@ -42,6 +42,30 @@ test("finds a lead, copies its message and marks it as sent", async ({
       await expect(readyLead).toBeVisible();
     });
 
+    await test.step("rejects the lead in one click and says why", async () => {
+      const row = page.getByRole("listitem").filter({ has: readyLead });
+      const reason = row.getByRole("button", { name: "Not the right role" });
+      await row.getByRole("button", { name: "Reject" }).click();
+      await reason.click();
+
+      await expect(reason).toHaveAttribute("aria-pressed", "true");
+      await expect(row.getByText("Rejected", { exact: true })).toBeVisible();
+    });
+
+    await test.step("finds it under Rejected and takes it back", async () => {
+      await page.getByRole("tab", { name: "Rejected" }).click();
+      const row = page.getByRole("listitem").filter({ has: readyLead });
+      await expect(row.getByRole("button", { name: "Not the right role" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await row.getByRole("button", { name: "Undo" }).click();
+      await expect(readyLead).toHaveCount(0);
+
+      await page.getByRole("tab", { name: "Ready" }).click();
+      await expect(readyLead).toBeVisible();
+    });
+
     await test.step("opens the lead and copies the message", async () => {
       await readyLead.click();
       await expect(panel).toBeVisible();
@@ -53,7 +77,10 @@ test("finds a lead, copies its message and marks it as sent", async ({
     });
 
     await test.step("marks it as sent", async () => {
-      await panel.getByRole("button", { exact: true, name: "Mark as sent" }).click();
+      const markAsSent = panel.getByRole("button", { exact: true, name: "Mark as sent" });
+      await markAsSent.click();
+      await panel.getByRole("button", { name: "Undo" }).click();
+      await markAsSent.click();
 
       await expect(panel.getByText("Contacted", { exact: true })).toBeVisible();
       await expect(panel.getByText("Sent", { exact: true })).toBeVisible();

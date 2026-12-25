@@ -1,10 +1,15 @@
 "use client";
 
-import type { LeadSummaryDto } from "@huglead/shared/dtos";
+import type { LeadDetailsDto, LeadSummaryDto } from "@huglead/shared/dtos";
 import { Chip, cn, Link } from "@huglead/ui";
+import { useChangeLead } from "../../hooks/useChangeLead";
+import { useKeepFocus } from "../../hooks/useKeepFocus";
+import { canReject } from "../../lib/changed-leads";
 import { signalLabel, UNKNOWN } from "../../lib/lead-labels";
 import { HumanDateText } from "../HumanDate";
 import {
+  LEAD_ACTION_CLASS,
+  LEAD_ANSWER_CLASS,
   LEAD_COMPANY_CLASS,
   LEAD_CONTACT_CLASS,
   LEAD_FOUND_CLASS,
@@ -14,11 +19,15 @@ import {
 } from "./lead-list-styles";
 import { LeadStatusChip } from "./LeadStatusChip";
 import { MaybeUnknown } from "./MaybeUnknown";
+import { RejectButton } from "./RejectButton";
+import { RejectionAnswer } from "./RejectionAnswer";
 
 interface LeadRowProps {
   href: string;
   lead: LeadSummaryDto;
+  onChanged: (lead: LeadDetailsDto) => void;
   onOpen: (leadId: string) => void;
+  organizationId: string;
 }
 
 function LeadReason({ signal, signalCount, whyNow }: Readonly<LeadSummaryDto>) {
@@ -43,11 +52,20 @@ function LeadReason({ signal, signalCount, whyNow }: Readonly<LeadSummaryDto>) {
   );
 }
 
-export function LeadRow({ href, lead, onOpen }: Readonly<LeadRowProps>) {
+export function LeadRow({ href, lead, onChanged, onOpen, organizationId }: Readonly<LeadRowProps>) {
   const { company, foundAt, id, name, role, score, status } = lead;
+  const { keepFocus, ref } = useKeepFocus<HTMLLIElement>();
+  const changeLead = useChangeLead({ leadId: id, onChanged, organizationId });
 
   return (
-    <li className={cn(LEAD_ROW_CLASS, "transition-colors duration-150 hover:bg-bg-elevated")}>
+    <li
+      className={cn(
+        LEAD_ROW_CLASS,
+        "transition-colors duration-150 outline-none hover:bg-bg-elevated",
+      )}
+      ref={ref}
+      tabIndex={-1}
+    >
       <div className={LEAD_CONTACT_CLASS}>
         <Link
           className={cn(
@@ -86,6 +104,18 @@ export function LeadRow({ href, lead, onOpen }: Readonly<LeadRowProps>) {
       <div className={LEAD_FOUND_CLASS}>
         <HumanDateText format="short" value={foundAt} />
       </div>
+
+      <div className={LEAD_ACTION_CLASS}>
+        {canReject(status) ? (
+          <RejectButton changeLead={changeLead} name={name} onRejected={keepFocus} />
+        ) : null}
+      </div>
+
+      {status === "rejected" ? (
+        <div className={LEAD_ANSWER_CLASS}>
+          <RejectionAnswer changeLead={changeLead} lead={lead} onUndone={keepFocus} />
+        </div>
+      ) : null}
     </li>
   );
 }

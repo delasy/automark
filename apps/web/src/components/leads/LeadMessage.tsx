@@ -1,17 +1,16 @@
 "use client";
 
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
-import type { LeadMessageDto } from "@huglead/shared/dtos";
+import type { LeadMessageDto, LeadStatus } from "@huglead/shared/dtos";
 import { Button, Chip, cn, Text } from "@huglead/ui";
+import type { ChangeLead } from "../../hooks/useChangeLead";
 import { useCopyText, type CopyOutcome } from "../../hooks/useCopyText";
-import { useMarkLeadSent } from "../../hooks/useMarkLeadSent";
 import { messageLink } from "../../lib/lead-labels";
 
 interface LeadMessageProps {
-  canMarkSent: boolean;
-  leadId: string;
+  changeLead: ChangeLead;
   message: LeadMessageDto;
-  organizationId: string;
+  status: LeadStatus;
 }
 
 const COPIED_LABEL = "Copied";
@@ -27,15 +26,10 @@ function copyNote(outcome: CopyOutcome): string {
   }
 }
 
-export function LeadMessage({
-  canMarkSent,
-  leadId,
-  message,
-  organizationId,
-}: Readonly<LeadMessageProps>) {
+export function LeadMessage({ changeLead, message, status }: Readonly<LeadMessageProps>) {
   const { channel, sendTo, sent, subject, text } = message;
   const { copy, outcome, textRef } = useCopyText<HTMLDivElement>();
-  const markSent = useMarkLeadSent();
+  const { change, statusOf } = changeLead;
   const link = messageLink(message);
 
   return (
@@ -82,19 +76,35 @@ export function LeadMessage({
             Sent
           </Chip>
         ) : null}
-        {canMarkSent ? (
+        {status === "ready" ? (
           <Button
             className="ml-auto"
             color="neutral"
             failedLabel="Try again"
-            onClick={() => markSent.mutate({ channel, leadId, organizationId })}
-            status={markSent.isError ? "error" : markSent.isPending ? "pending" : "idle"}
+            onClick={() => change({ channel, type: "mark_sent" })}
+            status={statusOf("mark_sent")}
             variant="plain"
           >
             Mark as sent
           </Button>
         ) : null}
       </div>
+
+      {sent && status === "contacted" ? (
+        <div className="mt-3 flex items-center gap-1 text-dense/4.75 text-fg-muted">
+          Not sent after all?
+          <Button
+            color="neutral"
+            failedLabel="Try again"
+            onClick={() => change({ type: "undo_sent" })}
+            size="xs"
+            status={statusOf("undo_sent")}
+            variant="plain"
+          >
+            Undo
+          </Button>
+        </div>
+      ) : null}
 
       <Text className={cn(outcome === "refused" ? "mt-2 text-fg-soft" : "sr-only")} role="status">
         {copyNote(outcome)}

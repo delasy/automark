@@ -9,6 +9,8 @@ import { lookUpCompany } from "../enrichment/company.js";
 import { findEmployee } from "../enrichment/find-employee.js";
 import { type FoundPerson, lookUpPerson, type PersonDetails } from "../enrichment/people.js";
 import { competitorDomain } from "../fingerprint.js";
+import { decidedLeadsOf, learnFrom } from "../grading/rejection-lessons.js";
+import { weighLead } from "../grading/weigh-grades.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import {
@@ -196,6 +198,21 @@ async function lookUpEmployer(leadId: string): Promise<void> {
   }
 }
 
+async function weighWithDetails(leadId: string): Promise<void> {
+  const lead = await repositories.lead.findById(leadId);
+  const product = lead === null ? null : await repositories.product.findById(lead.productId);
+
+  if (lead === null || product === null) {
+    return;
+  }
+
+  const learned = await learnFrom(product, await decidedLeadsOf(product.id));
+
+  if (learned.lessons.length > 0) {
+    await weighLead(lead, learned);
+  }
+}
+
 export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">): Promise<void> {
   const lead = await repositories.lead.findById(leadId);
 
@@ -232,5 +249,6 @@ export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">):
   }
 
   await lookUpEmployer(leadId);
+  await weighWithDetails(leadId);
   await enqueue({ type: "lead.draft", leadId });
 }
