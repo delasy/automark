@@ -131,11 +131,23 @@ export type {
   SlugUnavailableReason,
 } from "./organization.dto.js";
 export {
+  CampaignGoalSchema,
+  MessageToneSchema,
   OrganizationProductResponseSchema,
+  ProductAnalysisResponseSchema,
   ProductResponseSchema,
   ProductSchema,
   toProductDto,
 } from "./product.dto.js";
-export type { OrganizationProductResponse, ProductDto, ProductResponse } from "./product.dto.js";
+export type {
+  CampaignGoal,
+  MessageTone,
+  OrganizationProductResponse,
+  OwnAccounts,
+  ProductAnalysisDto,
+  ProductAnalysisResponse,
+  ProductDto,
+  ProductResponse,
+} from "./product.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";

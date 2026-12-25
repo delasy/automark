@@ -1,6 +1,9 @@
 import type { Product } from "@huglead/db";
 import {
   BuyingEventSchema,
+  CampaignGoalSchema,
+  MessageToneSchema,
+  OwnAccountsSchema,
   ProductCompetitorSchema,
   ProductStatusSchema,
 } from "@huglead/storage-values";
@@ -8,7 +11,12 @@ import * as z from "zod";
 import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
 
+export type { CampaignGoal, MessageTone, OwnAccounts } from "@huglead/storage-values";
+export { CampaignGoalSchema, MessageToneSchema };
+
 const StoredOnboardingStepSchema = z.enum(onboardingSteps).nullable();
+const StoredCampaignGoalSchema = CampaignGoalSchema.nullable();
+const StoredToneSchema = MessageToneSchema.nullable();
 
 export const ProductSchema = z.object({
   id: z.uuid(),
@@ -25,6 +33,9 @@ export const ProductSchema = z.object({
   industry: z.string().nullable(),
   keyFeatures: z.array(z.string()),
   socialProof: z.array(z.string()),
+  campaignGoal: StoredCampaignGoalSchema,
+  tone: StoredToneSchema,
+  ownAccounts: OwnAccountsSchema,
   onboardingStep: StoredOnboardingStepSchema,
   trackedEvents: z.array(BuyingEventSchema),
   createdAt: z.string(),
@@ -46,6 +57,23 @@ export const OrganizationProductResponseSchema = z.object({
 
 export type OrganizationProductResponse = z.infer<typeof OrganizationProductResponseSchema>;
 
+export const ProductAnalysisSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("started"), product: ProductSchema }),
+  z.object({
+    status: z.literal("refused"),
+    reason: z.enum(["limit_reached", "not_allowed", "not_found", "not_public", "not_ready"]),
+  }),
+]);
+
+export type ProductAnalysisDto = z.infer<typeof ProductAnalysisSchema>;
+
+export const ProductAnalysisResponseSchema = z.object({
+  success: z.literal(true),
+  data: ProductAnalysisSchema,
+});
+
+export type ProductAnalysisResponse = z.infer<typeof ProductAnalysisResponseSchema>;
+
 export function toProductDto(product: Product): ProductDto {
   return {
     id: product.id,
@@ -62,6 +90,9 @@ export function toProductDto(product: Product): ProductDto {
     industry: product.industry,
     keyFeatures: product.keyFeatures,
     socialProof: product.socialProof,
+    campaignGoal: StoredCampaignGoalSchema.catch(null).parse(product.campaignGoal),
+    tone: StoredToneSchema.catch(null).parse(product.tone),
+    ownAccounts: product.ownAccounts,
     onboardingStep: StoredOnboardingStepSchema.catch(null).parse(product.onboardingStep),
     trackedEvents: product.trackedEvents ?? [...defaultTrackedEvents],
     createdAt: product.createdAt.toISOString(),

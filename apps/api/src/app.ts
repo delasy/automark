@@ -90,8 +90,12 @@ import {
   organizationPlanGetRoute,
   organizationPlanPaymentMethodRoute,
   organizationPlanPendingCancelRoute,
+  organizationProductAnalysisHandler,
+  organizationProductAnalysisRoute,
   organizationProductGetHandler,
   organizationProductGetRoute,
+  organizationProductManualHandler,
+  organizationProductManualRoute,
   organizationProductUpdateHandler,
   organizationProductUpdateRoute,
   organizationsCreateHandler,
@@ -112,6 +116,8 @@ import {
   organizationsMembershipRoute,
   organizationsSlugAvailableHandler,
   organizationsSlugAvailableRoute,
+  organizationsStartHandler,
+  organizationsStartRoute,
   organizationsUpdateHandler,
   organizationsUpdateRoute,
   pingHandler,
@@ -122,6 +128,7 @@ import {
 import { registerInviteTokenE2eRoute } from "./routes/invite-token-e2e.route.js";
 import { registerOrganizationAccessE2eRoute } from "./routes/organization-access-e2e.route.js";
 import { registerOrganizationLeadsE2eRoute } from "./routes/organization-leads-e2e.route.js";
+import { registerOrganizationProductE2eRoute } from "./routes/organization-product-e2e.route.js";
 import { registerContextDevWebhookRoute } from "./routes/webhooks-context-dev.route.js";
 import { registerPaddleWebhookRoute } from "./routes/webhooks-paddle.route.js";
 import { accountService } from "./services/account.service.js";
@@ -220,6 +227,7 @@ registerEmailE2eRoutes(baseApp);
 registerAccountE2eRoutes(baseApp);
 registerOrganizationAccessE2eRoute(baseApp);
 registerOrganizationLeadsE2eRoute(baseApp);
+registerOrganizationProductE2eRoute(baseApp);
 
 const accountDeps = { accountService };
 const avatarDeps = { avatarService };
@@ -241,6 +249,7 @@ export const app = baseApp
   .openapi(organizationsMembershipRoute, organizationsMembershipHandler)
   .openapi(organizationsCreateRoute, organizationsCreateHandler)
   .openapi(organizationsEnsureRoute, organizationsEnsureHandler)
+  .openapi(organizationsStartRoute, organizationsStartHandler)
   .openapi(organizationsUpdateRoute, organizationsUpdateHandler)
   .openapi(organizationsDeleteRoute, organizationsDeleteHandler)
   .openapi(organizationsLeaveRoute, organizationsLeaveHandler)
@@ -273,6 +282,8 @@ export const app = baseApp
   .openapi(organizationOnboardingStepRoute, organizationOnboardingStepHandler)
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
+  .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
+  .openapi(organizationProductManualRoute, organizationProductManualHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
   .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)

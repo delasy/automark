@@ -14,6 +14,7 @@ import { productService } from "../services/index.js";
 import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
+  organizationOwnerOnlyResponse,
 } from "./organization-route-common.js";
 
 export const organizationOnboardingStepRoute = createRoute({
@@ -36,10 +37,7 @@ export const organizationOnboardingStepRoute = createRoute({
       content: { "application/json": { schema: ErrorResponseSchema } },
       description: "Invalid request",
     },
-    [httpStatus.FORBIDDEN]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Caller is not the organization owner",
-    },
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
   },
 });

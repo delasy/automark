@@ -201,6 +201,13 @@ describe("set_product on D1 (integration)", () => {
     await expect(modelInput(model[0])).resolves.toEqual({
       website: WEBSITE,
       description: DESCRIPTION,
+      founder_details: {
+        name: null,
+        industry: null,
+        key_features: [],
+        social_proof: [],
+        pain_points: [],
+      },
       page_text: null,
     });
     await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
@@ -592,6 +599,7 @@ describe("building a profile on D1 (integration)", () => {
     await expect(modelInput(model[0])).resolves.toEqual({
       website: WEBSITE,
       description: null,
+      founder_details: null,
       page_text:
         "Acme\n\nInvoices that chase themselves\n\n# Acme\nAcme reminds late payers for small studios.",
     });
@@ -669,6 +677,13 @@ describe("building a profile on D1 (integration)", () => {
     await expect(modelInput(model[0])).resolves.toEqual({
       website: null,
       description: DESCRIPTION,
+      founder_details: {
+        name: "Acme",
+        industry: null,
+        key_features: [],
+        social_proof: [],
+        pain_points: [],
+      },
       page_text: null,
     });
     await expect(getProduct()).resolves.toMatchObject({
@@ -701,6 +716,41 @@ describe("building a profile on D1 (integration)", () => {
       name: "Studio Ledger",
       offer: acmeProfile.offer,
     });
+  });
+
+  it("builds a product without a website again from a better description alone", async () => {
+    const scrapes = answerScrape(acmePage);
+    const model = answerModel({ ...acmeProfile, competitors: [] });
+    const productId = await seedProduct({ description: "We do things" });
+    await prisma.product.update({
+      where: { id: productId },
+      data: { status: "needs_description" },
+    });
+
+    await setProduct({ description: DESCRIPTION, website: undefined });
+    await deliverBuildJobs();
+
+    await expect(modelInput(model[0])).resolves.toMatchObject({ description: DESCRIPTION });
+    await expect(getProduct()).resolves.toMatchObject({ status: "ready", website: null });
+    await expect(setProduct({ website: undefined })).resolves.toMatchObject({ status: "ready" });
+    expect(scrapes).toEqual([]);
+  });
+
+  it.each<[string, Parameters<typeof seedProduct>[0] | null, string | undefined]>([
+    ["there is no product", null, DESCRIPTION],
+    ["the product has a website", { url: WEBSITE }, DESCRIPTION],
+    ["there is no description either", {}, undefined],
+  ])("asks for the website when %s", async (_case, columns, description) => {
+    if (columns !== null) {
+      const id = await seedProduct(columns);
+      await prisma.product.update({ where: { id }, data: { status: "needs_description" } });
+    }
+
+    await expect(setProduct({ description, website: undefined })).rejects.toMatchObject({
+      code: "invalid_input",
+      message: expect.stringContaining("Give the product's website"),
+    });
+    expect(sentJobs).toEqual([]);
   });
 
   it("keeps a profile the user typed, and gives it templates and searches", async () => {

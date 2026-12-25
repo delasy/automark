@@ -1,3 +1,4 @@
+import type { OwnAccounts } from "@huglead/storage-values";
 import type {
   Lead,
   Organization,
@@ -80,6 +81,13 @@ export async function seedMember(
   await client.organizationMember.create({ data: { organizationId, userId, role } });
 }
 
+export const NO_ACCOUNTS: OwnAccounts = {
+  companyLinkedinUrl: null,
+  companyXHandle: null,
+  personalLinkedinUrl: null,
+  personalXHandle: null,
+};
+
 export async function seedProduct(
   client: PrismaClient,
   id: string,
@@ -95,6 +103,7 @@ export async function seedProduct(
       competitors: [],
       painPoints: [],
       exclusions: [],
+      ownAccounts: NO_ACCOUNTS,
       ...data,
     },
   });

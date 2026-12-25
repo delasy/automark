@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronUpDownIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
+import { ChevronUpDownIcon, Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import type { OrganizationDto } from "@huglead/shared/dtos";
 import {
@@ -150,6 +150,15 @@ export function SidebarOrganizationSwitcher({
             />
           ))}
         </ul>
+        <div className="my-1.25 h-px shrink-0 bg-border" />
+        <MenuItem
+          className="h-9 shrink-0 gap-2 py-0 pointer-coarse:h-11"
+          href={routes.onboardingNewOrganization}
+          onClick={onNavigate}
+        >
+          <PlusIcon className="size-4 shrink-0" />
+          <span>New organization</span>
+        </MenuItem>
       </MenuPanel>
     </div>
   );

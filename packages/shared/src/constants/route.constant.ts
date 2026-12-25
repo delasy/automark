@@ -1,4 +1,4 @@
-export const onboardingSteps = ["address", "payment"] as const;
+export const onboardingSteps = ["website", "profile", "goals", "address", "payment"] as const;
 
 export type OnboardingStep = (typeof onboardingSteps)[number];
 
@@ -19,6 +19,7 @@ export const routes = {
   oauthError: "/oauth/error",
   oauthSignIn: "/oauth/sign-in",
   onboarding: "/onboarding",
+  onboardingNewOrganization: "/onboarding?new=true",
   onboardingOrganization: (organizationId: string) =>
     `/onboarding?organization=${encodeURIComponent(organizationId)}`,
   pricing: "/pricing",

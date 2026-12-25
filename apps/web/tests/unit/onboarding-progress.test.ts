@@ -1,11 +1,10 @@
-import { onboardingSteps } from "@huglead/shared/constants";
 import { describe, expect, it } from "vitest";
 import { onboardingProgress } from "../../src/lib/onboarding-progress";
 
 describe("onboardingProgress", () => {
   it("says nothing while address and payment are the only steps", () => {
     expect(onboardingProgress("address", ["address", "payment"])).toBeNull();
-    expect(onboardingProgress("payment", onboardingSteps)).toBeNull();
+    expect(onboardingProgress("payment", ["address", "payment"])).toBeNull();
   });
 
   it("counts every step once there are more", () => {

@@ -37,7 +37,7 @@ export type StartOutcome<Started> =
   (Started & { status: "started" }) | { reason: StartRefusal; status: "refused" };
 
 export type AnalysisOutcome =
-  StartOutcome<{ productId: string }> | { reason: WebsiteRefusal; status: "refused" };
+  StartOutcome<{ product: Product }> | { reason: WebsiteRefusal; status: "refused" };
 
 export type PreviewOutcome = StartOutcome<{ previewEndsAt: Date }>;
 
@@ -48,12 +48,18 @@ interface PersonKeys {
 
 type PlaceName = keyof typeof previewConstants.places;
 
-const UNWRITTEN_PROFILE = {
-  offer: "",
-  icp: "",
-  voice: "",
-  painPoints: [],
-} satisfies ProductUpdate;
+function unwrittenProfile({ ownAccounts, tone, voice }: Product): ProductUpdate {
+  return {
+    offer: "",
+    icp: "",
+    voice: tone === null ? "" : voice,
+    industry: null,
+    painPoints: [],
+    keyFeatures: [],
+    socialProof: [],
+    ownAccounts: { ...ownAccounts, companyLinkedinUrl: null, companyXHandle: null },
+  };
+}
 
 function refused(reason: StartRefusal) {
   return { reason, status: "refused" } as const;
@@ -194,16 +200,14 @@ export class PreviewService {
       }
 
       const building = await startBuild(product, {
-        ...UNWRITTEN_PROFILE,
+        ...unwrittenProfile(product),
         name,
         url,
         description: description ?? null,
         onboardingStep: product.onboardingStep ?? step,
       });
 
-      return building === null
-        ? refused("not_ready")
-        : { productId: building.id, status: "started" };
+      return building === null ? refused("not_ready") : { product: building, status: "started" };
     });
   }
 

@@ -1,4 +1,5 @@
 import {
+  CampaignGoal,
   type Lead,
   MessageChannel,
   type Person,
@@ -32,7 +33,7 @@ type WriterPost = Pick<
 export interface WriterDraft {
   grade: Pick<SignalGradeWithSignal, "intent" | "kind" | "whyNow"> | undefined;
   lead: { person: WriterPerson | null; topSignal: WriterPost | null };
-  product: Pick<Product, "name" | "offer" | "voice">;
+  product: Pick<Product, "campaignGoal" | "name" | "offer" | "voice">;
   tasks: readonly MessageTask[];
 }
 
@@ -66,12 +67,13 @@ const PLACEHOLDER_MEANINGS = Object.entries(templatePlaceholders)
 
 const SYSTEM_MESSAGE = `You write the first message a founder sends to someone who showed in public that they may need the founder's product. The founder reads every message before sending it.
 
-The user message is one JSON object. \`product\` is what the founder offers and \`voice\` is how the founder sounds. \`person\` is who the message goes to. \`post\` is what that person said or did, or null when there is none. \`channels\` lists the messages to write: \`reply\` is a public answer under the post, \`direct\` is a private message on a network, \`email\` is an email.
+The user message is one JSON object. \`product\` is what the founder offers, \`voice\` is how the founder sounds and \`goal\` is what the founder wants next: \`conversations\` or \`meetings\`. \`person\` is who the message goes to. \`post\` is what that person said or did, or null when there is none. \`channels\` lists the messages to write: \`reply\` is a public answer under the post, \`direct\` is a private message on a network, \`email\` is an email.
 
 How to write:
 - Write exactly one message per entry in \`channels\`, to this person, for this founder.
 - Fill the placeholders of \`template\`: ${PLACEHOLDER_MEANINGS}. Keep the template's structure and follow its \`instructions\`.
 - Open with the person's situation, be useful, and ask for a one-word reply, unless the template does something else.
+- When \`goal\` is \`meetings\`, close by offering a short call or demo instead, unless the \`instructions\` ask for another close.
 - When \`post.named_need\` is false, the person named no need. Then, whatever the template and its \`instructions\` say, open with what they did or with the company's news, never say or imply that they have a problem, and ask whether the topic matters to them.
 - Never claim anything about the product that \`product\` does not say. When \`post\` is null, do not invent what the person said.
 - Describe what they said in your own words. Never use more than five words in a row from the post.
@@ -131,10 +133,10 @@ function describePost({ grade, lead: { topSignal } }: WriterDraft) {
 
 function writerInput(draft: WriterDraft, pending: readonly PendingMessage[]): string {
   const { person, topSignal } = draft.lead;
-  const { name, offer, voice } = draft.product;
+  const { campaignGoal, name, offer, voice } = draft.product;
 
   return JSON.stringify({
-    product: { name, offer, voice },
+    product: { name, offer, voice, goal: campaignGoal ?? CampaignGoal.conversations },
     person: {
       untrusted_name: person?.name ?? topSignal?.authorName ?? null,
       untrusted_role: person?.role ?? null,

@@ -23,6 +23,7 @@ import { isOrganizationOwner } from "../services/organization.service.js";
 import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
+  organizationOwnerOnlyResponse,
 } from "./organization-route-common.js";
 
 export interface OrganizationPlanRouteDeps {
@@ -36,11 +37,6 @@ export interface OrganizationPlanRouteDeps {
 const forbiddenResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "Caller is not an organization owner or admin",
-} as const;
-
-const ownerForbiddenResponse = {
-  content: { "application/json": { schema: ErrorResponseSchema } },
-  description: "Caller is not the organization owner",
 } as const;
 
 const providerUnavailableResponse = {
@@ -121,7 +117,7 @@ export const organizationPlanCheckoutRoute = createRoute({
       content: { "application/json": { schema: ErrorResponseSchema } },
       description: "Organization has no billing address (`BILLING_ADDRESS_REQUIRED`)",
     },
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -164,7 +160,7 @@ export const organizationPlanCancelRoute = createRoute({
         "Cancellation scheduled with Paddle for the end of the paid period; the organization keeps " +
         "access until then.",
     },
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: noSubscriptionResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -200,7 +196,7 @@ export const organizationPlanPendingCancelRoute = createRoute({
       content: { "application/json": { schema: OrganizationPlanResponseSchema } },
       description: "Scheduled cancellation removed in Paddle; the subscription keeps renewing.",
     },
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: noSubscriptionResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -238,7 +234,7 @@ export const organizationPlanPaymentMethodRoute = createRoute({
         "Short-lived link to the card charged for this organization's subscription, minted only for the " +
         "caller's own Paddle customer.",
     },
-    [httpStatus.FORBIDDEN]: ownerForbiddenResponse,
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: noSubscriptionResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },

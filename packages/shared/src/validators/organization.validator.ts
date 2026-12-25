@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { isReservedOrganizationSlug, organization } from "../constants/organization.constant.js";
+import { productLimits } from "../constants/product.constant.js";
 import { AssignableOrganizationRoleSchema } from "../dtos/organization.dto.js";
 import { refineSafeName } from "./safe-name.validator.js";
 
@@ -37,6 +38,21 @@ export const CreateOrganizationBodySchema = z.object({
 });
 
 export type CreateOrganizationBody = z.infer<typeof CreateOrganizationBodySchema>;
+
+export const StartOrganizationBodySchema = z.object({
+  id: z
+    .uuid()
+    .describe("Made by the caller, so that a repeated request finds the same organization."),
+  website: z
+    .string()
+    .trim()
+    .min(1)
+    .max(productLimits.website.MAX_LENGTH)
+    .nullable()
+    .describe("Checked before anything is created, null for no website."),
+});
+
+export type StartOrganizationBody = z.infer<typeof StartOrganizationBodySchema>;
 
 export const UpdateOrganizationBodySchema = z
   .object({

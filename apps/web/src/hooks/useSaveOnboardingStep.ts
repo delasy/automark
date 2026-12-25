@@ -1,7 +1,8 @@
 "use client";
 
-import type { OnboardingStep } from "@huglead/shared/constants";
-import { useMutation } from "@tanstack/react-query";
+import { queryKeys, type OnboardingStep } from "@huglead/shared/constants";
+import type { ProductDto } from "@huglead/shared/dtos";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
@@ -12,6 +13,7 @@ interface SaveOnboardingStepVars {
 
 export function useSaveOnboardingStep() {
   const apiClient = useApiClient();
+  const queryClient = useQueryClient();
 
   return useMutation<void, Error, SaveOnboardingStepVars>({
     mutationFn: async ({ organizationId, step }) => {
@@ -22,6 +24,15 @@ export function useSaveOnboardingStep() {
             param: { organizationId },
           }),
         "Failed to save the onboarding step",
+      );
+    },
+    onSuccess: (_saved, { organizationId, step }) => {
+      queryClient.setQueryData<ProductDto | null>(
+        queryKeys.organizationProduct(organizationId),
+        (product) =>
+          product === null || product === undefined || product.onboardingStep === null
+            ? product
+            : { ...product, onboardingStep: step },
       );
     },
   });

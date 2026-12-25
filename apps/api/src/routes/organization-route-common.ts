@@ -67,6 +67,11 @@ export const organizationAdminOnlyResponse = {
   description: "Caller is not an organization owner or admin",
 } as const;
 
+export const organizationOwnerOnlyResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Caller is not the organization owner",
+} as const;
+
 export function resolveViewerRole(organization: OrganizationWithViewerRole): OrganizationRole {
   const viewerRole = organization.members[0]?.role;
 

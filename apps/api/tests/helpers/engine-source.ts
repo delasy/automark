@@ -150,6 +150,7 @@ export async function resetEngine(): Promise<void> {
   await prisma.organization.deleteMany({
     where: { slug: { startsWith: ORGANIZATION_SLUG_PREFIX } },
   });
+  await prisma.product.deleteMany();
   await prisma.lead.deleteMany();
   await prisma.signalQuery.deleteMany();
   await prisma.signal.deleteMany();

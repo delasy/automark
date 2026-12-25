@@ -4,7 +4,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "../utils.js";
 import { Chip } from "./Chip.js";
 
-type SelectSize = "sm" | "md";
+type SelectSize = "sm" | "md" | "roomy";
 type SelectVariant = "box" | "row";
 
 export interface SelectOption {
@@ -38,6 +38,7 @@ export interface SelectProps {
 
 const sizeStyles: Record<SelectSize, string> = {
   md: cn("h-10 rounded-control text-sm max-sm:h-11 max-sm:text-row"),
+  roomy: cn("h-10.5 rounded-control text-row max-sm:h-11"),
   sm: cn("h-8.5 rounded-control-sm text-sm"),
 };
 

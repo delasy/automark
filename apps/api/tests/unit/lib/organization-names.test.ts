@@ -2,7 +2,10 @@ import { organization } from "@huglead/shared/constants";
 import { organizationNameSchema } from "@huglead/shared/validators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { defaultOrganizationName } from "../../../src/lib/default-organization-name.js";
+import {
+  defaultOrganizationName,
+  organizationNameOf,
+} from "../../../src/lib/organization-names.js";
 
 const OWNER_MAX_LENGTH = organization.name.MAX_LENGTH - "'s organization".length;
 
@@ -40,6 +43,30 @@ describe("defaultOrganizationName", () => {
     fc.assert(
       fc.property(accountName, (name) => {
         const organizationName = defaultOrganizationName(name);
+
+        expect(organizationNameSchema.safeParse(organizationName).data).toBe(organizationName);
+      }),
+    );
+  });
+});
+
+describe("organizationNameOf", () => {
+  it.each([
+    ["Acme", "Acme"],
+    ["Acme.io", "Acme"],
+    ["www.acme.co.uk", "Acme"],
+    ["Dr. Ada's Clinic", "Dr. Ada's Clinic"],
+    ["Fox", "Fox organization"],
+    ["fox.com", "fox organization"],
+    ["https://acme.example", "My organization"],
+  ])("names the organization of the company %j", (company, expected) => {
+    expect(organizationNameOf(company).toLowerCase()).toBe(expected.toLowerCase());
+  });
+
+  it("gives every company name an organization name the rules accept", () => {
+    fc.assert(
+      fc.property(accountName, (name) => {
+        const organizationName = organizationNameOf(name);
 
         expect(organizationNameSchema.safeParse(organizationName).data).toBe(organizationName);
       }),

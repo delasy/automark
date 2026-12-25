@@ -99,9 +99,17 @@ export {
   organizationPlanPendingCancelRoute,
 } from "./organization-plan.route.js";
 export {
+  organizationProductAnalysisHandler,
+  organizationProductAnalysisRoute,
+} from "./organization-product-analysis.route.js";
+export {
   organizationProductGetHandler,
   organizationProductGetRoute,
 } from "./organization-product-get.route.js";
+export {
+  organizationProductManualHandler,
+  organizationProductManualRoute,
+} from "./organization-product-manual.route.js";
 export {
   organizationProductUpdateHandler,
   organizationProductUpdateRoute,
@@ -133,6 +141,7 @@ export {
   organizationsSlugAvailableHandler,
   organizationsSlugAvailableRoute,
 } from "./organizations-slug-available.route.js";
+export { organizationsStartHandler, organizationsStartRoute } from "./organizations-start.route.js";
 export {
   organizationsUpdateHandler,
   organizationsUpdateRoute,

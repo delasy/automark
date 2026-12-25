@@ -18,17 +18,24 @@ import {
   hugleadPlan,
   isReservedOrganizationSlug,
   limits,
+  organization as organizationLimits,
 } from "@huglead/shared/constants";
 import type { SlugUnavailableReason } from "@huglead/shared/dtos";
+import { slugFromName } from "@huglead/shared/utils";
 import { organizationSlugSchema } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { organizationPlan as organizationPlanConstants } from "../constants/organization-plan.constant.js";
-import { defaultOrganizationName } from "../lib/default-organization-name.js";
 import { reportError } from "../lib/error-reporting.js";
+import {
+  defaultOrganizationName,
+  organizationNameOf,
+  STARTED_ORGANIZATION_NAME,
+} from "../lib/organization-names.js";
 import type { PaddleProvider } from "../lib/payments/paddle-provider.js";
 import { timeStage } from "../lib/request-timing.js";
 import type { OrganizationLogoService } from "./organization-logo.service.js";
+import { requirePublicWebsite } from "./require-public-website.js";
 
 export interface OrganizationWithMembership {
   organization: OrganizationWithViewerRole;
@@ -50,6 +57,11 @@ export interface OrganizationServiceDeps {
   organizationLogo: Pick<OrganizationLogoService, "remove">;
 }
 
+export interface StartOrganization {
+  id: string;
+  website: string | null;
+}
+
 export interface CreateOrganizationOptions {
   fixtureSubscription?: boolean;
 }
@@ -69,6 +81,11 @@ async function runOrganizationCleanupStep(
 }
 
 const ENSURE_ORGANIZATION_ATTEMPTS = 5;
+const SLUG_SUFFIX_LENGTH = 8;
+
+function randomSuffix(): string {
+  return randomUUID().slice(0, SLUG_SUFFIX_LENGTH);
+}
 
 function fixtureSubscriptionOf(organizationId: string) {
   const currentPeriodStart = new Date();
@@ -205,7 +222,7 @@ export class OrganizationService {
 
     for (let attempt = 0; attempt < ENSURE_ORGANIZATION_ATTEMPTS; attempt += 1) {
       const created = await repositories.organization.createForOwnerWithinLimit(
-        { id: randomUUID(), name, slug: `org-${randomUUID().slice(0, 8)}` },
+        { id: randomUUID(), name, slug: `org-${randomSuffix()}` },
         userId,
         { total: 1, unpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER },
       );
@@ -222,6 +239,56 @@ export class OrganizationService {
     }
 
     throw new Error("No free slug found for the user's first organization");
+  }
+
+  public async startForUser(
+    userId: string,
+    { id, website }: StartOrganization,
+  ): Promise<OrganizationWithViewerAccess> {
+    const existing = await this.findOwned(id, userId);
+
+    if (existing !== null) {
+      return existing;
+    }
+
+    if (website !== null) {
+      await requirePublicWebsite(website, false);
+    }
+
+    await repositories.organization.createForOwnerWithinLimit(
+      { id, name: STARTED_ORGANIZATION_NAME, slug: `org-${randomSuffix()}` },
+      userId,
+      {
+        total: limits.MAX_ORGANIZATIONS_PER_USER,
+        unpaid: limits.MAX_UNPAID_ORGANIZATIONS_PER_USER,
+      },
+    );
+
+    const started = await this.findOwned(id, userId);
+
+    if (started === null) {
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.ORGANIZATION_LIMIT_REACHED });
+    }
+
+    return started;
+  }
+
+  public async nameAfterCompany(organizationId: string, companyName: string): Promise<void> {
+    const name = organizationNameOf(companyName);
+    const organization = await repositories.organization.findById(organizationId);
+
+    if (organization === null || organization.name === name) {
+      return;
+    }
+
+    const slug = slugFromName(name);
+    const { available } = await this.checkSlugAvailability(slug, organizationId);
+    const shortened = slug.slice(0, organizationLimits.slug.MAX_LENGTH - SLUG_SUFFIX_LENGTH - 1);
+
+    await repositories.organization.update(organizationId, {
+      name,
+      slug: available ? slug : `${shortened.replace(/-$/, "")}-${randomSuffix()}`,
+    });
   }
 
   public async update(
@@ -292,6 +359,20 @@ export class OrganizationService {
     await this.cancelSubscriptionNow(subscription);
     await runOrganizationCleanupStep("organization-logo-remove", organizationId, () =>
       this.deps.organizationLogo.remove(organization),
+    );
+  }
+
+  private async findOwned(
+    organizationId: string,
+    userId: string,
+  ): Promise<OrganizationWithViewerAccess | null> {
+    const { organizations } = await this.listWithAccessAndLastOrganizationForUser(userId);
+
+    return (
+      organizations.find(
+        ({ id, members }) =>
+          id === organizationId && members[0]?.role === OrganizationRoleEnum.owner,
+      ) ?? null
     );
   }
 

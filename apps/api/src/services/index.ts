@@ -16,12 +16,15 @@ import { storageService } from "./storage.service.js";
 
 export const leadService = new LeadService();
 export const previewService = new PreviewService();
-export const productService = new ProductService();
 export const organizationBillingService = new OrganizationBillingService();
 export const organizationLogoService = new OrganizationLogoService(storageService);
 export const organizationService = new OrganizationService({
   paddle: paddleProvider,
   organizationLogo: organizationLogoService,
+});
+export const productService = new ProductService({
+  nameOrganizationAfter: (organizationId, companyName) =>
+    organizationService.nameAfterCompany(organizationId, companyName),
 });
 const paddleAccountService = new PaddleAccountService(paddleProvider);
 

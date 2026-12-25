@@ -1,5 +1,10 @@
-import type { BuyingEvent, ProductCompetitor } from "@huglead/storage-values";
-import { BuyingEventSchema, ProductCompetitorSchema } from "@huglead/storage-values";
+import type { BuyingEvent, OwnAccounts, ProductCompetitor } from "@huglead/storage-values";
+import {
+  BuyingEventSchema,
+  OwnAccountsSchema,
+  ProductCompetitorSchema,
+  ProductStatus,
+} from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
@@ -23,6 +28,7 @@ type StringListColumn = (typeof stringListColumns)[number];
 
 interface ProductJsonColumns extends Record<StringListColumn, string[]> {
   competitors: ProductCompetitor[];
+  ownAccounts: OwnAccounts;
   trackedEvents: BuyingEvent[] | null;
 }
 
@@ -30,8 +36,8 @@ export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonCo
 
 export type ProductCreate = Pick<
   Prisma.ProductUncheckedCreateInput,
-  "description" | "name" | "organizationId"
-> & { id: string; url: string };
+  "description" | "name" | "onboardingStep" | "organizationId" | "status"
+> & { id: string; url: string | null };
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
   Partial<Omit<ProductJsonColumns, "trackedEvents">> & { trackedEvents?: BuyingEvent[] };
@@ -41,6 +47,10 @@ const TrackedEventsSchema = z.array(BuyingEventSchema).nullable();
 
 function decodeCompetitors(value: unknown): ProductCompetitor[] {
   return decodeJsonColumn("product.competitors", CompetitorsSchema, value);
+}
+
+function decodeOwnAccounts(value: unknown): OwnAccounts {
+  return decodeJsonColumn("product.ownAccounts", OwnAccountsSchema, value);
 }
 
 function decodeListColumn(column: StringListColumn, value: unknown): string[] {
@@ -61,6 +71,7 @@ function toProduct(row: ProductRow): Product {
     targetCompanyTypes: decodeListColumn("targetCompanyTypes", row.targetCompanyTypes),
     targetCompanySizes: decodeListColumn("targetCompanySizes", row.targetCompanySizes),
     keywords: decodeListColumn("keywords", row.keywords),
+    ownAccounts: decodeOwnAccounts(row.ownAccounts),
     trackedEvents: decodeJsonColumn(
       "product.trackedEvents",
       TrackedEventsSchema,
@@ -70,7 +81,7 @@ function toProduct(row: ProductRow): Product {
 }
 
 function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInput {
-  const { competitors } = data;
+  const { competitors, ownAccounts } = data;
   const lists: Partial<Record<StringListColumn, string[]>> = {};
 
   for (const column of stringListColumns) {
@@ -82,6 +93,7 @@ function toUpdateData(data: ProductUpdate): Prisma.ProductUncheckedUpdateManyInp
   return {
     ...data,
     ...(competitors === undefined ? {} : { competitors: decodeCompetitors(competitors) }),
+    ...(ownAccounts === undefined ? {} : { ownAccounts: decodeOwnAccounts(ownAccounts) }),
     ...lists,
   };
 }
@@ -124,17 +136,25 @@ export class ProductRepository {
   public constructor(private readonly prisma: ProductRepositoryParams) {}
 
   public async createIfOrganizationHasNone(
-    { description, id, name, organizationId, url }: ProductCreate,
+    {
+      description,
+      id,
+      name,
+      onboardingStep,
+      organizationId,
+      status = ProductStatus.building,
+      url,
+    }: ProductCreate,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const now = new Date();
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product" (
         "id", "organizationId", "url", "name", "description", "competitors", "painPoints",
-        "exclusions", "createdAt", "updatedAt"
+        "exclusions", "status", "onboardingStep", "createdAt", "updatedAt"
       )
-      SELECT ${id}, ${organizationId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
-        ${now}
+      SELECT ${id}, ${organizationId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]',
+        ${status}, ${onboardingStep ?? null}, ${now}, ${now}
       WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "organizationId" = ${organizationId})
       ON CONFLICT DO NOTHING
     `);

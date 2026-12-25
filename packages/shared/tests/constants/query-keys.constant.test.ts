@@ -22,6 +22,7 @@ const organizationScopedKeys = (organization: string, slug: string): (readonly u
   queryKeys.organizationLast(organization),
   queryKeys.organizationMembers(organization),
   queryKeys.organizationPlan(organization),
+  queryKeys.organizationProduct(organization),
   queryKeys.organizationSlugAvailable(slug, organization),
   queryKeys.organizations(organization),
 ];

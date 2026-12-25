@@ -121,6 +121,21 @@ export const ProductCompetitorSchema = z.object({
 });
 export type ProductCompetitor = z.infer<typeof ProductCompetitorSchema>;
 
+export const CampaignGoalSchema = z.enum(["conversations", "meetings"]);
+export type CampaignGoal = z.infer<typeof CampaignGoalSchema>;
+export const CampaignGoal = CampaignGoalSchema.enum;
+
+export const MessageToneSchema = z.enum(["professional", "conversational", "direct"]);
+export type MessageTone = z.infer<typeof MessageToneSchema>;
+
+export const OwnAccountsSchema = z.object({
+  companyLinkedinUrl: z.url().nullable().default(null),
+  companyXHandle: XHandleSchema.nullable().default(null),
+  personalLinkedinUrl: z.url().nullable().default(null),
+  personalXHandle: XHandleSchema.nullable().default(null),
+});
+export type OwnAccounts = z.infer<typeof OwnAccountsSchema>;
+
 export const LeadMessageSchema = z.object({
   subject: z.string().nullable(),
   text: z.string().min(1),
