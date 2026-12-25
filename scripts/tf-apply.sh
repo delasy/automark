@@ -83,7 +83,6 @@ trap 'exit 130' INT TERM HUP
 git archive "$sha" packages/iac | tar -x -C "$tmp" || fail "git archive $short"
 
 tf() { ./dx.sh terraform -chdir="$tmp/$ENV_DIR" "$@" 9>&-; }
-# A required variable missing from the tfvars names each one (names only, never values), so the fix is plain.
 why() {
   local missing
   missing=$(grep -oE 'input variable "[A-Za-z0-9_-]+" is not set' "$tmp/log" | cut -d'"' -f2 | sort -u | paste -sd, - | sed 's/,/, /g')
