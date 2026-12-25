@@ -124,7 +124,11 @@ beforeEach(async () => {
   mockReportError.mockClear();
   installFetchRoutes();
   await resetEngine();
-  organization = { organizationId: await seedOrganization("founder"), userId: "user-1" };
+  organization = {
+    organizationId: await seedOrganization("founder"),
+    role: "owner",
+    userId: "user-1",
+  };
 });
 
 afterEach(() => {

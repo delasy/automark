@@ -2,6 +2,7 @@ import { type OrganizationWithViewerAccess, type Product, repositories } from "@
 import * as z from "zod";
 import { type Tool, ToolError, type ToolResult } from "../engine/tools/define-tool.js";
 import { organizationPlanService } from "../services/index.js";
+import { isOrganizationOwner, resolveViewerRole } from "../services/organization.service.js";
 
 export type OrganizationChoice =
   { organization: OrganizationWithViewerAccess } | { question: ToolResult };
@@ -21,6 +22,10 @@ const NOBODY_THERE =
 
 function hasPlan(organization: OrganizationWithViewerAccess): boolean {
   return organizationPlanService.resolveAccessState(organization) === "normal";
+}
+
+function isOwn(organization: OrganizationWithViewerAccess): boolean {
+  return isOrganizationOwner(resolveViewerRole(organization));
 }
 
 function namedOrganization(input: unknown): string | undefined {
@@ -127,7 +132,9 @@ export async function chooseOrganization(
   }
 
   if (tool.sameForEveryOrganization === true) {
-    return { organization: organizations.find(hasPlan) ?? first };
+    return {
+      organization: organizations.find(hasPlan) ?? organizations.find(isOwn) ?? first,
+    };
   }
 
   const parsed = tool.input.safeParse(input);

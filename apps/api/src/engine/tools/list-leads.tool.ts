@@ -168,6 +168,7 @@ export const listLeadsInput = z.object({
 });
 
 export const listLeadsTool = defineTool({
+  action: "readLeads",
   name: "list_leads",
   title: "List leads",
   description: `Lists people who showed in public that they may need the founder's product, best score first. Each lead has the link to the post or page behind it, why now, who it is, and a message ready to send. Call it first in a session about leads; one call is enough to show leads. When \`more\` is true, raise \`skip\` for the next page. \`preparing\` counts the leads still being looked up or written. When a lead's \`message\` is null, call get_lead for what to do. ${LEAD_FIELDS_NOTE}`,

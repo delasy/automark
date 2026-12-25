@@ -9,6 +9,7 @@ import { defineTool } from "./define-tool.js";
 export const getProductInput = z.object({ product_id: productIdSchema });
 
 export const getProductTool = defineTool({
+  action: "readProduct",
   name: "get_product",
   title: "Get the product profile",
   description:

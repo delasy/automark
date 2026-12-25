@@ -27,7 +27,7 @@ const READY = { status: "ready", channel: "reply", messages: MESSAGES } as const
 const ZERO_WIDTH_SPACE = "\u200B";
 
 async function record({ organizationId }: Subscriber, ...outcomes: object[]): Promise<ToolResult> {
-  return recordOutcomesTool.call({ organizationId, userId: "user-1" }, { outcomes });
+  return recordOutcomesTool.call({ organizationId, role: "owner", userId: "user-1" }, { outcomes });
 }
 
 async function eventsOf(leadId: string) {

@@ -40,7 +40,7 @@ async function getTemplates(
   { organizationId }: Subscriber,
   input: object = {},
 ): Promise<ToolResult> {
-  return getTemplatesTool.call({ organizationId, userId: "user-1" }, input);
+  return getTemplatesTool.call({ organizationId, role: "owner", userId: "user-1" }, input);
 }
 
 async function updateTemplate(
@@ -48,7 +48,7 @@ async function updateTemplate(
   input: object = { text: NEW_TEXT },
 ): Promise<ToolResult> {
   return updateTemplateTool.call(
-    { organizationId, userId: "user-1" },
+    { organizationId, role: "owner", userId: "user-1" },
     { product_id: id, channel: "reply", ...input },
   );
 }

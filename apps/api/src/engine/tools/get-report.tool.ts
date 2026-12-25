@@ -69,6 +69,7 @@ function nextStep({ contacted, found }: LeadOutcomeCounts): string {
 }
 
 export const getReportTool = defineTool({
+  action: "readLeads",
   name: "get_report",
   title: "See what works",
   description:

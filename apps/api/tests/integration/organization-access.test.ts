@@ -10,6 +10,7 @@ import {
   urlFor,
 } from "../helpers/openapi-requests.js";
 import { sessionClient, type SessionTestUser } from "../helpers/session-client.js";
+import { leastWebRoles, webCounterparts } from "../helpers/web-roles.js";
 
 const { mockGetSession } = vi.hoisted(() => ({
   mockGetSession: vi.fn<() => Promise<unknown>>(),
@@ -30,63 +31,16 @@ const { removeSeededOrganizations, seedPaidOrganization } =
 
 const web = sessionClient(app, mockGetSession);
 
-const ORGANIZATION_PATH = "/api/organizations/{organizationId}";
-
-type Role = "admin" | "member" | "owner";
-
-const LEAST_ROLE: Readonly<Record<string, Role>> = {
-  [`DELETE ${ORGANIZATION_PATH}`]: "owner",
-  [`DELETE ${ORGANIZATION_PATH}/invites/{inviteId}`]: "admin",
-  [`DELETE ${ORGANIZATION_PATH}/leads/{leadId}/rejection`]: "member",
-  [`DELETE ${ORGANIZATION_PATH}/leads/{leadId}/sent`]: "member",
-  [`DELETE ${ORGANIZATION_PATH}/logo`]: "admin",
-  [`DELETE ${ORGANIZATION_PATH}/members/{userId}`]: "admin",
-  [`DELETE ${ORGANIZATION_PATH}/subscription`]: "owner",
-  [`DELETE ${ORGANIZATION_PATH}/subscription/pending`]: "owner",
-  [`GET ${ORGANIZATION_PATH}/billing`]: "admin",
-  [`GET ${ORGANIZATION_PATH}/companies`]: "admin",
-  [`GET ${ORGANIZATION_PATH}/leads`]: "member",
-  [`GET ${ORGANIZATION_PATH}/leads/count`]: "member",
-  [`GET ${ORGANIZATION_PATH}/leads/{leadId}`]: "member",
-  [`GET ${ORGANIZATION_PATH}/members`]: "member",
-  [`GET ${ORGANIZATION_PATH}/messages`]: "member",
-  [`GET ${ORGANIZATION_PATH}/preview`]: "owner",
-  [`GET ${ORGANIZATION_PATH}/product`]: "member",
-  [`GET ${ORGANIZATION_PATH}/subscription`]: "admin",
-  [`PATCH ${ORGANIZATION_PATH}`]: "admin",
-  [`PATCH ${ORGANIZATION_PATH}/members/{userId}`]: "admin",
-  [`PATCH ${ORGANIZATION_PATH}/product`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/invites`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/invites/{inviteId}/resend`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/leave`]: "member",
-  [`POST ${ORGANIZATION_PATH}/logo`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/logo/presign`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/messages/preview`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/preview`]: "owner",
-  [`POST ${ORGANIZATION_PATH}/product/analysis`]: "owner",
-  [`POST ${ORGANIZATION_PATH}/product/customer`]: "owner",
-  [`POST ${ORGANIZATION_PATH}/product/keyword-suggestions`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/product/manual`]: "owner",
-  [`POST ${ORGANIZATION_PATH}/product/profile-draft`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/product/targeting-draft`]: "admin",
-  [`POST ${ORGANIZATION_PATH}/seen`]: "member",
-  [`POST ${ORGANIZATION_PATH}/subscription/checkout`]: "owner",
-  [`POST ${ORGANIZATION_PATH}/subscription/payment-method`]: "owner",
-  [`PUT ${ORGANIZATION_PATH}/billing/address`]: "admin",
-  [`PUT ${ORGANIZATION_PATH}/leads/{leadId}/rejection`]: "member",
-  [`PUT ${ORGANIZATION_PATH}/leads/{leadId}/sent`]: "member",
-  [`PUT ${ORGANIZATION_PATH}/messages`]: "admin",
-  [`PUT ${ORGANIZATION_PATH}/onboarding-step`]: "owner",
-};
-
 const organizationRoutes = [...documentedRoutes(app)]
   .filter(([, { path }]) => path.includes("{organizationId}"))
   .map(([key, definition]) => {
     const { method, path } = definition;
     const route = { method: method.toUpperCase(), path, request: requestFor(definition) };
 
-    return [key, route, LEAST_ROLE[key]] as const;
+    return [key, route, leastWebRoles[key]] as const;
   });
+
+const routesOfTools: ReadonlySet<string> = new Set(Object.values(webCounterparts).flat());
 
 const recordRoutes = organizationRoutes.filter(
   ([, { request }]) => Object.keys(request.params).length > 1,
@@ -177,7 +131,7 @@ afterAll(async () => {
 describe("who may call the routes of an organization (integration)", () => {
   it("knows the least role for exactly the organization routes of the OpenAPI document", () => {
     expect(organizationRoutes.map(([key]) => key).toSorted()).toEqual(
-      Object.keys(LEAST_ROLE).toSorted(),
+      Object.keys(leastWebRoles).toSorted(),
     );
   });
 
@@ -189,6 +143,20 @@ describe("who may call the routes of an organization (integration)", () => {
       await expect(call(owner, ids, route)).resolves.toMatchObject({ status: httpStatus.OK });
     },
   );
+
+  it("lets the least role in at every route that an assistant's tool stands for", async () => {
+    const { ids, ...people } = await seedTarget();
+    const routes = organizationRoutes.filter(([key]) => routesOfTools.has(key));
+    const statuses: Record<string, number> = {};
+
+    for (const [key, route, leastRole = "owner"] of routes) {
+      statuses[key] = (await call(people[leastRole], ids, route)).status;
+    }
+
+    expect(statuses).toEqual(
+      Object.fromEntries([...routesOfTools].map((key) => [key, httpStatus.OK])),
+    );
+  });
 
   it.each(organizationRoutes)(
     "answers %s with 404 to a signed-in stranger, and changes nothing",
