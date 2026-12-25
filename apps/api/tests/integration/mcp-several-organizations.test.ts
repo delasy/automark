@@ -1,4 +1,4 @@
-import { prisma } from "@huglead/db";
+import { prisma, repositories } from "@huglead/db";
 import { routes } from "@huglead/shared/constants";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { randomUUID } from "node:crypto";
@@ -372,7 +372,29 @@ describe("a person with two organizations (integration)", () => {
     await expect(answer("list_leads", { organization: ledgerly.slug })).resolves.toMatchObject(
       expectedAnswer("list_leads", ledgerly),
     );
-    await expect(answer("get_playbook", { topic: "reply" })).resolves.not.toHaveProperty("plan");
+
+    const topic = { topic: "reply" };
+    const guide = await answer("get_playbook", { ...topic, organization: acme.slug });
+    expect(guide).not.toHaveProperty("plan");
+    await expect(answer("get_playbook", topic)).resolves.toEqual(guide);
+
+    await endPlan(ledgerly);
+    await expect(answer("get_playbook", topic)).resolves.toMatchObject({ plan: "none" });
+  });
+
+  it("refuses an input the tool does not take before it looks for its leads", async () => {
+    const lookUp = vi.spyOn(repositories.lead, "listOrganizationIds");
+    const outcome = { lead_id: acme.leadId, outcome: "contacted" };
+
+    for (const outcomes of [Array(51).fill(outcome), [outcome, { lead_id: acme.leadId }]]) {
+      await expect(reply("record_outcomes", { outcomes })).resolves.toMatchObject({
+        isError: true,
+        content: [{ text: expect.stringContaining("outcomes") }],
+      });
+    }
+
+    expect(lookUp).not.toHaveBeenCalled();
+    lookUp.mockRestore();
   });
 
   it("lists an organization that has no product yet", async () => {

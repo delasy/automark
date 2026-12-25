@@ -18,7 +18,7 @@ const MIGRATION = "0008_one_product_per_organization.sql";
 const NOW = "2026-03-01T00:00:00.000+00:00";
 const VALID_SLUG = /^(?=.{3,48}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MADE_UP_SLUG = /^org-[0-9a-f]{8}$/;
-const VALID_NAME = /^(?=.{4,80}$)[^\s<>.:/](?:[^<>.:/]*[^\s<>.:/])$/u;
+const VALID_NAME = /^(?!.*xn--)(?=.{4,80}$)[^\s<>.:/](?:[^<>.:/]*[^\s<>.:/])$/iu;
 
 const reservedSlugs = [
   ...readFileSync(
@@ -273,6 +273,9 @@ describe(MIGRATION, () => {
     seedOrganization("handed-over", { createdByUserId: "dan" });
     seedMember("acme", "ben", "admin");
     seedMember("acme", "cleo", "member");
+    db.exec(
+      `UPDATE "organization_member" SET "createdAt" = '2026-01-15 08:00:00' WHERE "userId" = 'cleo'`,
+    );
     db.exec(`DELETE FROM "organization_member" WHERE "organizationId" = 'handed-over'`);
     seedMember("handed-over", "ada", "owner");
     seedMember("handed-over", "ben", "member");
@@ -288,23 +291,24 @@ describe(MIGRATION, () => {
     const membersOf = (organizationId: string) =>
       selectRows(
         db,
-        `SELECT "userId", "role" FROM "organization_member" WHERE "organizationId" = ? ORDER BY "userId"`,
+        `SELECT "userId", "role", "createdAt" FROM "organization_member" WHERE "organizationId" = ? ORDER BY "userId"`,
         organizationId,
       );
 
-    for (const id of ["acme", "acme-b", "acme-c"]) {
-      expect(membersOf(id)).toEqual([
-        { userId: "ada", role: "owner" },
-        { userId: "ben", role: "admin" },
-        { userId: "cleo", role: "member" },
-      ]);
-    }
+    expect(membersOf("acme")).toMatchObject([
+      { userId: "ada", role: "owner" },
+      { userId: "ben", role: "admin" },
+      { userId: "cleo", role: "member", createdAt: "2026-01-15 08:00:00" },
+    ]);
+    expect(membersOf("handed-over")).toMatchObject([
+      { userId: "ada", role: "owner" },
+      { userId: "ben", role: "member" },
+    ]);
 
-    for (const id of ["handed-over", "handed-over-b", "handed-over-c"]) {
-      expect(membersOf(id)).toEqual([
-        { userId: "ada", role: "owner" },
-        { userId: "ben", role: "member" },
-      ]);
+    for (const organizationId of ["acme", "handed-over"]) {
+      for (const position of ["b", "c"]) {
+        expect(membersOf(`${organizationId}-${position}`)).toEqual(membersOf(organizationId));
+      }
     }
 
     expect(newOrganizations().map(({ createdByUserId, id }) => [id, createdByUserId])).toEqual([

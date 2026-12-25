@@ -99,9 +99,13 @@ export async function chooseOrganization(
   if (slug !== undefined) {
     const named = organizations.find((organization) => organization.slug === slug);
 
-    return named === undefined
-      ? askWhich("unknown_organization", tool, organizations)
-      : { organization: named };
+    if (named === undefined) {
+      return askWhich("unknown_organization", tool, organizations);
+    }
+
+    if (tool.sameForEveryOrganization !== true) {
+      return { organization: named };
+    }
   }
 
   const [first, ...others] = organizations;
@@ -110,13 +114,17 @@ export async function chooseOrganization(
     return { organization: first };
   }
 
-  const paying = organizations.find(hasPlan);
-
-  if (tool.sameForEveryOrganization === true && paying !== undefined) {
-    return { organization: paying };
+  if (tool.sameForEveryOrganization === true) {
+    return { organization: organizations.find(hasPlan) ?? first };
   }
 
-  const ownerIds = await ownersOfNamedRecords(input);
+  const parsed = tool.input.safeParse(input ?? {});
+
+  if (!parsed.success) {
+    throw new ToolError("invalid_input", z.prettifyError(parsed.error));
+  }
+
+  const ownerIds = await ownersOfNamedRecords(parsed.data);
 
   if (ownerIds === null) {
     return askWhich("choose_organization", tool, organizations);
