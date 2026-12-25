@@ -3,6 +3,7 @@ import { CompanySearchService } from "./company-search.service.js";
 import { DeletedOrganizationService } from "./deleted-organization.service.js";
 import { emailService } from "./email.service.js";
 import { KeywordIdeasService } from "./keyword-ideas.service.js";
+import { LeadPreviewService } from "./lead-preview.service.js";
 import { LeadService } from "./lead.service.js";
 import { OrganizationBillingService } from "./organization-billing.service.js";
 import { OrganizationLogoService } from "./organization-logo.service.js";
@@ -32,6 +33,7 @@ export const productDraftService = new ProductDraftService({
   draftTargets: async (product) =>
     (await import("../engine/profile/write-customer.js")).draftTargets(product),
 });
+export const leadPreviewService = new LeadPreviewService();
 export const leadService = new LeadService();
 export const previewService = new PreviewService();
 export const organizationBillingService = new OrganizationBillingService();

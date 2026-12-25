@@ -8,7 +8,7 @@ import {
 } from "../lib/error-reporting.js";
 import { jobHandlers, type JobHandlers } from "./handlers.js";
 import { dropJob, runWithAccess } from "./job-access.js";
-import { jobIds, logJob } from "./job-log.js";
+import { jobIds, type JobOutcome, logJob } from "./job-log.js";
 import {
   type EngineMessage,
   type EngineMessageOf,
@@ -16,8 +16,10 @@ import {
   type EngineMessageType,
 } from "./messages.js";
 import { previewConstants } from "./preview/constants.js";
+import { enqueuePreviewLeads } from "./preview/resume-paid-work.js";
 import { BudgetRefusedError, reportBudgetRefusal } from "./preview/unpaid-run.js";
 import { reportFailure } from "./report-failure.js";
+import { hideMismatch } from "./targeting/hidden-leads.js";
 import { VendorError } from "./vendor-error.js";
 
 const FIRST_RETRY_SECONDS = time.THIRTY_SECONDS / time.ONE_SECOND;
@@ -34,18 +36,34 @@ async function runJob<T extends EngineMessageType>(
   type: T,
   message: EngineMessageOf<T>,
   handlers: JobHandlers,
-): Promise<boolean> {
+): Promise<JobOutcome> {
   const loadHandler = handlers[type];
 
   if (loadHandler === undefined) {
     reportMessage("Engine job dropped: no handler for its type", "warning", { extra: { type } });
-    return false;
+    return "dropped";
   }
 
-  return runWithAccess(message, async () => {
+  let outcome: JobOutcome = "dropped";
+
+  await runWithAccess(message, async () => {
     const handler = await loadHandler();
-    await handler(message);
+    outcome = (await handler(message)) ?? "done";
   });
+
+  return outcome;
+}
+
+function canRunAgain({ type }: EngineMessage, { reason }: BudgetRefusedError): boolean {
+  return reason === "busy" && type !== "profile.build";
+}
+
+async function giveUp(job: EngineMessage, { run }: BudgetRefusedError): Promise<void> {
+  await dropJob(job);
+
+  if (job.type === "lead.enrich" && (await hideMismatch(job.leadId))) {
+    await enqueuePreviewLeads(run.productId);
+  }
 }
 
 async function settleRefusal(
@@ -53,12 +71,12 @@ async function settleRefusal(
   job: EngineMessage,
   refusal: BudgetRefusedError,
 ): Promise<void> {
-  if (refusal.reason === "busy" && message.attempts < previewConstants.busyTries) {
+  if (canRunAgain(job, refusal) && message.attempts < previewConstants.busyTries) {
     message.retry({ delaySeconds: previewConstants.busyRetrySeconds });
     return;
   }
 
-  await reportFailure("engine_unpaid_drop", () => dropJob(job));
+  await reportFailure("engine_unpaid_drop", () => giveUp(job, refusal));
   await reportFailure("engine_unpaid_limit", () => reportBudgetRefusal(refusal));
   message.ack();
 }
@@ -86,8 +104,7 @@ async function consumeMessage(
   scope.setTag("job", type);
 
   try {
-    const hasRun = await runJob(type, job, handlers);
-    logJob(run, hasRun ? "done" : "dropped");
+    logJob(run, await runJob(type, job, handlers));
   } catch (err) {
     if (err instanceof BudgetRefusedError) {
       logJob(run, "refused", err);

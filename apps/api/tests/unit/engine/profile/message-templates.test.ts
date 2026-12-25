@@ -57,9 +57,9 @@ describe("templateOrDefault", () => {
     const { instructions, text } = templateOrDefault("reply", { ...draft, ...change });
 
     expect(text).toBe(
-      'Sounds like {signal}. We built something for exactly that: {offer}. Want the short version? A "yes" is enough.',
+      "About {signal}: I work on a tool for that, so I'm biased. {offer}. Happy to answer questions here.",
     );
-    expect(instructions).toMatch(/^Open with their situation, in their words\./);
+    expect(instructions).toMatch(/Say plainly that you are behind the product\./);
   });
 
   it("returns a template that fits its channel for any draft", () => {

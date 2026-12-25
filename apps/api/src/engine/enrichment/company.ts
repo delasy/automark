@@ -5,6 +5,7 @@ import {
   type LeadWithContext,
   repositories,
   SignalKind,
+  type SignalQuery,
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
@@ -13,13 +14,18 @@ import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { organizationPlanService } from "../../services/organization-plan.service.js";
 import { engineConstants } from "../constants.js";
-import { competitorDomain, textTerms } from "../fingerprint.js";
+import { competitorDomain, hashOf, textTerms } from "../fingerprint.js";
+import { statedEmployer } from "../grading/headline-jobs.js";
 import { reportMissingKey } from "../missing-key.js";
+import { currentUnpaidRun } from "../preview/unpaid-run.js";
+import { companyPagesFor, companySearchMaxMicros } from "../profile/company-search.js";
 import { companyPageUrl } from "../profile/competitors.js";
 import { reservedTreg } from "../reserved-treg.js";
+import { companyTerms, isSameCompanyName } from "../targeting/company-name.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
+import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
-import { COST_MICROS_PER_USD } from "../vendors/treg.js";
+import { COST_MICROS_PER_USD, type TregClient, tregClient } from "../vendors/treg.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 
 interface KnownCompany {
@@ -29,7 +35,20 @@ interface KnownCompany {
   name: string | null;
 }
 
-export type CompanyLookup = "asked_by_another_lead" | "settled";
+interface NamedEmployer {
+  id: string;
+  name: string;
+  profileUrl: string;
+}
+
+interface PaidLookup {
+  attempt: Pick<SignalQuery, "id" | "nextRunAt">;
+  maxCostMicros: number;
+  productId: string;
+  reservation: string;
+}
+
+export type CompanyLookup = "asked_by_another_lead" | "named_by_another_lead" | "settled";
 
 type LeadCompanyFields = Pick<LeadWithContext, "person" | "personKey" | "topSignal">;
 
@@ -87,7 +106,10 @@ export function knownCompanyOf({ person, personKey, topSignal }: LeadCompanyFiel
     domain: null,
     id: person?.companyId ?? null,
     linkedinUrl: companyPageUrl(hiringPage) ?? companyPageUrl(personKey),
-    name: person?.company ?? topSignal?.companyName ?? null,
+    name:
+      person?.company ??
+      topSignal?.companyName ??
+      statedEmployer(topSignal?.authorHeadline ?? null),
   };
 }
 
@@ -177,14 +199,23 @@ async function usableAnswer<T>(company: Company, ask: () => Promise<T>): Promise
   }
 }
 
+async function lookupClient({ productId, ...call }: PaidLookup): Promise<TregClient | null> {
+  return currentUnpaidRun() === undefined
+    ? reservedTreg({
+        ...call,
+        calls: 1,
+        monthlyMaxMicros: engineConstants.companyLookup.monthlyMaxMicros,
+        operation: ENDPOINT,
+        productId,
+      })
+    : tregClient(call.attempt, usageRecorder({ productId }));
+}
+
 async function askAbout(company: Company, productId: string): Promise<void> {
-  const { maxCostMicros, monthlyMaxMicros } = engineConstants.companyLookup;
-  const treg = await reservedTreg({
+  const { maxCostMicros } = engineConstants.companyLookup;
+  const treg = await lookupClient({
     attempt: { id: company.id, nextRunAt: company.createdAt },
-    calls: 1,
     maxCostMicros,
-    monthlyMaxMicros,
-    operation: ENDPOINT,
     productId,
     reservation: `company:${company.id}:${productId}`,
   });
@@ -218,17 +249,90 @@ async function askAbout(company: Company, productId: string): Promise<void> {
   });
 }
 
-export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
-  const company = await storedCompanyOf(lead);
+export function namedEmployerOf(lead: LeadWithContext): NamedEmployer | null {
+  const { name } = knownCompanyOf(lead);
+  const { person, topSignal } = lead;
 
+  return name === null || person === null || topSignal?.kind === SignalKind.job_change
+    ? null
+    : {
+        id: hashOf([lead.productId, companyTerms(name)]),
+        name,
+        profileUrl: person.profileUrl,
+      };
+}
+
+async function companyNamed(
+  { productId }: LeadWithContext,
+  { id, name, profileUrl }: NamedEmployer,
+): Promise<Company | null> {
+  const day = Math.floor(Date.now() / time.ONE_DAY);
+  const treg = await lookupClient({
+    attempt: { id, nextRunAt: new Date(day * time.ONE_DAY) },
+    maxCostMicros: companySearchMaxMicros,
+    productId,
+    reservation: `company-name:${id}:${String(day)}`,
+  });
+
+  if (treg === null) {
+    return null;
+  }
+
+  const pages = await companyPagesFor(name, treg);
+  const [page, ...others] = pages.filter((found) => isSameCompanyName(found.name, name));
+  const linkedinUrl = companyPageUrl(page?.linkedinUrl);
+
+  if (linkedinUrl === null || others.length > 0) {
+    return null;
+  }
+
+  const company = await repositories.company.findOrCreate({ linkedinUrl });
+  await repositories.person.linkCompanyIfNone(profileUrl, company.id);
+
+  return company;
+}
+
+async function inTurnFor(
+  claimKey: string,
+  whenBusy: CompanyLookup,
+  ask: () => Promise<CompanyLookup>,
+): Promise<CompanyLookup> {
+  if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
+    return whenBusy;
+  }
+
+  try {
+    return await ask();
+  } finally {
+    await releaseClaim(claimKey);
+  }
+}
+
+async function lookUpFacts(company: Company | null, productId: string): Promise<CompanyLookup> {
   if (company === null || company.enrichedAt !== null) {
     return "settled";
   }
 
-  const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
-
-  if (accessState !== "normal") {
+  return inTurnFor(`engine:company:${company.id}`, "asked_by_another_lead", async () => {
+    await askAbout(company, productId);
     return "settled";
+  });
+}
+
+export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
+  const stored = await storedCompanyOf(lead);
+  const employer = stored === null ? namedEmployerOf(lead) : null;
+
+  if (stored === null ? employer === null : stored.enrichedAt !== null) {
+    return "settled";
+  }
+
+  if (currentUnpaidRun() === undefined) {
+    const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
+
+    if (accessState !== "normal") {
+      return "settled";
+    }
   }
 
   if (env.TREG_TOKEN === undefined) {
@@ -236,17 +340,9 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLooku
     return "settled";
   }
 
-  const claimKey = `engine:company:${company.id}`;
-
-  if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
-    return "asked_by_another_lead";
-  }
-
-  try {
-    await askAbout(company, lead.productId);
-  } finally {
-    await releaseClaim(claimKey);
-  }
-
-  return "settled";
+  return employer === null
+    ? lookUpFacts(stored, lead.productId)
+    : inTurnFor(`engine:company-name:${employer.id}`, "named_by_another_lead", async () =>
+        lookUpFacts(await companyNamed(lead, employer), lead.productId),
+      );
 }

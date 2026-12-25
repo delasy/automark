@@ -714,7 +714,11 @@ describe("get_lead on D1 (integration)", () => {
   it.each([
     { lead: {}, status: "working", step: /still being written.*get_lead/ },
     { lead: READY, status: "found", step: /get_playbook.*\breply\b/ },
-    { lead: { status: "ready" }, status: "found", step: /yourself.*get_templates.*no link/ },
+    {
+      lead: { status: "ready" },
+      status: "found",
+      step: /yourself.*no link.*get_templates.*behind it/,
+    },
     { lead: { ...READY, status: "won" }, status: "found", step: /nothing left to do/ },
     { lead: { status: "hidden" }, status: "found", step: /does not match who they look for/ },
   ] as const)("answers $status with the next step $step", async ({ lead, status, step }) => {

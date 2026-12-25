@@ -8,8 +8,23 @@ import { sendMissedChanges } from "../targeting/missed-changes.js";
 import { previewConstants } from "./constants.js";
 
 export async function enqueueWaitingLeads(productId: string): Promise<void> {
-  const leadIds = await repositories.lead.listIdsByStatus(productId, [LeadStatus.new]);
+  const { new: waiting } = LeadStatus;
+  const leadIds = await repositories.lead.listIdsByStatus(productId, [waiting]);
+  await repositories.lead.moveStatus(leadIds, { from: waiting, to: waiting });
   await enqueueAll(leadIds.map((leadId) => ({ type: "lead.enrich", leadId })));
+}
+
+export async function enqueuePreviewLeads(productId: string): Promise<void> {
+  const leads = await repositories.lead.listFirstFound({
+    limit: previewConstants.leadGoal,
+    productId,
+  });
+
+  await enqueueAll(
+    leads
+      .filter(({ personId, status }) => status === LeadStatus.new && personId === null)
+      .map(({ id: leadId }) => ({ type: "lead.enrich", leadId })),
+  );
 }
 
 function owesBuild(product: Product): boolean {

@@ -59,10 +59,11 @@ export async function findSetup({
   }
 
   if (access.subscription === null) {
-    const { countedSince: since } = previewConstants;
+    const { countedSince: since, unansweredSetupMs } = previewConstants;
+    const unansweredSince = new Date(Date.now() - unansweredSetupMs);
 
     return isOrganizationOwner(viewerRole) && product.onboardingStep !== null
-      ? { product, run: { kind: "setup", productId: product.id, since } }
+      ? { product, run: { kind: "setup", productId: product.id, since, unansweredSince } }
       : null;
   }
 

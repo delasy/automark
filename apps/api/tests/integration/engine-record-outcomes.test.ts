@@ -244,6 +244,19 @@ describe("record_outcomes on D1 (integration)", () => {
     );
   }, 60_000);
 
+  it("puts a lead without a message back in preparation when its rejection is undone", async () => {
+    const product = await seedSubscriber("acme");
+    const { id: leadId } = await seedLead(product, { lead: { status: "new" } });
+    const { organizationId } = product;
+    await repositories.leadEvent.append({ leadId, organizationId, type: "ready" });
+
+    await rejectLead(organizationId, leadId, null);
+    await undoOutcome(organizationId, leadId, "rejected");
+
+    await expect(storedLead(leadId)).resolves.toMatchObject({ status: "new", messages: {} });
+    expect(sentJobs).toContainEqual({ type: "lead.enrich", leadId, isRepeat: true });
+  });
+
   it("finishes an undo that stopped halfway, and undoes once when two overlap", async () => {
     const product = await seedSubscriber("acme");
     const { id } = await seedLead(product, { lead: READY });

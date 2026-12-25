@@ -22,6 +22,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 const { prisma, repositories } = await import("@huglead/db");
+const { claimOnce } = await import("../../src/lib/claims.js");
 const { env } = await import("../../src/env.js");
 const { getTemplatesTool } = await import("../../src/engine/tools/get-templates.tool.js");
 const { updateTemplateTool } = await import("../../src/engine/tools/update-template.tool.js");
@@ -113,6 +114,7 @@ describe("get_templates on D1 (integration)", () => {
       channel,
       ...TEMPLATES[channel],
       version: 1,
+      in_use: false,
     });
 
     await expect(getTemplates(product)).resolves.toEqual({
@@ -127,6 +129,7 @@ describe("get_templates on D1 (integration)", () => {
               text: TEMPLATES.reply.text,
               instructions: "Changed meanwhile.",
               version: 2,
+              in_use: true,
             },
             template("direct"),
             template("email"),
@@ -139,7 +142,9 @@ describe("get_templates on D1 (integration)", () => {
         offer: expect.any(String),
       },
       limits: { text: { reply: 1000, direct: 1000, email: 2000 }, instructions: 1000 },
-      next_step: expect.stringMatching(/^Show the founder the template.*update_template\.$/),
+      next_step: expect.stringMatching(
+        /^Show the founder the template.*update_template\..*`in_use` is false/,
+      ),
     });
   });
 
@@ -186,9 +191,10 @@ describe("update_template on D1 (integration)", () => {
       product_id: product.id,
       template: {
         channel: "reply",
-        text: TEMPLATES.reply.text,
+        text: "",
         instructions: "Dry humor.",
         version: 2,
+        in_use: true,
       },
       preview: {
         lead_id: best.id,
@@ -203,10 +209,10 @@ describe("update_template on D1 (integration)", () => {
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.input.channels).toMatchObject([
-      { channel: "reply", instructions: "Dry humor." },
+      { channel: "reply", template: null, instructions: "Dry humor.", max_length: 1000 },
     ]);
     await expect(replyTemplateOf(product)).resolves.toMatchObject({
-      text: TEMPLATES.reply.text,
+      text: "",
       instructions: "Dry humor.",
       version: 2,
     });
@@ -269,6 +275,39 @@ describe("update_template on D1 (integration)", () => {
     });
   });
 
+  it("puts the suggested template in use when the founder wants it as it is", async () => {
+    const product = await seedProduct();
+    await seedReadyLead(product, 90);
+    const calls = serveWriter(writesReply(NEW_REPLY));
+
+    await expect(updateTemplate(product, TEMPLATES.reply)).resolves.toMatchObject({
+      template: { ...TEMPLATES.reply, version: 2, in_use: true },
+      preview: { text: NEW_REPLY },
+    });
+    expect(calls[0]?.input.channels).toMatchObject([
+      { template: TEMPLATES.reply.text, instructions: TEMPLATES.reply.instructions },
+    ]);
+  });
+
+  it("writes freely again once the founder clears the only thing they set", async () => {
+    const product = await seedProduct();
+    await seedReadyLead(product, 90);
+    const calls = serveWriter(writesReply(NEW_REPLY), writesReply(NEW_REPLY));
+    await expect(updateTemplate(product, { instructions: "" })).resolves.toMatchObject({
+      template: { ...TEMPLATES.reply, version: 1, in_use: false },
+    });
+    expect(calls).toEqual([]);
+
+    await updateTemplate(product, { instructions: "Dry humor." });
+    await expect(updateTemplate(product, { instructions: "" })).resolves.toMatchObject({
+      template: { text: "", instructions: "", version: 3, in_use: false },
+    });
+
+    expect(calls[1]?.input.channels).toMatchObject([
+      { template: null, instructions: null, max_length: 400 },
+    ]);
+  });
+
   it("previews the best lead the channel can reach", async () => {
     const product = await seedProduct();
     await seedReadyLead(product, 95);
@@ -300,7 +339,7 @@ describe("update_template on D1 (integration)", () => {
     await expect(updateTemplate(product)).resolves.toEqual({
       status: "updated",
       product_id: product.id,
-      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2 },
+      template: { channel: "reply", text: NEW_TEXT, instructions: "", version: 2, in_use: true },
       preview: null,
       rewriting: 0,
       next_step: expect.stringContaining("next leads"),
@@ -312,9 +351,13 @@ describe("update_template on D1 (integration)", () => {
     const product = await seedProduct();
     const best = await seedReadyLead(product, 90);
     const second = await seedReadyLead(product, 80);
-    const withLink = "Late payers? See acme.example/demo first.";
+    const withLink = "Late payers? Our tool is at acme.example/demo.";
     const foreignLink = writesReply("Late payers? See evil.example first.");
-    serveWriter(writesReply(withLink), foreignLink, foreignLink);
+    serveWriter(
+      writes([{ channel: "reply", text: withLink, disclosure: "Our tool" }]),
+      foreignLink,
+      foreignLink,
+    );
 
     await expect(
       updateTemplate(product, { text: "{signal}? See acme.example/demo first." }),
@@ -340,7 +383,7 @@ describe("update_template on D1 (integration)", () => {
       status: "working",
       check_again_in_seconds: 60,
       product_id: product.id,
-      template: { channel: "reply", ...TEMPLATES.reply, text: NEW_TEXT, version: 2 },
+      template: { channel: "reply", text: NEW_TEXT, instructions: "", version: 2, in_use: true },
       preview: null,
       preview_lead_id: lead.id,
       rewriting: 0,
@@ -374,6 +417,22 @@ describe("update_template on D1 (integration)", () => {
       preview_lead_id: lead.id,
     });
     await expect(deliverDraft(lead.id)).resolves.toEqual({ retryAfterSeconds: 30 });
+  });
+
+  it("leaves the preview to the job when every writer is busy", async () => {
+    const product = await seedProduct();
+    const lead = await seedReadyLead(product, 90);
+    const calls = serveWriter();
+    const places = Array.from({ length: 8 }, (_, index) => `engine:writer:${String(index + 1)}`);
+    await Promise.all(places.map((place) => claimOnce(place, 60_000)));
+
+    await expect(updateTemplate(product)).resolves.toMatchObject({
+      status: "working",
+      preview_lead_id: lead.id,
+    });
+
+    expect(calls).toEqual([]);
+    expect(sentJobs).toEqual(draftJobs(lead.id));
   });
 
   it("leaves a refused preview to the job, and reports nothing", async () => {

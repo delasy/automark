@@ -1,8 +1,10 @@
 import type { EngineMessageOf, EngineMessageType } from "./messages.js";
 
+export type UnfinishedJob = "no_message" | "waiting";
+
 export type JobHandler<T extends EngineMessageType> = (
   message: EngineMessageOf<T>,
-) => Promise<void>;
+) => Promise<UnfinishedJob | undefined> | Promise<void>;
 
 export type JobHandlers = { readonly [T in EngineMessageType]?: () => Promise<JobHandler<T>> };
 

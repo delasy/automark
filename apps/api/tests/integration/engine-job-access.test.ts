@@ -173,7 +173,7 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
       NOTHING,
     ],
     [
-      "the search for leads while a preview searches, but no message or second round",
+      "the search for leads and what rejections teach while a preview searches, but no message or second round",
       async () => seedUnpaid({ previewEndsAt: previewTimes.searching() }),
       {
         ...NOTHING,
@@ -181,18 +181,24 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
         "profile.build": "preview",
         "query.collect": "preview",
         "query.poll": "preview",
+        "rejection.changed": "preview",
         "signals.grade": "preview",
       },
     ],
     [
       "no new search or grade three minutes later",
       async () => seedUnpaid({ previewEndsAt: previewTimes.searched() }),
-      { ...NOTHING, "lead.enrich": "preview", "profile.build": "preview" },
+      {
+        ...NOTHING,
+        "lead.enrich": "preview",
+        "profile.build": "preview",
+        "rejection.changed": "preview",
+      },
     ],
     [
-      "nothing once the window has closed",
+      "only what rejections teach once the window has closed",
       async () => seedUnpaid({ previewEndsAt: previewTimes.ended() }),
-      NOTHING,
+      { ...NOTHING, "rejection.changed": "preview" },
     ],
     [
       "only the analysis and the ideal customer while onboarding has not opened a preview",
@@ -219,6 +225,7 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
       ...NOTHING,
       "lead.enrich": "preview",
       "profile.build": "preview",
+      "rejection.changed": "preview",
     });
 
     const sixth: EngineMessage = { type: "lead.enrich", leadId: leads.at(-1)?.id ?? "" };

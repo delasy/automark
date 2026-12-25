@@ -64,6 +64,50 @@ beforeEach(async () => {
   await seedSignal(d1.client, "s_2");
 });
 
+describe("LeadRepository.listPostTexts on D1", () => {
+  it("lists every post of a product's latest leads, oldest lead first", async () => {
+    const texts = {
+      s_3: "Late payers\n\nAny tips?",
+      s_4: "Late payers",
+      s_5: "Late payers a month before",
+      s_6: "Late payers\n\nOf another product",
+      s_7: "Late payers\n\nBehind the top post",
+    };
+
+    for (const [id, text] of Object.entries(texts)) {
+      await seedSignal(d1.client, id, { text });
+    }
+
+    await seedOwnLead("l_new", { personKey: ADA, topSignalId: "s_3" });
+    await seedOwnLead("l_old", { createdAt: LONG_AGO, topSignalId: "s_4" });
+    await seedOwnLead("l_before", {
+      createdAt: new Date(LONG_AGO.getTime() - 1),
+      topSignalId: "s_5",
+    });
+    await seedOwnLead("l_none", { topSignalId: null });
+    await d1.client.signalGrade.create({ data: { ...OWNER, leadId: "l_old", signalId: "s_7" } });
+    await seedLead(
+      d1.client,
+      "l_foreign",
+      { organizationId: "t_2", productId: "p_2" },
+      { topSignalId: "s_6" },
+    );
+
+    const listed = await leads().listPostTexts({ foundSince: LONG_AGO, productId: "p_1" });
+    const post = { kind: "asking", source: "reddit" };
+    const old = { ...post, leadId: "l_old", personKey: "reddit:l_old" };
+
+    expect(listed).toHaveLength(3);
+    expect(listed.slice(0, 2)).toEqual(
+      expect.arrayContaining([
+        { ...old, text: texts.s_4 },
+        { ...old, text: texts.s_7 },
+      ]),
+    );
+    expect(listed[2]).toEqual({ ...post, leadId: "l_new", personKey: ADA, text: texts.s_3 });
+  });
+});
+
 describe("LeadRepository.upsertForPerson on D1", () => {
   it("keeps one lead per product and person, with the higher score and its signal", async () => {
     const results = await Promise.all([
@@ -289,6 +333,50 @@ describe("LeadRepository.moveStatus on D1", () => {
   });
 });
 
+describe("LeadRepository.takeWithoutMessage on D1", () => {
+  const now = new Date("2026-03-01T12:00:00.000Z");
+  const hoursAgo = (hours: number): Date => new Date(now.getTime() - hours * 3_600_000);
+  const take = async (limit = 10): Promise<string[]> =>
+    idsOf(await leads().takeWithoutMessage({ limit, now, untouchedSince: hoursAgo(1) }));
+
+  beforeEach(async () => {
+    await seedSubscription(d1.client, "t_1", { status: "active" });
+  });
+
+  it("puts paid leads without a message back to new, best first, and leaves the rest alone", async () => {
+    const untouched = { statusChangedAt: hoursAgo(2), updatedAt: hoursAgo(1) };
+    await seedOwnLead("l_ready", { ...untouched, status: "ready", topScore: 70 });
+    await seedOwnLead("l_new", { ...untouched, topScore: 90 });
+    await seedOwnLead("l_low", { ...untouched, topScore: 60 });
+    await seedOwnLead("l_written", { ...untouched, status: "ready", messages: DRAFT });
+    await seedOwnLead("l_hidden", { ...untouched, status: "hidden" });
+    await seedOwnLead("l_sent", { ...untouched, status: "contacted" });
+    await seedOwnLead("l_fresh", { ...untouched, updatedAt: hoursAgo(0.9) });
+    await seedLead(d1.client, "l_unpaid", { organizationId: "t_2", productId: "p_2" }, untouched);
+
+    await expect(take(2)).resolves.toEqual(expect.arrayContaining(["l_new", "l_ready"]));
+    await expect(leads().findById("l_ready")).resolves.toMatchObject({
+      status: "new",
+      statusChangedAt: now,
+      updatedAt: now,
+    });
+    await expect(leads().findById("l_new")).resolves.toMatchObject({
+      status: "new",
+      statusChangedAt: hoursAgo(2),
+    });
+    await expect(take()).resolves.toEqual(["l_low"]);
+    await expect(take()).resolves.toEqual([]);
+  });
+
+  it("waits as long again as the lead had waited at its last try, however old the lead is", async () => {
+    const old = { createdAt: LONG_AGO, updatedAt: hoursAgo(8) };
+    await seedOwnLead("l_due", { ...old, statusChangedAt: hoursAgo(16) });
+    await seedOwnLead("l_early", { ...old, statusChangedAt: hoursAgo(17) });
+
+    await expect(take()).resolves.toEqual(["l_due"]);
+  });
+});
+
 describe("LeadRepository reads on D1", () => {
   it("pages through a product's leads of one status in the order of their ids", async () => {
     await seedPerson(d1.client, "ada", { name: "Ada Invented" });
@@ -476,6 +564,36 @@ describe("LeadRepository reads on D1", () => {
 
     expect(both.toSorted()).toEqual(["t_1", "t_2"]);
     await expect(leads().listOrganizationIds(["l_none"])).resolves.toEqual([]);
+  });
+
+  it("lists the leads a product found first, decided or not, without the hidden ones", async () => {
+    const found = (hour: number) => ({ createdAt: new Date(LONG_AGO.getTime() + hour) });
+    await seedOwnLead("l_4", { ...found(4), topScore: 99 });
+    await seedOwnLead("l_3b", found(3));
+    await seedOwnLead("l_3a", { ...found(3), status: "rejected" });
+    await seedOwnLead("l_2", { ...found(2), status: "hidden" });
+    await seedOwnLead("l_1", { ...found(1), topSignalId: "s_1" });
+    await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" }, found(0));
+
+    const first = await leads().listFirstFound({ limit: 3, productId: "p_1" });
+
+    expect(idsOf(first)).toEqual(["l_1", "l_3a", "l_3b"]);
+    expect(first[0]?.topSignal).toMatchObject({ id: "s_1" });
+  });
+
+  it("lists when each lead of a product was found and hidden, the first found first", async () => {
+    const at = (hour: number) => new Date(LONG_AGO.getTime() + hour);
+    const second = { createdAt: at(2), statusChangedAt: at(3) };
+    const first = { createdAt: at(1), statusChangedAt: at(4) };
+    await seedOwnLead("l_second", { ...second, status: "hidden" });
+    await seedOwnLead("l_first", { ...first, status: "hidden" });
+    await seedOwnLead("l_new", { createdAt: at(1) });
+
+    await expect(leads().listHidden("p_1")).resolves.toEqual([
+      { ...first, id: "l_first" },
+      { ...second, id: "l_second" },
+    ]);
+    await expect(leads().listHidden("p_2")).resolves.toEqual([]);
   });
 
   it("counts a product's leads without the rejected, the hidden and those found by engagement", async () => {

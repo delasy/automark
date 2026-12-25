@@ -1,3 +1,4 @@
+import type { UnfinishedJob } from "./handlers.js";
 import type { EngineMessage } from "./messages.js";
 
 export interface JobRun {
@@ -6,7 +7,7 @@ export interface JobRun {
   startedAt: number;
 }
 
-type JobOutcome = "done" | "dropped" | "failed" | "refused";
+export type JobOutcome = UnfinishedJob | "done" | "dropped" | "failed" | "refused";
 
 const ID_FIELDS: ReadonlySet<string> = new Set([
   "leadId",

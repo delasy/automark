@@ -184,7 +184,15 @@ export const WriteProfileDraftBodySchema = z.object({
 export type WriteProfileDraftBody = z.infer<typeof WriteProfileDraftBodySchema>;
 
 export const SeedProductE2eBodySchema = z.object({
-  state: z.enum(["analyzed", "analyzing", "failed", "finished", "targeted"]),
+  state: z.enum([
+    "analyzed",
+    "analyzing",
+    "failed",
+    "finished",
+    "previewed",
+    "previewing",
+    "targeted",
+  ]),
 });
 
 export type SeedProductE2eBody = z.infer<typeof SeedProductE2eBodySchema>;

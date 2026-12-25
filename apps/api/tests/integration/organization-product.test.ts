@@ -404,6 +404,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
           personalXHandle: null,
         },
         onboardingStep: null,
+        preview: null,
         trackedEvents: ["funding"],
         targetTitles: ["Studio owner"],
         targetIndustries: ["Design"],

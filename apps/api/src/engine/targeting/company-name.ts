@@ -23,7 +23,7 @@ export function companyTerms(name: string): string[] {
   const endsInWord = FORMS_THAT_ARE_WORDS.has(words.at(-1) ?? "");
   const terms = endsInWord ? [] : textTerms(withoutLegalForms(words).join(" "));
 
-  return terms.length > 0 ? terms : textTerms(name);
+  return terms.length === 0 || isLegalForm(terms) ? textTerms(name) : terms;
 }
 
 export function isSameCompanyName(left: string, right: string): boolean {

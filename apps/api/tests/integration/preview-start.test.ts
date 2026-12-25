@@ -423,6 +423,14 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
     await expect(startPreview(robin, await seedOwned(robin, data))).resolves.toEqual(NOT_READY);
   });
 
+  it("starts for a founder who described the company without an ideal customer", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin, { description: "Chases invoices", offer: "" });
+
+    await expect(startPreview(robin, product)).resolves.toEqual(STARTED);
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+  });
+
   it("asks to wait for an organization without a product", async () => {
     const robin = await seedStarter(newEmail());
     const product = await seedOwned(robin);
@@ -620,6 +628,22 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     });
   });
 
+  it("reads the same website again after a preview, but no other one", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedAnalysed(robin, {
+      previewEndsAt: previewTimes.ended(),
+      url: "https://acme.example",
+    });
+
+    await expect(startAnalysis(robin, product, { website: "other.example" })).resolves.toEqual(
+      NOT_ALLOWED,
+    );
+    await expect(stored(product)).resolves.toEqual(product);
+    await expect(startAnalysis(robin, product, { website: "acme.example" })).resolves.toMatchObject(
+      { status: "started" },
+    );
+  });
+
   it("allows three a day for one person, over organizations and +tag addresses", async () => {
     const robin = await seedStarter("sam.poe@studio.example");
     const again: Starter = {
@@ -786,7 +810,7 @@ describe("PreviewService.startCustomer, on D1 (integration)", () => {
     ["is finished", { onboardingStep: null }, NOT_ALLOWED],
     ["has no description", { description: null }, NOT_ALLOWED],
     ["is being built", { status: "building", updatedAt: new Date() }, NOT_READY],
-    ["has an open preview", { previewEndsAt: previewTimes.searching() }, NOT_READY],
+    ["is searched for in a preview", { previewEndsAt: previewTimes.searching() }, NOT_READY],
     ["is written already", WRITTEN, { product: expect.any(Object), status: "started" }],
   ])("queues nothing and takes no place when the product %s", async (_case, data, expected) => {
     const robin = await seedStarter(newEmail());
@@ -798,6 +822,13 @@ describe("PreviewService.startCustomer, on D1 (integration)", () => {
 
     await expect(stored(product)).resolves.toEqual(product);
     expect(sentJobs).toEqual([]);
+  });
+
+  it("starts for a description that was changed after the preview had searched", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin, { previewEndsAt: previewTimes.searched() });
+
+    await expect(startCustomer(robin, product)).resolves.toMatchObject({ status: "started" });
   });
 
   it("does nothing without a product, or for an organization of someone else", async () => {

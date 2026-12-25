@@ -1,4 +1,5 @@
 import { BuyingEvent, prisma, type Product, repositories, type SignalSource } from "@huglead/db";
+import { httpStatus } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
@@ -317,6 +318,86 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
 
     await expect(deliverBuild(product)).resolves.toEqual(["acknowledged"]);
     await expect(stored(product)).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it.each([
+    ["ends", async () => widePlan],
+    ["fails", async () => new Response("no credits", { status: httpStatus.PAYMENT_REQUIRED })],
+  ])(
+    "runs the full plan of a founder who paid while the plan was made, when it %s",
+    async (_case, plan) => {
+      const product = await seedUnpaid({ onboardingStep: "payment" });
+      const { sources } = memorySource();
+      answerModel(acmeProfile, async () => {
+        await subscribePaying(product.organizationId);
+        return plan();
+      });
+      await openPreview(product);
+
+      await expect(deliverBuild(product, sources)).resolves.toEqual(["acknowledged"]);
+
+      expect(sentJobs).toContainEqual({ type: "profile.build", productId: product.id });
+      await expect(stored(product)).resolves.toMatchObject({ status: "building" });
+
+      answerModel(acmeProfile, widePlan);
+      await deliverBuildJobs({
+        "profile.build": async () => (message) => buildProfileJob(message, sources),
+      });
+
+      const { linkedin, reddit, web, x } = profileConstants.searchMix;
+      await expect(searchCounts(product)).resolves.toEqual({ linkedin, reddit, web, x });
+      await expect(stored(product)).resolves.toMatchObject({
+        onboardingStep: null,
+        status: "ready",
+      });
+    },
+  );
+
+  it("gives the profile back at once when the vendor refuses for good", async () => {
+    const product = await seedUnpaid({ onboardingStep: "leads" });
+    answerModel(acmeProfile, new Response("no credits", { status: httpStatus.PAYMENT_REQUIRED }));
+    await openPreview(product);
+
+    await expect(deliverBuild(product)).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored(product)).resolves.toMatchObject({ status: "ready" });
+    await expect(searchCounts(product)).resolves.toEqual({});
+  });
+
+  it("runs the full plan once when the founder paid while a call waited for the budget", async () => {
+    const product = await seedUnpaid({ onboardingStep: "payment" });
+    await openPreview(product);
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockImplementationOnce(async () => {
+      await subscribePaying(product.organizationId);
+      return null;
+    });
+    vi.spyOn(repositories.providerUsage, "costOfUnpaidRun").mockResolvedValue({
+      reservedMicros: 1,
+      settledMicros: 0,
+    });
+
+    await expect(deliverBuild(product)).resolves.toEqual(["acknowledged"]);
+
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+  });
+
+  it("starts the full plan of a typed description whose preview got no answer", async () => {
+    const product = await seedUnpaid({
+      description: "Reminds late payers",
+      offer: "",
+      onboardingStep: "leads",
+      url: null,
+    });
+    answerModel(new Response("no credits", { status: httpStatus.PAYMENT_REQUIRED }));
+    await openPreview(product);
+    await deliverBuild(product);
+    await expect(stored(product)).resolves.toMatchObject({ status: "ready" });
+    sentJobs.length = 0;
+
+    await subscribePaying(product.organizationId);
+    await resumePaidWork(product.organizationId);
+
+    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
   });
 
   it("leaves a product alone that finished while the build was refused", async () => {

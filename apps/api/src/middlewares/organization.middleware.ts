@@ -4,7 +4,12 @@ import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
-import { organizationPlanService, organizationService } from "../services/index.js";
+import {
+  leadPreviewService,
+  organizationPlanService,
+  organizationService,
+} from "../services/index.js";
+import type { DecidableLead } from "../services/lead.service.js";
 import {
   isOrganizationAdmin,
   isOrganizationOwner,
@@ -14,6 +19,8 @@ import {
 export interface OrganizationMembershipWithAccess extends OrganizationWithMembership {
   access: OrganizationAccessProjection | null;
 }
+
+type OrganizationLead = Pick<DecidableLead, "leadId" | "organizationId">;
 
 async function resolveOrganizationMembership(
   organizationId: string,
@@ -68,6 +75,33 @@ export async function requirePaidOrganizationMembershipOf(
   return resolved;
 }
 
+export async function requireDecidableLeadOf(
+  { leadId, organizationId }: OrganizationLead,
+  userId: string,
+): Promise<DecidableLead> {
+  const { access, viewerRole } = await requireOrganizationMembershipOf(organizationId, userId);
+  const isPreview = isOrganizationOwner(viewerRole) && access?.subscription === null;
+
+  if (isPreview) {
+    await leadPreviewService.assertInPreview(organizationId, leadId);
+  } else {
+    organizationPlanService.assertAccessible(access);
+  }
+
+  return { isPreview, leadId, organizationId };
+}
+
+export async function requirePreviewOwner(
+  c: Context<AppEnv>,
+  organizationId: string,
+): Promise<void> {
+  const { access } = await requireOrganizationOwnerOf(organizationId, requireUser(c).id);
+
+  if (access?.subscription !== null) {
+    organizationPlanService.assertAccessible(access);
+  }
+}
+
 export async function requireOrganizationMembership(
   c: Context<AppEnv>,
   organizationId: string,
@@ -98,7 +132,7 @@ export async function requireOrganizationAdmin(
 export async function requireOrganizationOwnerOf(
   organizationId: string,
   userId: string,
-): Promise<OrganizationWithMembership> {
+): Promise<OrganizationMembershipWithAccess> {
   const resolved = await requireOrganizationMembershipOf(organizationId, userId);
 
   if (!isOrganizationOwner(resolved.viewerRole)) {

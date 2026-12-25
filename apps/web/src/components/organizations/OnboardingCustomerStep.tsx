@@ -8,9 +8,9 @@ import { useBeforeDeadline } from "../../hooks/useBeforeDeadline";
 import { useKeepFocus } from "../../hooks/useKeepFocus";
 import { useOnboardingCustomer } from "../../hooks/useOnboardingCustomer";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
-import { customerProblemText } from "../../lib/customer-progress";
+import { customerLines, customerProblemText } from "../../lib/customer-progress";
 import { Note } from "../Note";
-import { OnboardingCustomerProgress } from "./OnboardingCustomerProgress";
+import { OnboardingChecklist } from "./OnboardingChecklist";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 
 const SLOW_AFTER_MS = 30 * time.ONE_SECOND;
@@ -61,7 +61,7 @@ export function OnboardingCustomerStep({
       <div className="flex flex-col gap-6 outline-none" ref={ref} tabIndex={-1}>
         <div aria-live="polite">
           {problem === null ? (
-            <OnboardingCustomerProgress product={product} />
+            <OnboardingChecklist lines={customerLines(product)} />
           ) : (
             <Note tone="warning">{customerProblemText[problem]}</Note>
           )}

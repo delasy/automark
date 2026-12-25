@@ -20,6 +20,7 @@ import { OnboardingStepShell } from "./OnboardingStepShell";
 
 interface OnboardingPaymentStepProps {
   address: BillingAddressDto;
+  notice: string | null;
   onActivationPending: () => void;
   onEditAddress: () => void;
   organizationId: string;
@@ -29,6 +30,7 @@ interface OnboardingPaymentStepProps {
 
 export function OnboardingPaymentStep({
   address,
+  notice,
   onActivationPending,
   onEditAddress,
   organizationId,
@@ -92,6 +94,7 @@ export function OnboardingPaymentStep({
         </>
       }
       heading={`Pay ${PLAN_MONTHLY_PRICE}`}
+      notice={notice}
       progress={progress}
     >
       {failure !== null ? (

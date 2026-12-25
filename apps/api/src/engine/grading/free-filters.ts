@@ -5,6 +5,7 @@ import { BUYER_KINDS, BUYER_SOURCES } from "../profile/searches.js";
 import { companyTerms } from "../targeting/company-name.js";
 import { isExcludedCompany, isExcludedWebsite } from "../targeting/exclusions.js";
 import { hasTargets, type Targets } from "../targeting/targets.js";
+import { jobsIn } from "./headline-jobs.js";
 
 export type FilterReason =
   | "too_old"
@@ -32,20 +33,6 @@ interface Company {
   domain: string | null;
   name: string;
 }
-
-const HEADLINE_SEPARATORS = /[|,·•\r\n]/;
-const NOT_STAFF_TERMS: ReadonlySet<string> = new Set(
-  "ex former formerly previously prev looking trying using".split(" "),
-);
-const WORK_TERMS: ReadonlySet<string> = new Set(
-  (
-    "founder cofounder owner partner president vp svp evp chief ceo cto coo cfo cmo cpo cro ciso " +
-    "head director manager lead engineer developer designer architect analyst scientist " +
-    "researcher specialist associate representative rep executive recruiter marketer writer " +
-    "advocate intern ae sdr bdr csm pm sales marketing product growth engineering design support " +
-    "success operations ops finance work works working now currently"
-  ).split(" "),
-);
 
 const LINK = /:\/\/|www\./i;
 const PROMOTABLE_KINDS: ReadonlySet<SignalKind> = new Set([
@@ -114,17 +101,6 @@ function isWithinDomain(value: string | null, domain: string | null): boolean {
 function isNamed(companyName: string | null, name: readonly string[]): boolean {
   const terms = textTerms(companyName ?? "");
   return terms.length === name.length && containsPhrase(terms, name);
-}
-
-function jobsIn(headline: string | null, termsOf: (piece: string) => string[]): string[][] {
-  return (headline ?? "")
-    .split(HEADLINE_SEPARATORS)
-    .map((piece) => termsOf(piece.replaceAll("@", " at ")))
-    .filter((terms) => !terms.some((term) => NOT_STAFF_TERMS.has(term)))
-    .flatMap((terms) => {
-      const job = terms.findIndex((term) => WORK_TERMS.has(term));
-      return job === -1 ? [] : [terms.slice(job)];
-    });
 }
 
 function worksAt(headline: string | null, name: readonly string[]): boolean {

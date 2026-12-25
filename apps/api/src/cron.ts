@@ -1,6 +1,7 @@
 import { deleteOldSignals, finishRemovals } from "./engine/cleanup.js";
 import { enqueueDigests } from "./engine/digest.js";
 import { checkMonitors, dispatchDueQueries } from "./engine/dispatcher.js";
+import { sendLeadsWithoutMessage } from "./engine/leads-without-message.js";
 import { finishPaidOnboardings } from "./engine/preview/resume-paid-work.js";
 import {
   replaceDeadSearches,
@@ -42,6 +43,10 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "engine-paid-onboardings",
       run: () => finishPaidOnboardings(),
+    },
+    {
+      name: "engine-leads-without-message",
+      run: () => sendLeadsWithoutMessage(),
     },
   ],
   [cronExpressions.everyMorning]: [

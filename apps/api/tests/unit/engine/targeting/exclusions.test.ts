@@ -35,6 +35,7 @@ describe("a company name without its legal form", () => {
     ["orbit.co", ["orbit", "co"]],
     ["Inc.", ["inc"]],
     ["AB, Inc.", ["ab", "inc"]],
+    ["Inc. — Inc.", ["inc", "inc"]],
     ["The Co.", ["the"]],
     ["Best App Ltd", ["best", "app"]],
     ["HP, Inc.", ["hp"]],

@@ -5,6 +5,7 @@ import { Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { LogoTile } from "../LogoTile";
+import { Note } from "../Note";
 import { OnboardingProgress } from "./OnboardingProgress";
 
 export interface OnboardingStepBack {
@@ -19,6 +20,7 @@ interface OnboardingStepShellProps {
   description: ReactNode;
   heading: string;
   narrow?: boolean;
+  notice?: string | null;
   progress?: OnboardingProgressState | null;
   wide?: boolean;
 }
@@ -41,6 +43,7 @@ export function OnboardingStepShell({
   description,
   heading,
   narrow = false,
+  notice = null,
   progress = null,
   wide = false,
 }: Readonly<OnboardingStepShellProps>) {
@@ -73,6 +76,12 @@ export function OnboardingStepShell({
         >
           {description}
         </Text>
+
+        {notice === null ? null : (
+          <Note className="mb-3.5 w-full" tone="accent">
+            {notice}
+          </Note>
+        )}
 
         {aside === undefined ? (
           <div className={cn(stepCardClassName, narrow ? "max-w-115" : null)}>{children}</div>
