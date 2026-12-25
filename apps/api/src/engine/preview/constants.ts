@@ -21,6 +21,8 @@ export const previewConstants = {
   dailyCounts: {
     companySearch: { perIpAddress: 120, perPerson: 40 },
     keywordIdeas: { perIpAddress: 20, perPerson: 5 },
+    profileDraft: { perIpAddress: 20, perPerson: 5 },
+    targetingDraft: { perIpAddress: 20, perPerson: 5 },
   },
   places: {
     analysesPerIpAddress: { count: 10, lifetimeMs: time.ONE_DAY },

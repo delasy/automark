@@ -63,6 +63,8 @@ const LEAST_ROLE: Readonly<Record<string, Role>> = {
   [`POST ${ORGANIZATION_PATH}/product/customer`]: "owner",
   [`POST ${ORGANIZATION_PATH}/product/keyword-suggestions`]: "admin",
   [`POST ${ORGANIZATION_PATH}/product/manual`]: "owner",
+  [`POST ${ORGANIZATION_PATH}/product/profile-draft`]: "admin",
+  [`POST ${ORGANIZATION_PATH}/product/targeting-draft`]: "admin",
   [`POST ${ORGANIZATION_PATH}/seen`]: "member",
   [`POST ${ORGANIZATION_PATH}/subscription/checkout`]: "owner",
   [`POST ${ORGANIZATION_PATH}/subscription/payment-method`]: "owner",

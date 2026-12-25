@@ -48,7 +48,7 @@ export function OrganizationSettingsPage() {
           <OrganizationLogoSection canManage={canManage} organization={organization} />
 
           {organization.onboardingRequired ? null : (
-            <OrganizationWebsiteSection canManage={canManage} organizationId={organization.id} />
+            <OrganizationWebsiteSection canManage={canManage} organization={organization} />
           )}
 
           <OrganizationDeleteSection organization={organization} />

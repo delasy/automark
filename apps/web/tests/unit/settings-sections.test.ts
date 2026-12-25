@@ -20,6 +20,8 @@ function openSections(viewer: Viewer): Array<[string, string[]]> {
   ]);
 }
 
+const FINDING_LEADS: [string, string[]] = ["Finding leads", ["Company profile", "Goals"]];
+
 describe("openSettingsGroups", () => {
   it.each<[string, Viewer, string[]]>([
     ["the owner", paidOwner, ["General", "Members", "Billing"]],
@@ -30,13 +32,14 @@ describe("openSettingsGroups", () => {
       { ...paidOwner, ...ended },
       ["General", "Members", "Billing"],
     ],
-    [
-      "the owner before the first payment, without members",
-      { ...paidOwner, ...ended, onboardingRequired: true },
-      ["General", "Billing"],
-    ],
-  ])("lists what opens for %s, and no group without sections", (_viewer, viewer, sections) => {
-    expect(openSections(viewer)).toEqual([["Organization", sections]]);
+  ])("lists what opens for %s", (_viewer, viewer, sections) => {
+    expect(openSections(viewer)).toEqual([["Organization", sections], FINDING_LEADS]);
+  });
+
+  it("lists neither members nor the product before the first payment", () => {
+    const unpaidOwner: Viewer = { ...paidOwner, ...ended, onboardingRequired: true };
+
+    expect(openSections(unpaidOwner)).toEqual([["Organization", ["General", "Billing"]]]);
   });
 
   it.each<[string, Viewer]>([

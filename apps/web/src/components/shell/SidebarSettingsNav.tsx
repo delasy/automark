@@ -2,8 +2,10 @@
 
 import {
   ArrowLeftIcon,
+  BuildingOffice2Icon,
   Cog6ToothIcon,
   CreditCardIcon,
+  FlagIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
 import type { OrganizationDto } from "@huglead/shared/dtos";
@@ -29,7 +31,9 @@ const BACK_ICON = <ArrowLeftIcon className="size-4.5 shrink-0" />;
 const SECTION_ICONS: Readonly<Record<SettingsSectionId, ReactNode>> = {
   billing: <CreditCardIcon className="size-4.5 shrink-0" />,
   general: <Cog6ToothIcon className="size-4.5 shrink-0" />,
+  goals: <FlagIcon className="size-4.5 shrink-0" />,
   members: <UsersIcon className="size-4.5 shrink-0" />,
+  profile: <BuildingOffice2Icon className="size-4.5 shrink-0" />,
 };
 
 function SidebarSettingsGroup({ children, label }: Readonly<SidebarSettingsGroupProps>) {

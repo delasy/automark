@@ -3,7 +3,7 @@ import { industries, productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { templatePlaceholders } from "../drafting/constants.js";
 import { usageRecorder } from "../usage.js";
-import { completeStructured } from "../vendors/openrouter.js";
+import { completeStructured, type StructuredCompletionRequest } from "../vendors/openrouter.js";
 import type { ProposedCompetitor } from "./competitors.js";
 import { profileConstants } from "./constants.js";
 import type { TemplateDraft } from "./message-templates.js";
@@ -32,6 +32,11 @@ export interface WrittenProfile extends Pick<
   industry: string;
   templates: Record<MessageChannel, TemplateDraft>;
 }
+
+type WriteLimits = Pick<
+  StructuredCompletionRequest<unknown>,
+  "maxTokens" | "reasoningEffort" | "sendsMaxPrice" | "timeoutMs"
+>;
 
 const TemplateSchema = z.object({
   text: z.string().describe("The message, with placeholders"),
@@ -67,6 +72,11 @@ const ProfileSchema = z.object({
 });
 
 const { templateInstructionsMaxLength, templateTextMaxLength } = profileConstants;
+
+const BUILD_LIMITS: WriteLimits = {
+  maxTokens: profileConstants.modelMaxTokens,
+  timeoutMs: profileConstants.modelTimeoutMs,
+};
 
 const PLACEHOLDER_LIST = Object.entries(templatePlaceholders)
   .map(([name, meaning]) => `- {${name}}: ${meaning}`)
@@ -108,6 +118,7 @@ function founderDetails(product: DescribedProduct) {
 export async function writeProfile(
   product: DescribedProduct,
   pageText: string | null,
+  limits: WriteLimits = BUILD_LIMITS,
 ): Promise<WrittenProfile | null> {
   const { description, id: productId, url } = product;
   const answer = await completeStructured(
@@ -128,8 +139,7 @@ export async function writeProfile(
           }),
         },
       ],
-      maxTokens: profileConstants.modelMaxTokens,
-      timeoutMs: profileConstants.modelTimeoutMs,
+      ...limits,
     },
     usageRecorder({ productId }),
   );

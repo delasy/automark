@@ -5,7 +5,7 @@ import { hasPathPrefix } from "./path-prefix";
 
 type SettingsViewer = Pick<OrganizationDto, "accessState" | "onboardingRequired" | "viewerRole">;
 
-export type SettingsSectionId = "billing" | "general" | "members";
+export type SettingsSectionId = "billing" | "general" | "goals" | "members" | "profile";
 
 export interface SettingsSection {
   canOpen: (viewer: SettingsViewer) => boolean;
@@ -23,7 +23,7 @@ export function canOpenGeneral({ accessState, viewerRole }: SettingsViewer): boo
   return viewerRole === "owner" || accessState === "normal";
 }
 
-function canOpenMembers(viewer: SettingsViewer): boolean {
+function canOpenAfterOnboarding(viewer: SettingsViewer): boolean {
   return !viewer.onboardingRequired && canOpenGeneral(viewer);
 }
 
@@ -42,7 +42,7 @@ const settingsGroups: ReadonlyArray<SettingsGroup> = [
         label: "General",
       },
       {
-        canOpen: canOpenMembers,
+        canOpen: canOpenAfterOnboarding,
         href: routes.organizationMembers,
         id: "members",
         label: "Members",
@@ -55,7 +55,23 @@ const settingsGroups: ReadonlyArray<SettingsGroup> = [
       },
     ],
   },
-  { label: "Finding leads", sections: [] },
+  {
+    label: "Finding leads",
+    sections: [
+      {
+        canOpen: canOpenAfterOnboarding,
+        href: routes.organizationProfile,
+        id: "profile",
+        label: "Company profile",
+      },
+      {
+        canOpen: canOpenAfterOnboarding,
+        href: routes.organizationGoals,
+        id: "goals",
+        label: "Goals",
+      },
+    ],
+  },
 ];
 
 export function openSettingsGroups(viewer: SettingsViewer): SettingsGroup[] {

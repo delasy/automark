@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 interface AccountSectionProps {
   children: ReactNode;
-  description?: string;
+  description?: ReactNode;
   title: string;
   wide?: boolean;
 }

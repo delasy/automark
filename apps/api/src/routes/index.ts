@@ -123,6 +123,14 @@ export {
   organizationProductManualRoute,
 } from "./organization-product-manual.route.js";
 export {
+  organizationProductProfileDraftHandler,
+  organizationProductProfileDraftRoute,
+} from "./organization-product-profile-draft.route.js";
+export {
+  organizationProductTargetingDraftHandler,
+  organizationProductTargetingDraftRoute,
+} from "./organization-product-targeting-draft.route.js";
+export {
   organizationProductUpdateHandler,
   organizationProductUpdateRoute,
 } from "./organization-product-update.route.js";

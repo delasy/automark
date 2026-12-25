@@ -2,13 +2,17 @@
 
 import { cn } from "@huglead/ui";
 import { usePathname } from "next/navigation";
+import { Fragment } from "react";
 import { isCappedPage } from "../../lib/capped-page";
 import { isSettingsPath } from "../../lib/settings-sections";
 import { CAPPED_PAGE_CLASS } from "../shell/app-page.constant";
 
 const BAR = cn("skeleton rounded-chip");
 const NAV_ROW_WIDTHS = [cn("w-10"), cn("w-15"), cn("w-14")];
-const SETTINGS_ROW_WIDTHS = [cn("w-13"), cn("w-16"), cn("w-11")];
+const SETTINGS_GROUPS = [
+  { label: cn("w-20"), rows: [cn("w-13"), cn("w-16"), cn("w-11")] },
+  { label: cn("w-22"), rows: [cn("w-27"), cn("w-10")] },
+];
 
 interface NavRowSkeletonProps {
   width: string;
@@ -27,11 +31,15 @@ function SettingsNavSkeleton() {
   return (
     <>
       <NavRowSkeleton width={cn("w-9")} />
-      <span className="mt-3 flex h-5.75 shrink-0 items-start px-2.5 pt-1">
-        <span className={cn(BAR, "h-3 w-20")} />
-      </span>
-      {SETTINGS_ROW_WIDTHS.map((width) => (
-        <NavRowSkeleton key={width} width={width} />
+      {SETTINGS_GROUPS.map(({ label, rows }) => (
+        <Fragment key={label}>
+          <span className="mt-3 flex h-5.75 shrink-0 items-start px-2.5 pt-1">
+            <span className={cn(BAR, "h-3", label)} />
+          </span>
+          {rows.map((width) => (
+            <NavRowSkeleton key={width} width={width} />
+          ))}
+        </Fragment>
       ))}
     </>
   );

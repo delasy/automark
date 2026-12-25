@@ -14,6 +14,7 @@ import { OrganizationService } from "./organization.service.js";
 import { PaddleAccountService } from "./paddle-account.service.js";
 import { PaddleWebhookService } from "./paddle-webhook.service.js";
 import { PreviewService } from "./preview.service.js";
+import { ProductDraftService } from "./product-draft.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
@@ -24,6 +25,12 @@ export const companySearchService = new CompanySearchService({
 export const keywordIdeasService = new KeywordIdeasService({
   writeKeywordIdeas: async (product) =>
     (await import("../engine/profile/write-customer.js")).writeKeywordIdeas(product),
+});
+export const productDraftService = new ProductDraftService({
+  draftProfile: async (product) =>
+    (await import("../engine/profile/draft-profile.js")).draftProfile(product),
+  draftTargets: async (product) =>
+    (await import("../engine/profile/write-customer.js")).draftTargets(product),
 });
 export const leadService = new LeadService();
 export const previewService = new PreviewService();

@@ -9,7 +9,12 @@ import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { profileConstants } from "./constants.js";
 
-const SCRAPE_TIMEOUT_MS = 45 * time.ONE_SECOND;
+interface ReadLimits {
+  scrapeMs: number;
+  timeoutMs: number;
+}
+
+const BUILD_LIMITS: ReadLimits = { scrapeMs: 45 * time.ONE_SECOND, timeoutMs: time.ONE_MINUTE };
 
 const ScrapeSchema = z.object({
   markdown: z.object({ success: z.boolean().nullable(), data: z.string().nullish() }),
@@ -27,11 +32,10 @@ function pageText({ markdown, metadata }: z.infer<typeof ScrapeSchema>): string 
   return cleanUntrustedText(text, profileConstants.pageTextMaxLength) || null;
 }
 
-export async function readSite({
-  description,
-  id: productId,
-  url,
-}: Pick<Product, "description" | "id" | "url">): Promise<string | null> {
+export async function readSite(
+  { description, id: productId, url }: Pick<Product, "description" | "id" | "url">,
+  { scrapeMs, timeoutMs }: ReadLimits = BUILD_LIMITS,
+): Promise<string | null> {
   if (url === null || !(await assertPublicUrlWithDns(url)).ok) {
     return null;
   }
@@ -46,10 +50,10 @@ export async function readSite({
         url,
         formats: { markdown: true },
         markdownParams: { includeLinks: false },
-        timeoutOpts: { milliseconds: SCRAPE_TIMEOUT_MS, behavior: "return-partial" },
+        timeoutOpts: { milliseconds: scrapeMs, behavior: "return-partial" },
       },
       schema: ScrapeSchema,
-      timeoutMs: time.ONE_MINUTE,
+      timeoutMs,
     });
 
     return pageText(scrape);

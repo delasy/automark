@@ -146,7 +146,14 @@ test.describe("Organization settings page (authenticated)", () => {
         await page.goto(routes.organizationConnect(slug));
         await sidebarLinks(page).filter({ hasText: "Settings" }).click();
         await expect(generalHeading(page)).toBeVisible();
-        await expect(settingsLinks(page)).toHaveText(["Back", "General", "Members", "Billing"]);
+        await expect(settingsLinks(page)).toHaveText([
+          "Back",
+          "General",
+          "Members",
+          "Billing",
+          "Company profile",
+          "Goals",
+        ]);
         await expect(sidebarLinks(page), "the main list should give way").toHaveCount(0);
       });
 
@@ -463,6 +470,66 @@ test.describe("Organization settings page (authenticated)", () => {
         await saveSlug.click();
         await expect(page).toHaveURL(new RegExp(`/${nextSlug}/settings$`, "u"));
         await expect(website).toHaveValue("https://third.example");
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("a profile written from the website stays unsaved until Save, can be undone, and survives a reload once saved", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-profile");
+    const organizationId = await createOrganization(apiRequest, "Profile Organization", slug);
+    const description = page.getByLabel("Description and value proposition");
+    const save = organizationSaveButton(page);
+    const write = page.getByRole("button", { name: "Write it from my website", exact: true });
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    const draft = {
+      description: "Reminds late payers, so small studios get paid on time.",
+      industry: "Software",
+      keyFeatures: ["Overdue reports"],
+      socialProof: ["500 studios"],
+    };
+
+    try {
+      await seedProductViaApi(apiRequest, organizationId, "finished");
+      await page.route("**/product/profile-draft", (route) =>
+        route.fulfill({ json: { data: { draft, status: "written" }, success: true } }),
+      );
+      await page.goto(routes.organizationSettings(slug));
+      await settingsLinks(page).filter({ hasText: "Company profile" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Company profile" })).toBeVisible();
+      await expect(description).not.toHaveValue("");
+      await expect(save, "an unchanged profile should not be savable").toBeDisabled();
+      const before = await description.inputValue();
+
+      await test.step("the owner has it written, and takes it back", async () => {
+        await write.click();
+        await expect(description).toHaveValue(draft.description);
+        await expect(page.getByText("Nothing is saved yet", { exact: false })).toBeVisible();
+        await undo.click();
+        await expect(description).toHaveValue(before);
+        await expect(save, "the undone draft should leave nothing to save").toBeDisabled();
+      });
+
+      await test.step("the owner has it written again, and leaving asks first", async () => {
+        await write.click();
+        await expect(description).toHaveValue(draft.description);
+        await settingsLinks(page).filter({ hasText: "Goals" }).click();
+        await leaveDialog(page).getByRole("button", { name: "Stay", exact: true }).click();
+      });
+
+      await test.step("the owner saves it, and finds it after a reload", async () => {
+        await save.click();
+        await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+        await expect(save, "the saved profile should leave nothing to save").toBeDisabled();
+        await page.reload();
+        await expect(description).toHaveValue(draft.description);
+        await expect(page.getByLabel("Edit key feature 1", { exact: true })).toHaveValue(
+          "Overdue reports",
+        );
       });
     } finally {
       await deleteOrganizationIfPresent(apiRequest, organizationId);

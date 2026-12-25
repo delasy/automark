@@ -1,6 +1,8 @@
 "use client";
 
-import { Text } from "@huglead/ui";
+import { routes } from "@huglead/shared/constants";
+import type { OrganizationDto } from "@huglead/shared/dtos";
+import { Link, Text } from "@huglead/ui";
 import { useOrganizationProduct } from "../../hooks/useOrganizationProduct";
 import { AccountSection } from "../account/AccountSection";
 import { LoadErrorRetry } from "../LoadErrorRetry";
@@ -9,12 +11,12 @@ import { OrganizationWebsiteSkeleton } from "./OrganizationWebsiteSkeleton";
 
 interface OrganizationWebsiteSectionProps {
   canManage: boolean;
-  organizationId: string;
+  organization: Pick<OrganizationDto, "id" | "slug">;
 }
 
 export function OrganizationWebsiteSection({
   canManage,
-  organizationId,
+  organization: { id: organizationId, slug },
 }: Readonly<OrganizationWebsiteSectionProps>) {
   const { data: product, isPending, refetch } = useOrganizationProduct(organizationId);
 
@@ -24,7 +26,14 @@ export function OrganizationWebsiteSection({
 
   return (
     <AccountSection
-      description={canManage ? "What your company profile is written from." : undefined}
+      description={
+        canManage ? (
+          <>
+            Your <Link href={routes.organizationProfile(slug)}>company profile</Link> is written
+            from it. After a change, have it written again.
+          </>
+        ) : undefined
+      }
       title="Website"
     >
       {isPending ? <OrganizationWebsiteSkeleton canManage={canManage} /> : null}

@@ -141,6 +141,8 @@ export {
   ProductAnalysisResponseSchema,
   ProductResponseSchema,
   ProductSchema,
+  ProfileDraftResponseSchema,
+  TargetingDraftResponseSchema,
   toProductDto,
 } from "./product.dto.js";
 export type {
@@ -157,6 +159,10 @@ export type {
   ProductAnalysisResponse,
   ProductDto,
   ProductResponse,
+  ProfileDraftDto,
+  ProfileDraftResponse,
+  TargetingDraftDto,
+  TargetingDraftResponse,
 } from "./product.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";
