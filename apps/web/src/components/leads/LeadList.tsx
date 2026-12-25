@@ -56,35 +56,17 @@ export function LeadList({
   const allCount = Object.values(counts).reduce((sum, count) => sum + count, 0) - counts.rejected;
 
   const hasFilters = filters.length > 0;
+  const emptyState = (
+    <LeadsEmptyState
+      activity={activity}
+      filtered={status !== null}
+      framed={!hasFilters}
+      organizationSlug={organizationSlug}
+    />
+  );
 
-  const content =
-    leads.length === 0 ? (
-      <LeadsEmptyState
-        activity={activity}
-        filtered={status !== null}
-        framed={!hasFilters}
-        organizationSlug={organizationSlug}
-      />
-    ) : (
-      <>
-        <LeadListPanel dimmed={updating}>
-          {leads.map((lead) => (
-            <LeadRow
-              href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
-              key={lead.id}
-              lead={lead}
-              onChanged={onChanged}
-              onOpen={onOpenLead}
-              organizationId={organizationId}
-            />
-          ))}
-        </LeadListPanel>
-        <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
-      </>
-    );
-
-  if (!hasFilters) {
-    return leads.length === 0 ? content : <div className={LEAD_PANEL_CLASS}>{content}</div>;
+  if (!hasFilters && leads.length === 0) {
+    return emptyState;
   }
 
   return (
@@ -105,7 +87,27 @@ export function LeadList({
           </LeadFilterTab>
         ))}
       </TabsList>
-      <TabsPanel value={status ?? ALL}>{content}</TabsPanel>
+      <TabsPanel value={status ?? ALL}>
+        {leads.length === 0 ? (
+          emptyState
+        ) : (
+          <>
+            <LeadListPanel dimmed={updating}>
+              {leads.map((lead) => (
+                <LeadRow
+                  href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
+                  key={lead.id}
+                  lead={lead}
+                  onChanged={onChanged}
+                  onOpen={onOpenLead}
+                  organizationId={organizationId}
+                />
+              ))}
+            </LeadListPanel>
+            <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
+          </>
+        )}
+      </TabsPanel>
     </Tabs>
   );
 }

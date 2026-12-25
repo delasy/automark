@@ -15,6 +15,7 @@ export const jobHandlers: JobHandlers = {
   "signals.grade": async () => (await import("./jobs/grade-signals.job.js")).gradeSignalsJob,
   "lead.enrich": async () => (await import("./jobs/enrich-lead.job.js")).enrichLeadJob,
   "lead.draft": async () => (await import("./jobs/draft-lead.job.js")).draftLeadJob,
-  "rejection.undone": async () => (await import("./jobs/undo-rejection.job.js")).undoRejectionJob,
+  "rejection.changed": async () =>
+    (await import("./jobs/rejection-changed.job.js")).rejectionChangedJob,
   "digest.send": async () => (await import("./jobs/send-digest.job.js")).sendDigestJob,
 };

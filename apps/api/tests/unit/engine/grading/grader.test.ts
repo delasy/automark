@@ -171,7 +171,7 @@ describe("gradeSignals", () => {
 
   it("tells the model why several leads were turned down, once there is such a reason", async () => {
     const requests = answerGrades();
-    const turnedDownFor = [{ leads: 2, reason: RejectionCode.wrong_role, roles: ["coach"] }];
+    const turnedDownFor = [{ leads: 2, reason: RejectionCode.wrong_role }];
 
     await grade();
     await grade(batch.signals, batch.product, turnedDownFor);

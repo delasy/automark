@@ -66,7 +66,7 @@ describe("consumeEngineBatch", () => {
         "signals.grade": load,
         "lead.enrich": load,
         "lead.draft": load,
-        "rejection.undone": load,
+        "rejection.changed": load,
         "digest.send": load,
       },
     );

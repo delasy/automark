@@ -15,8 +15,9 @@ import { LockedLeads } from "./LockedLeads";
 function OpenLeads() {
   const { id, slug } = useActiveOrganization();
   const { closeLead, openLead, showStatus, view } = useLeadsView(slug);
-  const { data: list, dataUpdatedAt, isError, isPlaceholderData, refetch } = useLeads(id, view);
-  const { onChanged, shown } = useShownLeads(list, dataUpdatedAt, view);
+  const query = useLeads(id, view);
+  const { data: list, isError, isPlaceholderData, refetch } = query;
+  const { onChanged, shown } = useShownLeads(query, view);
 
   return (
     <>

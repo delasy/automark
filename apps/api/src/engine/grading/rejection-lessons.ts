@@ -9,7 +9,7 @@ import { engineConstants } from "../constants.js";
 import { textTerms } from "../fingerprint.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
 import { containsPhrase } from "./free-filters.js";
-import { factsOf, hasFact, isJobTerm, type KnownFacts } from "./known-facts.js";
+import { factsOf, isJobTerm, type KnownFacts, placeTerms } from "./known-facts.js";
 
 export type TargetProfile = Pick<
   Product,
@@ -35,6 +35,7 @@ export interface TurnedDownFor {
 
 export interface RejectionLessons {
   lessons: readonly Lesson[];
+  target: TargetProfile;
   turnedDownFor: readonly TurnedDownFor[];
 }
 
@@ -42,7 +43,8 @@ const { decidedLeads, fitLossPerRejection, maxFitLoss, minRejections, quotedTerm
   engineConstants.rejectionLessons;
 
 const LINKS = /(?:[a-z][a-z\d+.-]{0,30}:\/\/|www\.)\S*/gi;
-const NOTHING_LEARNED: RejectionLessons = { lessons: [], turnedDownFor: [] };
+const UNSPACED_SCRIPT =
+  /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u;
 const ACCEPTED_STATUSES = [
   LeadStatus.contacted,
   LeadStatus.replied,
@@ -72,9 +74,10 @@ function isTargeted(product: TargetProfile, code: RejectionCode, fact: string): 
     wrong_location: product.targetLocations,
   };
   const phrase = fact.split(" ").map(singular);
+  const termsOf = code === RejectionCode.wrong_location ? placeTerms : textTerms;
 
   return [product.icp, ...targets[code]].some((text) =>
-    containsPhrase(textTerms(text).map(singular), phrase),
+    containsPhrase(termsOf(text).map(singular), phrase),
   );
 }
 
@@ -89,7 +92,7 @@ export async function learnFrom(
   });
 
   if (reasons.length === 0) {
-    return NOTHING_LEARNED;
+    return { lessons: [], target: product, turnedDownFor: [] };
   }
 
   const facts = await factsOf([...accepted, ...reasons.flatMap(({ leads }) => leads)]);
@@ -107,7 +110,7 @@ export async function learnFrom(
     const lessons = [...shared].flatMap(([fact, { length: count }]) =>
       count < minRejections ||
       isTargeted(product, code, fact) ||
-      wanted.some((lead) => hasFact(lead, code, fact))
+      wanted.some((lead) => lead[code].has(fact))
         ? []
         : [{ code, fact, fitLoss: (count - minRejections + 1) * fitLossPerRejection }],
     );
@@ -123,18 +126,24 @@ export async function learnFrom(
 
   return {
     lessons: learned.flatMap(({ lessons }) => lessons),
+    target: product,
     turnedDownFor: learned.map(({ turnedDownFor }) => turnedDownFor),
   };
 }
 
-export function fitLossFor(facts: KnownFacts, { lessons }: RejectionLessons): number {
+function isInTargetPlace({ wrong_location: places }: KnownFacts, target: TargetProfile): boolean {
+  return [...places].some((place) => isTargeted(target, RejectionCode.wrong_location, place));
+}
+
+export function fitLossFor(facts: KnownFacts, { lessons, target }: RejectionLessons): number {
+  const shared = lessons.filter(({ code, fact }) => facts[code].has(fact));
   const losses = Object.values(RejectionCode).map((code) =>
-    Math.max(
-      0,
-      ...lessons
-        .filter((lesson) => lesson.code === code && hasFact(facts, code, lesson.fact))
-        .map(({ fitLoss }) => fitLoss),
-    ),
+    code === RejectionCode.wrong_location && isInTargetPlace(facts, target)
+      ? 0
+      : Math.max(
+          0,
+          ...shared.filter((lesson) => lesson.code === code).map(({ fitLoss }) => fitLoss),
+        ),
   );
 
   return Math.min(
@@ -143,8 +152,12 @@ export function fitLossFor(facts: KnownFacts, { lessons }: RejectionLessons): nu
   );
 }
 
+function noteTerms(text: string | null | undefined): string[] {
+  return textTerms(text ?? "").flatMap((term) => (UNSPACED_SCRIPT.test(term) ? [...term] : term));
+}
+
 function isQuotedFrom(note: readonly string[], text: string | null | undefined): boolean {
-  const terms = textTerms(text ?? "");
+  const terms = noteTerms(text);
 
   return note.some(
     (_, start) =>
@@ -156,10 +169,18 @@ function isQuotedFrom(note: readonly string[], text: string | null | undefined):
 export function founderNotes(rejected: readonly LeadWithContext[]): string[] {
   return rejected.flatMap(({ person, rejectionReason, topSignal }) => {
     const note = cleanUntrustedField(rejectionReason?.replace(LINKS, ""));
-    const theirWords = [topSignal?.text, topSignal?.authorHeadline, person?.role];
+    const terms = noteTerms(note);
+    const theirWords = [
+      topSignal?.text,
+      topSignal?.authorName,
+      topSignal?.authorHeadline,
+      topSignal?.companyName,
+      person?.name,
+      person?.role,
+      person?.company,
+      person?.location,
+    ];
 
-    return note === null || theirWords.some((text) => isQuotedFrom(textTerms(note), text))
-      ? []
-      : [note];
+    return note === null || theirWords.some((text) => isQuotedFrom(terms, text)) ? [] : [note];
   });
 }

@@ -3,10 +3,14 @@ import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
-import { undoRejectionJob } from "../../src/engine/jobs/undo-rejection.job.js";
+import { rejectionChangedJob } from "../../src/engine/jobs/rejection-changed.job.js";
 import { recordOutcome, rejectLead, undoOutcome } from "../../src/engine/outcomes.js";
 import type { planSearches } from "../../src/engine/profile/plan-searches.js";
-import { replaceRejectedSearches } from "../../src/engine/replace-searches.js";
+import {
+  replaceDeadSearches,
+  replaceRejectedSearches,
+  restartClocks,
+} from "../../src/engine/replace-searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery } from "../helpers/engine-batch.js";
@@ -112,7 +116,7 @@ async function undo(lead: Lead | undefined): Promise<void> {
 }
 
 async function deliverUndone(): Promise<void> {
-  const jobs = sentJobs.splice(0).filter(({ type }) => type === "rejection.undone");
+  const jobs = sentJobs.splice(0).filter(({ type }) => type === "rejection.changed");
   await consumeEngineBatch(batchOf(...jobs.map((job) => delivery(randomUUID(), job))));
 }
 
@@ -162,7 +166,11 @@ describe("replacing searches with only rejected leads on D1 (integration)", () =
     ],
     [
       "found a lead that was rejected only after it was written to",
-      async (queryId) => foundBy(queryId, { lead: { status: "rejected", sentChannel: "email" } }),
+      async (queryId) => {
+        const { id: leadId } = await foundBy(queryId);
+        await recordOutcome(product.organizationId, { leadId, outcome: "contacted" });
+        await recordOutcome(product.organizationId, { leadId, outcome: "rejected" });
+      },
     ],
     [
       "was added again after those rejections",
@@ -301,6 +309,68 @@ describe("taking back what a rejection taught on D1 (integration)", () => {
     await expect(watched()).resolves.toEqual(phrases);
   });
 
+  it("finds the replacement again after a pause of the source moved its start", async () => {
+    const phrases = Array.from({ length: 8 }, (_, index) => `orbit idle ${String(index)}`);
+    const [lead] = await rejectedBy(await watch("orbit shared"), 3);
+    moveTo(1);
+    await replaceWith(...phrases);
+    moveTo(4);
+    await restartClocks();
+
+    await undo(lead);
+
+    await expect(watched()).resolves.toHaveLength(phrases.length);
+    await expect(watched()).resolves.toContain("orbit shared");
+  });
+
+  it.each([1, 9])(
+    "brings back a search that left %i others without a replacement",
+    async (count) => {
+      const others = Array.from({ length: count }, (_, index) => `orbit other ${String(index)}`);
+
+      for (const phrase of others) {
+        await watch(phrase);
+      }
+
+      const [lead] = await rejectedBy(await watch("orbit shared"), 3);
+      moveTo(1);
+      await replaceWith();
+      await expect(watched()).resolves.toEqual(others);
+
+      await undo(lead);
+
+      await expect(watched()).resolves.toEqual([...others, "orbit shared"]);
+    },
+  );
+
+  it("loses no replacement when bringing the search back fails once", async () => {
+    const [lead] = await rejectedBy(await watch("orbit shared"), 3);
+    moveTo(1);
+    await replaceWith("orbit first", "orbit second", "orbit third");
+    const failure = new Error("D1 lost");
+    vi.spyOn(repositories.productQuery, "subscribe").mockRejectedValueOnce(failure);
+    const job = { type: "rejection.changed", leadId: lead?.id ?? "" } as const;
+    await undoOutcome(product.organizationId, job.leadId, "rejected");
+
+    await expect(rejectionChangedJob(job)).rejects.toThrow(failure);
+    await rejectionChangedJob(job);
+    await rejectionChangedJob(job);
+
+    await expect(watched()).resolves.toHaveLength(3);
+    await expect(watched()).resolves.toContain("orbit shared");
+  });
+
+  it("leaves a search alone that was replaced for finding nothing for a week", async () => {
+    const [lead] = await rejectedBy(await watch("orbit dead"), 1);
+    const now = moveTo(8);
+    await prisma.signalQuery.updateMany({ data: { lastRunAt: now } });
+    await replaceDeadSearches(now, sources, plannerOf("orbit fresh"));
+
+    await undo(lead);
+
+    await expect(watched()).resolves.toEqual(["orbit fresh"]);
+  });
+
   it("leaves a search alone that was dropped by hand", async () => {
     const queryId = await watch("orbit removed");
     const [lead] = await rejectedBy(queryId, 1);
@@ -357,6 +427,34 @@ describe("taking back what a rejection taught on D1 (integration)", () => {
     ).resolves.toBe(0);
   });
 
+  it("raises the scores again when a reason is changed", async () => {
+    const queryId = await watch("orbit login");
+    const role = { person: { role: "Consultant" } };
+    const rejected = [await foundBy(queryId, role), await foundBy(queryId, role)];
+
+    for (const { id } of rejected) {
+      await rejectLead(product.organizationId, id, wrong_role);
+    }
+
+    const similar = await foundBy(queryId, {
+      grade: { intent: 90, score: 78 },
+      lead: { topScore: 78 },
+      ...role,
+    });
+    await prisma.signalGrade.updateMany({
+      where: { leadId: similar.id },
+      data: { fit: 80, filterReason: "like_rejected" },
+    });
+    sentJobs.length = 0;
+
+    await rejectLead(product.organizationId, rejected[0]?.id ?? "", RejectionCode.wrong_location);
+    await deliverUndone();
+
+    await expect(prisma.lead.findUnique({ where: { id: similar.id } })).resolves.toMatchObject({
+      topScore: 86,
+    });
+  });
+
   it("keeps a score lowered while the other rejections still agree", async () => {
     const queryId = await watch("orbit login");
     const role = { person: { role: "Consultant" } };
@@ -393,11 +491,7 @@ describe("taking back what a rejection taught on D1 (integration)", () => {
     await reject(lead);
 
     await undo(lead);
-    await undoRejectionJob({
-      type: "rejection.undone",
-      leadId: "missing",
-      rejectedAt: START.toISOString(),
-    });
+    await rejectionChangedJob({ type: "rejection.changed", leadId: "missing" });
 
     await expect(watched()).resolves.toEqual(["orbit login"]);
   });

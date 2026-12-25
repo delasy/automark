@@ -311,7 +311,9 @@ describe("searches with only rejected leads on D1", () => {
   const REJECTED = { status: "rejected", statusChangedAt: daysAgo(1) } as const;
   const LIMIT = { limit: 50, minRejected: 2 };
 
-  type FoundLead = Partial<Prisma.LeadUncheckedCreateInput>;
+  interface FoundLead extends Partial<Prisma.LeadUncheckedCreateInput> {
+    wasWrittenTo?: true;
+  }
 
   async function seedFound(
     id: string,
@@ -323,11 +325,18 @@ describe("searches with only rejected leads on D1", () => {
       subscription: { leadCount: leads.length, ...search.subscription },
     });
 
-    for (const [index, lead] of leads.entries()) {
+    for (const [index, { wasWrittenTo, ...lead }] of leads.entries()) {
       const owner = { productId: id, organizationId: `t_${id}` };
       const { id: signalId } = await seedSignal(d1.client, `${id}_${String(index)}`);
       await d1.client.signalGrade.create({ data: { ...owner, queryId: id, signalId, ...grade } });
       await seedLead(d1.client, signalId, owner, { topSignalId: signalId, ...lead });
+      await d1.client.leadEvent.create({
+        data: {
+          organizationId: owner.organizationId,
+          leadId: signalId,
+          type: wasWrittenTo ? "contacted" : "ready",
+        },
+      });
     }
   }
 
@@ -343,7 +352,8 @@ describe("searches with only rejected leads on D1", () => {
     const others: Record<string, [FoundLead[], CustomerSearch?]> = {
       too_few: [[REJECTED, { status: "new" }]],
       one_written_to: [[REJECTED, REJECTED, { status: "contacted" }]],
-      one_rejected_after_writing: [[REJECTED, REJECTED, { ...REJECTED, sentChannel: "email" }]],
+      one_rejected_after_writing: [[REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]],
+      one_rejected_when_writing: [[REJECTED, REJECTED, { ...REJECTED, sentChannel: "email" }]],
       added_again: [[REJECTED, REJECTED], { subscription: { subscribedAt: daysAgo(1, 1) } }],
       dropped: [[REJECTED, REJECTED], { subscription: { droppedAt: NOW } }],
       lapsed: [[REJECTED, REJECTED], { hasLapsed: true }],
@@ -393,7 +403,7 @@ describe("searches with only rejected leads on D1", () => {
   });
 
   it("are counted per search, for one organization", async () => {
-    await seedFound("p_one", [REJECTED, REJECTED, { ...REJECTED, sentChannel: "email" }]);
+    await seedFound("p_one", [REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]);
     await seedFound("p_two", [REJECTED]);
     await seedFound("p_none", [{ status: "contacted" }]);
     const countOf = async (id: string) =>

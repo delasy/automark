@@ -10,6 +10,7 @@ import {
 import { enqueue } from "./enqueue.js";
 
 const UPDATE_TRIES = 3;
+const AFTER_UPDATE = { delaySeconds: 10 };
 
 const APPLIES_FROM = {
   contacted: ["new", "ready", "rejected"],
@@ -18,7 +19,6 @@ const APPLIES_FROM = {
   won: ["new", "ready", "rejected", "contacted", "replied", "meeting"],
   rejected: ["new", "ready", "contacted", "replied", "meeting", "won"],
 } as const satisfies Partial<Record<LeadStatus, readonly LeadStatus[]>>;
-const UNSENT_STATUSES: ReadonlySet<LeadStatus> = new Set(["new", "ready"]);
 const FORWARD_STEPS: readonly LeadEventType[] = ["contacted", "replied", "meeting", "won"];
 
 export interface Outcome {
@@ -110,13 +110,13 @@ async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome 
   };
 }
 
-async function forgetRejection({ id, status, statusChangedAt }: Lead): Promise<void> {
+async function learnAgain(leadId: string): Promise<void> {
+  await enqueue({ type: "rejection.changed", leadId }, AFTER_UPDATE);
+}
+
+async function learnAgainIfRejected({ id, status }: Lead): Promise<void> {
   if (status === "rejected") {
-    await enqueue({
-      type: "rejection.undone",
-      leadId: id,
-      rejectedAt: statusChangedAt.toISOString(),
-    });
+    await learnAgain(id);
   }
 }
 
@@ -144,6 +144,7 @@ export async function recordOutcome(
       continue;
     }
 
+    await learnAgainIfRejected(lead);
     const moved = await repositories.lead.updateIfOutcomeUnchanged(lead, {
       status: outcome,
       ...(outcome === "rejected"
@@ -156,7 +157,6 @@ export async function recordOutcome(
     });
 
     if (moved) {
-      await forgetRejection(lead);
       await repositories.leadEvent.append({ organizationId, leadId, type: outcome, note });
 
       return {
@@ -183,6 +183,7 @@ export async function rejectLead(
   });
 
   if (result === "already_recorded") {
+    await learnAgain(leadId);
     await repositories.lead.updateIfStatus(leadId, ["rejected"], { rejectionCode });
   }
 }
@@ -193,10 +194,20 @@ function isStatusEvent(event: LeadEvent): event is StatusEvent {
 
 async function continueWork(leadId: string, status: LeadStatus): Promise<void> {
   if (status === "new") {
-    await enqueue({ type: "lead.enrich", leadId });
+    await enqueue({ type: "lead.enrich", leadId }, AFTER_UPDATE);
   } else if (status === "ready") {
-    await enqueue({ type: "lead.draft", leadId });
+    await enqueue({ type: "lead.draft", leadId }, AFTER_UPDATE);
   }
+}
+
+function latestOf(
+  steps: readonly StatusEvent[],
+  outcome: UndoableOutcome,
+): StatusEvent | undefined {
+  const latestAt = steps.at(-1)?.createdAt.getTime();
+  return steps.findLast(
+    ({ createdAt, type }) => type === outcome && createdAt.getTime() === latestAt,
+  );
 }
 
 export async function undoOutcome(
@@ -212,8 +223,10 @@ export async function undoOutcome(
     }
 
     const steps = (await repositories.leadEvent.listByLeadId(leadId)).filter(isStatusEvent);
-    const recorded = steps.findLast(({ type }) => type === outcome);
-    const before = steps.findLast(({ id }) => id !== recorded?.id);
+    const recorded = latestOf(steps, outcome);
+    const remaining = steps.filter((step) => step !== recorded);
+    const before = remaining.at(-1);
+    const wasSent = remaining.some(({ type }) => FORWARD_STEPS.includes(type));
     const unsent = Object.keys(lead.messages).length === 0 ? "new" : "ready";
     const status = before?.type ?? unsent;
 
@@ -221,16 +234,17 @@ export async function undoOutcome(
       await repositories.leadEvent.deleteById(recorded.id);
     }
 
+    await learnAgainIfRejected(lead);
+    await continueWork(leadId, status);
+
     const undone = await repositories.lead.updateIfOutcomeUnchanged(lead, {
       status,
       rejectionCode: null,
       rejectionReason: status === "rejected" ? (before?.note ?? null) : null,
-      ...(UNSENT_STATUSES.has(status) && { sentChannel: null, sentText: null }),
+      ...(!wasSent && { sentChannel: null, sentText: null }),
     });
 
     if (undone) {
-      await forgetRejection(lead);
-      await continueWork(leadId, status);
       return;
     }
   }

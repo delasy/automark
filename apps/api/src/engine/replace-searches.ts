@@ -12,6 +12,7 @@ import type { QueryDescription } from "./fingerprint.js";
 import { isMissingKey, reportMissingKey } from "./missing-key.js";
 import { planSearches } from "./profile/plan-searches.js";
 import { liveOf, markDropped } from "./profile/searches.js";
+import { rememberRejected } from "./rejected-searches.js";
 import { reportFailure } from "./report-failure.js";
 import { signalSources, type SignalSources } from "./sources/registry.js";
 import { subscribeProduct } from "./subscriptions.js";
@@ -149,8 +150,12 @@ async function replaceDeadOf(productId: string, context: ReplaceContext): Promis
 async function replaceRejectedOf(productId: string, context: ReplaceContext): Promise<void> {
   const { now } = context;
   const queryIds = await repositories.productQuery.listRejectedIds({ minRejected, productId });
-  const drop = async () =>
-    repositories.productQuery.dropRejected({ minRejected, now, productId, queryIds });
+  const drop = async () => {
+    await Promise.all(
+      queryIds.map((queryId) => rememberRejected({ droppedAt: now, productId, queryId })),
+    );
+    await repositories.productQuery.dropRejected({ minRejected, now, productId, queryIds });
+  };
 
   await replace({ drop, productId, queryIds }, context);
 }

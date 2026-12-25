@@ -78,7 +78,7 @@ describe("leadStatusFilters", () => {
     when: string;
   }>([
     { when: "there are no leads", counts: {}, shown: null, expected: [] },
-    { when: "all leads have one status", counts: { ready: 3 }, shown: null, expected: [] },
+    { when: "all leads have one status", counts: { ready: 3 }, shown: null, expected: ["ready"] },
     {
       when: "leads have two statuses",
       counts: { contacted: 1, ready: 3 },

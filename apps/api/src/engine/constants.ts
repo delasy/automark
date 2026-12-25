@@ -49,6 +49,7 @@ export const engineConstants = {
     candidatesPerTick: 20,
     minRejected: 3,
     replanEveryMs: time.ONE_DAY,
+    undoableForMs: 3 * time.THIRTY_DAYS,
   },
   lowGradeRetentionMs: time.THIRTY_DAYS,
   cleanupBatchSize: 500,

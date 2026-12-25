@@ -48,9 +48,5 @@ export function leadStatusFilters(
   { counts }: Pick<LeadListDto, "counts">,
   shown: LeadStatus | null,
 ): LeadStatus[] {
-  const present = LeadStatusSchema.options.filter(
-    (status) => counts[status] > 0 || status === shown,
-  );
-
-  return present.length > 1 || shown !== null || counts.rejected > 0 ? present : [];
+  return LeadStatusSchema.options.filter((status) => counts[status] > 0 || status === shown);
 }

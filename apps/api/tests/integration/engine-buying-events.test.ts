@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { startEventRead } from "../../src/engine/event-read.js";
+import { statedDetails } from "../../src/engine/grading/stated-details.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
 import { reportError, reportMessage } from "../../src/lib/error-reporting.js";
@@ -268,6 +269,9 @@ describe("people in a new role on D1 (integration)", () => {
         text: "Started as Head of Sales at Tern Labs in November 2026.\nTern Labs: Retail, 50 employees, Portugal.\nBased in Porto, Portugal.",
         postedAt: NOW,
       },
+    ]);
+    expect((await prisma.signal.findMany()).map(statedDetails)).toEqual([
+      { industry: "Retail", location: "Porto, Portugal" },
     ]);
     expect(requests).toHaveLength(1);
     expect(requests[0]?.headers.get("x-treg-route-max-cost")).toBe("0.3");

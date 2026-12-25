@@ -140,7 +140,10 @@ function decidedLeadsSql(ofSearch: Prisma.Sql): Prisma.Sql {
   `;
 }
 
-const isTurnedDownSql = Prisma.sql`(l."status" = 'rejected' AND l."sentChannel" IS NULL)`;
+const isTurnedDownSql = Prisma.sql`(l."status" = 'rejected' AND l."sentChannel" IS NULL AND NOT EXISTS (
+  SELECT 1 FROM "lead_event" e
+  WHERE e."leadId" = l."id" AND e."type" IN ('contacted', 'replied', 'meeting', 'won')
+))`;
 
 function foundOnlyRejectedSql(minRejected: number): Prisma.Sql {
   return Prisma.sql`EXISTS (

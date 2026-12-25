@@ -31,6 +31,7 @@ export function useChangeLead({ leadId, onChanged, organizationId }: LeadRef) {
   const queryClient = useQueryClient();
   const lead = apiClient.api.organizations[":organizationId"].leads[":leadId"];
   const param = { leadId, organizationId };
+  const listsKey = queryKeys.leadLists(organizationId);
 
   const request = async (change: LeadChange) => {
     switch (change.type) {
@@ -50,10 +51,16 @@ export function useChangeLead({ leadId, onChanged, organizationId }: LeadRef) {
       const body = await unwrapJson(() => request(change), FAILURES[change.type]);
       return body.data;
     },
+    mutationKey: listsKey,
+    onMutate: async () => queryClient.cancelQueries({ queryKey: listsKey }),
+    onSettled: () => {
+      if (queryClient.isMutating({ mutationKey: listsKey }) === 1) {
+        void queryClient.invalidateQueries({ queryKey: listsKey });
+      }
+    },
     onSuccess: (changed) => {
       queryClient.setQueryData(queryKeys.lead(organizationId, leadId), changed);
       onChanged(changed);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.leadLists(organizationId) });
     },
     scope: { id: `lead:${leadId}` },
   });

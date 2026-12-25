@@ -2,12 +2,13 @@ import { type LeadStatus, prisma, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { rejectLead, undoOutcome } from "../../src/engine/outcomes.js";
+import { recordOutcome, rejectLead, undoOutcome } from "../../src/engine/outcomes.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { recordOutcomesTool } from "../../src/engine/tools/record-outcomes.tool.js";
 import { env } from "../../src/env.js";
+import { failNextSend, jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
 import { seedLead, storedLead, written } from "../helpers/engine-leads.js";
 import {
   deliverGradeJobs,
@@ -267,10 +268,68 @@ describe("record_outcomes on D1 (integration)", () => {
 
       await expect(storedLead(id)).resolves.toMatchObject({
         rejectionReason,
+        sentChannel: null,
+        sentText: null,
         status: "rejected",
       });
     },
   );
+
+  it("keeps an earlier rejection and what was sent when two undos of a later one overlap", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, {
+      lead: { ...READY, sentChannel: "reply", sentText: "Our reply", status: "rejected" },
+    });
+    const history = [
+      { note: "Too small", type: "rejected" },
+      { note: null, type: "contacted" },
+      { note: "No answer", type: "rejected" },
+    ] as const;
+
+    for (const [index, event] of history.entries()) {
+      await repositories.leadEvent.append({
+        ...event,
+        createdAt: new Date(Date.now() - (history.length - index) * time.ONE_DAY),
+        leadId: id,
+        organizationId: product.organizationId,
+      });
+    }
+
+    const undo = async () => undoOutcome(product.organizationId, id, "rejected");
+    await Promise.all([undo(), undo()]);
+
+    await expect(eventsOf(id)).resolves.toEqual(history.slice(0, 2));
+    await expect(storedLead(id)).resolves.toMatchObject({
+      sentChannel: "reply",
+      sentText: "Our reply",
+      status: "contacted",
+    });
+  });
+
+  it("queues what follows on the next try when the queue refused it", async () => {
+    const product = await seedSubscriber("acme");
+    const undone = await seedLead(product, { lead: { status: "rejected" } });
+    const contacted = await seedLead(product, { lead: { ...READY, status: "rejected" } });
+    const refusal = new Error("Queue is down");
+    const undo = async () => undoOutcome(product.organizationId, undone.id, "rejected");
+    const contact = async () =>
+      recordOutcome(product.organizationId, { leadId: contacted.id, outcome: "contacted" });
+
+    for (const run of [undo, contact]) {
+      failNextSend(refusal);
+      await expect(run()).rejects.toThrow(refusal);
+      await run();
+    }
+
+    expect(sentJobs).toEqual([
+      { type: "rejection.changed", leadId: undone.id },
+      { type: "lead.enrich", leadId: undone.id },
+      { type: "rejection.changed", leadId: contacted.id },
+    ]);
+    expect(sentJobs.map((job) => jobDelays.get(job))).toEqual([10, 10, 10]);
+    await expect(storedLead(undone.id)).resolves.toMatchObject({ status: "new" });
+    await expect(eventsOf(contacted.id)).resolves.toEqual([{ type: "contacted", note: null }]);
+  });
 
   it("fails instead of claiming an undo it could not store in 3 tries", async () => {
     const product = await seedSubscriber("acme");

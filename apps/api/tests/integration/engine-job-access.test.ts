@@ -33,7 +33,7 @@ const PAID: Ran = {
   "profile.build": "paid",
   "query.collect": "paid",
   "query.poll": "paid",
-  "rejection.undone": "paid",
+  "rejection.changed": "paid",
   "searches.extend": "paid",
   "signals.grade": "paid",
 };
@@ -79,7 +79,7 @@ async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
     "profile.build": load,
     "query.collect": load,
     "query.poll": load,
-    "rejection.undone": load,
+    "rejection.changed": load,
     "searches.extend": load,
     "signals.grade": load,
   });
@@ -102,7 +102,7 @@ async function jobsOf(product: Product): Promise<EngineMessage[]> {
     { type: "signals.grade", productId, signalIds: ["signal-1"] },
     { type: "lead.enrich", leadId },
     { type: "lead.draft", leadId },
-    { type: "rejection.undone", leadId, rejectedAt: new Date().toISOString() },
+    { type: "rejection.changed", leadId },
     { type: "digest.send", organizationId },
   ];
 }
