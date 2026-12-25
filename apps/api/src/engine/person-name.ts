@@ -96,9 +96,7 @@ export function personNameOf(text: string | null | undefined): PersonName {
     words.shift();
   }
 
-  while (words.length > 1 && SUFFIXES.has(plain(words.at(-1) ?? ""))) {
-    words.pop();
-  }
+  words.splice(Math.max(1, words.findLastIndex((word) => !SUFFIXES.has(plain(word))) + 1));
 
   const isName =
     words.length > 0 &&

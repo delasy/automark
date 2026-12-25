@@ -51,9 +51,11 @@ function givenSent(lead: Lead, { channel, sentText }: Outcome) {
   };
 }
 
-async function messagesOf(lead: Lead): Promise<MessagesInUse | undefined> {
+async function messagesOf(lead: Lead): Promise<MessagesInUse> {
   const product = await repositories.product.findById(lead.productId);
-  return (await messagesInUseOf([lead], product)).get(lead.id);
+  const inUseOf = await messagesInUseOf([lead], product);
+
+  return inUseOf(lead);
 }
 
 async function contactedWith(lead: Lead, { channel, sentText }: Outcome) {
@@ -65,8 +67,8 @@ async function contactedWith(lead: Lead, { channel, sentText }: Outcome) {
   }
 
   const inUse = await messagesOf(lead);
-  const sentChannel = given ?? inUse?.bestChannel ?? null;
-  const ourText = inUse?.messages.find((message) => message.channel === sentChannel)?.text;
+  const sentChannel = given ?? inUse.bestChannel;
+  const ourText = inUse.messages.find((message) => message.channel === sentChannel)?.text;
 
   return { sentChannel, sentText: known ?? ourText };
 }

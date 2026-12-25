@@ -112,11 +112,9 @@ export function messagesInUse(
 export async function messagesInUseOf(
   leads: readonly LeadWithContext[],
   product: Product | null,
-): Promise<Map<string, MessagesInUse>> {
+): Promise<(lead: LeadWithContext) => MessagesInUse> {
   const template = await ownTemplateOf(product);
   const companies = template === null ? null : await companiesOf(leads);
 
-  return new Map(
-    leads.map((lead) => [lead.id, messagesInUse(lead, companies?.get(lead.id), template)]),
-  );
+  return (lead) => messagesInUse(lead, companies?.get(lead.id), template);
 }

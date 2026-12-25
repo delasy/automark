@@ -236,6 +236,15 @@ describe("templateMessagesOf", () => {
     );
   });
 
+  it.each([
+    [{ name: "Acme", url: null }, "Disclosure: Acme is my product."],
+    [{ name: "{}", url: null }, "Disclosure: this is my product."],
+  ])("discloses a link for %o too", (product, disclosure) => {
+    const text = "See https://tools.example.com/x";
+
+    expect(textsOf({}, ownTemplate(text, { product })).reply).toBe(`${text}\n\n${disclosure}`);
+  });
+
   it("counts the disclosure in the length of a reply", () => {
     const text = `Acme ${"a".repeat(255)}`;
     const lead = leadWith({ personKey: "https://x.com/robin", signal: { source: "x" } });

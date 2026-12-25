@@ -212,6 +212,28 @@ describe("choosing how messages are written (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
+  it("goes on with Huglead's messages while no template is written", async () => {
+    const lead = await seedReady();
+    await repositories.product.saveMessageMode(product.id, "template");
+
+    await expect(readStyle()).resolves.toMatchObject({ mode: "ai", text: null });
+    expect(textsOf(await drawer(lead.id))).toEqual({ direct: DIRECT, reply: REPLY });
+  });
+
+  it("knows no sender's name without an owner, and has nothing to choose without a product", async () => {
+    await seedReady();
+    const { owner, organizationId } = organization;
+    await prisma.organizationMember.deleteMany({ where: { organizationId, userId: owner.id } });
+
+    await expect(readStyle()).resolves.toMatchObject({
+      knownFor: { sender_name: 0 },
+      senderName: null,
+    });
+    await prisma.product.delete({ where: { id: product.id } });
+    const response = await web(organization.member, "GET", pathOf("/messages"));
+    expect(response.status).toBe(httpStatus.NOT_FOUND);
+  });
+
   it("marks a ready lead without a message in the list", async () => {
     const known = await seedFromLinkedIn();
     const unknown = await seedReady();
@@ -495,6 +517,29 @@ describe("the founder's own template in the assistant's tools (integration)", ()
       messages: [],
       next_step: expect.stringMatching(/\{first_name\} and \{company\}.*Never guess/s),
     });
+  });
+
+  it("says by how much the template is too long for the lead", async () => {
+    const lead = await seedFromLinkedIn({ signal: { kind: "engaging" } });
+    await useTemplate("Long words. ".repeat(20));
+
+    await expect(call(getLeadTool, { lead_id: lead.id })).resolves.toMatchObject({
+      messages: [],
+      next_step: expect.stringMatching(/239 characters long.*may have 200/s),
+    });
+  });
+
+  it("shows words sent by another way than the template can use", async () => {
+    const lead = await seedReady();
+    const sent = { channel: "email", lead_id: lead.id, sent_text: "My own words" };
+    await call(recordOutcomesTool, { outcomes: [{ ...sent, outcome: "contacted" }] });
+    await useTemplate(PLAIN);
+
+    expect((await drawer(lead.id)).messages).toEqual([
+      { channel: "email", sendTo: null, sent: true, subject: null, text: "My own words" },
+      expect.objectContaining({ channel: "direct", sent: false, text: PLAIN }),
+      expect.objectContaining({ channel: "reply", sent: false, text: PLAIN }),
+    ]);
   });
 
   it("records the text of the template when the founder says that a lead was contacted", async () => {

@@ -62,7 +62,7 @@ function isNamedIn(text: string, name: string): boolean {
 }
 
 function isTheirLink(text: string): boolean {
-  const links = text.match(new RegExp(LINK, "giu")) ?? [];
+  const links = Array.from(text.matchAll(new RegExp(LINK, "giu")));
   return links.length === 1 && saysItIsTheirs(text, LINK);
 }
 

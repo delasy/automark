@@ -62,10 +62,10 @@ export const getLeadTool = defineTool({
       repositories.leadEvent.listByLeadId(lead.id),
     ]);
     const { person, ...summary } = describeLead(lead, grades);
-    const inUse = (await messagesInUseOf([lead], product)).get(lead.id);
-    const messages = describeMessages(lead, inUse?.messages ?? [], templates);
-    const bestChannel = inUse?.bestChannel ?? null;
-    const issue = lead.status === "ready" && messages.length === 0 ? inUse?.issue : null;
+    const inUseOf = await messagesInUseOf([lead], product);
+    const { bestChannel, issue: templateIssue, messages: inUse } = inUseOf(lead);
+    const messages = describeMessages(lead, inUse, templates);
+    const issue = lead.status === "ready" && messages.length === 0 ? templateIssue : null;
 
     return {
       ...(lead.status === "new" ? LEADS_IN_PREPARATION : { status: "found" }),

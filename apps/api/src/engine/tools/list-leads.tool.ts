@@ -67,11 +67,11 @@ interface Situation {
 
 function bestMessage(
   lead: LeadWithContext,
-  inUse: MessagesInUse | undefined,
+  { bestChannel, messages }: MessagesInUse,
   templates: readonly MessageTemplate[],
 ) {
-  const best = describeMessages(lead, inUse?.messages ?? [], templates).find(
-    ({ channel }) => channel === inUse?.bestChannel,
+  const best = describeMessages(lead, messages, templates).find(
+    ({ channel }) => channel === bestChannel,
   );
 
   return best === undefined
@@ -192,7 +192,7 @@ export const listLeadsTool = defineTool({
     }
 
     const page = leads.slice(0, limit);
-    const [pageGrades, inUse] = await Promise.all([
+    const [pageGrades, inUseOf] = await Promise.all([
       repositories.signalGrade.listByLeadIds(page.map(({ id }) => id)),
       messagesInUseOf(page, product),
     ]);
@@ -219,7 +219,7 @@ export const listLeadsTool = defineTool({
             topSignal === null
               ? null
               : describeSignal(topSignal, topGradeOf(lead, ownGrades), EXCERPT_MAX_LENGTH),
-          message: bestMessage(lead, inUse.get(lead.id), templates),
+          message: bestMessage(lead, inUseOf(lead), templates),
         };
       }),
       more: leads.length > limit,

@@ -1,6 +1,7 @@
 import type { Company, MessageChannel } from "@huglead/db";
+import type { TemplateVariable } from "@huglead/shared/constants";
 import type { TemplateIssueDto } from "@huglead/shared/dtos";
-import { fillTemplate, templateVariablesIn } from "@huglead/shared/utils";
+import { fillTemplate } from "@huglead/shared/utils";
 import { type LeadChannel, leadChannels } from "./channels.js";
 import { disclosureFor } from "./own-disclosure.js";
 import type { OwnTemplate } from "./own-template.js";
@@ -31,13 +32,26 @@ export function templateMessagesOf(
   { product, senderName, text: template }: OwnTemplate,
 ): TemplateMessages {
   const values = templateValuesOf(lead, company, senderName);
-  const missing = templateVariablesIn(template).filter((variable) => values[variable] === null);
+  const missing = new Set<TemplateVariable>();
+  const filled = fillTemplate(template, (variable) => {
+    const value = values[variable];
 
-  if (missing.length > 0) {
-    return { isDisclosureAdded: false, issue: { missing, tooLong: [] }, messages: [] };
+    if (value === null) {
+      missing.add(variable);
+      return "";
+    }
+
+    return value;
+  });
+
+  if (missing.size > 0) {
+    return {
+      isDisclosureAdded: false,
+      issue: { missing: [...missing], tooLong: [] },
+      messages: [],
+    };
   }
 
-  const filled = fillTemplate(template, (variable) => values[variable] ?? "");
   const disclosure = disclosureFor(
     fillTemplate(template, () => VALUE_PLACE),
     product,
@@ -57,7 +71,7 @@ export function templateMessagesOf(
       tooLong.length === 0
         ? null
         : {
-            missing,
+            missing: [],
             tooLong: tooLong.map(({ channel, maxLength, text }) => ({
               channel,
               length: text.length,
