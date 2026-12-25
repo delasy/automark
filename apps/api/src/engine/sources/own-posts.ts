@@ -5,7 +5,7 @@ import {
   ownTreg,
   unlessRefused,
 } from "../own-read.js";
-import { canonicalProfileUrl, isLinkedInPerson, removedProfilesOf } from "../person.js";
+import { isLinkedInPerson, removedProfilesOf } from "../person.js";
 import type { OwnSpec } from "../profile/own-searches.js";
 import type { PollResult } from "./adapter.js";
 import { readDuePosts } from "./due-posts.js";
@@ -26,9 +26,8 @@ export async function pollOwnPosts(
 ): Promise<Pick<PollResult, "cursor" | "signals">> {
   const { cursor, spec } = query;
   const { linkedinUrl, productId } = spec;
-  const profileUrl = canonicalProfileUrl(linkedinUrl) ?? linkedinUrl;
-  const isPersonal = isLinkedInPerson(profileUrl);
-  const isRemoved = isPersonal && (await removedProfilesOf([profileUrl])).has(profileUrl);
+  const isPersonal = isLinkedInPerson(linkedinUrl);
+  const isRemoved = isPersonal && (await removedProfilesOf([linkedinUrl])).has(linkedinUrl);
 
   if (isRemoved || !(await isAccountConfirmed(query))) {
     return { cursor, signals: [] };

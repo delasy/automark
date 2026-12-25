@@ -6,7 +6,7 @@ import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import { isAccountConfirmed, type OwnQuery, ownTreg, unlessRefused } from "../own-read.js";
 import type { OwnSpec } from "../profile/own-searches.js";
 import { usageRecorder } from "../usage.js";
-import { type TregClient, tregClient } from "../vendors/treg.js";
+import { type TregCaller, tregClient } from "../vendors/treg.js";
 import { usableItems } from "../vendors/vendor-answer.js";
 import type { NewSignal, PollResult } from "./adapter.js";
 import { ownExternalId } from "./engagement.js";
@@ -39,13 +39,13 @@ type FollowersSpec = Extract<SignalQuery["spec"], { type: "followers" }>;
 interface FollowersRead {
   cursor: string | null;
   toSignal: (follower: Follower, readAt: Date) => NewSignal;
-  treg: TregClient;
+  treg: TregCaller;
   xHandle: string;
 }
 
 type FollowersPoll = Pick<PollResult, "cursor" | "signals">;
 
-async function readNewestFollowers(treg: TregClient, xHandle: string): Promise<Follower[]> {
+async function readNewestFollowers(treg: TregCaller, xHandle: string): Promise<Follower[]> {
   try {
     const followers = await treg.request({
       endpoint: ENDPOINT,

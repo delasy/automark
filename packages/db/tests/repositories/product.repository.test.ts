@@ -315,6 +315,20 @@ describe("ProductRepository.saveProgress on D1", () => {
   });
 });
 
+describe("ProductRepository.saveMessageMode on D1", () => {
+  it("says whether the choice changed, and touches nothing else", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1");
+    const before = await readProduct("p_1");
+
+    await expect(products().saveMessageMode("p_1", "ai")).resolves.toBe(false);
+    await expect(products().saveMessageMode("p_1", "template")).resolves.toBe(true);
+    await expect(products().saveMessageMode("p_1", "template")).resolves.toBe(false);
+
+    await expect(readProduct("p_1")).resolves.toEqual({ ...before, messageMode: "template" });
+  });
+});
+
 describe("ProductRepository.saveOnboardingStep on D1", () => {
   it("moves an onboarding along without touching anything else, and never starts one", async () => {
     await seedOrganization(d1.client, "t_1");

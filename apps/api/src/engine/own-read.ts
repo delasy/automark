@@ -10,7 +10,7 @@ import { reservedTreg } from "./reserved-treg.js";
 import type { VendorSecret } from "./sources/registry.js";
 import type { ProviderUsageInput, RecordUsage } from "./usage.js";
 import { VendorError } from "./vendor-error.js";
-import { COST_MICROS_PER_USD, type TregClient } from "./vendors/treg.js";
+import { COST_MICROS_PER_USD, type TregCaller } from "./vendors/treg.js";
 
 export interface OwnQuery<Spec extends OwnSpec = OwnSpec> extends SignalQuery {
   spec: Spec;
@@ -54,12 +54,10 @@ export async function isAccountConfirmed(query: OwnQuery): Promise<boolean> {
   );
 }
 
-export function ownTreg(query: OwnQuery): TregClient {
+export function ownTreg(query: OwnQuery): TregCaller {
   const { id: queryId, nextRunAt, spec } = query;
-  let isReplay = false;
 
   return {
-    isReplay: () => isReplay,
     request: async (request) => {
       const { endpoint, item, maxCostUsd } = request;
       await requireKey("TREG_TOKEN");
@@ -78,9 +76,7 @@ export function ownTreg(query: OwnQuery): TregClient {
         throw ceilingError();
       }
 
-      const answer = await treg.request(request);
-      isReplay = treg.isReplay();
-      return answer;
+      return treg.request(request);
     },
   };
 }

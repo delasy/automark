@@ -1,13 +1,15 @@
 import {
-  type Lead,
   type LeadEvent,
   type LeadEventType,
   type LeadStatus,
+  type LeadWithContext,
   type MessageChannel,
   type RejectionCode,
   repositories,
 } from "@huglead/db";
+import { ownTemplateOf } from "./drafting/own-template.js";
 import { enqueue } from "./enqueue.js";
+import { isUsed, type MessagesInUse, messagesInUseOf } from "./lead-messages.js";
 
 const UPDATE_TRIES = 3;
 const AFTER_UPDATE = { delaySeconds: 10 };
@@ -40,6 +42,8 @@ export interface RecordedOutcome {
   status?: LeadStatus;
 }
 
+type Lead = LeadWithContext;
+
 function givenSent(lead: Lead, { channel, sentText }: Outcome) {
   return {
     ...(lead.sentChannel === null && channel !== undefined && { sentChannel: channel }),
@@ -47,11 +51,33 @@ function givenSent(lead: Lead, { channel, sentText }: Outcome) {
   };
 }
 
-function contactedWith(lead: Lead, { channel, sentText }: Outcome) {
-  const sentChannel = lead.sentChannel ?? channel ?? lead.channel;
-  const ourText = sentChannel === null ? undefined : lead.messages[sentChannel]?.text;
+async function messagesOf(lead: Lead): Promise<MessagesInUse> {
+  const product = await repositories.product.findById(lead.productId);
+  const inUseOf = await messagesInUseOf([lead], product);
 
-  return { sentChannel, sentText: lead.sentText ?? sentText ?? ourText };
+  return inUseOf(lead);
+}
+
+async function contactedWith(lead: Lead, { channel, sentText }: Outcome) {
+  const known = lead.sentText ?? sentText;
+  const given = lead.sentChannel ?? channel ?? null;
+
+  if (isUsed(lead) || (known !== undefined && given !== null)) {
+    return { sentChannel: given, sentText: known };
+  }
+
+  const inUse = await messagesOf(lead);
+  const sentChannel = given ?? inUse.bestChannel;
+  const ourText = inUse.messages.find((message) => message.channel === sentChannel)?.text;
+
+  return { sentChannel, sentText: known ?? ourText };
+}
+
+async function isWritten(lead: Lead): Promise<boolean> {
+  return (
+    Object.keys(lead.messages).length > 0 ||
+    (await ownTemplateOf(await repositories.product.findById(lead.productId))) !== null
+  );
 }
 
 function wasTakenBack(events: readonly LeadEvent[], later: readonly LeadEventType[]): boolean {
@@ -153,7 +179,11 @@ export async function recordOutcome(
             rejectionReason: note ?? null,
             ...givenSent(lead, entry),
           }
-        : { rejectionCode: null, rejectionReason: null, ...contactedWith(lead, entry) }),
+        : {
+            rejectionCode: null,
+            rejectionReason: null,
+            ...(await contactedWith(lead, entry)),
+          }),
     });
 
     if (moved) {
@@ -210,6 +240,14 @@ function latestOf(
   );
 }
 
+async function statusBefore(lead: Lead, before: StatusEvent | undefined): Promise<LeadStatus> {
+  if (before === undefined) {
+    return Object.keys(lead.messages).length === 0 ? "new" : "ready";
+  }
+
+  return before.type === "ready" && !(await isWritten(lead)) ? "new" : before.type;
+}
+
 interface UndoOptions {
   continuesWork?: boolean;
 }
@@ -232,8 +270,7 @@ export async function undoOutcome(
     const remaining = steps.filter((step) => step !== recorded);
     const before = remaining.at(-1);
     const wasSent = remaining.some(({ type }) => FORWARD_STEPS.includes(type));
-    const unsent = Object.keys(lead.messages).length === 0 ? "new" : "ready";
-    const status = before === undefined || before.type === "ready" ? unsent : before.type;
+    const status = await statusBefore(lead, before);
 
     if (recorded !== undefined) {
       await repositories.leadEvent.deleteById(recorded.id);

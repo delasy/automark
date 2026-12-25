@@ -49,6 +49,7 @@ export const productLimits = {
   keyFeatures: { ITEM_MAX_LENGTH: 160, MAX_ITEMS: 10 },
   keywords: { ITEM_MAX_LENGTH: 80, MAX_ITEMS: 10, MAX_WORDS: 8 },
   keywordSuggestions: { MAX_ITEMS: 40 },
+  messageTemplate: { MAX_LENGTH: 1000 },
   name: { MAX_LENGTH: 80 },
   offer: { MAX_LENGTH: 300 },
   painPoints: { ITEM_MAX_LENGTH: 160, MAX_ITEMS: 10 },

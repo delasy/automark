@@ -44,6 +44,13 @@ function follower(slug: string, data: object = {}) {
   };
 }
 
+function emptyAnswer(): Response {
+  return Response.json(
+    {},
+    { headers: { "X-Treg-Cost-Micro": "0", "X-Treg-Result-State": "empty" } },
+  );
+}
+
 function answerLevels(): void {
   routeFetch(`${API}.filters.levels?`, async () => Response.json({ levels: LEVELS }));
 }
@@ -243,8 +250,12 @@ describe("the followers of an own LinkedIn page on D1 (integration)", () => {
     },
   );
 
-  it("are asked for again the next day after a refusal that sold nothing", async () => {
-    answerSearch(() => Response.json({}, { status: httpStatus.PAYMENT_REQUIRED }));
+  it.each([
+    ["a refusal", Response.json({}, { status: httpStatus.PAYMENT_REQUIRED })],
+    ["an empty answer", emptyAnswer()],
+  ])("are asked for again the next day after %s that sold nothing", async (_case, answer) => {
+    routeFetch(`${API}.filters.levels?`, async () => emptyAnswer());
+    answerSearch(() => answer.clone());
     await poll(query);
     const searches = answerSearch();
 
@@ -285,6 +296,31 @@ describe("the followers of an own LinkedIn page on D1 (integration)", () => {
     expect(results).toHaveLength(2);
     expect((await storedQuery(query)).cursor).toContain('"job":null');
     await expect(bought()).resolves.toEqual([{ costMicros: 24_600, units: 1 }]);
+  });
+
+  it("keep the whole price when a finished job names no cost, and may be nobody", async () => {
+    answerSearch();
+    answerStatus("completed", null);
+    routeFetch(`${API}.job.results?jobID=${JOB}&limit=50&offset=0`, async () => emptyAnswer());
+    await poll(query);
+
+    await collect();
+
+    await expect(prisma.signal.count()).resolves.toBe(0);
+    await expect(bought()).resolves.toEqual([{ costMicros: 1_230_000, units: 0 }]);
+    expect((await storedQuery(query)).cursor).toContain('"round":1');
+  });
+
+  it("are given up a day later when the provider no longer knows the job", async () => {
+    answerSearch();
+    routeFetch(`${API}.job.status?jobID=${JOB}`, async () => emptyAnswer());
+    await poll(query);
+    await collect();
+    expect((await storedQuery(query)).cursor).toContain(JOB);
+
+    vi.setSystemTime(NOW.getTime() + time.ONE_DAY);
+    await collect();
+    expect((await storedQuery(query)).cursor).toContain('"job":null');
   });
 
   it.each([

@@ -24,6 +24,14 @@ export type {
 export { UpdateBillingAddressBodySchema } from "./billing.validator.js";
 export type { UpdateBillingAddressBody } from "./billing.validator.js";
 export { FILENAME_MAX_LENGTH, filenameSchema } from "./filename.validator.js";
+export {
+  PreviewMessageTemplateBodySchema,
+  SaveMessageStyleBodySchema,
+} from "./message-style.validator.js";
+export type {
+  PreviewMessageTemplateBody,
+  SaveMessageStyleBody,
+} from "./message-style.validator.js";
 export { SeedOrganizationSubscriptionE2eBodySchema } from "./organization-plan.validator.js";
 export type { SeedOrganizationSubscriptionE2eBody } from "./organization-plan.validator.js";
 export {

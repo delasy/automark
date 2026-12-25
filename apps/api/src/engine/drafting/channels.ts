@@ -1,4 +1,4 @@
-import type { LeadWithContext, MessageChannel } from "@huglead/db";
+import type { MessageChannel, Person, Signal } from "@huglead/db";
 import { EVENT_KINDS } from "../grading/lead-score.js";
 import { hasOwnWords } from "../sources/engagement.js";
 import { draftingConstants } from "./constants.js";
@@ -7,6 +7,12 @@ export interface LeadChannel {
   channel: MessageChannel;
   maxLength: number;
   sendTo: string | null;
+}
+
+interface ReachableLead {
+  person: Pick<Person, "email" | "profileUrl"> | null;
+  personKey: string;
+  topSignal: Pick<Signal, "externalId" | "kind" | "source" | "url"> | null;
 }
 
 const { directMaxLength, emailMaxLength, replyMaxLength, unaddressedDirectMaxLength } =
@@ -18,7 +24,7 @@ const PROFILE_SITES = [
   { prefix: "https://x.com/", maxLength: directMaxLength.x },
 ];
 
-function replyTo(signal: LeadWithContext["topSignal"]): LeadChannel | null {
+function replyTo(signal: ReachableLead["topSignal"]): LeadChannel | null {
   if (signal === null || signal.source === "web") {
     return null;
   }
@@ -44,11 +50,7 @@ function emailTo(address: string | null | undefined): LeadChannel | null {
   return address ? { channel: "email", maxLength: emailMaxLength, sendTo: address } : null;
 }
 
-export function leadChannels({
-  person,
-  personKey,
-  topSignal,
-}: Pick<LeadWithContext, "person" | "personKey" | "topSignal">): LeadChannel[] {
+export function leadChannels({ person, personKey, topSignal }: ReachableLead): LeadChannel[] {
   const channels = [
     replyTo(topSignal),
     directTo(person?.profileUrl) ?? directTo(personKey),

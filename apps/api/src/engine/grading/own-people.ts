@@ -28,7 +28,7 @@ function xProfile(handle: string | null): string | null {
 }
 
 function nameInProfile(profileUrl: string): string {
-  const slug = decodedUrl(profileUrl.split("/").at(-1) ?? "");
+  const slug = decodedUrl(profileUrl.slice(profileUrl.lastIndexOf("/") + 1));
   return slug.replace(SLUG_ID, "").replaceAll("-", " ");
 }
 

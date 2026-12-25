@@ -12,6 +12,7 @@ export type SettingsSectionId =
   | "general"
   | "goals"
   | "members"
+  | "messages"
   | "profile"
   | "signals"
   | "targeting";
@@ -84,6 +85,12 @@ const settingsGroups: ReadonlyArray<SettingsGroup> = [
         href: routes.organizationGoals,
         id: "goals",
         label: "Goals",
+      },
+      {
+        canOpen: canOpenAfterOnboarding,
+        href: routes.organizationMessages,
+        id: "messages",
+        label: "Messages",
       },
       {
         canOpen: canOpenAfterOnboarding,

@@ -3,7 +3,9 @@ import {
   type CompanyFacts,
   type CompanyIdentity,
   type LeadWithContext,
+  type Person,
   repositories,
+  type Signal,
   SignalKind,
   type SignalQuery,
 } from "@huglead/db";
@@ -50,7 +52,14 @@ interface PaidLookup {
 
 export type CompanyLookup = "asked_by_another_lead" | "named_by_another_lead" | "settled";
 
-type LeadCompanyFields = Pick<LeadWithContext, "person" | "personKey" | "topSignal">;
+interface LeadCompanyFields {
+  person: Pick<Person, "company" | "companyId"> | null;
+  personKey: string;
+  topSignal: Pick<
+    Signal,
+    "authorHeadline" | "companyDomain" | "companyName" | "kind" | "parentUrl"
+  > | null;
+}
 
 export const COMPANY_CLAIM_MS = time.FIVE_MINUTES;
 

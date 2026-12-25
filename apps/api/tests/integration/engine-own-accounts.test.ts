@@ -4,12 +4,20 @@ import assert from "node:assert/strict";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { engineConstants } from "../../src/engine/constants.js";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import { syncAccountsJob } from "../../src/engine/jobs/sync-accounts.job.js";
+import { signalSources } from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
+import { reportMessage } from "../../src/lib/error-reporting.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery } from "../helpers/engine-batch.js";
 import { poll, RETRIED, storedIds } from "../helpers/engine-poll.js";
-import { phraseQuery, resetEngine, storedQuery } from "../helpers/engine-source.js";
+import {
+  deliverQueryJobs,
+  phraseQuery,
+  resetEngine,
+  storedQuery,
+} from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 import {
   answerPeople,
@@ -33,11 +41,12 @@ type OwnAccounts = Prisma.ProductUncheckedCreateInput["ownAccounts"];
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
 const { monthlyMaxMicros, operation } = engineConstants.ownAccounts.reads;
-const COMPANY_PAGE = "https://www.linkedin.com/company/orbit";
-const PROFILE = "https://www.linkedin.com/in/robin";
+const COMPANY_PAGE = "https://linkedin.com/company/orbit";
+const PROFILE = "https://linkedin.com/in/robin";
 const COMPANY = { companyLinkedinUrl: COMPANY_PAGE, confirmed: ["companyLinkedinUrl"] };
 const PERSONAL = { personalLinkedinUrl: PROFILE, confirmed: ["personalLinkedinUrl"] };
 const X = { companyXHandle: "Orbit_HQ", confirmed: ["companyXHandle"] };
+const BOTH = { confirmed: ["companyLinkedinUrl", "companyXHandle"] };
 
 async function seedPaying(ownAccounts: OwnAccounts): Promise<Product> {
   const product = await seedUnpaid({ ownAccounts });
@@ -150,6 +159,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   env.SOCIALDATA_API_KEY = "socialdata-test-key";
   env.TREG_TOKEN = "treg-test-token";
+  vi.mocked(reportMessage).mockClear();
   await resetEngine();
   installFetchRoutes();
 });
@@ -211,6 +221,49 @@ describe("the searches of an organization's own accounts on D1 (integration)", (
     },
   );
 
+  it("wait for a product that is being rebuilt, and for nothing when it is gone", async () => {
+    const product = await seedPaying({ ...X, ...COMPANY });
+    await prisma.product.update({ where: { id: product.id }, data: { status: "building" } });
+
+    await sync(product);
+    await expect(liveSpecs(product)).resolves.toEqual([]);
+
+    await prisma.product.delete({ where: { id: product.id } });
+    await sync(product);
+    await expect(
+      syncAccountsJob({ type: "accounts.sync", productId: product.id }),
+    ).resolves.toBeUndefined();
+    expect(sentJobs).toEqual([]);
+  });
+
+  it.each([
+    ["own_posts", { ...COMPANY, confirmed: [] }, "https://treg.to/"],
+    ["own_page_followers", { ...COMPANY, confirmed: [] }, "https://treg.to/"],
+    ["own_mentions", { ...X, confirmed: [] }, "https://api.socialdata.tools/"],
+    ["own_followers", { ...X, confirmed: [] }, "https://treg.to/"],
+  ] as const)(
+    "ask no provider for %s without the account's confirmation or without a key",
+    async (type, unconfirmed, provider) => {
+      const { product, query } = await seedSearch({ ...X, ...COMPANY, ...BOTH }, type);
+      const requests = answerFetch(provider, () => Response.json({}));
+      const { ownAccounts } = product;
+
+      await prisma.product.update({
+        where: { id: product.id },
+        data: { ownAccounts: unconfirmed },
+      });
+      await expect(poll(query)).resolves.toBe("acknowledged");
+
+      await prisma.product.update({ where: { id: product.id }, data: { ownAccounts } });
+      env.TREG_TOKEN = undefined;
+      env.SOCIALDATA_API_KEY = undefined;
+      await expect(poll(query)).resolves.toBe("acknowledged");
+
+      expect(requests).toHaveLength(0);
+      await expect(spent(product)).resolves.toEqual([]);
+    },
+  );
+
   it.each([
     ["taken back", { ownAccounts: { companyLinkedinUrl: COMPANY_PAGE } }],
     ["of a product being rebuilt", { status: "building" }],
@@ -268,6 +321,17 @@ describe("posts on own LinkedIn accounts on D1 (integration)", () => {
     );
   });
 
+  it("are not read at all once the month's ceiling is reached", async () => {
+    const { product, query } = await seedSearch(COMPANY, "own_posts");
+    await spend(product, monthlyMaxMicros);
+    const pages = answerPosts("company", () => tregPage([post("71")]));
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    expect(pages).toHaveLength(0);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
+  });
+
   it("are read without an error only as far as the month's ceiling allows", async () => {
     const { product, query } = await seedSearch(COMPANY, "own_posts");
     await spend(await seedPaying({}), monthlyMaxMicros);
@@ -281,6 +345,31 @@ describe("posts on own LinkedIn accounts on D1 (integration)", () => {
     expect(pages[0]?.headers.get("x-treg-route-max-cost")).toBe("0.005");
     expect(comments).toHaveLength(0);
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
+  });
+
+  it.each([
+    { engagement: { comments: 0, likes: 0 }, read: [0, 0] },
+    { engagement: { comments: 0, likes: 2 }, read: [0, 1] },
+    { engagement: { comments: 1, likes: 0 }, read: [1, 0] },
+  ])("are asked only for the people a post has: $engagement", async ({ engagement, read }) => {
+    const { query } = await seedSearch(COMPANY, "own_posts");
+    answerPosts("company", () => tregPage([{ ...post("71"), engagement }]));
+    const comments = answerPeople("comments", "71", () => tregPage([]));
+    const reactions = answerPeople("reactions", "71", () => tregPage([]));
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    expect([comments.length, reactions.length]).toEqual(read);
+  });
+
+  it("start no job that could be collected", async () => {
+    const { product, query } = await seedSearch(COMPANY, "own_posts");
+    sentJobs.push({ type: "query.collect", queryId: query.id, externalRunId: "job-1" });
+
+    await deliverQueryJobs(signalSources);
+
+    await expect(spent(product)).resolves.toEqual([]);
+    expect(reportMessage).toHaveBeenCalledOnce();
   });
 
   it("keep the comments paid for when the ceiling refuses the reactions", async () => {
@@ -397,6 +486,17 @@ describe("own X accounts on D1 (integration)", () => {
 
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(requests).toHaveLength(0);
+  });
+
+  it("read no new followers once the month's ceiling is reached", async () => {
+    const { product, query } = await seedSearch(X, "own_followers");
+    await spend(product, monthlyMaxMicros);
+    const requests = answerFollowers(101);
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    expect(requests).toHaveLength(0);
+    await expect(storedQuery(query)).resolves.toMatchObject({ cursor: null, failureCount: 0 });
   });
 
   it("remember who follows at the first read, then find the new followers", async () => {

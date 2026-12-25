@@ -353,18 +353,19 @@ describe(MIGRATION, () => {
     );
 
     fc.assert(
-      fc.property(fc.array(name, { minLength: 1, maxLength: 5 }), (names) => {
-        db.close();
-        db = openDatabase();
-        const organizations = movedNames(names);
-        const slugs = organizations.map(({ slug }) => String(slug));
+      fc
+        .property(fc.array(name, { minLength: 1, maxLength: 5 }), (names) => {
+          const organizations = movedNames(names);
+          const slugs = organizations.map(({ slug }) => String(slug));
 
-        expect(organizations).toHaveLength(names.length);
-        expect(slugs.filter((slug) => !VALID_SLUG.test(slug))).toEqual([]);
-        expect(slugs.filter((slug) => reservedSlugs.includes(slug))).toEqual([]);
-        expect(new Set([...slugs, "acme"]).size).toBe(names.length + 1);
-        expect(organizations.filter((row) => !VALID_NAME.test(String(row.name)))).toEqual([]);
-      }),
+          expect(organizations).toHaveLength(names.length);
+          expect(slugs.filter((slug) => !VALID_SLUG.test(slug))).toEqual([]);
+          expect(slugs.filter((slug) => reservedSlugs.includes(slug))).toEqual([]);
+          expect(new Set([...slugs, "acme"]).size).toBe(names.length + 1);
+          expect(organizations.filter((row) => !VALID_NAME.test(String(row.name)))).toEqual([]);
+        })
+        .beforeEach(() => db.exec("BEGIN"))
+        .afterEach(() => db.exec("ROLLBACK")),
       { numRuns: 60 },
     );
   });

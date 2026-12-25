@@ -1,10 +1,30 @@
 import { textTerms } from "../fingerprint.js";
 
+interface StatedJob {
+  employer: string;
+  title: string;
+}
+
 function termSet(terms: string): ReadonlySet<string> {
   return new Set(terms.split(" "));
 }
 
+const BEFORE_WORDS = /^[^\p{L}\p{N}]+/u;
 const HEADLINE_SEPARATORS = /[|,·•\r\n]/;
+const JOB_TITLE_TERMS = termSet(
+  "account administrator advisor ai and architecture art assistant b2b backend brand business " +
+    "buyer channel client cloud co commercial communications community consultant content controller " +
+    "coordinator copywriter counsel creative creator customer data deputy development devops " +
+    "devrel digital editor enablement enterprise event events experience field finance financial " +
+    "founding frontend full fullstack general global go group hr human information " +
+    "infrastructure innovation inside insights it joint junior jr key learning legal lifecycle " +
+    "machine managing market media ml mobile national of office officer operating organic paid " +
+    "partnership partnerships people performance planner planning platform pr principal " +
+    "procurement producer program programme project qa quality regional relations reliability " +
+    "research resources revenue sales security senior seo site social software solutions sr " +
+    "stack staff strategic strategist strategy supply systems talent technical technology test " +
+    "the to transformation ui ux user visual web",
+);
 const NOT_STAFF_TERMS = termSet("ex former formerly previously prev looking trying using");
 const TITLE_TERMS = termSet(
   "founder cofounder owner partner president vp svp evp chief ceo cto coo cfo cmo cpo cro ciso " +
@@ -12,10 +32,10 @@ const TITLE_TERMS = termSet(
     "researcher specialist associate representative rep executive recruiter marketer writer " +
     "advocate intern ae sdr bdr csm pm",
 );
-const FUNCTION_TERMS = termSet(
-  "sales marketing product growth engineering design support success operations ops finance work " +
-    "works working now currently",
+const FUNCTION_NAMES = termSet(
+  "sales marketing product growth engineering design support success operations ops finance",
 );
+const FUNCTION_TERMS = new Set([...FUNCTION_NAMES, ...termSet("work works working now currently")]);
 const NO_JOB_TERMS = termSet(
   "about aspiring at coach coaching for help helping helps i mentor open retired seeking speaker student to we",
 );
@@ -90,15 +110,30 @@ function isEmployerName(name: readonly string[]): boolean {
   );
 }
 
-export function statedEmployer(headline: string | null): string | null {
-  const [first = null] = piecesOf(headline)
+function statedJobIn(headline: string | null): StatedJob | undefined {
+  const [first] = piecesOf(headline)
     .filter((piece) => hasNoneOf(textTerms(piece), NOT_STAFF_TERMS))
     .flatMap((piece) => {
       const { employer = "", job = "" } = JOB_AT_EMPLOYER.exec(piece)?.groups ?? {};
       const isStated = isStatedJob(textTerms(job)) && isEmployerName(textTerms(employer));
 
-      return isStated ? [employer] : [];
+      return isStated ? [{ employer, title: job }] : [];
     });
 
   return first;
+}
+
+export function statedEmployer(headline: string | null): string | null {
+  return statedJobIn(headline)?.employer ?? null;
+}
+
+function isTitleTerm(term: string): boolean {
+  return TITLE_TERMS.has(term) || JOB_TITLE_TERMS.has(term) || FUNCTION_NAMES.has(term);
+}
+
+export function statedJobTitle(headline: string | null): string | null {
+  const title = (statedJobIn(headline)?.title ?? "").replace(BEFORE_WORDS, "");
+  const terms = textTerms(title);
+
+  return terms.some((term) => TITLE_TERMS.has(term)) && terms.every(isTitleTerm) ? title : null;
 }

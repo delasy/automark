@@ -67,7 +67,7 @@ const JobStatusSchema = z.object({
 });
 const FollowerSchema = z.object({
   name: z.string().trim().min(1),
-  profileUrl: z.httpUrl(),
+  profileUrl: z.httpUrl().transform(canonicalProfileUrl).pipe(z.string()),
   title: OptionalTextSchema,
   companyName: OptionalTextSchema,
   location: OptionalTextSchema,
@@ -210,10 +210,7 @@ function toFollowerSignal(
   const { companyName, location, name, profileUrl } = follower;
 
   return {
-    externalId: ownExternalId(
-      `page_follow:${canonicalProfileUrl(profileUrl) ?? profileUrl}`,
-      productId,
-    ),
+    externalId: ownExternalId(`page_follow:${profileUrl}`, productId),
     kind: "engaging_own",
     url: profileUrl,
     authorName: name,

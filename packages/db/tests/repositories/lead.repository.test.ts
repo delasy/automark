@@ -369,6 +369,18 @@ describe("LeadRepository.takeWithoutMessage on D1", () => {
     await expect(take()).resolves.toEqual([]);
   });
 
+  it("leaves a ready lead to the founder's own template, but not one that isn't ready yet", async () => {
+    const untouched = { statusChangedAt: hoursAgo(2), updatedAt: hoursAgo(1) };
+    await seedOwnLead("l_ready", { ...untouched, status: "ready" });
+    await seedOwnLead("l_new", untouched);
+    await d1.client.product.update({ where: { id: "p_1" }, data: { messageMode: "template" } });
+    await d1.client.messageTemplate.create({
+      data: { ...OWNER, id: "m_1", channel: "direct", fixedText: "Hi", instructions: "", text: "" },
+    });
+
+    await expect(take()).resolves.toEqual(["l_new"]);
+  });
+
   it("waits as long again as the lead had waited at its last try, however old the lead is", async () => {
     const old = { createdAt: LONG_AGO, updatedAt: hoursAgo(8) };
     await seedOwnLead("l_due", { ...old, statusChangedAt: hoursAgo(16) });
@@ -379,6 +391,31 @@ describe("LeadRepository.takeWithoutMessage on D1", () => {
 });
 
 describe("LeadRepository reads on D1", () => {
+  it("lists a product's ready leads with their messages, best first", async () => {
+    await seedPerson(d1.client, "ada", { name: "Ada Invented" });
+    await seedOwnLead("l_low", { status: "ready", topScore: 60 });
+    await seedOwnLead("l_best", {
+      messages: DRAFT,
+      personId: "ada",
+      status: "ready",
+      topScore: 90,
+      topSignalId: "s_1",
+    });
+    await seedOwnLead("l_last", { status: "ready", topScore: 50 });
+    await seedOwnLead("l_sent", { status: "contacted", topScore: 99 });
+    const other = { organizationId: "t_2", productId: "p_2" };
+    await seedLead(d1.client, "l_other", other, { status: "ready", topScore: 99 });
+
+    const unsent = await leads().listUnsent({ limit: 2, productId: "p_1" });
+
+    expect(idsOf(unsent)).toEqual(["l_best", "l_low"]);
+    expect(unsent[0]).toMatchObject({
+      messages: DRAFT,
+      person: { name: "Ada Invented" },
+      topSignal: { source: expect.any(String) },
+    });
+  });
+
   it("pages through a product's leads of one status in the order of their ids", async () => {
     await seedPerson(d1.client, "ada", { name: "Ada Invented" });
     await seedOwnLead("l_b", { status: "hidden", personId: "ada", topSignalId: "s_1" });

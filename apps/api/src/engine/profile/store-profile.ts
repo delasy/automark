@@ -1,6 +1,6 @@
-import { isOnboarding, MessageChannel, type Product, repositories } from "@huglead/db";
+import { isOnboarding, type Product, repositories } from "@huglead/db";
 import { lookUpCompetitors, lookUpOwnPages } from "./competitors.js";
-import { type TemplateDraft, templateOrDefault } from "./message-templates.js";
+import { createTemplates } from "./message-templates.js";
 import { withFoundAccounts } from "./own-accounts.js";
 import { readSite } from "./read-site.js";
 import { isNamedAfterHost } from "./website.js";
@@ -24,20 +24,6 @@ export async function findBuilding(productId: string, startedAt?: string): Promi
   const isSameRun = startedAt === undefined || product?.updatedAt.toISOString() === startedAt;
 
   return product?.status === "building" && isSameRun ? product : null;
-}
-
-export async function createTemplates(
-  { id: productId, organizationId }: Product,
-  drafts?: Record<MessageChannel, TemplateDraft>,
-): Promise<void> {
-  await repositories.messageTemplate.createMissing(
-    Object.values(MessageChannel).map((channel) => ({
-      ...templateOrDefault(channel, drafts?.[channel]),
-      channel,
-      productId,
-      organizationId,
-    })),
-  );
 }
 
 async function companyProfile(

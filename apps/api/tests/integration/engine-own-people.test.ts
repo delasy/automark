@@ -54,6 +54,7 @@ beforeEach(async () => {
     name: "Nova Desk",
     ownAccounts: {
       companyLinkedinUrl: COMPANY_PAGE,
+      companyXHandle: "novadeskhq",
       personalLinkedinUrl: "https://www.linkedin.com/in/robin-example-1a2b",
     },
     url: "https://novadesk.example",
@@ -100,13 +101,14 @@ describe("people who are no new leads though they engaged, on D1 (integration)",
       reactionOf("Robin Example"),
       reactionOf("Robin Invented"),
       reactionOf("Sam Colleague", { authorHeadline: "Building Nova Desk" }),
+      reactionOf("Pat Colleague", { authorHeadline: "Support @novadeskhq" }),
       reactionOf("Kim Outsider"),
     );
 
     await expect(leadKeys()).resolves.toEqual([`${MEMBER_URL}Kim`]);
     await expect(
       prisma.signalGrade.count({ where: { filterReason: "own_company", productId: product.id } }),
-    ).resolves.toBe(4);
+    ).resolves.toBe(5);
   });
 
   it("are the leads it already has, under whichever address they are known", async () => {
@@ -117,6 +119,15 @@ describe("people who are no new leads though they engaged, on D1 (integration)",
         authorMemberUrl: `${MEMBER_URL}Kim`,
         authorName: "Kim Outsider",
         authorProfileUrl: vanity,
+        source: "linkedin",
+      },
+    });
+    await seedLead(product, {
+      lead: { personKey: "linkedin:pat-outsider", status: "contacted" },
+      person: { profileUrl: "https://linkedin.com/in/pat-outsider" },
+      signal: {
+        authorMemberUrl: `${MEMBER_URL}Pat`,
+        authorProfileUrl: "https://linkedin.com/in/pat-outsider",
         source: "linkedin",
       },
     });
@@ -133,16 +144,21 @@ describe("people who are no new leads though they engaged, on D1 (integration)",
 
     await grade(
       reactionOf("Kim Outsider"),
+      reactionOf("Pat Outsider"),
       reactionOf("Lee Outsider", { authorHeadline: "COO at Tern Labs" }),
     );
 
-    await expect(leadKeys()).resolves.toEqual([vanity, "https://x.com/lee"]);
+    await expect(leadKeys()).resolves.toEqual([
+      vanity,
+      "https://x.com/lee",
+      "linkedin:pat-outsider",
+    ]);
     await expect(storedLead(contacted.id)).resolves.toMatchObject({ status: "contacted" });
     await expect(storedLead(onX.id)).resolves.toMatchObject({ status: "rejected" });
     expect(sentJobs.filter(({ type }) => type === "lead.enrich")).toEqual([]);
 
     await grade(reactionOf("Lee Outsider", { authorHeadline: "COO at Heron" }));
-    await expect(leadKeys()).resolves.toHaveLength(3);
+    await expect(leadKeys()).resolves.toHaveLength(4);
   });
 
   it("are the people whose looked-up employer is the organization itself", async () => {

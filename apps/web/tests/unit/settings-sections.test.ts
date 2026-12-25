@@ -26,6 +26,7 @@ const FINDING_LEADS: [string, string[]] = [
     "Company profile",
     "Social accounts",
     "Goals",
+    "Messages",
     "Targeting",
     "Signals and keywords",
     "Competitors",

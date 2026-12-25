@@ -49,6 +49,7 @@ const LEAST_ROLE: Readonly<Record<string, Role>> = {
   [`GET ${ORGANIZATION_PATH}/leads/count`]: "member",
   [`GET ${ORGANIZATION_PATH}/leads/{leadId}`]: "member",
   [`GET ${ORGANIZATION_PATH}/members`]: "member",
+  [`GET ${ORGANIZATION_PATH}/messages`]: "member",
   [`GET ${ORGANIZATION_PATH}/preview`]: "owner",
   [`GET ${ORGANIZATION_PATH}/product`]: "member",
   [`GET ${ORGANIZATION_PATH}/subscription`]: "admin",
@@ -60,6 +61,7 @@ const LEAST_ROLE: Readonly<Record<string, Role>> = {
   [`POST ${ORGANIZATION_PATH}/leave`]: "member",
   [`POST ${ORGANIZATION_PATH}/logo`]: "admin",
   [`POST ${ORGANIZATION_PATH}/logo/presign`]: "admin",
+  [`POST ${ORGANIZATION_PATH}/messages/preview`]: "admin",
   [`POST ${ORGANIZATION_PATH}/preview`]: "owner",
   [`POST ${ORGANIZATION_PATH}/product/analysis`]: "owner",
   [`POST ${ORGANIZATION_PATH}/product/customer`]: "owner",
@@ -73,6 +75,7 @@ const LEAST_ROLE: Readonly<Record<string, Role>> = {
   [`PUT ${ORGANIZATION_PATH}/billing/address`]: "admin",
   [`PUT ${ORGANIZATION_PATH}/leads/{leadId}/rejection`]: "member",
   [`PUT ${ORGANIZATION_PATH}/leads/{leadId}/sent`]: "member",
+  [`PUT ${ORGANIZATION_PATH}/messages`]: "admin",
   [`PUT ${ORGANIZATION_PATH}/onboarding-step`]: "owner",
 };
 

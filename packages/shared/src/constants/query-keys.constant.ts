@@ -8,6 +8,8 @@ export const queryKeys = {
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
   lead: (organizationId: string, leadId: string) =>
     ["organizations", organizationId, "leads", "details", leadId] as const,
+  leadDetails: (organizationId: string) =>
+    ["organizations", organizationId, "leads", "details"] as const,
   leadList: (organizationId: string, status: LeadStatus | null, page: number) =>
     ["organizations", organizationId, "leads", "list", status, page] as const,
   leadLists: (organizationId: string) =>
@@ -16,6 +18,10 @@ export const queryKeys = {
     ["organizations", organizationId, "leads", "list", "preview"] as const,
   leadsWaiting: (organizationId: string) =>
     ["organizations", organizationId, "leads", "waiting"] as const,
+  messagePreview: (organizationId: string, text: string, leadId: string | null) =>
+    ["organizations", organizationId, "messages", "preview", text, leadId] as const,
+  messageStyle: (organizationId: string) =>
+    ["organizations", organizationId, "messages", "style"] as const,
   oauthClient: (clientId: string) => ["oauth-client", clientId] as const,
   onboardingState: (organizationId: string) =>
     ["organizations", organizationId, "onboarding"] as const,

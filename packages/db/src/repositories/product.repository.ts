@@ -1,4 +1,9 @@
-import type { BuyingEvent, OwnAccounts, ProductCompetitor } from "@huglead/storage-values";
+import type {
+  BuyingEvent,
+  MessageMode,
+  OwnAccounts,
+  ProductCompetitor,
+} from "@huglead/storage-values";
 import {
   BuyingEventSchema,
   OwnAccountsSchema,
@@ -232,6 +237,19 @@ export class ProductRepository {
       UPDATE "product" SET "onboardingStep" = ${step}
       WHERE "organizationId" = ${organizationId} AND "onboardingStep" IS NOT NULL
     `);
+  }
+
+  public async saveMessageMode(
+    id: string,
+    messageMode: MessageMode,
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const changed = await tx.$executeRaw(Prisma.sql`
+      UPDATE "product" SET "messageMode" = ${messageMode}
+      WHERE "id" = ${id} AND "messageMode" <> ${messageMode}
+    `);
+
+    return changed > 0;
   }
 
   public async updateIfUnchanged(

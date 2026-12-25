@@ -154,6 +154,10 @@ export const CampaignGoal = CampaignGoalSchema.enum;
 export const MessageToneSchema = z.enum(["professional", "conversational", "direct"]);
 export type MessageTone = z.infer<typeof MessageToneSchema>;
 
+export const MessageModeSchema = z.enum(["ai", "template"]);
+export type MessageMode = z.infer<typeof MessageModeSchema>;
+export const MessageMode = MessageModeSchema.enum;
+
 const accountShape = {
   companyLinkedinUrl: z.url().nullable().default(null),
   companyXHandle: XHandleSchema.nullable().default(null),

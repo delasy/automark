@@ -3,6 +3,7 @@ import {
   foundLeadStatuses,
   LeadMessagesSchema,
   LeadStatusSchema,
+  MessageMode,
   RejectionCodeSchema,
   SignalKind,
   SignalKindSchema,
@@ -80,6 +81,11 @@ interface LeadMove {
   to: LeadStatus;
 }
 
+interface UnsentLeadsInput {
+  limit: number;
+  productId: string;
+}
+
 interface WithoutMessageInput {
   limit: number;
   now: Date;
@@ -111,6 +117,41 @@ interface UpsertedLead {
 
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
+const unsentLead = {
+  id: true,
+  channel: true,
+  messages: true,
+  personKey: true,
+  person: {
+    select: {
+      company: true,
+      companyId: true,
+      email: true,
+      name: true,
+      profileUrl: true,
+      role: true,
+    },
+  },
+  topSignal: {
+    select: {
+      authorHandle: true,
+      authorHeadline: true,
+      authorName: true,
+      companyDomain: true,
+      companyName: true,
+      externalId: true,
+      kind: true,
+      parentUrl: true,
+      source: true,
+      url: true,
+    },
+  },
+} satisfies Prisma.LeadSelect;
+
+type UnsentLeadRow = Prisma.LeadGetPayload<{ select: typeof unsentLead }>;
+
+export type UnsentLead = Omit<UnsentLeadRow, "messages"> & Pick<Lead, "messages">;
+
 const StoredRejectionCodeSchema = RejectionCodeSchema.nullable();
 
 const WithoutMessageRowSchema = z.object({
@@ -129,6 +170,12 @@ const LeadTextRowSchema = z.object({
 export type LeadText = z.infer<typeof LeadTextRowSchema>;
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
+
+const usesOwnTemplateSql = Prisma.sql`EXISTS (
+  SELECT 1 FROM "product" p
+  JOIN "message_template" t ON t."productId" = p."id" AND t."fixedText" IS NOT NULL
+  WHERE p."id" = l."productId" AND p."messageMode" = ${MessageMode.template}
+)`;
 
 export function leadsInWindow({ createdBefore, createdSince, statuses }: LeadWindow) {
   return {
@@ -364,6 +411,20 @@ export class LeadRepository {
     return rows.map(toLead);
   }
 
+  public async listUnsent(
+    { limit, productId }: UnsentLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<UnsentLead[]> {
+    const rows = await tx.lead.findMany({
+      where: { productId, status: "ready" },
+      select: unsentLead,
+      orderBy: [{ topScore: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      take: limit,
+    });
+
+    return rows.map((row) => ({ ...row, messages: decodeMessages(row.messages) }));
+  }
+
   public async listFirstFound(
     { limit, productId }: FirstLeadsInput,
     tx: LeadRepositoryParams = this.prisma,
@@ -497,6 +558,7 @@ export class LeadRepository {
         SELECT l."id" FROM "lead" l
         JOIN "organization" o ON o."id" = l."organizationId" AND o."deletedAt" IS NULL
         WHERE l."status" IN ('new', 'ready') AND l."messages" = '{}' AND ${paysSql}
+          AND NOT (l."status" = 'ready' AND ${usesOwnTemplateSql})
           AND l."updatedAt" <= ${untouchedSince}
           AND unixepoch(${now}) - unixepoch(l."updatedAt")
             >= unixepoch(l."updatedAt") - unixepoch(l."statusChangedAt")
