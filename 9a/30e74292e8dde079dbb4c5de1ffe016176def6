@@ -1,0 +1,70 @@
+apps/api/tests/unit/engine/preview/preview-status.test.ts
+  s_c8ce0f90135e56::t_f06c41024e1427 5,116-132,134-137
+  s_c8ce0f90135e56::t_01e974b9bb7d9f 133
+  s_c8ce0f90135e56::t_7971793ae43415 138
+apps/api/src/engine/enrichment/lead-profile.ts
+  s_c8ce0f90135e56::t_215bc626001f75 1-17
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_215bc626001f75 496,498-508
+apps/web/tests/unit/onboarding-leads-step.test.ts
+  s_c8ce0f90135e56::t_0c3c52530ff4c0 30,38,112-117
+  s_c8ce0f90135e56::t_91632fd5de5bb3 118-119
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_c8ce0f90135e56::t_f06c41024e1427 390,395,397-401,403-405,420-429
+apps/web/src/hooks/useStartPreview.ts
+  s_c8ce0f90135e56::t_d26cffb907477d 6,25-28
+apps/web/src/lib/onboarding-steps.ts
+  s_c8ce0f90135e56::t_d26cffb907477d 66-76,129-132,144-147,170-173
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_f7efd9b6f80dc2 57-58
+  s_c8ce0f90135e56::t_215bc626001f75 297,300-301,303-304
+apps/web/src/components/organizations/OnboardingLeadsStep.tsx
+  s_c8ce0f90135e56::t_d26cffb907477d 26,57,171
+  s_c8ce0f90135e56::t_01e974b9bb7d9f 140
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_d26cffb907477d 8,16,112-117,120-126,128-131,133-135,234
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_d26cffb907477d 50-51,165-172,192,207-220
+  s_c8ce0f90135e56::t_e0f06698863efa 221
+apps/api/src/engine/preview/preview-status.ts
+  s_c8ce0f90135e56::t_215bc626001f75 1,21-39
+  s_c8ce0f90135e56::t_e27bc12ef1e4ee 40
+apps/api/tests/integration/engine-hidden-leads.test.ts
+  s_c8ce0f90135e56::t_f06c41024e1427 12,108-111,113,527-552
+  s_c8ce0f90135e56::t_37929569b398eb 553
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_0c3c52530ff4c0 536-540,551,556-559,596
+apps/web/tests/support/onboarding.ts
+  s_c8ce0f90135e56::t_0c3c52530ff4c0 74,79-81
+apps/api/src/engine/consumer.ts
+  s_c8ce0f90135e56::t_f7efd9b6f80dc2 19,22,57-64,75
+  s_c8ce0f90135e56::t_215bc626001f75 53-56,70
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_f7efd9b6f80dc2 77
+apps/api/src/services/lead-preview.service.ts
+  s_c8ce0f90135e56::t_215bc626001f75 3,13,17,30,38-45,49-52,56-57,96,98,111-114,129
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_215bc626001f75 4,10,23,35-36,82-108,122-123
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_f06c41024e1427 237-284
+apps/api/tests/integration/organization-lead-preview.test.ts
+  s_c8ce0f90135e56::t_f06c41024e1427 227,242-254,260-273,275,277-280,283-301
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_d26cffb907477d 130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a30e74292e8dde079dbb4c5de1ffe016176def6",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
