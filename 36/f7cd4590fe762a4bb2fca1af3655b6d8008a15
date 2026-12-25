@@ -1,0 +1,110 @@
+apps/api/src/engine/handlers.ts
+  s_c8ce0f90135e56::t_e77435d97cf64c 18
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 46
+  s_c8ce0f90135e56::t_de559396f401f6 37-40,42-45,47-52
+  s_c8ce0f90135e56::t_f49a8cf471ae03 41
+apps/api/scripts/compare-graders.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 57
+packages/db/src/repositories/signal-grade.repository.ts
+  s_c8ce0f90135e56::t_de559396f401f6 16,25-35,189-221
+  s_c8ce0f90135e56::t_a8a7317279d0bc 222
+apps/api/tests/integration/engine-rejected-searches.test.ts
+  s_c8ce0f90135e56::t_e77435d97cf64c 352-354,385-387
+  s_c8ce0f90135e56::t_5d8ff79403f000 1-5,7-308,310-351,355-384,388-389,391,394,401-404
+  s_c8ce0f90135e56::t_4955b41bf79d66 6,390,392-393,395-400
+  s_c8ce0f90135e56::t_c3f7849c3ef679 309
+apps/api/src/engine/jobs/grade-signals.job.ts
+  s_c8ce0f90135e56::t_de559396f401f6 11,13-20,36-40,43-46,81,89-96,105,110-113,126-127,132,170-173,175
+apps/api/src/engine/grading/lead-score.ts
+  s_c8ce0f90135e56::t_de559396f401f6 7
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 248,257-258,273
+  s_c8ce0f90135e56::t_4955b41bf79d66 251-254,272
+apps/api/src/engine/jobs/undo-rejection.job.ts
+  s_c8ce0f90135e56::t_4955b41bf79d66 38-39,41-42
+  s_c8ce0f90135e56::t_2a83fe0ea29216 1-6,48-62,98
+  s_c8ce0f90135e56::t_4897fe1448907a 7-8,10-37,40,43-47,63-97,99-117
+  s_c8ce0f90135e56::t_e77435d97cf64c 9
+apps/api/tests/unit/engine/enqueue.test.ts
+  s_c8ce0f90135e56::t_58837a9aa78fb5 33
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 423
+  s_c8ce0f90135e56::t_2d457d96338923 252-273
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_ee3a4f4270ce4a 6,310-408
+  s_c8ce0f90135e56::t_d5c3b011f40929 409-410
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_de559396f401f6 12-13,201-215,252
+apps/api/tests/unit/engine/consumer.test.ts
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 69
+apps/api/tests/unit/cron.test.ts
+  s_c8ce0f90135e56::t_f49a8cf471ae03 19,33,52,99
+packages/db/tests/repositories/person.repository.test.ts
+  s_c8ce0f90135e56::t_ee3a4f4270ce4a 49-60
+apps/api/src/engine/replace-searches.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 8,27-39,101-104,106,121,131-137,139,143-155,170,176-201
+apps/api/src/engine/grading/rejection-lessons.ts
+  s_c8ce0f90135e56::t_4955b41bf79d66 54-59,61,96-99
+  s_c8ce0f90135e56::t_f5dd1169376599 1-53,60,62-95,100-165
+apps/api/src/engine/grading/known-facts.ts
+  s_c8ce0f90135e56::t_f5dd1169376599 8-20,22-73,76-88,90-99,101-121
+  s_c8ce0f90135e56::t_e77435d97cf64c 1-7,89,100
+  s_c8ce0f90135e56::t_f49a8cf471ae03 21,74-75
+apps/api/src/engine/profile/plan-searches.ts
+  s_c8ce0f90135e56::t_e77435d97cf64c 10
+  s_c8ce0f90135e56::t_4897fe1448907a 28-34,73,86,126,129-143,172,189,237,239-241,248-249
+apps/api/src/cron.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 5-9,37-40
+apps/api/src/engine/grading/weigh-grades.ts
+  s_c8ce0f90135e56::t_e77435d97cf64c 19
+  s_c8ce0f90135e56::t_f5dd1169376599 1-18,20-40,42,44-59,63-64,66-68
+  s_c8ce0f90135e56::t_b4b70b6b0e61fb 41,43,60-62,65
+packages/db/src/repositories/person.repository.ts
+  s_c8ce0f90135e56::t_de559396f401f6 4,18,42-48
+  s_c8ce0f90135e56::t_fddd1fc4b849b6 49-50
+apps/api/tests/helpers/engine-messages.ts
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 27-31
+apps/api/tests/integration/engine-job-access.test.ts
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 36,82,105
+packages/db/src/repositories/product-query.repository.ts
+  s_c8ce0f90135e56::t_de559396f401f6 69-85,134-167,316-385
+  s_c8ce0f90135e56::t_aa251c7d0d5bb6 386
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_de559396f401f6 11,32,34,91-93,109,135-136,152-153
+apps/api/src/engine/job-access.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 82
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_c8ce0f90135e56::t_52fe05c80ea4fe 294-316,320-330
+  s_c8ce0f90135e56::t_e77435d97cf64c 317-319
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 113-122,159,232
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_c8ce0f90135e56::t_e77435d97cf64c 18,319-322,360,379-384
+  s_c8ce0f90135e56::t_58837a9aa78fb5 34,199-203,209,216-217,219
+  s_c8ce0f90135e56::t_97d4ddb8a65d15 1-17,19-33,35-198,204-208,210-215,218,225-318,323-332,348-359,361-378,385-440
+  s_c8ce0f90135e56::t_2a2796443bb06c 220-224
+  s_c8ce0f90135e56::t_4955b41bf79d66 333-347
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_f49a8cf471ae03 1,52-56,58,172-182
+  s_c8ce0f90135e56::t_8917eb6bbde6fb 45,47,134
+  s_c8ce0f90135e56::t_af75259a61fbc1 183-184
+apps/api/src/engine/messages.ts
+  s_c8ce0f90135e56::t_4897fe1448907a 26-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "36f7cd4590fe762a4bb2fca1af3655b6d8008a15",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
