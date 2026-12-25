@@ -1,0 +1,250 @@
+apps/api/src/engine/fingerprint.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 35-41
+apps/api/tests/recorded/signals-grade-stated-facts.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+apps/web/src/components/leads/LeadsEmptyState.tsx
+  s_c8ce0f90135e56::t_a19eadca6f0f28 10,20,66,68,76-80,83
+apps/api/src/engine/profile/change-tracking.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 10,20,82-87,208,212,216-219,233-237,243,247,265
+apps/api/tests/recorded/preview-plan-jobs.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-3
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-7,14,16,21,24,36,44-47,49-50,54-83,86-88,91-98,105,118-119,122-125,136-148,157,180,211
+apps/api/tests/recorded/profile-events-searches.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-4
+apps/api/src/engine/profile/plan-searches.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 11,24,99-100,191-194,199,247
+apps/api/src/engine/targeting/targets.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-33
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 204-228
+apps/api/tests/recorded/signals-grade.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+apps/api/tests/unit/engine/enqueue.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 33
+apps/api/tests/unit/engine/targeting/industries.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-96
+apps/api/src/engine/targeting/plain-key.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-11
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 14-15,32-33
+apps/api/tests/integration/engine-rejected-searches.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 202-216
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 32-33,36-37,221,225,231,236,241-242,250-251
+apps/api/tests/integration/engine-untargeted-product.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-470
+apps/web/tests/unit/leads-view.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 5,20,75-91,113-117
+  s_c8ce0f90135e56::t_1d1f14ebb0f436 118
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 3,52-63,276-289,302,325,353-369
+  s_c8ce0f90135e56::t_c434b6373d0765 370-371
+apps/api/src/engine/jobs/write-customer.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 11,41
+apps/api/src/engine/profile/searches.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 4,13,74-96
+  s_c8ce0f90135e56::t_ff8007c20195b4 97
+apps/api/src/engine/jobs/plan-events.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 18,56-70,91-106,109-110
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 12,148-149
+apps/api/src/engine/targeting/vendor-filters.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-134
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 163-179
+apps/api/tests/recorded/profile-events.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 4,14,45,188-241
+  s_c8ce0f90135e56::t_fdbd4098cc375e 242
+apps/web/src/lib/changed-leads.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 15-16,18
+apps/api/tests/recorded/profile-plan-searches.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-13
+apps/api/src/engine/jobs/apply-targeting.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-131
+packages/shared/src/constants/targeting.constant.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 22-50
+apps/api/tests/integration/engine-enrichment.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 61,217-229,396-411
+  s_c8ce0f90135e56::t_8b358041381332 412
+packages/shared/src/dtos/lead.dto.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 10
+apps/api/src/engine/grading/free-filters.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 2,7,29,178,180,186,251-254
+  s_c8ce0f90135e56::t_55e6aa3def4cbd 124-127,140
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 5-6,119,122-123,128-139,141,181-185
+apps/api/src/engine/targeting/exclusions.ts
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 2,7-12
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1,3-6,13-25
+apps/api/tests/recorded/preview-plan-searches.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-4
+apps/api/tests/recorded/rejected-plan.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+packages/db/prisma/schema/lead.prisma
+  s_c8ce0f90135e56::t_a19eadca6f0f28 46
+apps/api/tests/recorded/preview-plan.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+apps/web/src/lib/lead-labels.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 32,43
+packages/db/src/repositories/engine-access.repository.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 34-35
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 43
+packages/shared/src/constants/index.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 60
+apps/api/src/engine/targeting/company-name.ts
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 1-32
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 132-136
+  s_c8ce0f90135e56::t_55e6aa3def4cbd 144
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 5-6,16-17,123-128,157,208-213,227
+apps/api/tests/unit/engine/targeting/company-facts.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-76
+apps/api/src/engine/profile/write-customer.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 169
+apps/api/src/engine/targeting/countries.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-206
+apps/api/tests/unit/engine/targeting/exclusions.test.ts
+  s_c8ce0f90135e56::t_55e6aa3def4cbd 6-9
+  s_c8ce0f90135e56::t_c2d14c410a7da7 5,24,38-40,44-45,50-52,60-70,72,74,87,93-97
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-4,10-23,25-37,41-43,46-49,53-59,71,73,75-86,88-92,98-135
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 20,42-44,303-316,403-453,571-602
+  s_c8ce0f90135e56::t_a0ccd461da33cd 603
+packages/shared/tests/constants/targeting.constant.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 3,23-27
+  s_c8ce0f90135e56::t_563b425438d794 28-29
+apps/api/tests/unit/engine/consumer.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 71
+apps/web/src/components/leads/LeadMessages.tsx
+  s_c8ce0f90135e56::t_a19eadca6f0f28 3,17-27,35
+apps/api/src/engine/grading/known-facts.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 28
+apps/api/tests/recorded/profile-plan-jobs.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-7
+apps/api/src/engine/enrichment/people.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 6,29-34,94-98,120,175
+apps/api/tests/recorded/profile-plan.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1
+packages/storage-values/src/engine.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 50,54-57
+apps/api/tests/integration/engine-targeted-searches.test.ts
+  s_c8ce0f90135e56::t_c2d14c410a7da7 383,401,428,728-739,746-747,749,751
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-16,18-382,384-400,402-427,429-727,755-954
+  s_c8ce0f90135e56::t_9ffb11f71c0333 744,748,750,752-754
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 17,740-743,745
+packages/db/tests/repositories/lead-report.repository.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 98
+apps/api/tests/integration/organization-leads.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 59,240,244-245,261-264,510,741
+apps/api/tests/unit/engine/targeting/vendor-filters.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-99
+apps/api/src/engine/grading/rejection-lessons.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 9-11,71-89,99-103
+apps/api/src/engine/targeting/mismatch.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-87
+apps/api/src/routes/organization-leads-list.route.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 32-33
+apps/api/src/engine/jobs/rejection-changed.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 8,16,83-84
+apps/api/tests/helpers/engine-messages.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 23-32
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 23-30,54,376,700,987-1097
+apps/api/tests/recorded/rejected-plan-searches.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-13
+apps/api/tests/unit/engine/targeting/countries.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-190
+apps/api/src/engine/targeting/send-change.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-85
+apps/api/src/engine/profile/plan-events.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 4-11,29-30,78,89-98,112-120,125-127,136
+apps/api/src/engine/leads-found.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1,4
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 8,24-25,32,186,190,194,201,205-209,225-226,253,258-271,273-276
+apps/api/src/engine/targeting/hidden-leads.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-94
+apps/api/src/engine/profile/complete-competitors.ts
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 3,14
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-2,4-13,15-62
+apps/api/src/engine/handlers.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 14
+apps/api/src/engine/job-access.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 90
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 54-55,146
+apps/api/src/engine/tools/few-leads.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 56
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 16-20
+apps/api/src/engine/targeting/industries.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-740
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 3,240
+apps/api/tests/integration/engine-hidden-leads.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-700
+apps/api/src/engine/profile/keyword-searches.ts
+  s_c8ce0f90135e56::t_e50d5b8208fe0c 7,55-66,68
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-6,8-54,67,69-85
+apps/api/src/engine/targeting/company-facts.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-68
+apps/api/tests/helpers/targets.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-9
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 8,592-642
+  s_c8ce0f90135e56::t_8b3f53b48b5570 643
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 8,37,124,129-141,143,146-149,151-164,172-187
+  s_c8ce0f90135e56::t_c2d14c410a7da7 142,144-145,150,165-171
+  s_c8ce0f90135e56::t_1b7df8d4b32a69 188
+apps/api/tests/unit/engine/targeting/mismatch.test.ts
+  s_c8ce0f90135e56::t_c2d14c410a7da7 174-182
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-173,183-242
+apps/web/src/components/leads/LeadList.tsx
+  s_c8ce0f90135e56::t_a19eadca6f0f28 4,7-13,33,41-45,47-51,77,94,98-103,113-117
+packages/db/src/index.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 29
+apps/api/src/engine/tools/update-product.tool.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 6,46-47,55
+packages/db/src/repositories/lead-report.repository.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 105
+packages/db/tests/repositories/engine-access.repository.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 40-42
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 347,355,409
+apps/web/src/lib/legal-forms.ts
+  s_c8ce0f90135e56::t_b91dbb9e365dcd 1-3
+apps/web/src/lib/leads-view.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 3,48-49
+  s_c8ce0f90135e56::t_4bfd54c18ec537 50-51
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 243-291,293-314,463,481,487
+apps/web/tests/unit/changed-leads.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 88
+apps/api/tests/recorded/profile-events-vendor.txt
+  s_c8ce0f90135e56::t_a19eadca6f0f28 1-3
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 349-366,719
+apps/api/src/engine/messages.ts
+  s_c8ce0f90135e56::t_a19eadca6f0f28 26-35,43-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a87f374e8cd63cdcde2f784f619d74c0163b9bb1",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
