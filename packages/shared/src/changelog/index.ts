@@ -5,6 +5,7 @@ import { launchCheckEntry } from "./2026-12-24-launch-check.js";
 import { landingFirstLightEntry } from "./2026-12-25-landing-first-light.js";
 import { leadsPageEntry } from "./2026-12-25-leads-page.js";
 import { messageStyleEntry } from "./2026-12-25-message-style.js";
+import { moveMcpSubdomainEntry } from "./2026-12-25-move-mcp-subdomain.js";
 import { onboardingLeadPreviewEntry } from "./2026-12-25-onboarding-lead-preview.js";
 
 export interface ChangelogItem {
@@ -39,6 +40,7 @@ export const changelogItems: ChangelogItem[] = [
   onboardingLeadPreviewEntry,
   landingFirstLightEntry,
   messageStyleEntry,
+  moveMcpSubdomainEntry,
 ].sort(compareChangelogItemsDesc);
 
 export const changelogCards: ChangelogCard[] = changelogItems

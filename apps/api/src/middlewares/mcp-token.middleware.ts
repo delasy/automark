@@ -12,7 +12,7 @@ import { withErrorScope } from "../lib/error-reporting.js";
 import { factory, type AppEnv } from "../lib/factory.js";
 
 const ISSUER = `${env.BASE_URL}${oauthServer.ISSUER_PATH}`;
-const UNKNOWN_USER_CHALLENGE = `Bearer error="invalid_token", resource_metadata="${env.BASE_URL}${oauthServer.RESOURCE_METADATA_PATH}"`;
+const UNKNOWN_USER_CHALLENGE = `Bearer error="invalid_token", resource_metadata="${env.MCP_BASE_URL}${oauthServer.RESOURCE_METADATA_PATH}"`;
 
 const TokenClaimsSchema = z.object({ sub: z.string(), azp: z.string(), iat: z.number() });
 

@@ -1,1 +1,1 @@
-export const MCP_URL = "https://api.huglead.com/mcp";
+export const MCP_URL = "https://mcp.huglead.com/mcp";

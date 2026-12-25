@@ -34,6 +34,7 @@ export interface OauthClientOptions {
   apiOrigin: string;
   webOrigin: string;
   namesResource?: boolean;
+  resource?: string;
 }
 
 export interface AuthorizeRequest {
@@ -70,8 +71,8 @@ export function oauthTestClient({
   apiOrigin,
   webOrigin,
   namesResource = true,
+  resource = `${apiOrigin}/mcp`,
 }: OauthClientOptions) {
-  const resource = `${apiOrigin}/mcp`;
   const resourceParams: Record<string, string> = namesResource ? { resource } : {};
 
   async function signUp(emailDomain: string): Promise<Person> {
