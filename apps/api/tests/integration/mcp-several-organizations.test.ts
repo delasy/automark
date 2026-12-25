@@ -250,6 +250,15 @@ describe("a person with two organizations, at every tool (integration)", () => {
     }
   });
 
+  it("finds nothing for a product or lead that does not exist", async () => {
+    const product = { ...acme.product, id: randomUUID() };
+    const inputs = toolInputs({ ...acme, leadId: randomUUID(), product });
+
+    for (const name of NAMING_AN_ID) {
+      expect([name, await reply(name, inputs[name])]).toEqual([name, NOT_FOUND]);
+    }
+  });
+
   it("asks which organization is meant when nothing tells, and does nothing", async () => {
     const before = await allRows();
     const asking = [...NAMING_A_PRODUCT, ...NAMING_NOTHING].filter(
