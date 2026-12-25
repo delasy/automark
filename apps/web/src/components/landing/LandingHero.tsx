@@ -1,50 +1,65 @@
 import { routes } from "@huglead/shared/constants";
 import { Button, cn, Heading, Text } from "@huglead/ui";
-import { LANDING_COPY, SIGNUP_CTA_LABEL } from "../../content/marketing-copy";
+import { LANDING_COPY } from "../../content/marketing-copy";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
-import { marketingHeadingClassName } from "../marketing/marketing-type.constant";
+import { brandDescription, brandHeadline } from "../../lib/brand";
+import { ConnectMenu } from "./ConnectMenu";
+import { LandingHeroBackdrop } from "./LandingHeroBackdrop";
+import { LandingHeroLead } from "./LandingHeroLead";
 
 export function LandingHero() {
   return (
-    <section className="flex flex-col items-center pt-9 pb-9 md:pt-14.5 md:pb-14">
-      <Heading
-        className={cn(
-          marketingHeadingClassName(36, 66),
-          "max-w-225 text-center tracking-hero text-balance lg:text-wrap",
-        )}
-        level={1}
-      >
-        {LANDING_COPY.heading}
-      </Heading>
+    <section className="relative isolate z-1 flex min-h-242 flex-col sm:min-h-225">
+      <LandingHeroBackdrop />
 
-      <Text
+      <div
         className={cn(
-          "mt-4 max-w-165 text-center text-lead-sm/6.25 tracking-snug text-pretty text-fg-soft",
-          "md:mt-5 md:text-lg/6.75 lg:text-wrap",
+          "relative z-1 flex grow flex-col items-center px-5 pt-23 pb-12 text-center lg:pt-26",
         )}
       >
-        {LANDING_COPY.intro}
-      </Text>
+        <Text
+          as="span"
+          className={cn(
+            "flex h-8 shrink-0 items-center rounded-full bg-white/50 px-3.5 text-label/5 font-medium",
+            "text-landing-fg-badge inset-ring inset-ring-white/55",
+          )}
+        >
+          {LANDING_COPY.badge}
+        </Text>
 
-      <div className="mt-6 flex w-full flex-wrap justify-center gap-2.5 md:mt-7">
-        <Button
-          className="max-sm:flex-1 sm:px-6"
-          href={routes.signup}
-          size="lg"
-          {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
+        <Heading
+          className={cn(
+            "mt-4.5 max-w-240 font-landing-light text-landing-hero font-light",
+            "tracking-landing-hero text-pretty min-[26rem]:max-xl:text-balance sm:mt-5.5",
+          )}
+          level={1}
         >
-          {SIGNUP_CTA_LABEL}
-        </Button>
-        <Button
-          className="max-sm:flex-1 sm:px-5.5"
-          color="neutral"
-          href={routes.connect}
-          size="lg"
-          variant="outline"
+          {brandHeadline}
+        </Heading>
+
+        <Text
+          className={cn(
+            "mt-4 max-w-165 text-lead/6.25 tracking-landing-copy text-pretty text-landing-fg-sky",
+            "sm:mt-5 sm:text-lg/6.75 sm:max-md:text-balance",
+          )}
         >
-          {LANDING_COPY.connectLabel}
-        </Button>
+          {brandDescription}
+        </Text>
+
+        <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row">
+          <Button
+            href={routes.signup}
+            size="marketing"
+            variant="marketing"
+            {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_hero" })}
+          >
+            {LANDING_COPY.signupLabel}
+          </Button>
+          <ConnectMenu />
+        </div>
       </div>
+
+      <LandingHeroLead />
     </section>
   );
 }

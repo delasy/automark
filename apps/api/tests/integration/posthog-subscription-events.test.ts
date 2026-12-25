@@ -69,7 +69,7 @@ interface CatalogPrice {
 const planPrice: CatalogPrice = {
   id: PLAN_PRICE_ID,
   customData: { lookup_key: "organization_month" },
-  unitPrice: { amount: "10000", currencyCode: "USD" },
+  unitPrice: { amount: "9900", currencyCode: "USD" },
   billingCycle: { interval: "month", frequency: 1 },
   trialPeriod: null,
   quantity: { minimum: 1, maximum: 1 },
