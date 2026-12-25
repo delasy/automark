@@ -1,0 +1,25 @@
+.github/PULL_REQUEST_TEMPLATE.md
+  s_01dfcd5bbb5e47::t_4c7ef8576f63f0 9
+CONTRIBUTING.md
+  s_01dfcd5bbb5e47::t_c86629a10430e5 24,27-28
+  s_01dfcd5bbb5e47::t_4c7ef8576f63f0 9-10,22-23,25-26,29-32
+  s_01dfcd5bbb5e47::t_6554769f00b282 33
+ICLA.md
+  s_01dfcd5bbb5e47::t_4c7ef8576f63f0 3,7,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb9dfd8c0000e80c454f0bd5d41b41057827e19c",
+  "prompts": {},
+  "sessions": {
+    "s_01dfcd5bbb5e47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "631daf98-274f-47d2-88ef-6234e8c19a4b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
