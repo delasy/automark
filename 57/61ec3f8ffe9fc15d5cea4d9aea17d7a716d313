@@ -9,6 +9,10 @@ scripts/tf-apply.sh
   s_01dfcd5bbb5e47::t_db619de781905b 4
 packages/iac/modules/github-actions/variables.tf
   s_01dfcd5bbb5e47::t_db619de781905b 21
+CCLA.md
+  s_01dfcd5bbb5e47::t_54aea2dfd92c35 100
+ICLA.md
+  s_01dfcd5bbb5e47::t_c1034a1392f834 102
 ---
 {
   "schema_version": "authorship/3.0.0",
