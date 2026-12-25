@@ -244,11 +244,12 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
   });
 
   it.each([
-    { pages: "two pages have its name", names: ["Orbit", "ORBIT Inc"] },
-    { pages: "no page has its name", names: ["Orbit Studio"] },
+    { pages: "two pages have its name", names: ["Orbit", "ORBIT Inc"], sameName: 2 },
+    { pages: "no page has its name", names: ["Orbit Studio"], sameName: 0 },
   ])(
     "leaves an employer known by name unknown when $pages, a repeat is free",
-    async ({ names }) => {
+    async ({ names, sameName }) => {
+      const log = vi.spyOn(console, "log");
       answerPerson({ name: "Orbit" });
       const searches = answerPages("Orbit", names);
       const lookups = answerCompany();
@@ -259,6 +260,14 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
 
       const keys = searches.map(({ headers }) => headers.get("Idempotency-Key"));
       expect(keys).toEqual([expect.any(String), keys[0]]);
+      expect(log).toHaveBeenCalledWith(
+        JSON.stringify({
+          message: "company_name_unclear",
+          productId: product.id,
+          pages: names.length,
+          sameName,
+        }),
+      );
       expect(lookups).toEqual([]);
       await expect(prisma.company.count()).resolves.toBe(0);
       await expect(prisma.providerUsage.count({ where: { operation: OPERATION } })).resolves.toBe(

@@ -300,7 +300,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     await deliverDraft(lead.id);
 
     expect(calls[1]?.input.channels).toMatchObject([
-      { channel: "reply", problems: [expect.stringContaining("behind it")] },
+      { channel: "reply", problems: [expect.stringContaining("it is yours")] },
     ]);
     await expect(storedLead(lead.id)).resolves.toMatchObject({
       status: "ready",

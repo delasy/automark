@@ -20,7 +20,7 @@ function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): 
       return "Tell the founder that the message is still being written, and call get_lead again in a minute. When it takes longer, Huglead keeps trying by itself, so check back later.";
     case "ready":
       return bestChannel === undefined
-        ? "Write the message yourself: short, about what this person said, and with no link. Follow the product's template from get_templates when it is in use, and say in a public reply that names the product that the founder is behind it. Show it to the founder before sending."
+        ? "Write the message yourself: short, about what this person said, and with no link. Follow the product's template from get_templates when it is in use, and say in a public reply that names the product that it is the founder's own. Show it to the founder before sending."
         : `Show the founder the lead and its first message, and call get_playbook with the topic ${bestChannel} for how to send it.`;
     case "contacted":
     case "replied":
