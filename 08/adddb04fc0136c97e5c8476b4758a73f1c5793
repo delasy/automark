@@ -1,0 +1,69 @@
+apps/web/src/app/(public)/page.tsx
+  s_057521c6df777f::t_138e5d228e57de 7-9,11,25-30,32-34
+apps/web/src/app/landing.css
+  s_057521c6df777f::t_8733c420668d9c 11-14,21,24,27-29,31-33,40,46,54-61,89-95,101-115,137-240,290-310
+apps/web/src/components/landing/LandingAvatar.tsx
+  s_057521c6df777f::t_494d8f3a2f5061 1,3-6,8-9,11-20
+apps/web/src/components/landing/LandingCables.tsx
+  s_057521c6df777f::t_2ee4eb5cee23f1 1-115
+apps/web/src/components/landing/LandingChannelIcon.tsx
+  s_057521c6df777f::t_a1bde66bf65848 1-24
+apps/web/src/components/landing/LandingHeader.tsx
+  s_057521c6df777f::t_b23d49af02f3e0 11,34-35,55-58,79,83-89,99,104,108-116,124-128,145-146,156,160,162-166,169-173,178,187-236
+apps/web/src/components/landing/LandingHeaderGlass.tsx
+  s_057521c6df777f::t_070fb2a01adfb2 1-51
+apps/web/src/components/landing/LandingLeadHeader.tsx
+  s_057521c6df777f::t_7be742ae6788b1 1-51
+apps/web/src/components/landing/LandingMeter.tsx
+  s_057521c6df777f::t_ef5f2e94495768 1-22
+apps/web/src/components/landing/LandingOutreach.tsx
+  s_057521c6df777f::t_a9210c54ccae76 1-141
+apps/web/src/components/landing/LandingScoring.tsx
+  s_057521c6df777f::t_f1affddddbe2dd 1-241
+apps/web/src/components/landing/LandingSetup.tsx
+  s_057521c6df777f::t_a6c702ff4d9150 1-144
+apps/web/src/components/landing/LandingSetupPanels.tsx
+  s_057521c6df777f::t_ff43d6a1bc51a4 1-222
+apps/web/src/components/landing/LandingSignals.tsx
+  s_057521c6df777f::t_5784102fca3bad 2-14,16-19,21-22,24-41,43-44,46-49,51-54,58-59,62,64-65,67-68,72-75,78,81-82,85,87-114,117-118
+apps/web/src/components/landing/LandingTile.tsx
+  s_057521c6df777f::t_f818fc93a4a8bb 3-4,10,15,17,22-25,31-33
+apps/web/src/components/landing/LandingTyped.tsx
+  s_057521c6df777f::t_0012be8e0ff8ff 1-21
+apps/web/src/components/landing/LandingValue.tsx
+  s_057521c6df777f::t_2da273e54fa8d1 1-31,34-46,48-49,52-60,62-64,67-69,71-73
+apps/web/src/content/connect-assistants.ts
+  s_057521c6df777f::t_4e01cabb175f02 26-30,38
+apps/web/src/content/marketing-copy.ts
+  s_057521c6df777f::t_26898361cee56b 21-33,35-38,41-55,57-98,100-104,107-111,114-118,122-174,177-195
+apps/web/tests/landing.spec.ts
+  s_057521c6df777f::t_60cf9be71bd188 24-25,29,222
+packages/shared/src/constants/analytics.constant.ts
+  s_057521c6df777f::t_9454afb690f55f 43
+packages/ui/src/components/RedditLogo.tsx
+  s_057521c6df777f::t_431915882db21f 1-18
+packages/ui/src/components/XLogo.tsx
+  s_057521c6df777f::t_de3718d5d8f0a1 1-18
+packages/ui/src/index.ts
+  s_057521c6df777f::t_d5d00bb5bbb87f 24,29
+packages/ui/src/utils.ts
+  s_057521c6df777f::t_84ed1fc3e14dd3 40-42,65-71,103-105
+packages/ui/tests/utils.test.ts
+  s_057521c6df777f::t_8ead5b1c58998b 34-36,54-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "08adddb04fc0136c97e5c8476b4758a73f1c5793",
+  "prompts": {},
+  "sessions": {
+    "s_057521c6df777f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c7fa953-62eb-4978-8361-e1a3f62de557",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
