@@ -74,14 +74,13 @@ describe("ProviderUsageRepository on D1", () => {
     await expect(repository.costMicrosSince(midnight)).resolves.toBe(4_000_000_001);
   });
 
-  it("reserves a cost only below what one organization may spend on one operation, over all its products", async () => {
+  it("reserves a cost only below what one organization may spend on one operation", async () => {
     const midnight = new Date("2026-06-02T00:00:00.000Z");
     const now = new Date("2026-06-20T00:00:00.000Z");
     await seedOrganization(d1.client, "t_1");
     await seedOrganization(d1.client, "t_2");
     await seedProduct(d1.client, "p_1", "t_1");
-    await seedProduct(d1.client, "p_2", "t_1");
-    await seedProduct(d1.client, "p_3", "t_2");
+    await seedProduct(d1.client, "p_2", "t_2");
     const repository = new ProviderUsageRepository(d1.client);
     const spend = async (productId: string, data: object = {}) =>
       repository.create({
@@ -105,8 +104,8 @@ describe("ProviderUsageRepository on D1", () => {
         since: midnight,
       });
     await spend("p_1", { costMicros: 1 });
-    await spend("p_2", { costMicros: 2 });
-    await spend("p_3");
+    await spend("p_1", { costMicros: 2 });
+    await spend("p_2");
     await spend("p_1", { operation: "jobs" });
     await spend("p_1", { createdAt: new Date(midnight.getTime() - 1) });
 

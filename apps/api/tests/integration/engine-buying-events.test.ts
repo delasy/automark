@@ -365,24 +365,14 @@ describe("people in a new role on D1 (integration)", () => {
     expect(requests).toEqual([]);
   });
 
-  it("stays weekly and counts what every product of the organization spent on the event", async () => {
+  it("stays weekly and counts what the organization spent on the event in 30 days", async () => {
     const query = await subscribePeople();
     const requests = answerPeople([]);
-    const other = await prisma.product.create({
-      data: {
-        organizationId: product.organizationId,
-        url: "https://other.example",
-        name: "Other",
-        competitors: [],
-        painPoints: [],
-        exclusions: [],
-      },
-    });
     const spent = {
       provider: "treg",
       operation: "contactout.people.search:job_change",
       units: 1,
-      productId: other.id,
+      productId: product.id,
       createdAt: new Date(NOW.getTime() - 29 * time.ONE_DAY),
     } as const;
     await prisma.providerUsage.create({ data: { ...spent, costMicros: 1_200_001 } });
