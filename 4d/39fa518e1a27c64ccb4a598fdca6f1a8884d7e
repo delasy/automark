@@ -1,0 +1,48 @@
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_e85b002d083709 1-292
+packages/db/src/repositories/person.repository.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 10-11
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_cbb0bce15dda83 1-218
+  s_c8ce0f90135e56::t_1ef7f08d3d5de0 219-222
+apps/api/src/engine/vendors/treg.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 33,96,107
+apps/api/src/engine/reserved-treg.ts
+  s_c8ce0f90135e56::t_c3ebf021f229f0 1-64
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 4,32,60-65
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_c8ce0f90135e56::t_cbb0bce15dda83 8,22,48-52,61,134-138,143,192-194,198,216-219
+  s_c8ce0f90135e56::t_255436b738cd7e 220-221
+apps/api/src/engine/event-read.ts
+  s_c8ce0f90135e56::t_c3ebf021f229f0 3-4,23,31-33,36,39
+packages/db/tests/repositories/company.repository.test.ts
+  s_c8ce0f90135e56::t_e85b002d083709 1-105
+apps/api/tests/integration/engine-enrichment.test.ts
+  s_c8ce0f90135e56::t_8d4492f0bade16 537-543
+  s_c8ce0f90135e56::t_2019bf47a8394f 175-177
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 7,14
+apps/api/src/engine/enrichment/people.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 5,13,74-77,161
+packages/db/src/repositories/company.repository.ts
+  s_c8ce0f90135e56::t_aed446d308a5b7 1-115
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_c3ebf021f229f0 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d39fa518e1a27c64ccb4a598fdca6f1a8884d7e",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
