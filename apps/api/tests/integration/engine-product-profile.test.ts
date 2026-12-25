@@ -684,23 +684,23 @@ describe("building a profile on D1 (integration)", () => {
     ).resolves.toBe(0);
   });
 
-  it("keeps a name the user typed, with and without a website", async () => {
+  it.each([
+    { site: "with a website", columns: { url: WEBSITE } },
+    { site: "without a website", columns: { description: DESCRIPTION } },
+  ])("keeps a name the user typed, $site", async ({ columns }) => {
     answerScrape(acmePage);
     answerModel({ ...acmeProfile, competitors: [] });
-    await setProduct();
-    await seedProduct({ description: DESCRIPTION });
+    const productId = await seedProduct(columns);
     await changeProducts(organization, { name: "Studio Ledger" });
-    const products = await storedProducts(organization);
-    sentJobs.splice(
-      0,
-      Infinity,
-      ...products.map(({ id }) => ({ type: "profile.build" as const, productId: id })),
-    );
+    sentJobs.push({ type: "profile.build", productId });
 
-    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged", "acknowledged"]);
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
-    const built = { status: "ready", name: "Studio Ledger", offer: acmeProfile.offer };
-    await expect(storedProducts(organization)).resolves.toMatchObject([built, built]);
+    await expect(storedProduct()).resolves.toMatchObject({
+      status: "ready",
+      name: "Studio Ledger",
+      offer: acmeProfile.offer,
+    });
   });
 
   it("keeps a profile the user typed, and gives it templates and searches", async () => {

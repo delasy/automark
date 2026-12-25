@@ -80,7 +80,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.providerUsage.deleteMany({ where: { operation } });
   await prisma.signalQuery.deleteMany({ where: { id: queryId } });
-  await prisma.organization.deleteMany({ where: { id: organizationId } });
+  await prisma.organization.deleteMany({
+    where: { slug: { in: [organizationId, `vendor-usage-deleted-${tag}`] } },
+  });
   await prisma.$disconnect();
 });
 
@@ -127,7 +129,13 @@ describe("vendor usage on D1 (integration)", () => {
 
   it("stores what a call cost when its product is deleted before the call ends", async () => {
     const { id } = await prisma.product.create({
-      data: { organizationId, name: "Deleted", competitors: [], painPoints: [], exclusions: [] },
+      data: {
+        organization: { create: { name: "Deleted", slug: `vendor-usage-deleted-${tag}` } },
+        name: "Deleted",
+        competitors: [],
+        painPoints: [],
+        exclusions: [],
+      },
     });
     routeFetch(SCRAPE_URL, async () => {
       await prisma.product.delete({ where: { id } });
