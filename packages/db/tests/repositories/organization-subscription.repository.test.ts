@@ -26,7 +26,7 @@ async function seedSubscription(
     data: {
       id: `sub_${organizationId}`,
       organizationId,
-      plan: "team",
+      plan: "organization",
       status: "active",
       paddleSubscriptionId: `paddle_${organizationId}`,
       ...data,
@@ -53,7 +53,7 @@ describe("OrganizationSubscriptionRepository on D1", () => {
     await expect(
       subscriptions().create({
         organizationId: "t_1",
-        plan: "team",
+        plan: "organization",
         status: "active",
         paddleSubscriptionId: "paddle_2",
       }),
@@ -67,8 +67,10 @@ describe("OrganizationSubscriptionRepository on D1", () => {
     await expect(subscriptions().findByOrganizationId("t_1")).resolves.toEqual(created);
     await expect(subscriptions().findByPaddleSubscriptionId("paddle_1")).resolves.toEqual(created);
     await expect(subscriptions().findByOrganizationId("t_none")).resolves.toBeNull();
-    await expect(subscriptions().update(created.id, { plan: "team" })).resolves.toMatchObject({
-      plan: "team",
+    await expect(
+      subscriptions().update(created.id, { plan: "organization" }),
+    ).resolves.toMatchObject({
+      plan: "organization",
     });
   });
 
@@ -164,8 +166,8 @@ describe("OrganizationSubscriptionRepository on D1", () => {
 
   it("lists the pending changes due by a cutoff, earliest first", async () => {
     await seedSubscription("t_0", { pendingPlan: "solo", pendingEffectiveAt: EVENT_AT });
-    await seedSubscription("t_89", { pendingPlan: "team", pendingEffectiveAt: EARLIER });
-    await seedSubscription("t_late", { pendingPlan: "team", pendingEffectiveAt: LATER });
+    await seedSubscription("t_89", { pendingPlan: "organization", pendingEffectiveAt: EARLIER });
+    await seedSubscription("t_late", { pendingPlan: "organization", pendingEffectiveAt: LATER });
 
     const due = await subscriptions().listDuePendingChanges(EVENT_AT);
 

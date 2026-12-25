@@ -1,6 +1,6 @@
 model OrganizationSubscription {
   id                     String                         @id @default(uuid())
-  organizationId         String                         @unique @map("teamId")
+  organizationId         String                         @unique
   plan                   OrganizationPlan
   paddleSubscriptionId   String                         @unique
   status                 OrganizationSubscriptionStatus
@@ -18,16 +18,16 @@ model OrganizationSubscription {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([pendingEffectiveAt])
-  @@map("team_subscription")
+  @@map("organization_subscription")
 }
 
 enum OrganizationPlan {
   solo
-  team
+  organization
   business
   enterprise
 
-  @@map("team_plan")
+  @@map("organization_plan")
 }
 
 enum BillingInterval {
@@ -44,5 +44,5 @@ enum OrganizationSubscriptionStatus {
   paused
   canceled
 
-  @@map("team_subscription_status")
+  @@map("organization_subscription_status")
 }

@@ -112,12 +112,12 @@ export class ProductRepository {
     const now = new Date();
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product" (
-        "id", "teamId", "url", "name", "description", "competitors", "painPoints", "exclusions",
-        "createdAt", "updatedAt"
+        "id", "organizationId", "url", "name", "description", "competitors", "painPoints",
+        "exclusions", "createdAt", "updatedAt"
       )
       SELECT ${id}, ${organizationId}, ${url}, ${name}, ${description ?? null}, '[]', '[]', '[]', ${now},
         ${now}
-      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "teamId" = ${organizationId})
+      WHERE NOT EXISTS (SELECT 1 FROM "product" WHERE "organizationId" = ${organizationId})
       ON CONFLICT DO NOTHING
     `);
 

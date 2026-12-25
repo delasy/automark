@@ -414,7 +414,7 @@ export class OrganizationSubscriptionSyncService {
     const data = {
       organizationId: input.organizationId,
       paddleSubscriptionId: input.paddleSubscriptionId,
-      plan: hugleadPlan.STORED_KEY,
+      plan: hugleadPlan.KEY,
       billingInterval: hugleadPlan.INTERVAL,
       status: input.status,
       currentPeriodStart,

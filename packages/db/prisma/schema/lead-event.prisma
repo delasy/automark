@@ -1,6 +1,6 @@
 model LeadEvent {
   id             String        @id @default(uuid())
-  organizationId String        @map("teamId")
+  organizationId String
   leadId         String
   type           LeadEventType
   note           String?

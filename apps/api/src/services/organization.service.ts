@@ -77,7 +77,7 @@ function fixtureSubscriptionOf(organizationId: string) {
 
   return {
     organizationId,
-    plan: hugleadPlan.STORED_KEY,
+    plan: hugleadPlan.KEY,
     paddleSubscriptionId: `sub_e2e_${organizationId}`,
     status: "active",
     billingInterval: "month",

@@ -94,9 +94,10 @@ export class SignalGradeRepository {
     const insertPending = async (ofSignals: Prisma.Sql): Promise<number> =>
       tx.$executeRaw(Prisma.sql`
         INSERT INTO "signal_grade" (
-          "id", "teamId", "productId", "signalId", "queryId", "createdAt"
+          "id", "organizationId", "productId", "signalId", "queryId", "createdAt"
         )
-        SELECT lower(hex(randomblob(16))), pq."teamId", pq."productId", s."id", qs."queryId", ${now}
+        SELECT lower(hex(randomblob(16))), pq."organizationId", pq."productId", s."id", qs."queryId",
+          ${now}
         FROM "query_signal" qs
         JOIN "signal" s ON s."id" = qs."signalId"
         JOIN "product_query" pq ON pq."queryId" = qs."queryId"

@@ -90,7 +90,7 @@ describe("Worker five-minute cron on D1 (integration)", () => {
     const subscription = await prisma.organizationSubscription.create({
       data: {
         organizationId: await seedOrganization("Worker Crons Cancelled", ownerId),
-        plan: "team",
+        plan: "organization",
         paddleSubscriptionId,
         status: "active",
         pendingCancel: true,
@@ -124,7 +124,7 @@ describe("Worker five-minute cron on D1 (integration)", () => {
     const subscription = await prisma.organizationSubscription.create({
       data: {
         organizationId: await seedOrganization("Worker Crons Cancelling", ownerId),
-        plan: "team",
+        plan: "organization",
         paddleSubscriptionId: `sub_worker_${randomUUID()}`,
         status: "active",
         pendingCancel: true,

@@ -106,7 +106,11 @@ beforeAll(async () => {
       name: "Billing Organization",
       slug: `${slugPrefix}-organization`,
       subscription: {
-        create: { plan: "team", paddleSubscriptionId: `sub-${randomUUID()}`, status: "active" },
+        create: {
+          plan: "organization",
+          paddleSubscriptionId: `sub-${randomUUID()}`,
+          status: "active",
+        },
       },
       members: {
         create: [

@@ -54,7 +54,11 @@ beforeAll(async () => {
       name: "Request log organization",
       slug: `rl${randomUUID().slice(0, 8)}`,
       subscription: {
-        create: { plan: "team", status: "active", paddleSubscriptionId: `sub_rl_${randomUUID()}` },
+        create: {
+          plan: "organization",
+          status: "active",
+          paddleSubscriptionId: `sub_rl_${randomUUID()}`,
+        },
       },
       members: { create: [{ userId: owner.id, role: "owner" }] },
     },

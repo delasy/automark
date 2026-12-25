@@ -1,6 +1,6 @@
 model Lead {
   id              String          @id @default(uuid())
-  organizationId  String          @map("teamId")
+  organizationId  String
   productId       String
   personKey       String
   personId        String?

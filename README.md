@@ -110,7 +110,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    Use the sandbox (`paddle_environment = "sandbox"`) only for a first test deploy, with the vendor keys left empty. It accepts Paddle's test cards and sign-ups are open from the first deploy, so anyone can get full access without paying. To go live:
    - repeat this step in the live Paddle account, and put its values and `paddle_environment = "production"` in `terraform.tfvars`;
    - apply and deploy again;
-   - right after that deploy, before anyone has paid, run `DELETE FROM team_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
+   - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
 
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.

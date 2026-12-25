@@ -18,9 +18,9 @@ export const liveSubscriberSql = Prisma.sql`(
     SELECT 1 FROM "product" p WHERE p."id" = pq."productId" AND p."status" <> 'paused'
   )
   AND EXISTS (
-    SELECT 1 FROM "team" t
-    JOIN "team_subscription" ts ON ts."teamId" = t."id"
-    WHERE t."id" = pq."teamId" AND t."deletedAt" IS NULL
-      AND ts."status" IN (${Prisma.join(accessibleSubscriptionStatuses)})
+    SELECT 1 FROM "organization" o
+    JOIN "organization_subscription" os ON os."organizationId" = o."id"
+    WHERE o."id" = pq."organizationId" AND o."deletedAt" IS NULL
+      AND os."status" IN (${Prisma.join(accessibleSubscriptionStatuses)})
   )
 )`;

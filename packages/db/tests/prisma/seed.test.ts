@@ -133,8 +133,9 @@ describe("seedDatabase on a local D1, run twice", () => {
     const organizations = scratch.read((db) =>
       selectRows(
         db,
-        `SELECT "user"."email", "team_member"."role", "user"."lastTeamId" = "team_member"."teamId" AS "lastUsed"
-           FROM "team_member" JOIN "user" ON "user"."id" = "team_member"."userId"`,
+        `SELECT "user"."email", "organization_member"."role",
+           "user"."lastOrganizationId" = "organization_member"."organizationId" AS "lastUsed"
+           FROM "organization_member" JOIN "user" ON "user"."id" = "organization_member"."userId"`,
       ),
     );
 

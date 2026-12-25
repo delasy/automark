@@ -63,7 +63,7 @@ let homeOrganizationId: string;
 function liveSubscription() {
   return {
     create: {
-      plan: "team" as const,
+      plan: "organization" as const,
       paddleSubscriptionId: `sub_${randomUUID()}`,
       status: "active" as const,
     },
@@ -309,7 +309,10 @@ describe("POST /api/organizations plan access (integration)", () => {
     expect(res.status).toBe(httpStatus.CREATED);
     const json = (await res.json()) as OrganizationResponse;
     expect(json.data).toMatchObject({ accessState: "normal", onboardingRequired: false });
-    expect(await readSubscription(json.data.id)).toMatchObject({ plan: "team", status: "active" });
+    expect(await readSubscription(json.data.id)).toMatchObject({
+      plan: "organization",
+      status: "active",
+    });
   });
 
   it("keeps an organization sent with an unknown fixture value locked", async () => {

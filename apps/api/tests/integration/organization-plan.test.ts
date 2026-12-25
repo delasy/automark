@@ -216,7 +216,7 @@ async function seedSubscription(
 
   return repositories.organizationSubscription.create({
     organizationId,
-    plan: "team",
+    plan: "organization",
     billingInterval: "month",
     paddleSubscriptionId: "sub_plan_routes",
     status: overrides.status ?? "active",
@@ -1136,7 +1136,7 @@ describe("DELETE /api/organizations/:organizationId with a subscription (integra
         members: { create: [{ userId: ownerId, role: "owner" }] },
         subscription: {
           create: {
-            plan: "team",
+            plan: "organization",
             paddleSubscriptionId: "sub_plan_doomed",
             status: "active",
             currentPeriodStart: PERIOD_START,

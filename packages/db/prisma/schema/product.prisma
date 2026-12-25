@@ -1,6 +1,6 @@
 model Product {
   id                 String        @id @default(uuid())
-  organizationId     String        @map("teamId")
+  organizationId     String
   url                String?
   name               String
   description        String?

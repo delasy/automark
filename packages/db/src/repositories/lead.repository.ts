@@ -127,7 +127,7 @@ export class LeadRepository {
     const now = new Date();
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "lead" (
-        "id", "teamId", "productId", "personKey", "topSignalId", "topScore", "status",
+        "id", "organizationId", "productId", "personKey", "topSignalId", "topScore", "status",
         "statusChangedAt", "messages", "createdAt", "updatedAt"
       )
       VALUES (
@@ -251,7 +251,7 @@ export class LeadRepository {
     const counted = await tx.$queryRaw(Prisma.sql`
       SELECT "status", count(*) AS "leads"
       FROM "lead"
-      WHERE "teamId" = ${organizationId} ${ofProduct}
+      WHERE "organizationId" = ${organizationId} ${ofProduct}
       GROUP BY "status"
     `);
 

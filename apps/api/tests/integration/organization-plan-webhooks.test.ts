@@ -288,7 +288,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
 
     const created = await readSubscription();
     expect(created).toMatchObject({
-      plan: "team",
+      plan: "organization",
       billingInterval: "month",
       status: "active",
       paddleSubscriptionId: subscriptionId,
@@ -320,6 +320,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
 
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", former);
     expect(await readSubscription()).toMatchObject({
+      plan: "organization",
       status: "active",
       paddleSubscriptionId: subscriptionId,
     });

@@ -175,7 +175,7 @@ describe("OrganizationRepository lookups on D1", () => {
     await d1.client.organizationSubscription.create({
       data: {
         organizationId: "t_cap",
-        plan: "team",
+        plan: "organization",
         status: "active",
         paddleSubscriptionId: "sub_cap",
         pendingPlan: "solo",
@@ -185,7 +185,12 @@ describe("OrganizationRepository lookups on D1", () => {
 
     await expect(organizations().findCapAccessById("t_cap")).resolves.toEqual({
       id: "t_cap",
-      subscription: { plan: "team", status: "active", pendingPlan: "solo", pendingEffectiveAt },
+      subscription: {
+        plan: "organization",
+        status: "active",
+        pendingPlan: "solo",
+        pendingEffectiveAt,
+      },
     });
     await expect(organizations().findCapAccessById("t_missing")).resolves.toBeNull();
   });
@@ -347,7 +352,7 @@ describe("OrganizationRepository.findMembershipAccess on D1", () => {
     await d1.client.organizationSubscription.create({
       data: {
         organizationId: "t_1",
-        plan: "team",
+        plan: "organization",
         status: "active",
         paddleSubscriptionId: "sub_1",
       },
@@ -356,7 +361,7 @@ describe("OrganizationRepository.findMembershipAccess on D1", () => {
 
     await expect(organizations().findMembershipAccess("t_1", "u_1")).resolves.toMatchObject({
       organization: { id: "t_1", members: [{ role: "member" }] },
-      access: { id: "t_1", subscription: { plan: "team", status: "active" } },
+      access: { id: "t_1", subscription: { plan: "organization", status: "active" } },
     });
     expect(d1.statements).toHaveLength(1);
   });
@@ -365,7 +370,7 @@ describe("OrganizationRepository.findMembershipAccess on D1", () => {
     await seedUser(d1.client, "u_1");
     await seedOrganization(d1.client, "t_1");
     await d1.client.$executeRaw`
-      INSERT INTO "team_member" ("id", "teamId", "userId", "role", "createdAt")
+      INSERT INTO "organization_member" ("id", "organizationId", "userId", "role", "createdAt")
       VALUES ('m_1', 't_1', 'u_1', 'guest', '2026-04-01T00:00:00.000+00:00')
     `;
 
@@ -496,7 +501,7 @@ describe("OrganizationRepository.listWithAccessAndLastOrganizationForUser on D1"
     await seedUser(d1.client, "u_1");
     await seedOrganization(d1.client, "t_1");
     await d1.client.$executeRaw`
-      INSERT INTO "team_member" ("id", "teamId", "userId", "role", "createdAt")
+      INSERT INTO "organization_member" ("id", "organizationId", "userId", "role", "createdAt")
       VALUES ('m_1', 't_1', 'u_1', 'guest', '2026-04-01T00:00:00.000+00:00')
     `;
 
@@ -628,7 +633,7 @@ describe("OrganizationRepository.listPayingIdsWithLeads on D1", () => {
     );
 
     expect(plans.flat().join("\n")).toContain(
-      "lead_teamId_createdAt_idx (teamId=? AND createdAt>? AND createdAt<?)",
+      "lead_organizationId_createdAt_idx (organizationId=? AND createdAt>? AND createdAt<?)",
     );
   });
 });

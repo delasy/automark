@@ -102,7 +102,7 @@ const OCCURRED_AT = new Date("2026-07-05T10:00:00.000Z");
 const existingRow: OrganizationSubscription = {
   id: "ts_1",
   organizationId: ORGANIZATION_ID,
-  plan: "team",
+  plan: "organization",
   paddleSubscriptionId: "sub_1",
   status: "active",
   currentPeriodStart: PERIOD_START,
@@ -183,7 +183,7 @@ function firstSyncData(overrides: Record<string, unknown> = {}) {
   return {
     organizationId: ORGANIZATION_ID,
     paddleSubscriptionId: "sub_1",
-    plan: "team",
+    plan: "organization",
     billingInterval: "month",
     status: "active",
     currentPeriodStart: PERIOD_START,

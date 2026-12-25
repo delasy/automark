@@ -67,8 +67,8 @@ const OrganizationColumnsSchema = z.object({
 });
 
 const organizationColumns = Prisma.sql`
-  t."id", t."name", t."slug", t."onboardingPlan", t."onboardingBillingInterval",
-  t."logoKey", t."previewUsedAt", t."createdAt", t."updatedAt", t."deletedAt"
+  o."id", o."name", o."slug", o."onboardingPlan", o."onboardingBillingInterval",
+  o."logoKey", o."previewUsedAt", o."createdAt", o."updatedAt", o."deletedAt"
 `;
 
 const OrganizationMembershipAccessRowsSchema = z.array(
@@ -189,11 +189,11 @@ export class OrganizationRepository {
     tx: OrganizationRepositoryParams = this.prisma,
   ): Promise<Organization | null> {
     const inserted = await tx.$executeRaw(Prisma.sql`
-      INSERT INTO "team" ("id", "name", "slug", "createdByUserId", "createdAt", "updatedAt")
+      INSERT INTO "organization" ("id", "name", "slug", "createdByUserId", "createdAt", "updatedAt")
       SELECT ${data.id}, ${data.name}, ${data.slug}, ${userId}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       WHERE (
-        SELECT count(*) FROM "team_member" membership
-        JOIN "team" existing ON existing."id" = membership."teamId"
+        SELECT count(*) FROM "organization_member" membership
+        JOIN "organization" existing ON existing."id" = membership."organizationId"
         WHERE membership."userId" = ${userId} AND existing."deletedAt" IS NULL
       ) < ${limit}
       ON CONFLICT DO NOTHING
@@ -231,10 +231,10 @@ export class OrganizationRepository {
       SELECT ${organizationColumns},
         m."role" AS "memberRole",
         s."plan" AS "subscriptionPlan", s."status" AS "subscriptionStatus"
-      FROM "team" t
-      JOIN "team_member" m ON m."teamId" = t."id" AND m."userId" = ${userId}
-      LEFT JOIN "team_subscription" s ON s."teamId" = t."id"
-      WHERE t."id" = ${organizationId} AND t."deletedAt" IS NULL
+      FROM "organization" o
+      JOIN "organization_member" m ON m."organizationId" = o."id" AND m."userId" = ${userId}
+      LEFT JOIN "organization_subscription" s ON s."organizationId" = o."id"
+      WHERE o."id" = ${organizationId} AND o."deletedAt" IS NULL
       LIMIT 1
     `);
     const parsed = OrganizationMembershipAccessRowsSchema.safeParse(rows);
@@ -281,13 +281,13 @@ export class OrganizationRepository {
       SELECT ${organizationColumns},
         m."role" AS "memberRole",
         s."plan" AS "subscriptionPlan", s."status" AS "subscriptionStatus",
-        u."lastTeamId" AS "viewerLastOrganizationId"
-      FROM "team_member" m
-      JOIN "team" t ON t."id" = m."teamId"
-      LEFT JOIN "team_subscription" s ON s."teamId" = t."id"
+        u."lastOrganizationId" AS "viewerLastOrganizationId"
+      FROM "organization_member" m
+      JOIN "organization" o ON o."id" = m."organizationId"
+      LEFT JOIN "organization_subscription" s ON s."organizationId" = o."id"
       LEFT JOIN "user" u ON u."id" = m."userId"
-      WHERE m."userId" = ${userId} AND t."deletedAt" IS NULL
-      ORDER BY t."createdAt" DESC
+      WHERE m."userId" = ${userId} AND o."deletedAt" IS NULL
+      ORDER BY o."createdAt" DESC
     `);
     const parsed = parseRawRows(
       "listWithAccessAndLastOrganizationForUser",

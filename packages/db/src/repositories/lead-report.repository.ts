@@ -105,7 +105,7 @@ function withFoundLeads({ foundAfter, productId, organizationId }: LeadReportPer
           )
         ) AS "progress"
       FROM "lead" l
-      WHERE l."teamId" = ${organizationId} AND l."createdAt" >= ${foundAfter} ${ofProduct}
+      WHERE l."organizationId" = ${organizationId} AND l."createdAt" >= ${foundAfter} ${ofProduct}
     )
   `;
 }

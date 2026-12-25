@@ -113,7 +113,7 @@ const baseUser: User = {
 const baseSubscription: OrganizationSubscription = {
   id: "ts_1",
   organizationId: "t_1",
-  plan: "team",
+  plan: "organization",
   paddleSubscriptionId: "sub_1",
   status: "active",
   currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
@@ -203,7 +203,7 @@ describe("OrganizationService.create", () => {
     expect(mockRepositories.organizationSubscription.create).toHaveBeenCalledExactlyOnceWith(
       {
         organizationId: "t_1",
-        plan: "team",
+        plan: "organization",
         paddleSubscriptionId: "sub_e2e_t_1",
         status: "active",
         billingInterval: "month",

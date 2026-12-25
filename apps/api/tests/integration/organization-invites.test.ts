@@ -97,7 +97,7 @@ beforeAll(async () => {
   await prisma.organizationSubscription.create({
     data: {
       organizationId,
-      plan: "team",
+      plan: "organization",
       paddleSubscriptionId: `sub-${randomUUID()}`,
       status: "active",
       currentPeriodStart: new Date("2026-04-01T00:00:00.000Z"),
@@ -291,7 +291,11 @@ describe("POST /api/organizations/:organizationId/invites without a member limit
         name: "Crowded Organization",
         slug: `${slugPrefix}-crowd-${randomUUID().slice(0, 6)}`,
         subscription: {
-          create: { plan: "team", paddleSubscriptionId: `sub-${randomUUID()}`, status: "active" },
+          create: {
+            plan: "organization",
+            paddleSubscriptionId: `sub-${randomUUID()}`,
+            status: "active",
+          },
         },
         members: { create: [{ userId: ownerId, role: "owner" }] },
       },

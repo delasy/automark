@@ -204,21 +204,23 @@ describe("foreign key actions on D1", () => {
             .filter(([, outcome]) => outcome.refused)
             .map(([parent]) => parent),
         ).toEqual([]);
-        expect(actual.team?.removed).toEqual(
+        expect(actual.organization?.removed).toEqual(
           expect.arrayContaining([
             "lead",
             "lead_event",
             "message_template",
+            "organization_invite",
+            "organization_member",
+            "organization_subscription",
             "product",
             "product_query",
             "signal_grade",
-            "team_invite",
-            "team_member",
-            "team_subscription",
           ]),
         );
-        expect(actual.team?.removed.filter((table) => SHARED_TABLES.includes(table))).toEqual([]);
-        expect(actual.team?.nulled).toContain("provider_usage.productId");
+        expect(
+          actual.organization?.removed.filter((table) => SHARED_TABLES.includes(table)),
+        ).toEqual([]);
+        expect(actual.organization?.nulled).toContain("provider_usage.productId");
         expect(actual.user?.removed).toEqual(
           expect.arrayContaining([
             "account",

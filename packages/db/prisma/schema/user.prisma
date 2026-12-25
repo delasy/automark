@@ -4,7 +4,7 @@ model User {
   email              String
   emailVerified      Boolean   @default(false)
   image              String?
-  lastOrganizationId String?   @map("lastTeamId")
+  lastOrganizationId String?
   paddleCustomerId   String?
   trialUsedAt        DateTime?
   createdAt          DateTime  @default(now())

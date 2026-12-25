@@ -1,6 +1,6 @@
 model OrganizationInvite {
   id             String           @id @default(uuid())
-  organizationId String           @map("teamId")
+  organizationId String
   email          String
   role           OrganizationRole
   token          String           @unique
@@ -14,11 +14,11 @@ model OrganizationInvite {
   invitedBy    User         @relation("OrganizationInviteInvitedBy", fields: [invitedById], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  @@unique([organizationId, email], where: { acceptedAt: null }, map: "team_invite_team_email_pending_key")
+  @@unique([organizationId, email], where: { acceptedAt: null }, map: "organization_invite_organization_email_pending_key")
 
-  @@index([email], where: { acceptedAt: null }, map: "team_invite_email_pending_idx")
+  @@index([email], where: { acceptedAt: null }, map: "organization_invite_email_pending_idx")
 
   @@index([organizationId])
   @@index([invitedById])
-  @@map("team_invite")
+  @@map("organization_invite")
 }

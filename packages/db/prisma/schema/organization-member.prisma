@@ -1,6 +1,6 @@
 model OrganizationMember {
   id             String           @id @default(uuid())
-  organizationId String           @map("teamId")
+  organizationId String
   userId         String
   role           OrganizationRole
   createdAt      DateTime         @default(now())
@@ -10,7 +10,7 @@ model OrganizationMember {
 
   @@unique([organizationId, userId])
   @@index([userId])
-  @@map("team_member")
+  @@map("organization_member")
 }
 
 enum OrganizationRole {
@@ -18,5 +18,5 @@ enum OrganizationRole {
   admin
   member
 
-  @@map("team_role")
+  @@map("organization_role")
 }

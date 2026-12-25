@@ -1,6 +1,6 @@
 model ProductQuery {
   id             String             @id @default(uuid())
-  organizationId String             @map("teamId")
+  organizationId String
   productId      String
   queryId        String
   origin         ProductQueryOrigin @default(planned)
