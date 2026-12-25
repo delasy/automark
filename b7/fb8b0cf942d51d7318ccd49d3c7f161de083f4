@@ -1,0 +1,56 @@
+apps/api/src/engine/grading/headline-jobs.ts
+  s_c8ce0f90135e56::t_c115e71584220e 3-6,8-10,13,15-19,21-26,31-36,46,48,53-63,66,68-71
+  s_c8ce0f90135e56::t_68bb7547cea417 20,27
+apps/api/src/engine/grading/copied-posts.ts
+  s_c8ce0f90135e56::t_0656c823292357 1-61
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_c115e71584220e 167-170
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 247-268,270-277,279-280,282-288
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_c115e71584220e 79
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 558-587
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_0656c823292357 67-99
+apps/api/src/engine/tools/template-answer.ts
+  s_c8ce0f90135e56::t_c115e71584220e 4-6
+apps/api/tests/unit/engine/grading/headline-jobs.test.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 8-12,26-41
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 250,252,258,279-304,324-328
+  s_c8ce0f90135e56::t_c115e71584220e 16,22,36,239-243,247-248,251,253-257,259
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 292-310
+apps/api/src/engine/fingerprint.ts
+  s_c8ce0f90135e56::t_c115e71584220e 46
+apps/api/src/engine/drafting/edited-template.ts
+  s_c8ce0f90135e56::t_c115e71584220e 5-10
+apps/api/src/engine/tools/lead-answer.ts
+  s_c8ce0f90135e56::t_c115e71584220e 2
+  s_c8ce0f90135e56::t_68bb7547cea417 18,21
+apps/api/src/engine/grading/create-leads.ts
+  s_c8ce0f90135e56::t_68bb7547cea417 2
+  s_c8ce0f90135e56::t_0656c823292357 6,66-85,88-89,91
+apps/api/src/engine/drafting/change-template.ts
+  s_c8ce0f90135e56::t_c115e71584220e 35-37,39
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_0656c823292357 30-34,107-115,213-231
+  s_c8ce0f90135e56::t_556540f7f69b64 232-233
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b7fb8b0cf942d51d7318ccd49d3c7f161de083f4",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
