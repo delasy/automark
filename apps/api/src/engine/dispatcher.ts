@@ -5,6 +5,7 @@ import { reportError, reportMessage } from "../lib/error-reporting.js";
 import { chunksOf } from "./chunks.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll, MAX_MESSAGES_PER_BATCH } from "./enqueue.js";
+import { searchingPreviewEndsAfter } from "./preview/constants.js";
 import { reportFailure } from "./report-failure.js";
 import { signalSources, type SignalSources, type SourceSecrets } from "./sources/registry.js";
 import { isSpendAlarmOn } from "./spend-alarm.js";
@@ -112,7 +113,10 @@ export async function dispatchDueQueries(
   now: Date = new Date(),
   sources: SignalSources = signalSources,
 ): Promise<void> {
-  await repositories.signalQuery.syncStatuses(now);
+  await repositories.signalQuery.syncStatuses({
+    now,
+    previewEndsAfter: searchingPreviewEndsAfter(now),
+  });
   await Promise.all(
     sources
       .off()

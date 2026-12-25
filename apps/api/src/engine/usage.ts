@@ -6,6 +6,7 @@ export interface ProviderUsageInput {
   operation: string;
   units: number;
   costMicros: number;
+  reservation?: string;
 }
 
 export type RecordUsage = (usage: ProviderUsageInput) => Promise<void>;
@@ -21,15 +22,15 @@ export interface UsageCollector {
 }
 
 export function usageRecorder({ productId, queryId }: UsageContext): RecordUsage {
-  return async ({ provider, operation, units, costMicros }) => {
-    if (units === 0 && costMicros === 0) {
-      return;
-    }
-
+  return async ({ provider, operation, units, costMicros, reservation }) => {
     const row = { provider, operation, units, costMicros, productId, queryId };
 
     try {
-      await repositories.providerUsage.create(row);
+      if (reservation !== undefined) {
+        await repositories.providerUsage.settleCost(reservation, { costMicros, units });
+      } else if (units !== 0 || costMicros !== 0) {
+        await repositories.providerUsage.create(row);
+      }
     } catch (err) {
       reportError(err, { extra: { phase: "provider_usage", ...row } });
     }
@@ -38,9 +39,17 @@ export function usageRecorder({ productId, queryId }: UsageContext): RecordUsage
 
 export function collectUsage(provider: UsageProvider, operation: string): UsageCollector {
   const sum = { units: 0, costMicros: 0 };
+  const settle = usageRecorder({});
 
   return {
-    record: async ({ units, costMicros }) => {
+    record: async (usage) => {
+      const { costMicros, reservation, units } = usage;
+
+      if (reservation !== undefined) {
+        await settle(usage);
+        return;
+      }
+
       sum.units += units;
       sum.costMicros += costMicros;
     },

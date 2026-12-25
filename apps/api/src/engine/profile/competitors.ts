@@ -7,7 +7,7 @@ import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
-import { contextDevClient } from "../vendors/context-dev.js";
+import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 import { parseWebUrl } from "../web-url.js";
 import { profileConstants } from "./constants.js";
@@ -77,6 +77,7 @@ async function lookUpBrand(
 ): Promise<Brand> {
   const { brand } = await contextDevClient(usageRecorder({ productId })).request({
     operation,
+    highestCredits: maxCredits.brand,
     method: "POST",
     path: "/brand",
     body: {

@@ -16,28 +16,34 @@ const TEST_TIMEOUT_MS = 60_000;
 
 const NOW = new Date("2026-06-02T00:00:00.000Z");
 const PAYING = ["trialing", "active", "past_due"];
+const PREVIEWS = {
+  none: null,
+  ended: NOW,
+  open: new Date(NOW.getTime() + 1),
+} as const;
+const PREVIEW_STATES = ["none", "ended", "open"] as const;
 
 const states = [false, true].flatMap((dropped) =>
   ProductStatusSchema.options.flatMap((product) =>
     [false, true].flatMap((deleted) =>
-      [null, ...OrganizationPlanStatusSchema.options].map((subscription) => ({
-        dropped,
-        product,
-        deleted,
-        subscription,
-      })),
+      [null, ...OrganizationPlanStatusSchema.options].flatMap((subscription) =>
+        (subscription === null ? PREVIEW_STATES : (["open"] as const)).map((preview) => ({
+          dropped,
+          product,
+          deleted,
+          subscription,
+          preview,
+        })),
+      ),
     ),
   ),
 );
 
-function isLive({ deleted, dropped, product, subscription }: (typeof states)[number]): boolean {
-  return (
-    !dropped &&
-    product !== "paused" &&
-    !deleted &&
-    subscription !== null &&
-    PAYING.includes(subscription)
-  );
+function isLive(state: (typeof states)[number]): boolean {
+  const { deleted, dropped, preview, product, subscription } = state;
+  const hasAccess = subscription === null ? preview === "open" : PAYING.includes(subscription);
+
+  return !dropped && product !== "paused" && !deleted && hasAccess;
 }
 
 describe("a live subscriber on D1", () => {
@@ -52,7 +58,10 @@ describe("a live subscriber on D1", () => {
       const seedState = async (state: (typeof states)[number], index: number) => {
         const id = String(index);
         await seedOrganization(d1.client, id, { deletedAt: state.deleted ? NOW : null });
-        await seedProduct(d1.client, id, id, { status: state.product });
+        await seedProduct(d1.client, id, id, {
+          previewEndsAt: PREVIEWS[state.preview],
+          status: state.product,
+        });
         await seedQuery(d1.client, id);
 
         if (state.subscription !== null) {
@@ -72,10 +81,14 @@ describe("a live subscriber on D1", () => {
       };
       await Promise.all(states.map(seedState));
 
-      await new SignalQueryRepository(d1.client).syncStatuses(NOW);
+      await new SignalQueryRepository(d1.client).syncStatuses({
+        now: NOW,
+        previewEndsAfter: NOW,
+      });
       await new SignalGradeRepository(d1.client).createPending({
         now: NOW,
         postedAfter: NOW,
+        previewEndsAfter: NOW,
         queryId: "shared",
       });
 
@@ -83,7 +96,7 @@ describe("a live subscriber on D1", () => {
         where: { status: "active", id: { not: "shared" } },
       });
       const graded = await d1.client.signalGrade.findMany();
-      expect(live).toHaveLength(9);
+      expect(live).toHaveLength(12);
       expect(active.map(({ id }) => id).toSorted()).toEqual(live.toSorted());
       expect(graded.map(({ productId }) => productId).toSorted()).toEqual(live.toSorted());
     },

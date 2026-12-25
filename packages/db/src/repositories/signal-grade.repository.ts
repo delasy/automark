@@ -25,6 +25,7 @@ export interface SignalGradeResult {
 interface CreatePendingInput {
   now: Date;
   postedAfter: Date;
+  previewEndsAfter: Date;
   productId?: string;
   queryId: string;
   signalIds?: readonly string[];
@@ -86,7 +87,7 @@ export class SignalGradeRepository {
   public constructor(private readonly prisma: SignalGradeRepositoryParams) {}
 
   public async createPending(
-    { now, postedAfter, productId, queryId, signalIds }: CreatePendingInput,
+    { now, postedAfter, previewEndsAfter, productId, queryId, signalIds }: CreatePendingInput,
     tx: SignalGradeRepositoryParams = this.prisma,
   ): Promise<number> {
     const ofProduct =
@@ -103,7 +104,7 @@ export class SignalGradeRepository {
         JOIN "product_query" pq ON pq."queryId" = qs."queryId"
         WHERE qs."queryId" = ${queryId}
           AND s."postedAt" >= ${postedAfter}
-          AND ${liveSubscriberSql}
+          AND ${liveSubscriberSql(previewEndsAfter)}
           ${ofProduct} ${ofSignals}
         ON CONFLICT DO NOTHING
       `);

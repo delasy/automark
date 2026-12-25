@@ -168,6 +168,8 @@ const mockListPaidTransactions =
 const mockRefundTransaction =
   vi.fn<OrganizationSubscriptionSyncDeps["paddle"]["refundTransaction"]>();
 
+const mockResumePaidWork = vi.fn<OrganizationSubscriptionSyncDeps["resumePaidWork"]>();
+
 function makeService() {
   return new OrganizationSubscriptionSyncService({
     paddle: {
@@ -176,6 +178,7 @@ function makeService() {
       listPaidTransactions: mockListPaidTransactions,
       refundTransaction: mockRefundTransaction,
     },
+    resumePaidWork: mockResumePaidWork,
   });
 }
 
@@ -320,6 +323,47 @@ describe("OrganizationSubscriptionSyncService.apply on a new subscription", () =
     expect(mockCancelSubscriptionImmediately).not.toHaveBeenCalled();
     expect(mockListPaidTransactions).not.toHaveBeenCalled();
     expect(mockReportError).not.toHaveBeenCalled();
+  });
+});
+
+describe("OrganizationSubscriptionSyncService and the work that waits for payment", () => {
+  it.each([
+    ["trialing", 1],
+    ["active", 1],
+    ["past_due", 1],
+    ["paused", 0],
+  ] as const)("resumes it for a new %s subscription %i time(s)", async (status, times) => {
+    await makeService().apply(input({ status }));
+
+    expect(mockResumePaidWork.mock.calls).toEqual(
+      Array.from({ length: times }, () => [ORGANIZATION_ID]),
+    );
+  });
+
+  it.each([
+    ["canceled", "active", 1],
+    ["paused", "active", 1],
+    ["active", "active", 0],
+    ["past_due", "active", 0],
+    ["active", "canceled", 0],
+  ] as const)("goes from %s to %s and resumes it %i time(s)", async (before, status, times) => {
+    stubStoredSubscription({ status: before });
+
+    await makeService().apply(input({ status }));
+
+    expect(mockResumePaidWork).toHaveBeenCalledTimes(times);
+  });
+
+  it("records the payment even when the work cannot be resumed", async () => {
+    const failure = new Error("queue unavailable");
+    mockResumePaidWork.mockRejectedValueOnce(failure);
+
+    await makeService().apply(input());
+
+    expect(mockRepositories.organizationSubscription.create).toHaveBeenCalledTimes(1);
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(failure, {
+      extra: { organizationId: ORGANIZATION_ID, phase: "organization_resume" },
+    });
   });
 });
 

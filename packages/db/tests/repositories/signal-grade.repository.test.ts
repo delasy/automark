@@ -16,7 +16,7 @@ const d1 = useScratchPrisma();
 const POSTED_AT = new Date("2026-06-01T00:00:00.000Z");
 const NOW = new Date("2026-06-02T00:00:00.000Z");
 const LATER = new Date("2026-06-03T00:00:00.000Z");
-const PENDING = { now: NOW, postedAfter: POSTED_AT, queryId: "q_1" };
+const PENDING = { now: NOW, previewEndsAfter: NOW, postedAfter: POSTED_AT, queryId: "q_1" };
 
 function grades(): SignalGradeRepository {
   return new SignalGradeRepository(d1.client);

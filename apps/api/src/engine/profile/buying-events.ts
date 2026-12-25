@@ -47,3 +47,7 @@ export function missingEvents(
       (event !== BuyingEvent.funding || product.trackedEvents !== null),
   );
 }
+
+export function isEventSearch({ spec }: Pick<QueryDescription, "spec">): boolean {
+  return spec.type === "people" || spec.type === "jobs";
+}

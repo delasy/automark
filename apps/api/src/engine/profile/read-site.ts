@@ -6,7 +6,7 @@ import { assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
-import { contextDevClient } from "../vendors/context-dev.js";
+import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { profileConstants } from "./constants.js";
 
 const SCRAPE_TIMEOUT_MS = 45 * time.ONE_SECOND;
@@ -39,6 +39,7 @@ export async function readSite({
   try {
     const scrape = await contextDevClient(usageRecorder({ productId })).request({
       operation: "profile.scrape",
+      highestCredits: maxCredits.scrape,
       method: "POST",
       path: "/web/scrape",
       body: {

@@ -7,7 +7,16 @@ import {
   withErrorScope,
 } from "../lib/error-reporting.js";
 import { jobHandlers, type JobHandlers } from "./handlers.js";
-import { type EngineMessageOf, EngineMessageSchema, type EngineMessageType } from "./messages.js";
+import { dropJob, runWithAccess } from "./job-access.js";
+import {
+  type EngineMessage,
+  type EngineMessageOf,
+  EngineMessageSchema,
+  type EngineMessageType,
+} from "./messages.js";
+import { previewConstants } from "./preview/constants.js";
+import { BudgetRefusedError, reportBudgetRefusal } from "./preview/unpaid-run.js";
+import { reportFailure } from "./report-failure.js";
 import { VendorError } from "./vendor-error.js";
 
 const FIRST_RETRY_SECONDS = time.THIRTY_SECONDS / time.ONE_SECOND;
@@ -32,8 +41,25 @@ async function runJob<T extends EngineMessageType>(
     return;
   }
 
-  const handler = await loadHandler();
-  await handler(message);
+  await runWithAccess(message, async () => {
+    const handler = await loadHandler();
+    await handler(message);
+  });
+}
+
+async function settleRefusal(
+  message: Message,
+  job: EngineMessage,
+  refusal: BudgetRefusedError,
+): Promise<void> {
+  if (refusal.reason === "busy" && message.attempts < previewConstants.busyTries) {
+    message.retry({ delaySeconds: previewConstants.busyRetrySeconds });
+    return;
+  }
+
+  await reportFailure("engine_unpaid_drop", () => dropJob(job));
+  await reportFailure("engine_unpaid_limit", () => reportBudgetRefusal(refusal));
+  message.ack();
 }
 
 async function consumeMessage(
@@ -59,6 +85,11 @@ async function consumeMessage(
   try {
     await runJob(type, parsed.data, handlers);
   } catch (err) {
+    if (err instanceof BudgetRefusedError) {
+      await settleRefusal(message, parsed.data, err);
+      return;
+    }
+
     reportError(err, { extra: { type, attempt: message.attempts } });
 
     if (!(err instanceof VendorError) || err.retryable) {

@@ -22,6 +22,7 @@ export function OnboardingAddressStep({
     <OnboardingStepShell
       description="We use it for tax and receipts. Payment comes next."
       heading="Billing address"
+      step="address"
     >
       <BillingAddressForm
         address={address}
