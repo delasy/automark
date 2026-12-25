@@ -46,7 +46,7 @@ export function previewLines({
       label: "Reading posts",
       state: stateOf(posts.found > 0 || !isSearching, isReading),
     },
-    { label: "Checking who fits", state: stateOf(posts.read > 0 || !isReading, true) },
+    { label: "Checking who fits", state: stateOf(!isReading, true) },
   ];
 }
 
@@ -56,7 +56,7 @@ export function previewLeadSubtitle({
   role,
 }: Pick<PreviewLeadDto, "company" | "location" | "role">): string {
   const work = role !== null && company !== null ? `${role} at ${company}` : (role ?? company);
-  return [work, location].filter((part) => part !== null).join(" \u00b7 ");
+  return [work, location].filter((part) => part !== null).join("\u00a0\u00b7 ");
 }
 
 export function withDecision(

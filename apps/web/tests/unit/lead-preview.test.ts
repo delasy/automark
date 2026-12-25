@@ -49,7 +49,7 @@ describe("previewLines", () => {
     [
       "the searches are over",
       { posts: { found: 40, read: 12 }, searches: searches(9) },
-      ["done", "done", "active", "active"],
+      ["done", "done", "active", "waiting"],
     ],
     [
       "every post is read",
@@ -88,8 +88,8 @@ describe("previewLines", () => {
 
 describe("previewLeadSubtitle", () => {
   it.each([
-    [{}, "Studio owner at Orbit Studio \u00b7 Lisbon, Portugal"],
-    [{ role: null }, "Orbit Studio \u00b7 Lisbon, Portugal"],
+    [{}, "Studio owner at Orbit Studio\u00a0\u00b7 Lisbon, Portugal"],
+    [{ role: null }, "Orbit Studio\u00a0\u00b7 Lisbon, Portugal"],
     [{ company: null, location: null }, "Studio owner"],
     [{ company: null, role: null }, "Lisbon, Portugal"],
     [{ company: null, location: null, role: null }, ""],

@@ -27,7 +27,7 @@ export function PreviewLeadRow({ lead, onChanged, organizationId }: Readonly<Pre
 
   return (
     <li className="flex flex-col gap-2 py-4 outline-none" ref={ref} tabIndex={-1}>
-      <div className="flex min-h-8 items-start gap-3">
+      <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Text as="span" className="text-card/5.5 font-medium wrap-anywhere">
             {name ?? UNKNOWN}
@@ -39,7 +39,7 @@ export function PreviewLeadRow({ lead, onChanged, organizationId }: Readonly<Pre
           )}
         </div>
         {canReject(status) ? (
-          <div className="-mr-3 shrink-0">
+          <div className="-my-1.25 -mr-3 shrink-0">
             <RejectButton changeLead={changeLead} name={name} onRejected={keepFocus} />
           </div>
         ) : (

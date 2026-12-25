@@ -82,7 +82,7 @@ function OnboardingLeads({ onChanged, organizationId, preview }: Readonly<Onboar
 
   return (
     <div className="flex flex-col">
-      <ul className="-mt-4 flex flex-col divide-y divide-border">
+      <ul className="-my-4 flex flex-col divide-y divide-border">
         {leads.map((lead) => (
           <PreviewLeadRow
             key={lead.id}
@@ -93,7 +93,7 @@ function OnboardingLeads({ onChanged, organizationId, preview }: Readonly<Onboar
         ))}
       </ul>
       {status !== "searching" || running === undefined ? null : (
-        <div className="flex items-center gap-3 border-t border-border pt-4">
+        <div className="mt-4 flex items-center gap-3 border-t border-border pt-4">
           <LoadingRing size="sm" />
           <Text className="font-medium">{running.label}</Text>
           {running.detail === undefined ? null : (
