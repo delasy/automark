@@ -89,6 +89,21 @@ async function deleteOrganization({ organizationId }: Product): Promise<void> {
   });
 }
 
+async function expectOneStart(
+  starter: Starter,
+  product: Product,
+  ipAddress = newIpAddress(),
+): Promise<void> {
+  const starts = Array.from({ length: 6 }, async () => startPreview(starter, product, ipAddress));
+  const outcomes = await Promise.all(starts);
+  const { previewEndsAt } = (await stored(product)) ?? {};
+
+  expect(outcomes).toContainEqual({ previewEndsAt, status: "started" });
+  expect(outcomes.filter(({ status }) => status === "refused")).toEqual(
+    outcomes.filter(({ status }) => status === "refused").map(() => NOT_READY),
+  );
+}
+
 async function outcomesOf(starts: ReadonlyArray<Promise<{ status: string }>>): Promise<string[]> {
   return (await Promise.all(starts)).map(({ status }) => status).toSorted();
 }
@@ -132,17 +147,42 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
     const robin = await seedStarter(newEmail());
     const product = await seedOwned(robin);
 
-    await Promise.all(Array.from({ length: 6 }, async () => startPreview(robin, product)));
+    await expectOneStart(robin, product);
     expect(sentJobs).toHaveLength(1);
 
-    await prisma.product.update({
-      where: { id: product.id },
-      data: { previewEndsAt: previewTimes.ended(), status: "ready" },
-    });
+    await prisma.product.update({ where: { id: product.id }, data: { status: "ready" } });
+    await subscribeProduct(phraseQuery(product, "rival"), new Date(), memorySource().sources);
+    sentJobs.length = 0;
     serveDurableObjects();
+    vi.useFakeTimers({
+      now: Date.now() + previewConstants.windowMs + time.ONE_MINUTE,
+      toFake: ["Date"],
+    });
 
-    await expect(startPreview(robin, product)).resolves.toEqual(LIMIT_REACHED);
-    expect(sentJobs).toHaveLength(1);
+    try {
+      await expect(startPreview(robin, product)).resolves.toEqual(LIMIT_REACHED);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("asks to wait while the same preview is being opened by another request", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+    const { usePreview } = repositories.organization;
+    const during: unknown[] = [];
+    vi.spyOn(repositories.organization, "usePreview").mockImplementationOnce(async (input) => {
+      during.push(await startPreview(robin, product));
+      const isUsed = await usePreview.call(repositories.organization, input);
+      serveDurableObjects();
+      during.push(await startPreview(robin, product));
+      return isUsed;
+    });
+
+    await expect(startPreview(robin, product)).resolves.toEqual(STARTED);
+    expect(during).toEqual([NOT_READY, NOT_READY]);
   });
 
   it("gives one person one preview over two organizations started at once", async () => {
@@ -325,6 +365,17 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
     await expect(startPreview(robin, await seedOwned(robin))).resolves.toEqual(LIMIT_REACHED);
   });
 
+  it("takes one of the two from the owner of a paying organization, however often it is asked", async () => {
+    const robin = await seedStarter(newEmail());
+    await subscribePaying((await seedOwned(robin)).organizationId);
+    const first = await seedOwned(robin);
+
+    await expectOneStart(robin, first);
+    await deleteOrganization(first);
+
+    await expect(startPreview(robin, await seedOwned(robin))).resolves.toEqual(STARTED);
+  });
+
   it("starts no preview the day cannot pay for in full, counting the ones still open", async () => {
     await repositories.providerUsage.create({
       provider: "treg",
@@ -392,8 +443,7 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
     vi.useFakeTimers({ now: later, toFake: ["Date"] });
 
     try {
-      const starts = Array.from({ length: 4 }, async () => startPreview(robin, product, ipAddress));
-      await expect(outcomesOf(starts)).resolves.toEqual(starts.map(() => "started"));
+      await expectOneStart(robin, product, ipAddress);
       expect(sentJobs).toHaveLength(2);
 
       const other = await seedOwned(robin);

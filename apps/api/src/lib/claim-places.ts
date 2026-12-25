@@ -23,13 +23,23 @@ function placeKeys({ count, key }: PlaceLimit): string[] {
   return Array.from({ length: count }, (_, place) => `${key}:${String(place + 1)}`);
 }
 
+async function heldSince(key: string, id: string): Promise<number | null> {
+  const [holderId, claimedAt] = (await readClaim(key))?.split(SEPARATOR) ?? [];
+  return holderId === id ? Number(claimedAt) : null;
+}
+
 async function holdsAlready(key: string, { id, reuseAfterMs }: PlaceHolder): Promise<boolean> {
   if (reuseAfterMs === undefined) {
     return false;
   }
 
-  const [holderId, claimedAt] = (await readClaim(key))?.split(SEPARATOR) ?? [];
-  return holderId === id && Number(claimedAt) <= Date.now() - reuseAfterMs;
+  const since = await heldSince(key, id);
+  return since !== null && since <= Date.now() - reuseAfterMs;
+}
+
+export async function tookPlaceAfter(limit: PlaceLimit, id: string, after: Date): Promise<boolean> {
+  const since = await Promise.all(placeKeys(limit).map((key) => heldSince(key, id)));
+  return since.some((claimedAt) => claimedAt !== null && claimedAt > after.getTime());
 }
 
 async function claimPlace(

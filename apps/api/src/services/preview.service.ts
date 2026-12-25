@@ -12,6 +12,7 @@ import {
   claimPlaces,
   type PlaceLimit,
   releasePlaces,
+  tookPlaceAfter,
 } from "../lib/claim-places.js";
 import { isOrganizationOwner } from "./organization.service.js";
 
@@ -93,6 +94,25 @@ function openPreviewOf(product: Product | null): PreviewOutcome | null {
   return previewEndsAt !== null && previewEndsAt > new Date()
     ? { previewEndsAt, status: "started" }
     : null;
+}
+
+async function openedMeanwhile(
+  organizationId: string,
+  userLimit: PlaceLimit,
+): Promise<PreviewOutcome | null> {
+  const open = openPreviewOf(await findProduct(organizationId));
+
+  if (open !== null) {
+    return open;
+  }
+
+  const openSince = previewStartOf(new Date());
+  const organization = await repositories.organization.findById(organizationId);
+  const isOpening =
+    (organization?.previewUsedAt ?? openSince) > openSince ||
+    (await tookPlaceAfter(userLimit, organizationId, openSince));
+
+  return isOpening ? refused("not_ready") : null;
 }
 
 async function canPayForStart({ id: productId }: Product): Promise<boolean> {
@@ -212,23 +232,27 @@ export class PreviewService {
 
     const keys = personKeys(input);
     const isPayingOwner = await repositories.organization.ownsPaying(user.id);
+    const ofPerson = isPayingOwner ? "previewsPerPayingOwner" : "previewsPerPerson";
     const website = product.url === null ? null : websiteKey(product.url);
     const places = await claimPlaces(
       [
-        ...personLimits(isPayingOwner ? "previewsPerPayingOwner" : "previewsPerPerson", keys),
+        ...personLimits(ofPerson, keys),
         ...(website === null ? [] : [placeLimit("previewsPerWebsite", website)]),
         placeLimit("previewsPerIpAddress", networkKey(ipAddress)),
       ],
       { id: organizationId, reuseAfterMs: previewConstants.windowMs },
     );
 
-    if (places === null) {
-      return openPreviewOf(await findProduct(organizationId)) ?? refused("limit_reached");
+    const outcome =
+      places === null
+        ? refused("limit_reached")
+        : await this.startOrRelease(places, () => this.openPreview(product, user.id));
+
+    if (outcome.status !== "started") {
+      return (await openedMeanwhile(organizationId, placeLimit(ofPerson, keys.user))) ?? outcome;
     }
 
-    const outcome = await this.startOrRelease(places, () => this.openPreview(product, user.id));
-
-    if (isPayingOwner && outcome.status === "started") {
+    if (isPayingOwner) {
       await reportFailure("preview_free_place", async () => {
         await Promise.all(
           personLimits("previewsPerPerson", keys).map((limit) =>
@@ -259,7 +283,7 @@ export class PreviewService {
     });
 
     if (!isUsed) {
-      return openPreviewOf(await findProduct(organizationId)) ?? refused("limit_reached");
+      return refused("limit_reached");
     }
 
     try {
