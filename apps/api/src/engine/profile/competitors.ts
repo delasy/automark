@@ -58,7 +58,7 @@ const BrandSchema = z.object({
 
 type Brand = z.infer<typeof BrandSchema>["brand"];
 
-function companyPageUrl(url: string | null | undefined): string | null {
+export function companyPageUrl(url: string | null | undefined): string | null {
   const canonicalUrl = canonicalProfileUrl(url ?? "");
   return canonicalUrl !== null && LINKEDIN_COMPANY_URL.test(canonicalUrl) ? canonicalUrl : null;
 }

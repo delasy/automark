@@ -172,9 +172,10 @@ describe("looking up the person behind a lead on D1 (integration)", () => {
         enrichedAt: expect.any(Date),
       },
     });
-    await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([
+    await expect(
+      prisma.providerUsage.findMany({ where: { provider: "context_dev" } }),
+    ).resolves.toMatchObject([
       {
-        provider: "context_dev",
         operation: "people.enrich",
         productId: product.id,
         units: 20,
@@ -533,9 +534,13 @@ describe("enriching a lead when something fails on D1 (integration)", () => {
     expect(requests).toEqual([[], []]);
     expect(sentJobs).toEqual([draftOf(byProfile), draftOf(byCompany)]);
     expect(mockReportError).not.toHaveBeenCalled();
-    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
-      extra: { missing: ["CONTEXT_DEV_API_KEY"] },
-    });
+    expect(mockReportMessage.mock.calls).toEqual(
+      ["CONTEXT_DEV_API_KEY", "TREG_TOKEN"].map((secret) => [
+        expect.any(String),
+        "warning",
+        { extra: { missing: [secret] } },
+      ]),
+    );
     await expect(prisma.person.count()).resolves.toBe(0);
   });
 

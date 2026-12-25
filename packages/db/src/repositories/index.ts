@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { AccountRepository } from "./account.repository.js";
 import { BillingAddressRepository } from "./billing-address.repository.js";
+import { CompanyRepository } from "./company.repository.js";
 import { LeadEventRepository } from "./lead-event.repository.js";
 import { LeadReportRepository } from "./lead-report.repository.js";
 import { LeadRepository } from "./lead.repository.js";
@@ -28,6 +29,7 @@ export function createRepositories(client: Prisma.TransactionClient) {
   return {
     account: new AccountRepository(client),
     billingAddress: new BillingAddressRepository(client),
+    company: new CompanyRepository(client),
     lead: new LeadRepository(client),
     leadEvent: new LeadEventRepository(client),
     leadReport: new LeadReportRepository(client),
@@ -55,6 +57,12 @@ export function createRepositories(client: Prisma.TransactionClient) {
 
 export { AccountRepository } from "./account.repository.js";
 export { BillingAddressRepository, type BillingAddress } from "./billing-address.repository.js";
+export {
+  CompanyRepository,
+  type CompanyFacts,
+  type CompanyIdentity,
+  type CompanyKeys,
+} from "./company.repository.js";
 export { LeadEventRepository } from "./lead-event.repository.js";
 export {
   LeadReportRepository,
