@@ -1,0 +1,64 @@
+apps/web/src/components/organizations/members/MembersPage.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 8
+apps/web/src/components/shell/SidebarSettingsNav.tsx
+  s_c8ce0f90135e56::t_94622661d2383e 1-84
+apps/web/tests/support/sidebar.ts
+  s_c8ce0f90135e56::t_a52cfa2bc42fd1 1,9-16,61,65-68
+apps/web/src/lib/storage-keys.ts
+  s_c8ce0f90135e56::t_322056df1408dd 14-17
+apps/web/src/components/layouts/AppBootSkeleton.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 6,11-39,42-44,58-62
+apps/web/src/components/shell/SidebarNav.tsx
+  s_c8ce0f90135e56::t_94622661d2383e 3,7,17,46,48-50
+apps/web/src/components/organizations/OrganizationSettingsPage.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 4
+apps/web/src/components/organizations/members/RosterInvitedRow.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 10
+apps/web/src/components/shell/AppSidebar.tsx
+  s_c8ce0f90135e56::t_ede18a5981ddbf 8,36-38
+  s_c8ce0f90135e56::t_94622661d2383e 6,12,91-101,103
+apps/web/tests/unit/last-organization-page.test.ts
+  s_c8ce0f90135e56::t_0faf9bdd66edcd 1-99
+apps/web/src/hooks/useRememberOrganizationPage.ts
+  s_c8ce0f90135e56::t_322056df1408dd 1-18
+apps/web/src/components/organizations/members/RoleBadge.tsx
+  s_c8ce0f90135e56::t_322056df1408dd 3
+apps/web/src/lib/settings-sections.ts
+  s_c8ce0f90135e56::t_322056df1408dd 1-72
+apps/web/src/lib/last-organization-page.ts
+  s_c8ce0f90135e56::t_322056df1408dd 1-28
+apps/web/src/components/shell/AppShell.tsx
+  s_c8ce0f90135e56::t_94622661d2383e 6,25
+apps/web/tests/unit/settings-sections.test.ts
+  s_c8ce0f90135e56::t_0faf9bdd66edcd 1-68
+apps/web/src/components/organizations/billing/BillingPage.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 6
+apps/web/src/lib/unpaid-access.ts
+  s_c8ce0f90135e56::t_322056df1408dd 10-12
+apps/web/src/components/invites/InviteAcceptView.tsx
+  s_c8ce0f90135e56::t_08b4ad3a00e87b 13
+apps/web/tests/unit/unpaid-access.test.ts
+  s_c8ce0f90135e56::t_0faf9bdd66edcd 14,21-23,32
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_a52cfa2bc42fd1 58-59,234-237,749,751,760,788,796-798
+apps/web/src/components/organizations/members/RoleSelect.tsx
+  s_c8ce0f90135e56::t_322056df1408dd 5
+apps/web/tests/organization-settings.spec.ts
+  s_c8ce0f90135e56::t_a52cfa2bc42fd1 15,18,21,91-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea7c7d2f9f52a0fac45092a50bd29531d61abca3",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
