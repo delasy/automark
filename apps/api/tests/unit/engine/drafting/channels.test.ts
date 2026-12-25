@@ -70,6 +70,23 @@ describe("leadChannels", () => {
       [reply, { ...direct, maxLength: 200, sendTo: LINKEDIN_PROFILE }],
     ],
     [
+      "someone who took a new role",
+      {
+        personKey: LINKEDIN_PROFILE,
+        topSignal: signal({ source: "linkedin", kind: "job_change" }),
+      },
+      [{ ...direct, maxLength: 200, sendTo: LINKEDIN_PROFILE }],
+    ],
+    [
+      "a person at a company with an open job",
+      {
+        person: person({ profileUrl: LINKEDIN_PROFILE }),
+        personKey: "company:orbit.example",
+        topSignal: signal({ source: "linkedin", kind: "hiring" }),
+      },
+      [{ ...direct, maxLength: 200, sendTo: LINKEDIN_PROFILE }],
+    ],
+    [
       "a person looked up on another site than their post",
       { person: person({ profileUrl: LINKEDIN_PROFILE }) },
       [reply, { ...direct, maxLength: 200, sendTo: LINKEDIN_PROFILE }],

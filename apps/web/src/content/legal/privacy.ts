@@ -30,10 +30,11 @@ We send account emails, and one short email on days with new leads. You can turn
 
 ### What we may have collected
 
-Huglead collects public posts and public profile details from Reddit, X, LinkedIn, websites and news:
+Huglead collects public posts, public profile details and job openings from Reddit, X, LinkedIn, websites and news, directly or through the data providers listed below. You can be found without having posted anything, for example when you start a new job:
 
 - your name and links to your profile;
-- your role and company;
+- your role, your company, its industry and size, and where you work;
+- when you recently took a new role, the month you started;
 - the post itself, or a public comment, reaction or follow;
 - your work contact details, where found.
 
@@ -92,5 +93,5 @@ Write to Aaron Delasy at ${emails.privacy}.
 export const PRIVACY_TITLE = "Huglead Privacy Policy";
 export const PRIVACY_PAGE_TITLE = "Privacy Policy · Huglead";
 export const PRIVACY_PAGE_DESCRIPTION =
-  "What Huglead collects about customers and about people whose public posts it finds, how long it is kept and how to be removed.";
-export const PRIVACY_LAST_UPDATED = "December 24, 2026";
+  "What Huglead collects about customers and about people whose public posts or profiles it finds, how long it is kept and how to be removed.";
+export const PRIVACY_LAST_UPDATED = "December 25, 2026";

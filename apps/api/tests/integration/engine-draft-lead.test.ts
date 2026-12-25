@@ -156,6 +156,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
     ["news without a graded intent", "funding", {}, false],
     ["an engager with a problem", "engaging", { intent: 70, kind: "engaging" }, true],
     ["an asker graded as funding", "asking", { intent: 20, kind: "funding" }, true],
+    ["someone in a new role", "job_change", { intent: 20, kind: "job_change" }, false],
   ] as const)("tells the writer whether %s named a need", async (_, foundAs, grade, named) => {
     const lead = await seedWritableLead({ grade, signal: { kind: foundAs } });
     const calls = serveWriter(

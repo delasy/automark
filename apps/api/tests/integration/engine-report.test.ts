@@ -149,6 +149,42 @@ describe("get_report on D1 (integration)", () => {
     });
   });
 
+  it("names the searches for new roles and open jobs", async () => {
+    const product = await seedSubscriber("acme");
+    const people = {
+      type: "people",
+      productId: product.id,
+      titles: [],
+      industries: [],
+      companySizes: [],
+      locations: [],
+    } as const;
+    const kinds = [
+      await seedQuery("linkedin", { ...people, event: "job_change" }),
+      await seedQuery("linkedin", { ...people, event: "decision_maker" }),
+      await seedQuery("linkedin", {
+        type: "jobs",
+        productId: product.id,
+        search: "buyer",
+        location: null,
+      }),
+    ];
+
+    for (const queryId of kinds) {
+      await seedLead(product, { grade: { queryId } });
+    }
+
+    const { by_search: searches } = await getReport(product);
+    expect(searches).toHaveLength(3);
+    expect(searches).toEqual(
+      expect.arrayContaining(
+        ["people in a new role", "new decision-makers", "companies hiring: buyer"].map((search) =>
+          expect.objectContaining({ search }),
+        ),
+      ),
+    );
+  });
+
   it("names the search that watches who starts following a competitor", async () => {
     const product = await seedSubscriber("acme");
     const queryId = await seedQuery("x", {

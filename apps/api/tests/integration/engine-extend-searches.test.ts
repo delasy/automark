@@ -138,9 +138,13 @@ async function liveSearches(source?: SignalSource): Promise<string[]> {
   const subscriptions = await repositories.productQuery.listByProductId(product.id);
 
   return subscriptions
-    .flatMap(({ droppedAt, query }) => {
-      const wanted = droppedAt === null && (source === undefined || query.source === source);
-      return wanted ? [query.spec.type === "phrase" ? query.spec.phrase : query.spec.domain] : [];
+    .filter(
+      ({ droppedAt, query }) =>
+        droppedAt === null && (source === undefined || query.source === source),
+    )
+    .flatMap(({ query: { spec } }) => {
+      const domains = "domain" in spec ? [spec.domain] : [];
+      return spec.type === "phrase" ? [spec.phrase] : domains;
     })
     .toSorted();
 }

@@ -1,6 +1,11 @@
 import type { Product } from "@huglead/db";
-import { ProductCompetitorSchema, ProductStatusSchema } from "@huglead/storage-values";
+import {
+  BuyingEventSchema,
+  ProductCompetitorSchema,
+  ProductStatusSchema,
+} from "@huglead/storage-values";
 import * as z from "zod";
+import { defaultTrackedEvents } from "../constants/product.constant.js";
 
 export const ProductSchema = z.object({
   id: z.uuid(),
@@ -17,6 +22,7 @@ export const ProductSchema = z.object({
   industry: z.string().nullable(),
   keyFeatures: z.array(z.string()),
   socialProof: z.array(z.string()),
+  trackedEvents: z.array(BuyingEventSchema),
   createdAt: z.string(),
 });
 
@@ -52,6 +58,7 @@ export function toProductDto(product: Product): ProductDto {
     industry: product.industry,
     keyFeatures: product.keyFeatures,
     socialProof: product.socialProof,
+    trackedEvents: product.trackedEvents ?? [...defaultTrackedEvents],
     createdAt: product.createdAt.toISOString(),
   };
 }
