@@ -6,6 +6,7 @@ import { hasPathPrefix } from "./path-prefix";
 type SettingsViewer = Pick<OrganizationDto, "accessState" | "onboardingRequired" | "viewerRole">;
 
 export type SettingsSectionId =
+  | "accounts"
   | "billing"
   | "competitors"
   | "general"
@@ -72,6 +73,12 @@ const settingsGroups: ReadonlyArray<SettingsGroup> = [
         href: routes.organizationProfile,
         id: "profile",
         label: "Company profile",
+      },
+      {
+        canOpen: canOpenAfterOnboarding,
+        href: routes.organizationAccounts,
+        id: "accounts",
+        label: "Social accounts",
       },
       {
         canOpen: canOpenAfterOnboarding,

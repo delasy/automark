@@ -2,10 +2,12 @@ import { type Product, type Signal, SignalKind, type SignalSource } from "@hugle
 import { competitorDomain, containsPhrase, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { BUYER_KINDS, BUYER_SOURCES } from "../profile/searches.js";
+import { authorWords } from "../sources/engagement.js";
 import { companyTerms } from "../targeting/company-name.js";
 import { isExcludedCompany, isExcludedWebsite } from "../targeting/exclusions.js";
 import { hasTargets, type Targets } from "../targeting/targets.js";
 import { jobsIn } from "./headline-jobs.js";
+import { isOwnPerson, type OwnPeople } from "./own-people.js";
 
 export type FilterReason =
   | "too_old"
@@ -18,6 +20,8 @@ export type FilterReason =
 export type FilterableSignal = Pick<
   Signal,
   | "authorHeadline"
+  | "authorMemberUrl"
+  | "authorName"
   | "authorProfileUrl"
   | "companyDomain"
   | "companyName"
@@ -27,7 +31,10 @@ export type FilterableSignal = Pick<
   | "text"
 >;
 
-export type FilterProfile = Pick<Product, "competitors" | "exclusions" | "name" | "url"> & Targets;
+export interface FilterProfile
+  extends Pick<Product, "competitors" | "exclusions" | "name" | "url">, Targets {
+  ownPeople: OwnPeople;
+}
 
 interface Company {
   domain: string | null;
@@ -40,6 +47,7 @@ const PROMOTABLE_KINDS: ReadonlySet<SignalKind> = new Set([
   SignalKind.complaining,
   SignalKind.describing,
   SignalKind.engaging,
+  SignalKind.engaging_own,
 ]);
 const PROMOTION_PHRASES = [
   "check out our",
@@ -147,11 +155,9 @@ function isCompetitorEmployee(
   );
 }
 
-function hasExcludedWord(
-  { authorHeadline, companyName, text }: FilterableSignal,
-  exclusions: readonly string[],
-): boolean {
-  const fields = [text, authorHeadline ?? ""].map(textTerms);
+function hasExcludedWord(signal: FilterableSignal, exclusions: readonly string[]): boolean {
+  const { authorHeadline, companyName } = signal;
+  const fields = [authorWords(signal), authorHeadline ?? ""].map(textTerms);
 
   return (
     exclusions.some(
@@ -162,8 +168,10 @@ function hasExcludedWord(
   );
 }
 
-function isVendorPromotion({ kind, text }: FilterableSignal): boolean {
-  if (!PROMOTABLE_KINDS.has(kind) || text.includes("?")) {
+function isVendorPromotion(signal: FilterableSignal): boolean {
+  const text = authorWords(signal);
+
+  if (!PROMOTABLE_KINDS.has(signal.kind) || text.includes("?")) {
     return false;
   }
 
@@ -216,7 +224,10 @@ export function findFilterReason(
     return "too_old";
   }
 
-  if (belongsTo(signal, { domain: competitorDomain(product.url), name: product.name })) {
+  if (
+    belongsTo(signal, { domain: competitorDomain(product.url), name: product.name }) ||
+    isOwnPerson(signal, product.ownPeople)
+  ) {
     return "own_company";
   }
 

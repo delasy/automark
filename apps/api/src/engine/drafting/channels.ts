@@ -1,5 +1,6 @@
 import type { MessageChannel, Person, Signal } from "@huglead/db";
 import { EVENT_KINDS } from "../grading/lead-score.js";
+import { hasOwnWords } from "../sources/engagement.js";
 import { draftingConstants } from "./constants.js";
 
 export interface LeadChannel {
@@ -11,7 +12,7 @@ export interface LeadChannel {
 interface ReachableLead {
   person: Pick<Person, "email" | "profileUrl"> | null;
   personKey: string;
-  topSignal: Pick<Signal, "kind" | "source" | "url"> | null;
+  topSignal: Pick<Signal, "externalId" | "kind" | "source" | "url"> | null;
 }
 
 const { directMaxLength, emailMaxLength, replyMaxLength, unaddressedDirectMaxLength } =
@@ -24,7 +25,13 @@ const PROFILE_SITES = [
 ];
 
 function replyTo(signal: ReachableLead["topSignal"]): LeadChannel | null {
-  if (signal === null || signal.source === "web" || EVENT_KINDS.has(signal.kind)) {
+  if (signal === null || signal.source === "web") {
+    return null;
+  }
+
+  const isInOwnThread = signal.kind === "engaging_own" && hasOwnWords(signal);
+
+  if (EVENT_KINDS.has(signal.kind) && !isInOwnThread) {
     return null;
   }
 

@@ -455,6 +455,25 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
     expect(sentJobs).toEqual([{ type: "events.plan", productId: product.id }]);
   });
 
+  it.each([
+    ["at once for a finished product", null],
+    ["after the full plan", "payment"],
+  ])("starts reading the accounts saved before payment, %s", async (_case, onboardingStep) => {
+    const product = await seedPaid({
+      onboardingStep,
+      ownAccounts: { companyXHandle: "acme", confirmed: ["companyXHandle"] },
+    });
+    const { id: productId } = product;
+    answerProfile();
+
+    await resumePaidWork(product.organizationId);
+    await deliverBuildJobs({
+      "profile.build": async () => (message) => buildProfileJob(message, memorySource().sources),
+    });
+
+    expect(sentJobs).toContainEqual({ type: "accounts.sync", productId });
+  });
+
   it("puts the product back when the queue is down, and the five-minute job repairs it", async () => {
     const product = await seedPaid({ onboardingStep: "payment" });
     failNextSend(new Error("queue unavailable"));

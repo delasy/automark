@@ -57,6 +57,16 @@ describe("leadChannels", () => {
     ],
     ["someone on a competitor's post", { topSignal: signal({ kind: "engaging" }) }, [direct]],
     [
+      "someone who commented on the founder's post",
+      { topSignal: signal({ externalId: "comment:1:own:p", kind: "engaging_own" }) },
+      [reply, direct],
+    ],
+    [
+      "someone who reacted to the founder's post",
+      { topSignal: signal({ externalId: "reaction:1:2:own:p", kind: "engaging_own" }) },
+      [direct],
+    ],
+    [
       "an X author",
       { personKey: "https://x.com/robin", topSignal: signal({ source: "x" }) },
       [

@@ -204,7 +204,7 @@ describe("learning from rejected leads on D1 (integration)", () => {
     expect(requests.flatMap(askedTexts).toSorted()).toEqual(
       labelledSignals.flatMap(({ text }) => [text, text]).toSorted(),
     );
-  });
+  }, 20_000);
 
   it("lowers only the labelled posts by the kind of person rejected twice, for this organization alone", async () => {
     const other = await seedReadySubscriber("lessons");

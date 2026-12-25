@@ -15,7 +15,7 @@ Everything after part 2 is for both.
 
 - **Account details:** your name, email address, password and profile image.
 - **Billing:** your billing address and transaction ids. Paddle holds your card.
-- **Your business:** details of your product, your website and the social accounts you add.
+- **Your business:** details of your product, your website and the social accounts you add. We read a social account only after you save it: its posts, and who reacts to, comments on, mentions or follows it. Remove it in settings and we stop.
 - **Your leads:** the messages and outcomes you record through your assistant.
 - **Sign-ins and request logs:** such as your IP address and browser.
 - **Analytics:** how you use the site. We use analytics cookies with your consent where the law requires it. Without that consent, before you choose or after you reject, we still measure visits without cookies.
@@ -30,12 +30,12 @@ We send account emails, and one short email on days with new leads. You can turn
 
 ### What we may have collected
 
-Huglead collects public posts, public profile details and job openings from Reddit, X, LinkedIn, websites and news, directly or through the data providers listed below. You can be found without having posted anything, for example when you start a new job:
+Huglead collects public posts, public profile details and job openings from Reddit, X, LinkedIn, websites and news, directly or through the data providers listed below. You can be found without having posted anything, for example when you start a new job or follow a company:
 
 - your name and links to your profile;
 - your role, your company, its industry and size, and where you work;
 - when you recently took a new role, the month you started;
-- the post itself, or a public comment, reaction or follow;
+- the post itself, or a public comment, reaction, reply, mention or follow, also when it was on an account of the customer whose search found you;
 - your work contact details, where found.
 
 ### Why

@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@huglead/ui";
-import type { UseFormReturn } from "react-hook-form";
+import { Button, Text } from "@huglead/ui";
+import { useFormState, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { useUpdateProduct } from "../../hooks/useUpdateProduct";
@@ -14,15 +14,21 @@ import {
 } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { Note } from "../Note";
+import {
+  companyAccountFields,
+  personalAccountFields,
+  SocialAccountFields,
+} from "./accounts/SocialAccountFields";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 import {
   CompanyDescriptionField,
   CompanyNameFields,
   CompanyProofFields,
 } from "./profile/CompanyProfileFields";
-import { SocialAccountFields } from "./profile/SocialAccountFields";
 
 export type CompanyProfileForm = UseFormReturn<CompanyProfileFormValues, unknown, CompanyProfile>;
+
+const SOCIAL_ACCOUNTS = [...companyAccountFields, ...personalAccountFields];
 
 interface OnboardingProfileStepProps {
   form: CompanyProfileForm;
@@ -44,6 +50,7 @@ export function OnboardingProfileStep({
   unreadWebsite,
 }: Readonly<OnboardingProfileStepProps>) {
   const { control, handleSubmit, register } = form;
+  const { errors } = useFormState({ control });
   const updateProduct = useUpdateProduct();
 
   useOnboardingStepViewed("profile", organizationId);
@@ -76,7 +83,11 @@ export function OnboardingProfileStep({
         <CompanyNameFields control={control} register={register} />
         <CompanyDescriptionField control={control} register={register} rows={5} />
         <CompanyProofFields control={control} />
-        <SocialAccountFields control={control} register={register} />
+        <SocialAccountFields errors={errors} fields={SOCIAL_ACCOUNTS} register={register} />
+        <Text className="text-dense/4.5 text-fg-muted">
+          People who engage with these accounts can become leads. Huglead reads only the accounts
+          you keep here.
+        </Text>
 
         <Button
           className="mt-1.5 w-full"

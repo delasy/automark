@@ -2,7 +2,7 @@ import {
   BuyingEventSchema,
   CampaignGoalSchema,
   MessageToneSchema,
-  type OwnAccounts,
+  type OwnAccountName,
 } from "@huglead/storage-values";
 import * as z from "zod";
 import { industries, productLimits } from "../constants/product.constant.js";
@@ -87,14 +87,16 @@ export const ownAccountSchemas = {
     "Use a profile, such as linkedin.com/in/jane-doe",
   ),
   personalXHandle: accountSchema(xHandle, "Use a handle, such as @janedoe"),
-} as const satisfies Record<keyof OwnAccounts, z.ZodType<string, string>>;
+} as const satisfies Record<OwnAccountName, z.ZodType<string, string>>;
 
-const UpdateOwnAccountsSchema = z.object({
-  companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
-  companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
-  personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
-  personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
-});
+const UpdateOwnAccountsSchema = z
+  .object({
+    companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
+    companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
+    personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
+    personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
+  })
+  .partial();
 
 const CompetitorSchema = z.object({
   name: visibleTextSchema(productLimits.name.MAX_LENGTH),

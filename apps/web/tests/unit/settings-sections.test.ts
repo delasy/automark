@@ -22,7 +22,15 @@ function openSections(viewer: Viewer): Array<[string, string[]]> {
 
 const FINDING_LEADS: [string, string[]] = [
   "Finding leads",
-  ["Company profile", "Goals", "Messages", "Targeting", "Signals and keywords", "Competitors"],
+  [
+    "Company profile",
+    "Social accounts",
+    "Goals",
+    "Messages",
+    "Targeting",
+    "Signals and keywords",
+    "Competitors",
+  ],
 ];
 
 describe("openSettingsGroups", () => {

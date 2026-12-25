@@ -1,4 +1,4 @@
-import { isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isOnboarding, isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import { isPlanningPreview } from "@huglead/shared/dtos";
 import type { SaveOnboardingStepBody, UpdateProductBody } from "@huglead/shared/validators";
@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
 import { isBuildStalled, needsDescription } from "../engine/profile/build-stalled.js";
+import { savedAccounts } from "../engine/profile/own-accounts.js";
 import { startBuild } from "../engine/profile/start-build.js";
 import {
   isNamedAfterHost,
@@ -197,6 +198,10 @@ export class ProductService {
           await enqueue({ type: "events.plan", productId: updated.id });
         }
 
+        if (changes.ownAccounts !== undefined && !isOnboarding(updated)) {
+          await enqueue({ type: "accounts.sync", productId: updated.id });
+        }
+
         if (isSettingUp && changes.name !== undefined) {
           await this.deps.nameOrganizationAfter(organizationId, changes.name);
         }
@@ -238,7 +243,10 @@ export class ProductService {
       socialProof: changes.socialProof,
       campaignGoal: changes.campaignGoal,
       tone,
-      ownAccounts: changes.ownAccounts,
+      ownAccounts:
+        changes.ownAccounts === undefined
+          ? undefined
+          : savedAccounts(product.ownAccounts, changes.ownAccounts),
       trackedEvents: changes.trackedEvents,
       targetTitles: changes.targetTitles,
       targetIndustries: changes.targetIndustries,

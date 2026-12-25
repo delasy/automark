@@ -15,6 +15,7 @@ import { completeCompetitors } from "../profile/complete-competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { startKeywordSearches } from "../profile/keyword-searches.js";
 import { createTemplates } from "../profile/message-templates.js";
+import { ownSearches } from "../profile/own-searches.js";
 import { planSearches } from "../profile/plan-searches.js";
 import {
   competitorKey,
@@ -167,6 +168,10 @@ async function finishPaidBuild(
 
   if (choseBeforePaying || missingEvents(product, []).length > 0) {
     await enqueue({ type: "events.plan", productId: product.id });
+  }
+
+  if (ownSearches(product).length > 0) {
+    await enqueue({ type: "accounts.sync", productId: product.id });
   }
 }
 

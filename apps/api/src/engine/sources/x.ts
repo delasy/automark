@@ -5,10 +5,11 @@ import { usageRecorder } from "../usage.js";
 import { tweetSearch } from "../vendors/socialdata.js";
 import { tregClient } from "../vendors/treg.js";
 import type { SignalSourceAdapter } from "./adapter.js";
+import { pollOwnMentions } from "./own-mentions.js";
 import { searchWords } from "./phrase-check.js";
 import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
-import { pollFollowers } from "./x-followers.js";
+import { pollFollowers, pollOwnFollowers } from "./x-followers.js";
 import {
   isNewerPost,
   OptionalPostIdSchema,
@@ -78,6 +79,14 @@ export const adapter: SignalSourceAdapter = {
 
     if (spec.type === "followers") {
       return { ...(await pollFollowers(query, spec)), usage: ALREADY_RECORDED };
+    }
+
+    if (spec.type === "own_followers") {
+      return { ...(await pollOwnFollowers({ ...query, spec })), usage: ALREADY_RECORDED };
+    }
+
+    if (spec.type === "own_mentions") {
+      return { ...(await pollOwnMentions({ ...query, spec }, since)), usage: ALREADY_RECORDED };
     }
 
     if (spec.type !== "phrase") {
