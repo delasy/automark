@@ -4,6 +4,8 @@ import type { UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
+import { isBuildStalled, needsDescription } from "../engine/profile/build-stalled.js";
+import { startBuild } from "../engine/profile/start-build.js";
 import {
   isNamedAfterHost,
   organizationWebsite,
@@ -14,6 +16,11 @@ import { requirePublicWebsite } from "./require-public-website.js";
 
 const UPDATE_TRIES = 10;
 const MANUAL_STEP: OnboardingStep = "profile";
+
+interface UpdateMode {
+  isSettingUp: boolean;
+  startsBuild: boolean;
+}
 
 export interface ProductServiceDeps {
   nameOrganizationAfter: (organizationId: string, companyName: string) => Promise<void>;
@@ -73,6 +80,18 @@ function manualChanges(
           ...(isNamedAfterHost(product) ? { name: site?.name ?? "" } : {}),
         }),
   };
+}
+
+async function owesBuild(product: Product, { description }: UpdateProductBody): Promise<boolean> {
+  return (
+    typeof description === "string" &&
+    needsDescription(product) &&
+    (await repositories.engineAccess.ofProduct(product.id))?.isPaying === true
+  );
+}
+
+function buildChanges({ status }: Product): ProductUpdate {
+  return { status: "building", ...(status === "building" ? { offer: "", icp: "" } : {}) };
 }
 
 export class ProductService {
@@ -142,10 +161,16 @@ export class ProductService {
       }
 
       const isSettingUp = product.onboardingStep !== null && (await hasNeverPaid(product));
-      const updated = await this.updateIfUnchanged(product, changes, isSettingUp);
+      const startsBuild = await owesBuild(product, changes);
+      const updated = await this.updateIfUnchanged(product, changes, { isSettingUp, startsBuild });
 
       if (updated !== null) {
         await sendTargetingChange(product, updated);
+
+        if (startsBuild) {
+          const { description, icp, offer } = product;
+          await startBuild(updated, { description, icp, offer });
+        }
 
         if (changes.trackedEvents !== undefined) {
           await enqueue({ type: "events.plan", productId: updated.id });
@@ -167,17 +192,19 @@ export class ProductService {
   private async updateIfUnchanged(
     product: Product,
     changes: UpdateProductBody,
-    isSettingUp: boolean,
+    { isSettingUp, startsBuild }: UpdateMode,
   ): Promise<Product | null> {
-    if (product.status === "building") {
+    const isBuilding = product.status === "building";
+
+    if (isBuilding && (isSettingUp || !isBuildStalled(product))) {
       throw new HTTPException(httpStatus.CONFLICT, { message: errors.PRODUCT_BUILDING });
     }
 
     const { offer, idealCustomer, tone, voice } = changes;
-
-    return repositories.product.updateIfUnchanged(product, {
+    const update: ProductUpdate = {
       ...(await this.websiteAndName(product, changes)),
       ...(product.onboardingStep === null ? {} : onboardingChanges(product, changes, isSettingUp)),
+      ...(startsBuild ? buildChanges(product) : {}),
       ...(offer === undefined ? {} : { offer }),
       ...(idealCustomer === undefined ? {} : { icp: idealCustomer }),
       description: changes.description,
@@ -198,7 +225,14 @@ export class ProductService {
       targetCompanyTypes: changes.targetCompanyTypes,
       targetCompanySizes: changes.targetCompanySizes,
       keywords: changes.keywords,
-    });
+    };
+
+    if (isBuilding && !startsBuild) {
+      const isStored = await repositories.product.saveProgress(product, update);
+      return isStored ? repositories.product.findById(product.id) : null;
+    }
+
+    return repositories.product.updateIfUnchanged(product, update);
   }
 
   private async websiteAndName(

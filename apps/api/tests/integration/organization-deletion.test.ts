@@ -195,6 +195,7 @@ beforeEach(async () => {
     .mockReset()
     .mockImplementation(async (id) => paddleSubscription(id, "active"));
   await resetEngine();
+  await prisma.organization.deleteMany({ where: { deletedAt: { not: null } } });
 });
 
 afterEach(async () => {

@@ -4,6 +4,7 @@ import { enqueue, enqueueAll } from "../enqueue.js";
 import { isBuildStalled } from "../profile/build-stalled.js";
 import { profileConstants } from "../profile/constants.js";
 import { reportFailure } from "../report-failure.js";
+import { sendMissedChanges } from "../targeting/missed-changes.js";
 import { previewConstants } from "./constants.js";
 
 export async function enqueueWaitingLeads(productId: string): Promise<void> {
@@ -12,7 +13,10 @@ export async function enqueueWaitingLeads(productId: string): Promise<void> {
 }
 
 function owesBuild(product: Product): boolean {
-  return isOnboarding(product) || product.status === "building";
+  const { description, status } = product;
+  const wasDescribed = status === "needs_description" && description !== null;
+
+  return isOnboarding(product) || status === "building" || wasDescribed;
 }
 
 async function startFullBuild(product: Product): Promise<void> {
@@ -48,6 +52,8 @@ async function continueWithLeads(product: Product): Promise<void> {
     if (product.trackedEvents !== null) {
       await enqueue({ type: "events.plan", productId: product.id });
     }
+
+    await sendMissedChanges(product, new Date());
   } catch (err) {
     await repositories.product.updateIfUnchanged(product, { onboardingStep: "payment" });
     throw err;

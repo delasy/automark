@@ -26,7 +26,6 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("searches.replan"),
     productId: IdSchema,
     changedAt: z.iso.datetime(),
-    rewritesCustomer: z.boolean(),
   }),
   z.object({ type: z.literal("events.plan"), productId: IdSchema }),
   z.object({

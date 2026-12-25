@@ -15,7 +15,9 @@ export async function enqueue(
 export async function enqueueTogether(
   messages: ReadonlyArray<MessageSendRequest<EngineMessage>>,
 ): Promise<void> {
-  await bindings.JOBS.sendBatch(messages);
+  if (messages.length > 0) {
+    await bindings.JOBS.sendBatch(messages);
+  }
 }
 
 export async function enqueueAll(messages: readonly EngineMessage[]): Promise<void> {

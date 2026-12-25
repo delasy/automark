@@ -912,7 +912,7 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
   });
 
   it.each<[string, Prisma.ProductUncheckedUpdateInput]>([
-    ["nothing about the targeting", { offer: "Another offer" }],
+    ["nothing about whom to look for", { voice: "Another voice" }],
     ["an exclusion without any targets", { exclusions: ["agencies"] }],
     ["the name of a competitor", { competitors: [competitor("Rival", { name: "Rival Labs" })] }],
   ])("sends no message for %s", async (_what, data) => {
@@ -923,7 +923,7 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
-  it("sends no message during onboarding, and drops one for an organization that stopped paying", async () => {
+  it("sends no message during onboarding, and starts nothing for an organization that stopped paying", async () => {
     const product = await seedUnpaid({ onboardingStep: "payment" });
     await save(product, { ...TARGETS, keywords: ["my keyword"] });
     expect(sentJobs).toEqual([]);
@@ -931,14 +931,18 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
     const former = await seedUnpaid();
     await save(former, { ...TARGETS, keywords: ["my keyword"] });
     const messages: EngineMessage[] = sentJobs.splice(0);
-    expect(messages).toHaveLength(1);
-    await expect(deliverJobs(messages)).resolves.toEqual(["acknowledged"]);
+    expect(messages.map(({ type }) => type)).toEqual(["targeting.apply", "searches.replan"]);
+    await expect(deliverJobs(messages)).resolves.toEqual(["acknowledged", "acknowledged"]);
     await expect(searchesOf(former)).resolves.toEqual([]);
     expect(sentJobs).toEqual([]);
   });
 
   it("takes the change back when its message cannot be queued", async () => {
-    const product = await customer({ ...TARGETS, keywords: ["my keyword"] });
+    const product = await customer({
+      ...TARGETS,
+      keywords: ["my keyword"],
+      offer: "Old offer",
+    });
     const failure = new Error("Queue is down");
     const after = await change(product, { keywords: [], offer: "New offer", targetTitles: [] });
     failNextSend(failure);
@@ -947,7 +951,7 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
 
     await expect(productOf(product.id)).resolves.toMatchObject({
       keywords: ["my keyword"],
-      offer: "New offer",
+      offer: "Old offer",
       targetTitles: ["Head of Sales"],
     });
   });
