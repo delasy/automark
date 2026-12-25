@@ -1,0 +1,66 @@
+apps/api/src/middlewares/mcp-host.middleware.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 1-22
+apps/api/tests/helpers/oauth-client.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 37,74
+packages/shared/src/changelog/2026-12-25-move-mcp-subdomain.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 1-18
+packages/iac/environments/prod/variables.tf
+  s_c8ce0f90135e56::t_02fd3a18157479 50-55,64
+apps/api/src/mcp/handler.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 15,62
+.github/workflows/main.yml
+  s_c8ce0f90135e56::t_02fd3a18157479 124,243
+apps/api/src/lib/auth.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 110
+apps/api/src/env.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 55,130
+apps/api/src/middlewares/mcp-token.middleware.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 15
+apps/api/tests/integration/mcp-host.test.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 1-181,184-298
+  s_c8ce0f90135e56::t_7840014b007fe9 182-183
+apps/api/src/constants/oauth-server.constant.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 7-11
+apps/web/public/setup.md
+  s_c8ce0f90135e56::t_274d9381a0efce 13,18,25,32
+packages/iac/environments/prod/main.tf
+  s_c8ce0f90135e56::t_02fd3a18157479 6,27,157
+apps/api/tests/setup.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 8
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 20,184,329
+apps/web/tests/unit/clipboard.test.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 7
+apps/api/tests/unit/env.test.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 231-245
+README.md
+  s_c8ce0f90135e56::t_02fd3a18157479 6,152
+apps/web/tests/web-servers.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 27
+apps/api/.env.example
+  s_c8ce0f90135e56::t_02fd3a18157479 21-23
+packages/shared/src/changelog/index.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 8,43
+apps/api/src/constants/http-request.constant.ts
+  s_c8ce0f90135e56::t_02fd3a18157479 4
+package.json
+  s_c8ce0f90135e56::t_02fd3a18157479 3
+packages/shared/src/constants/mcp.constant.ts
+  s_c8ce0f90135e56::t_274d9381a0efce 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b3a1687af1be0f772f4ba3c2d5f000f98431dff1",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
