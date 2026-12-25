@@ -1,5 +1,5 @@
 import type { Product } from "@huglead/db";
-import { emails, httpStatus, time } from "@huglead/shared/constants";
+import { defaultTrackedEvents, httpStatus, routes, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -108,7 +108,7 @@ async function expectAnotherRefused(
   for (const part of [
     "nothing was added",
     "own organization with its own subscription",
-    emails.support,
+    routes.onboardingNewOrganization,
     ...names.map((name) => `"${name}"`),
   ]) {
     expect(refusal).toHaveProperty("message", expect.stringContaining(part));
@@ -569,6 +569,19 @@ describe("building a profile on D1 (integration)", () => {
       website: WEBSITE,
       profile: {
         name: "Acme",
+        industry: null,
+        description: null,
+        key_features: [],
+        social_proof: [],
+        campaign_goal: null,
+        tone: null,
+        target_titles: [],
+        target_industries: [],
+        target_locations: [],
+        target_company_types: [],
+        target_company_sizes: [],
+        tracked_events: defaultTrackedEvents,
+        keywords: [],
         offer: "Reminds late payers so you do not have to",
         ideal_customer: "Owners of small design studios who wait weeks for payment",
         pain_points: ["clients pay late", "chasing invoices is awkward"],

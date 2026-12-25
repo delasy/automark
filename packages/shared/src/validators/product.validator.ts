@@ -18,7 +18,10 @@ import { searchWordStarts } from "../utils/search-words.util.js";
 import { cleanUntrustedText } from "../utils/untrusted-text.util.js";
 import { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";
 
-export const SaveOnboardingStepBodySchema = z.object({ step: z.enum(onboardingSteps) });
+export const SaveOnboardingStepBodySchema = z.object({
+  seen: z.enum(onboardingSteps).optional(),
+  step: z.enum(onboardingSteps),
+});
 
 export type SaveOnboardingStepBody = z.infer<typeof SaveOnboardingStepBodySchema>;
 

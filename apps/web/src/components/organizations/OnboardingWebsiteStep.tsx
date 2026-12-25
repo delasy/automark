@@ -10,12 +10,16 @@ import { websiteHost } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { hasPreview, isReadingWebsite } from "../../lib/onboarding-steps";
 import { websiteIssueOf } from "../../lib/website-issue";
+import { OnboardingAgentPanel } from "./OnboardingAgentPanel";
 import { OnboardingAnalyzing } from "./OnboardingAnalyzing";
 import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepShell";
 import { OnboardingWebsiteIssue } from "./OnboardingWebsiteIssue";
 
 const WEBSITE_ID = "onboarding-website";
 const WEBSITE_ERROR_ID = "onboarding-website-error";
+const AGENT_HEADING = "Hand the setup to your AI agent";
+const AGENT_DESCRIPTION =
+  "It asks you what it needs, fills in the next steps and shows you your first leads.";
 
 interface OnboardingWebsiteStepProps {
   back?: OnboardingStepBack;
@@ -44,6 +48,7 @@ export function OnboardingWebsiteStep({
     start.refusal === null ? savedWebsite || requestedWebsite : requestedWebsite || savedWebsite,
   );
   const [isMissing, setIsMissing] = useState(false);
+  const [isHandedOver, setIsHandedOver] = useState(start.handedOver);
   const isBuilding = isReadingWebsite(product);
   const wasBuilding = useRef(isBuilding);
   const website = text.trim();
@@ -51,6 +56,8 @@ export function OnboardingWebsiteStep({
   const issue = websiteIssueOf(start.refusal, product);
   const isFixed = hasPreview(product);
   const isUnchanged = isFixed || (hasProfile && website !== "" && website === savedWebsite);
+  const isAnalyzing = isBuilding || start.analyzing;
+  const isAgentPanelOpen = isHandedOver && !isAnalyzing;
 
   useOnboardingStepViewed("website", organizationId);
 
@@ -74,18 +81,31 @@ export function OnboardingWebsiteStep({
     }
   };
 
+  const handleHandOver = () => {
+    if (organizationId === null) {
+      start.handOver();
+    } else {
+      setIsHandedOver(true);
+    }
+  };
+
   return (
     <OnboardingStepShell
       back={back}
-      description={description}
-      heading={heading}
+      description={isAgentPanelOpen ? AGENT_DESCRIPTION : description}
+      heading={isAgentPanelOpen ? AGENT_HEADING : heading}
       progress={progress}
     >
-      {isBuilding || start.analyzing ? (
+      {isAnalyzing ? (
         <OnboardingAnalyzing
           disabled={start.pending}
           onFillIn={() => start.fillIn()}
           website={isBuilding && savedWebsite !== "" ? websiteHost(savedWebsite) : website}
+        />
+      ) : isAgentPanelOpen ? (
+        <OnboardingAgentPanel
+          onClose={() => setIsHandedOver(false)}
+          organizationId={organizationId}
         />
       ) : (
         <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit}>
@@ -137,16 +157,28 @@ export function OnboardingWebsiteStep({
               {isUnchanged ? "Continue" : "Analyze"}
             </Button>
             {isFixed ? null : (
-              <Button
-                className="w-full"
-                color="neutral"
-                disabled={start.pending}
-                onClick={() => start.fillIn(null)}
-                size="lg"
-                variant="plain"
-              >
-                I don't have a website
-              </Button>
+              <>
+                <Button
+                  className="w-full"
+                  color="neutral"
+                  disabled={start.pending}
+                  onClick={() => start.fillIn(null)}
+                  size="lg"
+                  variant="plain"
+                >
+                  I don't have a website
+                </Button>
+                <Button
+                  className="w-full"
+                  color="neutral"
+                  disabled={start.pending}
+                  onClick={handleHandOver}
+                  size="lg"
+                  variant="plain"
+                >
+                  Let your AI agent do it
+                </Button>
+              </>
             )}
           </div>
         </form>

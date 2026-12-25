@@ -41,7 +41,7 @@ export function useOnboardingSetup(organization: OrganizationDto): OnboardingSet
     data: product,
     isPending: productPending,
     refetch: refetchProduct,
-  } = useOrganizationProduct(organization.id);
+  } = useOrganizationProduct(organization.id, { followsChanges: true });
 
   const activated = plan !== undefined && plan.status !== null;
   const hasLoaded = plan !== undefined && billing !== undefined;
