@@ -30,6 +30,7 @@ export {
   LeadEventType,
   LeadStatus,
   MessageChannel,
+  MessageMode,
   OrganizationPlan,
   OrganizationRole,
   OrganizationSubscriptionStatus,

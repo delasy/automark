@@ -23,8 +23,10 @@ import type {
   LeadSummaryDto,
 } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
+import { type OwnTemplate, ownTemplateOf } from "../engine/drafting/own-template.js";
 import { companiesOf, knownCompanyOf } from "../engine/enrichment/company.js";
-import { messagesOf, profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
+import { profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
+import { type MessagesInUse, messagesInUse } from "../engine/lead-messages.js";
 import { leadsFound } from "../engine/leads-found.js";
 import { recordOutcome, rejectLead, undoOutcome } from "../engine/outcomes.js";
 import { needsDescription } from "../engine/profile/build-stalled.js";
@@ -92,11 +94,15 @@ export function toLeadSummary(
   lead: LeadWithContext,
   grades: readonly SignalGradeWithSignal[],
   company: Company | undefined,
+  template: OwnTemplate | null = null,
 ): LeadSummaryDto {
   const { topSignal } = lead;
 
   return {
     ...toLeadHead(lead, grades, company),
+    lacksMessage:
+      lead.status === leadStatuses.ready &&
+      messagesInUse(lead, company, template).messages.length === 0,
     signal:
       topSignal === null
         ? null
@@ -138,15 +144,18 @@ function signalsOf(
     : signals.toSorted((left, right) => right.postedAt.localeCompare(left.postedAt));
 }
 
-function toLeadMessages(lead: LeadWithContext): LeadMessageDto[] {
-  const { sentChannel, sentText } = lead;
-  const messages = messagesOf(lead).flatMap(({ channel, sendTo: address, subject, text }) => {
-    const sent = channel === sentChannel;
+export function toLeadMessages(
+  { sentChannel, sentText }: Pick<LeadWithContext, "sentChannel" | "sentText">,
+  inUse: MessagesInUse,
+): LeadMessageDto[] {
+  const messages = inUse.messages.flatMap(({ channel, sendTo: address, subject, text }) => {
+    const sent = sentText !== null && channel === sentChannel;
     const isEmail = channel === messageChannels.email;
     const sendTo = isEmail ? address : webHref(address);
+    const shownText = sent ? sentText : text;
 
     return sent || sendTo !== null || channel === messageChannels.direct
-      ? [{ channel, sendTo, sent, subject, text: (sent ? sentText : null) ?? text }]
+      ? [{ channel, sendTo, sent, subject: shownText === text ? subject : null, text: shownText }]
       : [];
   });
 
@@ -162,7 +171,10 @@ function toLeadDetails(
   lead: LeadWithContext,
   grades: readonly SignalGradeWithSignal[],
   company: Company | undefined,
+  template: OwnTemplate | null,
 ): LeadDetailsDto {
+  const inUse = messagesInUse(lead, company, template);
+
   return {
     ...toLeadHead(lead, grades, company),
     companyIndustry: cleanUntrustedField(company?.industry),
@@ -170,14 +182,26 @@ function toLeadDetails(
     companySize: cleanUntrustedField(company?.size),
     companyWebsite: company?.domain ?? knownCompanyOf(lead).domain,
     location: cleanUntrustedField(lead.person?.location),
-    messages: toLeadMessages(lead),
+    messages: toLeadMessages(lead, inUse),
     profileUrl: profileUrlOf(lead),
     signals: signalsOf(lead, grades),
+    templateIssue: inUse.issue,
   };
 }
 
 function withoutContact(lead: LeadDetailsDto): LeadDetailsDto {
-  return { ...lead, companyWebsite: null, messages: [], profileUrl: null, signals: [] };
+  return {
+    ...lead,
+    companyWebsite: null,
+    messages: [],
+    profileUrl: null,
+    signals: [],
+    templateIssue: null,
+  };
+}
+
+async function organizationTemplate(organizationId: string): Promise<OwnTemplate | null> {
+  return ownTemplateOf(await repositories.product.findByOrganizationId(organizationId));
 }
 
 export class LeadService {
@@ -188,12 +212,13 @@ export class LeadService {
       throw new HTTPException(httpStatus.NOT_FOUND, { message: errors.NOT_FOUND });
     }
 
-    const [grades, companies] = await Promise.all([
+    const [grades, companies, template] = await Promise.all([
       repositories.signalGrade.listByLeadIds([lead.id]),
       companiesOf([lead]),
+      organizationTemplate(organizationId),
     ]);
 
-    return toLeadDetails(lead, grades, companies.get(lead.id));
+    return toLeadDetails(lead, grades, companies.get(lead.id), template);
   }
 
   public async markSent(
@@ -256,9 +281,10 @@ export class LeadService {
       skip: (shownPage - 1) * PAGE_SIZE,
       statuses: status === null ? foundLeadStatuses : [status],
     });
-    const [grades, companies] = await Promise.all([
+    const [grades, companies, template] = await Promise.all([
       repositories.signalGrade.listByLeadIds(leads.map(({ id }) => id)),
       companiesOf(leads),
+      ownTemplateOf(product),
     ]);
     const gradesOf = Map.groupBy(grades, ({ leadId }) => leadId);
 
@@ -266,7 +292,7 @@ export class LeadService {
       activity: activityOf(product, searching),
       counts,
       leads: leads.map((lead) =>
-        toLeadSummary(lead, gradesOf.get(lead.id) ?? [], companies.get(lead.id)),
+        toLeadSummary(lead, gradesOf.get(lead.id) ?? [], companies.get(lead.id), template),
       ),
       page: shownPage,
       pageSize: PAGE_SIZE,

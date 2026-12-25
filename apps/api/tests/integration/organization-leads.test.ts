@@ -194,6 +194,7 @@ describe("listing an organization's leads (integration)", () => {
           company: "Orbit Labs",
           whyNow: "Their tool lost data",
           rejectionCode: null,
+          lacksMessage: true,
           signal: { kind: "complaining", source: "reddit" },
           signalCount: 2,
         },
@@ -207,6 +208,7 @@ describe("listing an organization's leads (integration)", () => {
           company: null,
           whyNow: null,
           rejectionCode: null,
+          lacksMessage: false,
           signal: null,
           signalCount: 0,
         },
@@ -435,6 +437,7 @@ describe("one lead (integration)", () => {
           whyNow: "Their tool lost data",
         },
       ],
+      templateIssue: null,
     });
     await prisma.company.delete({ where: { id: orbit.id } });
   });

@@ -6,6 +6,7 @@ import { Button, Chip, cn, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { useCopyText, type CopyOutcome } from "../../hooks/useCopyText";
 import { messageLink } from "../../lib/lead-labels";
+import { MessageBubble } from "./MessageBubble";
 
 interface LeadMessageProps {
   changeLead: ChangeLead;
@@ -27,24 +28,14 @@ function copyNote(outcome: CopyOutcome): string {
 }
 
 export function LeadMessage({ changeLead, message, status }: Readonly<LeadMessageProps>) {
-  const { channel, sendTo, sent, subject, text } = message;
+  const { channel, sendTo, sent, text } = message;
   const { copy, outcome, textRef } = useCopyText<HTMLDivElement>();
   const { change, statusOf } = changeLead;
   const link = messageLink(message);
 
   return (
     <>
-      <div className="rounded-card bg-bg-elevated px-3.5 py-3 inset-ring inset-ring-border">
-        {subject === null ? null : (
-          <Text className="mb-2 wrap-anywhere">
-            <span className="text-fg-muted">Subject: </span>
-            {subject}
-          </Text>
-        )}
-        <div className="text-sm/5.5 wrap-anywhere whitespace-pre-line text-fg" ref={textRef}>
-          {text}
-        </div>
-      </div>
+      <MessageBubble message={message} textRef={textRef} />
 
       {sendTo === null && !sent ? (
         <Text className="mt-2 text-fg-muted">We don&apos;t know who to send it to.</Text>

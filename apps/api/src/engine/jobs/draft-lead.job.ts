@@ -1,6 +1,7 @@
 import { reportMessage } from "../../lib/error-reporting.js";
 import { draftingConstants } from "../drafting/constants.js";
-import { hasNewerTemplate, prepareDraft, saveDraft } from "../drafting/draft.js";
+import { hasNewerTemplate, markReady, prepareDraft, saveDraft } from "../drafting/draft.js";
+import { usesOwnTemplate } from "../drafting/own-template.js";
 import { writeInTurn } from "../drafting/write-in-turn.js";
 import type { WrittenMessages } from "../drafting/write-messages.js";
 import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
@@ -45,6 +46,11 @@ export async function draftLeadJob(message: DraftMessage): Promise<UnfinishedJob
   const draft = await prepareDraft(message.leadId);
 
   if (draft === null) {
+    return undefined;
+  }
+
+  if (usesOwnTemplate(draft.product, draft.templates)) {
+    await markReady(draft.lead);
     return undefined;
   }
 

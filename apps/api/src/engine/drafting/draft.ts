@@ -1,6 +1,7 @@
 import {
   LeadStatus,
   repositories,
+  type LeadUpdate,
   type LeadWithContext,
   type MessageTemplate,
   type Product,
@@ -66,6 +67,17 @@ export async function prepareDraft(leadId: string): Promise<LeadDraft | null> {
   return { grade, lead, product, tasks, templates };
 }
 
+export async function markReady(
+  { id: leadId, organizationId }: Pick<LeadWithContext, "id" | "organizationId">,
+  data: Pick<LeadUpdate, "channel" | "channelReason" | "messages"> = {},
+): Promise<void> {
+  const ready = { ...data, status: LeadStatus.ready };
+
+  if (await repositories.lead.updateIfStatus(leadId, ["new"], ready)) {
+    await repositories.leadEvent.append({ organizationId, leadId, type: "ready" });
+  }
+}
+
 export async function saveDraft(
   { lead }: LeadDraft,
   { best, messages: written }: WrittenMessages,
@@ -86,15 +98,7 @@ export async function saveDraft(
     return;
   }
 
-  const data = { ...chosen, messages, status: LeadStatus.ready };
-
-  if (await repositories.lead.updateIfStatus(lead.id, ["new"], data)) {
-    await repositories.leadEvent.append({
-      organizationId: lead.organizationId,
-      leadId: lead.id,
-      type: "ready",
-    });
-  }
+  await markReady(lead, { ...chosen, messages });
 }
 
 export async function hasNewerTemplate({ product, templates }: LeadDraft): Promise<boolean> {

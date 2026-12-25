@@ -153,6 +153,7 @@ test.describe("Organization settings page (authenticated)", () => {
           "Billing",
           "Company profile",
           "Goals",
+          "Messages",
           "Targeting",
           "Signals and keywords",
           "Competitors",

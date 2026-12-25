@@ -11,6 +11,8 @@ import { productService } from "../services/index.js";
 import {
   organizationAdminOnlyResponse,
   OrganizationIdParamsSchema,
+  organizationProductBuildingResponse,
+  organizationProductMissingResponse,
   organizationRestrictedResponse,
   toViewerProductDto,
 } from "./organization-route-common.js";
@@ -44,15 +46,8 @@ export const organizationProductUpdateRoute = createRoute({
         "the website before the first payment",
     },
     [httpStatus.FORBIDDEN]: organizationAdminOnlyResponse,
-    [httpStatus.NOT_FOUND]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Organization not found, caller is not a member, or the organization has no product",
-    },
-    [httpStatus.CONFLICT]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Profile being built (`PRODUCT_BUILDING`)",
-    },
+    [httpStatus.NOT_FOUND]: organizationProductMissingResponse,
+    [httpStatus.CONFLICT]: organizationProductBuildingResponse,
   },
 });
 

@@ -1,11 +1,15 @@
 "use client";
 
-import type { LeadDetailsDto, LeadStatus, MessageChannel } from "@huglead/shared/dtos";
-import { Tabs, TabsList, TabsPanel, TabsTab, Text } from "@huglead/ui";
+import { routes } from "@huglead/shared/constants";
+import type { LeadDetailsDto, LeadStatus, TemplateIssueDto } from "@huglead/shared/dtos";
+import { Link, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { messageChannelLabels } from "../../lib/lead-labels";
+import { templateIssueLines } from "../../lib/template-labels";
+import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { LeadMessage } from "./LeadMessage";
 import { LeadPanelSection } from "./LeadPanelSection";
+import { MessageTabs } from "./MessageTabs";
 
 interface LeadMessagesProps {
   changeLead: ChangeLead;
@@ -25,44 +29,42 @@ function noMessageNote(status: LeadStatus): string {
   }
 }
 
+interface TemplateIssueNoteProps {
+  issue: TemplateIssueDto;
+}
+
+function TemplateIssueNote({ issue }: Readonly<TemplateIssueNoteProps>) {
+  const { slug } = useActiveOrganization();
+
+  return (
+    <Text className="text-fg-muted">
+      {templateIssueLines(issue).join(" ")}{" "}
+      <Link href={routes.organizationMessages(slug)}>Open the template</Link>
+    </Text>
+  );
+}
+
 export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) {
-  const { messages, status } = lead;
+  const { messages, status, templateIssue } = lead;
   const [best] = messages;
 
   if (best === undefined) {
     return (
       <LeadPanelSection title={TITLE}>
-        <Text className="text-fg-muted">{noMessageNote(status)}</Text>
+        {templateIssue === null ? (
+          <Text className="text-fg-muted">{noMessageNote(status)}</Text>
+        ) : (
+          <TemplateIssueNote issue={templateIssue} />
+        )}
       </LeadPanelSection>
     );
   }
 
-  const messageOf = (channel: MessageChannel) => {
-    const message = messages.find((candidate) => candidate.channel === channel) ?? best;
-
-    return <LeadMessage changeLead={changeLead} message={message} status={status} />;
-  };
-
   return (
     <LeadPanelSection title={messages.length === 1 ? messageChannelLabels[best.channel] : TITLE}>
-      {messages.length === 1 ? (
-        messageOf(best.channel)
-      ) : (
-        <Tabs defaultValue={best.channel} variant="pill">
-          <TabsList aria-label="Where to send it" className="mb-3">
-            {messages.map(({ channel }) => (
-              <TabsTab key={channel} value={channel}>
-                {messageChannelLabels[channel]}
-              </TabsTab>
-            ))}
-          </TabsList>
-          {messages.map(({ channel }) => (
-            <TabsPanel key={channel} value={channel}>
-              {messageOf(channel)}
-            </TabsPanel>
-          ))}
-        </Tabs>
-      )}
+      <MessageTabs messages={messages}>
+        {(message) => <LeadMessage changeLead={changeLead} message={message} status={status} />}
+      </MessageTabs>
     </LeadPanelSection>
   );
 }

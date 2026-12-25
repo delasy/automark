@@ -11,6 +11,8 @@ import {
   placeholderPattern,
   templatePlaceholders,
 } from "../drafting/constants.js";
+import { usesOwnTemplate } from "../drafting/own-template.js";
+import { storedMessagesOf } from "../lead-messages.js";
 import { findOrganizationProduct } from "../profile/organization-product.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool, ToolError } from "./define-tool.js";
@@ -22,6 +24,8 @@ const { instructionsMaxLength, templateMaxLength } = draftingConstants;
 const ALLOWED_PLACEHOLDERS = Object.keys(templatePlaceholders)
   .map((name) => `{${name}}`)
   .join(", ");
+const OWN_TEMPLATE =
+  "Nothing was changed. The founder writes with their own template, and this tool only changes how Huglead writes itself. Tell the founder that they can change their template, or let Huglead write again, in Huglead's settings under Messages.";
 const BRACES = /[{}]/;
 
 function assertText(channel: MessageChannel, text: string): void {
@@ -78,7 +82,7 @@ async function storedPreview(leadId: string, template: MessageTemplate) {
     return null;
   }
 
-  const message = describeMessages(lead, [template]).find(
+  const message = describeMessages(lead, storedMessagesOf(lead), [template]).find(
     ({ channel }) => channel === template.channel,
   );
 
@@ -116,6 +120,12 @@ export const updateTemplateTool = defineTool({
   handler: async ({ organizationId }, { channel, instructions, product_id: productId, text }) => {
     const product = await findOrganizationProduct(organizationId, productId);
     const change = checkedChange(channel, { instructions, text });
+    const stored = await repositories.messageTemplate.listByProductId(product.id);
+
+    if (usesOwnTemplate(product, stored)) {
+      return { status: "own_template_in_use", product_id: product.id, next_step: OWN_TEMPLATE };
+    }
+
     const template = await changeTemplate(product.id, channel, change);
 
     if (template === null) {

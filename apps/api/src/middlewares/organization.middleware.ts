@@ -122,6 +122,16 @@ export async function requireOrganizationAdminOf(
   return resolved;
 }
 
+export async function requirePaidOrganizationAdminOf(
+  organizationId: string,
+  userId: string,
+): Promise<OrganizationMembershipWithAccess> {
+  const resolved = await requireOrganizationAdminOf(organizationId, userId);
+  organizationPlanService.assertAccessible(resolved.access);
+
+  return resolved;
+}
+
 export async function requireOrganizationAdmin(
   c: Context<AppEnv>,
   organizationId: string,

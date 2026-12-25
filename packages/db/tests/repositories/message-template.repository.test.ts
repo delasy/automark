@@ -66,6 +66,19 @@ describe("MessageTemplateRepository on D1", () => {
     await expect(templates().listByOrganizationId("t_1")).resolves.toMatchObject([template()]);
   });
 
+  it("saves the founder's text for every channel of one product, without a new version", async () => {
+    await expect(templates().saveFixedText("p_1", "Hi there")).resolves.toBe(false);
+    await templates().createMissing([template(), template({ channel: "email" }), OTHER]);
+
+    await expect(templates().saveFixedText("p_1", "Hi there")).resolves.toBe(true);
+
+    await expect(templates().listByProductId("p_1")).resolves.toMatchObject([
+      { channel: "direct", fixedText: "Hi there", version: 1 },
+      { channel: "email", fixedText: "Hi there", version: 1 },
+    ]);
+    await expect(templates().listByProductId("p_2")).resolves.toMatchObject([{ fixedText: null }]);
+  });
+
   it("deletes the templates of one product only", async () => {
     await templates().createMissing([template(), OTHER]);
 
