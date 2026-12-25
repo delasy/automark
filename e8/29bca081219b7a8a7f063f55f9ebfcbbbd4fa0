@@ -1,0 +1,134 @@
+apps/web/src/proxy.ts
+  s_c8ce0f90135e56::t_79105269dd0f8c 103
+apps/web/src/components/organizations/OnboardingAgentPanel.tsx
+  s_c8ce0f90135e56::t_79105269dd0f8c 1-32,34-47
+  s_c8ce0f90135e56::t_8a3732aa7d359e 33
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_b271c7c8ce42e3 6,8,120-123,604-612,616-676
+  s_c8ce0f90135e56::t_41678de1954215 558-559
+  s_c8ce0f90135e56::t_8a3732aa7d359e 613-615
+  s_c8ce0f90135e56::t_32a1e374d3a713 677
+apps/web/src/lib/setup-prompt.ts
+  s_c8ce0f90135e56::t_daad07bb74b6af 4-7
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 1-3,8-10
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_79105269dd0f8c 13,51,84-91,106-109,160-181
+  s_c8ce0f90135e56::t_8a3732aa7d359e 20-22,59-60,95-96,99,105
+apps/api/tests/integration/mcp.test.ts
+  s_c8ce0f90135e56::t_094e4453693738 663-665,674,678,681
+apps/web/src/components/organizations/OnboardingCustomerStep.tsx
+  s_c8ce0f90135e56::t_7081c5d633ee70 19,27,34
+apps/web/tests/unit/setup-prompt.test.ts
+  s_c8ce0f90135e56::t_d1dbddac7eaa8d 1-16
+apps/web/src/components/CopyField.tsx
+  s_c8ce0f90135e56::t_79105269dd0f8c 1-66
+apps/web/src/content/connect-assistants.ts
+  s_c8ce0f90135e56::t_79105269dd0f8c 1-2,16,123
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 287,289,303-318,324
+apps/web/src/hooks/useCustomerJob.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 8,15,46
+apps/web/src/lib/onboarding-steps.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 151-166
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_f6009d7a55a150 121-125
+  s_c8ce0f90135e56::t_7081c5d633ee70 239,241-246,248,250-251
+apps/web/tests/unit/use-onboarding-customer.test.ts
+  s_c8ce0f90135e56::t_0af270824e5a68 27-31,33,42-46,49-55,94-105,169
+apps/web/tests/unit/use-onboarding-forms.test.ts
+  s_c8ce0f90135e56::t_d1dbddac7eaa8d 1-88
+apps/api/tests/unit/mcp/setup-guide.test.ts
+  s_c8ce0f90135e56::t_25ae2f1df525bc 1-31
+apps/web/tests/login.spec.ts
+  s_c8ce0f90135e56::t_f0e084df263946 367
+  s_c8ce0f90135e56::t_15de5ef5a9e797 387,394-395
+apps/web/src/lib/push-href.ts
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 1-7
+apps/api/src/mcp/setup/correct-product.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 51
+apps/api/src/routes/organization-onboarding-step.route.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 42-45,55
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 4,86-98
+packages/shared/src/validators/product.validator.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 21-24
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_7081c5d633ee70 5,13,72-74,76-82,84-85,93,219
+  s_c8ce0f90135e56::t_4526e2ef333fe5 10,42-43,70-71,75,83,86-92,94-98,104-105,191,194-197,206,208-211
+apps/web/src/hooks/useOnboardingForms.ts
+  s_c8ce0f90135e56::t_4526e2ef333fe5 1-23,25-65,68-78,80-83,85-87
+  s_c8ce0f90135e56::t_5ea8bd816edb29 24,66-67,79,84
+apps/web/src/components/connect/ConnectAssistantSteps.tsx
+  s_c8ce0f90135e56::t_79105269dd0f8c 5,21-22,28,38-40,46-51
+apps/web/src/components/oauth/OauthConsentView.tsx
+  s_c8ce0f90135e56::t_f0e084df263946 60-65
+apps/web/src/hooks/useOnboardingCustomer.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 12,26,32,36,40
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_8e878465f7d00a 11,23-24,79-80,94
+apps/web/src/hooks/useTargetingDraft.ts
+  s_c8ce0f90135e56::t_4526e2ef333fe5 11,37,90
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_0af270824e5a68 13,156-178
+  s_c8ce0f90135e56::t_36393797cc6a42 179-180
+apps/api/src/mcp/setup/setup-answer.ts
+  s_c8ce0f90135e56::t_8e878465f7d00a 16,31-36,71,75-78,83,95,159-182,184,193-197
+apps/api/tests/integration/mcp-setup.test.ts
+  s_c8ce0f90135e56::t_171a5edfb81119 225,232-238,491,863-868
+apps/web/src/hooks/useOrganizationProduct.ts
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 9-10,12-19,21,36-38
+apps/web/src/hooks/useOnboardingSetup.ts
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 44
+apps/web/public/setup.md
+  s_c8ce0f90135e56::t_d2525875e48596 1-2,4,6-34,36,38-41,44-47,49-51,53-58,60-77,79-87,89-110
+  s_c8ce0f90135e56::t_9c7336ae865d68 3,5
+  s_c8ce0f90135e56::t_7081c5d633ee70 48,59
+  s_c8ce0f90135e56::t_c276cb77e4bb46 35,37,42-43,52,78,88
+apps/web/src/hooks/useOnboardingStart.ts
+  s_c8ce0f90135e56::t_4526e2ef333fe5 11,20-22,48-49,77-80,198,214-215,218,225-226,228-229
+apps/web/public/_headers
+  s_c8ce0f90135e56::t_79105269dd0f8c 5-8
+apps/web/tests/unit/use-onboarding-step.test.ts
+  s_c8ce0f90135e56::t_5594f7f23c2eee 149-150,152
+  s_c8ce0f90135e56::t_d1dbddac7eaa8d 1-3,5,7-32,34-55,57-67,69,75-148,151,153-205,261-273
+  s_c8ce0f90135e56::t_0af270824e5a68 6,33,56,68,206-260
+  s_c8ce0f90135e56::t_5ea8bd816edb29 4,70-74
+apps/web/src/components/oauth/OauthConsent.tsx
+  s_c8ce0f90135e56::t_18850c75ab40d7 46
+  s_c8ce0f90135e56::t_f0e084df263946 32,36
+apps/api/src/mcp/setup/confirm-setup.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 55
+apps/web/src/hooks/useOrganizations.ts
+  s_c8ce0f90135e56::t_f6009d7a55a150 6-7,49-57
+  s_c8ce0f90135e56::t_88140ecfca3e78 58-59
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_0af270824e5a68 320-321,327-338
+  s_c8ce0f90135e56::t_758f67faa35396 339
+apps/web/tests/unit/push-href.test.ts
+  s_c8ce0f90135e56::t_d1dbddac7eaa8d 1-16
+apps/web/src/hooks/useOnboardingStep.ts
+  s_c8ce0f90135e56::t_daad07bb74b6af 55
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 5,14-15,19,30,37,42-44,50-54,58-65,67-69,73-74,76-79,81,86-87
+  s_c8ce0f90135e56::t_7081c5d633ee70 11,26,31,45-49,56-57,66,75,85,92
+  s_c8ce0f90135e56::t_7971109e4271a9 27-29
+apps/web/src/hooks/useSaveOnboardingStep.ts
+  s_c8ce0f90135e56::t_7081c5d633ee70 10-11,30,32-35,39,45-48
+  s_c8ce0f90135e56::t_4a84c36cc88d4f 5-6,12,19-23,29,50-57,62-76
+  s_c8ce0f90135e56::t_ce33376086ed52 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e829bca081219b7a8a7f063f55f9ebfcbbbd4fa0",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
