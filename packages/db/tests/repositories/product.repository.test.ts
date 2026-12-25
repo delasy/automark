@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import {
   isOnboarding,
+  isSetUp,
   ProductRepository,
   type Product,
   type ProductCreate,
@@ -102,6 +103,20 @@ describe("isOnboarding", () => {
     [null, new Date(), true],
   ])("with step %s and preview end %s is %s", (onboardingStep, previewEndsAt, expected) => {
     expect(isOnboarding({ onboardingStep, previewEndsAt })).toBe(expected);
+  });
+});
+
+describe("isSetUp", () => {
+  it.each([
+    ["finished", { offer: "Reminds late payers", onboardingStep: null, previewEndsAt: null }, true],
+    ["never described", { offer: "", onboardingStep: null, previewEndsAt: null }, false],
+    [
+      "still in the setup",
+      { offer: "Reminds late payers", onboardingStep: "payment", previewEndsAt: null },
+      false,
+    ],
+  ])("tells for a product that is %s", (_case, product, expected) => {
+    expect(isSetUp(product)).toBe(expected);
   });
 });
 

@@ -175,10 +175,7 @@ async function assertMayChange(
   { organizationId, userId }: ToolOrganization,
   input: ProductInput,
 ): Promise<void> {
-  const changed = new Set(
-    Object.entries(input).flatMap(([field, value]) => (value === undefined ? [] : [field])),
-  );
-  const reserved = Object.keys(adminFields).filter((field) => changed.has(field));
+  const reserved = Object.keys(adminFields).filter((field) => Object.hasOwn(input, field));
 
   if (reserved.length === 0) {
     return;

@@ -46,7 +46,8 @@ const { env } = await import("../../src/env.js");
 const { loadTools } = await import("../../src/engine/tools/registry.js");
 const { previewConstants } = await import("../../src/engine/preview/constants.js");
 const { subscribeProduct } = await import("../../src/engine/subscriptions.js");
-const { previewService, productService } = await import("../../src/services/index.js");
+const { organizationService, previewService, productService } =
+  await import("../../src/services/index.js");
 
 const TEST_EMAIL_DOMAIN = "@mcp-setup.test";
 const PUBLIC_ADDRESS: LookupAddress = { address: "203.0.113.10", family: 4 };
@@ -974,6 +975,26 @@ describe("what an assistant sends in and passes along (integration)", () => {
     expect(JSON.stringify(leads)).not.toMatch(/Send money|evil\.example/u);
   });
 
+  it("says so when the search failed on Huglead's side, and still hands over the checkout", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization, {
+      ...TARGETED,
+      onboardingStep: "leads",
+      previewEndsAt: previewTimes.ended(),
+    });
+
+    await expect(ask("list_leads")).resolves.toMatchObject({
+      status: "failed",
+      leads: [],
+      checkout_url: checkoutPage(organization),
+      next_step: expect.stringContaining("search failed on Huglead's side"),
+    });
+    await expect(ask("get_started")).resolves.toMatchObject({
+      status: "preview",
+      checkout_url: checkoutPage(organization),
+    });
+  });
+
   it("leaves out a lead the founder rejected on the page", async () => {
     const organization = await ownOrganization();
     const product = await seedProduct(organization, {
@@ -1077,6 +1098,122 @@ describe("correcting the setup in chat (integration)", () => {
     expect(sentJobs).toEqual([]);
   });
 
+  it.each<[string, Partial<Prisma.ProductUncheckedCreateInput>, Answer, RegExp]>([
+    ["Huglead still works on it", { status: "building" }, { website: "other.example" }, /working/u],
+    ["it has a profile", {}, { description: DESCRIPTION }, /already has a profile/u],
+    ["its website was read", {}, { website: "www.acme.example" }, /already has a profile/u],
+    [
+      "the other website is not found",
+      {},
+      { website: "gone.example", description: DESCRIPTION },
+      /nothing was replaced/u,
+    ],
+  ])("sets up nothing new when %s", async (_case, data, input, news) => {
+    const organization = await ownOrganization();
+    const before = await seedProduct(organization, { ...DESCRIBED, ...data });
+    mockLookup.mockImplementation(async (hostname) =>
+      hostname === "gone.example"
+        ? Promise.reject(new Error("ENOTFOUND"))
+        : Promise.resolve([PUBLIC_ADDRESS]),
+    );
+
+    await expect(ask("set_product", input)).resolves.toMatchObject({
+      next_step: expect.stringMatching(news),
+    });
+    await expect(storedProduct(organization.id)).resolves.toEqual(before);
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("takes the description for a setup that the page started without one", async () => {
+    const organization = await ownOrganization();
+    await productService.startManually(organization.id, null);
+
+    await expect(ask("set_product", { description: DESCRIPTION })).resolves.toMatchObject({
+      status: "profile_incomplete",
+      company: { description: DESCRIPTION },
+      website: null,
+    });
+    await expect(
+      prisma.product.count({ where: { organizationId: organization.id } }),
+    ).resolves.toBe(1);
+  });
+
+  it("picks up a product that was described before there was a setup", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization, {
+      url: "https://acme.example",
+      description: "Reminds late payers",
+      status: "needs_description",
+    });
+
+    await expect(ask("get_product")).resolves.toMatchObject({
+      status: "no_product",
+      next_step: expect.stringContaining("Ask the founder for their company's website"),
+    });
+    await expect(ask("set_product", { description: DESCRIPTION })).resolves.toMatchObject({
+      status: "profile_incomplete",
+      company: { description: "Reminds late payers" },
+      next_step: expect.stringContaining("already has a profile"),
+    });
+  });
+
+  it("keeps what it knows of a competitor unless something else is sent", async () => {
+    const organization = await ownOrganization();
+    const known = {
+      domain: "rival.example",
+      linkedinUrl: "https://linkedin.com/company/rival",
+      name: "Rival",
+      xHandle: "rival",
+    };
+    const other = {
+      domain: "ledgerly.example",
+      linkedinUrl: "https://linkedin.com/company/ledgerly",
+      name: "Ledgerly",
+      xHandle: "ledgerly",
+    };
+    const unknown = { domain: null, linkedinUrl: null, xHandle: null };
+    await seedProduct(organization, {
+      ...TARGETED,
+      competitors: [known, other],
+    });
+
+    await ask("update_product", {
+      competitors: [
+        { name: "RIVAL" },
+        { name: "Ledgerly Pro", domain: "WWW.Ledgerly.example", x_handle: null },
+        { name: "Hooli", domain: null, linkedin_url: "https://linkedin.com/company/hooli" },
+        { name: "Initech" },
+      ],
+    });
+
+    await expect(storedProduct(organization.id)).resolves.toMatchObject({
+      competitors: [
+        { ...known, name: "RIVAL" },
+        { ...other, name: "Ledgerly Pro", xHandle: null },
+        { ...unknown, linkedinUrl: "https://linkedin.com/company/hooli", name: "Hooli" },
+        { ...unknown, name: "Initech" },
+      ],
+    });
+    expect(
+      (
+        await session.reply("update_product", {
+          competitors: [{ name: "Rival", domain: "not a domain" }],
+        })
+      ).isError,
+    ).toBe(true);
+  });
+
+  it("changes the description at the payment although nobody worked out the customer", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization, { ...DESCRIBED, onboardingStep: "payment" });
+
+    await expect(ask("update_product", { description: DESCRIPTION })).resolves.toMatchObject({
+      status: "payment",
+      company: { description: DESCRIPTION },
+      targeting: { offer: "" },
+    });
+  });
+
   it("lets only an owner or admin of a paid organization change what the page asks for", async () => {
     const organization = await ownOrganization(founder, "member");
     await subscribePaying(organization.id);
@@ -1096,5 +1233,96 @@ describe("correcting the setup in chat (integration)", () => {
     await expect(ask("update_product", { tone: "professional" })).resolves.toMatchObject({
       profile: { tone: "professional" },
     });
+  });
+});
+
+describe("what changes at the same moment (integration)", () => {
+  it("reads no website that stopped being public after the founder's yes", async () => {
+    const { confirmation } = await ask("set_product", { website: "acme.example" });
+    mockLookup
+      .mockResolvedValueOnce([PUBLIC_ADDRESS])
+      .mockResolvedValue([{ address: "10.0.0.1", family: 4 }]);
+
+    await expect(
+      session.reply("set_product", { website: "acme.example", confirmation }),
+    ).resolves.toEqual({
+      isError: true,
+      text: expect.stringContaining("not a public website"),
+    });
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("reads no website for an organization that has just been paid for", async () => {
+    const organization = await ownOrganization();
+    const startAnalysis = previewService.startAnalysis.bind(previewService);
+    vi.spyOn(previewService, "startAnalysis").mockImplementationOnce(async (input) => {
+      await subscribePaying(organization.id);
+      return startAnalysis(input);
+    });
+
+    await expect(readWebsite()).resolves.toMatchObject({
+      next_step: expect.stringContaining("changed at the same moment"),
+    });
+    await expect(
+      prisma.product.count({ where: { organizationId: organization.id } }),
+    ).resolves.toBe(0);
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("starts nothing in an organization the founder has just joined", async () => {
+    const joined = await ownOrganization(await newFounder());
+    const ensureForUser = organizationService.ensureForUser.bind(organizationService);
+    vi.spyOn(organizationService, "ensureForUser").mockImplementationOnce(async (...args) => {
+      await prisma.organizationMember.create({
+        data: { organizationId: joined.id, role: "member", userId: founder.id },
+      });
+      return ensureForUser(...args);
+    });
+
+    await expect(session.reply("set_product", { description: DESCRIPTION })).resolves.toEqual({
+      isError: true,
+      text: expect.stringContaining("has just joined an organization"),
+    });
+    await expect(prisma.product.count({ where: { organizationId: joined.id } })).resolves.toBe(0);
+  });
+
+  it("changes nothing while the page has just started a run", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization);
+    const update = productService.updateOfOrganization.bind(productService);
+    vi.spyOn(productService, "updateOfOrganization").mockImplementationOnce(async (...args) => {
+      await expect(startOnTheWeb(organization, "startCustomer")).resolves.toMatchObject({
+        status: "started",
+      });
+      return update(...args);
+    });
+
+    await expect(session.reply("update_product", { industry: "Finance" })).resolves.toEqual({
+      isError: true,
+      text: expect.stringContaining("nothing was saved"),
+    });
+    await expect(storedProduct(organization.id)).resolves.toMatchObject({
+      industry: DESCRIBED.industry,
+    });
+  });
+
+  it("gives the checkout link when the plan ends while a tool runs", async () => {
+    const organization = await ownOrganization();
+    await subscribePaying(organization.id);
+    const list =
+      organizationService.listWithAccessAndLastOrganizationForUser.bind(organizationService);
+    vi.spyOn(
+      organizationService,
+      "listWithAccessAndLastOrganizationForUser",
+    ).mockImplementationOnce(async (userId) => {
+      const listed = await list(userId);
+      await prisma.organizationSubscription.updateMany({
+        where: { organizationId: organization.id },
+        data: { status: "canceled" },
+      });
+      return listed;
+    });
+
+    await expect(ask("get_started")).resolves.toEqual(CHECKOUT_ANSWER);
   });
 });

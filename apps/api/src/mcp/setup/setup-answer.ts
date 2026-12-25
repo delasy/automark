@@ -181,7 +181,6 @@ export function askToFinishSetup(state: SetupState): ToolResult {
 }
 
 export function summarizeSetup(state: SetupState): ToolResult {
-  const { organization } = state;
   const head = setupHead(state);
 
   switch (head.status) {
@@ -189,14 +188,9 @@ export function summarizeSetup(state: SetupState): ToolResult {
     case "targeting_to_confirm":
     case "profile_incomplete":
       return { ...head, next_step: GO_THROUGH_STEP };
-    case "preview":
-      return {
-        ...head,
-        ...(organization === null ? {} : { checkout_url: checkoutUrl(organization.id) }),
-        next_step: `Call list_leads for the first leads Huglead found. ${PAY_STEP}`,
-      };
     case "no_product":
     case "payment":
+    case "preview":
     case "working":
       return describeSetup(state);
   }

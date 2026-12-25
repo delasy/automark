@@ -20,6 +20,7 @@ const UNEXPECTED_MESSAGE = "Something went wrong on our side. Try again in a min
 
 const CHECKOUT_STEP =
   "Give the founder this checkout link. Once the plan is active, call get_started again.";
+
 function checkoutAnswer(path: string): ToolResult {
   return { plan: "none", checkout_url: `${env.APP_URL}${path}`, next_step: CHECKOUT_STEP };
 }
