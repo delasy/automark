@@ -111,7 +111,7 @@ export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;
 
 export const ProductCompetitorSchema = z.object({
   name: z.string().min(1),
-  domain: z.string().min(1),
+  domain: z.string().min(1).nullable(),
   linkedinUrl: z.url().nullable(),
   xHandle: XHandleSchema.nullable().default(null),
 });

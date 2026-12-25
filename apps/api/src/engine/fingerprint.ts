@@ -1,6 +1,7 @@
 import type { SignalKind, SignalQuery, SignalSource } from "@huglead/db";
+import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
-import { hostWithoutWww, parseWebUrl } from "./web-url.js";
+import { parseWebUrl } from "./web-url.js";
 
 type SignalQuerySpec = SignalQuery["spec"];
 
@@ -35,13 +36,17 @@ export function hasWords(text: string | null): boolean {
   return text !== null && textTerms(text).length > 0;
 }
 
+function hashOf(value: unknown): string {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
 export function queryTerms(spec: SignalQuerySpec): string[] {
   if (spec.type === "phrase") {
     return textTerms(spec.phrase).toSorted();
   }
 
   if (spec.type === "people" || spec.type === "jobs") {
-    return [spec.type, createHash("sha256").update(JSON.stringify(spec)).digest("hex")];
+    return [spec.type, hashOf(spec)];
   }
 
   const domain = competitorDomain(spec.domain) ?? spec.domain;
@@ -50,4 +55,22 @@ export function queryTerms(spec: SignalQuerySpec): string[] {
 
 export function queryFingerprint({ kind, source, spec }: QueryDescription): string {
   return `${source}:${kind}:${queryTerms(spec).join(" ")}`;
+}
+
+export function exactFingerprint(search: QueryDescription): string {
+  const { spec } = search;
+  const fingerprint = queryFingerprint(search);
+
+  switch (spec.type) {
+    case "competitor":
+      return `${fingerprint} ${hashOf([spec.domain, spec.linkedinUrl])}`;
+    case "followers":
+      return `${fingerprint} ${hashOf([spec.domain, spec.xHandle])}`;
+    default:
+      return fingerprint;
+  }
+}
+
+export function isSameSearch(left: QueryDescription, right: QueryDescription): boolean {
+  return exactFingerprint(left) === exactFingerprint(right);
 }

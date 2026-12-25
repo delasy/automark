@@ -1,5 +1,5 @@
 import { type Product, type ProductQueryWithQuery, repositories } from "@huglead/db";
-import type { QueryDescription } from "../fingerprint.js";
+import { isSameSearch, type QueryDescription } from "../fingerprint.js";
 import { profileConstants } from "./constants.js";
 
 export type SearchBucket = keyof typeof profileConstants.searchMix;
@@ -43,6 +43,20 @@ export function watchedCompetitor({
   return spec.type === "competitor" || spec.type === "followers" ? spec.domain : null;
 }
 
+export function replacesSearch(
+  search: QueryDescription,
+  { query }: Pick<ProductQueryWithQuery, "query">,
+): boolean {
+  const watched = watchedCompetitor({ query: search });
+
+  return (
+    watched !== null &&
+    watchedCompetitor({ query }) === watched &&
+    query.spec.type === search.spec.type &&
+    !isSameSearch(query, search)
+  );
+}
+
 export function roomIn(
   bucket: SearchBucket,
   subscriptions: readonly ProductQueryWithQuery[],
@@ -55,11 +69,13 @@ export function roomIn(
   return Math.max(limit - live.length, 0);
 }
 
-export function competitorSearches({
-  domain,
-  linkedinUrl,
-  xHandle,
-}: Competitor): QueryDescription[] {
+export function competitorKey({ domain, linkedinUrl, name }: Competitor): string {
+  return domain ?? linkedinUrl?.split("/").at(-1) ?? name.toLowerCase();
+}
+
+export function competitorSearches(competitor: Competitor): QueryDescription[] {
+  const { linkedinUrl, xHandle } = competitor;
+  const domain = competitorKey(competitor);
   const searches: QueryDescription[] = [];
 
   if (linkedinUrl !== null) {
@@ -71,7 +87,11 @@ export function competitorSearches({
   }
 
   if (xHandle !== null) {
-    searches.push({ source: "x", kind: "engaging", spec: { type: "followers", domain, xHandle } });
+    searches.push({
+      source: "x",
+      kind: "engaging",
+      spec: { type: "followers", domain, xHandle: xHandle.toLowerCase() },
+    });
   }
 
   return searches;

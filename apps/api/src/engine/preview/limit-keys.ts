@@ -1,5 +1,5 @@
+import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
-import { hostWithoutWww } from "../web-url.js";
 
 const IPV6_GROUPS = 8;
 const IPV6_NETWORK_GROUPS = 4;

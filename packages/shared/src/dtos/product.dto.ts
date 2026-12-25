@@ -38,6 +38,13 @@ export const ProductSchema = z.object({
   ownAccounts: OwnAccountsSchema,
   onboardingStep: StoredOnboardingStepSchema,
   trackedEvents: z.array(BuyingEventSchema),
+  targetTitles: z.array(z.string()),
+  targetIndustries: z.array(z.string()),
+  targetLocations: z.array(z.string()),
+  targetCompanyTypes: z.array(z.string()),
+  targetCompanySizes: z.array(z.string()),
+  keywords: z.array(z.string()),
+  keywordSuggestions: z.array(z.string()),
   createdAt: z.string(),
 });
 
@@ -95,6 +102,13 @@ export function toProductDto(product: Product): ProductDto {
     ownAccounts: product.ownAccounts,
     onboardingStep: StoredOnboardingStepSchema.catch(null).parse(product.onboardingStep),
     trackedEvents: product.trackedEvents ?? [...defaultTrackedEvents],
+    targetTitles: product.targetTitles,
+    targetIndustries: product.targetIndustries,
+    targetLocations: product.targetLocations,
+    targetCompanyTypes: product.targetCompanyTypes,
+    targetCompanySizes: product.targetCompanySizes,
+    keywords: product.keywords,
+    keywordSuggestions: product.keywordSuggestions,
     createdAt: product.createdAt.toISOString(),
   };
 }

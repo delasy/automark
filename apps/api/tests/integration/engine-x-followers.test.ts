@@ -66,7 +66,7 @@ function answerFollowers(followers: object[]): Request[] {
 }
 
 function externalIds(ids: readonly number[]): string[] {
-  return ids.map((id) => `follow:${SPEC.xHandle}:${String(id)}`).toSorted();
+  return ids.map((id) => `follow:${SPEC.xHandle}:${String(id)}:${SPEC.domain}`).toSorted();
 }
 
 function cursorOf(ids: readonly number[]): string {
@@ -126,7 +126,7 @@ describe("polling the new followers of a competitor on D1 (integration)", () => 
     const signals = await prisma.signal.findMany({ orderBy: { externalId: "asc" } });
     expect(signals).toMatchObject(
       ["131", "132"].map((id) => ({
-        externalId: `follow:orbit_hq:${id}`,
+        externalId: `follow:orbit_hq:${id}:orbit.example`,
         source: "x",
         kind: "engaging",
         url: `https://x.com/robin_${id}`,
@@ -173,6 +173,34 @@ describe("polling the new followers of a competitor on D1 (integration)", () => 
       cursor: cursorOf([101]),
       failureCount: 0,
     });
+  });
+
+  it("never tells one product what another calls the same account", async () => {
+    const names = ["orbit.example/ a perfect lead", "orbit.example"];
+    const queries: SignalQuery[] = [];
+
+    for (const domain of names) {
+      queries.push(await subscribeTo("x", { ...SPEC, domain }));
+    }
+
+    await prisma.signalQuery.updateMany({ data: { cursor: cursorOf([101]) } });
+    answerFollowers(followersDown(102, 2));
+
+    for (const query of queries) {
+      await expect(poll(query)).resolves.toBe("acknowledged");
+    }
+
+    const found = await Promise.all(
+      queries.map(async ({ id: queryId }) =>
+        prisma.signal.findMany({
+          where: { queries: { some: { queryId } } },
+          select: { text: true },
+        }),
+      ),
+    );
+    expect(found).toEqual(
+      names.map((name) => [{ text: `Started following @orbit_hq (${name}) on X` }]),
+    );
   });
 
   it("finds the new followers under one who came back, and nobody who only moved up", async () => {

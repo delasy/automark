@@ -63,12 +63,10 @@ const PROTECTED_FIELDS = {
   status: "paused",
   onboardingStep: "targeting",
   previewEndsAt: "2030-01-01T00:00:00.000Z",
-  competitors: [{ name: "Rival", domain: "rival.example", linkedinUrl: null, xHandle: null }],
   icp: "Nobody",
   url: "https://other.example",
   messageMode: "fixed",
-  keywords: ["invoices"],
-  targetTitles: ["Owner"],
+  keywordSuggestions: ["invoices"],
   createdAt: "2020-01-01T00:00:00.000Z",
 };
 
@@ -364,7 +362,13 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
       url: null,
       competitors: [competitor],
       onboardingStep: "targeting",
+      targetTitles: ["Studio owner"],
+      targetIndustries: ["Design"],
+      targetLocations: ["Europe", "Canada"],
+      targetCompanyTypes: ["Startup"],
+      targetCompanySizes: ["1-10"],
       keywords: ["invoices"],
+      keywordSuggestions: ["late payers"],
     });
     const { createdAt } = await stored(id);
 
@@ -398,6 +402,13 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         },
         onboardingStep: null,
         trackedEvents: ["funding"],
+        targetTitles: ["Studio owner"],
+        targetIndustries: ["Design"],
+        targetLocations: ["Europe", "Canada"],
+        targetCompanyTypes: ["Startup"],
+        targetCompanySizes: ["1-10"],
+        keywords: ["invoices"],
+        keywordSuggestions: ["late payers"],
         createdAt: createdAt.toISOString(),
       },
     });
@@ -545,6 +556,39 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     });
   });
 
+  it("stores who to look for and the competitors, and answers with them", async () => {
+    const id = await seedProduct();
+    const targeting = {
+      targetTitles: ["Studio owner"],
+      targetIndustries: ["Consulting", "Design"],
+      targetLocations: ["Europe", "Canada", "Georgia"],
+      targetCompanyTypes: ["Private company", "Startup"],
+      targetCompanySizes: ["1-10", "10001+"],
+      keywords: ["late invoices"],
+      competitors: [
+        {
+          name: "Rival",
+          domain: "rival.example",
+          linkedinUrl: "https://linkedin.com/company/rival",
+          xHandle: "rival",
+        },
+        {
+          name: "Paged",
+          domain: null,
+          linkedinUrl: "https://linkedin.com/company/paged",
+          xHandle: null,
+        },
+        { name: "Named", domain: null, linkedinUrl: null, xHandle: null },
+      ],
+    };
+
+    const res = await update(targeting);
+
+    expect(res.status).toBe(httpStatus.OK);
+    await expect(productOf(res)).resolves.toMatchObject({ id, ...targeting });
+    await expect(productOf(await read())).resolves.toMatchObject({ id, ...targeting });
+  });
+
   it("answers 404 for an organization without a product, and adds none", async () => {
     await expectRefusedUpdate(RENAME, httpStatus.NOT_FOUND, errors.NOT_FOUND);
   });
@@ -608,6 +652,14 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     { given: "an industry that is too long", body: { industry: "i".repeat(101) } },
     { given: "an event nobody can track", body: { trackedEvents: ["job_change", "birthday"] } },
     { given: "a list of events that is null", body: { trackedEvents: null } },
+    { given: "a place outside the list", body: { targetLocations: ["Europe", "Atlantis"] } },
+    { given: "too many job titles", body: { targetTitles: Array(11).fill("Owner") } },
+    {
+      given: "a competitor inside a network",
+      body: {
+        competitors: [{ name: "Rival", domain: "crm.internal", linkedinUrl: null, xHandle: null }],
+      },
+    },
   ])("refuses $given", async ({ body }) => {
     await seedProduct();
 

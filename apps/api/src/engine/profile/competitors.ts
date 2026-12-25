@@ -1,16 +1,15 @@
 import type { Product } from "@huglead/db";
 import { productLimits, time } from "@huglead/shared/constants";
-import { xOwnPages } from "@huglead/shared/utils";
+import { hostWithoutWww, publicHostName, xOwnPages } from "@huglead/shared/utils";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
-import { assertPublicUrl } from "../../lib/web/ssrf.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
-import { hostWithoutWww, parseWebUrl } from "../web-url.js";
+import { parseWebUrl } from "../web-url.js";
 import { profileConstants } from "./constants.js";
 import { cleanProfileText } from "./profile-text.js";
 
@@ -123,8 +122,7 @@ export async function lookUpOwnPages(
 }
 
 export function publicCompetitorDomain(website: string): string | null {
-  const domain = competitorDomain(website);
-  return domain !== null && assertPublicUrl(`https://${domain}`).ok ? domain : null;
+  return publicHostName(competitorDomain(website) ?? "");
 }
 
 export function hasSameWords(left: string, right: string): boolean {
@@ -173,6 +171,17 @@ function usableCompetitors(
   );
 }
 
+function withUnsharedPage(
+  competitor: Competitor,
+  index: number,
+  competitors: readonly Competitor[],
+): Competitor {
+  const { linkedinUrl } = competitor;
+  const first = competitors.findIndex((other) => other.linkedinUrl === linkedinUrl);
+
+  return first === index ? competitor : { ...competitor, linkedinUrl: null };
+}
+
 export async function lookUpCompetitors(
   proposed: readonly ProposedCompetitor[],
   { id: productId, url }: Pick<Product, "id" | "url">,
@@ -186,5 +195,5 @@ export async function lookUpCompetitors(
     }),
   );
 
-  return competitors.flat();
+  return competitors.flat().map(withUnsharedPage);
 }

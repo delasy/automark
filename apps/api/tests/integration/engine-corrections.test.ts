@@ -36,7 +36,7 @@ const PHRASE_SOURCES = ["linkedin", "reddit", "x"] as const;
 
 const WatchingSchema = z.object({
   phrases: z.array(z.object({ phrase: z.string(), source: z.string(), kind: z.string() })),
-  competitors: z.array(z.object({ domain: z.string(), watched: z.boolean() })),
+  competitors: z.array(z.object({ domain: z.string().nullable(), watched: z.boolean() })),
 });
 
 let organization: ToolOrganization;
@@ -447,6 +447,66 @@ describe("update_tracking competitors on D1 (integration)", () => {
     });
     await expect(prisma.productQuery.count({ where: { droppedAt: null } })).resolves.toBe(1);
   });
+
+  it("watches competitors without a website by page or name, and removes them by name", async () => {
+    const paged = { ...competitor("Paged"), domain: null };
+    const named = { ...competitor("Named", null, "named_hq"), domain: null };
+    const unwatched = { ...competitor("Unwatched", null), domain: null };
+    await watchCompetitors(paged, named, unwatched);
+
+    await expect(liveFingerprints()).resolves.toEqual([
+      "linkedin:engaging:paged",
+      "x:engaging:named @named_hq",
+    ]);
+    await expect(watching()).resolves.toMatchObject({
+      competitors: [
+        { domain: null, watched: true },
+        { domain: null, watched: true },
+        { domain: null, watched: false },
+      ],
+    });
+
+    await expect(
+      updateTracking({ remove_competitors: ["not a website", "PAGED"] }),
+    ).resolves.toMatchObject({
+      skipped: [{ item: "not a website", reason: "not_tracked" }],
+    });
+    await expect(storedProduct()).resolves.toMatchObject({ competitors: [named, unwatched] });
+    await expect(liveFingerprints()).resolves.toEqual(["x:engaging:named @named_hq"]);
+  });
+
+  it.each<{ by: string; domain: string | null; known: Competitor; searches: string[] }>([
+    {
+      by: "page",
+      known: { ...competitor("Rival"), domain: null },
+      domain: null,
+      searches: ["linkedin:engaging:rival", "x:engaging:rival @rival"],
+    },
+    {
+      by: "name",
+      known: { ...competitor("Rival.example", null, "rival"), domain: null },
+      domain: "rival.example",
+      searches: ["linkedin:engaging:rival.example", "x:engaging:rival.example @rival"],
+    },
+  ])(
+    "completes a competitor known only by its $by when its website is added, and stores it once",
+    async ({ domain, known, searches }) => {
+      await watchCompetitors(known);
+      answerBrands({
+        "rival.example": { linkedin: companyPage("Rival"), x: "https://x.com/rival" },
+      });
+
+      for (const _call of ["first", "again"]) {
+        await updateTracking({ add_competitors: ["rival.example"] });
+      }
+
+      const { competitors } = await storedProduct();
+      expect(competitors).toEqual([
+        { ...known, domain, linkedinUrl: companyPage("Rival"), xHandle: "rival" },
+      ]);
+      await expect(liveFingerprints()).resolves.toEqual(searches);
+    },
+  );
 
   it.each<{ found: string; searches: string[]; skipped: object[]; socials: BrandAnswer }>([
     {

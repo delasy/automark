@@ -6,14 +6,20 @@ import {
   SignalSource,
 } from "@huglead/db";
 import * as z from "zod";
-import { type QueryDescription, queryFingerprint, queryTerms } from "../fingerprint.js";
+import { isSameSearch, type QueryDescription, queryTerms } from "../fingerprint.js";
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { isSearchWanted } from "./buying-events.js";
 import { profileConstants } from "./constants.js";
 import { profileOf } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
-import { BUYER_KINDS, competitorSearches, roomIn, type SearchMix } from "./searches.js";
+import {
+  BUYER_KINDS,
+  competitorSearches,
+  replacesSearch,
+  roomIn,
+  type SearchMix,
+} from "./searches.js";
 
 interface PhraseSearch {
   kind: SignalKind;
@@ -85,15 +91,15 @@ function planCompetitors(
   subscriptions: readonly ProductQueryWithQuery[],
   mix: SearchMix,
 ): QueryDescription[] {
-  const known = new Set(subscriptions.map(({ query }) => query.fingerprint));
   const missing = competitors
     .flatMap(competitorSearches)
-    .filter((search) => !known.has(queryFingerprint(search)));
+    .filter((search) => !subscriptions.some(({ query }) => isSameSearch(query, search)));
+  const kept = subscriptions.filter(
+    (subscription) => !missing.some((search) => replacesSearch(search, subscription)),
+  );
 
   return COMPETITOR_BUCKETS.flatMap((bucket) =>
-    missing
-      .filter(({ spec }) => spec.type === bucket)
-      .slice(0, roomIn(bucket, subscriptions, mix[bucket])),
+    missing.filter(({ spec }) => spec.type === bucket).slice(0, roomIn(bucket, kept, mix[bucket])),
   );
 }
 

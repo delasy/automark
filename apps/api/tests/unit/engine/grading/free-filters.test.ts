@@ -24,6 +24,7 @@ const product: FilterProfile = {
   url: "https://www.novadesk.example/pricing",
   competitors: [
     { name: "Rival", domain: "rival", linkedinUrl: null, xHandle: null },
+    { name: "Heron", domain: null, linkedinUrl: null, xHandle: null },
     {
       name: "Orbit",
       domain: "https://www.orbit.example",
@@ -79,6 +80,7 @@ describe("findFilterReason", () => {
     { companyDomain: "app.orbit.example" },
     { companyName: "orbit" },
     { companyName: "Rival" },
+    { companyName: "Heron" },
     { authorHeadline: "Building things · CTO @Orbit" },
     { authorHeadline: "Former teacher, now at ORBIT" },
     { authorProfileUrl: "https://de.linkedin.com/company/orbit" },

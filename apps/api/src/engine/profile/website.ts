@@ -1,6 +1,6 @@
 import type { Product } from "@huglead/db";
+import { hostWithoutWww } from "@huglead/shared/utils";
 import { derivedUuid } from "../../lib/idempotency.js";
-import { hostWithoutWww } from "../web-url.js";
 
 export interface OrganizationWebsite {
   name: string;

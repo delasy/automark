@@ -3,7 +3,7 @@ import * as z from "zod";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
 import { isBuildStalled } from "./build-stalled.js";
 import { profileConstants } from "./constants.js";
-import { liveOf, watchedCompetitor } from "./searches.js";
+import { competitorKey, liveOf, watchedCompetitor } from "./searches.js";
 
 export const productIdSchema = z
   .string()
@@ -47,12 +47,13 @@ async function watchedBy({ competitors, id }: Product) {
     phrases: live.flatMap(({ leadCount, query: { kind, source, spec } }) =>
       spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
     ),
-    competitors: competitors.map(({ domain, name }) => {
-      const searches = live.filter((search) => watchedCompetitor(search) === domain);
+    competitors: competitors.map((competitor) => {
+      const key = competitorKey(competitor);
+      const searches = live.filter((search) => watchedCompetitor(search) === key);
 
       return {
-        name,
-        domain,
+        name: competitor.name,
+        domain: competitor.domain,
         leads_found: searches.reduce((total, { leadCount }) => total + leadCount, 0),
         watched: searches.length > 0,
       };

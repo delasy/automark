@@ -25,6 +25,13 @@ const EMPTY_PRODUCT: ProductDto = {
   },
   onboardingStep: "profile",
   trackedEvents: [],
+  targetTitles: [],
+  targetIndustries: [],
+  targetLocations: [],
+  targetCompanyTypes: [],
+  targetCompanySizes: [],
+  keywords: [],
+  keywordSuggestions: [],
   createdAt: "2026-01-01T00:00:00.000Z",
 };
 

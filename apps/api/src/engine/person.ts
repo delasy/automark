@@ -1,6 +1,7 @@
 import { type HandleAuthor, repositories, type Signal, SignalSource } from "@huglead/db";
+import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
-import { hostWithoutWww, parseWebUrl } from "./web-url.js";
+import { parseWebUrl } from "./web-url.js";
 
 const LINKEDIN_HOST = "linkedin.com";
 const REDDIT_HOST = "reddit.com";

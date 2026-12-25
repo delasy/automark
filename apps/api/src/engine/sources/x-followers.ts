@@ -73,7 +73,7 @@ function toFollowSignal(
   const profileUrl = `https://x.com/${userName}`;
 
   return {
-    externalId: `follow:${xHandle}:${id}`,
+    externalId: `follow:${xHandle}:${id}:${domain}`,
     kind: "engaging",
     url: profileUrl,
     authorName: name,

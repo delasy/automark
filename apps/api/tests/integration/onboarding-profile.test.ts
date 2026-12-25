@@ -65,6 +65,23 @@ const NO_ACCOUNTS = {
   personalLinkedinUrl: null,
   personalXHandle: null,
 };
+const PAGED_RIVAL = {
+  name: "Paged",
+  domain: null,
+  linkedinUrl: "https://linkedin.com/company/paged",
+  xHandle: null,
+};
+const TARGETING = {
+  targetTitles: ["Studio owner"],
+  targetIndustries: ["Design"],
+  targetLocations: ["Europe"],
+  targetCompanyTypes: ["Startup"],
+  targetCompanySizes: ["1-10"],
+  keywords: ["late invoices"],
+  keywordSuggestions: ["unpaid work"],
+  exclusions: ["agencies"],
+  competitors: [PAGED_RIVAL],
+};
 const TYPED_PROFILE = {
   name: "Fern & Co",
   industry: "Design",
@@ -288,8 +305,34 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
     });
   });
 
+  it("stores competitors that can be saved as they are, though two share a LinkedIn page", async () => {
+    const page = "https://linkedin.com/company/rival";
+    answerWebsite();
+    answerModel({
+      ...acmeProfile,
+      competitors: [
+        { name: "Rival", domain: "rival.example" },
+        { name: "Rival Lite", domain: "lite.example" },
+      ],
+    });
+    answerBrands({
+      "rival.example": { linkedin: page },
+      "lite.example": { linkedin: page, x: "https://x.com/rival_lite" },
+    });
+    await analyze();
+    await deliverBuildJobs();
+
+    const competitors = [
+      { name: "Rival", domain: "rival.example", linkedinUrl: page, xHandle: null },
+      { name: "Rival Lite", domain: "lite.example", linkedinUrl: null, xHandle: "rival_lite" },
+    ];
+    await expect(stored()).resolves.toMatchObject({ competitors });
+    await expect(save({ competitors })).resolves.toMatchObject({ competitors });
+  });
+
   it("starts over for another website, and keeps only what the owner chose", async () => {
     await seedProduct({
+      ...TARGETING,
       campaignGoal: "meetings",
       industry: "Design",
       keyFeatures: ["reminders"],
@@ -310,6 +353,15 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
         socialProof: [],
         tone: "direct",
         voice: toneVoices.direct,
+        targetTitles: [],
+        targetIndustries: [],
+        targetLocations: [],
+        targetCompanyTypes: [],
+        targetCompanySizes: [],
+        keywords: [],
+        keywordSuggestions: [],
+        exclusions: [],
+        competitors: [],
         website: "https://other.example",
       },
       status: "started",
@@ -423,6 +475,16 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
       status: "needs_description",
       url: "https://acme.example",
     });
+  });
+
+  it("keeps a described product ready, which a later payment then builds", async () => {
+    await seedProduct({ offer: "", icp: "", status: "building" });
+
+    await expect(startByHand()).resolves.toMatchObject({ offer: "", status: "ready" });
+
+    await subscribePaying(organization.organizationId);
+    await resumePaidWork(organization.organizationId);
+    await expect(stored()).resolves.toMatchObject({ status: "building" });
   });
 
   it("asks the model nothing about a website whose analysis was stopped", async () => {
@@ -564,13 +626,14 @@ describe("saving the profile during onboarding (integration)", () => {
     expect(given).toMatch(new RegExp(`^${slug}-[0-9a-f]{8}$`));
   });
 
-  it("keeps the offer while the description stays, and clears it when that changes", async () => {
-    await seedProduct();
+  it("keeps the offer while the description stays, and clears only that when it changes", async () => {
+    await seedProduct(TARGETING);
 
     await expect(
       save({ name: "Acme Pay", description: "Reminds late payers" }),
     ).resolves.toMatchObject({ idealCustomer: "Small studios", offer: "Chases invoices" });
     await expect(save({ description: "Pays invoices early" })).resolves.toMatchObject({
+      ...TARGETING,
       idealCustomer: "",
       offer: "",
       status: "ready",
@@ -629,11 +692,12 @@ describe("saving the profile during onboarding (integration)", () => {
   });
 
   it("builds an offer and searches from the typed profile once it is paid for", async () => {
-    const model = answerModel({ ...acmeProfile, name: "Not This", competitors: [] });
+    const model = answerModel({ ...acmeProfile, name: "Not This" });
     await startByHand({ website: null });
     await save(TYPED_PROFILE);
     await save({
       campaignGoal: "meetings",
+      competitors: [PAGED_RIVAL],
       painPoints: ["logos look alike"],
       tone: "professional",
     });
@@ -654,6 +718,7 @@ describe("saving the profile during onboarding (integration)", () => {
     });
     await expect(stored()).resolves.toMatchObject({
       ...TYPED_PROFILE,
+      competitors: [PAGED_RIVAL],
       icp: acmeProfile.ideal_customer,
       offer: acmeProfile.offer,
       onboardingStep: null,

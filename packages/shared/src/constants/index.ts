@@ -55,5 +55,13 @@ export { storageKeys } from "./storage-keys.constant.js";
 export type { StorageKeys } from "./storage-keys.constant.js";
 export { success } from "./success.constant.js";
 export type { SuccessMessage } from "./success.constant.js";
+export {
+  companySizes,
+  companyTypes,
+  targetCountries,
+  targetLocations,
+  targetRegions,
+} from "./targeting.constant.js";
+export type { TargetCountry, TargetRegion } from "./targeting.constant.js";
 export { time } from "./time.constant.js";
 export type { TimeKey } from "./time.constant.js";

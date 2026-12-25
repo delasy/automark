@@ -29,7 +29,7 @@ const paddedUrl = fc
 const handle = fc.option(fc.stringMatching(/^\w+$/), { nil: null });
 const competitor: fc.Arbitrary<ProductCompetitor> = fc.record({
   name: text,
-  domain: fc.domain(),
+  domain: fc.option(fc.domain(), { nil: null }),
   linkedinUrl: fc.option(paddedUrl, { nil: null }),
   xHandle: handle,
 });
@@ -52,6 +52,7 @@ const jsonColumns = fc.record({
   targetCompanyTypes: stringList,
   targetCompanySizes: stringList,
   keywords: stringList,
+  keywordSuggestions: stringList,
   trackedEvents: fc.subarray(Object.values(BuyingEvent)),
 });
 
@@ -285,6 +286,26 @@ describe("ProductRepository on D1", () => {
 
     const listed = await products().listByOrganizationIds(["t_1", "t_none", "t_2"]);
     expect(listed.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([first, second]);
+  });
+});
+
+describe("ProductRepository.saveProgress on D1", () => {
+  it("stores fields as often as asked without counting as a change, until there is one", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { status: "building" });
+    const read = await readProduct("p_1");
+    const titles = { targetTitles: ["Studio owner"] };
+    const words = { keywords: ["late invoices"], keywordSuggestions: ["unpaid work"] };
+
+    await expect(products().saveProgress(read, titles)).resolves.toBe(true);
+    await expect(products().saveProgress(read, words)).resolves.toBe(true);
+    const progressed = { ...read, ...titles, ...words };
+    await expect(products().findById("p_1")).resolves.toEqual(progressed);
+
+    const changed = await products().updateIfUnchanged(read, { status: "ready" });
+    expect(changed).toMatchObject({ ...titles, ...words, status: "ready" });
+    await expect(products().saveProgress(read, { targetTitles: ["Late"] })).resolves.toBe(false);
+    await expect(products().findById("p_1")).resolves.toEqual(changed);
   });
 });
 

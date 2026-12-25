@@ -58,6 +58,15 @@ function unwrittenProfile({ ownAccounts, tone, voice }: Product): ProductUpdate 
     keyFeatures: [],
     socialProof: [],
     ownAccounts: { ...ownAccounts, companyLinkedinUrl: null, companyXHandle: null },
+    targetTitles: [],
+    targetIndustries: [],
+    targetLocations: [],
+    targetCompanyTypes: [],
+    targetCompanySizes: [],
+    keywords: [],
+    keywordSuggestions: [],
+    exclusions: [],
+    competitors: [],
   };
 }
 
