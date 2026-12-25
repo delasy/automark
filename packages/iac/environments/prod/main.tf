@@ -3,6 +3,7 @@ locals {
   api_url     = "https://${var.api_hostname}"
   app_url     = "https://${var.web_hostname}"
   cdn_url     = "https://${var.cdn_hostname}"
+  mcp_url     = "https://${var.mcp_hostname}"
   cors_origin = "https://${var.web_hostname}"
 
   github_owner = split("/", var.github_repository)[0]
@@ -23,6 +24,7 @@ locals {
     CORS_ORIGIN                 = local.cors_origin
     E2E                         = "false"
     GOOGLE_OAUTH_CLIENT_ID      = var.google_oauth_client_id
+    MCP_BASE_URL                = local.mcp_url
     NODE_ENV                    = "production"
     PADDLE_ENVIRONMENT          = var.paddle_environment
     PADDLE_TEAM_PLAN_PRODUCT_ID = var.paddle_team_plan_product_id
@@ -152,6 +154,7 @@ module "worker_domains" {
   domains = {
     (var.web_hostname) = { service = var.web_worker_name }
     (var.api_hostname) = { service = var.api_worker_name }
+    (var.mcp_hostname) = { service = var.api_worker_name }
   }
 }
 

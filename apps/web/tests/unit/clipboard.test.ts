@@ -4,7 +4,7 @@ import { reportError } from "../../src/lib/error-reporting";
 
 vi.mock("../../src/lib/error-reporting");
 
-const TEXT = "https://api.huglead.com/mcp";
+const TEXT = "https://mcp.huglead.com/mcp";
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 

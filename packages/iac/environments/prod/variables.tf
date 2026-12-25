@@ -47,6 +47,12 @@ variable "api_hostname" {
   default     = "api.huglead.com"
 }
 
+variable "mcp_hostname" {
+  type        = string
+  description = "Public hostname for the MCP server. A worker custom domain binds it to the api worker, which gets it as MCP_BASE_URL and answers only the MCP server's paths on it. Must match MCP_URL in packages/shared/src/constants/mcp.constant.ts, the address the site shows."
+  default     = "mcp.huglead.com"
+}
+
 variable "web_worker_name" {
   type        = string
   description = "Worker script name serving web_hostname. Must match the `name` in apps/web/wrangler.jsonc — wrangler owns the script, Terraform only attaches the hostname to it."
@@ -55,7 +61,7 @@ variable "web_worker_name" {
 
 variable "api_worker_name" {
   type        = string
-  description = "Worker script name serving api_hostname. Must match the `name` in apps/api/wrangler.jsonc — wrangler owns the script (and its Durable Object, D1 and KV bindings), Terraform only attaches the hostname to it."
+  description = "Worker script name serving api_hostname and mcp_hostname. Must match the `name` in apps/api/wrangler.jsonc — wrangler owns the script (and its Durable Object, D1 and KV bindings), Terraform only attaches the hostnames to it."
   default     = "huglead-api"
 }
 
