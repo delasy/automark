@@ -19,14 +19,16 @@ function haveSameEmployer(lead: LeadWithContext, signal: Signal): boolean {
 
 export async function knownPersonKey(productId: string, signal: Signal): Promise<string> {
   const key = personKey(signal);
+  const name = signal.kind === SignalKind.engaging_own ? signal.authorName : null;
   const profiles = isLinkedInPerson(key)
     ? await repositories.signal.listConnectedProfileUrls(key)
     : [key];
-  const leads = await repositories.lead.listByIdentity({
-    name: signal.kind === SignalKind.engaging_own ? signal.authorName : null,
-    productId,
-    profileUrls: profiles,
-  });
+
+  if (profiles.length === 1 && name === null) {
+    return key;
+  }
+
+  const leads = await repositories.lead.listByIdentity({ name, productId, profileUrls: profiles });
   const known =
     leads.find((lead) => lead.personKey === key) ??
     leads.find((lead) => isUnderOneOf(lead, profiles)) ??
