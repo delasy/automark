@@ -102,7 +102,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
 1. **Cloudflare.** Add `huglead.com` as a zone, and note the account ID and zone ID. Create an account API token for Terraform that can manage the resources in `packages/iac/environments/prod`.
 2. **Terraform state.** Create an R2 bucket for state, `huglead-tfstate` by default, and an R2 API token for it. Put that token's S3 credentials in a profile in `~/.aws/credentials`, and set your account ID in the `endpoints` of `packages/iac/environments/{dev,prod}/backend.hcl`. Never add a bucket lock rule to the state bucket.
 3. **Resend.** Verify `mail.huglead.com`, the sending domain in `packages/shared/src/constants/email.constant.ts`, and create an API key.
-4. **Paddle.** Work in a Paddle sandbox account first. Create one product with one recurring price: 100 USD every month, no trial, quantity 1 to 1, no country overrides, and `custom_data.lookup_key` set to `organization_month`. Checkout answers 502 for any other price; see `apps/api/src/lib/payments/paddle-price-catalog.ts`. Approve your domain, then create:
+4. **Paddle.** Work in a Paddle sandbox account first. Create one product with one recurring price: 99 USD every month, no trial, quantity 1 to 1, no country overrides, and `custom_data.lookup_key` set to `organization_month`. Checkout answers 502 for any other price; see `apps/api/src/lib/payments/paddle-price-catalog.ts`. After a price change, keep the former price (100 USD) active while a subscription or an open checkout uses it: the api recognizes it but never sells it. Approve your domain, then create:
    - an API key;
    - a client-side token;
    - a notification destination for `https://api.huglead.com/api/webhooks/paddle`, whose secret you keep.
@@ -216,4 +216,4 @@ Copyright (C) 2026 Aaron Delasy
 
 Huglead's source code is available under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). If you run a modified version as a network service, you must offer its users the modified source code.
 
-The license does not cover the Huglead name and logo. You may say that your version is based on Huglead, but give it its own name and logo.
+The license does not cover the Huglead name and logo. You may say that your version is based on Huglead, but give it its own name and logo. The landing page's photos have [their own licenses](apps/web/src/components/landing/photos/README.md).

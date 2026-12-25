@@ -8,7 +8,7 @@ import {
 import { cn, touchTarget } from "../utils.js";
 import { pressMotion } from "./button-styles.js";
 
-type ButtonIconSize = "inline" | "2xs" | "xs" | "sm" | "base" | "md" | "lg";
+type ButtonIconSize = "inline" | "2xs" | "xs" | "sm" | "base" | "md" | "lg" | "marketing";
 type ButtonIconVariant =
   | "plain"
   | "bare"
@@ -16,6 +16,7 @@ type ButtonIconVariant =
   | "accent"
   | "bordered"
   | "danger-hover"
+  | "marketing"
   | "outline"
   | "overlay"
   | "row"
@@ -64,6 +65,7 @@ const sizeStyles: Record<ButtonIconSize, string> = {
   base: cn("size-8 rounded-control-sm", iconStyles),
   md: cn("size-9 rounded-control-sm", iconStyles),
   lg: cn("size-11 rounded-control-lg", iconStyles),
+  marketing: cn("size-11 rounded-landing-control [&_[data-slot=icon]]:size-6"),
 };
 
 const quietHover = cn("hover:bg-bg-hover hover:text-fg active:bg-bg-press active:text-fg");
@@ -77,6 +79,10 @@ const variantStyles: Record<ButtonIconVariant, string> = {
     "active:bg-danger-tint-hover active:text-danger-ink",
   ),
   elevated: cn("bg-bg-control text-fg shadow-control hover:bg-bg-control-hover"),
+  marketing: cn(
+    "text-fg hover:bg-white/40 focus-visible:outline-3 focus-visible:outline-offset-0",
+    "focus-visible:outline-landing-focus",
+  ),
   outline: cn(
     "bg-bg-control shadow-control",
     "hover:bg-bg-control-hover hover:text-fg active:bg-bg-control-hover active:text-fg",
@@ -93,6 +99,7 @@ const activeStyles: Record<ButtonIconVariant, string> = {
   bordered: cn("bg-bg-press text-fg"),
   "danger-hover": cn("bg-danger-tint text-danger-ink"),
   elevated: cn("text-accent"),
+  marketing: "",
   outline: cn("bg-bg-press text-fg"),
   overlay: cn("bg-fg-soft"),
   plain: cn("bg-bg-press text-fg"),

@@ -19,6 +19,7 @@ const PLAN_PRICE_ID = "pri_plan_webhook";
 const TRIAL_PRICE_ID = "pri_plan_webhook_trial";
 const OTHER_AMOUNT_PRICE_ID = "pri_plan_webhook_other_amount";
 const FORMER_PRICE_ID = "pri_plan_webhook_former";
+const FORMER_AMOUNT_PRICE_ID = "pri_plan_webhook_former_amount";
 
 vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
@@ -85,7 +86,7 @@ interface CatalogPrice {
 const planPrice: CatalogPrice = {
   id: PLAN_PRICE_ID,
   customData: { lookup_key: "organization_month" },
-  unitPrice: { amount: "10000", currencyCode: "USD" },
+  unitPrice: { amount: "9900", currencyCode: "USD" },
   billingCycle: { interval: "month", frequency: 1 },
   trialPeriod: null,
   quantity: { minimum: 1, maximum: 1 },
@@ -97,8 +98,13 @@ const catalogPrices: readonly CatalogPrice[] = [
   { ...planPrice, id: TRIAL_PRICE_ID, trialPeriod: { interval: "day", frequency: 7 } },
   {
     ...planPrice,
+    id: FORMER_AMOUNT_PRICE_ID,
+    unitPrice: { amount: "10000", currencyCode: "USD" },
+  },
+  {
+    ...planPrice,
     id: OTHER_AMOUNT_PRICE_ID,
-    unitPrice: { amount: "9900", currencyCode: "USD" },
+    unitPrice: { amount: "12000", currencyCode: "USD" },
   },
 ];
 
@@ -119,7 +125,7 @@ interface FakeTransaction {
 }
 
 function chargedTransaction(id: string, status: FakeTransaction["status"]): FakeTransaction {
-  return { id, status, details: { totals: { grandTotal: "10000" } } };
+  return { id, status, details: { totals: { grandTotal: "9900" } } };
 }
 
 function paddleSubscription(id: string, status: string) {
@@ -336,6 +342,37 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
       status: "canceled",
     });
     expect(await readSubscription()).toMatchObject({ status: "canceled" });
+  });
+
+  it("activates a checkout paid at the former $100 price and follows it to its end, never calling the price unknown", async () => {
+    const former = { priceId: FORMER_AMOUNT_PRICE_ID };
+
+    await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", former);
+    expect(await readSubscription()).toMatchObject({
+      status: "active",
+      paddleSubscriptionId: subscriptionId,
+    });
+
+    await deliver("subscription.past_due", "2026-08-01T00:00:00.000000Z", {
+      ...former,
+      status: "past_due",
+    });
+    expect(await readSubscription()).toMatchObject({ status: "past_due" });
+
+    await deliver("subscription.updated", "2026-08-02T00:00:00.000000Z", former);
+    expect(await readSubscription()).toMatchObject({ status: "active" });
+
+    await deliver("subscription.canceled", "2026-09-01T00:00:00.000000Z", {
+      ...former,
+      status: "canceled",
+    });
+    expect(await readSubscription()).toMatchObject({ status: "canceled" });
+
+    expect(errorReporting.reportError).not.toHaveBeenCalledWith(
+      new Error("Paddle subscription is on a price that does not match the plan"),
+      expect.anything(),
+    );
+    expect(paddleSdk.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
   it("follows a trialing subscription to active on the plan's own price, writing no trial use", async () => {

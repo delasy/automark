@@ -12,16 +12,21 @@ export { AntigravityLogo } from "./components/AntigravityLogo.js";
 export { ChatGptLogo } from "./components/ChatGptLogo.js";
 export { ClaudeLogo } from "./components/ClaudeLogo.js";
 export { GeminiLogo } from "./components/GeminiLogo.js";
+export { GitHubLogo } from "./components/GitHubLogo.js";
 export { GoogleLogo } from "./components/GoogleLogo.js";
 export { GrokLogo } from "./components/GrokLogo.js";
+export { GrokMark } from "./components/GrokMark.js";
+export { LinkedInLogo } from "./components/LinkedInLogo.js";
 export { Logo } from "./components/Logo.js";
 export type { LogoProps } from "./components/Logo.js";
 export { Peaks } from "./components/Peaks.js";
 export type { PeaksProps, PeaksVariant } from "./components/Peaks.js";
+export { RedditLogo } from "./components/RedditLogo.js";
 export { SidebarIcon } from "./components/SidebarIcon.js";
 export type { SidebarIconProps } from "./components/SidebarIcon.js";
 export { Wordmark } from "./components/Wordmark.js";
 export type { WordmarkProps } from "./components/Wordmark.js";
+export { XLogo } from "./components/XLogo.js";
 
 export {
   Description,

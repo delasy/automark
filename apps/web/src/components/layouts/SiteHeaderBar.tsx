@@ -1,27 +1,15 @@
 "use client";
 
 import { cn } from "@huglead/ui";
-import { type ReactNode, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useScrolledPast } from "../../hooks/useScrolledPast";
 
 interface SiteHeaderBarProps {
   children: ReactNode;
 }
 
-function subscribeToScroll(onChange: () => void): () => void {
-  window.addEventListener("scroll", onChange, { passive: true });
-  return () => window.removeEventListener("scroll", onChange);
-}
-
-function isScrolled(): boolean {
-  return window.scrollY > 0;
-}
-
-function isScrolledOnServer(): boolean {
-  return false;
-}
-
 export function SiteHeaderBar({ children }: Readonly<SiteHeaderBarProps>) {
-  const scrolled = useSyncExternalStore(subscribeToScroll, isScrolled, isScrolledOnServer);
+  const scrolled = useScrolledPast(0);
 
   return (
     <header

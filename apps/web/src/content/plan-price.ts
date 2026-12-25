@@ -7,4 +7,6 @@ export const PLAN_PRICE = formatCurrency(hugleadPlan.PRICE.amount, {
 
 export const PLAN_MONTHLY_PRICE = `${PLAN_PRICE} a ${hugleadPlan.INTERVAL}`;
 
+export const PLAN_PER_INTERVAL = `per ${hugleadPlan.INTERVAL}`;
+
 export const FIRST_PAYMENT_REFUND_DAYS = 14;
