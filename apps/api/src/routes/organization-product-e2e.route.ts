@@ -27,11 +27,31 @@ const PROFILE: ProductUpdate = {
   status: "ready",
 };
 
+const TARGETING: ProductUpdate = {
+  targetTitles: ["Studio owner", "Creative director"],
+  targetIndustries: ["Advertising and marketing", "Design"],
+  targetLocations: ["Europe", "United States"],
+  targetCompanyTypes: ["Private company"],
+  targetCompanySizes: ["1-10", "11-50"],
+  exclusions: ["recruiting agency"],
+  keywords: ["clients pay late", "unpaid invoices"],
+  keywordSuggestions: ["chase a client for money", "invoice reminder tool"],
+  competitors: [
+    {
+      name: "Seeded rival",
+      domain: "rival.example",
+      linkedinUrl: "https://linkedin.com/company/seeded-rival",
+      xHandle: null,
+    },
+  ],
+};
+
 const STATES: Readonly<Record<SeedProductE2eBody["state"], ProductUpdate>> = {
   analyzed: { ...PROFILE, onboardingStep: "website" },
   analyzing: { onboardingStep: "website", status: "building" },
   failed: { onboardingStep: "website", status: "needs_description" },
   finished: { ...PROFILE, onboardingStep: null },
+  targeted: { ...PROFILE, ...TARGETING, onboardingStep: "goals" },
 };
 
 export function registerOrganizationProductE2eRoute(app: OpenAPIHono<AppEnv>): void {

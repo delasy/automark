@@ -24,18 +24,20 @@ function leadSearchAccess(access: ProductAccess | null, endsAfter: Date): JobAcc
   return run ?? "none";
 }
 
-async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
-  const access = await repositories.engineAccess.ofProduct(productId);
-
+function analysisAccess(access: ProductAccess | null): JobAccess {
   if (access === null || access.isPaying) {
     return access === null ? "none" : "paid";
   }
 
-  const { hasNeverPaid, isOnboarding, updatedAt: since } = access;
-  const analysis: JobAccess =
-    hasNeverPaid && isOnboarding ? { kind: "analysis", productId, since } : "none";
+  const { hasNeverPaid, isOnboarding, productId, updatedAt: since } = access;
+  return hasNeverPaid && isOnboarding ? { kind: "analysis", productId, since } : "none";
+}
 
-  return previewRun(access, now) ?? analysis;
+async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
+  const access = await repositories.engineAccess.ofProduct(productId);
+  const preview = access === null ? null : previewRun(access, now);
+
+  return preview ?? analysisAccess(access);
 }
 
 async function unpaidPollAccess(run: UnpaidRun, queryId: string): Promise<JobAccess> {
@@ -68,6 +70,8 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
   switch (message.type) {
     case "profile.build":
       return buildAccess(message.productId, now);
+    case "customer.write":
+      return analysisAccess(await engineAccess.ofProduct(message.productId));
     case "query.poll":
     case "query.collect":
       return pollAccess(message.queryId, now);

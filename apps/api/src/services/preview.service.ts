@@ -1,6 +1,7 @@
 import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
+import type { EngineMessage } from "../engine/messages.js";
 import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
 import { emailKey, networkKey, websiteKey } from "../engine/preview/limit-keys.js";
 import { isBuildStalled } from "../engine/profile/build-stalled.js";
@@ -36,8 +37,9 @@ type StartRefusal = "limit_reached" | "not_allowed" | "not_ready";
 export type StartOutcome<Started> =
   (Started & { status: "started" }) | { reason: StartRefusal; status: "refused" };
 
-export type AnalysisOutcome =
-  StartOutcome<{ product: Product }> | { reason: WebsiteRefusal; status: "refused" };
+export type CustomerOutcome = StartOutcome<{ product: Product }>;
+
+export type AnalysisOutcome = CustomerOutcome | { reason: WebsiteRefusal; status: "refused" };
 
 export type PreviewOutcome = StartOutcome<{ previewEndsAt: Date }>;
 
@@ -47,6 +49,8 @@ interface PersonKeys {
 }
 
 type PlaceName = keyof typeof previewConstants.places;
+
+type StartedJob = "analysis" | "customer" | "preview";
 
 function unwrittenProfile({ ownAccounts, tone, voice }: Product): ProductUpdate {
   return {
@@ -140,7 +144,28 @@ function isBuilding(product: Product): boolean {
   return product.status === "building" && !isBuildStalled(product);
 }
 
-async function startBuild(product: Product, changes: ProductUpdate): Promise<Product | null> {
+function hasCustomer({ icp, keywordSuggestions, offer, status }: Product): boolean {
+  return status !== "building" && offer !== "" && icp !== "" && keywordSuggestions.length > 0;
+}
+
+function messageOf(job: StartedJob, { id: productId, updatedAt }: Product): EngineMessage {
+  const startedAt = updatedAt.toISOString();
+
+  switch (job) {
+    case "analysis":
+      return { type: "profile.build", productId, startedAt };
+    case "customer":
+      return { type: "customer.write", productId, startedAt };
+    case "preview":
+      return { type: "profile.build", productId };
+  }
+}
+
+async function startJob(
+  product: Product,
+  job: StartedJob,
+  changes: ProductUpdate = {},
+): Promise<Product | null> {
   const building = await repositories.product.updateIfUnchanged(product, {
     ...changes,
     status: "building",
@@ -148,11 +173,11 @@ async function startBuild(product: Product, changes: ProductUpdate): Promise<Pro
 
   if (building !== null) {
     try {
-      await enqueue({ type: "profile.build", productId: product.id });
+      await enqueue(messageOf(job, building));
     } catch (err) {
       await repositories.product.updateIfUnchanged(building, {
         previewEndsAt: product.previewEndsAt,
-        status: building.offer === "" ? "needs_description" : "ready",
+        status: job !== "customer" && building.offer === "" ? "needs_description" : "ready",
       });
       throw err;
     }
@@ -208,7 +233,7 @@ export class PreviewService {
         return refused("not_allowed");
       }
 
-      const building = await startBuild(product, {
+      const building = await startJob(product, "analysis", {
         ...unwrittenProfile(product),
         name,
         url,
@@ -216,6 +241,45 @@ export class PreviewService {
         onboardingStep: product.onboardingStep ?? step,
       });
 
+      return building === null ? refused("not_ready") : { product: building, status: "started" };
+    });
+  }
+
+  public async startCustomer(input: PreviewStart): Promise<CustomerOutcome> {
+    const { ipAddress, organizationId } = input;
+
+    if (!(await mayStart(input))) {
+      return refused("not_allowed");
+    }
+
+    const product = await repositories.product.findByOrganizationId(organizationId);
+
+    if (product === null || product.onboardingStep === null || product.description === null) {
+      return refused("not_allowed");
+    }
+
+    if (isBuilding(product) || openPreviewOf(product) !== null) {
+      return refused("not_ready");
+    }
+
+    if (hasCustomer(product)) {
+      return { product, status: "started" };
+    }
+
+    const places = await claimPlaces(
+      [
+        ...personLimits("customersPerPerson", personKeys(input)),
+        placeLimit("customersPerIpAddress", networkKey(ipAddress)),
+      ],
+      { id: organizationId },
+    );
+
+    if (places === null) {
+      return refused("limit_reached");
+    }
+
+    return this.startOrRelease(places, async () => {
+      const building = await startJob(product, "customer");
       return building === null ? refused("not_ready") : { product: building, status: "started" };
     });
   }
@@ -299,7 +363,7 @@ export class PreviewService {
     }
 
     try {
-      if ((await startBuild(product, { previewEndsAt })) !== null) {
+      if ((await startJob(product, "preview", { previewEndsAt })) !== null) {
         return { previewEndsAt, status: "started" };
       }
     } catch (err) {

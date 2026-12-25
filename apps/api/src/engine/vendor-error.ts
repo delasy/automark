@@ -30,3 +30,15 @@ export class VendorError extends Error {
     this.retryAfterSeconds = details.retryAfterSeconds ?? null;
   }
 }
+
+export async function withSecondTry<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (err) {
+    if (err instanceof VendorError && err.retryable) {
+      return request();
+    }
+
+    throw err;
+  }
+}

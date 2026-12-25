@@ -1,19 +1,28 @@
-import {
-  isOnboarding,
-  MessageChannel,
-  type Product,
-  type ProductUpdate,
-  repositories,
-} from "@huglead/db";
+import { isOnboarding, MessageChannel, type Product, repositories } from "@huglead/db";
 import { lookUpCompetitors, lookUpOwnPages } from "./competitors.js";
 import { type TemplateDraft, templateOrDefault } from "./message-templates.js";
 import { readSite } from "./read-site.js";
 import { isNamedAfterHost } from "./website.js";
 import { writeProfile, type WrittenProfile } from "./write-profile.js";
 
+type CompanyProfile = Pick<
+  Product,
+  "description" | "industry" | "keyFeatures" | "ownAccounts" | "socialProof"
+>;
+
+export type ProfileChanges = Partial<CompanyProfile & Pick<Product, "name">> &
+  Pick<Product, "competitors" | "icp" | "offer" | "painPoints" | "voice">;
+
 export async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
   const stored = await repositories.product.findById(id);
   return stored?.updatedAt.getTime() === updatedAt.getTime();
+}
+
+export async function findBuilding(productId: string, startedAt?: string): Promise<Product | null> {
+  const product = await repositories.product.findById(productId);
+  const isSameRun = startedAt === undefined || product?.updatedAt.toISOString() === startedAt;
+
+  return product?.status === "building" && isSameRun ? product : null;
 }
 
 export async function createTemplates(
@@ -30,7 +39,10 @@ export async function createTemplates(
   );
 }
 
-async function companyProfile(product: Product, profile: WrittenProfile): Promise<ProductUpdate> {
+async function companyProfile(
+  product: Product,
+  profile: WrittenProfile,
+): Promise<Partial<CompanyProfile>> {
   const { description, id: productId, url } = product;
 
   if (!isOnboarding(product) || description !== null || url === null) {
@@ -52,11 +64,22 @@ async function companyProfile(product: Product, profile: WrittenProfile): Promis
   };
 }
 
-function keepsCompetitors(product: Product): boolean {
-  return isOnboarding(product) && product.competitors.length > 0;
+function hasChosenLists(product: Product): boolean {
+  return isOnboarding(product) && product.keywordSuggestions.length > 0;
 }
 
-export async function storeProfile(product: Product): Promise<Product | null> {
+function keepsCompetitors(product: Product): boolean {
+  return hasChosenLists(product) || (isOnboarding(product) && product.competitors.length > 0);
+}
+
+function keepsPainPoints(product: Product): boolean {
+  return hasChosenLists(product) || product.painPoints.length > 0;
+}
+
+export async function describeProduct(
+  product: Product,
+  write: typeof writeProfile = writeProfile,
+): Promise<ProfileChanges | null> {
   const { description } = product;
   const pageText = await readSite(product);
 
@@ -64,11 +87,9 @@ export async function storeProfile(product: Product): Promise<Product | null> {
     return null;
   }
 
-  const profile =
-    pageText === null && description === null ? null : await writeProfile(product, pageText);
+  const profile = pageText === null && description === null ? null : await write(product, pageText);
 
   if (profile === null) {
-    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
     return null;
   }
 
@@ -91,13 +112,32 @@ export async function storeProfile(product: Product): Promise<Product | null> {
 
   await createTemplates(product, templates);
 
-  return repositories.product.updateIfUnchanged(product, {
+  return {
     ...company,
-    offer,
+    offer: product.offer || offer,
     icp: product.icp || icp,
     voice: product.voice || voice,
-    painPoints: product.painPoints.length > 0 ? product.painPoints : painPoints,
+    painPoints: keepsPainPoints(product) ? product.painPoints : painPoints,
     ...(isNamedAfterHost(product) ? { name } : {}),
     competitors,
-  });
+  };
+}
+
+export async function storeProfile(
+  product: Product,
+  startedAt: string | undefined,
+): Promise<Product | null> {
+  const changes = await describeProduct(product);
+
+  if (changes === null) {
+    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
+    return null;
+  }
+
+  if (startedAt === undefined) {
+    return repositories.product.updateIfUnchanged(product, changes);
+  }
+
+  const isStored = await repositories.product.saveProgress(product, changes);
+  return isStored ? { ...product, ...changes } : null;
 }

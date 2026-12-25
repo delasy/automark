@@ -70,6 +70,26 @@ async function startAnalysis(
   });
 }
 
+async function seedDescribed(
+  starter: Pick<Starter, "id">,
+  data: Partial<Prisma.ProductUncheckedCreateInput> = {},
+): Promise<Product> {
+  return seedOwned(starter, {
+    description: "Reminds late payers",
+    offer: "",
+    onboardingStep: "goals",
+    ...data,
+  });
+}
+
+async function startCustomer(
+  user: Starter,
+  { organizationId }: Pick<Product, "organizationId">,
+  ipAddress = newIpAddress(),
+) {
+  return previewService.startCustomer({ ipAddress, organizationId, user });
+}
+
 async function usedAt({ organizationId }: Product): Promise<Date | null> {
   const organization = await prisma.organization.findUniqueOrThrow({
     where: { id: organizationId },
@@ -308,6 +328,7 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
 
       await expect(startPreview(robin, product)).resolves.toEqual(NOT_ALLOWED);
       await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_ALLOWED);
+      await expect(startCustomer(robin, product)).resolves.toEqual(NOT_ALLOWED);
       expect(sentJobs).toEqual([]);
     },
   );
@@ -573,7 +594,13 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
       status: "building",
       url: "https://www.acme.example/en",
     });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product?.id }]);
+    expect(sentJobs).toEqual([
+      {
+        type: "profile.build",
+        productId: product?.id,
+        startedAt: product?.updatedAt.toISOString(),
+      },
+    ]);
   });
 
   it("starts over for another website, with nothing left of the first", async () => {
@@ -697,5 +724,121 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     const robin = await seedStarter(newEmail());
 
     await expect(startAnalysis(robin, await seedUnpaid())).resolves.toEqual(NOT_ALLOWED);
+  });
+});
+
+describe("PreviewService.startCustomer, on D1 (integration)", () => {
+  const WRITTEN = { icp: "Studio owners", keywordSuggestions: ["late invoices"], offer: "Reminds" };
+  const stalledSince = () =>
+    new Date(Date.now() - profileConstants.buildStalledAfterMs - time.ONE_MINUTE);
+
+  it("queues the job of exactly this start", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin);
+
+    const outcome = await startCustomer(robin, product);
+
+    const building = await stored(product);
+    expect(outcome).toEqual({ product: building, status: "started" });
+    expect(building).toEqual({
+      ...product,
+      status: "building",
+      updatedAt: building?.updatedAt,
+    });
+    expect(sentJobs).toEqual([
+      {
+        type: "customer.write",
+        productId: product.id,
+        startedAt: building?.updatedAt.toISOString(),
+      },
+    ]);
+  });
+
+  it("allows five a day for one person, over organizations and +tag addresses", async () => {
+    const robin = await seedStarter("kim.poe@studio.example");
+    const again: Starter = {
+      ...(await seedStarter(newEmail())),
+      email: "kim.poe+2@studio.example",
+    };
+    const starts = [robin, again, robin, again, robin, again, robin].map(async (user) =>
+      startCustomer(user, await seedDescribed(user)),
+    );
+
+    const outcomes = await outcomesOf(starts);
+
+    expect(outcomes.filter((status) => status === "started")).toHaveLength(5);
+    await expect(startCustomer(again, await seedDescribed(again))).resolves.toEqual(LIMIT_REACHED);
+  });
+
+  it("allows fifteen a day from one IP address", async () => {
+    const outcomes = [];
+
+    for (let count = 0; count < 16; count += 1) {
+      const starter = await seedStarter(newEmail());
+      outcomes.push(await startCustomer(starter, await seedDescribed(starter), "198.51.100.2"));
+    }
+
+    expect(outcomes.at(-2)).toMatchObject({ status: "started" });
+    expect(outcomes.at(-1)).toEqual(LIMIT_REACHED);
+  });
+
+  it.each<[string, Partial<Prisma.ProductUncheckedCreateInput>, object]>([
+    ["is finished", { onboardingStep: null }, NOT_ALLOWED],
+    ["has no description", { description: null }, NOT_ALLOWED],
+    ["is being built", { status: "building", updatedAt: new Date() }, NOT_READY],
+    ["has an open preview", { previewEndsAt: previewTimes.searching() }, NOT_READY],
+    ["is written already", WRITTEN, { product: expect.any(Object), status: "started" }],
+  ])("queues nothing and takes no place when the product %s", async (_case, data, expected) => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin, data);
+
+    for (let count = 0; count < places.customersPerPerson.count + 1; count += 1) {
+      await expect(startCustomer(robin, product)).resolves.toEqual(expected);
+    }
+
+    await expect(stored(product)).resolves.toEqual(product);
+    expect(sentJobs).toEqual([]);
+  });
+
+  it("does nothing without a product, or for an organization of someone else", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin);
+    await prisma.product.delete({ where: { id: product.id } });
+
+    await expect(startCustomer(robin, product)).resolves.toEqual(NOT_ALLOWED);
+    await expect(startCustomer(robin, await seedUnpaid())).resolves.toEqual(NOT_ALLOWED);
+  });
+
+  it("starts again after a job that never finished, even when all is written", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin, {
+      ...WRITTEN,
+      status: "building",
+      updatedAt: stalledSince(),
+    });
+
+    await expect(startCustomer(robin, product)).resolves.toMatchObject({ status: "started" });
+    expect(sentJobs).toHaveLength(1);
+  });
+
+  it("asks to wait when the product changes at the same moment", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin);
+    vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValueOnce(null);
+
+    await expect(startCustomer(robin, product)).resolves.toEqual(NOT_READY);
+  });
+
+  it("goes back to ready and gives the place back when the queue is down", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedDescribed(robin);
+
+    for (let count = 0; count < places.customersPerPerson.count + 1; count += 1) {
+      failNextSend(new Error("queue unavailable"));
+      await expect(startCustomer(robin, product)).rejects.toThrow("queue unavailable");
+      await expect(stored(product)).resolves.toMatchObject({ offer: "", status: "ready" });
+    }
+
+    await expect(startCustomer(robin, product)).resolves.toMatchObject({ status: "started" });
   });
 });

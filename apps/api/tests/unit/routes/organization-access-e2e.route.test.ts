@@ -1,9 +1,10 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { e2e, errors, httpStatus } from "@huglead/shared/constants";
 import { ErrorResponseSchema } from "@huglead/shared/dtos";
-import type {
-  SeedOrganizationSubscriptionE2eBody,
-  SeedProductE2eBody,
+import {
+  type SeedOrganizationSubscriptionE2eBody,
+  type SeedProductE2eBody,
+  UpdateProductBodySchema,
 } from "@huglead/shared/validators";
 import type { MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -214,6 +215,27 @@ describe("PUT /api/e2e/organizations/:organizationId/product", () => {
     expect(finishedId).toBe(analyzingId);
     expect(analyzing).toMatchObject({ onboardingStep: "website", status: "building" });
     expect(finished).toMatchObject({ onboardingStep: null, status: "ready" });
+  });
+
+  it("seeds a targeting that the owner could have saved", async () => {
+    await makeApp().request(path, put({ state: "targeted" }));
+
+    const [[, seeded] = []] = h.mockUpdateProduct.mock.calls;
+    const filled = expect.arrayContaining([expect.anything()]);
+    expect(seeded).toMatchObject({
+      ...UpdateProductBodySchema.parse(seeded),
+      competitors: filled,
+      exclusions: filled,
+      keywords: filled,
+      keywordSuggestions: filled,
+      onboardingStep: "goals",
+      status: "ready",
+      targetCompanySizes: filled,
+      targetCompanyTypes: filled,
+      targetIndustries: filled,
+      targetLocations: filled,
+      targetTitles: filled,
+    });
   });
 
   it("changes the product the organization already has", async () => {

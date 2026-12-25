@@ -103,6 +103,10 @@ export {
   organizationProductAnalysisRoute,
 } from "./organization-product-analysis.route.js";
 export {
+  organizationProductCustomerHandler,
+  organizationProductCustomerRoute,
+} from "./organization-product-customer.route.js";
+export {
   organizationProductGetHandler,
   organizationProductGetRoute,
 } from "./organization-product-get.route.js";

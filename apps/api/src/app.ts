@@ -92,6 +92,8 @@ import {
   organizationPlanPendingCancelRoute,
   organizationProductAnalysisHandler,
   organizationProductAnalysisRoute,
+  organizationProductCustomerHandler,
+  organizationProductCustomerRoute,
   organizationProductGetHandler,
   organizationProductGetRoute,
   organizationProductManualHandler,
@@ -283,6 +285,7 @@ export const app = baseApp
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
+  .openapi(organizationProductCustomerRoute, organizationProductCustomerHandler)
   .openapi(organizationProductManualRoute, organizationProductManualHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)

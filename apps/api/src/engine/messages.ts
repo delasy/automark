@@ -6,7 +6,16 @@ export const MAX_SIGNALS_PER_GRADE = 20;
 const IdSchema = z.string().min(1);
 
 const CurrentMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("profile.build"), productId: IdSchema }),
+  z.object({
+    type: z.literal("profile.build"),
+    productId: IdSchema,
+    startedAt: z.iso.datetime().optional(),
+  }),
+  z.object({
+    type: z.literal("customer.write"),
+    productId: IdSchema,
+    startedAt: z.iso.datetime(),
+  }),
   z.object({
     type: z.literal("searches.extend"),
     productId: IdSchema,

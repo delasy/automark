@@ -19,6 +19,8 @@ export const previewConstants = {
   places: {
     analysesPerIpAddress: { count: 10, lifetimeMs: time.ONE_DAY },
     analysesPerPerson: { count: 3, lifetimeMs: time.ONE_DAY },
+    customersPerIpAddress: { count: 15, lifetimeMs: time.ONE_DAY },
+    customersPerPerson: { count: 5, lifetimeMs: time.ONE_DAY },
     previewsPerIpAddress: { count: 5, lifetimeMs: time.ONE_DAY },
     previewsPerPayingOwner: { count: 2, lifetimeMs: time.THIRTY_DAYS },
     previewsPerPerson: { count: 1, lifetimeMs: time.ONE_YEAR },

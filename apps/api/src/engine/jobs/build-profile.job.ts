@@ -14,10 +14,17 @@ import {
   type SearchMix,
   watchedCompetitor,
 } from "../profile/searches.js";
-import { createTemplates, isStillCurrent, storeProfile } from "../profile/store-profile.js";
+import {
+  createTemplates,
+  findBuilding,
+  isStillCurrent,
+  storeProfile,
+} from "../profile/store-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
+
+type BuildMessage = EngineMessageOf<"profile.build">;
 
 function mayStartSearches({ previewEndsAt }: Product): boolean {
   return currentUnpaidRun() === undefined || hasTimeToSearch(previewEndsAt, new Date());
@@ -113,18 +120,22 @@ async function finishUnpaidBuild(
   await repositories.product.updateIfUnchanged(product, { status: "ready" });
 }
 
-async function stopRefusedBuild(productId: string): Promise<void> {
-  const product = await repositories.product.findById(productId);
+async function stopRefusedBuild({ productId, startedAt }: BuildMessage): Promise<void> {
+  const product = await findBuilding(productId, startedAt);
 
-  if (product?.status === "building") {
+  if (product !== null) {
     await repositories.product.updateIfUnchanged(product, {
       status: product.offer === "" ? "needs_description" : "ready",
     });
   }
 }
 
-async function build(found: Product, sources: SignalSources): Promise<void> {
-  const product = found.offer === "" ? await storeProfile(found) : found;
+async function build(
+  found: Product,
+  startedAt: string | undefined,
+  sources: SignalSources,
+): Promise<void> {
+  const product = found.offer === "" ? await storeProfile(found, startedAt) : found;
 
   if (product === null) {
     return;
@@ -141,20 +152,21 @@ async function build(found: Product, sources: SignalSources): Promise<void> {
 }
 
 export async function buildProfileJob(
-  { productId }: EngineMessageOf<"profile.build">,
+  message: BuildMessage,
   sources: SignalSources = signalSources,
 ): Promise<void> {
-  const found = await repositories.product.findById(productId);
+  const { productId, startedAt } = message;
+  const found = await findBuilding(productId, startedAt);
 
-  if (found?.status !== "building") {
+  if (found === null) {
     return;
   }
 
   try {
-    await build(found, sources);
+    await build(found, startedAt, sources);
   } catch (err) {
     if (err instanceof BudgetRefusedError) {
-      await stopRefusedBuild(productId);
+      await stopRefusedBuild(message);
     }
 
     throw err;

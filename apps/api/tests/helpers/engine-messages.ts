@@ -8,6 +8,11 @@ type MessageOfEachType = { [T in EngineMessageType]: EngineMessageOf<T> };
 
 export const messageOfType: MessageOfEachType = {
   "profile.build": { type: "profile.build", productId: "product-1" },
+  "customer.write": {
+    type: "customer.write",
+    productId: "product-1",
+    startedAt: "2026-12-24T00:00:00.000Z",
+  },
   "searches.extend": {
     type: "searches.extend",
     productId: "product-1",

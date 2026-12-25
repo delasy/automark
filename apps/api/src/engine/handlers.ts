@@ -8,6 +8,7 @@ export type JobHandlers = { readonly [T in EngineMessageType]?: () => Promise<Jo
 
 export const jobHandlers: JobHandlers = {
   "profile.build": async () => (await import("./jobs/build-profile.job.js")).buildProfileJob,
+  "customer.write": async () => (await import("./jobs/write-customer.job.js")).writeCustomerJob,
   "searches.extend": async () => (await import("./jobs/extend-searches.job.js")).extendSearchesJob,
   "events.plan": async () => (await import("./jobs/plan-events.job.js")).planEventsJob,
   "query.poll": async () => (await import("./jobs/run-query.job.js")).pollQueryJob,
