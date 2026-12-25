@@ -60,13 +60,15 @@ interface CountGradesInput {
   productId: string;
 }
 
-const GradeCountsRowSchema = z.object({
+const GradeCountsSchema = z.object({
   found: z.number(),
   graded: z.number(),
   withoutLead: z.number(),
 });
 
-export type GradeCounts = z.infer<typeof GradeCountsRowSchema>;
+const GradeCountsRowsSchema = z.tuple([GradeCountsSchema]);
+
+export type GradeCounts = z.infer<typeof GradeCountsSchema>;
 
 export interface SignalGradeDelegate {
   findMany<T extends Prisma.SignalGradeFindManyArgs>(
@@ -258,9 +260,9 @@ export class SignalGradeRepository {
       FROM "signal_grade" g
       WHERE g."productId" = ${productId}
     `);
-    const [counts] = parseRawRows("countByProductId", GradeCountsRowSchema, rows);
+    const [counts] = GradeCountsRowsSchema.parse(rows);
 
-    return counts ?? { found: 0, graded: 0, withoutLead: 0 };
+    return counts;
   }
 
   public async linkToLead(
