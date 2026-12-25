@@ -78,13 +78,13 @@ export function LandingPromptPanel() {
             "text-dense/5 whitespace-nowrap text-landing-fg-muted max-[22.5rem]:text-xs/5 md:text-sm/5",
           )}
         >
-          <span className="max-[24rem]:hidden">{URL_SCHEME}</span>
+          <span className="max-[26rem]:hidden">{URL_SCHEME}</span>
           {MCP_URL.slice(URL_SCHEME.length)}
         </Text>
         <Chip
           className={cn(
             "h-7 gap-1.25 rounded-full bg-landing-connected pr-2.5 pl-2 text-dense/4.5",
-            "tracking-normal text-success [&_svg]:size-3.25",
+            "tracking-normal text-success [&_svg]:size-3.25 max-[22.5rem]:[&_svg]:hidden",
           )}
         >
           <CheckIcon strokeWidth={2.6} />
