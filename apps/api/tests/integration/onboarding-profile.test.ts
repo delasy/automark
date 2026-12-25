@@ -481,6 +481,7 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
 
 describe("POST /api/organizations/{organizationId}/product/customer (integration)", () => {
   const UNWRITTEN = { offer: "", icp: "", onboardingStep: "goals" };
+  const STARTED_UNWRITTEN = { ...UNWRITTEN, onboardingStep: "customer" };
   const NOTHING_CHOSEN = {
     targetTitles: [],
     targetIndustries: [],
@@ -551,7 +552,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...WRITTEN_TARGETS,
       ...WRITTEN_WORDS,
       description: "Reminds late payers",
-      onboardingStep: "goals",
+      onboardingStep: "customer",
       status: "ready",
     });
     await expect(modelInput(model[1])).resolves.toEqual({
@@ -781,6 +782,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...columns,
       exclusions: ["agencies"],
       keywordSuggestions: [],
+      onboardingStep: "customer",
       status: "ready",
       targetTitles: ["Bookkeeper"],
     });
@@ -881,7 +883,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it.each([
@@ -895,7 +897,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it("leaves the choices and the new website of the owner alone", async () => {

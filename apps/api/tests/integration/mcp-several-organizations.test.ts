@@ -9,6 +9,7 @@ import type { ToolResult } from "../../src/engine/tools/define-tool.js";
 import { loadTools } from "../../src/engine/tools/registry.js";
 import { env } from "../../src/env.js";
 import { callTool } from "../../src/mcp/call-tool.js";
+import type { McpCaller } from "../../src/mcp/setup/setup-call.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import {
@@ -41,6 +42,7 @@ const TOOL_NAMES = [
   "set_product",
   "get_product",
   "update_product",
+  "confirm_setup",
   "update_tracking",
   "list_leads",
   "get_lead",
@@ -61,7 +63,12 @@ const NAMING_A_PRODUCT: readonly ToolName[] = [
   "update_template",
   "get_report",
 ];
-const NAMING_NOTHING: readonly ToolName[] = ["get_started", "manage_billing", "set_product"];
+const NAMING_NOTHING: readonly ToolName[] = [
+  "get_started",
+  "manage_billing",
+  "set_product",
+  "confirm_setup",
+];
 const NAMING_AN_ID = [...NAMING_A_PRODUCT, ...NAMING_A_LEAD];
 const NOT_FOUND: CallToolResult = { content: [{ type: "text", text: "not found" }], isError: true };
 
@@ -70,7 +77,7 @@ const ContentSchema = z.tuple([z.object({ text: z.string() })]);
 
 const tools = new Map((await loadTools()).map((tool) => [tool.name, tool]));
 
-let person: string;
+let person: McpCaller["user"];
 let acme: OwnedWorkspace;
 let ledgerly: OwnedWorkspace;
 let foreign: OwnedWorkspace;
@@ -82,7 +89,7 @@ async function reply(name: ToolName, input: object = {}): Promise<CallToolResult
     throw new Error(`There is no tool named ${name}`);
   }
 
-  return callTool(tool, person, input);
+  return callTool(tool, { ipAddress: "203.0.113.10", user: person }, input);
 }
 
 async function answer(name: ToolName, input: object = {}): Promise<ToolResult> {
@@ -164,6 +171,7 @@ function expectedAnswer(name: ToolName, workspace: OwnedWorkspace): Record<strin
       product_id: id,
       profile: expect.objectContaining({ name: productName, voice: "Calm" }),
     },
+    confirm_setup: { status: "finished" },
     update_tracking: { product_id: id, skipped: [], watching: { phrases: [], competitors: [] } },
     list_leads: {
       status: "found",
@@ -190,7 +198,7 @@ function expectedAnswer(name: ToolName, workspace: OwnedWorkspace): Record<strin
 
 async function join(roster: OrganizationRoster): Promise<void> {
   await prisma.organizationMember.create({
-    data: { organizationId: roster.organizationId, userId: person, role: "owner" },
+    data: { organizationId: roster.organizationId, userId: person.id, role: "owner" },
   });
 }
 
@@ -202,7 +210,7 @@ beforeEach(async () => {
     await seedPaidOrganization(),
     await seedPaidOrganization(),
   ];
-  person = first.owner.id;
+  person = { ...first.owner, emailVerified: true, name: "Roster User" };
   await join(second);
   acme = await seedWorkspace(first, "Acme");
   ledgerly = await seedWorkspace(second, "Ledgerly");
@@ -432,7 +440,7 @@ describe("a person with two organizations (integration)", () => {
 describe("a person with one organization (integration)", () => {
   beforeEach(async () => {
     await prisma.organizationMember.deleteMany({
-      where: { organizationId: ledgerly.organizationId, userId: person },
+      where: { organizationId: ledgerly.organizationId, userId: person.id },
     });
   });
 

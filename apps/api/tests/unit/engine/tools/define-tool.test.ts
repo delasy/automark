@@ -25,7 +25,6 @@ const tool = defineTool({
   description: "Finds leads.",
   input: InputSchema,
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler,
 });
 

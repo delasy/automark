@@ -37,6 +37,8 @@ export const routes = {
   onboardingNewOrganization: "/onboarding?new=true",
   onboardingOrganization: (organizationId: string) =>
     `/onboarding?organization=${encodeURIComponent(organizationId)}`,
+  onboardingPayment: (organizationId: string) =>
+    `/onboarding?organization=${encodeURIComponent(organizationId)}&step=payment`,
   pricing: "/pricing",
   privacy: "/privacy",
   refunds: "/refunds",

@@ -56,14 +56,15 @@ async function nextStepFor({
   return "Tell the founder that nothing is waiting right now, and call get_started again tomorrow.";
 }
 
+export const getStartedInput = z.object({});
+
 export const getStarted = defineTool({
   name: "get_started",
   title: "Get started",
   description:
     "Says where an organization on this Huglead account stands and the one next step. Call it first in every conversation; it changes nothing.",
-  input: z.object({}),
+  input: getStartedInput,
   hints: { readOnly: true, destructive: false },
-  requiresPlan: false,
   handler: async ({ organizationId }) => {
     const [product, leads, searching] = await Promise.all([
       repositories.product.findByOrganizationId(organizationId),

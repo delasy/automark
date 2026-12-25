@@ -107,6 +107,12 @@ export function isOnboarding({
   return onboardingStep !== null || previewEndsAt !== null;
 }
 
+export function isSetUp(
+  product: Pick<Product, "offer" | "onboardingStep" | "previewEndsAt">,
+): boolean {
+  return product.offer !== "" && !isOnboarding(product);
+}
+
 interface PaidOnboardingInput {
   limit: number;
   untouchedSince: Date;

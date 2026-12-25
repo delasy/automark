@@ -112,7 +112,6 @@ export const updateTemplateTool = defineTool({
       ),
   }),
   hints: { readOnly: false, destructive: true },
-  requiresPlan: true,
   handler: async ({ organizationId }, { channel, instructions, product_id: productId, text }) => {
     const product = await findOrganizationProduct(organizationId, productId);
     const change = checkedChange(channel, { instructions, text });

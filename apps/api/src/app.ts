@@ -16,7 +16,7 @@ import { applyErrorHandler } from "./lib/error-handler.js";
 import { factory, type AppEnv } from "./lib/factory.js";
 import { once } from "./lib/once.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
-import { authLimiter, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
+import { authLimiter, clientIp, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
 import { requireMcpToken } from "./middlewares/mcp-token.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
@@ -223,7 +223,7 @@ baseApp.all(
   userLimiter(time.ONE_MINUTE, MCP_LIMIT_PER_MINUTE),
   async (c) => {
     const answerMcpRequest = await loadMcp();
-    return answerMcpRequest(c.req.raw, requireUser(c).id);
+    return answerMcpRequest(c.req.raw, { ipAddress: clientIp(c), user: requireUser(c) });
   },
 );
 baseApp.openapi(pingRoute, pingHandler);

@@ -10,7 +10,6 @@ function toolNamed(name: string): Tool {
     description: name,
     input: z.object({ [name]: z.string() }),
     hints: { readOnly: true, destructive: false },
-    requiresPlan: true,
     handler: async () => ({ next_step: "Nothing to do." }),
   });
 }
@@ -60,7 +59,6 @@ describe("loadTools", () => {
         title,
         description: expect.stringMatching(/\S/),
         hints: { readOnly, destructive },
-        requiresPlan: true,
       });
     }
   });

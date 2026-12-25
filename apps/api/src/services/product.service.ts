@@ -1,4 +1,4 @@
-import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import { isPlanningPreview } from "@huglead/shared/dtos";
 import type { UpdateProductBody } from "@huglead/shared/validators";
@@ -115,7 +115,7 @@ export class ProductService {
         continue;
       }
 
-      const isFinished = product.offer !== "" && !isOnboarding(product);
+      const isFinished = isSetUp(product);
 
       const isOtherCompany =
         product.previewEndsAt !== null && product.url !== manualUrl(product, site);
