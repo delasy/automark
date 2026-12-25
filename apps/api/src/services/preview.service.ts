@@ -16,6 +16,7 @@ import {
 } from "../engine/preview/limit-keys.js";
 import { isBuildStalled } from "../engine/profile/build-stalled.js";
 import { hasCustomer } from "../engine/profile/has-customer.js";
+import { withFoundAccounts } from "../engine/profile/own-accounts.js";
 import { publicWebsite, type WebsiteRefusal } from "../engine/profile/public-website.js";
 import { organizationWebsite } from "../engine/profile/website.js";
 import { reportFailure } from "../engine/report-failure.js";
@@ -67,7 +68,7 @@ function unwrittenProfile({ ownAccounts, tone, voice }: Product): ProductUpdate 
     painPoints: [],
     keyFeatures: [],
     socialProof: [],
-    ownAccounts: { ...ownAccounts, companyLinkedinUrl: null, companyXHandle: null },
+    ownAccounts: withFoundAccounts(ownAccounts, { companyLinkedinUrl: null, companyXHandle: null }),
     targetTitles: [],
     targetIndustries: [],
     targetLocations: [],

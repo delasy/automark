@@ -33,6 +33,7 @@ export {
   OrganizationPlan,
   OrganizationRole,
   OrganizationSubscriptionStatus,
+  ownAccountNames,
   ProductQueryOrigin,
   ProductStatus,
   RejectionCode,

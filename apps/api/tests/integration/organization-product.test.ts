@@ -402,6 +402,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
           companyXHandle: null,
           personalLinkedinUrl: null,
           personalXHandle: null,
+          confirmed: [],
         },
         onboardingStep: null,
         preview: null,

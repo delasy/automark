@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
 import { isBuildStalled, needsDescription } from "../engine/profile/build-stalled.js";
+import { savedAccounts } from "../engine/profile/own-accounts.js";
 import { startBuild } from "../engine/profile/start-build.js";
 import {
   isNamedAfterHost,
@@ -225,7 +226,8 @@ export class ProductService {
       socialProof: changes.socialProof,
       campaignGoal: changes.campaignGoal,
       tone,
-      ownAccounts: changes.ownAccounts,
+      ownAccounts:
+        changes.ownAccounts === undefined ? undefined : savedAccounts(changes.ownAccounts),
       trackedEvents: changes.trackedEvents,
       targetTitles: changes.targetTitles,
       targetIndustries: changes.targetIndustries,

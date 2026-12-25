@@ -1,3 +1,4 @@
+import type { OwnAccountName, OwnAccounts } from "@huglead/storage-values";
 import * as z from "zod";
 import { profileHosts } from "../constants/host.constant.js";
 import { hostWithoutWww } from "./host-name.util.js";
@@ -94,4 +95,18 @@ export function xHandle(text: string): string | null {
   const handle = url === null ? typed : page.replace(/^@/, "");
 
   return X_HANDLE.test(handle) && !xOwnPages.has(handle.toLowerCase()) ? handle : null;
+}
+
+export type SocialAccounts = Pick<OwnAccounts, OwnAccountName>;
+
+export function confirmedAccounts({ confirmed, ...accounts }: OwnAccounts): SocialAccounts {
+  const kept = <T>(name: OwnAccountName, account: T): T | null =>
+    confirmed.includes(name) ? account : null;
+
+  return {
+    companyLinkedinUrl: kept("companyLinkedinUrl", accounts.companyLinkedinUrl),
+    companyXHandle: kept("companyXHandle", accounts.companyXHandle),
+    personalLinkedinUrl: kept("personalLinkedinUrl", accounts.personalLinkedinUrl),
+    personalXHandle: kept("personalXHandle", accounts.personalXHandle),
+  };
 }

@@ -6,7 +6,15 @@ import { hasPathPrefix } from "./path-prefix";
 type SettingsViewer = Pick<OrganizationDto, "accessState" | "onboardingRequired" | "viewerRole">;
 
 export type SettingsSectionId =
-  "billing" | "competitors" | "general" | "goals" | "members" | "profile" | "signals" | "targeting";
+  | "accounts"
+  | "billing"
+  | "competitors"
+  | "general"
+  | "goals"
+  | "members"
+  | "profile"
+  | "signals"
+  | "targeting";
 
 export interface SettingsSection {
   canOpen: (viewer: SettingsViewer) => boolean;
@@ -64,6 +72,12 @@ const settingsGroups: ReadonlyArray<SettingsGroup> = [
         href: routes.organizationProfile,
         id: "profile",
         label: "Company profile",
+      },
+      {
+        canOpen: canOpenAfterOnboarding,
+        href: routes.organizationAccounts,
+        id: "accounts",
+        label: "Social accounts",
       },
       {
         canOpen: canOpenAfterOnboarding,

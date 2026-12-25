@@ -30,13 +30,14 @@ export { containsLink } from "./link-detection.util.js";
 export { resolveLinkRel } from "./link-rel.util.js";
 export {
   companyAddress,
+  confirmedAccounts,
   linkedinCompanyUrl,
   linkedinProfileUrl,
   publicHostName,
   xHandle,
   xOwnPages,
 } from "./own-account.util.js";
-export type { CompanyAddress } from "./own-account.util.js";
+export type { CompanyAddress, SocialAccounts } from "./own-account.util.js";
 export { forwardToPosthog } from "./posthog-proxy.util.js";
 export { profileImageSrc } from "./profile-image.util.js";
 export { postSignInPath, safeReturnPath, withReturnPath } from "./return-path.util.js";

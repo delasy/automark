@@ -25,6 +25,7 @@ const OWN: OwnCompany = {
     companyXHandle: null,
     personalLinkedinUrl: null,
     personalXHandle: null,
+    confirmed: [],
   },
   website: "https://www.fernstudio.example/",
 };

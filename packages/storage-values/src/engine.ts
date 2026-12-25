@@ -133,11 +133,20 @@ export const CampaignGoal = CampaignGoalSchema.enum;
 export const MessageToneSchema = z.enum(["professional", "conversational", "direct"]);
 export type MessageTone = z.infer<typeof MessageToneSchema>;
 
-export const OwnAccountsSchema = z.object({
+const accountShape = {
   companyLinkedinUrl: z.url().nullable().default(null),
   companyXHandle: XHandleSchema.nullable().default(null),
   personalLinkedinUrl: z.url().nullable().default(null),
   personalXHandle: XHandleSchema.nullable().default(null),
+};
+
+const OwnAccountNameSchema = z.object(accountShape).keyof();
+export type OwnAccountName = z.infer<typeof OwnAccountNameSchema>;
+export const ownAccountNames = OwnAccountNameSchema.options;
+
+export const OwnAccountsSchema = z.object({
+  ...accountShape,
+  confirmed: z.array(OwnAccountNameSchema).default([]),
 });
 export type OwnAccounts = z.infer<typeof OwnAccountsSchema>;
 

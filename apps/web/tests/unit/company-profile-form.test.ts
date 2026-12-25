@@ -84,7 +84,7 @@ describe("CompanyProfileFormSchema", () => {
 });
 
 describe("toCompanyProfileFormValues", () => {
-  it("shows what is saved", () => {
+  it("shows what is saved, and the accounts that were only found", () => {
     const product = productFixture({
       name: "Acme",
       industry: "Software",
@@ -95,6 +95,7 @@ describe("toCompanyProfileFormValues", () => {
         companyXHandle: "acme",
         personalLinkedinUrl: "https://linkedin.com/in/jane",
         personalXHandle: "jane",
+        confirmed: ["personalXHandle"],
       },
     });
 
@@ -123,12 +124,6 @@ describe("companyProfileChangesSchema", () => {
     productFixture({
       name: "acme.example",
       website: "https://acme.example",
-      ownAccounts: {
-        companyLinkedinUrl: "https://linkedin.com/company/acme",
-        companyXHandle: "acme",
-        personalLinkedinUrl: null,
-        personalXHandle: null,
-      },
     }),
   );
 
@@ -143,21 +138,10 @@ describe("companyProfileChangesSchema", () => {
     expect(UpdateProductBodySchema.parse(data)).toEqual(data);
   });
 
-  it("sends all four accounts when one of them changed", () => {
-    expect(changesOf({ companyXHandle: "", personalXHandle: "@jane" }).data).toEqual({
-      ownAccounts: {
-        companyLinkedinUrl: "https://linkedin.com/company/acme",
-        companyXHandle: null,
-        personalLinkedinUrl: null,
-        personalXHandle: "jane",
-      },
-    });
-  });
-
   it("does not let a filled field be emptied, and points at it", () => {
-    const { error } = changesOf({ name: " ", personalXHandle: "not a handle" });
+    const { error } = changesOf({ name: " " });
 
-    expect(error?.issues.map(({ path }) => path.join("."))).toEqual(["name", "personalXHandle"]);
+    expect(error?.issues.map(({ path }) => path.join("."))).toEqual(["name"]);
   });
 
   it("shows the saved name, also when it is the website's", () => {

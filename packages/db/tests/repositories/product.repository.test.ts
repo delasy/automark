@@ -1,4 +1,9 @@
-import { BuyingEvent, type OwnAccounts, type ProductCompetitor } from "@huglead/storage-values";
+import {
+  BuyingEvent,
+  ownAccountNames,
+  type OwnAccounts,
+  type ProductCompetitor,
+} from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import fc from "fast-check";
 import assert from "node:assert/strict";
@@ -38,6 +43,7 @@ const ownAccounts: fc.Arbitrary<OwnAccounts> = fc.record({
   companyXHandle: handle,
   personalLinkedinUrl: fc.option(fc.webUrl(), { nil: null }),
   personalXHandle: handle,
+  confirmed: fc.subarray([...ownAccountNames]),
 });
 const jsonColumns = fc.record({
   ownAccounts,

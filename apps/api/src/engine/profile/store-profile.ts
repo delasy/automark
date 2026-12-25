@@ -1,6 +1,7 @@
 import { isOnboarding, MessageChannel, type Product, repositories } from "@huglead/db";
 import { lookUpCompetitors, lookUpOwnPages } from "./competitors.js";
 import { type TemplateDraft, templateOrDefault } from "./message-templates.js";
+import { withFoundAccounts } from "./own-accounts.js";
 import { readSite } from "./read-site.js";
 import { isNamedAfterHost } from "./website.js";
 import { writeProfile, type WrittenProfile } from "./write-profile.js";
@@ -56,11 +57,10 @@ async function companyProfile(
     industry: profile.industry,
     keyFeatures: profile.keyFeatures,
     socialProof: profile.socialProof,
-    ownAccounts: {
-      ...product.ownAccounts,
+    ownAccounts: withFoundAccounts(product.ownAccounts, {
       companyLinkedinUrl: pages?.linkedinUrl ?? null,
       companyXHandle: pages?.xHandle ?? null,
-    },
+    }),
   };
 }
 
