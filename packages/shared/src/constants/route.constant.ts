@@ -51,6 +51,7 @@ export const routes = {
   organizationGoals: (organizationSlug: string) => `/${organizationSlug}/settings/goals`,
   organizationHome: (organizationSlug: string) => `/${organizationSlug}`,
   organizationMembers: (organizationSlug: string) => `/${organizationSlug}/settings/members`,
+  organizationMessages: (organizationSlug: string) => `/${organizationSlug}/settings/messages`,
   organizationPath: (organizationSlug: string, segments: readonly string[]) =>
     segments.length === 0 ? `/${organizationSlug}` : `/${organizationSlug}/${segments.join("/")}`,
   organizationProfile: (organizationSlug: string) => `/${organizationSlug}/settings/profile`,

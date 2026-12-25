@@ -66,5 +66,7 @@ export {
   targetRegions,
 } from "./targeting.constant.js";
 export type { TargetCountry, TargetRegion } from "./targeting.constant.js";
+export { templateVariables } from "./template-variable.constant.js";
+export type { TemplateVariable } from "./template-variable.constant.js";
 export { time } from "./time.constant.js";
 export type { TimeKey } from "./time.constant.js";

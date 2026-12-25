@@ -5,6 +5,7 @@ import { emailService } from "./email.service.js";
 import { KeywordIdeasService } from "./keyword-ideas.service.js";
 import { LeadPreviewService } from "./lead-preview.service.js";
 import { LeadService } from "./lead.service.js";
+import { MessageStyleService } from "./message-style.service.js";
 import { OrganizationBillingService } from "./organization-billing.service.js";
 import { OrganizationLogoService } from "./organization-logo.service.js";
 import { OrganizationPlanBillingService } from "./organization-plan-billing.service.js";
@@ -35,6 +36,7 @@ export const productDraftService = new ProductDraftService({
 });
 export const leadPreviewService = new LeadPreviewService();
 export const leadService = new LeadService();
+export const messageStyleService = new MessageStyleService();
 export const previewService = new PreviewService();
 export const organizationBillingService = new OrganizationBillingService();
 export const organizationLogoService = new OrganizationLogoService(storageService);

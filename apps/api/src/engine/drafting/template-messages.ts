@@ -1,0 +1,69 @@
+import type { Company, MessageChannel } from "@huglead/db";
+import type { TemplateIssueDto } from "@huglead/shared/dtos";
+import { fillTemplate, templateVariablesIn } from "@huglead/shared/utils";
+import { type LeadChannel, leadChannels } from "./channels.js";
+import { disclosureFor } from "./own-disclosure.js";
+import type { OwnTemplate } from "./own-template.js";
+import { type TemplateLead, templateValuesOf } from "./template-values.js";
+
+export interface TemplateMessage extends Pick<LeadChannel, "channel" | "sendTo"> {
+  text: string;
+}
+
+export interface TemplateMessages {
+  isDisclosureAdded: boolean;
+  issue: TemplateIssueDto | null;
+  messages: TemplateMessage[];
+}
+
+const VALUE_PLACE = "…";
+const PRIVATE_FIRST = ["direct", "reply", "email"] as const satisfies readonly MessageChannel[];
+
+function inOrder(channels: readonly LeadChannel[]): LeadChannel[] {
+  return channels.toSorted(
+    (left, right) => PRIVATE_FIRST.indexOf(left.channel) - PRIVATE_FIRST.indexOf(right.channel),
+  );
+}
+
+export function templateMessagesOf(
+  lead: TemplateLead,
+  company: Pick<Company, "name"> | undefined,
+  { product, senderName, text: template }: OwnTemplate,
+): TemplateMessages {
+  const values = templateValuesOf(lead, company, senderName);
+  const missing = templateVariablesIn(template).filter((variable) => values[variable] === null);
+
+  if (missing.length > 0) {
+    return { isDisclosureAdded: false, issue: { missing, tooLong: [] }, messages: [] };
+  }
+
+  const filled = fillTemplate(template, (variable) => values[variable] ?? "");
+  const disclosure = disclosureFor(
+    fillTemplate(template, () => VALUE_PLACE),
+    product,
+  );
+  const written = inOrder(leadChannels(lead)).map(({ channel, maxLength, sendTo }) => ({
+    channel,
+    maxLength,
+    sendTo,
+    text: channel === "reply" && disclosure !== null ? `${filled}\n\n${disclosure}` : filled,
+  }));
+  const tooLong = written.filter(({ maxLength, text }) => text.length > maxLength);
+  const messages = written.filter(({ maxLength, text }) => text.length <= maxLength);
+
+  return {
+    isDisclosureAdded: messages.some(({ text }) => text !== filled),
+    issue:
+      tooLong.length === 0
+        ? null
+        : {
+            missing,
+            tooLong: tooLong.map(({ channel, maxLength, text }) => ({
+              channel,
+              length: text.length,
+              maxLength,
+            })),
+          },
+    messages: messages.map(({ channel, sendTo, text }) => ({ channel, sendTo, text })),
+  };
+}

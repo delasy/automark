@@ -14,6 +14,7 @@ import { missingEvents } from "../profile/buying-events.js";
 import { completeCompetitors } from "../profile/complete-competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { startKeywordSearches } from "../profile/keyword-searches.js";
+import { createTemplates } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import {
   competitorKey,
@@ -24,12 +25,7 @@ import {
   searchMixOf,
   watchedCompetitor,
 } from "../profile/searches.js";
-import {
-  createTemplates,
-  findBuilding,
-  isStillCurrent,
-  storeProfile,
-} from "../profile/store-profile.js";
+import { findBuilding, isStillCurrent, storeProfile } from "../profile/store-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";

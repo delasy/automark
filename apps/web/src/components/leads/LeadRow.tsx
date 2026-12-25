@@ -30,7 +30,7 @@ interface LeadRowProps {
   organizationId: string;
 }
 
-function LeadReason({ signal, signalCount, whyNow }: Readonly<LeadSummaryDto>) {
+function LeadReason({ lacksMessage, signal, signalCount, whyNow }: Readonly<LeadSummaryDto>) {
   const label = signal === null ? null : signalLabel(signal);
 
   return (
@@ -47,6 +47,7 @@ function LeadReason({ signal, signalCount, whyNow }: Readonly<LeadSummaryDto>) {
             <span className="sr-only"> more signals</span>
           </Chip>
         ) : null}
+        {lacksMessage ? <Chip>No message</Chip> : null}
       </span>
     </div>
   );

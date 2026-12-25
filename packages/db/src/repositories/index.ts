@@ -82,6 +82,7 @@ export {
   type LeadUpsert,
   type LeadWindow,
   type LeadWithContext,
+  type UnsentLead,
 } from "./lead.repository.js";
 export {
   MessageTemplateRepository,

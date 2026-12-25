@@ -29,6 +29,12 @@ export type { JsonBody } from "./json-body.util.js";
 export { containsLink } from "./link-detection.util.js";
 export { resolveLinkRel } from "./link-rel.util.js";
 export {
+  fillTemplate,
+  templateProblem,
+  templateToken,
+  templateVariablesIn,
+} from "./message-template.util.js";
+export {
   companyAddress,
   linkedinCompanyUrl,
   linkedinProfileUrl,

@@ -8,6 +8,7 @@ import {
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { topGradeOf } from "../lead-facts.js";
+import { type MessagesInUse, messagesInUseOf } from "../lead-messages.js";
 import { leadsFound } from "../leads-found.js";
 import { isBuildStalled, needsDescription } from "../profile/build-stalled.js";
 import { profileConstants } from "../profile/constants.js";
@@ -64,9 +65,18 @@ interface Situation {
   organizationId: string;
 }
 
-function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[]) {
-  const best = describeMessages(lead, templates).find(({ channel }) => channel === lead.channel);
-  return best === undefined ? null : { ...best, why_channel: lead.channelReason };
+function bestMessage(
+  lead: LeadWithContext,
+  inUse: MessagesInUse | undefined,
+  templates: readonly MessageTemplate[],
+) {
+  const best = describeMessages(lead, inUse?.messages ?? [], templates).find(
+    ({ channel }) => channel === inUse?.bestChannel,
+  );
+
+  return best === undefined
+    ? null
+    : { ...best, why_channel: best.channel === lead.channel ? lead.channelReason : null };
 }
 
 async function describeSituation({
@@ -182,10 +192,11 @@ export const listLeadsTool = defineTool({
     }
 
     const page = leads.slice(0, limit);
-    const grades = Map.groupBy(
-      await repositories.signalGrade.listByLeadIds(page.map(({ id }) => id)),
-      ({ leadId }) => leadId,
-    );
+    const [pageGrades, inUse] = await Promise.all([
+      repositories.signalGrade.listByLeadIds(page.map(({ id }) => id)),
+      messagesInUseOf(page, product),
+    ]);
+    const grades = Map.groupBy(pageGrades, ({ leadId }) => leadId);
 
     const { next_step: nextStep, ...situation } = await describeSituation({
       counts,
@@ -208,7 +219,7 @@ export const listLeadsTool = defineTool({
             topSignal === null
               ? null
               : describeSignal(topSignal, topGradeOf(lead, ownGrades), EXCERPT_MAX_LENGTH),
-          message: bestMessage(lead, templates),
+          message: bestMessage(lead, inUse.get(lead.id), templates),
         };
       }),
       more: leads.length > limit,

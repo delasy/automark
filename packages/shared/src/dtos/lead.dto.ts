@@ -6,6 +6,7 @@ import {
   SignalSourceSchema,
 } from "@huglead/storage-values";
 import * as z from "zod";
+import { templateVariables } from "../constants/template-variable.constant.js";
 
 export { foundLeadStatuses, LeadStatusSchema, RejectionCodeSchema } from "@huglead/storage-values";
 export type {
@@ -42,6 +43,7 @@ const LeadHeadSchema = z.object({
 export type LeadHeadDto = z.infer<typeof LeadHeadSchema>;
 
 const LeadSummarySchema = LeadHeadSchema.extend({
+  lacksMessage: z.boolean(),
   signal: z.object({ kind: SignalKindSchema, source: SignalSourceSchema }).nullable(),
   signalCount: z.int().nonnegative(),
 });
@@ -131,7 +133,7 @@ const LeadSignalSchema = z.object({
 
 export type LeadSignalDto = z.infer<typeof LeadSignalSchema>;
 
-const LeadMessageSchema = z.object({
+export const LeadMessageSchema = z.object({
   channel: MessageChannelSchema,
   sendTo: z.string().nullable(),
   sent: z.boolean(),
@@ -140,6 +142,21 @@ const LeadMessageSchema = z.object({
 });
 
 export type LeadMessageDto = z.infer<typeof LeadMessageSchema>;
+
+export const TemplateVariableSchema = z.enum(templateVariables);
+
+export const TemplateIssueSchema = z.object({
+  missing: z.array(TemplateVariableSchema),
+  tooLong: z.array(
+    z.object({
+      channel: MessageChannelSchema,
+      length: z.int().positive(),
+      maxLength: z.int().positive(),
+    }),
+  ),
+});
+
+export type TemplateIssueDto = z.infer<typeof TemplateIssueSchema>;
 
 const LeadDetailsSchema = LeadHeadSchema.extend({
   companyIndustry: z.string().nullable(),
@@ -150,6 +167,7 @@ const LeadDetailsSchema = LeadHeadSchema.extend({
   messages: z.array(LeadMessageSchema),
   profileUrl: z.url().nullable(),
   signals: z.array(LeadSignalSchema),
+  templateIssue: TemplateIssueSchema.nullable(),
 });
 
 export type LeadDetailsDto = z.infer<typeof LeadDetailsSchema>;

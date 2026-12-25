@@ -123,6 +123,7 @@ describe("get_templates on D1 (integration)", () => {
         {
           product_id: product.id,
           name: "acme",
+          own_template: null,
           templates: [
             {
               channel: "reply",
@@ -153,7 +154,9 @@ describe("get_templates on D1 (integration)", () => {
 
     const answer = await getTemplates(product);
 
-    expect(answer.products).toEqual([{ product_id: product.id, name: "acme", templates: [] }]);
+    expect(answer.products).toEqual([
+      { product_id: product.id, name: "acme", own_template: null, templates: [] },
+    ]);
     expect(answer.next_step).toMatch(/still being read.*get_product/);
     expect(answer.next_step).not.toContain("update_template");
   });
