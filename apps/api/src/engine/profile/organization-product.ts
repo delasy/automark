@@ -132,30 +132,26 @@ export function productNotFound(): ToolError {
   );
 }
 
-export async function productOf(
+export async function findOrganizationProduct(
   organizationId: string,
-  productId: string | undefined,
-): Promise<Product | null> {
+  productId: string,
+): Promise<Product> {
   const product = await repositories.product.findByOrganizationId(organizationId);
 
-  if (productId !== undefined && product?.id !== productId) {
+  if (product?.id !== productId) {
     throw productNotFound();
   }
 
   return product;
 }
 
-export async function findOrganizationProduct(
+export async function productOf(
   organizationId: string,
-  productId: string,
-): Promise<Product> {
-  const product = await productOf(organizationId, productId);
-
-  if (product === null) {
-    throw productNotFound();
-  }
-
-  return product;
+  productId: string | undefined,
+): Promise<Product | null> {
+  return productId === undefined
+    ? repositories.product.findByOrganizationId(organizationId)
+    : findOrganizationProduct(organizationId, productId);
 }
 
 export async function answerForProduct(

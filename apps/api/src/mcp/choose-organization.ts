@@ -22,7 +22,7 @@ function hasPlan(organization: OrganizationWithViewerAccess): boolean {
 }
 
 function namedOrganization(input: unknown): string | undefined {
-  const parsed = NamedOrganizationSchema.safeParse(input ?? {});
+  const parsed = NamedOrganizationSchema.safeParse(input);
 
   if (!parsed.success) {
     throw new ToolError("invalid_input", z.prettifyError(parsed.error));
@@ -118,7 +118,7 @@ export async function chooseOrganization(
     return { organization: organizations.find(hasPlan) ?? first };
   }
 
-  const parsed = tool.input.safeParse(input ?? {});
+  const parsed = tool.input.safeParse(input);
 
   if (!parsed.success) {
     throw new ToolError("invalid_input", z.prettifyError(parsed.error));

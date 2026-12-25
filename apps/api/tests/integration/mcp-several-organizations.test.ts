@@ -397,6 +397,20 @@ describe("a person with two organizations (integration)", () => {
     lookUp.mockRestore();
   });
 
+  it("refuses an organization that is not text, and changes nothing", async () => {
+    const before = await allRows();
+
+    for (const name of TOOL_NAMES) {
+      const input = { ...toolInputs(acme)[name], organization: 7 };
+      expect([name, await reply(name, input)]).toMatchObject([
+        name,
+        { isError: true, content: [{ text: expect.stringContaining("organization") }] },
+      ]);
+    }
+
+    await expect(allRows()).resolves.toEqual(before);
+  });
+
   it("lists an organization that has no product yet", async () => {
     await prisma.product.delete({ where: { id: ledgerly.product.id } });
 
