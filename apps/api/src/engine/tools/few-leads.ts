@@ -7,7 +7,6 @@ import { sourceNames } from "../source-names.js";
 
 interface FewLeadsInput {
   counts: Record<LeadStatus, number>;
-  productId?: string;
   organizationId: string;
 }
 
@@ -29,12 +28,8 @@ function stillTrying(unfinished: readonly SignalSource[]): string {
   return `the searches on ${listNames(unfinished, "conjunction")} have not finished yet and that Huglead keeps trying`;
 }
 
-export async function describeFewLeads({
-  counts,
-  productId,
-  organizationId,
-}: FewLeadsInput): Promise<string> {
-  const searches = await repositories.productQuery.listBuyerSearches({ productId, organizationId });
+export async function describeFewLeads({ counts, organizationId }: FewLeadsInput): Promise<string> {
+  const searches = await repositories.productQuery.listBuyerSearches(organizationId);
   const watched = BUYER_SOURCES.filter((source) =>
     searches.some((search) => search.source === source),
   );

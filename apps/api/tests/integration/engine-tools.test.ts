@@ -96,52 +96,42 @@ describe("get_started (integration)", () => {
     });
   });
 
-  it.each<[string, ProductStatus[], LeadStatus[], RegExp]>([
+  it.each<[string, ProductStatus, LeadStatus[], RegExp]>([
     [
       "asks for a description before anything else",
-      ["paused", "needs_description"],
+      "needs_description",
       ["ready"],
-      /https:\/\/product-1\.example.*set_product.*same website/u,
+      /https:\/\/acme\.example.*set_product.*same website/u,
     ],
     [
       "sends the assistant to the leads that are ready",
-      ["building", "ready"],
+      "ready",
       ["ready", "ready", "new", "contacted"],
       /list_leads.*\b2\b/u,
     ],
     [
-      "comes back in two minutes while a product is building",
-      ["paused", "building"],
+      "comes back in two minutes while the product is building",
+      "building",
       ["new"],
       /get_started again in two minutes/u,
     ],
-    ["says that no lead arrives while everything is paused", ["paused"], ["won"], /paused/u],
+    ["says that no lead arrives while the product is paused", "paused", ["won"], /paused/u],
     [
       "says that the messages for the leads found are being written",
-      ["ready", "paused"],
+      "ready",
       ["new", "contacted"],
       /messages are being written.*list_leads in a minute/u,
     ],
-    ["says that nothing is waiting", ["ready", "paused"], ["contacted"], /tomorrow/u],
-  ])("%s", async (_state, productStatuses, leadStatuses, nextStep) => {
+    ["says that nothing is waiting", "ready", ["contacted"], /tomorrow/u],
+  ])("%s", async (_state, productStatus, leadStatuses, nextStep) => {
     const organization = await paidOrganization();
-    const products = [];
-
-    for (const [index, status] of productStatuses.entries()) {
-      products.push(await addProduct(organization, `product-${String(index)}`, status));
-    }
-
-    await addLeads(organization, products[0]?.id ?? "", leadStatuses);
+    const { id, name, status, url } = await addProduct(organization, "acme", productStatus);
+    await addLeads(organization, id, leadStatuses);
 
     await expect(getStarted.call(organization, {})).resolves.toEqual({
       plan: "active",
-      products: products.map(({ id, name, status, url }) => ({
-        product_id: id,
-        name,
-        website: url,
-        status,
-      })),
-      leads_ready: leadStatuses.filter((status) => status === "ready").length,
+      products: [{ product_id: id, name, website: url, status }],
+      leads_ready: leadStatuses.filter((leadStatus) => leadStatus === "ready").length,
       next_step: expect.stringMatching(nextStep),
     });
   });

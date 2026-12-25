@@ -22,6 +22,14 @@ function grades(): SignalGradeRepository {
   return new SignalGradeRepository(d1.client);
 }
 
+async function seedCustomer(
+  organizationId: string,
+  status: "active" | "past_due" = "active",
+): Promise<void> {
+  await seedOrganization(d1.client, organizationId);
+  await seedSubscription(d1.client, organizationId, { status });
+}
+
 async function subscribe(
   productId: string,
   organizationId: string,
@@ -52,17 +60,16 @@ async function gradeId(productId: string, signalId: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  await seedOrganization(d1.client, "t_1");
-  await seedSubscription(d1.client, "t_1");
+  await seedCustomer("t_1");
+  await seedCustomer("t_2");
   await seedQuery(d1.client, "q_1");
 });
 
 describe("SignalGradeRepository.createPending on D1", () => {
   it("creates one row per subscriber and signal, however often it is asked", async () => {
-    await seedOrganization(d1.client, "t_2");
-    await seedSubscription(d1.client, "t_2", { status: "past_due" });
+    await seedCustomer("t_late", "past_due");
     await subscribe("p_1", "t_1");
-    await subscribe("p_2", "t_2", { status: "ready" });
+    await subscribe("p_2", "t_late", { status: "ready" });
     await seedLinkedSignals(["s_1", "s_2"]);
     await seedSignal(d1.client, "s_unlinked");
     const signalIds = ["s_1", "s_2", "s_unlinked"];
@@ -74,7 +81,7 @@ describe("SignalGradeRepository.createPending on D1", () => {
     await expect(
       d1.client.signalGrade.findUniqueOrThrow({ where: { id: await gradeId("p_2", "s_1") } }),
     ).resolves.toMatchObject({
-      organizationId: "t_2",
+      organizationId: "t_late",
       queryId: "q_1",
       createdAt: NOW,
       gradedAt: null,
@@ -83,7 +90,7 @@ describe("SignalGradeRepository.createPending on D1", () => {
 
   it("narrows to one product, the given signals and those posted recently enough", async () => {
     await subscribe("p_1", "t_1");
-    await subscribe("p_2", "t_1");
+    await subscribe("p_2", "t_2");
     await seedLinkedSignals(["s_1", "s_2"]);
     await seedSignal(d1.client, "s_old", { postedAt: new Date("2026-05-31T23:59:59.999Z") });
     await d1.client.querySignal.create({ data: { queryId: "q_1", signalId: "s_old" } });
@@ -120,7 +127,7 @@ describe("SignalGradeRepository.createPending on D1", () => {
 describe("SignalGradeRepository on D1", () => {
   it("lists what was never queued, for the query or for one of its products", async () => {
     await subscribe("p_1", "t_1");
-    await subscribe("p_2", "t_1");
+    await subscribe("p_2", "t_2");
     await seedLinkedSignals(["s_1", "s_2"]);
     await grades().createPending(PENDING);
     const queued = await gradeId("p_1", "s_1");
@@ -138,7 +145,7 @@ describe("SignalGradeRepository on D1", () => {
 
   it("lists one product's unsent grades before the next one's, even when they are newer", async () => {
     await subscribe("p_1", "t_1");
-    await subscribe("p_2", "t_1");
+    await subscribe("p_2", "t_2");
     await seedLinkedSignals(["s_1", "s_2"]);
     await grades().createPending({ ...PENDING, productId: "p_2" });
     await grades().createPending({ ...PENDING, now: LATER, productId: "p_1" });
@@ -217,7 +224,7 @@ describe("SignalGradeRepository on D1", () => {
 
   it("lists a product's scored grades without a lead until they are linked to one", async () => {
     await subscribe("p_1", "t_1");
-    await subscribe("p_2", "t_1");
+    await subscribe("p_2", "t_2");
     await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4", "s_5"]);
     await grades().createPending(PENDING);
     await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_1" });
@@ -286,16 +293,17 @@ describe("SignalGradeRepository on D1", () => {
 
   it("deletes old grades without a lead, but not the one behind a lead's best signal", async () => {
     for (const productId of ["p_low", "p_late", "p_ungraded", "p_lead", "p_unlinked"]) {
-      await subscribe(productId, "t_1");
+      await seedCustomer(`t_${productId}`);
+      await subscribe(productId, `t_${productId}`);
     }
 
     await seedLinkedSignals(["s_1", "s_2"]);
     await grades().createPending(PENDING);
-    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_lead" });
+    await seedLead(d1.client, "l_1", { organizationId: "t_p_lead", productId: "p_lead" });
     await seedLead(
       d1.client,
       "l_2",
-      { organizationId: "t_1", productId: "p_unlinked" },
+      { organizationId: "t_p_unlinked", productId: "p_unlinked" },
       { topSignalId: "s_1" },
     );
     await grades().complete(await gradeId("p_low", "s_1"), { gradedAt: NOW, score: 10 });

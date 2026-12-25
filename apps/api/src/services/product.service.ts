@@ -5,13 +5,10 @@ import { HTTPException } from "hono/http-exception";
 import { enqueue } from "../engine/enqueue.js";
 import { publicWebsite } from "../engine/profile/public-website.js";
 import {
-  findByWebsite,
   isNamedAfterHost,
   organizationWebsite,
   type OrganizationWebsite,
 } from "../engine/profile/website.js";
-
-type ProductConflict = "PRODUCT_BUILDING" | "PRODUCT_WEBSITE_TAKEN";
 
 const UPDATE_TRIES = 10;
 
@@ -19,10 +16,6 @@ const WEBSITE_REFUSALS = {
   not_found: errors.WEBSITE_NOT_FOUND,
   not_public: errors.WEBSITE_NOT_PUBLIC,
 } as const;
-
-function conflict(message: ProductConflict): HTTPException {
-  return new HTTPException(httpStatus.CONFLICT, { message });
-}
 
 async function requireWebsite(
   organizationId: string,
@@ -39,16 +32,11 @@ async function requireWebsite(
 }
 
 export class ProductService {
-  public async findOldestOfOrganization(organizationId: string): Promise<Product | null> {
-    const [oldest] = await repositories.product.listByOrganizationId(organizationId);
-    return oldest ?? null;
-  }
-
-  public async updateOldestOfOrganization(
+  public async updateOfOrganization(
     organizationId: string,
     changes: UpdateProductBody,
   ): Promise<Product> {
-    let product = await this.findOldestOfOrganization(organizationId);
+    let product = await repositories.product.findByOrganizationId(organizationId);
 
     for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
       if (product === null) {
@@ -65,7 +53,7 @@ export class ProductService {
         return updated;
       }
 
-      product = await repositories.product.findByIdAndOrganizationId(product.id, organizationId);
+      product = await repositories.product.findByOrganizationId(organizationId);
     }
 
     throw new Error(`The product of organization ${organizationId} kept changing`);
@@ -76,7 +64,7 @@ export class ProductService {
     changes: UpdateProductBody,
   ): Promise<Product | null> {
     if (product.status === "building") {
-      throw conflict(errors.PRODUCT_BUILDING);
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.PRODUCT_BUILDING });
     }
 
     return repositories.product.updateIfUnchanged(product, {
@@ -102,14 +90,7 @@ export class ProductService {
       return { name, url: website };
     }
 
-    const { id: productId, organizationId } = product;
-    const site = await requireWebsite(organizationId, website, description !== null);
-    const products = await repositories.product.listByOrganizationId(organizationId);
-    const others = products.filter(({ id }) => id !== productId);
-
-    if (findByWebsite(others, site) !== undefined) {
-      throw conflict(errors.PRODUCT_WEBSITE_TAKEN);
-    }
+    const site = await requireWebsite(product.organizationId, website, description !== null);
 
     return { name: name ?? (isNamedAfterHost(product) ? site.name : undefined), url: site.url };
   }

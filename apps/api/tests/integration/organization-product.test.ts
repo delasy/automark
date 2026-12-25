@@ -339,36 +339,6 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
   });
 });
 
-describe("an organization with two products (integration)", () => {
-  it("reads and changes the oldest one, and leaves the other as it is", async () => {
-    const newer = await seedProduct({ createdAt: new Date("2026-03-01T00:00:00Z") });
-    const older = await seedProduct({ createdAt: new Date("2026-01-01T00:00:00Z") });
-    const untouched = await stored(newer);
-
-    await expect(productOf(await read())).resolves.toMatchObject({ id: older });
-    await expect(productOf(await update(RENAME))).resolves.toMatchObject({ id: older, ...RENAME });
-    await expect(productOf(await read())).resolves.toMatchObject({ id: older, ...RENAME });
-
-    await expect(stored(newer)).resolves.toEqual(untouched);
-  });
-
-  it("refuses the website of the other one, but not its own or that of another organization", async () => {
-    await seedProduct({ url: "https://ledger.example" });
-    await seedProduct({ url: "https://acme.example" });
-    await seedProduct({ url: "https://free.example" }, stranger);
-
-    await expectRefusedUpdate(
-      { website: "www.acme.example" },
-      httpStatus.CONFLICT,
-      errors.PRODUCT_WEBSITE_TAKEN,
-    );
-
-    for (const website of ["https://www.ledger.example", "https://free.example"]) {
-      await expect(productOf(await update({ website }))).resolves.toMatchObject({ website });
-    }
-  });
-});
-
 describe("the website of a product (integration)", () => {
   const privateAddress: LookupAddress = { address: "10.0.0.8", family: 4 };
 
@@ -653,8 +623,8 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
   });
 
   it("answers 404 when the product is deleted just before the change, and changes no other", async () => {
-    const id = await seedProduct({ createdAt: new Date("2026-01-01T00:00:00Z") });
-    const other = await seedProduct();
+    const id = await seedProduct();
+    const other = await seedProduct({}, stranger);
     const untouched = await stored(other);
     whileNextProductIsChanged(() => prisma.product.delete({ where: { id } }));
 

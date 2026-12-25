@@ -11,7 +11,6 @@ import { decodeSpec } from "./signal-query.repository.js";
 
 interface LeadReportPeriod {
   foundAfter: Date;
-  productId?: string;
   organizationId: string;
 }
 
@@ -88,10 +87,7 @@ function progressOf(column: Prisma.Sql): Prisma.Sql {
   `;
 }
 
-function withFoundLeads({ foundAfter, productId, organizationId }: LeadReportPeriod): Prisma.Sql {
-  const ofProduct =
-    productId === undefined ? Prisma.empty : Prisma.sql`AND l."productId" = ${productId}`;
-
+function withFoundLeads({ foundAfter, organizationId }: LeadReportPeriod): Prisma.Sql {
   return Prisma.sql`
     WITH "found_lead" AS (
       SELECT l."id", l."productId", l."topSignalId", l."status", l."statusChangedAt",
@@ -105,7 +101,7 @@ function withFoundLeads({ foundAfter, productId, organizationId }: LeadReportPer
           )
         ) AS "progress"
       FROM "lead" l
-      WHERE l."organizationId" = ${organizationId} AND l."createdAt" >= ${foundAfter} ${ofProduct}
+      WHERE l."organizationId" = ${organizationId} AND l."createdAt" >= ${foundAfter}
     )
   `;
 }

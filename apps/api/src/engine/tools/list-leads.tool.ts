@@ -14,7 +14,8 @@ import {
   isBuildStalled,
   needsDescription,
   NO_PRODUCT,
-  productNotFound,
+  productIdSchema,
+  productOf,
 } from "../profile/organization-product.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
@@ -56,8 +57,7 @@ const FOUND_STEPS: Record<LeadStatus, string> = {
 interface Situation {
   counts: Record<LeadStatus, number>;
   found: boolean;
-  productId: string | undefined;
-  products: readonly Product[];
+  product: Product;
   searching: boolean;
   status: LeadStatus;
   organizationId: string;
@@ -71,32 +71,22 @@ function bestMessage(lead: LeadWithContext, templates: readonly MessageTemplate[
 async function describeSituation({
   counts,
   found,
-  productId,
-  products,
+  product,
   searching,
   status,
   organizationId,
 }: Situation): Promise<ToolResult> {
-  const undescribed = products.find(needsDescription);
-
-  if (!found && undescribed !== undefined) {
-    return { status: "no_leads", next_step: askForDescription(undescribed) };
+  if (!found && needsDescription(product)) {
+    return { status: "no_leads", next_step: askForDescription(product) };
   }
 
   const people = leadsFound(counts);
-  const building = products.some(
-    (product) => product.status === "building" && !isBuildStalled(product),
-  );
+  const building = product.status === "building" && !isBuildStalled(product);
   const shortOfLeads =
-    status === "ready" &&
-    people < profileConstants.leadGoal &&
-    !building &&
-    products.some((product) => product.status === "ready");
+    status === "ready" && people < profileConstants.leadGoal && product.status === "ready";
   const moreComing = shortOfLeads && searching;
   const fewLeads =
-    shortOfLeads && !searching
-      ? await describeFewLeads({ counts, productId, organizationId })
-      : null;
+    shortOfLeads && !searching ? await describeFewLeads({ counts, organizationId }) : null;
   const few = fewLeads === null ? "" : ` ${fewLeads}`;
 
   if (found) {
@@ -147,10 +137,7 @@ export const listLeadsTool = defineTool({
   title: "List leads",
   description: `Lists people who showed in public that they may need the founder's product, best score first. Each lead has the link to the post or page behind it, why now, who it is, and a message ready to send. Call it first in a session about leads; one call is enough to show leads. When \`more\` is true, raise \`skip\` for the next page. \`preparing\` counts the leads still being looked up or written. When a lead's \`message\` is null, call get_lead for what to do. ${LEAD_FIELDS_NOTE}`,
   input: z.object({
-    product_id: z
-      .string()
-      .optional()
-      .describe("Only this product's leads. Leave it out for the leads of all products."),
+    product_id: productIdSchema,
     status: z
       .enum(LeadStatus)
       .default("ready")
@@ -175,26 +162,21 @@ export const listLeadsTool = defineTool({
   hints: { readOnly: true, destructive: false },
   requiresPlan: true,
   handler: async ({ organizationId }, { days, limit, product_id: productId, skip, status }) => {
-    const [products, leads, templates, counts, searching] = await Promise.all([
-      repositories.product.listByOrganizationId(organizationId),
+    const [product, leads, templates, counts, searching] = await Promise.all([
+      productOf(organizationId, productId),
       repositories.lead.list({
         changedAfter: days === undefined ? undefined : new Date(Date.now() - days * time.ONE_DAY),
         limit: limit + 1,
-        productId,
         skip,
         statuses: [status],
         organizationId,
       }),
       repositories.messageTemplate.listByOrganizationId(organizationId),
-      repositories.lead.countByStatus(organizationId, productId),
-      areFirstSearchesRunning(organizationId, productId),
+      repositories.lead.countByStatus(organizationId),
+      areFirstSearchesRunning(organizationId),
     ]);
 
-    if (productId !== undefined && !products.some(({ id }) => id === productId)) {
-      throw productNotFound();
-    }
-
-    if (products.length === 0) {
+    if (product === null) {
       return NO_PRODUCT;
     }
 
@@ -207,8 +189,7 @@ export const listLeadsTool = defineTool({
     const { next_step: nextStep, ...situation } = await describeSituation({
       counts,
       found: page.length > 0,
-      productId,
-      products: products.filter(({ id }) => productId === undefined || id === productId),
+      product,
       searching,
       status,
       organizationId,

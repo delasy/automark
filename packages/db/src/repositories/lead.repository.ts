@@ -3,7 +3,7 @@ import { LeadMessagesSchema, LeadStatusSchema, SignalKind } from "@huglead/stora
 import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
-import { decodeJsonColumn } from "../d1-columns.js";
+import { collectChunked, decodeJsonColumn } from "../d1-columns.js";
 import { payingOrganization } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
@@ -28,7 +28,6 @@ type LeadOutcomeState = Pick<
 export interface LeadListInput {
   changedAfter?: Date;
   limit: number;
-  productId?: string;
   skip?: number;
   statuses: readonly LeadStatus[];
   organizationId: string;
@@ -169,14 +168,24 @@ export class LeadRepository {
     return row === null ? null : withDecodedMessages(row);
   }
 
+  public async listOrganizationIds(
+    ids: readonly string[],
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const rows = await collectChunked(ids, async (chunk) =>
+      tx.lead.findMany({ where: { id: { in: chunk } }, select: { organizationId: true } }),
+    );
+
+    return [...new Set(rows.map(({ organizationId }) => organizationId))];
+  }
+
   public async list(
-    { changedAfter, limit, productId, skip, statuses, organizationId }: LeadListInput,
+    { changedAfter, limit, skip, statuses, organizationId }: LeadListInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadWithContext[]> {
     const rows = await tx.lead.findMany({
       where: {
         organizationId,
-        productId,
         status: { in: [...statuses] },
         statusChangedAt: { gte: changedAfter },
       },
@@ -234,7 +243,6 @@ export class LeadRepository {
 
   public async countByStatus(
     organizationId: string,
-    productId?: string,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<Record<LeadStatus, number>> {
     const counts: Record<LeadStatus, number> = {
@@ -246,12 +254,10 @@ export class LeadRepository {
       won: 0,
       rejected: 0,
     };
-    const ofProduct =
-      productId === undefined ? Prisma.empty : Prisma.sql`AND "productId" = ${productId}`;
     const counted = await tx.$queryRaw(Prisma.sql`
       SELECT "status", count(*) AS "leads"
       FROM "lead"
-      WHERE "organizationId" = ${organizationId} ${ofProduct}
+      WHERE "organizationId" = ${organizationId}
       GROUP BY "status"
     `);
 

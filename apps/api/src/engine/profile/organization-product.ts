@@ -7,7 +7,9 @@ import { liveOf, watchedCompetitor } from "./searches.js";
 export const productIdSchema = z
   .string()
   .optional()
-  .describe("Needed only when the organization has several products.");
+  .describe(
+    "The product_id from an earlier answer. An organization has one product, so leave it out.",
+  );
 
 export const NO_PRODUCT = {
   status: "no_product",
@@ -126,7 +128,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
 export function productNotFound(): ToolError {
   return new ToolError(
     "not_found",
-    "There is no product with this product_id. Call get_product without one to see which products exist.",
+    "There is no product with this product_id. Call get_product without one to see the product.",
   );
 }
 
@@ -134,13 +136,22 @@ export async function findOrganizationProduct(
   organizationId: string,
   productId: string,
 ): Promise<Product> {
-  const product = await repositories.product.findByIdAndOrganizationId(productId, organizationId);
+  const product = await repositories.product.findByOrganizationId(organizationId);
 
-  if (product === null) {
+  if (product?.id !== productId) {
     throw productNotFound();
   }
 
   return product;
+}
+
+export async function productOf(
+  organizationId: string,
+  productId: string | undefined,
+): Promise<Product | null> {
+  return productId === undefined
+    ? repositories.product.findByOrganizationId(organizationId)
+    : findOrganizationProduct(organizationId, productId);
 }
 
 export async function answerForProduct(
@@ -148,26 +159,8 @@ export async function answerForProduct(
   productId: string | undefined,
   answer: (product: Product) => Promise<ToolResult>,
 ): Promise<ToolResult> {
-  if (productId !== undefined) {
-    return answer(await findOrganizationProduct(organizationId, productId));
-  }
-
-  const products = await repositories.product.listByOrganizationId(organizationId);
-  const [product] = products;
-
-  if (product === undefined) {
-    return NO_PRODUCT;
-  }
-
-  if (products.length > 1) {
-    return {
-      status: "choose_product",
-      products: products.map(({ id, name, status, url }) => ({ id, name, url, status })),
-      next_step: "Call this tool again with the id of the product you mean as product_id.",
-    };
-  }
-
-  return answer(product);
+  const product = await productOf(organizationId, productId);
+  return product === null ? NO_PRODUCT : answer(product);
 }
 
 export async function changeProduct(

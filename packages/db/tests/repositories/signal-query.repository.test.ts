@@ -165,11 +165,11 @@ describe("SignalQueryRepository scheduling on D1", () => {
 
 describe("SignalQueryRepository.syncStatuses on D1", () => {
   it("stops queries without a live subscriber and makes them due again once they have one", async () => {
-    await seedOrganization(d1.client, "t_1");
-    await seedSubscription(d1.client, "t_1");
-
     for (const name of ["live", "dropped"]) {
-      const link = { productId: `p_${name}`, queryId: `q_${name}`, organizationId: "t_1" };
+      const organizationId = `t_${name}`;
+      const link = { organizationId, productId: `p_${name}`, queryId: `q_${name}` };
+      await seedOrganization(d1.client, organizationId);
+      await seedSubscription(d1.client, organizationId);
       await seedProduct(d1.client, link.productId, link.organizationId);
       await seedQuery(d1.client, link.queryId, { nextRunAt: LATER });
       await d1.client.productQuery.create({ data: link });
