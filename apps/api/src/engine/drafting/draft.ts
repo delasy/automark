@@ -59,6 +59,11 @@ export async function saveDraft(
   { best, messages: written }: WrittenMessages,
 ): Promise<void> {
   const chosen = lead.channel === null ? best : null;
+  const messages = { ...lead.messages, ...written };
+
+  if (Object.keys(messages).length === 0) {
+    return;
+  }
 
   if (lead.status === "ready") {
     if (chosen !== null) {
@@ -69,7 +74,7 @@ export async function saveDraft(
     return;
   }
 
-  const data = { ...chosen, messages: { ...lead.messages, ...written }, status: LeadStatus.ready };
+  const data = { ...chosen, messages, status: LeadStatus.ready };
 
   if (await repositories.lead.updateIfStatus(lead.id, ["new"], data)) {
     await repositories.leadEvent.append({

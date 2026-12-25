@@ -10,7 +10,7 @@ import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { collectChunked, decodeJsonColumn } from "../d1-columns.js";
-import { payingOrganization } from "./live-subscriber.js";
+import { payingOrganization, paysSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 interface DecodedColumns {
@@ -61,6 +61,14 @@ interface LeadMove {
   to: LeadStatus;
 }
 
+interface WithoutMessageInput {
+  limit: number;
+  now: Date;
+  untouchedSince: Date;
+}
+
+export type LeadWithoutMessage = z.infer<typeof WithoutMessageRowSchema>;
+
 export interface LeadWindow {
   createdBefore: Date;
   createdSince: Date;
@@ -85,6 +93,12 @@ interface UpsertedLead {
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
 const StoredRejectionCodeSchema = RejectionCodeSchema.nullable();
+
+const WithoutMessageRowSchema = z.object({
+  id: z.string(),
+  createdAt: z.coerce.date(),
+  personKey: z.string(),
+});
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
 
@@ -367,6 +381,30 @@ export class LeadRepository {
     });
 
     return moved.map(({ id }) => id);
+  }
+
+  public async takeWithoutMessage(
+    { limit, now, untouchedSince }: WithoutMessageInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithoutMessage[]> {
+    const taken = await tx.$queryRaw(Prisma.sql`
+      UPDATE "lead"
+      SET "status" = 'new', "updatedAt" = ${now},
+        "statusChangedAt" = CASE "status" WHEN 'new' THEN "statusChangedAt" ELSE ${now} END
+      WHERE "id" IN (
+        SELECT l."id" FROM "lead" l
+        JOIN "organization" o ON o."id" = l."organizationId" AND o."deletedAt" IS NULL
+        WHERE l."status" IN ('new', 'ready') AND l."messages" = '{}' AND ${paysSql}
+          AND l."updatedAt" <= ${untouchedSince}
+          AND unixepoch(${now}) - unixepoch(l."updatedAt")
+            >= unixepoch(l."updatedAt") - unixepoch(l."createdAt")
+        ORDER BY l."topScore" DESC, l."id"
+        LIMIT ${limit}
+      )
+      RETURNING "id", "createdAt", "personKey"
+    `);
+
+    return parseRawRows("takeWithoutMessage", WithoutMessageRowSchema, taken);
   }
 
   public async updateIfOutcomeUnchanged(

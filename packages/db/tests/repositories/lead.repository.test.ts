@@ -289,6 +289,49 @@ describe("LeadRepository.moveStatus on D1", () => {
   });
 });
 
+describe("LeadRepository.takeWithoutMessage on D1", () => {
+  const now = new Date("2026-03-01T12:00:00.000Z");
+  const hoursAgo = (hours: number): Date => new Date(now.getTime() - hours * 3_600_000);
+  const take = async (limit = 10): Promise<string[]> =>
+    idsOf(await leads().takeWithoutMessage({ limit, now, untouchedSince: hoursAgo(1) }));
+
+  beforeEach(async () => {
+    await seedSubscription(d1.client, "t_1", { status: "active" });
+  });
+
+  it("puts paid leads without a message back to new, best first, and leaves the rest alone", async () => {
+    const untouched = { createdAt: hoursAgo(2), updatedAt: hoursAgo(1) };
+    await seedOwnLead("l_ready", { ...untouched, status: "ready", topScore: 70 });
+    await seedOwnLead("l_new", { ...untouched, statusChangedAt: LONG_AGO, topScore: 90 });
+    await seedOwnLead("l_low", { ...untouched, topScore: 60 });
+    await seedOwnLead("l_written", { ...untouched, status: "ready", messages: DRAFT });
+    await seedOwnLead("l_hidden", { ...untouched, status: "hidden" });
+    await seedOwnLead("l_sent", { ...untouched, status: "contacted" });
+    await seedOwnLead("l_fresh", { createdAt: hoursAgo(2), updatedAt: hoursAgo(0.9) });
+    await seedLead(d1.client, "l_unpaid", { organizationId: "t_2", productId: "p_2" }, untouched);
+
+    await expect(take(2)).resolves.toEqual(expect.arrayContaining(["l_new", "l_ready"]));
+    await expect(leads().findById("l_ready")).resolves.toMatchObject({
+      status: "new",
+      statusChangedAt: now,
+      updatedAt: now,
+    });
+    await expect(leads().findById("l_new")).resolves.toMatchObject({
+      status: "new",
+      statusChangedAt: LONG_AGO,
+    });
+    await expect(take()).resolves.toEqual(["l_low"]);
+    await expect(take()).resolves.toEqual([]);
+  });
+
+  it("waits as long again as the lead had waited at its last try", async () => {
+    await seedOwnLead("l_due", { createdAt: hoursAgo(16), updatedAt: hoursAgo(8) });
+    await seedOwnLead("l_early", { createdAt: hoursAgo(17), updatedAt: hoursAgo(8) });
+
+    await expect(take()).resolves.toEqual(["l_due"]);
+  });
+});
+
 describe("LeadRepository reads on D1", () => {
   it("pages through a product's leads of one status in the order of their ids", async () => {
     await seedPerson(d1.client, "ada", { name: "Ada Invented" });

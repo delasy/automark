@@ -19,7 +19,7 @@ function noMessageNote(status: LeadStatus): string {
     case "hidden":
       return "This lead doesn't match your targeting, so there is no message.";
     case "new":
-      return "Huglead is writing it. This takes a minute.";
+      return "Huglead is writing it. This usually takes a minute. If it takes longer, Huglead keeps trying.";
     default:
       return "There is no message for this lead.";
   }

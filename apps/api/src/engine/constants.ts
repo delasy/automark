@@ -60,6 +60,7 @@ export const engineConstants = {
   sourceSilentAfterMs: 3 * time.ONE_DAY,
   gradeOverdueAfterMs: time.ONE_DAY,
   productReplansPerTick: 2,
+  withoutMessage: { leadsPerTick: 20, minWaitMs: time.ONE_HOUR },
   digestLeadCount: 3,
   digestOptOutMs: 10 * time.ONE_YEAR,
   personRefreshMs: 3 * time.THIRTY_DAYS,

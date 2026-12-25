@@ -1,64 +1,93 @@
-import { time } from "@huglead/shared/constants";
-import { claimOnce, releaseClaim } from "../../lib/claims.js";
+import { claimPlaces, releasePlaces } from "../../lib/claim-places.js";
 import { reportMessage } from "../../lib/error-reporting.js";
 import { draftingConstants } from "../drafting/constants.js";
-import { hasNewerTemplate, prepareDraft, saveDraft } from "../drafting/draft.js";
-import { writeMessages } from "../drafting/write-messages.js";
+import { hasNewerTemplate, type LeadDraft, prepareDraft, saveDraft } from "../drafting/draft.js";
+import { writeMessages, type WrittenMessages } from "../drafting/write-messages.js";
 import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
 import { enqueue } from "../enqueue.js";
+import type { UnfinishedJob } from "../handlers.js";
 import type { EngineMessageOf } from "../messages.js";
+import { isMissingKey } from "../missing-key.js";
 import { usageRecorder } from "../usage.js";
-import type { VendorError } from "../vendor-error.js";
 
-function retryClaimOf({ leadId }: DraftIds): string {
-  return `engine:draft-retry:${leadId}`;
+type DraftMessage = EngineMessageOf<"lead.draft">;
+
+const {
+  longestPlaceWaitSeconds,
+  maxPlaceWaits,
+  placeWaitSeconds,
+  writerPlaces,
+  writerTimeoutMs,
+  writerTries,
+} = draftingConstants;
+
+async function waitForPlace(message: DraftMessage): Promise<void> {
+  const waits = (message.waits ?? 0) + 1;
+
+  if (waits <= maxPlaceWaits) {
+    const longest = Math.min(placeWaitSeconds * (waits + 1), longestPlaceWaitSeconds);
+    const delaySeconds = Math.ceil(longest * (0.5 + Math.random() / 2));
+    await enqueue({ ...message, waits }, { delaySeconds });
+  }
 }
 
-async function settleFailure(
-  failure: VendorError,
-  ids: DraftIds,
-  nothingWritten: boolean,
-): Promise<void> {
-  if (failure.retryable && nothingWritten && (await claimOnce(retryClaimOf(ids), time.ONE_DAY))) {
+async function writeInTurn(draft: LeadDraft, ids: DraftIds): Promise<WrittenMessages | null> {
+  const places = await claimPlaces([writerPlaces], { id: ids.leadId });
+
+  if (places === null) {
+    return null;
+  }
+
+  try {
+    return await writeMessages(draft, {
+      recordUsage: usageRecorder({ productId: ids.productId }),
+      timeoutMs: writerTimeoutMs,
+      tries: writerTries,
+    });
+  } finally {
+    await releasePlaces(places);
+  }
+}
+
+async function reportProblems({ failure, messages, refused }: WrittenMessages, ids: DraftIds) {
+  if (failure === null) {
+    if (Object.keys(refused).length > 0) {
+      reportMessage("Lead messages were refused twice", "warning", { extra: { ...ids, refused } });
+    }
+
+    return;
+  }
+
+  if (Object.keys(messages).length === 0 && !isMissingKey(failure)) {
     throw failure;
   }
 
   await reportWriterFailure(failure, ids);
 }
 
-export async function draftLeadJob(message: EngineMessageOf<"lead.draft">): Promise<void> {
+export async function draftLeadJob(message: DraftMessage): Promise<UnfinishedJob | undefined> {
   const draft = await prepareDraft(message.leadId);
 
   if (draft === null) {
-    return;
+    return undefined;
   }
 
   const ids: DraftIds = { leadId: draft.lead.id, productId: draft.product.id };
+  const written = await writeInTurn(draft, ids);
 
-  if (draft.tasks.length === 0) {
-    reportMessage("Lead left without a message: its product has no template", "warning", {
-      extra: { ...ids },
-    });
+  if (written === null) {
+    await waitForPlace(message);
+    return "waiting";
   }
 
-  const written = await writeMessages(draft, {
-    recordUsage: usageRecorder({ productId: ids.productId }),
-    timeoutMs: draftingConstants.writerTimeoutMs,
-    tries: draftingConstants.writerTries,
-  });
-
-  if (written.failure !== null) {
-    await settleFailure(written.failure, ids, written.best === null);
-  } else if (Object.keys(written.refused).length > 0) {
-    reportMessage("Lead messages were refused twice", "warning", {
-      extra: { ...ids, refused: written.refused },
-    });
-  }
-
+  await reportProblems(written, ids);
   await saveDraft(draft, written);
-  await releaseClaim(retryClaimOf(ids));
 
   if (await hasNewerTemplate(draft)) {
-    await enqueue(message);
+    await enqueue({ type: message.type, leadId: message.leadId });
   }
+
+  return Object.keys({ ...draft.lead.messages, ...written.messages }).length > 0
+    ? undefined
+    : "no_message";
 }

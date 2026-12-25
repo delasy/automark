@@ -17,7 +17,7 @@ const HIDDEN_LEAD =
 function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): string {
   switch (status) {
     case "new":
-      return "Tell the founder that the message is still being written, and call get_lead again in a minute.";
+      return "Tell the founder that the message is still being written, and call get_lead again in a minute. When it takes longer, Huglead keeps trying by itself, so check back later.";
     case "ready":
       return bestChannel === undefined
         ? "Write the message yourself from this product's template in get_templates, following its instructions and adding no link, and show it to the founder before sending."
