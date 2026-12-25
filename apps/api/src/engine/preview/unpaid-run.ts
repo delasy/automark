@@ -10,6 +10,7 @@ export interface UnpaidRun {
   productId: string;
   queryId?: string;
   since: Date;
+  unansweredSince?: Date;
 }
 
 export interface PricedCall {
@@ -64,7 +65,11 @@ export async function reserveCost(call: PricedCall): Promise<string | undefined>
     now,
     operation,
     provider,
-    run: { capMicros: run.kind === "setup" ? setupCapMicros : runCapMicros, since: run.since },
+    run: {
+      capMicros: run.kind === "setup" ? setupCapMicros : runCapMicros,
+      since: run.since,
+      unansweredSince: run.unansweredSince,
+    },
   });
 
   if (reservation === null) {

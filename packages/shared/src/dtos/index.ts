@@ -35,6 +35,8 @@ export {
   LeadActivitySchema,
   LeadCountResponseSchema,
   LeadListResponseSchema,
+  LeadPreviewResponseSchema,
+  LeadPreviewStartResponseSchema,
   LeadResponseSchema,
   LeadStatusSchema,
   MarkLeadSentSchema,
@@ -50,11 +52,16 @@ export type {
   LeadListDto,
   LeadListResponse,
   LeadMessageDto,
+  LeadPreviewDto,
+  LeadPreviewResponse,
+  LeadPreviewStartDto,
+  LeadPreviewStartResponse,
   LeadResponse,
   LeadSignalDto,
   LeadStatus,
   LeadSummaryDto,
   MessageChannel,
+  PreviewLeadDto,
   RejectionCode,
   SignalKind,
   SignalSource,
@@ -141,6 +148,9 @@ export {
   ProductAnalysisResponseSchema,
   ProductResponseSchema,
   ProductSchema,
+  ProfileDraftResponseSchema,
+  TargetingDraftResponseSchema,
+  isPlanningPreview,
   toProductDto,
 } from "./product.dto.js";
 export type {
@@ -157,6 +167,10 @@ export type {
   ProductAnalysisResponse,
   ProductDto,
   ProductResponse,
+  ProfileDraftDto,
+  ProfileDraftResponse,
+  TargetingDraftDto,
+  TargetingDraftResponse,
 } from "./product.dto.js";
 export { SuccessResponseSchema, toSuccessResponseDto } from "./success-response.dto.js";
 export type { SuccessResponse } from "./success-response.dto.js";

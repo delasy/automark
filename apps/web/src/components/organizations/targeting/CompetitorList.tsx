@@ -8,12 +8,14 @@ import { competitorAddress, type Competitor } from "../../../lib/competitors";
 
 interface CompetitorListProps {
   competitors: readonly Competitor[];
+  isReadOnly: boolean;
   onLastRemoved: () => void;
   onRemove: (index: number) => void;
 }
 
 export function CompetitorList({
   competitors,
+  isReadOnly,
   onLastRemoved,
   onRemove,
 }: Readonly<CompetitorListProps>) {
@@ -41,16 +43,18 @@ export function CompetitorList({
                 </Text>
               )}
             </div>
-            <ButtonIcon
-              aria-describedby={address === null ? undefined : addressId}
-              aria-label={`Remove ${name}`}
-              data-remove=""
-              onClick={() => remove(index)}
-              size="md"
-              variant="danger-hover"
-            >
-              <TrashIcon />
-            </ButtonIcon>
+            {isReadOnly ? null : (
+              <ButtonIcon
+                aria-describedby={address === null ? undefined : addressId}
+                aria-label={`Remove ${name}`}
+                data-remove=""
+                onClick={() => remove(index)}
+                size="md"
+                variant="danger-hover"
+              >
+                <TrashIcon />
+              </ButtonIcon>
+            )}
           </li>
         );
       })}

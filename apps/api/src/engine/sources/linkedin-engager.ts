@@ -6,6 +6,7 @@ import type { NewSignal } from "./adapter.js";
 import { LinkedInPostSchema, TimestampSchema } from "./linkedin-post.js";
 
 const POST_QUOTE_LENGTH = 500;
+const COMMENT_ID = "comment:";
 
 const OptionalCountSchema = z.number().nullable().catch(null);
 
@@ -61,6 +62,10 @@ export interface PostEngagers {
   reactions: readonly LinkedInReaction[];
 }
 
+export function isComment({ externalId }: Pick<NewSignal, "externalId">): boolean {
+  return externalId.startsWith(COMMENT_ID);
+}
+
 type Person = z.infer<typeof PersonSchema>;
 type Engagement = Pick<NewSignal, "externalId" | "parentUrl" | "postedAt" | "text" | "url">;
 
@@ -94,7 +99,7 @@ export function toEngagingSignals(
   for (const { actor, commentary, createdAtTimestamp, ...comment } of oldestFirst) {
     if (actor !== null && !signals.has(actor.id)) {
       const signal = engagingSignal(actor, {
-        externalId: `comment:${comment.id}`,
+        externalId: `${COMMENT_ID}${comment.id}`,
         url: comment.linkedinUrl,
         text: `${commentary}\n\nOn ${quote}`,
         parentUrl: linkedinUrl,

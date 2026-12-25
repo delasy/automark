@@ -5,14 +5,15 @@ import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { previewConstants } from "../preview/constants.js";
 import { usageRecorder } from "../usage.js";
-import { tregClient } from "../vendors/treg.js";
+import { COST_MICROS_PER_USD, type TregClient, tregClient } from "../vendors/treg.js";
 import { OptionalTextSchema, usableItems } from "../vendors/vendor-answer.js";
 import { cleanProfileText } from "./profile-text.js";
 
 const ENDPOINT = "harvestapi.linkedin.company.search";
 const FIRST_PAGE = 1;
-const MAX_COST_USD = 0.004;
 const MAX_FACT_LENGTH = 100;
+
+export const companySearchMaxMicros = 4_000;
 
 const CompanySchema = z.object({
   universalName: z.string().min(1),
@@ -46,19 +47,12 @@ function toMatch(company: FoundCompany): CompanyMatchDto[] {
     : [{ name, linkedinUrl: page.data, description: facts.join(" · ") || null }];
 }
 
-export async function searchCompanies(
-  query: string,
-  productId: string,
-): Promise<CompanyMatchDto[]> {
-  const treg = tregClient(
-    { id: randomUUID(), nextRunAt: new Date() },
-    usageRecorder({ productId }),
-  );
+export async function companyPagesFor(query: string, treg: TregClient): Promise<CompanyMatchDto[]> {
   const companies = await treg.request({
     endpoint: ENDPOINT,
     method: "GET",
     params: { search: query, page: FIRST_PAGE },
-    maxCostUsd: MAX_COST_USD,
+    maxCostUsd: companySearchMaxMicros / COST_MICROS_PER_USD,
     item: FIRST_PAGE,
     schema: CompaniesAnswerSchema,
     timeoutMs: previewConstants.setupTimeoutMs,
@@ -67,4 +61,12 @@ export async function searchCompanies(
   const pages = matches.map(({ linkedinUrl }) => linkedinUrl);
 
   return matches.filter(({ linkedinUrl }, index) => pages.indexOf(linkedinUrl) === index);
+}
+
+export async function searchCompanies(
+  query: string,
+  productId: string,
+): Promise<CompanyMatchDto[]> {
+  const attempt = { id: randomUUID(), nextRunAt: new Date() };
+  return companyPagesFor(query, tregClient(attempt, usageRecorder({ productId })));
 }

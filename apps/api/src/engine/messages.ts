@@ -22,6 +22,11 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     round: z.int().min(2).max(profileConstants.searchRounds),
     queryIds: z.array(IdSchema).min(1),
   }),
+  z.object({
+    type: z.literal("searches.replan"),
+    productId: IdSchema,
+    changedAt: z.iso.datetime(),
+  }),
   z.object({ type: z.literal("events.plan"), productId: IdSchema }),
   z.object({
     type: z.literal("targeting.apply"),
@@ -44,8 +49,13 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("lead.enrich"),
     leadId: IdSchema,
     companyWaits: z.int().nonnegative().optional(),
+    isRepeat: z.boolean().optional(),
   }),
-  z.object({ type: z.literal("lead.draft"), leadId: IdSchema }),
+  z.object({
+    type: z.literal("lead.draft"),
+    leadId: IdSchema,
+    waits: z.int().nonnegative().optional(),
+  }),
   z.object({ type: z.literal("rejection.changed"), leadId: IdSchema }),
   z.object({ type: z.literal("digest.send"), organizationId: IdSchema }),
 ]);

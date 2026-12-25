@@ -11,3 +11,7 @@ export type StorageKey = string;
 export function organizationPlanActivationPendingKey(organizationId: string): StorageKey {
   return `huglead_organization_plan_activation_pending_v1_${organizationId}`;
 }
+
+export function lastOrganizationPageKey(organizationId: string): StorageKey {
+  return `huglead_last_organization_page_v1_${organizationId}`;
+}

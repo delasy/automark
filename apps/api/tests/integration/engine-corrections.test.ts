@@ -186,7 +186,13 @@ describe("update_product on D1 (integration)", () => {
       },
       next_step: expect.stringMatching(/founder.*update_tracking/s),
     });
-    expect(sentJobs).toEqual([]);
+    expect(sentJobs).toEqual([
+      {
+        type: "searches.replan",
+        productId: product.id,
+        changedAt: expect.any(String),
+      },
+    ]);
 
     await updateProductTool.call(organization, {
       name: "Acme Pay",

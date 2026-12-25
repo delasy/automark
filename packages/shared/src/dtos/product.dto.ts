@@ -8,6 +8,7 @@ import {
   ProductStatusSchema,
 } from "@huglead/storage-values";
 import * as z from "zod";
+import { leadPreview } from "../constants/lead-preview.constant.js";
 import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
 
@@ -37,6 +38,7 @@ export const ProductSchema = z.object({
   tone: StoredToneSchema,
   ownAccounts: OwnAccountsSchema,
   onboardingStep: StoredOnboardingStepSchema,
+  preview: z.enum(["planning", "started"]).nullable(),
   trackedEvents: z.array(BuyingEventSchema),
   targetTitles: z.array(z.string()),
   targetIndustries: z.array(z.string()),
@@ -123,6 +125,72 @@ export const KeywordSuggestionsResponseSchema = z.object({
 
 export type KeywordSuggestionsResponse = z.infer<typeof KeywordSuggestionsResponseSchema>;
 
+const DraftRefusalSchema = z.object({
+  status: z.literal("refused"),
+  reason: z.enum(["limit_reached", "not_allowed", "not_ready", "not_understood", "unavailable"]),
+});
+
+export const ProfileDraftSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("written"),
+    draft: ProductSchema.pick({ keyFeatures: true, socialProof: true }).extend({
+      description: z.string(),
+      industry: z.string(),
+    }),
+  }),
+  DraftRefusalSchema,
+]);
+
+export type ProfileDraftDto = z.infer<typeof ProfileDraftSchema>;
+
+export const ProfileDraftResponseSchema = z.object({
+  success: z.literal(true),
+  data: ProfileDraftSchema,
+});
+
+export type ProfileDraftResponse = z.infer<typeof ProfileDraftResponseSchema>;
+
+export const TargetingDraftSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("written"),
+    draft: ProductSchema.pick({
+      targetTitles: true,
+      targetIndustries: true,
+      targetLocations: true,
+      targetCompanyTypes: true,
+      targetCompanySizes: true,
+    }),
+  }),
+  DraftRefusalSchema,
+]);
+
+export type TargetingDraftDto = z.infer<typeof TargetingDraftSchema>;
+
+export const TargetingDraftResponseSchema = z.object({
+  success: z.literal(true),
+  data: TargetingDraftSchema,
+});
+
+export type TargetingDraftResponse = z.infer<typeof TargetingDraftResponseSchema>;
+
+export function isPlanningPreview(
+  { previewEndsAt, status }: Pick<Product, "previewEndsAt" | "status">,
+  now: Date = new Date(),
+): boolean {
+  const { SEARCH_MS, WINDOW_MS } = leadPreview;
+  const searchEndsAt = (previewEndsAt?.getTime() ?? 0) - WINDOW_MS + SEARCH_MS;
+
+  return status === "building" && now.getTime() < searchEndsAt;
+}
+
+function previewOf(product: Product): ProductDto["preview"] {
+  if (product.previewEndsAt === null) {
+    return null;
+  }
+
+  return isPlanningPreview(product) ? "planning" : "started";
+}
+
 export function toProductDto(product: Product): ProductDto {
   return {
     id: product.id,
@@ -143,6 +211,7 @@ export function toProductDto(product: Product): ProductDto {
     tone: StoredToneSchema.catch(null).parse(product.tone),
     ownAccounts: product.ownAccounts,
     onboardingStep: StoredOnboardingStepSchema.catch(null).parse(product.onboardingStep),
+    preview: previewOf(product),
     trackedEvents: product.trackedEvents ?? [...defaultTrackedEvents],
     targetTitles: product.targetTitles,
     targetIndustries: product.targetIndustries,

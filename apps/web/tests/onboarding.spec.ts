@@ -9,10 +9,8 @@ import {
 import {
   BillingResponseSchema,
   OrganizationListResponseSchema,
-  OrganizationProductResponseSchema,
   type BillingAddressDto,
   type OrganizationDto,
-  type ProductDto,
 } from "@huglead/shared/dtos";
 import {
   request,
@@ -24,9 +22,10 @@ import {
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
 import { CORS_HEADERS } from "./support/cors";
-import { expectLeadsPage } from "./support/leads-page";
+import { expectLeadsPage, seedLeadsViaApi } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
+  answerPreviewStart,
   chooseGoals,
   companiesHeading,
   competitorsHeading,
@@ -38,13 +37,14 @@ import {
   fillInCustomerYourself,
   goalsHeading,
   openTitlesYourself,
+  refusePreview,
   reviewHeading,
   startWithoutWebsite,
   titlesHeading,
   TYPED_COMPANY,
   websiteHeading,
 } from "./support/onboarding";
-import { seedProductViaApi } from "./support/organization-product";
+import { productOf, seedProductViaApi } from "./support/organization-product";
 import {
   refuseCheckout,
   seedOrganizationSubscriptionViaApi,
@@ -55,6 +55,8 @@ import {
   organizationSettingsGear,
   organizationSwitcherButton,
   organizationSwitcherRow,
+  settingsLinks,
+  sidebarLinks,
 } from "./support/sidebar";
 import { acceptAndCreate, enterEmailStep, enterProfileStep, uniqueEmail } from "./support/signup";
 import {
@@ -116,16 +118,6 @@ function finishSetup(page: Page): Locator {
 async function expectSetupOf(page: Page, organizationId: string): Promise<void> {
   await expectOnboardingStep(page, organizationId, "website");
   await expect(websiteHeading(page)).toBeVisible();
-}
-
-async function productOf(
-  apiRequest: APIRequestContext,
-  organizationId: string,
-): Promise<ProductDto | null> {
-  const response = await apiRequest.get(`/api/organizations/${organizationId}/product`);
-  expect(response.ok(), `reading the product failed: ${await response.text()}`).toBe(true);
-
-  return OrganizationProductResponseSchema.parse(await response.json()).data;
 }
 
 async function listOrganizations(
@@ -199,6 +191,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       user: e2e.ONBOARDING_TEST_USER,
     });
     ({ context, page } = await openSubjectPage(browser, founder));
+    await refusePreview(page);
   });
 
   test.afterEach(async () => {
@@ -206,7 +199,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await disposeSubjects([founder]);
   });
 
-  test("goes from the first sign-in without a website to payment and connect, then follows the subscription", async () => {
+  test("goes from the first sign-in without a website to payment and Leads, then follows the subscription", async () => {
     await test.step("open the app, and land on the website with nothing to name", async () => {
       await page.goto(routes.dashboard);
       await expect(websiteHeading(page)).toBeVisible();
@@ -229,10 +222,12 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(websiteHeading(page)).toBeVisible();
     });
 
-    await test.step("before paying, every other page of the organization leads to its setup", async () => {
+    await test.step("before paying, General opens too, and every other page leads to the setup", async () => {
+      await page.goto(routes.organizationSettings(organization.slug));
+      await expect(generalHeading(page)).toBeVisible();
+
       for (const path of [
         routes.organizationHome(organization.slug),
-        routes.organizationSettings(organization.slug),
         routes.organizationMembers(organization.slug),
         routes.organizationBilling(organization.slug),
       ]) {
@@ -284,6 +279,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         await continueFromTitles(page);
         await expect(addressHeading(page)).toBeVisible();
         await expect(page.getByText(`For ${TYPED_COMPANY.name}.`)).toBeVisible();
+        await expect(page.getByRole("note")).toContainText("starts looking once you subscribe");
         const renamed = await onlyOrganization(founder.apiRequest);
         expect(renamed.name).toBe(TYPED_COMPANY.name);
         return renamed;
@@ -307,7 +303,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       expect((await onlyOrganization(founder.apiRequest)).id).toBe(organization.id);
     });
 
-    await test.step("pay, wait for the confirmation, and land on connect", async () => {
+    await test.step("pay, wait for the confirmation, and land on Leads", async () => {
       await seedPlanActivationPending(page, organization.id);
       await page.reload();
       await expect(confirmingHeading(page)).toBeVisible();
@@ -315,14 +311,14 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await seedOrganizationSubscriptionViaApi(founder.apiRequest, organization.id, {
         status: "active",
       });
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
 
-    await test.step("open the app again on Leads, and checkout again on connect", async () => {
-      await page.goto(routes.dashboard);
-      await expectLeadsPage(page);
-      await page.goto(routes.onboarding);
-      await expectInAppConnectPage(page);
+    await test.step("open the app and its checkout again, both on Leads", async () => {
+      for (const entry of [routes.dashboard, routes.onboarding]) {
+        await page.goto(entry);
+        await expectLeadsPage(page);
+      }
     });
 
     await test.step("once the subscription is over, both lead to billing", async () => {
@@ -521,6 +517,78 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
   });
 
+  test("sees the first leads before paying, rejects one, and takes it back", async () => {
+    await page.goto(routes.onboarding);
+    await expect(websiteHeading(page)).toBeVisible();
+    const organization = await onlyOrganization(founder.apiRequest);
+    await seedProductViaApi(founder.apiRequest, organization.id, "targeted");
+    let starts = 0;
+    await answerPreviewStart(page, async () => {
+      starts += 1;
+
+      if (starts === 1) {
+        return null;
+      }
+
+      await seedProductViaApi(founder.apiRequest, organization.id, "previewing");
+      return { status: "started" };
+    });
+    const searchingHeading = page.getByRole("heading", {
+      name: "Looking for your first leads",
+      exact: true,
+    });
+    const row = page.getByRole("listitem").filter({ hasText: "Robin Vale" });
+    const reason = row.getByRole("button", { name: "Not the right role", exact: true });
+
+    await test.step("confirm who to look for, again after no connection, and reload meanwhile", async () => {
+      await page.goto(
+        `${routes.onboarding}?${new URLSearchParams({ organization: organization.id, step: "review" }).toString()}`,
+      );
+      await confirmReview(page);
+      await expect(addressHeading(page)).toBeVisible();
+      await expect(page.getByRole("note")).toContainText("We can't show you leads");
+      await page.getByRole("button", { name: "Back", exact: true }).click();
+      await confirmReview(page);
+      await expect(searchingHeading).toBeVisible();
+      await expectOnboardingStep(page, organization.id, "leads");
+      await page.reload();
+      await expect(searchingHeading).toBeVisible();
+    });
+
+    await test.step("the leads show up by themselves", async () => {
+      await seedLeadsViaApi(founder.apiRequest, organization.id);
+      await expect(page.getByRole("listitem").filter({ hasText: "Sam Hollis" })).toBeVisible();
+      await expect(page.getByText("We're still looking.")).toBeVisible();
+      await seedProductViaApi(founder.apiRequest, organization.id, "previewed");
+      await expect(page.getByText("Subscribe to get a message")).toBeVisible();
+    });
+
+    await test.step("reject one with a reason, find it after a reload, and take it back", async () => {
+      await row.getByRole("button", { name: /^Reject/u }).click();
+      await reason.click();
+      await expect(reason).toHaveAttribute("aria-pressed", "true");
+      await page.reload();
+      await expect(reason).toHaveAttribute("aria-pressed", "true");
+      await row.getByRole("button", { name: "Undo", exact: true }).click();
+      await expect(row.getByRole("button", { name: /^Reject/u })).toBeVisible();
+    });
+
+    await test.step("go on to the payment, and back over the leads to the review", async () => {
+      await page.getByRole("button", { name: "Continue to payment", exact: true }).click();
+      await expect(addressHeading(page)).toBeVisible();
+      await expect(page.getByRole("note")).toHaveCount(0);
+
+      for (const target of [row, reviewHeading(page)]) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(target).toBeVisible();
+      }
+
+      await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
+      await expect(row).toBeVisible();
+      expect(starts, "one press should start one preview").toBe(2);
+    });
+  });
+
   test("analyzes a typed website once, and Back offers to continue with its profile", async () => {
     await page.goto(routes.onboarding);
     await expect(websiteHeading(page)).toBeVisible();
@@ -698,7 +766,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         status: "active",
       });
       await page.clock.fastForward(time.TWO_MINUTES);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 
@@ -741,11 +809,10 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
   test("switches between two organizations, where an unpaid one opens Connect or its own checkout", async () => {
     const paid = await createSubjectOrganization(founder, founder.tag, { label: "Paid" });
-    const sidebarLinks = page.getByRole("navigation", { name: "Sidebar" }).getByRole("link");
 
-    await test.step("with one organization, its settings open from the switcher and its members from the sidebar", async () => {
+    await test.step("with one organization, its settings open from the switcher and its members from there", async () => {
       await page.goto(routes.account);
-      await expect(sidebarLinks).toHaveText(["Leads", "Connect", "Members", "Billing"]);
+      await expect(sidebarLinks(page)).toHaveText(["Leads", "Connect", "Settings"]);
       await organizationSwitcherButton(page, paid.name).click();
       await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
         "aria-current",
@@ -754,7 +821,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await organizationSettingsGear(page, paid.name).click();
       await expect(generalHeading(page)).toBeVisible();
 
-      await sidebarLinks.filter({ hasText: "Members" }).click();
+      await settingsLinks(page).filter({ hasText: "Members" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
     });
 
@@ -782,7 +849,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
 
     await test.step("pick the unpaid one on Connect, stay on Connect, and finish its setup", async () => {
-      await sidebarLinks.filter({ hasText: "Connect" }).click();
+      await sidebarLinks(page).filter({ hasText: "Connect" }).click();
       await expectInAppConnectPage(page);
       await organizationSwitcherButton(page, paid.name).click();
       await organizationSwitcherRow(page, unpaid.name).click();
@@ -790,13 +857,9 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         (url) => url.pathname === routes.organizationConnect(unpaid.slug),
       );
       await expectInAppConnectPage(page);
-      await sidebarLinks.filter({ hasText: "Billing" }).click();
-      await expectSetupOf(page, unpaid.id);
-
-      await page.goBack();
-      await expectInAppConnectPage(page);
-      await organizationSwitcherButton(page, unpaid.name).click();
-      await organizationSettingsGear(page, unpaid.name).click();
+      await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+      await expect(generalHeading(page)).toBeVisible();
+      await settingsLinks(page).filter({ hasText: "Billing" }).click();
       await expectSetupOf(page, unpaid.id);
     });
 
@@ -831,6 +894,7 @@ test.describe("Checkout on the way to a page (guest)", () => {
     page,
   }, testInfo) => {
     const email = uniqueEmail(testInfo.parallelIndex);
+    await refusePreview(page);
 
     await test.step("open checkout signed out, and sign up", async () => {
       await page.goto(ACCOUNT_CHECKOUT);
@@ -875,9 +939,9 @@ test.describe("Checkout on the way to a page (guest)", () => {
       }
     });
 
-    await test.step("come back with a link to another site, and land on connect", async () => {
+    await test.step("come back with a link to another site, and land on Leads", async () => {
       await page.goto(`${routes.onboarding}?next=${encodeURIComponent("https://example.com/x")}`);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 });

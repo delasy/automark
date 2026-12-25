@@ -11,7 +11,7 @@ export function OnboardingKeywordsStep(props: Readonly<OnboardingTargetingStepPr
   return (
     <OnboardingTargetingStep
       {...props}
-      description="We search Reddit, X and LinkedIn for each keyword."
+      description="We search Reddit, X and LinkedIn for these, from the top, as long as there is room."
       fields={["keywords"]}
       heading="What do your buyers talk about?"
       skip={

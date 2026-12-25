@@ -1,7 +1,7 @@
 import {
+  AdjustmentsHorizontalIcon,
   ChatBubbleLeftEllipsisIcon,
   FunnelIcon,
-  GlobeAltIcon,
   LinkIcon,
   MagnifyingGlassIcon,
   PauseIcon,
@@ -38,9 +38,9 @@ const EMPTY_COPY: Record<LeadActivity, EmptyStateCopy> = {
     title: "Tell Huglead more",
   },
   reading_website: {
-    body: "This takes a minute or two. Then the search for leads starts.",
-    icon: GlobeAltIcon,
-    title: "Reading your website",
+    body: "This takes a minute or two. Then the first leads show up here.",
+    icon: AdjustmentsHorizontalIcon,
+    title: "Setting up your searches",
   },
   searching: {
     body: "The first searches are running. People show up here as soon as they are found.",

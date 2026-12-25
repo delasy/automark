@@ -1,14 +1,15 @@
 import { settledValue } from "@huglead/async-utils";
 import {
-  type Lead,
   LeadEventType,
   LeadStatus,
+  type LeadText,
   repositories,
   type ScoredGradeWithSignal,
 } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { enqueueAll } from "../enqueue.js";
 import { authorProfileUrlOf, personKey, removedAuthorsOf, removePerson } from "../person.js";
+import { inTurnOf, leadsByPost, postKeyOf } from "./copied-posts.js";
 
 interface CreateLeadsInput {
   now: Date;
@@ -18,7 +19,12 @@ interface CreateLeadsInput {
 
 interface GradedLead {
   grade: ScoredGradeWithSignal;
-  lead: Lead;
+  isNew: boolean;
+  leadId: string;
+}
+
+function oldestFirst(left: ScoredGradeWithSignal, right: ScoredGradeWithSignal): number {
+  return left.signal.postedAt.getTime() - right.signal.postedAt.getTime();
 }
 
 function isBy({ signal }: ScoredGradeWithSignal, authors: ReadonlySet<string>): boolean {
@@ -26,11 +32,11 @@ function isBy({ signal }: ScoredGradeWithSignal, authors: ReadonlySet<string>): 
   return profileUrl !== null && authors.has(profileUrl);
 }
 
-async function recordCreated({ grade, lead }: GradedLead, now: Date): Promise<void> {
+async function recordCreated({ grade, leadId }: GradedLead, now: Date): Promise<void> {
   const { productId, queryId, organizationId } = grade;
 
   await repositories.leadEvent.append({
-    leadId: lead.id,
+    leadId,
     organizationId,
     type: LeadEventType.created,
   });
@@ -50,7 +56,7 @@ async function upsertLead(grade: ScoredGradeWithSignal, now: Date): Promise<Grad
     topScore: score,
     topSignalId: signal.id,
   });
-  const graded = { grade, lead };
+  const graded = { grade, isNew: lead.status === LeadStatus.new, leadId: lead.id };
 
   if (created) {
     await recordCreated(graded, now);
@@ -61,15 +67,35 @@ async function upsertLead(grade: ScoredGradeWithSignal, now: Date): Promise<Grad
 
 async function upsertLeads(
   grades: readonly ScoredGradeWithSignal[],
-  now: Date,
+  { now, productId }: Pick<CreateLeadsInput, "now" | "productId">,
 ): Promise<GradedLead[]> {
-  const upserted: GradedLead[] = [];
+  const hasPosts = grades.some(({ signal }) => postKeyOf(signal) !== null);
+  const upsertAll = async () => {
+    const upserted: GradedLead[] = [];
+    const posted = hasPosts ? await leadsByPost(productId, now) : new Map<string, LeadText>();
 
-  for (const grade of grades) {
-    upserted.push(await upsertLead(grade, now));
-  }
+    for (const grade of grades.toSorted(oldestFirst)) {
+      const { signal } = grade;
+      const key = postKeyOf(signal);
+      const known = key === null ? undefined : posted.get(key);
+      const isCopy = known !== undefined && known.personKey !== personKey(signal);
+      const graded = isCopy
+        ? { grade, isNew: false, leadId: known.leadId }
+        : await upsertLead(grade, now);
 
-  return upserted;
+      if (key !== null && !isCopy) {
+        const { kind, source, text } = signal;
+        const { leadId } = graded;
+        posted.set(key, { kind, leadId, personKey: personKey(signal), source, text });
+      }
+
+      upserted.push(graded);
+    }
+
+    return upserted;
+  };
+
+  return hasPosts ? inTurnOf(productId, upsertAll) : upsertAll();
 }
 
 export async function createLeads({ now, productId, signalIds }: CreateLeadsInput): Promise<void> {
@@ -83,7 +109,7 @@ export async function createLeads({ now, productId, signalIds }: CreateLeadsInpu
   const [upserted] = await Promise.allSettled([
     upsertLeads(
       grades.filter((grade) => !isBy(grade, removedBefore)),
-      now,
+      { now, productId },
     ),
   ]);
   const removed = await removedAuthorsOf(signals);
@@ -91,11 +117,9 @@ export async function createLeads({ now, productId, signalIds }: CreateLeadsInpu
 
   const byLead = Map.groupBy(
     settledValue(upserted).filter(({ grade }) => !isBy(grade, removed)),
-    ({ lead }) => lead.id,
+    ({ leadId }) => leadId,
   );
-  const toEnrich = [...byLead].filter(([, graded]) =>
-    graded.some(({ lead }) => lead.status === LeadStatus.new),
-  );
+  const toEnrich = [...byLead].filter(([, graded]) => graded.some(({ isNew }) => isNew));
 
   await enqueueAll(toEnrich.map(([leadId]) => ({ type: "lead.enrich", leadId })));
   await Promise.all(

@@ -1,6 +1,6 @@
 import type { OrganizationRole } from "@huglead/shared/dtos";
 import { Chip } from "@huglead/ui";
-import { ROLE_LABELS } from "./organization-permissions";
+import { ROLE_LABELS } from "../../../lib/organization-permissions";
 
 interface RoleBadgeProps {
   role: OrganizationRole;

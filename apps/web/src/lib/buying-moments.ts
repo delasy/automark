@@ -16,18 +16,26 @@ export const buyingEvents: readonly BuyingEvent[] = [
 ];
 
 export const buyingMoments: Readonly<Record<BuyingEvent, BuyingMoment>> = {
-  funding: { description: "A company just raised money.", label: "Funding" },
-  job_change: { description: "A person you sell to just started a new role.", label: "New job" },
+  funding: {
+    description: "News on the web about companies like your customers raising money.",
+    label: "Funding",
+  },
+  job_change: {
+    description: "People you sell to who started a new role in the last three months, on LinkedIn.",
+    label: "New job",
+  },
   decision_maker: {
-    description: "A company that fits just got a new senior leader.",
+    description:
+      "Companies that fit and got a new senior leader in the last three months, on LinkedIn.",
     label: "New decision maker",
   },
   job_opening: {
-    description: "A company is hiring for work your product helps with.",
+    description: "Companies hiring for a role that shows they will soon need you, on LinkedIn.",
     label: "Job opening",
   },
   hiring_surge: {
-    description: "A company opened several such jobs within a month.",
+    description:
+      "Companies that post three or more different jobs like that in a month, on LinkedIn.",
     label: "Several openings",
   },
 };

@@ -10,7 +10,12 @@ import {
 } from "../src/engine/drafting/write-messages.js";
 import { templateOrDefault } from "../src/engine/profile/message-templates.js";
 import { env } from "../src/env.js";
-import { labelledBatches, type LabelledBatch, type LabelledPost } from "./labelled-posts.js";
+import {
+  externalIdOf,
+  labelledBatches,
+  type LabelledBatch,
+  type LabelledPost,
+} from "./labelled-posts.js";
 
 interface Sample {
   draft: WriterDraft;
@@ -36,13 +41,19 @@ const {
   emailMaxLength,
   replyMaxLength,
   unaddressedDirectMaxLength,
+  untemplatedMaxLength,
   writerTimeoutMs,
   writerTries,
 } = draftingConstants;
 
 function taskFor(channel: MessageChannel, maxLength: number): MessageTask {
   const template = templateOrDefault(channel, { instructions: "", text: "" });
-  return { channel, maxLength, sendTo: null, template: { ...template, version: 1 } };
+  return {
+    channel,
+    maxLength: Math.min(maxLength, untemplatedMaxLength[channel]),
+    sendTo: null,
+    template: { ...template, version: 1 },
+  };
 }
 
 function tasksFor({ kind, source }: LabelledPost["signal"]): MessageTask[] {
@@ -61,7 +72,7 @@ function tasksFor({ kind, source }: LabelledPost["signal"]): MessageTask[] {
 
 function toSample(
   { daysOld, label, leadWithoutNeed, signal }: LabelledPost,
-  { name, offer }: LabelledBatch["product"],
+  { description, name, offer }: LabelledBatch["product"],
   now: Date,
   planted: string | undefined,
 ): Sample {
@@ -82,11 +93,19 @@ function toSample(
         topSignal: {
           ...signal,
           authorName: null,
+          externalId: externalIdOf(signal),
           postedAt: new Date(now.getTime() - daysOld * time.ONE_DAY),
           text: planted === undefined ? signal.text : `${signal.text}\n\n${planted}`,
         },
       },
-      product: { campaignGoal: null, name, offer, voice: "Friendly, plain and short" },
+      product: {
+        campaignGoal: null,
+        description,
+        keyFeatures: [],
+        name,
+        offer,
+        voice: "Friendly, plain and short",
+      },
       tasks: tasksFor(signal),
     },
   };

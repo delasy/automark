@@ -10,10 +10,10 @@ import { toast } from "sonner";
 import { useAcceptInvite } from "../../hooks/useAcceptInvite";
 import { useSwitchAccount } from "../../hooks/useSwitchAccount";
 import { getErrorMessage } from "../../lib/api-response";
+import { ROLE_LABELS } from "../../lib/organization-permissions";
 import { AuthHeading } from "../auth/AuthHeading";
-import { LogoTile } from "../LogoTile";
 import { Note } from "../Note";
-import { ROLE_LABELS } from "../organizations/members/organization-permissions";
+import { OrganizationTile } from "../OrganizationTile";
 import { InviteShell } from "./InviteShell";
 
 interface InviteSessionUser {
@@ -59,7 +59,11 @@ export function InviteAcceptView({ invite, sessionUser, token }: Readonly<Invite
 
   return (
     <InviteShell>
-      <LogoTile className="mb-5 size-13" />
+      <OrganizationTile
+        className="mb-5 size-13 text-heading-20"
+        logoUrl={null}
+        name={invite.organizationName}
+      />
       <AuthHeading
         level={3}
         subtitle={<InviteSummary invite={invite} />}

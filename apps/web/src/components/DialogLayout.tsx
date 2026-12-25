@@ -2,7 +2,7 @@
 
 import type { ButtonProps, ButtonStatus } from "@huglead/ui";
 import { ActionHint, Button, CloseButton, cn, Heading, Text } from "@huglead/ui";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 interface DialogHeaderProps {
   closeDisabled?: boolean;
@@ -77,6 +77,7 @@ interface DialogActionsProps {
   cancelLabel?: string;
   children: ReactNode;
   color?: ButtonProps["color"];
+  confirmRef?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   doneLabel?: ReactNode;
   failedLabel?: ReactNode;
@@ -94,6 +95,7 @@ export function DialogActions({
   cancelLabel = "Cancel",
   children,
   color,
+  confirmRef,
   disabled,
   doneLabel,
   failedLabel,
@@ -129,6 +131,7 @@ export function DialogActions({
           failedLabel={failedLabel}
           holdDone
           onClick={onConfirm}
+          ref={confirmRef}
           size="dialog"
           softDisabled={softDisabled}
           status={status}

@@ -9,6 +9,7 @@ import { applyTargetingJob } from "../../src/engine/jobs/apply-targeting.job.js"
 import { buildProfileJob } from "../../src/engine/jobs/build-profile.job.js";
 import type { EngineMessage, EngineMessageOf } from "../../src/engine/messages.js";
 import { profileHash } from "../../src/engine/person.js";
+import { previewConstants } from "../../src/engine/preview/constants.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
@@ -104,9 +105,12 @@ async function seedHidden(company: Partial<Prisma.CompanyUncheckedCreateInput>, 
   });
 }
 
-async function deliver(message: EngineMessage): Promise<ReturnType<typeof outcomes.get>> {
+async function deliver(
+  message: EngineMessage,
+  attempts = 1,
+): Promise<ReturnType<typeof outcomes.get>> {
   const id = randomUUID();
-  await consumeEngineBatch(batchOf(delivery(id, message)));
+  await consumeEngineBatch(batchOf(delivery(id, message, attempts)));
 
   return outcomes.get(id);
 }
@@ -469,6 +473,86 @@ describe("hiding a lead while another one asks about its company on D1 (integrat
   });
 });
 
+describe("hiding a lead during a preview on D1 (integration)", () => {
+  it("looks up the one that takes its place among the five, and nobody else", async () => {
+    const unpaid = await seedUnpaid({ ...TARGETS, previewEndsAt: previewTimes.searching() });
+    const at = (index: number) => new Date(Date.now() + index);
+    const { id: companyId } = await prisma.company.create({
+      data: { country: "CA", domain: "north.example", enrichedAt: new Date() },
+    });
+    const { id: elsewhere } = await seedLead(unpaid, {
+      lead: { createdAt: at(0) },
+      person: { companyId, enrichedAt: new Date(), location: "Toronto, Canada" },
+    });
+    const { id: companyAtHome } = await repositories.company.findOrCreate({ domain: DOMAIN });
+
+    for (const index of [1, 2, 3, 4]) {
+      await seedLead(unpaid, {
+        lead: { createdAt: at(index) },
+        person: { companyId: companyAtHome, enrichedAt: new Date() },
+      });
+    }
+
+    const { id: next } = await seedLead(unpaid, { lead: { createdAt: at(5) } });
+    await seedLead(unpaid, { lead: { createdAt: at(6) } });
+
+    await enrich(elsewhere);
+
+    await expect(statusOf(elsewhere)).resolves.toBe("hidden");
+    expect(enrichJobs().map(({ leadId }) => leadId)).toEqual([next]);
+
+    sentJobs.length = 0;
+    await enrich(elsewhere);
+
+    expect(enrichJobs().map(({ leadId }) => leadId)).toEqual([next]);
+  });
+
+  it("still hides who lives elsewhere when no money is left for the company", async () => {
+    const unpaid = await seedUnpaid({
+      previewEndsAt: previewTimes.searching(),
+      targetLocations: ["Germany"],
+    });
+    const lookups = answerCompany();
+    const { id: companyId } = await repositories.company.findOrCreate({ domain: DOMAIN });
+    const { id } = await seedLead(unpaid, {
+      person: { companyId, enrichedAt: new Date(), location: "Toronto, Canada" },
+    });
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockResolvedValue(null);
+
+    await expect(enrich(id)).resolves.toBe("acknowledged");
+
+    await expect(statusOf(id)).resolves.toBe("hidden");
+    expect(lookups).toEqual([]);
+  });
+
+  it("waits for money another call holds, and hides only once it gives up", async () => {
+    const unpaid = await seedUnpaid({
+      previewEndsAt: previewTimes.searching(),
+      targetLocations: ["Germany"],
+    });
+    const { id: companyId } = await repositories.company.findOrCreate({ domain: DOMAIN });
+    const { id: leadId } = await seedLead(unpaid, {
+      person: { companyId, enrichedAt: new Date(), location: "Toronto, Canada" },
+    });
+    const { id: next } = await seedLead(unpaid);
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockResolvedValue(null);
+    vi.spyOn(repositories.providerUsage, "costOfUnpaidRun").mockResolvedValue({
+      reservedMicros: 1,
+      settledMicros: 0,
+    });
+
+    await expect(enrich(leadId)).resolves.toEqual({
+      retryAfterSeconds: previewConstants.busyRetrySeconds,
+    });
+    await expect(statusOf(leadId)).resolves.toBe("new");
+
+    await deliver({ type: "lead.enrich", leadId }, previewConstants.busyTries);
+
+    await expect(statusOf(leadId)).resolves.toBe("hidden");
+    expect(enrichJobs().map((job) => job.leadId)).toEqual([next]);
+  });
+});
+
 describe("paying after a preview that hid leads on D1 (integration)", () => {
   const { sources } = memorySource();
   const ABROAD = { enrichedAt: new Date(), location: "Toronto, Ontario, Canada" };
@@ -480,6 +564,7 @@ describe("paying after a preview that hid leads on D1 (integration)", () => {
       previewEndsAt: previewTimes.searching(),
     });
     const leadIds: string[] = [];
+    env.TREG_TOKEN = undefined;
 
     for (const domain of domains) {
       const { id: companyId } = await repositories.company.findOrCreate({ domain });
@@ -490,6 +575,7 @@ describe("paying after a preview that hid leads on D1 (integration)", () => {
     }
 
     expect(sentJobs).toEqual([]);
+    env.TREG_TOKEN = "treg-test-token";
     await subscribePaying(unpaid.organizationId);
     await prisma.product.update({ where: { id: unpaid.id }, data: { status: "building" } });
     answerModel({});
@@ -527,11 +613,11 @@ describe("paying after a preview that hid leads on D1 (integration)", () => {
     await expect(statusOf(abroad)).resolves.toBe("hidden");
     expect(drafts()).toEqual([home]);
 
-    serveWriter(writes([{ channel: "reply", text: "Acme reminds late payers for you." }]));
+    serveWriter(writes([{ channel: "reply", text: "A fixed reminder date per invoice helps." }]));
     await deliverDraft(home);
     await expect(storedLead(home)).resolves.toMatchObject({
       status: "ready",
-      messages: { reply: { text: "Acme reminds late payers for you." } },
+      messages: { reply: { text: "A fixed reminder date per invoice helps." } },
     });
   });
 

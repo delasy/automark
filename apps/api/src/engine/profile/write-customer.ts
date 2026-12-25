@@ -17,7 +17,7 @@ import { profileConstants } from "./constants.js";
 import { cleanProfileText } from "./profile-text.js";
 import { phraseKey, storedPhrase, withoutRepeats } from "./search-phrase.js";
 
-type CustomerTargets = Pick<
+export type CustomerTargets = Pick<
   Product,
   | "targetCompanySizes"
   | "targetCompanyTypes"
@@ -77,6 +77,13 @@ Fill every field from this data only:
 - "places": only when the data names or clearly implies where the customers are, else empty. A country by its common English name, such as "Germany" or "United Kingdom", or for a whole region one of: ${targetRegions.join(", ")}.
 - "company_types": the types of company its customers work for. Empty when every type fits.
 - "company_sizes": how many people work at such a company. Empty when every size fits.`;
+
+const TARGETS_QUESTION: CustomerQuestion<z.infer<typeof TargetsSchema>> = {
+  name: "customer_targets",
+  operation: "profile.targets",
+  schema: TargetsSchema,
+  systemMessage: TARGETS_MESSAGE,
+};
 
 const WORDS_MESSAGE = `You choose the words that find the next customers of a product in posts on Reddit, X and LinkedIn, and the words that mark someone who can never become one.
 
@@ -179,36 +186,45 @@ export function areTargetsWritten(product: Product): boolean {
   );
 }
 
-export async function writeTargets(product: Product): Promise<CustomerTargets> {
-  const answer = await ask(product, {
-    name: "customer_targets",
-    operation: "profile.targets",
-    schema: TargetsSchema,
-    systemMessage: TARGETS_MESSAGE,
-  });
+function cleanTargets(answer: z.infer<typeof TargetsSchema>): CustomerTargets {
   const titles = cleanPhrases(answer.titles, productLimits.targetTitles.ITEM_MAX_LENGTH);
   const places = namedIn(answer.places, targetLocations);
 
-  if (titles.length === 0) {
+  return {
+    targetTitles: titles.slice(0, MAX_TITLES),
+    targetIndustries: namedIn(answer.industries, industries),
+    targetLocations: places.slice(0, productLimits.targetLocations.MAX_ITEMS),
+    targetCompanyTypes: namedIn(answer.company_types, companyTypes),
+    targetCompanySizes: namedIn(answer.company_sizes, companySizes),
+  };
+}
+
+export async function writeTargets(product: Product): Promise<CustomerTargets> {
+  const written = cleanTargets(await ask(product, TARGETS_QUESTION));
+
+  if (written.targetTitles.length === 0) {
     throw new Error("The ideal customer has no job title");
   }
 
   return {
-    targetTitles: chosenOr(product.targetTitles, titles.slice(0, MAX_TITLES)),
-    targetIndustries: chosenOr(product.targetIndustries, namedIn(answer.industries, industries)),
-    targetLocations: chosenOr(
-      product.targetLocations,
-      places.slice(0, productLimits.targetLocations.MAX_ITEMS),
-    ),
-    targetCompanyTypes: chosenOr(
-      product.targetCompanyTypes,
-      namedIn(answer.company_types, companyTypes),
-    ),
-    targetCompanySizes: chosenOr(
-      product.targetCompanySizes,
-      namedIn(answer.company_sizes, companySizes),
-    ),
+    targetTitles: chosenOr(product.targetTitles, written.targetTitles),
+    targetIndustries: chosenOr(product.targetIndustries, written.targetIndustries),
+    targetLocations: chosenOr(product.targetLocations, written.targetLocations),
+    targetCompanyTypes: chosenOr(product.targetCompanyTypes, written.targetCompanyTypes),
+    targetCompanySizes: chosenOr(product.targetCompanySizes, written.targetCompanySizes),
   };
+}
+
+export async function draftTargets(product: Product): Promise<CustomerTargets | null> {
+  const written = cleanTargets(
+    await askOnce(product, {
+      ...TARGETS_QUESTION,
+      sendsMaxPrice: true,
+      timeoutMs: profileConstants.draftWriteMs,
+    }),
+  );
+
+  return written.targetTitles.length === 0 ? null : written;
 }
 
 export async function writeWords(product: Product): Promise<CustomerWords> {

@@ -49,7 +49,7 @@ export function LockedLeads({ organization }: Readonly<LockedLeadsProps>) {
   return (
     <AccessLockedNotice
       heading={lockedHeading(count)}
-      reason="Subscribe to see who they are and what to write to them."
+      reason="Subscribe to open them and see what to write."
     >
       <Button className="mt-5" href={routes.onboardingOrganization(id)}>
         Finish setup

@@ -9,6 +9,7 @@ import type { ComboboxGrouping } from "../combobox/ComboboxGroupedList";
 import { ComboboxMatch } from "../combobox/ComboboxMatch";
 import { ComboboxResults } from "../combobox/ComboboxResults";
 import { LabeledGroup } from "./LabeledGroup";
+import { ReadOnlyValues } from "./ReadOnlyValues";
 import { ValueChips } from "./ValueChips";
 
 const POPUP_MIN_WIDTH = 288;
@@ -23,6 +24,7 @@ interface ChoiceFieldProps<Choice extends string> {
   maxItems: number;
   onChange: (chosen: Choice[]) => void;
   options: readonly Choice[];
+  readOnly?: boolean;
   searchLabel: string;
 }
 
@@ -44,6 +46,7 @@ export function ChoiceField<Choice extends string>({
   maxItems,
   onChange,
   options,
+  readOnly = false,
   searchLabel,
 }: Readonly<ChoiceFieldProps<Choice>>) {
   const fullNoteId = useId();
@@ -75,6 +78,10 @@ export function ChoiceField<Choice extends string>({
     setNotice(`Removed ${chosen[index] ?? ""}`);
     onChange(chosen.toSpliced(index, 1));
   };
+
+  if (readOnly) {
+    return <ReadOnlyValues label={label} values={chosen.length === 0 ? [allLabel] : chosen} />;
+  }
 
   return (
     <LabeledGroup label={label}>

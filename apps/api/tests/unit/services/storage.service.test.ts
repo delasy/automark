@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { httpStatus } from "@huglead/shared/constants";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 interface CommandInput {
   Bucket: string;
@@ -15,8 +16,9 @@ class NotFoundMock extends Error {
   }
 }
 
-const { mockSend, mockEnv } = vi.hoisted(() => ({
+const { mockSend, mockSign, mockEnv } = vi.hoisted(() => ({
   mockSend: vi.fn<(command: unknown) => Promise<unknown>>(),
+  mockSign: vi.fn<() => Promise<string>>(),
   mockEnv: {
     E2E: false,
     R2_ACCOUNT_ID: "acct123",
@@ -44,11 +46,18 @@ class HeadObjectCommandMock {
   public constructor(public readonly input: CommandInput) {}
 }
 
+class ListObjectsV2CommandMock {
+  public constructor(public readonly input: unknown) {}
+}
+
+vi.mock("@aws-sdk/s3-request-presigner", () => ({ getSignedUrl: mockSign }));
+
 vi.mock("@aws-sdk/client-s3", () => ({
   S3Client: S3ClientMock,
   PutObjectCommand: PutObjectCommandMock,
   DeleteObjectCommand: DeleteObjectCommandMock,
   HeadObjectCommand: HeadObjectCommandMock,
+  ListObjectsV2Command: ListObjectsV2CommandMock,
   NotFound: NotFoundMock,
 }));
 
@@ -73,10 +82,33 @@ describe("StorageService under E2E", () => {
       undefined,
     ],
     ["deletePublicObject", (storage: Storage) => storage.deletePublicObject("k"), undefined],
+    ["deletePublicFolder", (storage: Storage) => storage.deletePublicFolder("k"), undefined],
   ])("%s answers without touching R2", async (_method, call, expected) => {
     mockEnv.E2E = true;
 
     expect(await call(new StorageService())).toBe(expected);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect(mockSign).not.toHaveBeenCalled();
+  });
+});
+
+describe("StorageService.deletePublicFolder", () => {
+  it("deletes nothing and fails when the listing is refused", async () => {
+    mockSign.mockResolvedValue("https://r2.example/listing?signature=secret");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("<Key>logos/t_1/a.png</Key>", { status: httpStatus.SERVICE_UNAVAILABLE }),
+      ),
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+
+    await expect(new StorageService().deletePublicFolder("logos/t_1")).rejects.toThrow(
+      /^Storage answered 503 to a listing$/,
+    );
     expect(mockSend).not.toHaveBeenCalled();
   });
 });

@@ -38,7 +38,16 @@ const UsageBodySchema = z.object({
 
 const ErrorBodySchema = z
   .object({
-    error: z.object({ code: z.union([z.number(), z.string()]).transform(String) }).optional(),
+    error: z
+      .object({
+        code: z.union([z.number(), z.string()]).transform(String),
+        metadata: z
+          .object({ reason: z.string().regex(/^\w{1,60}$/) })
+          .nullish()
+          .catch(null),
+      })
+      .transform(({ code, metadata }) => [code, metadata?.reason].filter(Boolean).join(" "))
+      .optional(),
   })
   .catch({});
 
@@ -131,7 +140,7 @@ export async function completeStructured<T>(
   }
 
   if (!answer.ok) {
-    throw statusError(call, answer, { code: ErrorBodySchema.parse(answer.body).error?.code });
+    throw statusError(call, answer, { code: ErrorBodySchema.parse(answer.body).error });
   }
 
   const completion = completionSchema(schema).safeParse(answer.body);

@@ -1,30 +1,38 @@
 import { settledValue } from "@huglead/async-utils";
 import { LeadStatus, type LeadWithContext, type Person, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
-import { claimOnce, releaseClaim } from "../../lib/claims.js";
+import { claimOnce, readClaim, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import { enqueue } from "../enqueue.js";
 import { COMPANY_CLAIM_MS, type CompanyLookup, lookUpCompany } from "../enrichment/company.js";
 import { findEmployee } from "../enrichment/find-employee.js";
+import { companyDomainOf, employerToAsk } from "../enrichment/lead-profile.js";
 import { type FoundPerson, lookUpPerson, type PersonDetails } from "../enrichment/people.js";
-import { competitorDomain } from "../fingerprint.js";
 import { decidedLeadsOf, learnFrom } from "../grading/rejection-lessons.js";
 import { weighLead } from "../grading/weigh-grades.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import {
   canonicalProfileUrl,
-  isCompanyKey,
   isPersonProfile,
   profileHash,
   removedProfilesOf,
   removePerson,
 } from "../person.js";
+import { previewConstants } from "../preview/constants.js";
+import { enqueuePreviewLeads } from "../preview/resume-paid-work.js";
+import {
+  BudgetRefusedError,
+  currentUnpaidRun,
+  reportBudgetRefusal,
+} from "../preview/unpaid-run.js";
 import { hideMismatch } from "../targeting/hidden-leads.js";
 import { hasTargets } from "../targeting/targets.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
+
+const ASKING = "asking";
 
 type LookupOutcome = "linked" | "paid_by_another_lead" | "removed";
 
@@ -71,11 +79,42 @@ async function skipOnVendorFailure<T>(leadId: string, run: () => Promise<T>): Pr
   }
 }
 
-function companyDomainOf({ topSignal }: LeadWithContext): string | null {
-  return competitorDomain(topSignal?.companyDomain ?? "");
+async function findEmployeeOnce(
+  lead: LeadWithContext,
+  companyDomain: string,
+): Promise<string | null> {
+  if (currentUnpaidRun() === undefined) {
+    return findEmployee(lead, companyDomain);
+  }
+
+  const claimKey = `engine:preview-employee:${lead.id}`;
+
+  if (!(await claimOnce(claimKey, previewConstants.windowMs, ASKING))) {
+    const found = await readClaim(claimKey);
+    return found === ASKING ? null : found;
+  }
+
+  let profileUrl: string | null;
+
+  try {
+    profileUrl = await findEmployee(lead, companyDomain);
+  } catch (err) {
+    await releaseClaim(claimKey);
+    throw err;
+  }
+
+  if (profileUrl !== null) {
+    await releaseClaim(claimKey);
+    await claimOnce(claimKey, previewConstants.windowMs, profileUrl);
+  }
+
+  return profileUrl;
 }
 
-async function findProfile(lead: LeadWithContext): Promise<string | null> {
+async function findProfile(
+  lead: LeadWithContext,
+  { isRepeat = false }: EngineMessageOf<"lead.enrich">,
+): Promise<string | null> {
   const { person, personKey } = lead;
 
   if (person !== null) {
@@ -86,10 +125,8 @@ async function findProfile(lead: LeadWithContext): Promise<string | null> {
     return personKey;
   }
 
-  const companyDomain = companyDomainOf(lead);
-  return companyDomain !== null && isCompanyKey(personKey)
-    ? findEmployee(lead, companyDomain)
-    : null;
+  const companyDomain = isRepeat ? null : employerToAsk(lead);
+  return companyDomain === null ? null : findEmployeeOnce(lead, companyDomain);
 }
 
 function isFresh(person: Person | null): person is Person {
@@ -193,6 +230,11 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   try {
     return await lookUpCompany(lead);
   } catch (err) {
+    if (err instanceof BudgetRefusedError && err.reason === "over_limit") {
+      await reportBudgetRefusal(err);
+      return "settled";
+    }
+
     if (!(err instanceof VendorError)) {
       throw err;
     }
@@ -202,7 +244,14 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   }
 }
 
-async function hasTargetedProduct({ productId }: LeadWithContext): Promise<boolean> {
+async function mustWaitFor(
+  lookup: CompanyLookup,
+  { productId }: LeadWithContext,
+): Promise<boolean> {
+  if (lookup !== "asked_by_another_lead") {
+    return lookup === "named_by_another_lead";
+  }
+
   const product = await repositories.product.findById(productId);
   return product !== null && hasTargets(product);
 }
@@ -226,7 +275,11 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
   const { companyWaits = 0, leadId } = message;
   const lead = await repositories.lead.findById(leadId);
 
-  if (lead === null || lead.status !== LeadStatus.new) {
+  if (lead?.status === LeadStatus.hidden && currentUnpaidRun() !== undefined) {
+    await enqueuePreviewLeads(lead.productId);
+  }
+
+  if (lead?.status !== LeadStatus.new) {
     return;
   }
 
@@ -236,7 +289,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
     return;
   }
 
-  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead));
+  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead, message));
 
   if (profileUrl !== null) {
     const [lookup] = await Promise.allSettled([
@@ -257,14 +310,15 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
 
   const lookup = await lookUpEmployer(leadId);
 
-  if (
-    lookup === "asked_by_another_lead" &&
-    companyWaits < MAX_COMPANY_WAITS &&
-    (await hasTargetedProduct(lead))
-  ) {
+  if (companyWaits < MAX_COMPANY_WAITS && (await mustWaitFor(lookup, lead))) {
     await enqueue(
       { ...message, companyWaits: companyWaits + 1 },
-      { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },
+      {
+        delaySeconds:
+          currentUnpaidRun() === undefined
+            ? PAID_BY_ANOTHER_LEAD_DELAY_SECONDS
+            : previewConstants.busyRetrySeconds,
+      },
     );
     return;
   }
@@ -273,5 +327,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
 
   if (!(await hideMismatch(leadId))) {
     await enqueue({ type: "lead.draft", leadId });
+  } else if (currentUnpaidRun() !== undefined) {
+    await enqueuePreviewLeads(lead.productId);
   }
 }

@@ -1,3 +1,4 @@
+import { Text } from "@huglead/ui";
 import {
   OnboardingTargetingStep,
   type OnboardingTargetingStepProps,
@@ -15,6 +16,7 @@ export function OnboardingSignalsStep(props: Readonly<OnboardingTargetingStepPro
       step="signals"
     >
       <SignalsField targeting={props.targeting} />
+      <Text className="-mt-3 text-dense/4.5 text-fg-muted">These start with your plan.</Text>
     </OnboardingTargetingStep>
   );
 }

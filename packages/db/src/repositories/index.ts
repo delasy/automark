@@ -74,8 +74,10 @@ export {
 } from "./lead-report.repository.js";
 export {
   LeadRepository,
+  type HiddenLead,
   type Lead,
   type LeadListInput,
+  type LeadText,
   type LeadUpdate,
   type LeadUpsert,
   type LeadWindow,
@@ -115,6 +117,7 @@ export {
   type OrganizationWithViewerAccess,
   type OrganizationWithViewerRole,
   type PreviewUseInput,
+  type UnfinishedDeletion,
 } from "./organization.repository.js";
 export { PaddleAddressRepository, type PaddleAddress } from "./paddle-address.repository.js";
 export { PersonRepository, type PersonData } from "./person.repository.js";
@@ -141,6 +144,7 @@ export {
 export { RemovedPersonRepository } from "./removed-person.repository.js";
 export {
   SignalGradeRepository,
+  type GradeCounts,
   type PendingGrade,
   type ScoredGradeWithSignal,
   type SignalGradeResult,

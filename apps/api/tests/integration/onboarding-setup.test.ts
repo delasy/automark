@@ -889,6 +889,34 @@ describe("POST /api/organizations/{organizationId}/product/keyword-suggestions (
     expect(reportedErrors()).not.toContain(RAW_VENDOR_TEXT);
   });
 
+  it("counts a call without an answer for a day, and one with an answer for ever", async () => {
+    const timeout = async () => Promise.reject(new DOMException("Timed out", "TimeoutError"));
+    answerModel({}, {}, { ideas: timeout });
+    await expect(suggest()).resolves.toEqual(UNAVAILABLE);
+    await expect(suggest()).resolves.toEqual(UNAVAILABLE);
+    await expect(suggest()).resolves.toEqual(LIMIT_REACHED);
+
+    const isUnanswered = { productId, units: 0 };
+    await prisma.providerUsage.updateMany({
+      where: isUnanswered,
+      data: { createdAt: new Date(Date.now() - time.ONE_DAY + time.ONE_MINUTE) },
+    });
+    await expect(suggest()).resolves.toEqual(LIMIT_REACHED);
+
+    await prisma.providerUsage.updateMany({
+      where: isUnanswered,
+      data: { createdAt: new Date(Date.now() - time.ONE_DAY) },
+    });
+    answerIdeas("chase a client");
+    await expect(suggest()).resolves.toMatchObject({ added: 1, status: "found" });
+
+    await prisma.providerUsage.updateMany({
+      where: { productId, units: { gt: 0 } },
+      data: { costMicros: SETUP_CAP_MICROS, createdAt: new Date(Date.now() - time.ONE_YEAR) },
+    });
+    await expect(suggest()).resolves.toEqual(LIMIT_REACHED);
+  });
+
   it("is unavailable without a key, and reports that once", async () => {
     const { OPENROUTER_API_KEY: key } = env;
     env.OPENROUTER_API_KEY = undefined;
@@ -1010,7 +1038,7 @@ describe.each([
   it("lets owners and admins of a paying organization in, at its own cost", async () => {
     await subscribe();
     await changeProduct({ onboardingStep: null });
-    await expectRefusal(organization.member);
+    await expectError(organization.member, httpStatus.FORBIDDEN, errors.FORBIDDEN);
     await expectNothingAsked();
 
     const res = await ask(askerOf(organization.admin));

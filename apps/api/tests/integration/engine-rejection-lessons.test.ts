@@ -220,9 +220,9 @@ describe("learning from rejected leads on D1 (integration)", () => {
       /\bowner\b/i.test(authorHeadline ?? ""),
     );
     expect(lowered.toSorted()).toEqual(owners.map(({ externalId }) => externalId).toSorted());
-    expect(lowered.map((id) => [before[id], scores[id]])).toEqual([
-      [86, 78],
-      [86, 78],
+    expect(lowered.map((id) => [before[id], scores[id]]).toSorted()).toEqual([
+      [74, 66],
+      [74, 66],
       [86, 78],
     ]);
   });
@@ -492,7 +492,10 @@ describe("learning from rejected leads on D1 (integration)", () => {
       lead: { topScore: 86 },
       person: { enrichedAt: NOW, location: "Braga, Portugal" },
     });
-    await prisma.signalGrade.updateMany({ where: { leadId: lead.id }, data: { fit: 80 } });
+    await prisma.signalGrade.updateMany({
+      where: { leadId: lead.id },
+      data: { fit: 80, gradedAt: NOW },
+    });
 
     await consumeEngineBatch(batchOf(delivery("enrich", { type: "lead.enrich", leadId: lead.id })));
 

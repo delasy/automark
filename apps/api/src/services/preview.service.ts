@@ -2,7 +2,12 @@ import { isOnboarding, type Product, type ProductUpdate, repositories } from "@h
 import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
 import type { EngineMessage } from "../engine/messages.js";
-import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
+import {
+  budgetDayStart,
+  isPreviewSearching,
+  previewConstants,
+  previewStartOf,
+} from "../engine/preview/constants.js";
 import {
   networkKey,
   type PersonKeys,
@@ -170,7 +175,7 @@ async function startJob(
     } catch (err) {
       await repositories.product.updateIfUnchanged(building, {
         previewEndsAt: product.previewEndsAt,
-        status: job !== "customer" && building.offer === "" ? "needs_description" : "ready",
+        status: job === "analysis" ? "needs_description" : "ready",
       });
       throw err;
     }
@@ -222,7 +227,10 @@ export class PreviewService {
         return refused("not_ready");
       }
 
-      if (product.offer !== "" && !isOnboarding(product)) {
+      const isFinished = product.offer !== "" && !isOnboarding(product);
+      const isOtherCompany = product.previewEndsAt !== null && product.url !== url;
+
+      if (isFinished || isOtherCompany) {
         return refused("not_allowed");
       }
 
@@ -251,7 +259,7 @@ export class PreviewService {
       return refused("not_allowed");
     }
 
-    if (isBuilding(product) || openPreviewOf(product) !== null) {
+    if (isBuilding(product) || isPreviewSearching(product.previewEndsAt, new Date())) {
       return refused("not_ready");
     }
 
@@ -291,7 +299,9 @@ export class PreviewService {
       return open;
     }
 
-    if (product === null || product.offer === "" || isBuilding(product)) {
+    const isDescribed = product !== null && (product.offer !== "" || product.description !== null);
+
+    if (!isDescribed || isBuilding(product)) {
       return refused("not_ready");
     }
 

@@ -7,6 +7,8 @@ import {
   type SignalGradeWithSignal,
 } from "@huglead/db";
 import { leadChannels, type LeadChannel } from "./channels.js";
+import { draftingConstants } from "./constants.js";
+import { isEditedTemplate } from "./edited-template.js";
 import type { WrittenMessages } from "./write-messages.js";
 
 export interface MessageTask extends LeadChannel {
@@ -21,6 +23,16 @@ export interface LeadDraft {
   templates: MessageTemplate[];
 }
 
+const { untemplatedMaxLength } = draftingConstants;
+
+function messageTask(channel: LeadChannel, template: MessageTask["template"]): MessageTask {
+  const maxLength = isEditedTemplate(template)
+    ? channel.maxLength
+    : Math.min(channel.maxLength, untemplatedMaxLength[channel.channel]);
+
+  return { ...channel, maxLength, template };
+}
+
 function messageTasks(lead: LeadWithContext, templates: readonly MessageTemplate[]): MessageTask[] {
   return leadChannels(lead).flatMap((channel) => {
     const template = templates.find((candidate) => candidate.channel === channel.channel);
@@ -28,7 +40,7 @@ function messageTasks(lead: LeadWithContext, templates: readonly MessageTemplate
 
     return template === undefined || written?.templateVersion === template.version
       ? []
-      : [{ ...channel, template }];
+      : [messageTask(channel, template)];
   });
 }
 
@@ -59,6 +71,11 @@ export async function saveDraft(
   { best, messages: written }: WrittenMessages,
 ): Promise<void> {
   const chosen = lead.channel === null ? best : null;
+  const messages = { ...lead.messages, ...written };
+
+  if (Object.keys(messages).length === 0) {
+    return;
+  }
 
   if (lead.status === "ready") {
     if (chosen !== null) {
@@ -69,7 +86,7 @@ export async function saveDraft(
     return;
   }
 
-  const data = { ...chosen, messages: { ...lead.messages, ...written }, status: LeadStatus.ready };
+  const data = { ...chosen, messages, status: LeadStatus.ready };
 
   if (await repositories.lead.updateIfStatus(lead.id, ["new"], data)) {
     await repositories.leadEvent.append({

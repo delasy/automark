@@ -1,6 +1,7 @@
 import { deleteOldSignals, finishRemovals } from "./engine/cleanup.js";
 import { enqueueDigests } from "./engine/digest.js";
 import { checkMonitors, dispatchDueQueries } from "./engine/dispatcher.js";
+import { sendLeadsWithoutMessage } from "./engine/leads-without-message.js";
 import { finishPaidOnboardings } from "./engine/preview/resume-paid-work.js";
 import {
   replaceDeadSearches,
@@ -10,7 +11,7 @@ import {
 import { releaseOverdueGrades } from "./engine/signals.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
-import { organizationPlanBillingService } from "./services/index.js";
+import { deletedOrganizationService, organizationPlanBillingService } from "./services/index.js";
 
 export const cronExpressions = {
   everyFiveMinutes: "*/5 * * * *",
@@ -43,8 +44,16 @@ const cronJobs: Record<string, CronJob[]> = {
       name: "engine-paid-onboardings",
       run: () => finishPaidOnboardings(),
     },
+    {
+      name: "engine-leads-without-message",
+      run: () => sendLeadsWithoutMessage(),
+    },
   ],
   [cronExpressions.everyMorning]: [
+    {
+      name: "organization-finish-deletions",
+      run: () => deletedOrganizationService.finishAll(),
+    },
     {
       name: "engine-cleanup",
       run: () => deleteOldSignals(),

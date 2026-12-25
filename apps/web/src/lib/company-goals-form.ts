@@ -1,6 +1,8 @@
 import { productLimits } from "@huglead/shared/constants";
 import { CampaignGoalSchema, MessageToneSchema, type ProductDto } from "@huglead/shared/dtos";
+import type { UpdateProductBody } from "@huglead/shared/validators";
 import * as z from "zod";
+import { changedFields } from "./changed-fields";
 import { writtenTextListSchema } from "./visible-text-list";
 
 export const CompanyGoalsFormSchema = z.object({
@@ -18,4 +20,13 @@ export function toCompanyGoalsFormValues(product: ProductDto | null): CompanyGoa
     campaignGoal: product?.campaignGoal ?? "",
     tone: product?.tone ?? "",
   };
+}
+
+export function companyGoalsChangesSchema(
+  saved: CompanyGoalsFormValues,
+): z.ZodType<UpdateProductBody, CompanyGoalsFormValues> {
+  return z
+    .custom<CompanyGoalsFormValues>()
+    .transform((typed) => changedFields(saved, typed))
+    .pipe(CompanyGoalsFormSchema.partial());
 }

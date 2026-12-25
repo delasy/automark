@@ -1,8 +1,9 @@
 "use client";
 
 import { routes } from "@huglead/shared/constants";
+import type { OrganizationDto } from "@huglead/shared/dtos";
 import { redirect, usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useOrganizations } from "../../hooks/useOrganizations";
 import { opensWithoutPlan } from "../../lib/unpaid-access";
 import { AppBootSkeleton } from "../layouts/AppBootSkeleton";
@@ -14,10 +15,26 @@ interface OrganizationGateProps {
   organizationSlug: string;
 }
 
+function useOpenedOrganization(
+  organizations: ReadonlyArray<OrganizationDto> | undefined,
+  organizationSlug: string,
+): OrganizationDto | undefined {
+  const named = organizations?.find(({ slug }) => slug === organizationSlug);
+  const [openedId, setOpenedId] = useState(named?.id);
+
+  if (named !== undefined && named.id !== openedId) {
+    setOpenedId(named.id);
+  }
+
+  const renamed = organizations?.find(({ id }) => id === openedId);
+
+  return named ?? (renamed === undefined ? undefined : { ...renamed, slug: organizationSlug });
+}
+
 export function OrganizationGate({ children, organizationSlug }: Readonly<OrganizationGateProps>) {
   const pathname = usePathname();
   const { data: organizations, isPending } = useOrganizations();
-  const organization = organizations?.find((candidate) => candidate.slug === organizationSlug);
+  const organization = useOpenedOrganization(organizations, organizationSlug);
 
   if (isPending) {
     return <AppBootSkeleton />;

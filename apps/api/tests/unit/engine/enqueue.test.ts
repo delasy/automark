@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { enqueue, enqueueAll } from "../../../src/engine/enqueue.js";
+import { enqueue, enqueueAll, enqueueTogether } from "../../../src/engine/enqueue.js";
 import type { EngineMessage } from "../../../src/engine/messages.js";
 import {
   env,
@@ -30,7 +30,7 @@ describe("enqueue", () => {
       await enqueue(message);
     }
 
-    expect(allMessages).toHaveLength(12);
+    expect(allMessages).toHaveLength(13);
     expect(sentJobs).toEqual(allMessages);
   });
 
@@ -47,6 +47,28 @@ describe("enqueue", () => {
 
     await expect(enqueue(messageOfType["query.poll"])).rejects.toThrow("queue unavailable");
     expect(sentJobs).toEqual([]);
+  });
+});
+
+describe("enqueueTogether", () => {
+  it("sends messages with their own delays at once, so that all or none are sent", async () => {
+    const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
+    const messages = [
+      { body: messageOfType["targeting.apply"] },
+      { body: messageOfType["searches.replan"], delaySeconds: 600 },
+    ];
+
+    await enqueueTogether(messages);
+
+    expect(sendBatch).toHaveBeenCalledExactlyOnceWith(messages);
+  });
+
+  it("sends nothing for an empty list", async () => {
+    const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
+
+    await enqueueTogether([]);
+
+    expect(sendBatch).not.toHaveBeenCalled();
   });
 });
 

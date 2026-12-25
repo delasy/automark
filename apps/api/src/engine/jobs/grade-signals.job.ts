@@ -124,7 +124,10 @@ async function toUpdates(
       const signal = await nameCompany(grade.signal, isLead ? company : null, findDomain);
       const filterReason = findFilterReason(signal, product, oldestPostedAt(now), scored.kind);
       const fitLoss = fitLosses.get(grade.signalId) ?? 0;
-      const weighed = { ...scored, ...weighedGrade(answer, grade.signal, fitLoss) };
+      const weighed = {
+        ...scored,
+        ...weighedGrade(answer, grade.signal, { fitLoss, gradedAt: now }),
+      };
 
       return [
         {

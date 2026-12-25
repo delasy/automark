@@ -1,5 +1,5 @@
 import { prisma, repositories } from "@huglead/db";
-import { httpStatus } from "@huglead/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import { engineConstants } from "../../src/engine/constants.js";
@@ -12,6 +12,7 @@ import {
   reserveCost,
 } from "../../src/engine/preview/unpaid-run.js";
 import { profileConstants } from "../../src/engine/profile/constants.js";
+import { redditSource } from "../../src/engine/sources/reddit.js";
 import { collectUsage, usageRecorder } from "../../src/engine/usage.js";
 import { runActor } from "../../src/engine/vendors/apify.js";
 import { contextDevClient } from "../../src/engine/vendors/context-dev.js";
@@ -22,6 +23,8 @@ import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { costRows, previewTimes, seedUnpaid } from "../helpers/preview.js";
+import { redditPost } from "../helpers/reddit-answers.js";
+import { signalQuery } from "../helpers/signal-query.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
@@ -345,6 +348,35 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
     await expect(costRows(run.productId)).resolves.toEqual([]);
   });
 
+  it("keeps the recent posts of a search when no money is left to read older ones", async () => {
+    const run = await openPreview();
+    await repositories.providerUsage.create({
+      provider: "treg",
+      operation: "preview:posts",
+      units: 1,
+      costMicros: runCapMicros - 8000,
+      productId: run.productId,
+    });
+    const recent = { posts: [redditPost("recent", { title: "Late payers" })] };
+    answerAll(() =>
+      Response.json(
+        { parsed: { success: true, data: recent } },
+        { headers: { "X-Credits-Used": "1" } },
+      ),
+    );
+
+    const answer = await inUnpaidRun(run, async () =>
+      redditSource.adapter.poll(
+        signalQuery({ spec: { type: "phrase", phrase: "late payers" } }),
+        new Date(Date.now() - time.THIRTY_DAYS),
+      ),
+    );
+
+    expect(answer).toMatchObject({ isPartial: true, signals: [{ externalId: "recent" }] });
+    expect(requests).toHaveLength(1);
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
   it("never passes fifty cents, however many calls run at once", async () => {
     const run = await openPreview();
     const reserve = async () =>
@@ -387,18 +419,22 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
 });
 
 describe("a job the budget stops, on D1 (integration)", () => {
-  const message: EngineMessage = { type: "profile.build", productId: "" };
+  type SpendingType = "profile.build" | "signals.grade";
 
   async function deliverSpending(
     productId: string,
     maxCostMicros: number | undefined,
-    attempts = 1,
+    { attempts = 1, type = "signals.grade" }: { attempts?: number; type?: SpendingType } = {},
   ) {
+    const spend = async () => async () => {
+      await reserveCost({ maxCostMicros, operation: "posts", provider: "treg" });
+    };
+    const message: EngineMessage =
+      type === "signals.grade" ? { type, productId, signalIds: ["s_1"] } : { type, productId };
     outcomes.clear();
-    await consumeEngineBatch(batchOf(delivery("job", { ...message, productId }, attempts)), {
-      "profile.build": async () => async () => {
-        await reserveCost({ maxCostMicros, operation: "posts", provider: "treg" });
-      },
+    await consumeEngineBatch(batchOf(delivery("job", message, attempts)), {
+      "profile.build": spend,
+      "signals.grade": spend,
     });
 
     return outcomes.get("job");
@@ -413,10 +449,18 @@ describe("a job the budget stops, on D1 (integration)", () => {
     });
     expect(mockReportMessage).not.toHaveBeenCalled();
 
-    await expect(deliverSpending(productId, 1, previewConstants.busyTries)).resolves.toBe(
+    const { busyTries: attempts } = previewConstants;
+    await expect(deliverSpending(productId, 1, { attempts })).resolves.toBe("acknowledged");
+    expect(mockReportMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("never repeats a build, which has given its product back by then", async () => {
+    const { productId } = await openPreview();
+    await deliverSpending(productId, runCapMicros);
+
+    await expect(deliverSpending(productId, 1, { type: "profile.build" })).resolves.toBe(
       "acknowledged",
     );
-    expect(mockReportMessage).toHaveBeenCalledTimes(1);
   });
 
   it("is not tried again once the money is spent, and is reported once a day", async () => {

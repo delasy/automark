@@ -4,7 +4,7 @@ import {
   type Product,
   repositories,
 } from "@huglead/db";
-import { isMissingKey, reportMissingKey } from "../engine/missing-key.js";
+import { hasUsableKey, reportMissingKey } from "../engine/missing-key.js";
 import { previewConstants } from "../engine/preview/constants.js";
 import { countForToday, type DailyCount, giveBackHits } from "../engine/preview/daily-counts.js";
 import {
@@ -36,7 +36,7 @@ export interface Setup {
 interface VendorQuestion<Answer> {
   ask: () => Promise<Answer>;
   name: DailyCount;
-  secret: VendorSecret;
+  secrets: readonly VendorSecret[];
 }
 
 export interface SetupRefusal<Reason extends string> {
@@ -59,10 +59,11 @@ export async function findSetup({
   }
 
   if (access.subscription === null) {
-    const { countedSince: since } = previewConstants;
+    const { countedSince: since, unansweredSetupMs } = previewConstants;
+    const unansweredSince = new Date(Date.now() - unansweredSetupMs);
 
     return isOrganizationOwner(viewerRole) && product.onboardingStep !== null
-      ? { product, run: { kind: "setup", productId: product.id, since } }
+      ? { product, run: { kind: "setup", productId: product.id, since, unansweredSince } }
       : null;
   }
 
@@ -73,8 +74,15 @@ export async function findSetup({
 export async function askVendor<Answer>(
   request: SetupRequest,
   { product: { id: productId }, run }: Setup,
-  { ask, name, secret }: VendorQuestion<Answer>,
+  { ask, name, secrets }: VendorQuestion<Answer>,
 ): Promise<VendorOutcome<Answer>> {
+  const missing = secrets.find((secret) => !hasUsableKey(secret));
+
+  if (missing !== undefined) {
+    runInBackground(reportMissingKey(missing), { phase: "engine_missing_key", productId });
+    return { reason: "unavailable", status: "refused" };
+  }
+
   const hits = await countForToday(name, request);
 
   if (hits === null) {
@@ -88,12 +96,6 @@ export async function askVendor<Answer>(
       await giveBackHits(hits);
       runInBackground(reportBudgetRefusal(err), { phase: "engine_unpaid_limit", productId });
       return { reason: "limit_reached", status: "refused" };
-    }
-
-    if (isMissingKey(err)) {
-      await giveBackHits(hits);
-      runInBackground(reportMissingKey(secret), { phase: "engine_missing_key", productId });
-      return { reason: "unavailable", status: "refused" };
     }
 
     if (err instanceof VendorError) {

@@ -1243,6 +1243,20 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
     await expect(stored()).resolves.toEqual(before);
   });
 
+  it("opens the profile again after a preview, but not while the preview is planned", async () => {
+    const { searchMs, windowMs } = previewConstants;
+    const previewEndsAt = new Date(Date.now() + windowMs);
+    const id = await seedProduct({ previewEndsAt, status: "building" });
+    await expectError(await post(MANUAL, {}), httpStatus.CONFLICT, errors.CONFLICT);
+
+    await prisma.product.update({
+      where: { id },
+      data: { previewEndsAt: new Date(Date.now() + windowMs - searchMs) },
+    });
+
+    await expect(startByHand()).resolves.toMatchObject({ preview: "started", status: "ready" });
+  });
+
   it("gives up when the product keeps changing", async () => {
     await seedProduct();
     vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValue(null);
@@ -1335,11 +1349,23 @@ describe("saving the profile during onboarding (integration)", () => {
   it("lets a better description start the build that a paid profile still waits for", async () => {
     await seedProduct({ offer: "", onboardingStep: "payment", status: "needs_description" });
     await subscribePaying(organization.organizationId);
+    answerScrape(acmePage);
+    answerModel({ ...acmeProfile, competitors: [] });
+    const described = { name: "Renamed", description: "Pays invoices early" };
 
-    await expect(
-      save({ name: "Renamed", description: "Pays invoices early" }),
-    ).resolves.toMatchObject({ onboardingStep: "payment", status: "ready" });
+    await expect(save(described)).resolves.toMatchObject({
+      onboardingStep: "payment",
+      status: "building",
+    });
     await expect(storedOrganization()).resolves.toMatchObject({ name: "Roster Organization" });
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+    await expect(stored()).resolves.toMatchObject({
+      ...described,
+      offer: acmeProfile.offer,
+      onboardingStep: null,
+      status: "ready",
+    });
   });
 
   it("stores goals, the voice of the tone and the accounts in one form", async () => {

@@ -3,17 +3,20 @@ import type {
   OrganizationRole,
   OrganizationWithViewerAccess,
   OrganizationWithViewerRole,
+  Product,
 } from "@huglead/db";
 import { errors, httpStatus } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
   type OrganizationDto,
   type ProductAnalysisDto,
+  type ProductDto,
   toOrganizationDto,
   toProductDto,
 } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
+import { shownStatus } from "../engine/profile/build-stalled.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
 import {
   organizationNeedsOnboarding,
@@ -70,6 +73,11 @@ export const organizationUnpaidResponse = {
   description: "The organization has no active subscription",
 } as const;
 
+export const organizationLeadLockedResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "The organization has no active subscription, and the lead is not in its preview",
+} as const;
+
 export const organizationAdminOnlyResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "Caller is not an organization owner or admin",
@@ -88,11 +96,15 @@ export function withLoggedRefusal<T extends { reason?: string; status: string }>
   return outcome;
 }
 
+export function toViewerProductDto(product: Product): ProductDto {
+  return toProductDto({ ...product, status: shownStatus(product) });
+}
+
 export function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
   withLoggedRefusal(outcome);
 
   return outcome.status === "started"
-    ? { status: outcome.status, product: toProductDto(outcome.product) }
+    ? { status: outcome.status, product: toViewerProductDto(outcome.product) }
     : outcome;
 }
 
