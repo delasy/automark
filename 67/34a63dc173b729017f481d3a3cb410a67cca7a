@@ -1,0 +1,253 @@
+apps/web/src/components/organizations/profile/CompanyProfileForm.tsx
+  s_c8ce0f90135e56::t_7ea91186deb582 55
+  s_c8ce0f90135e56::t_89b4775ece622f 85
+apps/web/src/components/organizations/OnboardingWebsiteIssue.tsx
+  s_c8ce0f90135e56::t_1f2b15e08837e5 1,39
+  s_c8ce0f90135e56::t_6163cfb255a7ff 4,35-37
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_5e48bc440671eb 47-48,57-58
+apps/web/src/components/forms/ChipField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 16,28,42,107-109
+  s_c8ce0f90135e56::t_d8b1cda19d872b 110
+apps/web/src/components/shell/SidebarSettingsNav.tsx
+  s_c8ce0f90135e56::t_5e48bc440671eb 5,10-11,36,41-42
+apps/web/src/lib/targeting-draft.ts
+  s_c8ce0f90135e56::t_6119851bbb4da5 49,186-214
+  s_c8ce0f90135e56::t_7d5af516d364d8 36-37,69
+  s_c8ce0f90135e56::t_3f89d7966d7081 14,20-23,83-86,147-152,215-229
+  s_c8ce0f90135e56::t_ff9038de7d2298 153,230
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_51d7603a321613 888,890-892,900-903,915-923
+  s_c8ce0f90135e56::t_5beff1e36ce0e2 924
+apps/web/src/components/organizations/targeting/CompetitorsField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 5,36,45,100-102,106
+  s_c8ce0f90135e56::t_94cf32902e8437 24,31,76
+apps/web/src/components/organizations/targeting/TargetLocationsField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 31
+apps/web/tests/unit/targeting-effects.test.ts
+  s_c8ce0f90135e56::t_651c579128cfcb 102-104
+  s_c8ce0f90135e56::t_c9cbdc2692a048 31-32,37-39,98,113-115,118-123,125-140
+  s_c8ce0f90135e56::t_0d8d41e38a627c 1-30,33-36,40-97,99-101,105-112,116-117,124,141-142
+apps/web/src/components/organizations/profile/ProfileDraftPanel.tsx
+  s_c8ce0f90135e56::t_89b4775ece622f 14,24,75
+  s_c8ce0f90135e56::t_94cf32902e8437 10,57,59-60
+  s_c8ce0f90135e56::t_7d5af516d364d8 5,9,47,58,81
+apps/api/src/routes/organization-product-get.route.ts
+  s_c8ce0f90135e56::t_5b3bae793cdd23 18
+  s_c8ce0f90135e56::t_7ea91186deb582 49
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_bd4e10b454394a 45
+apps/web/src/components/organizations/targeting/SignalsPage.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-13
+apps/web/src/components/organizations/targeting/CompetitorsPage.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-13
+apps/web/src/components/organizations/targeting/SignalsForm.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-8,10-13,15-19,21-27,29-30,32,34-35
+  s_c8ce0f90135e56::t_6119851bbb4da5 9,20,33
+  s_c8ce0f90135e56::t_94cf32902e8437 14,28,31
+apps/web/src/components/organizations/targeting/CompetitorsSkeleton.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-15
+apps/web/src/components/organizations/targeting/TargetingSuggestionPanel.tsx
+  s_c8ce0f90135e56::t_89b4775ece622f 19,28,69
+  s_c8ce0f90135e56::t_da590e63c80678 1-11,13-18,20-27,29-36,38,41-68,70-90
+  s_c8ce0f90135e56::t_94cf32902e8437 12,37,39-40
+apps/web/src/hooks/useTargetingDraft.ts
+  s_c8ce0f90135e56::t_6119851bbb4da5 12,15,17,47,49,101,113,115
+  s_c8ce0f90135e56::t_33f087bdb7da8e 63-64,68-70
+  s_c8ce0f90135e56::t_3f89d7966d7081 16,28,41-42,54,65-67,104-105
+apps/web/src/hooks/useTargetingSettings.ts
+  s_c8ce0f90135e56::t_da590e63c80678 1-2,4-12,15,19-56,58-62
+  s_c8ce0f90135e56::t_33f087bdb7da8e 3,13-14,16-18
+  s_c8ce0f90135e56::t_94cf32902e8437 57
+apps/web/src/components/forms/ReadOnlyValues.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-33
+apps/web/src/components/organizations/targeting/TargetCompanyTypesField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 17
+apps/web/src/components/organizations/targeting/TargetingPage.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-3,5-9,11-13
+  s_c8ce0f90135e56::t_6119851bbb4da5 4,10
+apps/web/src/lib/buying-moments.ts
+  s_c8ce0f90135e56::t_6f19bf12ca9a2a 37-38
+  s_c8ce0f90135e56::t_3f89d7966d7081 24,28-29,33
+  s_c8ce0f90135e56::t_5e48bc440671eb 19-23,25-26
+apps/api/tests/integration/organization-product-drafts.test.ts
+  s_c8ce0f90135e56::t_33f087bdb7da8e 271
+  s_c8ce0f90135e56::t_51d7603a321613 13,89-92,173-191,252-270,272,294-299,310-354,462-468,511,515
+  s_c8ce0f90135e56::t_327fa50949cff3 273
+apps/api/src/engine/profile/draft-profile.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 13,23
+apps/web/src/components/forms/ToggleField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 7,16,26,30-33
+  s_c8ce0f90135e56::t_d0a59d9d256d17 34
+apps/web/tests/unit/onboarding-targeting-steps.test.ts
+  s_c8ce0f90135e56::t_0d8d41e38a627c 136-138,144,154
+  s_c8ce0f90135e56::t_4fc2de24b3273b 191
+apps/web/tests/support/organization-product.ts
+  s_c8ce0f90135e56::t_bd4e10b454394a 2,19-27
+  s_c8ce0f90135e56::t_70731547babd0f 28
+apps/web/src/components/organizations/product/DraftNote.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-39
+apps/web/src/components/organizations/targeting/SignalsSkeleton.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-17
+apps/api/src/services/company-search.service.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 67
+apps/web/src/components/organizations/targeting/TargetingSkeleton.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-22
+apps/api/tests/integration/engine-tools.test.ts
+  s_c8ce0f90135e56::t_33f087bdb7da8e 5
+  s_c8ce0f90135e56::t_99e746d28663af 140-151
+apps/web/src/lib/settings-sections.ts
+  s_c8ce0f90135e56::t_5e48bc440671eb 8,74-91
+  s_c8ce0f90135e56::t_6f19bf12ca9a2a 9
+apps/web/src/lib/targeting-effects.ts
+  s_c8ce0f90135e56::t_127ed19af16739 141-143
+  s_c8ce0f90135e56::t_94cf32902e8437 16-21,82,99-100,106-124,131-140
+  s_c8ce0f90135e56::t_f67379f0e96f58 3,6,14-15,33-34,37-41,44-60,64,67-68,71-75,79,81,83-86,90,92-98,101-105,125-130
+  s_c8ce0f90135e56::t_3f89d7966d7081 1-2,4-5,7-13,22-32,35-36,42-43,61-63,65-66,69-70,76-78,80,87-89,91,144
+apps/web/src/components/organizations/OnboardingSignalsStep.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 1,19
+apps/web/src/components/organizations/targeting/TargetIndustriesField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 19
+apps/web/src/components/organizations/targeting/TargetingFormFrame.tsx
+  s_c8ce0f90135e56::t_6119851bbb4da5 1-35
+README.md
+  s_c8ce0f90135e56::t_3f89d7966d7081 5
+apps/web/src/components/organizations/targeting/TargetingEffects.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-18
+apps/web/tests/unit/settings-sections.test.ts
+  s_c8ce0f90135e56::t_0d8d41e38a627c 23-26
+apps/web/src/components/organizations/targeting/SingleFieldSection.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 1-22
+apps/web/src/hooks/useUpdateProduct.ts
+  s_c8ce0f90135e56::t_2febbc06b730ae 29
+apps/api/tests/integration/engine-month.test.ts
+  s_c8ce0f90135e56::t_278eabc0f353e8 92
+apps/api/src/routes/organization-product-keyword-suggestions.route.ts
+  s_c8ce0f90135e56::t_5b3bae793cdd23 15,46-48
+  s_c8ce0f90135e56::t_7ea91186deb582 4
+apps/web/src/components/organizations/product/DraftUndoNote.tsx
+  s_c8ce0f90135e56::t_94cf32902e8437 1-31
+apps/api/src/routes/organization-product-manual.route.ts
+  s_c8ce0f90135e56::t_5b3bae793cdd23 14
+  s_c8ce0f90135e56::t_7ea91186deb582 4,55
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 5,85
+apps/web/src/components/organizations/targeting/TargetingPageForm.tsx
+  s_c8ce0f90135e56::t_6f19bf12ca9a2a 70-73
+  s_c8ce0f90135e56::t_89b4775ece622f 54
+  s_c8ce0f90135e56::t_6119851bbb4da5 1-30,32-36,38-53,55-69,74-86
+  s_c8ce0f90135e56::t_7dbe4718da058a 31,37
+apps/web/src/components/forms/ChoiceField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 12,27,49,82-84
+  s_c8ce0f90135e56::t_8dd8c2d4bda11f 85
+apps/web/src/components/organizations/targeting/KeywordSuggestions.tsx
+  s_c8ce0f90135e56::t_4fc2de24b3273b 38
+  s_c8ce0f90135e56::t_7d5af516d364d8 11,18
+apps/web/src/components/organizations/UnpaidOrganizationLinks.tsx
+  s_c8ce0f90135e56::t_6163cfb255a7ff 1-30
+apps/api/src/services/product-draft.service.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 4,7,22,28,38-40,47,69-72,81
+apps/web/tests/unit/company-profile-settings.test.ts
+  s_c8ce0f90135e56::t_89b4775ece622f 201
+  s_c8ce0f90135e56::t_99e746d28663af 189-200,202-215
+apps/web/src/hooks/useTargetingSuggestion.ts
+  s_c8ce0f90135e56::t_da590e63c80678 1-24
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 94-97,102
+  s_c8ce0f90135e56::t_5b3bae793cdd23 6,13,19
+apps/web/src/lib/targeting-summary.ts
+  s_c8ce0f90135e56::t_3f89d7966d7081 2,5
+apps/web/tests/unit/keyword-ideas.test.ts
+  s_c8ce0f90135e56::t_49c098f8833c7b 4,27-39
+  s_c8ce0f90135e56::t_394aebe5622ebe 40-42
+apps/api/src/services/setup-request.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 7,39,76,78-84
+apps/web/tests/organization-settings.spec.ts
+  s_c8ce0f90135e56::t_95341597efff7a 768
+  s_c8ce0f90135e56::t_bd4e10b454394a 1,18,22,156-158,545-552,555-617,619-632,863-871
+  s_c8ce0f90135e56::t_6163cfb255a7ff 618,771-775
+  s_c8ce0f90135e56::t_cdbeec75bcf42f 502-505,553-554,818-821,873
+  s_c8ce0f90135e56::t_e54e53a47bae22 872
+apps/web/src/components/organizations/targeting/ExclusionsField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 10,22
+apps/web/src/components/organizations/targeting/TargetCompanySizesField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 24
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_5b3bae793cdd23 91-93
+  s_c8ce0f90135e56::t_7ea91186deb582 36,39-41,78-79,88-89,97,129,139-142,148
+  s_c8ce0f90135e56::t_1810241867c7c9 90
+apps/web/src/components/organizations/targeting/SignalsField.tsx
+  s_c8ce0f90135e56::t_da590e63c80678 3,15-16,23-25,29-41,43-52
+  s_c8ce0f90135e56::t_83a174505ca178 28
+apps/api/src/engine/profile/read-site.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 2,12,14,18-22,40-43,46,70-74
+apps/api/src/engine/profile/build-stalled.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 1,11-12
+  s_c8ce0f90135e56::t_ca6370e1037dfb 13-14
+apps/web/src/components/organizations/targeting/KeywordsField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 7,19,36,42
+  s_c8ce0f90135e56::t_94cf32902e8437 13,22,40,43
+apps/web/src/components/organizations/product/ProductSettingsForm.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 43-45
+apps/web/src/components/organizations/targeting/TargetTitlesField.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 10,22
+apps/web/src/hooks/useProductForm.ts
+  s_c8ce0f90135e56::t_7d5af516d364d8 36,86
+apps/web/tests/unit/targeting-suggestion.test.ts
+  s_c8ce0f90135e56::t_0d8d41e38a627c 1-51
+apps/api/src/engine/missing-key.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 2,7,13-15
+  s_c8ce0f90135e56::t_1d750242316c28 16-17
+apps/web/src/components/organizations/targeting/CompetitorsForm.tsx
+  s_c8ce0f90135e56::t_6119851bbb4da5 7,18,34
+  s_c8ce0f90135e56::t_94cf32902e8437 12,14-15,20-24,28,31
+  s_c8ce0f90135e56::t_da590e63c80678 1-6,8-11,13,16-17,19,25-27,29-30,32-33,35-36
+apps/web/src/lib/targeting-suggestion.ts
+  s_c8ce0f90135e56::t_f67379f0e96f58 1
+  s_c8ce0f90135e56::t_da590e63c80678 2-50
+apps/web/src/app/(organization)/[organizationSlug]/settings/[section]/page.tsx
+  s_c8ce0f90135e56::t_5e48bc440671eb 5-7,10,13-14
+apps/web/src/lib/keyword-ideas.ts
+  s_c8ce0f90135e56::t_7d5af516d364d8 2,25-28
+  s_c8ce0f90135e56::t_250ca95b6e1882 29-30
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 66
+  s_c8ce0f90135e56::t_5b3bae793cdd23 4,15
+apps/web/src/components/organizations/OnboardingKeywordsStep.tsx
+  s_c8ce0f90135e56::t_94cf32902e8437 14
+apps/api/src/engine/vendors/vendor-request.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 53-61,69-72,75-78
+apps/web/tests/unit/targeting-draft.test.ts
+  s_c8ce0f90135e56::t_0d8d41e38a627c 6,11,14-16,200-262
+  s_c8ce0f90135e56::t_06ad32912de294 263
+apps/api/src/services/keyword-ideas.service.ts
+  s_c8ce0f90135e56::t_7ea91186deb582 53
+apps/web/src/components/organizations/targeting/CompetitorList.tsx
+  s_c8ce0f90135e56::t_7d5af516d364d8 11,18,46-57
+apps/web/tests/unit/targeting-settings.test.ts
+  s_c8ce0f90135e56::t_c9cbdc2692a048 76,82,91,377-417,422,426,429,431,437-439
+  s_c8ce0f90135e56::t_7dbe4718da058a 280-285,287-292
+  s_c8ce0f90135e56::t_89b4775ece622f 251-264,286
+  s_c8ce0f90135e56::t_6f19bf12ca9a2a 361,447,454-458
+  s_c8ce0f90135e56::t_651c579128cfcb 169,418-421,423-425,427-428,430,432-436,440
+  s_c8ce0f90135e56::t_51034cda2c3991 124-135,146-149,186-187,191-192,234-235,242-243,276
+  s_c8ce0f90135e56::t_49c098f8833c7b 1-75,77-81,83-90,92-123,136-145,150-168,170-185,188-190,193-233,236-241,244-250,265-275,277-279,293-360,362-376,441-446,448-453,459-478
+apps/web/src/components/organizations/targeting/CompanySearchField.tsx
+  s_c8ce0f90135e56::t_94cf32902e8437 14,30,47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6734a63dc173b729017f481d3a3cb410a67cca7a",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
