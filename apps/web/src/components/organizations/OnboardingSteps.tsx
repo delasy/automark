@@ -5,6 +5,7 @@ import type { OnboardingStep } from "@huglead/shared/constants";
 import type { BillingAddressDto, OrganizationDto, ProductDto } from "@huglead/shared/dtos";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { useStopCustomer } from "../../hooks/useCustomerJob";
 import { useFillsInCustomer } from "../../hooks/useFillsInCustomer";
 import { useKeywordIdeas } from "../../hooks/useKeywordIdeas";
@@ -12,6 +13,7 @@ import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStep } from "../../hooks/useOnboardingStep";
 import { useStartPreview } from "../../hooks/useStartPreview";
 import { useTargetingDraft } from "../../hooks/useTargetingDraft";
+import { getErrorMessage } from "../../lib/api-response";
 import {
   CompanyGoalsFormSchema,
   toCompanyGoalsFormValues,
@@ -107,14 +109,30 @@ export function OnboardingSteps({
 
   const handleNext = () => goTo(stepAfter(step, facts));
 
+  const handleNoPreview = () => {
+    const next = stepAfter("leads", facts);
+    setRefusedOn(next);
+    goTo(next);
+  };
+
   const handleStartPreview = () => {
     startPreview(undefined, {
+      onError: (err) => {
+        if (step === "review") {
+          handleNoPreview();
+        } else {
+          toast.error(getErrorMessage(err, "Couldn't start the search. Please try again."));
+        }
+      },
       onSuccess: ({ status }) => {
-        const next = status === "started" ? "leads" : stepAfter("leads", facts);
-        setRefusedOn(status === "started" ? null : next);
+        if (status === "refused") {
+          handleNoPreview();
+        } else {
+          setRefusedOn(null);
 
-        if (next !== step) {
-          goTo(next);
+          if (step !== "leads") {
+            goTo("leads");
+          }
         }
       },
     });
@@ -213,7 +231,7 @@ export function OnboardingSteps({
       return (
         <OnboardingLeadsStep
           isStarting={isStartingPreview}
-          onBack={handleBack}
+          onBack={previous === null ? null : handleBack}
           onContinue={handleNext}
           onRetry={handleStartPreview}
           organizationId={organizationId}

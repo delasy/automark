@@ -234,6 +234,54 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     expect(lookups).toHaveLength(1);
   });
 
+  it("asks once in a preview who works at a company, also when the lookup fails or repeats", async () => {
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedLead(
+      { companyDomain: "orbit.example", companyName: "Orbit", parentUrl: PAGE },
+      unpaid,
+      "hiring",
+    );
+    const profileUrl = "https://linkedin.com/in/robin";
+    const searches: Request[] = [];
+    routeFetch(EMPLOYEES_URL, async (request) => {
+      searches.push(request);
+      await expect(enrich(lead)).resolves.toBe("acknowledged");
+      return Response.json({
+        results: [{ name: "Robin Orbit", profiles: [profileUrl], role: { title: "Owner" } }],
+      });
+    });
+    answerCompany();
+    answerFetch(PERSON_URL, () => new Response("", { status: httpStatus.SERVICE_UNAVAILABLE }));
+
+    await expect(enrich(lead)).resolves.toMatchObject({ retryAfterSeconds: expect.any(Number) });
+    answerPerson(null);
+    await enrich(lead, 2);
+
+    expect(searches).toHaveLength(1);
+    await expect(repositories.lead.findById(lead.id)).resolves.toMatchObject({
+      person: { profileUrl },
+    });
+  });
+
+  it("asks again in a preview who works at a company when the search itself failed", async () => {
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedLead(
+      { companyDomain: "orbit.example", companyName: "Orbit", parentUrl: PAGE },
+      unpaid,
+      "hiring",
+    );
+    const searches = answerFetch(
+      EMPLOYEES_URL,
+      () => new Response("", { status: httpStatus.SERVICE_UNAVAILABLE }),
+    );
+    answerCompany();
+
+    await enrich(lead);
+    await enrich(lead, 2);
+
+    expect(searches).toHaveLength(2);
+  });
+
   it("looks no company up when the money of the preview is spent, and keeps the lead", async () => {
     answerPerson({ name: "Orbit", domain: "orbit.example" });
     const lookups = answerCompany();

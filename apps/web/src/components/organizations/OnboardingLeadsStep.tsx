@@ -23,7 +23,7 @@ import { OnboardingStepShell } from "./OnboardingStepShell";
 
 interface OnboardingLeadsStepProps {
   isStarting: boolean;
-  onBack: () => void;
+  onBack: (() => void) | null;
   onContinue: () => void;
   onRetry: () => void;
   organizationId: string;
@@ -54,7 +54,7 @@ const COPY: Readonly<Record<PreviewOutcome, StepCopy>> = {
     heading: "No leads yet",
   },
   searching: {
-    description: "This takes up to three minutes. Each person shows up here once we find them.",
+    description: "Each person shows up here once we find them.",
     heading: "Looking for your first leads",
   },
 };
@@ -137,7 +137,7 @@ export function OnboardingLeadsStep({
 
   return (
     <OnboardingStepShell
-      back={outcome === "none" ? undefined : { label: "Back", onClick: onBack }}
+      back={onBack === null || outcome === "none" ? undefined : { label: "Back", onClick: onBack }}
       description={<span role="status">{description}</span>}
       heading={heading}
       progress={progress}
@@ -168,7 +168,7 @@ export function OnboardingLeadsStep({
           >
             Continue to payment
           </Button>
-          {outcome === "none" ? (
+          {outcome === "none" && onBack !== null ? (
             <Button className="w-full" color="neutral" onClick={onBack} size="lg" variant="outline">
               Change who we look for
             </Button>

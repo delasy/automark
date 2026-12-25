@@ -3,8 +3,7 @@
 import { queryKeys } from "@huglead/shared/constants";
 import type { LeadPreviewStartDto, ProductDto } from "@huglead/shared/dtos";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { getErrorMessage, unwrapJson } from "../lib/api-response";
+import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
 export function useStartPreview(organizationId: string) {
@@ -23,8 +22,10 @@ export function useStartPreview(organizationId: string) {
 
       return body.data;
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err, "Something went wrong. Please try again."));
+    onError: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.organizationProduct(organizationId),
+      });
     },
     onSuccess: async ({ status }) => {
       if (status === "refused") {

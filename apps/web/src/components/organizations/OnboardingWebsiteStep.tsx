@@ -127,7 +127,7 @@ export function OnboardingWebsiteStep({
           {isFixed || (hasProfile && website !== "" && !isUnchanged) ? (
             <Text className="text-dense/4.5 text-fg-muted">
               {isFixed
-                ? "Your leads were found for this website. To use another one, start a new organization."
+                ? "The website can't be changed once we've looked for leads."
                 : "Analyzing another website replaces your company profile."}
             </Text>
           ) : null}

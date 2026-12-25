@@ -493,14 +493,19 @@ describe("LeadRepository reads on D1", () => {
     expect(first[0]?.topSignal).toMatchObject({ id: "s_1" });
   });
 
-  it("says when a product's latest lead was hidden", async () => {
+  it("lists when each lead of a product was found and hidden, the first found first", async () => {
     const at = (hour: number) => new Date(LONG_AGO.getTime() + hour);
-    await seedOwnLead("l_first", { status: "hidden", statusChangedAt: at(1) });
-    await seedOwnLead("l_last", { status: "hidden", statusChangedAt: at(2) });
-    await seedOwnLead("l_new", { statusChangedAt: at(3) });
+    const second = { createdAt: at(2), statusChangedAt: at(3) };
+    const first = { createdAt: at(1), statusChangedAt: at(4) };
+    await seedOwnLead("l_second", { ...second, status: "hidden" });
+    await seedOwnLead("l_first", { ...first, status: "hidden" });
+    await seedOwnLead("l_new", { createdAt: at(1) });
 
-    await expect(leads().lastHiddenAt("p_1")).resolves.toEqual(at(2));
-    await expect(leads().lastHiddenAt("p_2")).resolves.toBeNull();
+    await expect(leads().listHidden("p_1")).resolves.toEqual([
+      { ...first, id: "l_first" },
+      { ...second, id: "l_second" },
+    ]);
+    await expect(leads().listHidden("p_2")).resolves.toEqual([]);
   });
 
   it("counts a product's leads without the rejected, the hidden and those found by engagement", async () => {

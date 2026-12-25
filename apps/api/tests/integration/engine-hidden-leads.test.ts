@@ -9,6 +9,7 @@ import { applyTargetingJob } from "../../src/engine/jobs/apply-targeting.job.js"
 import { buildProfileJob } from "../../src/engine/jobs/build-profile.job.js";
 import type { EngineMessage, EngineMessageOf } from "../../src/engine/messages.js";
 import { profileHash } from "../../src/engine/person.js";
+import { previewConstants } from "../../src/engine/preview/constants.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
@@ -104,9 +105,12 @@ async function seedHidden(company: Partial<Prisma.CompanyUncheckedCreateInput>, 
   });
 }
 
-async function deliver(message: EngineMessage): Promise<ReturnType<typeof outcomes.get>> {
+async function deliver(
+  message: EngineMessage,
+  attempts = 1,
+): Promise<ReturnType<typeof outcomes.get>> {
   const id = randomUUID();
-  await consumeEngineBatch(batchOf(delivery(id, message)));
+  await consumeEngineBatch(batchOf(delivery(id, message, attempts)));
 
   return outcomes.get(id);
 }
@@ -519,6 +523,33 @@ describe("hiding a lead during a preview on D1 (integration)", () => {
 
     await expect(statusOf(id)).resolves.toBe("hidden");
     expect(lookups).toEqual([]);
+  });
+
+  it("waits for money another call holds, and hides only once it gives up", async () => {
+    const unpaid = await seedUnpaid({
+      previewEndsAt: previewTimes.searching(),
+      targetLocations: ["Germany"],
+    });
+    const { id: companyId } = await repositories.company.findOrCreate({ domain: DOMAIN });
+    const { id: leadId } = await seedLead(unpaid, {
+      person: { companyId, enrichedAt: new Date(), location: "Toronto, Canada" },
+    });
+    const { id: next } = await seedLead(unpaid);
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockResolvedValue(null);
+    vi.spyOn(repositories.providerUsage, "costOfUnpaidRun").mockResolvedValue({
+      reservedMicros: 1,
+      settledMicros: 0,
+    });
+
+    await expect(enrich(leadId)).resolves.toEqual({
+      retryAfterSeconds: previewConstants.busyRetrySeconds,
+    });
+    await expect(statusOf(leadId)).resolves.toBe("new");
+
+    await deliver({ type: "lead.enrich", leadId }, previewConstants.busyTries);
+
+    await expect(statusOf(leadId)).resolves.toBe("hidden");
+    expect(enrichJobs().map((job) => job.leadId)).toEqual([next]);
   });
 });
 

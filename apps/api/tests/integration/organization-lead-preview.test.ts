@@ -224,7 +224,7 @@ describe("reading a preview (integration)", () => {
     const product = await seedProduct({ previewEndsAt: previewTimes.searched() });
     await seedSearch(product, new Date());
     const [lead] = await seedFound(product, 1, {
-      lead: { createdAt: new Date() },
+      lead: { createdAt: new Date(), personKey: "https://linkedin.com/in/robin" },
       person: undefined,
     });
 
@@ -239,19 +239,66 @@ describe("reading a preview (integration)", () => {
     await expect(read()).resolves.toMatchObject({ leads: [{ id: lead?.id }], status: "done" });
   });
 
-  it("waits as long for the person who takes the place of a hidden one", async () => {
+  it("shows a person nobody can look up at once", async () => {
     const product = await seedProduct({ previewEndsAt: previewTimes.searched() });
     await seedSearch(product, new Date());
-    const [next] = await seedFound(product, 1, { person: undefined });
+    const [lead] = await seedFound(product, 1, {
+      lead: { createdAt: new Date() },
+      person: undefined,
+    });
+    await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
+
+    await expect(read()).resolves.toMatchObject({ leads: [{ id: lead?.id }], status: "done" });
+  });
+
+  it("waits as long for who takes the place of a hidden lead, and keeps showing the others", async () => {
+    const product = await seedProduct({ previewEndsAt: previewTimes.searched() });
+    await seedSearch(product, new Date());
     const [hidden] = await seedFound(product, 1, {
       lead: { status: "hidden", statusChangedAt: new Date() },
+    });
+    const found = [];
+
+    for (const index of [1, 2, 3, 4, 5]) {
+      found.push(
+        ...(await seedFound(product, 1, {
+          lead: {
+            createdAt: new Date(LONG_AGO.getTime() + index),
+            personKey: `https://linkedin.com/in/robin-${index}`,
+          },
+          person: undefined,
+        })),
+      );
+    }
+
+    await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
+    const [ids, shown] = [found.map(({ id }) => ({ id })), found.slice(0, 4)];
+
+    await expect(read()).resolves.toMatchObject({
+      leads: shown.map(({ id }) => ({ id })),
+      status: "searching",
+    });
+
+    await prisma.lead.update({ where: { id: hidden?.id }, data: { statusChangedAt: LONG_AGO } });
+    await expect(read()).resolves.toMatchObject({ leads: ids, status: "done" });
+  });
+
+  it("goes on while the company of somebody who seems not to match is looked up", async () => {
+    const product = await seedProduct({
+      previewEndsAt: previewTimes.searched(),
+      targetLocations: ["Germany"],
+    });
+    await seedSearch(product, new Date());
+    const [abroad] = await seedFound(product, 1, {
+      lead: { createdAt: new Date() },
+      person: { ...LOOKED_UP, location: "Toronto, Canada" },
     });
     await prisma.signalGrade.updateMany({ data: { gradedAt: new Date() } });
 
     await expect(read()).resolves.toMatchObject({ leads: [], status: "searching" });
 
-    await prisma.lead.update({ where: { id: hidden?.id }, data: { statusChangedAt: LONG_AGO } });
-    await expect(read()).resolves.toMatchObject({ leads: [{ id: next?.id }], status: "done" });
+    await prisma.lead.update({ where: { id: abroad?.id }, data: { status: "rejected" } });
+    await expect(read()).resolves.toMatchObject({ leads: [{ id: abroad?.id }], status: "done" });
   });
 
   it("leaves out who turned out not to match the targeting", async () => {

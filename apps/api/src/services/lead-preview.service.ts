@@ -1,5 +1,6 @@
 import {
   type Company,
+  LeadStatus,
   type LeadWithContext,
   type Product,
   type ProductQueryWithQuery,
@@ -9,9 +10,11 @@ import {
 import { isPlanningPreview, type LeadPreviewDto, type PreviewLeadDto } from "@huglead/shared/dtos";
 import { engineConstants } from "../engine/constants.js";
 import { companiesOf, knownCompanyOf } from "../engine/enrichment/company.js";
+import { hasProfileToFind } from "../engine/enrichment/lead-profile.js";
 import { previewConstants, previewStartOf } from "../engine/preview/constants.js";
 import {
   isBeingLookedUp,
+  listedAtOf,
   type PreviewLeadProgress,
   previewStatusOf,
 } from "../engine/preview/preview-status.js";
@@ -24,6 +27,7 @@ import { OrganizationAccessRestrictedError } from "./organization-plan.service.j
 
 interface PreviewLead extends PreviewLeadProgress {
   company: Company | undefined;
+  isMismatch: boolean;
   lead: LeadWithContext;
 }
 
@@ -31,20 +35,26 @@ async function firstLeadsOf({ id: productId }: Product): Promise<LeadWithContext
   return repositories.lead.listFirstFound({ limit: previewConstants.leadGoal, productId });
 }
 
+function areDetailsKnown(lead: LeadWithContext, company: Company | undefined): boolean {
+  const { domain, id, linkedinUrl } = knownCompanyOf(lead);
+  const hasCompany = [domain, id, linkedinUrl].some((key) => key !== null);
+  const isPersonLookedUp = lead.personId !== null || !hasProfileToFind(lead);
+
+  return isPersonLookedUp && (!hasCompany || (company?.enrichedAt ?? null) !== null);
+}
+
 function toPreviewLead(
   lead: LeadWithContext,
   company: Company | undefined,
-  lastHiddenAt: Date | null,
-): PreviewLead {
-  const { domain, id, linkedinUrl } = knownCompanyOf(lead);
-  const hasCompany = [domain, id, linkedinUrl].some((key) => key !== null);
-  const isCompanyLookedUp = !hasCompany || (company?.enrichedAt ?? null) !== null;
+  product: Product,
+): Omit<PreviewLead, "listedAt"> {
+  const isNew = lead.status === LeadStatus.new;
+  const isMismatched = isNew && isMismatch({ company, person: lead.person }, product);
 
   return {
     company,
-    listedAt:
-      lastHiddenAt !== null && lastHiddenAt > lead.createdAt ? lastHiddenAt : lead.createdAt,
-    isLookedUp: lead.status !== "new" || (lead.personId !== null && isCompanyLookedUp),
+    isLookedUp: !isNew || (!isMismatched && areDetailsKnown(lead, company)),
+    isMismatch: isMismatched,
     lead,
   };
 }
@@ -83,9 +93,9 @@ export class LeadPreviewService {
     }
 
     const { id: productId, previewEndsAt } = product;
-    const [firstLeads, lastHiddenAt, subscriptions, counts] = await Promise.all([
+    const [firstLeads, hidden, subscriptions, counts] = await Promise.all([
       firstLeadsOf(product),
-      repositories.lead.lastHiddenAt(productId),
+      repositories.lead.listHidden(productId),
       repositories.productQuery.listByProductId(productId),
       repositories.signalGrade.countByProductId({
         minScore: engineConstants.leadScoreThreshold,
@@ -98,9 +108,10 @@ export class LeadPreviewService {
       companiesOf(firstLeads),
     ]);
     const gradesOf = Map.groupBy(grades, ({ leadId }) => leadId);
-    const leads = firstLeads
-      .map((lead) => toPreviewLead(lead, companies.get(lead.id), lastHiddenAt))
-      .filter(({ company, lead: { person } }) => !isMismatch({ company, person }, product));
+    const leads = firstLeads.map((lead, place) => ({
+      ...toPreviewLead(lead, companies.get(lead.id), product),
+      listedAt: listedAtOf(lead, place, hidden),
+    }));
     const isPlanning = isPlanningPreview(product, now);
     const searches = searchesOf(subscriptions, isPlanning);
     const status = previewStatusOf({
@@ -115,7 +126,7 @@ export class LeadPreviewService {
     return {
       status,
       leads: leads
-        .filter((lead) => !isBeingLookedUp(lead, now))
+        .filter((lead) => !lead.isMismatch && !isBeingLookedUp(lead, now))
         .map((found) => toPreviewLeadDto(found, gradesOf.get(found.lead.id) ?? [])),
       posts: { found: counts.found, read: counts.graded },
       retryAt:

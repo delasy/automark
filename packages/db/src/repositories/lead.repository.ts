@@ -54,6 +54,8 @@ interface FirstLeadsInput {
   productId: string;
 }
 
+export type HiddenLead = Pick<Lead, "createdAt" | "id" | "statusChangedAt">;
+
 interface NextLeadsInput {
   afterId: string;
   limit: number;
@@ -292,17 +294,15 @@ export class LeadRepository {
     return rows.map(toLead);
   }
 
-  public async lastHiddenAt(
+  public async listHidden(
     productId: string,
     tx: LeadRepositoryParams = this.prisma,
-  ): Promise<Date | null> {
-    const hidden = await tx.lead.findFirst({
+  ): Promise<HiddenLead[]> {
+    return tx.lead.findMany({
       where: { productId, status: "hidden" },
-      orderBy: { statusChangedAt: "desc" },
-      select: { statusChangedAt: true },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { createdAt: true, id: true, statusChangedAt: true },
     });
-
-    return hidden?.statusChangedAt ?? null;
   }
 
   public async listNextByStatus(

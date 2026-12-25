@@ -74,6 +74,7 @@ export {
 } from "./lead-report.repository.js";
 export {
   LeadRepository,
+  type HiddenLead,
   type Lead,
   type LeadListInput,
   type LeadUpdate,

@@ -63,8 +63,17 @@ export function hasPreview(product: OnboardingProduct | null): boolean {
   return product !== null && product.preview !== null;
 }
 
-function isBuildingProfile({ preview, status }: OnboardingProduct): boolean {
-  return status === "building" && preview !== "planning";
+function isPlanningPreview(product: OnboardingProduct): boolean {
+  const { preview, status } = product;
+
+  return (
+    status === "building" &&
+    (preview === "planning" || (preview === "started" && isCustomerWritten(product)))
+  );
+}
+
+function isBuildingProfile(product: OnboardingProduct): boolean {
+  return product.status === "building" && !isPlanningPreview(product);
 }
 
 export function hasWrittenCustomer(product: OnboardingProduct | null): boolean {
@@ -117,6 +126,10 @@ export function readOnboardingStep(value: string | null): OnboardingStep | null 
   return onboardingSteps.find((step) => step === value) ?? null;
 }
 
+function cannotGoBackFrom(step: OnboardingStep, product: OnboardingProduct | null): boolean {
+  return step === "leads" && product !== null && isPlanningPreview(product);
+}
+
 export function currentOnboardingStep(
   facts: OnboardingFacts,
   requested: OnboardingStep | null,
@@ -127,6 +140,10 @@ export function currentOnboardingStep(
   const wanted = asked === "leads" && !hasPreview(facts.product) ? "review" : asked;
   const isReachable = steps.includes(wanted) && steps.indexOf(wanted) <= steps.indexOf(furthest);
   const step = isReachable ? wanted : furthest;
+
+  if (cannotGoBackFrom("leads", facts.product) && steps.indexOf(step) < steps.indexOf("leads")) {
+    return "leads";
+  }
 
   return step === "customer" && hasCustomer(facts) ? "titles" : step;
 }
@@ -150,6 +167,10 @@ export function stepBefore(
   step: OnboardingStep,
   product: OnboardingProduct | null,
 ): OnboardingStep | null {
+  if (cannotGoBackFrom(step, product)) {
+    return null;
+  }
+
   const steps = onboardingStepsOf(product);
   const previous = steps
     .slice(0, steps.indexOf(step))

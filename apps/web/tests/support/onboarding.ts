@@ -71,12 +71,14 @@ export async function openTitlesYourself(page: Page): Promise<void> {
 
 export async function answerPreviewStart(
   page: Page,
-  start: () => Promise<LeadPreviewStartDto>,
+  start: () => Promise<LeadPreviewStartDto | null>,
 ): Promise<void> {
   await page.route("**/api/organizations/*/preview", async (route) => {
     if (route.request().method() === "POST") {
       const data = await start();
-      await route.fulfill({ headers: CORS_HEADERS, json: { data, success: true } });
+      await (data === null
+        ? route.abort()
+        : route.fulfill({ headers: CORS_HEADERS, json: { data, success: true } }));
     } else {
       await route.fallback();
     }

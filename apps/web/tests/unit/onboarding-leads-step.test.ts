@@ -27,7 +27,7 @@ async function pass(milliseconds: number): Promise<void> {
   await act(() => vi.advanceTimersByTimeAsync(milliseconds));
 }
 
-async function openStep(load: () => LeadPreviewDto | undefined) {
+async function openStep(load: () => LeadPreviewDto | undefined, canGoBack = true) {
   const api = createProductApi(productFixture(), { [LOAD]: () => Promise.resolve(load()) });
   mount(
     createElement(
@@ -35,7 +35,7 @@ async function openStep(load: () => LeadPreviewDto | undefined) {
       null,
       createElement(OnboardingLeadsStep, {
         isStarting: false,
-        onBack,
+        onBack: canGoBack ? onBack : null,
         onContinue,
         onRetry,
         organizationId: ORGANIZATION_ID,
@@ -107,6 +107,14 @@ describe("the leads step", () => {
 
     expect(onBack).toHaveBeenCalledOnce();
     expect(hasButton("Back")).toBe(false);
+  });
+
+  it("offers no way back while the choices are closed", async () => {
+    await openStep(() => leadPreviewFixture({ status: "done" }), false);
+
+    expect(hasButton(CHANGE)).toBe(false);
+    expect(hasButton("Back")).toBe(false);
+    expect(hasButton(CONTINUE)).toBe(true);
   });
 
   it("offers another try from the moment one can start", async () => {

@@ -2,6 +2,7 @@ import { time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  listedAtOf,
   type PreviewLeadProgress,
   type PreviewProgress,
   previewStatusOf,
@@ -110,5 +111,28 @@ describe("previewStatusOf", () => {
         },
       ),
     );
+  });
+});
+
+describe("listedAtOf", () => {
+  const lead = { createdAt: after(10), id: "l_5" };
+  const hiddenLead = (foundAt: number, hiddenAt: number, id = "l_1") => ({
+    createdAt: after(foundAt),
+    id,
+    statusChangedAt: after(hiddenAt),
+  });
+
+  it.each<[string, number, ReturnType<typeof hiddenLead>[], number]>([
+    ["nobody was hidden", 4, [], 10],
+    ["it was among the five already", 3, [hiddenLead(1, 90)], 10],
+    ["the hidden one was found later", 4, [hiddenLead(11, 90)], 10],
+    ["the place was free before it was found", 4, [hiddenLead(1, 5)], 10],
+    ["it took the place of a hidden one", 4, [hiddenLead(1, 90)], 90],
+    ["the hidden one was found with it, but comes first", 4, [hiddenLead(10, 90)], 90],
+    ["the hidden one was found with it, and comes later", 4, [hiddenLead(10, 90, "l_9")], 10],
+    ["another one was hidden after that", 3, [hiddenLead(1, 95), hiddenLead(2, 90)], 90],
+    ["two made room for it", 4, [hiddenLead(1, 95), hiddenLead(2, 90)], 95],
+  ])("counts from the moment the lead was among the first five: %s", (_case, place, hidden, ms) => {
+    expect(listedAtOf(lead, place, hidden)).toEqual(after(ms));
   });
 });

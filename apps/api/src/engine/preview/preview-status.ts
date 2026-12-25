@@ -1,4 +1,4 @@
-import type { GradeCounts } from "@huglead/db";
+import type { GradeCounts, HiddenLead } from "@huglead/db";
 import type { LeadPreviewDto } from "@huglead/shared/dtos";
 import { previewConstants } from "./constants.js";
 
@@ -17,6 +17,26 @@ export interface PreviewProgress {
 }
 
 const { finishGradingMs, leadGoal, lookUpLeadMs, searchMs } = previewConstants;
+
+interface FoundLead {
+  createdAt: Date;
+  id: string;
+}
+
+function isFoundBefore(one: FoundLead, other: FoundLead): boolean {
+  const apart = one.createdAt.getTime() - other.createdAt.getTime();
+  return apart < 0 || (apart === 0 && one.id < other.id);
+}
+
+export function listedAtOf(lead: FoundLead, place: number, hidden: readonly HiddenLead[]): Date {
+  const hiddenAt = hidden
+    .filter((other) => isFoundBefore(other, lead))
+    .map(({ statusChangedAt }) => statusChangedAt)
+    .toSorted((a, b) => a.getTime() - b.getTime());
+  const madeRoomAt = hiddenAt[place + hiddenAt.length - leadGoal];
+
+  return madeRoomAt !== undefined && madeRoomAt > lead.createdAt ? madeRoomAt : lead.createdAt;
+}
 
 export function isBeingLookedUp({ listedAt, isLookedUp }: PreviewLeadProgress, now: Date): boolean {
   return !isLookedUp && now.getTime() - listedAt.getTime() < lookUpLeadMs;

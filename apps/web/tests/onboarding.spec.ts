@@ -533,6 +533,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     let starts = 0;
     await answerPreviewStart(page, async () => {
       starts += 1;
+
+      if (starts === 1) {
+        return null;
+      }
+
       await seedProductViaApi(founder.apiRequest, organization.id, "previewing");
       return { status: "started" };
     });
@@ -543,10 +548,14 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     const row = page.getByRole("listitem").filter({ hasText: "Robin Vale" });
     const reason = row.getByRole("button", { name: "Not the right role", exact: true });
 
-    await test.step("confirm who to look for, and reload while the search runs", async () => {
+    await test.step("confirm who to look for, again after no connection, and reload meanwhile", async () => {
       await page.goto(
         `${routes.onboarding}?${new URLSearchParams({ organization: organization.id, step: "review" }).toString()}`,
       );
+      await confirmReview(page);
+      await expect(addressHeading(page)).toBeVisible();
+      await expect(page.getByRole("note")).toContainText("We can't show you leads");
+      await page.getByRole("button", { name: "Back", exact: true }).click();
       await confirmReview(page);
       await expect(searchingHeading).toBeVisible();
       await expectOnboardingStep(page, organization.id, "leads");
@@ -584,7 +593,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
       await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
       await expect(row).toBeVisible();
-      expect(starts, "one press should start one preview").toBe(1);
+      expect(starts, "one press should start one preview").toBe(2);
     });
   });
 
