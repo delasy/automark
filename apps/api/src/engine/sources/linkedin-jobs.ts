@@ -181,23 +181,21 @@ export async function pollJobs(
   const added = found.filter(({ id }) => !knownIds.has(id));
   const all = [...known, ...added.map(toRemembered)];
 
-  const signals = [...Map.groupBy(added, ({ companyKey }) => companyKey)].flatMap(
-    ([companyKey, [opening]]) => {
-      const titles = distinctTitles(all, companyKey);
-      const hasPassed =
-        titles.length >= SEVERAL_ROLES && distinctTitles(known, companyKey).length < SEVERAL_ROLES;
-
-      if (opening === undefined) {
-        return [];
-      }
-
-      if (hasPassed && isEventOn(product, "hiring_surge")) {
-        return [toSeveralRolesSignal(opening, titles)];
-      }
-
-      return isEventOn(product, "job_opening") ? [toOpeningSignal(opening)] : [];
-    },
+  const newestOfCompanies = new Map(
+    added.toReversed().map((opening) => [opening.companyKey, opening]),
   );
+
+  const signals = [...newestOfCompanies].flatMap(([companyKey, opening]) => {
+    const titles = distinctTitles(all, companyKey);
+    const hasPassed =
+      titles.length >= SEVERAL_ROLES && distinctTitles(known, companyKey).length < SEVERAL_ROLES;
+
+    if (hasPassed && isEventOn(product, "hiring_surge")) {
+      return [toSeveralRolesSignal(opening, titles)];
+    }
+
+    return isEventOn(product, "job_opening") ? [toOpeningSignal(opening)] : [];
+  });
 
   return {
     cursor: JSON.stringify(

@@ -1,4 +1,4 @@
-import { type BuyingEvent, prisma, type SignalQuery } from "@huglead/db";
+import { type BuyingEvent, prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { randomUUID } from "node:crypto";
@@ -8,6 +8,7 @@ import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { startEventRead } from "../../src/engine/event-read.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
+import { reportError, reportMessage } from "../../src/lib/error-reporting.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import { poll, storedIds } from "../helpers/engine-poll.js";
@@ -326,6 +327,65 @@ describe("people in a new role on D1 (integration)", () => {
     ]);
   });
 
+  it("states only what the profile tells", async () => {
+    const query = await subscribePeople();
+    const unknown = { headline: null, location: null };
+    answerPeople([
+      person("no-company", { ...unknown, company: null, experience: [role({ domain: null })] }),
+      person("other-company", { company: { name: "Lark" }, experience: [role({ domain: null })] }),
+      person("no-size", {
+        company: { name: "Tern Labs", domain: "tern.example", industry: "Retail" },
+        experience: [role({ domain: null })],
+      }),
+      person("bare", { ...unknown, company: { name: "Tern Labs" } }),
+    ]);
+
+    await poll(query);
+
+    const started = "Started as Head of Sales at Tern Labs in November 2026.";
+    await expect(
+      prisma.signal.findMany({ orderBy: { authorHandle: "asc" } }),
+    ).resolves.toMatchObject([
+      { authorHandle: "bare", companyDomain: "tern.example", text: started },
+      {
+        authorHandle: "no-company",
+        authorHeadline: "Head of Sales at Tern Labs",
+        companyDomain: null,
+        text: started,
+      },
+      {
+        authorHandle: "no-size",
+        companyDomain: "tern.example",
+        text: `${started}\nTern Labs: Retail.\nBased in Porto, Portugal.`,
+      },
+      {
+        authorHandle: "other-company",
+        companyDomain: null,
+        text: `${started}\nBased in Porto, Portugal.`,
+      },
+    ]);
+  });
+
+  it("starts over after a page without an answer, or a short one when the total is unknown", async () => {
+    const query = await subscribePeople();
+    const cursorAfter = async (answer: () => Response) => {
+      answerFetch(PEOPLE_URL, answer);
+      await pollNextWeek(query);
+      return (await storedQuery(query)).cursor;
+    };
+    const page = (count: number) => () => {
+      const { profiles } = peopleAnswer(peopleNamed("someone", count), count);
+      return Response.json({ metadata: {}, profiles });
+    };
+
+    await expect(cursorAfter(page(15))).resolves.toBe("2");
+    await expect(cursorAfter(page(14))).resolves.toBe("1");
+    await expect(cursorAfter(page(15))).resolves.toBe("2");
+    await expect(
+      cursorAfter(() => Response.json({}, { headers: { "X-Treg-Result-State": "empty" } })),
+    ).resolves.toBe("1");
+  });
+
   it("reads the next page each week, also after a page short of people, and starts over at the end", async () => {
     const query = await subscribePeople();
     const pages: unknown[] = [];
@@ -406,6 +466,19 @@ describe("people in a new role on D1 (integration)", () => {
     answerPeople(peopleNamed("later", 2));
     await poll(query);
     await expect(costs()).resolves.toEqual([40_000]);
+  });
+
+  it("keeps the full ceiling and the people when the cost cannot be stored", async () => {
+    const query = await subscribePeople();
+    const failure = new Error("storage is down");
+    answerPeople([person("robin-example")]);
+    vi.spyOn(repositories.providerUsage, "settleCost").mockRejectedValueOnce(failure);
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+
+    await expect(storedIds()).resolves.toEqual(["role:robin-example:2026-11"]);
+    await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([{ costMicros: 300_000 }]);
+    expect(reportError).toHaveBeenCalledWith(failure, expect.anything());
   });
 
   it("counts both pages when one run is delivered again after its page was stored", async () => {
@@ -563,6 +636,28 @@ describe("companies with open jobs on D1 (integration)", () => {
 
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual(["job:1", "job:3"]);
+  });
+
+  it("looks everywhere without a place, and asks nothing once its events are off", async () => {
+    await track("job_opening");
+    const { query } = await subscribeProduct({
+      product,
+      source: "linkedin",
+      kind: "hiring",
+      spec: { type: "jobs", productId: product.id, search: "buyer", location: null },
+    });
+    sentJobs.length = 0;
+    const requests = answerFetch(
+      `${JOBS_URL}?search=buyer&sortBy=date&postedLimit=month&page=1`,
+      () => Response.json({ elements: [] }),
+    );
+
+    await expect(poll(query)).resolves.toBe("acknowledged");
+    expect(requests).toHaveLength(1);
+
+    await track("funding");
+    await expect(poll(query)).resolves.toBe("acknowledged");
+    expect(requests).toHaveLength(1);
   });
 
   it("tells of every company on the two pages", async () => {
@@ -748,9 +843,45 @@ describe("switching events on and off on D1 (integration)", () => {
     await expect(liveSearches()).resolves.toHaveLength(1);
   });
 
-  it("tries again when the plan names no job title", async () => {
-    answerPlan({ ...PLAN, titles: ["--"] });
+  it("plans nothing for a product that is not ready", async () => {
+    const inputs = answerPlan();
     await track("job_change");
+    await prisma.product.update({ where: { id: product.id }, data: { status: "building" } });
+
+    await expect(planEvents()).resolves.toEqual(["acknowledged"]);
+
+    expect(inputs).toEqual([]);
+  });
+
+  it("starts nothing without a model key, and reports it", async () => {
+    env.OPENROUTER_API_KEY = undefined;
+    await track("job_change");
+
+    await expect(planEvents()).resolves.toEqual(["acknowledged"]);
+
+    await expect(liveSearches()).resolves.toEqual([]);
+    expect(reportMessage).toHaveBeenCalledWith(expect.any(String), "warning", {
+      extra: { missing: ["OPENROUTER_API_KEY"] },
+    });
+  });
+
+  it("leaves out news phrases that cannot be searched", async () => {
+    answerPlan({ ...PLAN, funding_news: ["--", "retail startup raises funding"] });
+    await track("funding");
+
+    await planEvents();
+
+    await expect(liveSearches()).resolves.toMatchObject([
+      { spec: { phrase: "retail startup raises funding" } },
+    ]);
+  });
+
+  it.each([
+    ["job title", "job_change", { titles: ["--"] }],
+    ["job to look for", "job_opening", { opening: "--" }],
+  ] as const)("tries again when the plan names no %s", async (_missing, event, answer) => {
+    answerPlan({ ...PLAN, ...answer });
+    await track(event);
 
     await expect(planEvents()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
     await expect(liveSearches()).resolves.toEqual([]);
