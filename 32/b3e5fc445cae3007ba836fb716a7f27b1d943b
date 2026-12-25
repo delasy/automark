@@ -1,0 +1,20 @@
+apps/api/tests/integration/mcp-setup.test.ts
+  s_c8ce0f90135e56::t_82de7ae1d68ab9 1244-1251,1253,1257
+  s_c8ce0f90135e56::t_69ae357affe718 426-433,435,440,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32b3e5fc445cae3007ba836fb716a7f27b1d943b",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
