@@ -243,6 +243,8 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
       "hiring",
     );
     const profileUrl = "https://linkedin.com/in/robin";
+    const longAgo = new Date(Date.now() - 2 * engineConstants.personRefreshMs);
+    await prisma.person.create({ data: { createdAt: longAgo, enrichedAt: longAgo, profileUrl } });
     const searches: Request[] = [];
     routeFetch(EMPLOYEES_URL, async (request) => {
       searches.push(request);
