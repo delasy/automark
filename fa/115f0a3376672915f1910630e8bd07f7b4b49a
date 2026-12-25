@@ -1,0 +1,121 @@
+packages/db/migrations/0008_one_product_per_organization.sql
+  s_c8ce0f90135e56::t_153d308b29ba5d 1-95
+apps/api/src/mcp/choose-organization.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 1-149
+packages/db/tests/migrations/one-product-migration.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 1-379
+packages/db/src/repositories/product-query.repository.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 175,191,207
+apps/api/src/engine/tools/playbook.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 137
+apps/api/src/engine/tools/few-leads.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 31-32
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 56,60,77,88,119
+apps/api/src/engine/tools/define-tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 18-26,34,60
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 17-18,60,74,79-80,84,86,89,140,165-166,175-176,179,192
+packages/db/prisma/schema/organization.prisma
+  s_c8ce0f90135e56::t_153d308b29ba5d 21
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 6,171-181,183,260
+apps/api/tests/integration/mcp-several-organizations.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 1-459
+apps/api/tests/integration/engine-tools.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 99,102,104,108,113-114,118,121,125-126,128-129,133-134
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 18-25,44-45,54,63-64,66,70-77,80,89
+apps/api/src/services/preview.service.ts
+  s_c8ce0f90135e56::t_c70b61879b02ad 1,98,184,192-195,217
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 25-32,63-64,70,72,84,93,130,148,227,296-297,302,306
+apps/api/src/engine/profile/searches.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 31
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_2502a3a8cb0d4f 102,105
+  s_c8ce0f90135e56::t_153d308b29ba5d 6,153,157,161-162,165-167
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 273,275,277,368-369,389-401
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 12,19,23,27-28,35,39,62,67-68,76-86,88
+apps/api/src/routes/organization-product-get.route.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 3,47
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 1,9,14-22,33-62,64-66,68-69,72-75,78-90
+packages/db/tests/repositories/lead-report.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 33-34,94-95,104,109
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 4,9,17,19,24-25,29,33-35,39,45
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 169-172
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 90-96,98-106,109,112-113,115-117,120,122-125,151-155,160-171,176-177,179,182,187,191-195,203,211,214,217,220-222,228,243-244,255-256,259,276,284,327,330,333-338,348-349,351-354
+apps/api/tests/integration/engine-digest.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 213
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 7,63,66,69,75,79-84,87,91-92,99,106,108-109,112
+apps/api/tests/integration/preview-to-paid.test.ts
+  s_c8ce0f90135e56::t_02075a34ba9f03 324,326
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 90
+apps/api/src/engine/preview/resume-paid-work.ts
+  s_c8ce0f90135e56::t_c70b61879b02ad 58,60-62
+apps/api/src/mcp/instructions.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 5
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 10-12,131,139,141,148-156,162-163
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 108,147,149,151
+apps/api/src/engine/tools/get-playbook.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 32
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 347,349-357,437-438,440,443,445-450,496,499,503-504
+packages/db/prisma/schema/product.prisma
+  s_c8ce0f90135e56::t_153d308b29ba5d 3
+apps/api/src/engine/profile/website.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 29-30
+packages/db/src/repositories/lead-report.repository.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 90,104
+apps/api/tests/integration/mcp.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 754
+apps/api/tests/integration/engine-vendor-usage.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 83-85,132-138
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 146,173-175,177,180,195-196,246-249,251-253,255-257,259-260
+  s_c8ce0f90135e56::t_5e71f20da26222 298-301
+apps/api/tests/integration/preview-start.test.ts
+  s_c8ce0f90135e56::t_7526b8e0787bb5 543-549,551,581,603,609,618,631,652,661,671,679,687-693
+  s_c8ce0f90135e56::t_c70b61879b02ad 556-557
+  s_c8ce0f90135e56::t_30847bfd436068 694-695
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 41-42
+apps/api/src/engine/tools/get-report.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 9,69,82
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 41,43,47
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 58,62,253,265
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 330-334,513,520,687-690,693,695,697,699-703
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 700-701
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_153d308b29ba5d 58,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa115f0a3376672915f1910630e8bd07f7b4b49a",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
