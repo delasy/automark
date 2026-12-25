@@ -17,7 +17,7 @@ import {
 export const organizationLeadsMarkSentRoute = createRoute({
   method: "put",
   path: "/api/organizations/{organizationId}/leads/{leadId}/sent",
-  middleware: [userLimiter(time.TEN_SECONDS, 30)],
+  middleware: [userLimiter(time.ONE_MINUTE, 60)],
   request: {
     params: OrganizationLeadParamsSchema,
     body: {

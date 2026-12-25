@@ -1,13 +1,11 @@
 "use client";
 
-import { queryKeys, time } from "@huglead/shared/constants";
+import { queryKeys } from "@huglead/shared/constants";
 import type { LeadListDto } from "@huglead/shared/dtos";
 import { useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
-import { isFindingLeads, type LeadsView } from "../lib/leads-view";
+import { isFindingLeads, WORKING_REFRESH_MS, type LeadsView } from "../lib/leads-view";
 import { useApiClient } from "../providers/ApiClientProvider";
-
-const WORKING_REFRESH_MS = time.ONE_SECOND * 15;
 
 export function useLeads(
   organizationId: string,

@@ -138,10 +138,12 @@ export class LeadRepository {
     const created = inserted > 0;
 
     if (!created) {
+      const outscored = { productId, personKey, topScore: { lt: topScore } };
       await tx.lead.updateMany({
-        where: { productId, personKey, topScore: { lt: topScore } },
+        where: { ...outscored, status: "new" },
         data: { topScore, topSignalId },
       });
+      await tx.lead.updateMany({ where: outscored, data: { topScore } });
     }
 
     const row = await tx.lead.findUniqueOrThrow({

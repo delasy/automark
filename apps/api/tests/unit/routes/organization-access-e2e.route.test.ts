@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   mockEnv: { E2E: true },
   mockDeleteSubscription: vi.fn<(organizationId: string) => Promise<void>>(),
   mockCreateSubscription: vi.fn<(data: unknown) => Promise<unknown>>(),
+  mockCreateProduct: vi.fn<(data: unknown) => Promise<boolean>>(),
   mockRequireOrganizationOwner: vi.fn<(c: unknown, organizationId: string) => Promise<unknown>>(),
   userLimits: [] as Array<[number, number]>,
 }));
@@ -22,6 +23,7 @@ vi.mock("@huglead/db", () => ({
       deleteByOrganizationId: h.mockDeleteSubscription,
       create: h.mockCreateSubscription,
     },
+    product: { createIfOrganizationHasNone: h.mockCreateProduct },
   },
 }));
 vi.mock("../../../src/middlewares/organization.middleware.js", () => ({
@@ -39,6 +41,8 @@ vi.mock("../../../src/middlewares/limiter.middleware.js", () => ({
 const { applyErrorHandler } = await import("../../../src/lib/error-handler.js");
 const { registerOrganizationAccessE2eRoute } =
   await import("../../../src/routes/organization-access-e2e.route.js");
+const { registerOrganizationLeadsE2eRoute } =
+  await import("../../../src/routes/organization-leads-e2e.route.js");
 
 const ORGANIZATION_ID = "22222222-2222-4222-8222-222222222222";
 const FIXTURE_HEADERS = {
@@ -63,6 +67,7 @@ interface GuardedRouteCase {
 
 const SEED_ROUTE_CASES: ReadonlyArray<GuardedRouteCase> = [
   { segment: "lapsed" },
+  { segment: "leads" },
   { segment: "subscription", body: PAST_DUE_SEED },
 ];
 
@@ -75,6 +80,7 @@ function makeApp(user: AppEnv["Variables"]["user"] = owner) {
     await next();
   });
   registerOrganizationAccessE2eRoute(app);
+  registerOrganizationLeadsE2eRoute(app);
   return app;
 }
 
@@ -98,6 +104,7 @@ async function expectError(res: Response, status: number, message: string): Prom
 function expectNothingWritten(): void {
   expect(h.mockDeleteSubscription).not.toHaveBeenCalled();
   expect(h.mockCreateSubscription).not.toHaveBeenCalled();
+  expect(h.mockCreateProduct).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {

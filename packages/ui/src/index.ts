@@ -68,6 +68,8 @@ export type { LinkProps } from "./components/Link.js";
 
 export { CloseButton, Modal } from "./components/Modal.js";
 
+export { Drawer } from "./components/Drawer.js";
+
 export { UiScopeProvider, useUiScope } from "./components/UiScope.js";
 export type { UiScope } from "./components/UiScope.js";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LeadListDto } from "@huglead/shared/dtos";
+import type { LeadListDto, LeadStatus } from "@huglead/shared/dtos";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { leadStatusLabels } from "../../lib/lead-labels";
@@ -13,7 +13,8 @@ import { LeadsEmptyState } from "./LeadsEmptyState";
 
 interface LeadListProps {
   list: LeadListDto;
-  onShow: (view: Partial<LeadsView>) => void;
+  onOpenLead: (leadId: string) => void;
+  onShowStatus: (status: LeadStatus | null) => void;
   organizationSlug: string;
   updating: boolean;
   view: LeadsView;
@@ -37,7 +38,8 @@ function LeadFilterTab({ children, count, value }: Readonly<LeadFilterTabProps>)
 
 export function LeadList({
   list,
-  onShow,
+  onOpenLead,
+  onShowStatus,
   organizationSlug,
   updating,
   view,
@@ -65,7 +67,7 @@ export function LeadList({
               href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
               key={lead.id}
               lead={lead}
-              onOpen={(leadId) => onShow({ ...view, leadId })}
+              onOpen={onOpenLead}
             />
           ))}
         </LeadListPanel>
@@ -81,7 +83,7 @@ export function LeadList({
     <Tabs
       className={LEAD_PANEL_CLASS}
       onValueChange={(value: string) =>
-        onShow({ status: readLeadsView(new URLSearchParams({ status: value })).status })
+        onShowStatus(readLeadsView(new URLSearchParams({ status: value })).status)
       }
       value={status ?? ALL}
     >

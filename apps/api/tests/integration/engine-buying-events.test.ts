@@ -515,12 +515,13 @@ describe("people in a new role on D1 (integration)", () => {
         runs: fc.tuple(attempts, fc.option(attempts, { nil: [] })),
       });
 
+      let at = NOW.getTime();
+
       await fc.assert(
         fc.asyncProperty(fc.array(step, { minLength: 5, maxLength: 7 }), async (steps) => {
           const operation = `property:${randomUUID()}`;
           const paid = new Map<string, { at: number; costMicros: number }>();
           const startedAt: number[] = [];
-          let at = NOW.getTime();
 
           const run = async (
             { id }: SignalQuery,

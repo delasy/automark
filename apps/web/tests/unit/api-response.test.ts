@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   ApiError,
   getErrorMessage,
+  isMissing,
   REQUEST_ID_HEADER,
   unwrapJson,
 } from "../../src/lib/api-response";
@@ -117,6 +118,19 @@ describe("getErrorMessage", () => {
 
   it("shows the caller's fallback for a thrown value that is not an error", () => {
     expect(getErrorMessage("boom", "Something went wrong")).toBe("Something went wrong");
+  });
+});
+
+describe("isMissing", () => {
+  it("is true only for an answer that says there is nothing at this address", () => {
+    const answers = [httpStatus.NOT_FOUND, httpStatus.BAD_REQUEST, httpStatus.BAD_GATEWAY];
+
+    expect(answers.map((status) => isMissing(new ApiError("", status)))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect(isMissing(new Error("offline"))).toBe(false);
   });
 });
 

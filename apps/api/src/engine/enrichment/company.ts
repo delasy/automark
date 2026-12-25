@@ -195,7 +195,7 @@ async function askAbout(company: Company, productId: string): Promise<void> {
       method: "POST",
       params:
         company.domain === null
-          ? { linkedin_url: company.linkedinUrl ?? "" }
+          ? { linkedin_url: String(company.linkedinUrl) }
           : { domain: company.domain },
       maxCostUsd: maxCostMicros / COST_MICROS_PER_USD,
       item: "company",
@@ -239,11 +239,7 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<void> {
   }
 
   try {
-    const current = await repositories.company.findById(company.id);
-
-    if (current !== null && current.enrichedAt === null) {
-      await askAbout(current, lead.productId);
-    }
+    await askAbout(company, lead.productId);
   } finally {
     await releaseClaim(claimKey);
   }

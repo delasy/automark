@@ -151,6 +151,37 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     ).resolves.toMatchObject([{ productId: product.id, units: 1, costMicros: 1_000 }]);
   });
 
+  it("pays for one lookup when a second lead of the company arrives during the first", async () => {
+    answerPerson({ name: "Orbit", domain: "orbit.example" });
+    const first = await seedPersonLead("robin");
+    const second = await seedPersonLead("sam");
+    const lookups: Request[] = [];
+    routeFetch(COMPANY_URL, async (request) => {
+      lookups.push(request);
+      await expect(enrich(second)).resolves.toBe("acknowledged");
+      return Response.json({ output: ORBIT, raw: {} });
+    });
+
+    await enrich(first);
+
+    expect(lookups).toHaveLength(1);
+    await expect(companyOf(second)).resolves.toMatchObject(ORBIT_FACTS);
+  });
+
+  it("looks up no employer for a lead that is deleted meanwhile", async () => {
+    const lead = await seedPersonLead("robin");
+    routeFetch(PERSON_URL, async () => {
+      await prisma.lead.delete({ where: { id: lead.id } });
+      return Response.json({ match: null });
+    });
+    const lookups = answerCompany();
+
+    await expect(enrich(lead)).resolves.toBe("acknowledged");
+
+    await expect(prisma.lead.count()).resolves.toBe(0);
+    expect(lookups).toEqual([]);
+  });
+
   it("looks up the LinkedIn page behind a job opening, not a website guessed from the name", async () => {
     answerFetch(EMPLOYEES_URL, () => Response.json({ results: [] }));
     const lookups = answerCompany();
@@ -274,6 +305,19 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     await enrich(await seedPersonLead("sam"));
 
     expect(lookups).toHaveLength(1);
+    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+  });
+
+  it("runs again when an answer could not be stored", async () => {
+    answerPerson({ name: "Orbit", domain: "orbit.example" });
+    answerCompany();
+    vi.spyOn(repositories.company, "saveLookup").mockRejectedValueOnce(new Error("D1 is down"));
+    const lead = await seedPersonLead("robin");
+
+    await expect(enrich(lead)).resolves.toEqual({ retryAfterSeconds: expect.any(Number) });
+    expect(sentJobs).toEqual([]);
+
+    await expect(enrich(lead, 2)).resolves.toBe("acknowledged");
     await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
   });
 

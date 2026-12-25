@@ -186,6 +186,18 @@ describe("listing an organization's leads (integration)", () => {
     expect(leads).toMatchObject([{ name: "robin_o", role: "Ops at a studio", company: null }]);
   });
 
+  it.each([
+    { company: "Nova", companyName: "Nova", known: "the new employer's name" },
+    { company: "Orbit", companyName: null, known: "nothing about the new employer" },
+  ])("shows $company after a job change that tells $known", async ({ company, companyName }) => {
+    await seedLead(product, {
+      person: { company: "Orbit" },
+      signal: { companyDomain: null, companyName, kind: "job_change" },
+    });
+
+    await expect(readList()).resolves.toMatchObject({ leads: [{ company }] });
+  });
+
   it("leaves rejected leads out unless they are asked for, and counts every status", async () => {
     await seedLeads(product, 2, "ready");
     await seedLeads(product, 1, "contacted");
@@ -399,6 +411,21 @@ describe("one lead (integration)", () => {
       company: "Orbit",
       profileUrl: "https://linkedin.com/company/orbit",
       messages: [{ channel: "direct", sendTo: null, text: "Hi there" }],
+    });
+  });
+
+  it("shows the post behind a lead that has no grade, and an email to its address", async () => {
+    const { id, topSignalId } = await seedLead(product, {
+      lead: { channel: "email", messages: { email: written("Hi", "Invoices") }, status: "ready" },
+      person: { email: "robin@orbit.example" },
+      signal: { text: "" },
+    });
+    await prisma.signalGrade.deleteMany({ where: { leadId: id } });
+
+    await expect(readLead(id)).resolves.toMatchObject({
+      whyNow: null,
+      messages: [{ channel: "email", sendTo: "robin@orbit.example", subject: "Invoices" }],
+      signals: [{ id: topSignalId, source: "reddit", text: null, whyNow: null }],
     });
   });
 

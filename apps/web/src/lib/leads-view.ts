@@ -1,4 +1,4 @@
-import { routes } from "@huglead/shared/constants";
+import { routes, time } from "@huglead/shared/constants";
 import {
   LeadStatusSchema,
   type LeadActivity,
@@ -12,6 +12,8 @@ export interface LeadsView {
   page: number;
   status: LeadStatus | null;
 }
+
+export const WORKING_REFRESH_MS = time.ONE_SECOND * 15;
 
 const PageSchema = z.coerce.number().int().positive().catch(1);
 const WORKING_ACTIVITIES: ReadonlySet<LeadActivity> = new Set(["reading_website", "searching"]);

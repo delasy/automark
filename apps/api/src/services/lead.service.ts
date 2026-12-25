@@ -31,7 +31,6 @@ import { cleanUntrustedField, cleanUntrustedText } from "../engine/untrusted-tex
 import { parseWebUrl } from "../engine/web-url.js";
 
 const PAGE_SIZE = 25;
-const MAX_SIGNALS = 30;
 const SIGNAL_TEXT_MAX_LENGTH = 2000;
 const SHOWN_BY_DEFAULT = Object.values(leadStatuses).filter((status) => status !== "rejected");
 
@@ -50,15 +49,15 @@ function activityOf(product: Product | null, searching: boolean): LeadActivity {
     return "needs_description";
   }
 
-  switch (product.status) {
-    case "building":
-      return "reading_website";
-    case "needs_description":
-    case "paused":
-      return product.status;
-    case "ready":
-      return searching ? "searching" : "watching";
+  if (product.status === "paused") {
+    return "paused";
   }
+
+  if (product.status === "building") {
+    return "reading_website";
+  }
+
+  return searching ? "searching" : "watching";
 }
 
 function toLeadHead(
@@ -101,6 +100,10 @@ function toLeadSummary(
   };
 }
 
+function webHref(url: string | null): string | null {
+  return parseWebUrl(url ?? "")?.href ?? null;
+}
+
 function toLeadSignal(
   { id, kind, postedAt, source, text, url }: Signal,
   grade?: SignalGradeWithSignal,
@@ -111,7 +114,7 @@ function toLeadSignal(
     source,
     postedAt: postedAt.toISOString(),
     text: cleanUntrustedText(text, SIGNAL_TEXT_MAX_LENGTH) || null,
-    url: parseWebUrl(url)?.href ?? null,
+    url: webHref(url),
     whyNow: grade?.whyNow ?? null,
   };
 }
@@ -124,18 +127,18 @@ function signalsOf(
 
   return signals.length === 0 && topSignal !== null
     ? [toLeadSignal(topSignal)]
-    : signals
-        .slice(0, MAX_SIGNALS)
-        .toSorted((left, right) => right.postedAt.localeCompare(left.postedAt));
+    : signals.toSorted((left, right) => right.postedAt.localeCompare(left.postedAt));
 }
 
 function toLeadMessages(lead: LeadWithContext): LeadMessageDto[] {
   const { sentChannel, sentText } = lead;
-  const messages = messagesOf(lead).flatMap(({ channel, sendTo, subject, text }) => {
+  const messages = messagesOf(lead).flatMap(({ channel, sendTo: address, subject, text }) => {
     const sent = channel === sentChannel;
+    const isEmail = channel === messageChannels.email;
+    const sendTo = isEmail ? address : webHref(address);
 
     return sent || sendTo !== null || channel === messageChannels.direct
-      ? [{ channel, sendTo, sent, subject, text: sent ? (sentText ?? text) : text }]
+      ? [{ channel, sendTo, sent, subject, text: (sent ? sentText : null) ?? text }]
       : [];
   });
 

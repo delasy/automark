@@ -23,10 +23,10 @@ export interface CompanyKeys {
 }
 
 export interface CompanyDelegate {
-  findFirst(args: {
+  findFirstOrThrow(args: {
     where: Prisma.CompanyWhereInput;
     orderBy: Prisma.CompanyOrderByWithRelationInput[];
-  }): Promise<Company | null>;
+  }): Promise<Company>;
   findMany(args: { where: Prisma.CompanyWhereInput }): Promise<Company[]>;
   findUnique(args: { where: { id: string } }): Promise<Company | null>;
   updateMany(args: {
@@ -66,16 +66,10 @@ export class CompanyRepository {
       WHERE NOT EXISTS (SELECT 1 FROM "company" WHERE ${column} = ${value})
     `);
 
-    const company = await tx.company.findFirst({
+    return tx.company.findFirstOrThrow({
       where: identity,
       orderBy: [{ enrichedAt: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
     });
-
-    if (company === null) {
-      throw new Error("A company was removed while it was being stored");
-    }
-
-    return company;
   }
 
   public async listByKeys(

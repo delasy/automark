@@ -194,6 +194,7 @@
   --animate-popover-in: popover-in 160ms var(--ease-quick);
   --animate-popover-out: popover-out 110ms var(--ease-quick) forwards;
   --animate-modal-in: modal-in 240ms var(--ease-arrival);
+  --animate-drawer-in: drawer-in 260ms var(--ease-arrival);
   --animate-backdrop-in: fade-in 200ms var(--ease-quick);
   --animate-panel-in: panel-in 200ms var(--ease-arrival);
   --animate-swap-in: swap-in 180ms var(--ease-quick) 40ms both;
@@ -236,6 +237,12 @@
     from {
       opacity: 0;
       transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  @keyframes drawer-in {
+    from {
+      transform: translateX(calc(100% + 1rem));
     }
   }
 
@@ -427,6 +434,7 @@
   .skeleton::after,
   .animate-popover-in,
   .animate-modal-in,
+  .animate-drawer-in,
   .animate-backdrop-in,
   .animate-panel-in,
   .animate-swap-in,

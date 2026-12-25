@@ -8,7 +8,8 @@ export const queryKeys = {
     ["organizations", organizationId, "leads", "details", leadId] as const,
   leadList: (organizationId: string, status: LeadStatus | null, page: number) =>
     ["organizations", organizationId, "leads", "list", status, page] as const,
-  leads: (organizationId: string) => ["organizations", organizationId, "leads"] as const,
+  leadLists: (organizationId: string) =>
+    ["organizations", organizationId, "leads", "list"] as const,
   leadsWaiting: (organizationId: string) =>
     ["organizations", organizationId, "leads", "waiting"] as const,
   oauthClient: (clientId: string) => ["oauth-client", clientId] as const,
