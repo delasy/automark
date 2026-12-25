@@ -1,0 +1,35 @@
+apps/api/src/engine/profile/message-templates.ts
+  s_c8ce0f90135e56::t_b1fbde9de15f8f 16
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_036d22ea9430cb 720
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_c6d37025d06f8f 282-283,285-293
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_036d22ea9430cb 97
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_036d22ea9430cb 23
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_b1fbde9de15f8f 85,91,97
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_b1fbde9de15f8f 83
+apps/api/tests/unit/engine/profile/message-templates.test.ts
+  s_c8ce0f90135e56::t_b1fbde9de15f8f 62
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_c6d37025d06f8f 247-248,251-252,263-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46e007f03e9a29c8c19cba79ea232043870e16e6",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
