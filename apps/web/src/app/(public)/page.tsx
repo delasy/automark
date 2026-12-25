@@ -1,27 +1,33 @@
 import { routes } from "@huglead/shared/constants";
 import type { Metadata } from "next";
 import { LandingClosing } from "../../components/landing/LandingClosing";
-import { LandingControl } from "../../components/landing/LandingControl";
-import { LandingExampleLead } from "../../components/landing/LandingExampleLead";
+import { LandingFaq } from "../../components/landing/LandingFaq";
 import { LandingHero } from "../../components/landing/LandingHero";
-import { LandingSteps } from "../../components/landing/LandingSteps";
-import { MinimalPageShell } from "../../components/layouts/MinimalPageShell";
+import { LandingOutreach } from "../../components/landing/LandingOutreach";
+import { LandingPricing } from "../../components/landing/LandingPricing";
+import { LandingScoring } from "../../components/landing/LandingScoring";
+import { LandingSetup } from "../../components/landing/LandingSetup";
+import { LandingShell } from "../../components/landing/LandingShell";
+import { LandingSignals } from "../../components/landing/LandingSignals";
+import { loadStarCount } from "../../lib/github-stars";
 import { canonicalPageMetadata } from "../../lib/site-url";
 
 export const metadata: Metadata = {
   ...canonicalPageMetadata(routes.home),
 };
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
-    <MinimalPageShell className="max-w-250 pb-14 md:pb-18" currentPath={routes.home}>
+    <LandingShell starCount={await loadStarCount()}>
       <LandingHero />
-      <LandingExampleLead />
-      <LandingSteps />
-      <div className="mt-3.5 grid gap-3.5 md:grid-cols-2">
-        <LandingControl />
-        <LandingClosing />
-      </div>
-    </MinimalPageShell>
+
+      <LandingSignals />
+      <LandingScoring />
+      <LandingOutreach />
+      <LandingSetup />
+      <LandingPricing />
+      <LandingFaq />
+      <LandingClosing />
+    </LandingShell>
   );
 }

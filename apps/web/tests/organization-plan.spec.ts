@@ -189,7 +189,7 @@ function isBillingRead(request: Request, organizationId: string): boolean {
 }
 
 test.describe("Subscribing (authenticated, owner)", () => {
-  test("opens checkout for the one plan at $100 a month, billed today", async ({
+  test("opens checkout for the one plan at $99 a month, billed today", async ({
     apiRequest,
     page,
   }) => {
@@ -234,7 +234,7 @@ test.describe("Subscribing (authenticated, owner)", () => {
         ).toBeVisible();
         await expect(
           checkout.getByText(
-            "$100 a month, plus tax. Billed today, then every month until you cancel.",
+            "$99 a month, plus tax. Billed today, then every month until you cancel.",
             { exact: true },
           ),
         ).toBeVisible();
@@ -574,7 +574,7 @@ test.describe("A live subscription (authenticated, owner)", () => {
 
       await test.step("the owner opens billing", async () => {
         await page.goto(routes.organizationBilling(slug));
-        await expect(stateLine(section, "$100 a month")).toBeVisible();
+        await expect(stateLine(section, "$99 a month")).toBeVisible();
         await expect(section.getByText("Active", { exact: true })).toBeVisible();
         await expect(renewalLine(section, PERIOD_END)).toBeVisible();
         await expect(

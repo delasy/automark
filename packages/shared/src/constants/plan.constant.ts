@@ -18,7 +18,7 @@ interface HugleadPlan {
 export const hugleadPlan = {
   INTERVAL: "month",
   KEY: "organization",
-  PRICE: { amount: 100, currency: "USD" },
+  PRICE: { amount: 99, currency: "USD" },
 } as const satisfies HugleadPlan;
 
 export type HugleadPlanKey = (typeof hugleadPlan)["KEY"];

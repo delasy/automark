@@ -136,11 +136,17 @@ interface CatalogPrice {
 const planPrice: CatalogPrice = {
   id: PLAN_PRICE_ID,
   customData: { lookup_key: "organization_month" },
-  unitPrice: { amount: "10000", currencyCode: "USD" },
+  unitPrice: { amount: "9900", currencyCode: "USD" },
   billingCycle: { interval: "month", frequency: 1 },
   trialPeriod: null,
   quantity: { minimum: 1, maximum: 1 },
   unitPriceOverrides: [],
+};
+
+const formerPrice: CatalogPrice = {
+  ...planPrice,
+  id: "pri_plan_routes_former",
+  unitPrice: { amount: "10000", currencyCode: "USD" },
 };
 
 function listing<T>(items: readonly T[]): AsyncIterable<T> {
@@ -490,10 +496,40 @@ describe("POST /api/organizations/:organizationId/subscription/checkout (integra
     expect(await readSubscription()).toEqual(before);
   });
 
+  it("opens a checkout at $99, not at the former $100 price Paddle still lists first", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.prices.list.mockImplementation(() => listing([formerPrice, planPrice]));
+
+    const res = await app.request(
+      `/api/organizations/${organizationId}/subscription/checkout`,
+      postReq,
+    );
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(paddleSdk.transactions.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ items: [{ priceId: PLAN_PRICE_ID, quantity: 1 }] }),
+    );
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE when Paddle lists only the former $100 price", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    paddleSdk.prices.list.mockImplementation(() => listing([formerPrice]));
+
+    const res = await app.request(
+      `/api/organizations/${organizationId}/subscription/checkout`,
+      postReq,
+    );
+
+    expect(res.status).toBe(httpStatus.BAD_GATEWAY);
+    expect(((await res.json()) as ErrorResponse).message).toBe(errors.PAYMENT_PROVIDER_UNAVAILABLE);
+    expect(paddleSdk.transactions.create).not.toHaveBeenCalled();
+  });
+
   it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE and reports what differs when Paddle's price is not the plan's", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     paddleSdk.prices.list.mockImplementation(() =>
-      listing([{ ...planPrice, unitPrice: { amount: "9900", currencyCode: "USD" } }]),
+      listing([{ ...planPrice, unitPrice: { amount: "12000", currencyCode: "USD" } }]),
     );
 
     const res = await app.request(
@@ -509,7 +545,7 @@ describe("POST /api/organizations/:organizationId/subscription/checkout (integra
         extra: {
           phase: "organization_plan_price_catalog",
           paddlePriceId: PLAN_PRICE_ID,
-          mismatches: ["amount is 9900, not 10000"],
+          mismatches: ["amount is 12000, not 9900"],
         },
       },
     );

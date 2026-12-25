@@ -21,11 +21,7 @@ export function PricingPlanCard() {
         "md:grid-cols-[minmax(0,1fr)_23.25rem]",
       )}
     >
-      <BluePanel
-        className="rounded-dialog px-4 pt-6 pb-4 md:order-last md:px-8 md:pt-8.5 md:pb-7"
-        glowClassName="via-90% to-banner-end"
-        peaksClassName="h-57.5 w-115 opacity-50"
-      >
+      <BluePanel className="rounded-dialog px-4 pt-6 pb-4 md:order-last md:px-8 md:pt-8.5 md:pb-7">
         <Heading
           className={cn(
             "flex flex-wrap items-baseline gap-x-1.75 text-heading-66 tracking-price text-accent-fg",

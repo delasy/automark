@@ -1,4 +1,5 @@
-import { emails, MCP_URL, routes } from "@huglead/shared/constants";
+import { emails, GITHUB_REPOSITORY_URL, MCP_URL, routes } from "@huglead/shared/constants";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { webOrigin } from "./ports";
 import {
@@ -12,30 +13,61 @@ import { openTab, tab, tabPanel } from "./support/tabs";
 
 const SIGNED_OUT = { cookies: [], origins: [] };
 
+function heroConnectButton(page: Page): Locator {
+  return page.getByRole("button", { name: "Connect Huglead" }).first();
+}
+
 test.describe("landing page", () => {
   test.use({ storageState: SIGNED_OUT });
 
-  test("leads from the page to sign up, connect and pricing", async ({ page }) => {
+  test("leads from the page to sign up and the refund policy", async ({ page }) => {
     await page.goto(routes.home);
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
-    await expect(main.getByRole("link", { name: "Sign up" }).last()).toHaveAttribute(
+    for (const name of [
+      "One prompt to set up",
+      "One flat price, nothing to compare",
+      "Someone is asking for what you sell",
+    ]) {
+      const section = main.getByRole("region", { name });
+      await expect(section.getByRole("link", { name: "Get started" })).toHaveAttribute(
+        "href",
+        routes.signup,
+      );
+    }
+    await expect(main.getByRole("link", { name: /refund/i })).toHaveAttribute(
       "href",
-      routes.signup,
-    );
-    await expect(main.getByRole("link", { name: "See how to connect" })).toHaveAttribute(
-      "href",
-      routes.connect,
-    );
-    await expect(main.getByRole("link", { name: "See pricing" })).toHaveAttribute(
-      "href",
-      routes.pricing,
+      routes.refunds,
     );
   });
 
-  test("links the header to pricing, connect, the changelog and the auth pages", async ({
+  test("a tapped question joins the chat with its answer and leaves the row below", async ({
+    page,
+  }) => {
+    await page.goto(routes.home);
+
+    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const chat = faq.getByRole("list").first();
+    const setup = faq.getByRole("button", { name: "How long does setup take?" });
+    const cost = faq.getByRole("button", { name: "What does it cost?" });
+    await expect(chat.getByRole("heading")).toHaveCount(3);
+    await expectHydrated(setup, "the first question to ask");
+
+    await setup.click();
+    await expect(chat.getByRole("heading")).toHaveCount(4);
+    await expect(chat.getByRole("heading").last()).toHaveText("How long does setup take?");
+    await expect(chat.getByText("A few minutes.")).toBeVisible();
+    await expect(setup).toHaveCount(0);
+    await expect(cost).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(chat.getByRole("heading").last()).toHaveText("What does it cost?");
+    await expect(faq.getByRole("button", { name: "Is Huglead open source?" })).toBeFocused();
+  });
+
+  test("links the header to pricing, connect, the changelog, GitHub and the auth pages", async ({
     page,
   }) => {
     await page.goto(routes.home);
@@ -57,14 +89,44 @@ test.describe("landing page", () => {
       "href",
       routes.changelog,
     );
-    await expect(header.getByRole("link", { name: "Log in" })).toHaveAttribute(
+    await expect(header.getByRole("link", { name: "Star Huglead on GitHub" })).toHaveAttribute(
+      "href",
+      GITHUB_REPOSITORY_URL,
+    );
+    await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute(
       "href",
       routes.login,
     );
-    await expect(header.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+    await expect(header.getByRole("link", { name: "Get started" })).toHaveAttribute(
       "href",
       routes.signup,
     );
+  });
+
+  test("the header keeps only the home and auth links once the page scrolls", async ({ page }) => {
+    await page.goto(routes.home);
+
+    const header = page.getByRole("navigation", { name: "Primary" });
+    const pricing = header.getByRole("link", { name: "Pricing" });
+    const stars = header.getByRole("link", { name: "Star Huglead on GitHub" });
+    await expect(pricing).toBeVisible();
+    await expectHydrated(pricing, "the header");
+    await pricing.focus();
+
+    await test.step("scroll down", async () => {
+      await page.mouse.wheel(0, 600);
+      await expect(pricing).toHaveCount(0);
+      await expect(stars).toHaveCount(0);
+      await expect(header.getByRole("link", { name: "Huglead home" })).toBeFocused();
+      await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+      await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
+    });
+
+    await test.step("scroll back to the top", async () => {
+      await page.mouse.wheel(0, -600);
+      await expect(pricing).toBeVisible();
+      await expect(stars).toBeVisible();
+    });
   });
 
   test("a phone gets the header links in a menu that Escape, a tap outside or a choice closes", async ({
@@ -74,30 +136,99 @@ test.describe("landing page", () => {
     await page.goto(routes.home);
 
     const header = page.getByRole("navigation", { name: "Primary" });
-    const menuButton = header.getByRole("button", { name: "Open menu" });
+    const menuButton = header.getByRole("button", { name: "Menu" });
     const pricing = header.getByRole("link", { name: "Pricing" });
     await expect(pricing).toHaveCount(0);
 
+    await expectHydrated(menuButton, "the menu button");
     await menuButton.click();
     await expect(pricing).toBeVisible();
     await expect(header.getByRole("link", { name: "Connect" })).toBeVisible();
     await expect(header.getByRole("link", { name: "Changelog" })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(pricing).toHaveCount(0);
+    await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("heading", { name: "How it works" }).click();
+    await page.getByRole("blockquote").first().click();
     await expect(pricing).toHaveCount(0);
+    await expect(menuButton).toBeFocused();
 
     await menuButton.click();
     await pricing.click();
     await expect(page).toHaveURL(routes.pricing);
-    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("links the footer to the legal pages, pricing and the changelog", async ({ page }) => {
+  test("the connect menu answers the keyboard and leads to an assistant's steps", async ({
+    page,
+  }) => {
+    await page.goto(routes.home);
+
+    const button = heroConnectButton(page);
+    const menu = page.getByRole("menu", { name: "Connect Huglead" });
+    const row = (name: string) => menu.getByRole("menuitem", { name });
+
+    await test.step("open it with the down arrow and close it with Escape", async () => {
+      await button.press("ArrowDown");
+      await expect(row("Claude")).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(button).toBeFocused();
+    });
+
+    await test.step("move through the rows", async () => {
+      await page.keyboard.press("Enter");
+      await expect(row("Claude")).toBeFocused();
+      await page.keyboard.press("ArrowUp");
+      await expect(row("Copy prompt for another agent")).toBeFocused();
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowDown");
+      await expect(row("ChatGPT")).toBeFocused();
+    });
+
+    await test.step("choose ChatGPT", async () => {
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(`${routes.connect}#chatgpt`);
+      await expect(tabPanel(page, "ChatGPT")).toBeVisible();
+    });
+  });
+
+  test("the connect menu copies a prompt for an agent that is not on the list", async ({
+    context,
+    page,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(routes.home);
+
+    await heroConnectButton(page).click();
+    await page.getByRole("menuitem", { name: "Copy prompt for another agent" }).click();
+
+    await expect(page.getByRole("menuitem", { name: "Copied" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Copied" })).toHaveCount(1);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+      `Add this remote MCP server to yourself, named huglead: ${MCP_URL}\n`,
+    );
+  });
+
+  test("shows the prompt when the browser refuses the clipboard", async ({ context, page }) => {
+    await context.grantPermissions([]);
+    await page.goto(routes.home);
+
+    await heroConnectButton(page).click();
+    await page.getByRole("menuitem", { name: "Copy prompt for another agent" }).click();
+
+    await expect(page.getByRole("status").filter({ hasText: "copy it by hand" })).toHaveCount(1);
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+      .toContain(MCP_URL);
+  });
+
+  test("links the footer to the product and legal pages, GitHub and the mail addresses", async ({
+    page,
+  }) => {
     await page.goto(routes.home);
 
     const footer = page.getByRole("navigation", { name: "Footer" });
@@ -114,17 +245,31 @@ test.describe("landing page", () => {
       "href",
       routes.pricing,
     );
+    await expect(footer.getByRole("link", { name: "Connect" })).toHaveAttribute(
+      "href",
+      routes.connect,
+    );
     await expect(footer.getByRole("link", { name: "Changelog" })).toHaveAttribute(
       "href",
       routes.changelog,
     );
-    await expect(page.getByRole("contentinfo")).toContainText("Huglead");
+    await expect(footer.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+      "href",
+      GITHUB_REPOSITORY_URL,
+    );
+    for (const email of [emails.hello, emails.support]) {
+      await expect(footer.getByRole("link", { name: email })).toHaveAttribute(
+        "href",
+        `mailto:${email}`,
+      );
+    }
+    await expect(footer.getByRole("button", { name: "Cookie settings" })).toBeVisible();
   });
 
-  test("sends the hero sign up call to action to the signup page", async ({ page }) => {
+  test("sends the hero call to action to the signup page", async ({ page }) => {
     await page.goto(routes.home);
 
-    await page.getByRole("main").getByRole("link", { name: "Sign up" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Get started" }).first().click();
 
     await expect(page).toHaveURL(routes.signup);
   });
@@ -141,6 +286,22 @@ test.describe("landing page", () => {
     await expect(
       page.getByRole("main").getByRole("link", { name: emails.support }),
     ).toHaveAttribute("href", `mailto:${emails.support}`);
+  });
+});
+
+test.describe("landing page without JavaScript", () => {
+  test.use({ javaScriptEnabled: false, storageState: SIGNED_OUT });
+
+  test("shows every question with its answer", async ({ page }) => {
+    await page.goto(routes.home);
+
+    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const answered = faq.getByRole("listitem").filter({ has: page.getByRole("heading") });
+    await expect(answered).toHaveCount(7);
+    for (const entry of await answered.all()) {
+      await expect(entry.getByRole("paragraph")).toBeVisible();
+    }
+    await expect(faq.getByRole("button")).toHaveCount(0);
   });
 });
 
