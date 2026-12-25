@@ -155,10 +155,12 @@ export class ProductService {
       }
 
       const changes = manualChanges(product, site);
-      const started =
-        Object.keys(changes).length === 0
-          ? product
-          : await repositories.product.updateIfUnchanged(product, changes);
+
+      if (Object.keys(changes).length === 0) {
+        return product;
+      }
+
+      const started = await repositories.product.updateIfUnchanged(product, changes);
 
       if (started !== null) {
         return started;
