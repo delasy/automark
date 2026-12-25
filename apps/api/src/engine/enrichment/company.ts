@@ -38,7 +38,7 @@ interface NamedEmployer {
   profileUrl: string;
 }
 
-export type CompanyLookup = "asked_by_another_lead" | "settled";
+export type CompanyLookup = "asked_by_another_lead" | "named_by_another_lead" | "settled";
 
 type LeadCompanyFields = Pick<LeadWithContext, "person" | "personKey" | "topSignal">;
 
@@ -278,10 +278,11 @@ async function companyNamed(
 
 async function inTurnFor(
   claimKey: string,
+  whenBusy: CompanyLookup,
   ask: () => Promise<CompanyLookup>,
 ): Promise<CompanyLookup> {
   if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
-    return "asked_by_another_lead";
+    return whenBusy;
   }
 
   try {
@@ -296,7 +297,7 @@ async function lookUpFacts(company: Company | null, productId: string): Promise<
     return "settled";
   }
 
-  return inTurnFor(`engine:company:${company.id}`, async () => {
+  return inTurnFor(`engine:company:${company.id}`, "asked_by_another_lead", async () => {
     await askAbout(company, productId);
     return "settled";
   });
@@ -323,7 +324,7 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLooku
 
   return employer === null
     ? lookUpFacts(stored, lead.productId)
-    : inTurnFor(`engine:company-name:${employer.id}`, async () =>
+    : inTurnFor(`engine:company-name:${employer.id}`, "named_by_another_lead", async () =>
         lookUpFacts(await companyNamed(lead, employer), lead.productId),
       );
 }

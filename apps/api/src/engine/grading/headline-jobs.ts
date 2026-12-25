@@ -19,7 +19,12 @@ const FUNCTION_TERMS = termSet(
 const NO_JOB_TERMS = termSet(
   "about aspiring at coach coaching for help helping helps i mentor open retired seeking speaker student to we",
 );
-const NO_EMPLOYER_TERMS = termSet("confidential freelance freelancer self stealth various");
+const NO_EMPLOYER_TERMS = termSet(
+  "adviser advisor author b2b b2c board coach confidential consultant creator entrepreneur " +
+    "freelance freelancer host investor member mentor saas self speaker startup startups stealth " +
+    "various",
+);
+const NO_EMPLOYER_NAMES = termSet("heart home large night scale");
 const NAME_WORD = String.raw`(?=[\p{N}&'’+-]*\p{L})[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
 const JOB_AT_EMPLOYER = new RegExp(
   String.raw`^(?<job>[^@]*?)(?:\s[Aa]t\s+|\s*@\s*)` +
@@ -58,7 +63,11 @@ function isStatedJob(job: readonly string[]): boolean {
 }
 
 function isEmployerName(name: readonly string[]): boolean {
-  return hasNoneOf(name, NO_EMPLOYER_TERMS) && hasNoneOf(name, TITLE_TERMS);
+  return (
+    hasNoneOf(name, NO_EMPLOYER_TERMS) &&
+    hasNoneOf(name, TITLE_TERMS) &&
+    !NO_EMPLOYER_NAMES.has(name.join(" "))
+  );
 }
 
 export function statedEmployer(headline: string | null): string | null {

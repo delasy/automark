@@ -10,6 +10,7 @@ describe("statedEmployer", () => {
     ["Head of Audit at Orbit and Sons", "Orbit and Sons"],
     ["Marketing lead at Bank of Orbit & Sons Inc.", "Bank of Orbit & Sons Inc"],
     ["Founder at 99orbits 🚀", "99orbits"],
+    ["Head of Growth at Scale Orbit", "Scale Orbit"],
     ["Designer at orbit.example | Engineer at Nova.io", "Nova.io"],
     ["広報 marketing at 株式会社オービット", "株式会社オービット"],
   ])("reads the employer from %s", (headline, employer) => {
@@ -39,6 +40,11 @@ describe("statedEmployer", () => {
     "Director at Banco de Orbit",
     "Director at One Two Three Four Five Six",
     "CMO at Orbit helping brands grow",
+    "Founder at Orbit & Angel Investor",
+    "CEO at Orbit and Board Member",
+    "Driving Growth at Scale",
+    "Engineer at Heart",
+    "Head of Sales at B2B SaaS Startup",
   ])("finds no employer in %s", (headline) => {
     expect(statedEmployer(headline)).toBeNull();
   });

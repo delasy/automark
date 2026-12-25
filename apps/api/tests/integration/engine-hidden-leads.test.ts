@@ -527,11 +527,11 @@ describe("paying after a preview that hid leads on D1 (integration)", () => {
     await expect(statusOf(abroad)).resolves.toBe("hidden");
     expect(drafts()).toEqual([home]);
 
-    serveWriter(writes([{ channel: "reply", text: "Acme reminds late payers for you." }]));
+    serveWriter(writes([{ channel: "reply", text: "A fixed reminder date per invoice helps." }]));
     await deliverDraft(home);
     await expect(storedLead(home)).resolves.toMatchObject({
       status: "ready",
-      messages: { reply: { text: "Acme reminds late payers for you." } },
+      messages: { reply: { text: "A fixed reminder date per invoice helps." } },
     });
   });
 

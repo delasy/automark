@@ -278,6 +278,10 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
 
     await expect(enrich(first)).resolves.toBe("acknowledged");
     expect(searched).toHaveLength(1);
+    expect(sentJobs).toEqual([
+      { type: "lead.enrich", leadId: second.id, companyWaits: 1 },
+      { type: "lead.draft", leadId: first.id },
+    ]);
 
     answerPages("Orbit");
     answerCompany();

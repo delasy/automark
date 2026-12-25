@@ -571,6 +571,27 @@ describe("turning grades into leads on D1 (integration)", () => {
     await expect(storedLeads()).resolves.toMatchObject([{ topSignal: { externalId: "new" } }]);
   });
 
+  it("joins the copy of a post that is not the best one of its lead any more", async () => {
+    answerGrades();
+    const words = "any tool that reminds late payers so nobody has to chase them each month";
+    const posted = (id: string, author: string, day: number, start: string) =>
+      newSignal(id, {
+        text: `${start}, is there ${words}?`,
+        authorProfileUrl: `https://reddit.com/user/${author}`,
+        postedAt: new Date(NOW.getTime() - day * time.ONE_DAY),
+      });
+
+    await deliverSignals([
+      posted("first", "robin", 25, "We are a studio of five"),
+      posted("better", "robin", 1, "Another month and another unpaid invoice"),
+    ]);
+    await deliverSignals([posted("copy", "sam", 0, "We are a studio of five")]);
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([{ topSignal: { externalId: "better" } }]);
+    expect((await storedGrades()).get("copy")?.leadId).toBe(leads[0]?.id);
+  });
+
   it("makes one lead when copies of a post are graded at the same moment", async () => {
     answerGrades();
     const text =

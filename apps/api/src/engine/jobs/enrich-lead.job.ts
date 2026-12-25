@@ -205,7 +205,14 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   }
 }
 
-async function hasTargetedProduct({ productId }: LeadWithContext): Promise<boolean> {
+async function mustWaitFor(
+  lookup: CompanyLookup,
+  { productId }: LeadWithContext,
+): Promise<boolean> {
+  if (lookup !== "asked_by_another_lead") {
+    return lookup === "named_by_another_lead";
+  }
+
   const product = await repositories.product.findById(productId);
   return product !== null && hasTargets(product);
 }
@@ -260,11 +267,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
 
   const lookup = await lookUpEmployer(leadId);
 
-  if (
-    lookup === "asked_by_another_lead" &&
-    companyWaits < MAX_COMPANY_WAITS &&
-    (await hasTargetedProduct(lead))
-  ) {
+  if (companyWaits < MAX_COMPANY_WAITS && (await mustWaitFor(lookup, lead))) {
     await enqueue(
       { ...message, companyWaits: companyWaits + 1 },
       { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },

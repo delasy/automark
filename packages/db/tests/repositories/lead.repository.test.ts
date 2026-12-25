@@ -64,13 +64,14 @@ beforeEach(async () => {
   await seedSignal(d1.client, "s_2");
 });
 
-describe("LeadRepository.listTopTexts on D1", () => {
-  it("lists the posts of a product's leads by their first line, oldest lead first", async () => {
+describe("LeadRepository.listPostTexts on D1", () => {
+  it("lists every post of a product's leads by its first line, oldest lead first", async () => {
     const texts = {
       s_3: "Late payers\n\nAny tips?",
       s_4: "Late payers",
       s_5: "Late payers again\n\nAny tips?",
       s_6: "Late payers\n\nOf another product",
+      s_7: "Late payers\n\nBehind the top post",
     };
 
     for (const [id, text] of Object.entries(texts)) {
@@ -81,6 +82,7 @@ describe("LeadRepository.listTopTexts on D1", () => {
     await seedOwnLead("l_old", { createdAt: LONG_AGO, topSignalId: "s_4" });
     await seedOwnLead("l_other", { topSignalId: "s_5" });
     await seedOwnLead("l_none");
+    await d1.client.signalGrade.create({ data: { ...OWNER, leadId: "l_old", signalId: "s_7" } });
     await seedLead(
       d1.client,
       "l_foreign",
@@ -88,12 +90,21 @@ describe("LeadRepository.listTopTexts on D1", () => {
       { topSignalId: "s_6" },
     );
 
-    await expect(
-      leads().listTopTexts({ firstLines: ["Late payers", "Unknown"], productId: "p_1" }),
-    ).resolves.toEqual([
-      { leadId: "l_old", personKey: "reddit:l_old", source: "reddit", text: texts.s_4 },
-      { leadId: "l_new", personKey: ADA, source: "reddit", text: texts.s_3 },
-    ]);
+    const listed = await leads().listPostTexts({
+      firstLines: ["Late payers", "Unknown"],
+      productId: "p_1",
+    });
+    const post = { kind: "asking", source: "reddit" };
+    const old = { ...post, leadId: "l_old", personKey: "reddit:l_old" };
+
+    expect(listed).toHaveLength(3);
+    expect(listed.slice(0, 2)).toEqual(
+      expect.arrayContaining([
+        { ...old, text: texts.s_4 },
+        { ...old, text: texts.s_7 },
+      ]),
+    );
+    expect(listed[2]).toEqual({ ...post, leadId: "l_new", personKey: ADA, text: texts.s_3 });
   });
 });
 

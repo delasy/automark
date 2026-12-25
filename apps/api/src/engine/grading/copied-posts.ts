@@ -9,12 +9,12 @@ import { isPost } from "./lead-score.js";
 
 const MIN_TERMS = 20;
 const TURN_MS = time.ONE_MINUTE;
-const TURN_TRIES = 20;
-const TURN_WAIT_MS = 500;
+const TURN_WAIT_MS = time.ONE_SECOND;
+const TURN_TRIES = TURN_MS / TURN_WAIT_MS + 1;
 
-function textKeyOf({ source, text }: Pick<LeadText, "source" | "text">): string | null {
-  const terms = textTerms(text);
-  return terms.length < MIN_TERMS ? null : `${source} ${terms.join(" ")}`;
+export function postKeyOf(post: Pick<LeadText, "kind" | "source" | "text">): string | null {
+  const terms = isPost(post) ? textTerms(post.text) : [];
+  return terms.length < MIN_TERMS ? null : `${post.source} ${terms.join(" ")}`;
 }
 
 function firstLineOf(text: string): string {
@@ -22,22 +22,18 @@ function firstLineOf(text: string): string {
   return line;
 }
 
-export function postKeyOf(signal: Signal): string | null {
-  return isPost(signal) ? textKeyOf(signal) : null;
-}
-
 export async function leadsByPost(
   posts: readonly Signal[],
   productId: string,
 ): Promise<Map<string, LeadText>> {
-  const stored = await repositories.lead.listTopTexts({
+  const stored = await repositories.lead.listPostTexts({
     firstLines: [...new Set(posts.map(({ text }) => firstLineOf(text)))],
     productId,
   });
 
   return new Map(
     stored.toReversed().flatMap((lead) => {
-      const key = textKeyOf(lead);
+      const key = postKeyOf(lead);
       return key === null ? [] : [[key, lead]];
     }),
   );
@@ -48,7 +44,7 @@ export async function inTurnOf<T>(productId: string, run: () => Promise<T>): Pro
   const value = randomUUID();
   let isClaimed = await claimOnce(key, TURN_MS, value);
 
-  for (let attempt = 1; attempt < TURN_TRIES && !isClaimed; attempt += 1) {
+  for (let attempt = 1; attempt <= TURN_TRIES && !isClaimed; attempt += 1) {
     await setTimeout(TURN_WAIT_MS);
     isClaimed = await claimOnce(key, TURN_MS, value);
   }

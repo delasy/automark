@@ -78,8 +78,9 @@ async function upsertLeads(
         : await upsertLead(grade, now);
 
       if (key !== null && !isCopy) {
-        const { source, text } = signal;
-        posted.set(key, { leadId: graded.leadId, personKey: personKey(signal), source, text });
+        const { kind, source, text } = signal;
+        const { leadId } = graded;
+        posted.set(key, { kind, leadId, personKey: personKey(signal), source, text });
       }
 
       upserted.push(graded);
