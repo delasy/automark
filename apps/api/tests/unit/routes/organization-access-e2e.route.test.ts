@@ -238,6 +238,20 @@ describe("PUT /api/e2e/organizations/:organizationId/product", () => {
     });
   });
 
+  it.each<[SeedProductE2eBody["state"], object]>([
+    ["analyzed", { onboardingStep: "website", status: "ready" }],
+    ["failed", { onboardingStep: "website", status: "needs_description" }],
+    ["previewed", { previewEndsAt: expect.any(Date), status: "ready" }],
+    ["previewing", { previewEndsAt: expect.any(Date), status: "building" }],
+  ])("seeds a product that is %s", async (state, expected) => {
+    await makeApp().request(path, put({ state }));
+
+    expect(h.mockUpdateProduct).toHaveBeenCalledExactlyOnceWith(
+      expect.any(String),
+      expect.objectContaining(expected),
+    );
+  });
+
   it("changes the product the organization already has", async () => {
     h.mockFindProduct.mockResolvedValue({ id: "described-by-hand" });
 

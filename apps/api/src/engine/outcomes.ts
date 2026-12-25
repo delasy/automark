@@ -210,10 +210,15 @@ function latestOf(
   );
 }
 
+interface UndoOptions {
+  continuesWork?: boolean;
+}
+
 export async function undoOutcome(
   organizationId: string,
   leadId: string,
   outcome: UndoableOutcome,
+  { continuesWork = true }: UndoOptions = {},
 ): Promise<void> {
   for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
     const lead = await repositories.lead.findByIdAndOrganizationId(leadId, organizationId);
@@ -235,7 +240,10 @@ export async function undoOutcome(
     }
 
     await learnAgainIfRejected(lead);
-    await continueWork(leadId, status, before?.type === "ready");
+
+    if (continuesWork) {
+      await continueWork(leadId, status, before?.type === "ready");
+    }
 
     const undone = await repositories.lead.updateIfOutcomeUnchanged(lead, {
       status,

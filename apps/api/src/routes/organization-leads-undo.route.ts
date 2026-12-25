@@ -5,13 +5,16 @@ import { LeadResponseSchema } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import {
+  requireDecidableLeadOf,
+  requirePaidOrganizationMembershipOf,
+} from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
   invalidRequestResponse,
+  organizationLeadLockedResponse,
   organizationLeadNotFoundResponse,
   OrganizationLeadParamsSchema,
-  organizationUnpaidResponse,
 } from "./organization-route-common.js";
 
 const responses = {
@@ -20,7 +23,7 @@ const responses = {
     description: "The lead as it was before; one that has moved on is answered unchanged",
   },
   [httpStatus.BAD_REQUEST]: invalidRequestResponse,
-  [httpStatus.PAYMENT_REQUIRED]: organizationUnpaidResponse,
+  [httpStatus.PAYMENT_REQUIRED]: organizationLeadLockedResponse,
   [httpStatus.NOT_FOUND]: organizationLeadNotFoundResponse,
 };
 
@@ -37,12 +40,9 @@ export const organizationLeadsUndoRejectionHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { leadId, organizationId } = c.req.valid("param");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  const lead = await requireDecidableLeadOf({ leadId, organizationId }, requireUser(c).id);
 
-  return c.json(
-    { success: true, data: await leadService.undoRejection(organizationId, leadId) },
-    httpStatus.OK,
-  );
+  return c.json({ success: true, data: await leadService.undoRejection(lead) }, httpStatus.OK);
 };
 
 export const organizationLeadsUndoSentRoute = createRoute({

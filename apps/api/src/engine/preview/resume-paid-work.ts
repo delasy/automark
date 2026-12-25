@@ -13,6 +13,19 @@ export async function enqueueWaitingLeads(productId: string): Promise<void> {
   await enqueueAll(leadIds.map((leadId) => ({ type: "lead.enrich", leadId })));
 }
 
+export async function enqueuePreviewLeads(productId: string): Promise<void> {
+  const leads = await repositories.lead.listFirstFound({
+    limit: previewConstants.leadGoal,
+    productId,
+  });
+
+  await enqueueAll(
+    leads
+      .filter(({ personId, status }) => status === LeadStatus.new && personId === null)
+      .map(({ id: leadId }) => ({ type: "lead.enrich", leadId })),
+  );
+}
+
 function owesBuild(product: Product): boolean {
   return isOnboarding(product) || product.status === "building";
 }

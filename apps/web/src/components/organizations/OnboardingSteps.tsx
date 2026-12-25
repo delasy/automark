@@ -1,15 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { OnboardingStep } from "@huglead/shared/constants";
 import type { BillingAddressDto, OrganizationDto, ProductDto } from "@huglead/shared/dtos";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { useStopCustomer } from "../../hooks/useCustomerJob";
 import { useFillsInCustomer } from "../../hooks/useFillsInCustomer";
 import { useKeywordIdeas } from "../../hooks/useKeywordIdeas";
 import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStep } from "../../hooks/useOnboardingStep";
+import { useStartPreview } from "../../hooks/useStartPreview";
 import { useTargetingDraft } from "../../hooks/useTargetingDraft";
+import { getErrorMessage } from "../../lib/api-response";
 import {
   CompanyGoalsFormSchema,
   toCompanyGoalsFormValues,
@@ -24,6 +28,7 @@ import {
 } from "../../lib/company-profile-form";
 import { onboardingProgress } from "../../lib/onboarding-progress";
 import {
+  hasPreview,
   isWritingCustomer,
   onboardingStepsOf,
   stepAfter,
@@ -36,12 +41,16 @@ import { OnboardingCustomerStep } from "./OnboardingCustomerStep";
 import { OnboardingExclusionsStep } from "./OnboardingExclusionsStep";
 import { OnboardingGoalsStep } from "./OnboardingGoalsStep";
 import { OnboardingKeywordsStep } from "./OnboardingKeywordsStep";
+import { OnboardingLeadsStep } from "./OnboardingLeadsStep";
 import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
 import { OnboardingProfileStep } from "./OnboardingProfileStep";
 import { OnboardingReviewStep } from "./OnboardingReviewStep";
 import { OnboardingSignalsStep } from "./OnboardingSignalsStep";
 import { OnboardingTitlesStep } from "./OnboardingTitlesStep";
 import { OnboardingWebsiteStep } from "./OnboardingWebsiteStep";
+
+const NO_PREVIEW =
+  "We can't show you leads before you pay right now. Huglead starts looking once you subscribe.";
 
 interface OnboardingStepsProps {
   address: BillingAddressDto | null;
@@ -62,6 +71,7 @@ export function OnboardingSteps({
 }: Readonly<OnboardingStepsProps>) {
   const { id: organizationId, name: organizationName } = organization;
   const [unreadWebsite, setUnreadWebsite] = useState<string | null>(null);
+  const [refusedOn, setRefusedOn] = useState<OnboardingStep | null>(null);
   const { fillIn, fillsInCustomer } = useFillsInCustomer(product);
   const facts = useMemo(
     () => ({ fillsInCustomer, hasAddress: address !== null, product }),
@@ -73,6 +83,7 @@ export function OnboardingSteps({
   const targeting = useTargetingDraft({ organizationId, product });
   const ideas = useKeywordIdeas(organizationId);
   const { mutate: stopCustomer } = useStopCustomer(organizationId);
+  const { isPending: isStartingPreview, mutate: startPreview } = useStartPreview(organizationId);
   const isLeftRunning = step !== "customer" && isWritingCustomer(product);
 
   const profileForm = useForm<CompanyProfileFormValues, unknown, CompanyProfile>({
@@ -97,6 +108,45 @@ export function OnboardingSteps({
   };
 
   const handleNext = () => goTo(stepAfter(step, facts));
+
+  const handleNoPreview = () => {
+    const next = stepAfter("leads", facts);
+    setRefusedOn(next);
+    goTo(next);
+  };
+
+  const handleStartPreview = () => {
+    startPreview(undefined, {
+      onError: (err) => {
+        if (step === "review") {
+          handleNoPreview();
+        } else {
+          toast.error(getErrorMessage(err, "Couldn't start the search. Please try again."));
+        }
+      },
+      onSuccess: ({ status }) => {
+        if (status === "refused") {
+          handleNoPreview();
+        } else {
+          setRefusedOn(null);
+
+          if (step !== "leads") {
+            goTo("leads");
+          }
+        }
+      },
+    });
+  };
+
+  const handleReviewed = () => {
+    if (hasPreview(product)) {
+      handleNext();
+    } else {
+      handleStartPreview();
+    }
+  };
+
+  const notice = step === refusedOn ? NO_PREVIEW : null;
 
   const handleWebsiteRead = () => {
     setUnreadWebsite(product?.description === null ? product.website : null);
@@ -170,13 +220,31 @@ export function OnboardingSteps({
     case "competitors":
       return <OnboardingCompetitorsStep {...targetingStep} />;
     case "review":
-      return <OnboardingReviewStep {...targetingStep} />;
+      return (
+        <OnboardingReviewStep
+          {...targetingStep}
+          isStarting={isStartingPreview}
+          onSaved={handleReviewed}
+        />
+      );
+    case "leads":
+      return (
+        <OnboardingLeadsStep
+          isStarting={isStartingPreview}
+          onBack={previous === null ? null : handleBack}
+          onContinue={handleNext}
+          onRetry={handleStartPreview}
+          organizationId={organizationId}
+          progress={progress}
+        />
+      );
     case "address":
     case "payment":
       return address === null || step === "address" ? (
         <OnboardingAddressStep
           address={address}
           back={previous === null ? undefined : { label: "Back", onClick: handleBack }}
+          notice={notice}
           onSaved={() => goTo("payment")}
           organizationId={organizationId}
           organizationName={organizationName}
@@ -185,6 +253,7 @@ export function OnboardingSteps({
       ) : (
         <OnboardingPaymentStep
           address={address}
+          notice={notice}
           onActivationPending={onActivationPending}
           onEditAddress={handleBack}
           organizationId={organizationId}

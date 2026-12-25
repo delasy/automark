@@ -17,6 +17,10 @@ interface SpendCap {
   since: Date;
 }
 
+interface RunCap extends SpendCap {
+  unansweredSince?: Date;
+}
+
 export interface CostReservation {
   day: SpendCap;
   kind: UnpaidRunKind;
@@ -26,13 +30,14 @@ export interface CostReservation {
   productId: string;
   provider: UsageProvider;
   queryId?: string;
-  run: SpendCap;
+  run: RunCap;
 }
 
 interface UnpaidRunInput {
   kind: UnpaidRunKind;
   productId: string;
   since: Date;
+  unansweredSince?: Date;
 }
 
 export interface UnpaidRunCost {
@@ -153,7 +158,11 @@ export class ProviderUsageRepository {
     tx: ProviderUsageRepositoryParams = this.prisma,
   ): Promise<string | null> {
     const id = crypto.randomUUID();
-    const ofRun = Prisma.sql`u."productId" = ${productId} AND ${ofKindSql(kind)}`;
+    const unanswered =
+      run.unansweredSince === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (u."units" > 0 OR u."createdAt" >= ${run.unansweredSince})`;
+    const ofRun = Prisma.sql`u."productId" = ${productId} AND ${ofKindSql(kind)} ${unanswered}`;
     const reserved = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "provider_usage" (
         "id", "provider", "operation", "units", "costMicros", "queryId", "productId", "createdAt"
@@ -180,7 +189,7 @@ export class ProviderUsageRepository {
   }
 
   public async costOfUnpaidRun(
-    { kind, productId, since }: UnpaidRunInput,
+    { kind, productId, since, unansweredSince = since }: UnpaidRunInput,
     tx: ProviderUsageRepositoryParams = this.prisma,
   ): Promise<UnpaidRunCost> {
     const ofRun = {
@@ -189,7 +198,7 @@ export class ProviderUsageRepository {
       productId,
     };
     const [reservedMicros, settledMicros] = await Promise.all([
-      this.sumCost({ ...ofRun, units: 0 }, tx),
+      this.sumCost({ ...ofRun, createdAt: { gte: unansweredSince }, units: 0 }, tx),
       this.sumCost({ ...ofRun, units: { gt: 0 } }, tx),
     ]);
 

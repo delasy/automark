@@ -1,16 +1,10 @@
 import type { ProductAnalysisDto, ProductDto } from "@huglead/shared/dtos";
+import type { ProgressLine, ProgressLineState } from "./progress-line";
 
 type WrittenProduct = Pick<
   ProductDto,
   "idealCustomer" | "keywordSuggestions" | "offer" | "targetTitles"
 >;
-
-export type CustomerLineState = "active" | "done" | "waiting";
-
-export interface CustomerLine {
-  label: string;
-  state: CustomerLineState;
-}
 
 export type CustomerProblem = "failed" | "limit_reached" | "not_allowed";
 
@@ -25,9 +19,9 @@ export function customerProblemOf(answer: ProductAnalysisDto | undefined): Custo
   return reason === "limit_reached" || reason === "not_allowed" ? reason : "failed";
 }
 
-export function customerLines(product: WrittenProduct | null): CustomerLine[] {
+export function customerLines(product: WrittenProduct | null): ProgressLine[] {
   const isDescribed = product !== null && product.offer !== "" && product.idealCustomer !== "";
-  const stateOf = (stored: readonly string[] | undefined): CustomerLineState => {
+  const stateOf = (stored: readonly string[] | undefined): ProgressLineState => {
     if (!isDescribed) {
       return "waiting";
     }

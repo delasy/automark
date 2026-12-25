@@ -24,6 +24,7 @@ const EMPTY_PRODUCT: ProductDto = {
     personalXHandle: null,
   },
   onboardingStep: "profile",
+  preview: null,
   trackedEvents: [],
   targetTitles: [],
   targetIndustries: [],

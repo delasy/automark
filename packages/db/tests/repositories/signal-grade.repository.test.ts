@@ -262,6 +262,35 @@ describe("SignalGradeRepository on D1", () => {
     ]);
   });
 
+  it("counts what a product found, what is graded and what still has to become a lead", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_2");
+    await expect(grades().countByProductId({ minScore: 70, productId: "p_1" })).resolves.toEqual({
+      found: 0,
+      graded: 0,
+      withoutLead: 0,
+    });
+    await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4"]);
+    await grades().createPending(PENDING);
+    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_1" });
+
+    for (const [signalId, score] of [
+      ["s_1", 70],
+      ["s_2", 69],
+      ["s_3", 90],
+    ] as const) {
+      await grades().complete(await gradeId("p_1", signalId), { gradedAt: NOW, score });
+    }
+
+    await grades().linkToLead([await gradeId("p_1", "s_3")], "l_1");
+
+    await expect(grades().countByProductId({ minScore: 70, productId: "p_1" })).resolves.toEqual({
+      found: 4,
+      graded: 3,
+      withoutLead: 1,
+    });
+  });
+
   it("lists the grades behind the given leads, highest score first", async () => {
     await subscribe("p_1", "t_1");
     await seedLinkedSignals(["s_1", "s_2", "s_3", "s_4"]);

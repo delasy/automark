@@ -55,6 +55,13 @@ interface RecentLeadsInput {
   statuses: readonly LeadStatus[];
 }
 
+interface FirstLeadsInput {
+  limit: number;
+  productId: string;
+}
+
+export type HiddenLead = Pick<Lead, "createdAt" | "id" | "statusChangedAt">;
+
 interface NextLeadsInput {
   afterId: string;
   limit: number;
@@ -327,6 +334,31 @@ export class LeadRepository {
     });
 
     return rows.map(({ id }) => id);
+  }
+
+  public async listFirstFound(
+    { limit, productId }: FirstLeadsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithContext[]> {
+    const rows = await tx.lead.findMany({
+      where: { productId, status: { not: "hidden" } },
+      include: leadContext,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: limit,
+    });
+
+    return rows.map(toLead);
+  }
+
+  public async listHidden(
+    productId: string,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<HiddenLead[]> {
+    return tx.lead.findMany({
+      where: { productId, status: "hidden" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { createdAt: true, id: true, statusChangedAt: true },
+    });
   }
 
   public async listNextByStatus(

@@ -25,6 +25,7 @@ const DESCRIBED: Product = {
   name: "Acme",
   offer: "",
   onboardingStep: "website",
+  preview: null,
   status: "ready",
   tone: null,
 };
@@ -44,6 +45,10 @@ const READING_WEBSITE: Product = {
   status: "building",
 };
 const WRITING_CUSTOMER: Product = { ...WITH_GOALS, onboardingStep: "customer", status: "building" };
+const PLANNING: Product = { ...WRITTEN, preview: "planning", status: "building" };
+const PREVIEWED: Product = { ...WRITTEN, preview: "started" };
+const PLANNING_LATE: Product = { ...PREVIEWED, status: "building" };
+const READING_AGAIN: Product = { ...READING_WEBSITE, preview: "started" };
 const FINISHED: Product = { ...DESCRIBED, offer: "Chases invoices", onboardingStep: null };
 
 const TARGETING_STEPS = [
@@ -155,6 +160,16 @@ describe("the job that is running", () => {
     ["the website being read before the goals", { ...DESCRIBED, status: "building" }, true, false],
     ["the website being read again", { ...WRITTEN, status: "building" }, true, false],
     ["the ideal customer being written", WRITING_CUSTOMER, false, true],
+    ["the preview being planned", PLANNING, false, false],
+    ["the preview being planned by hand", { ...PLANNING, offer: "" }, false, false],
+    ["the preview planned for longer than it searches", PLANNING_LATE, false, false],
+    ["the website being read after a preview", READING_AGAIN, true, false],
+    [
+      "the ideal customer being written after a preview",
+      { ...WRITING_CUSTOMER, preview: "started" },
+      false,
+      true,
+    ],
   ])("tells the two jobs apart: %s", (_case, product, isReading, isWriting) => {
     expect(isReadingWebsite(product)).toBe(isReading);
     expect(isWritingCustomer(product)).toBe(isWriting);
@@ -167,8 +182,48 @@ describe("hasWrittenCustomer", () => {
     ["a person who fills it in alone", AT_TITLES, false],
     ["a job that is still running", { ...WRITTEN, status: "building" }, false],
     ["a written customer", WRITTEN, true],
+    ["a preview being planned", PLANNING, true],
   ])("tells whether more keywords can be suggested: %s", (_case, product, isWritten) => {
     expect(hasWrittenCustomer(product)).toBe(isWritten);
+  });
+});
+
+describe("the leads before payment", () => {
+  it.each([PLANNING, PLANNING_LATE, PREVIEWED])(
+    "come between the review and the payment once a preview was started",
+    (product) => {
+      expect(currentOnboardingStep(facts(product), "leads")).toBe("leads");
+      expect(currentOnboardingStep(facts({ ...product, onboardingStep: "leads" }), null)).toBe(
+        "leads",
+      );
+      expect(furthest(facts(product))).toBe("address");
+      expect(stepAfter("review", facts(product, true))).toBe("leads");
+      expect(stepAfter("leads", facts(product))).toBe("address");
+      expect(stepAfter("leads", facts(product, true))).toBe("payment");
+      expect(stepBefore("address", product)).toBe("leads");
+    },
+  );
+
+  it.each([PLANNING, PLANNING_LATE])(
+    "keep the steps before them closed while the search is planned, which refuses every change",
+    (product) => {
+      expect(currentOnboardingStep(facts(product), "review")).toBe("leads");
+      expect(currentOnboardingStep(facts(product), "website")).toBe("leads");
+      expect(currentOnboardingStep(facts(product), "address")).toBe("address");
+      expect(stepBefore("leads", product)).toBeNull();
+    },
+  );
+
+  it("open them again once it is planned", () => {
+    expect(currentOnboardingStep(facts(PREVIEWED), "review")).toBe("review");
+    expect(stepBefore("leads", PREVIEWED)).toBe("review");
+  });
+
+  it("cannot be opened without a preview, which leads to the review instead", () => {
+    expect(currentOnboardingStep(facts(WRITTEN, true), "leads")).toBe("review");
+    expect(currentOnboardingStep(facts(WITH_GOALS), "leads")).toBe("customer");
+    expect(currentOnboardingStep(facts(FINISHED), "leads")).toBe("address");
+    expect(stepAfter("leads", facts(WRITTEN))).toBe("address");
   });
 });
 

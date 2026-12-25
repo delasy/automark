@@ -10,6 +10,7 @@ export const onboardingSteps = [
   "keywords",
   "competitors",
   "review",
+  "leads",
   "address",
   "payment",
 ] as const;

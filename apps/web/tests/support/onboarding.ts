@@ -1,6 +1,8 @@
 import { routes } from "@huglead/shared/constants";
+import type { LeadPreviewStartDto } from "@huglead/shared/dtos";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "../fixtures";
+import { CORS_HEADERS } from "./cors";
 
 export const TYPED_COMPANY = {
   description: "We draw logos for cafes that open this year.",
@@ -67,9 +69,31 @@ export async function openTitlesYourself(page: Page): Promise<void> {
   await expect(titlesHeading(page)).toBeVisible();
 }
 
+export async function answerPreviewStart(
+  page: Page,
+  start: () => Promise<LeadPreviewStartDto | null>,
+): Promise<void> {
+  await page.route("**/api/organizations/*/preview", async (route) => {
+    if (route.request().method() === "POST") {
+      const data = await start();
+      await (data === null
+        ? route.abort()
+        : route.fulfill({ headers: CORS_HEADERS, json: { data, success: true } }));
+    } else {
+      await route.fallback();
+    }
+  });
+}
+
+export async function refusePreview(page: Page): Promise<void> {
+  await answerPreviewStart(page, () =>
+    Promise.resolve({ reason: "limit_reached", status: "refused" }),
+  );
+}
+
 export async function confirmReview(page: Page): Promise<void> {
   await expect(reviewHeading(page)).toBeVisible();
-  await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm and preview leads", exact: true }).click();
 }
 
 export async function continueFromTitles(page: Page): Promise<void> {

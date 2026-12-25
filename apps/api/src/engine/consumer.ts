@@ -16,8 +16,10 @@ import {
   type EngineMessageType,
 } from "./messages.js";
 import { previewConstants } from "./preview/constants.js";
+import { enqueuePreviewLeads } from "./preview/resume-paid-work.js";
 import { BudgetRefusedError, reportBudgetRefusal } from "./preview/unpaid-run.js";
 import { reportFailure } from "./report-failure.js";
+import { hideMismatch } from "./targeting/hidden-leads.js";
 import { VendorError } from "./vendor-error.js";
 
 const FIRST_RETRY_SECONDS = time.THIRTY_SECONDS / time.ONE_SECOND;
@@ -52,17 +54,29 @@ async function runJob<T extends EngineMessageType>(
   return outcome;
 }
 
+function canRunAgain({ type }: EngineMessage, { reason }: BudgetRefusedError): boolean {
+  return reason === "busy" && type !== "profile.build";
+}
+
+async function giveUp(job: EngineMessage, { run }: BudgetRefusedError): Promise<void> {
+  await dropJob(job);
+
+  if (job.type === "lead.enrich" && (await hideMismatch(job.leadId))) {
+    await enqueuePreviewLeads(run.productId);
+  }
+}
+
 async function settleRefusal(
   message: Message,
   job: EngineMessage,
   refusal: BudgetRefusedError,
 ): Promise<void> {
-  if (refusal.reason === "busy" && message.attempts < previewConstants.busyTries) {
+  if (canRunAgain(job, refusal) && message.attempts < previewConstants.busyTries) {
     message.retry({ delaySeconds: previewConstants.busyRetrySeconds });
     return;
   }
 
-  await reportFailure("engine_unpaid_drop", () => dropJob(job));
+  await reportFailure("engine_unpaid_drop", () => giveUp(job, refusal));
   await reportFailure("engine_unpaid_limit", () => reportBudgetRefusal(refusal));
   message.ack();
 }

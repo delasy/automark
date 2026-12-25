@@ -13,6 +13,7 @@ const ProductAccessRowSchema = z.object({
   isOnboarding: FlagSchema,
   isPaying: FlagSchema,
   leadCount: z.number(),
+  organizationId: z.string(),
   previewEndsAt: D1DateSchema.nullable(),
   productId: z.string(),
   updatedAt: D1DateSchema,
@@ -27,7 +28,7 @@ interface SubscriberInput {
 
 function accessColumns(countedLeads: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`
-    p."id" AS "productId", p."previewEndsAt", p."updatedAt",
+    p."id" AS "productId", p."organizationId", p."previewEndsAt", p."updatedAt",
     p."onboardingStep" IS NOT NULL AS "isOnboarding",
     ${paysSql} AS "isPaying", ${neverPaidSql} AS "hasNeverPaid",
     CASE WHEN ${paysSql} THEN 0 ELSE (

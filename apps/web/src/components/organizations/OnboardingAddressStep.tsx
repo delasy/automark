@@ -9,6 +9,7 @@ import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepSh
 interface OnboardingAddressStepProps {
   address: BillingAddressDto | null;
   back?: OnboardingStepBack;
+  notice: string | null;
   onSaved: () => void;
   organizationId: string;
   organizationName: string;
@@ -18,6 +19,7 @@ interface OnboardingAddressStepProps {
 export function OnboardingAddressStep({
   address,
   back,
+  notice,
   onSaved,
   organizationId,
   organizationName,
@@ -35,6 +37,7 @@ export function OnboardingAddressStep({
         </>
       }
       heading="Billing address"
+      notice={notice}
       progress={progress}
     >
       <BillingAddressForm
