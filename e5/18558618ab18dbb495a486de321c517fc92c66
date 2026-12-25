@@ -1,0 +1,23 @@
+apps/web/tests/unit/company-profile-form.test.ts
+  s_c8ce0f90135e56::t_bc44c58fac5fca 108,110
+apps/web/src/lib/social-accounts-form.ts
+  s_c8ce0f90135e56::t_4b62df6b2171d3 47-50,53,55,69-72,92
+apps/web/tests/unit/social-accounts-settings.test.ts
+  s_c8ce0f90135e56::t_0a796f496a3897 101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e518558618ab18dbb495a486de321c517fc92c66",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
