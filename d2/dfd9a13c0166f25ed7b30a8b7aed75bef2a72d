@@ -1,0 +1,22 @@
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_21a8ee7a355507 85,95-97,121
+  s_c8ce0f90135e56::t_c713dfb6b5a18c 137
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_c7255b53b945e4 303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d2dfd9a13c0166f25ed7b30a8b7aed75bef2a72d",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
