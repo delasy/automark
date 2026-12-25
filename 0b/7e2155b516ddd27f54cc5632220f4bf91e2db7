@@ -1,0 +1,82 @@
+apps/api/src/engine/drafting/constants.ts
+  s_c8ce0f90135e56::t_ae1d90313f84b9 17
+apps/api/src/engine/drafting/message-check.ts
+  s_c8ce0f90135e56::t_ae1d90313f84b9 3,7-8,13,21-26,39,47,65-67,88-126,137,155-157
+  s_c8ce0f90135e56::t_a8c320fbc2dc72 158
+apps/api/scripts/draft-samples.ts
+  s_c8ce0f90135e56::t_0ed906e054b3e7 13-18,96
+  s_c8ce0f90135e56::t_ec77a76267ea39 44,51-56,75,101-107
+  s_c8ce0f90135e56::t_9251917cea3ab1 108
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_ec77a76267ea39 42-48,137-138,158-160,291-310,605-613
+  s_c8ce0f90135e56::t_844559eeaca4c5 181,183
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_f6aba074cb3789 950
+  s_c8ce0f90135e56::t_0ed906e054b3e7 1098-1101
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 97
+apps/api/src/engine/drafting/edited-template.ts
+  s_c8ce0f90135e56::t_07d7e45643aec8 1-7
+apps/api/tests/helpers/lead-writer.ts
+  s_c8ce0f90135e56::t_ec77a76267ea39 18,35
+apps/api/scripts/compare-graders.ts
+  s_c8ce0f90135e56::t_0ed906e054b3e7 6,45
+apps/api/tests/unit/engine/drafting/message-check.test.ts
+  s_c8ce0f90135e56::t_2acbcc52c2be9a 22,78-105,141,208
+  s_c8ce0f90135e56::t_ec77a76267ea39 25-30,35-39,69,76
+  s_c8ce0f90135e56::t_c8a13d55939fff 73
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_f007b446d8c0e4 933
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_c8ce0f90135e56::t_844559eeaca4c5 2,15,26-27,351-377
+  s_c8ce0f90135e56::t_6a019064c00151 378-379
+apps/api/src/engine/drafting/draft.ts
+  s_c8ce0f90135e56::t_ae1d90313f84b9 10-11,26-35,43
+apps/api/src/engine/tools/template-answer.ts
+  s_c8ce0f90135e56::t_ae1d90313f84b9 2,5
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 83
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_c8a13d55939fff 145,147,321,323-327
+  s_c8ce0f90135e56::t_ec77a76267ea39 117,132,197,309,353
+  s_c8ce0f90135e56::t_7efc4f24ab029f 146
+apps/api/tests/unit/engine/profile/message-templates.test.ts
+  s_c8ce0f90135e56::t_ec77a76267ea39 60,62
+apps/api/src/engine/profile/message-templates.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 14,16,19,21,26-28,31
+apps/api/src/engine/sources/reddit.ts
+  s_c8ce0f90135e56::t_f007b446d8c0e4 6,133-136
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 18,44-47,79-95,97-98,100-105,120-121,134-136,138,166-169,172,175-182,192-193,235-241,262
+  s_c8ce0f90135e56::t_ec77a76267ea39 96,99
+  s_c8ce0f90135e56::t_f007b446d8c0e4 12,31-38,153,158-159
+  s_c8ce0f90135e56::t_9a1f42bc5ce9c3 137
+apps/api/tests/integration/engine-record-outcomes.test.ts
+  s_c8ce0f90135e56::t_f6aba074cb3789 257
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 11,17
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_c8a13d55939fff 717-719,721
+  s_c8ce0f90135e56::t_e5de4b66c04b75 720
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_769e66f6f83fcd 23
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_0ed906e054b3e7 195
+  s_c8ce0f90135e56::t_f007b446d8c0e4 197,238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b7e2155b516ddd27f54cc5632220f4bf91e2db7",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
