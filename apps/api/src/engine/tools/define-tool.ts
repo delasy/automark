@@ -15,6 +15,15 @@ export interface ToolResult {
   [field: string]: unknown;
 }
 
+const NAMED_ORGANIZATION = {
+  organization: z
+    .string()
+    .optional()
+    .describe(
+      "The slug of the organization this call is about. Needed only when the account has several; an answer that asks which one lists them.",
+    ),
+};
+
 export interface ToolDefinition<TInput extends z.ZodObject> {
   name: string;
   title: string;
@@ -22,6 +31,7 @@ export interface ToolDefinition<TInput extends z.ZodObject> {
   input: TInput;
   hints: ToolHints;
   requiresPlan: boolean;
+  sameForEveryOrganization?: boolean;
   handler: (organization: ToolOrganization, input: z.output<TInput>) => Promise<ToolResult>;
 }
 
@@ -47,6 +57,7 @@ export function defineTool<TInput extends z.ZodObject>({
 }: ToolDefinition<TInput>): Tool {
   return {
     ...definition,
+    input: definition.input.safeExtend(NAMED_ORGANIZATION),
     call: async (organization, input) => {
       const parsed = definition.input.safeParse(input);
 

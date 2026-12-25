@@ -55,13 +55,11 @@ async function continueWithLeads(product: Product): Promise<void> {
 }
 
 export async function resumePaidWork(organizationId: string): Promise<void> {
-  const products = await repositories.product.listByOrganizationId(organizationId);
+  const product = await repositories.product.findByOrganizationId(organizationId);
 
-  await Promise.all(
-    products.map((product) =>
-      owesBuild(product) ? startFullBuild(product) : continueWithLeads(product),
-    ),
-  );
+  if (product !== null) {
+    await (owesBuild(product) ? startFullBuild(product) : continueWithLeads(product));
+  }
 }
 
 async function restartBuild(product: Product): Promise<void> {

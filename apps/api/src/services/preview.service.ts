@@ -1,4 +1,4 @@
-import { type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
 import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
@@ -84,11 +84,6 @@ async function mayStart({ organizationId, user }: PreviewStart): Promise<boolean
   );
 }
 
-async function findProduct(organizationId: string): Promise<Product | null> {
-  const [product] = await repositories.product.listByOrganizationId(organizationId);
-  return product ?? null;
-}
-
 function openPreviewOf(product: Product | null): PreviewOutcome | null {
   const previewEndsAt = product?.previewEndsAt ?? null;
   return previewEndsAt !== null && previewEndsAt > new Date()
@@ -100,7 +95,7 @@ async function openedMeanwhile(
   organizationId: string,
   userLimit: PlaceLimit,
 ): Promise<PreviewOutcome | null> {
-  const open = openPreviewOf(await findProduct(organizationId));
+  const open = openPreviewOf(await repositories.product.findByOrganizationId(organizationId));
 
   if (open !== null) {
     return open;
@@ -186,12 +181,16 @@ export class PreviewService {
         name,
         description,
       });
-      const product = await findProduct(organizationId);
+      const product = await repositories.product.findByOrganizationId(organizationId);
 
       const isBusy = !isCreated && product !== null && isBuilding(product);
 
       if (product === null || isBusy || openPreviewOf(product) !== null) {
         return refused("not_ready");
+      }
+
+      if (product.offer !== "" && !isOnboarding(product)) {
+        return refused("not_allowed");
       }
 
       const building = await startBuild(product, {
@@ -215,7 +214,7 @@ export class PreviewService {
       return refused("not_allowed");
     }
 
-    const product = await findProduct(organizationId);
+    const product = await repositories.product.findByOrganizationId(organizationId);
     const open = openPreviewOf(product);
 
     if (open !== null) {

@@ -188,16 +188,6 @@ describe("the daily email on D1 (integration)", () => {
   it("tells the owner of a paying organization once a day how many new leads there are, best first", async () => {
     const owner = await seedOwner();
     const product = await seedOwnedProduct("orbit", owner.id);
-    const other = await prisma.product.create({
-      data: {
-        organizationId: product.organizationId,
-        url: "https://comet.example",
-        name: "comet",
-        competitors: [],
-        painPoints: [],
-        exclusions: [],
-      },
-    });
     const quiet = await seedOwnedProduct("quiet", owner.id);
     const lapsed = await seedOwnedProduct("lapsed", owner.id);
     const deleted = await seedOwnedProduct("deleted", owner.id);
@@ -220,7 +210,7 @@ describe("the daily email on D1 (integration)", () => {
       signal: { authorName: "ada_the_poster", url: "https://forum.example/posts/ada" },
       whyNow: "Her trial of Orbit ends on Friday.",
     });
-    await seedLead(other, {
+    await seedLead(product, {
       topScore: 90,
       status: "ready",
       createdAt: new Date(NOW.getTime() - 2 * time.ONE_HOUR),

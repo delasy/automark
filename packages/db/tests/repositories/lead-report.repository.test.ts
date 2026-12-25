@@ -30,8 +30,8 @@ function reports(): LeadReportRepository {
   return new LeadReportRepository(d1.client);
 }
 
-async function countOutcomes(productId?: string, searchLimit = 20): Promise<OutcomeReport> {
-  return reports().countOutcomes({ ...PERIOD, productId, searchLimit });
+async function countOutcomes(organizationId = "t_1", searchLimit = 20): Promise<OutcomeReport> {
+  return reports().countOutcomes({ foundAfter: SINCE, organizationId, searchLimit });
 }
 
 async function seedFound(
@@ -91,24 +91,22 @@ describe("LeadReportRepository.countOutcomes on D1", () => {
     expect(totals).toEqual({ ...NOTHING, found: 1, ...counts });
   });
 
-  it("covers the leads found since the date, of one organization, and of one product when asked", async () => {
-    await seedProduct(d1.client, "p_other", "t_1");
+  it("covers the leads found since the date, of one organization", async () => {
+    await seedOrganization(d1.client, "t_none");
     await seedFound("l_1", { status: "won", sentChannel: "reply" });
     await seedFound("l_before", { status: "won", createdAt: new Date(SINCE.getTime() - 1) });
-    await seedFound("l_other", { status: "won" }, { organizationId: "t_1", productId: "p_other" });
     await seedFound(
       "l_organization",
       { status: "won" },
       { organizationId: "t_2", productId: "p_2" },
     );
 
-    await expect(countOutcomes()).resolves.toMatchObject({ totals: { found: 2, won: 2 } });
-    await expect(countOutcomes("p_1")).resolves.toMatchObject({
+    await expect(countOutcomes()).resolves.toMatchObject({
       totals: { found: 1, won: 1 },
       bySignal: [{ found: 1 }],
       byChannel: [{ channel: "reply", contacted: 1 }],
     });
-    await expect(countOutcomes("p_2")).resolves.toEqual({
+    await expect(countOutcomes("t_none")).resolves.toEqual({
       totals: NOTHING,
       bySignal: [],
       bySearch: [],

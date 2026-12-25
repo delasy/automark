@@ -18,8 +18,8 @@ model Organization {
   leads           Lead[]
   members         OrganizationMember[]
   paddleAddresses PaddleAddress[]
+  product         Product?
   productQueries  ProductQuery[]
-  products        Product[]
   signalGrades    SignalGrade[]
   subscription    OrganizationSubscription?
   templates       MessageTemplate[]

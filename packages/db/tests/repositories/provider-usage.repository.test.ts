@@ -38,7 +38,8 @@ describe("ProviderUsageRepository on D1", () => {
   it("keeps the cost of a call whose product is deleted, before or after it is stored", async () => {
     await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1");
-    await seedProduct(d1.client, "p_2", "t_1");
+    await seedOrganization(d1.client, "t_2");
+    await seedProduct(d1.client, "p_2", "t_2");
     const repository = new ProviderUsageRepository(d1.client);
     const spend = async (productId: string, costMicros: number) =>
       repository.create({

@@ -540,15 +540,21 @@ describe("PreviewService.startPreview, on D1 (integration)", () => {
 });
 
 describe("PreviewService.startAnalysis, on D1 (integration)", () => {
+  async function seedAnalysed(
+    starter: Starter,
+    data: Partial<Prisma.ProductUncheckedCreateInput> = {},
+  ): Promise<Product> {
+    return seedOwned(starter, { onboardingStep: "address", ...data });
+  }
+
   async function withoutProduct(starter: Starter): Promise<Product> {
-    const product = await seedOwned(starter);
+    const product = await seedAnalysed(starter);
     await prisma.product.delete({ where: { id: product.id } });
     return product;
   }
 
-  async function productOf({ organizationId }: Product): Promise<Product | undefined> {
-    const [product] = await repositories.product.listByOrganizationId(organizationId);
-    return product;
+  async function productOf({ organizationId }: Product): Promise<Product | null> {
+    return repositories.product.findByOrganizationId(organizationId);
   }
 
   it("creates the product and queues its build, and saves the step", async () => {
@@ -572,7 +578,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
 
   it("starts over for another website, with nothing left of the first", async () => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin, { onboardingStep: "payment" });
+    const product = await seedAnalysed(robin, { onboardingStep: "payment" });
 
     await expect(
       startAnalysis(robin, product, { description: "Chases invoices", website: "other.example" }),
@@ -594,13 +600,13 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
       email: "sam.poe+2@studio.example",
     };
     const starts = [robin, robin, again, again, robin].map(async (user) =>
-      startAnalysis(user, await seedOwned(user)),
+      startAnalysis(user, await seedAnalysed(user)),
     );
 
     const outcomes = await outcomesOf(starts);
 
     expect(outcomes.filter((status) => status === "started")).toHaveLength(3);
-    await expect(startAnalysis(again, await seedOwned(again))).resolves.toEqual(LIMIT_REACHED);
+    await expect(startAnalysis(again, await seedAnalysed(again))).resolves.toEqual(LIMIT_REACHED);
   });
 
   it("allows ten a day from one IP address", async () => {
@@ -609,7 +615,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     for (let count = 0; count < places.analysesPerIpAddress.count + 1; count += 1) {
       const starter = await seedStarter(newEmail());
       outcomes.push(
-        await startAnalysis(starter, await seedOwned(starter), { ipAddress: "198.51.100.1" }),
+        await startAnalysis(starter, await seedAnalysed(starter), { ipAddress: "198.51.100.1" }),
       );
     }
 
@@ -622,7 +628,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     ["gone.example", undefined, "not_found"],
   ])("refuses the website %s before it takes a place", async (website, addresses, reason) => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin);
+    const product = await seedAnalysed(robin);
 
     if (addresses === undefined) {
       mockLookup.mockRejectedValue(new Error("ENOTFOUND"));
@@ -643,7 +649,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     ["a preview is open", { previewEndsAt: previewTimes.searching() }],
   ])("asks to wait while %s, without using up a place", async (_case, data) => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin, data);
+    const product = await seedAnalysed(robin, data);
 
     for (let count = 0; count < places.analysesPerPerson.count + 1; count += 1) {
       await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_READY);
@@ -652,7 +658,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
 
   it("starts again after a build that never finished", async () => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin, {
+    const product = await seedAnalysed(robin, {
       status: "building",
       updatedAt: new Date(Date.now() - profileConstants.buildStalledAfterMs - time.ONE_MINUTE),
     });
@@ -662,7 +668,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
 
   it("asks to wait when the product changes at the same moment", async () => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin);
+    const product = await seedAnalysed(robin);
     vi.spyOn(repositories.product, "updateIfUnchanged").mockResolvedValueOnce(null);
 
     await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_READY);
@@ -670,12 +676,21 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
 
   it("leaves the product ready to try again when the queue is down", async () => {
     const robin = await seedStarter(newEmail());
-    const product = await seedOwned(robin);
+    const product = await seedAnalysed(robin);
     failNextSend(new Error("queue unavailable"));
 
     await expect(startAnalysis(robin, product)).rejects.toThrow("queue unavailable");
     await expect(stored(product)).resolves.toMatchObject({ status: "needs_description" });
     await expect(startAnalysis(robin, product)).resolves.toMatchObject({ status: "started" });
+  });
+
+  it("never overwrites a finished product that is not in onboarding", async () => {
+    const robin = await seedStarter(newEmail());
+    const product = await seedOwned(robin);
+
+    await expect(startAnalysis(robin, product)).resolves.toEqual(NOT_ALLOWED);
+    await expect(stored(product)).resolves.toEqual(product);
+    expect(sentJobs).toEqual([]);
   });
 
   it("does nothing for an organization of someone else", async () => {

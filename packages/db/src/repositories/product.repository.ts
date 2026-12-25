@@ -3,7 +3,7 @@ import { BuyingEventSchema, ProductCompetitorSchema } from "@huglead/storage-val
 import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
-import { decodeJsonColumn, decodeStringList } from "../d1-columns.js";
+import { collectChunked, decodeJsonColumn, decodeStringList } from "../d1-columns.js";
 import { payingOrganization } from "./live-subscriber.js";
 
 const stringListColumns = [
@@ -99,13 +99,10 @@ interface PaidOnboardingInput {
 }
 
 export interface ProductDelegate {
-  findFirst(args: {
-    where: Prisma.ProductWhereInput;
-    orderBy?: Prisma.ProductOrderByWithRelationInput;
-  }): Promise<ProductRow | null>;
+  findFirst(args: { where: Prisma.ProductWhereInput }): Promise<ProductRow | null>;
   findMany(args: {
     where: Prisma.ProductWhereInput;
-    orderBy: Prisma.ProductOrderByWithRelationInput;
+    orderBy?: Prisma.ProductOrderByWithRelationInput;
     take?: number;
   }): Promise<ProductRow[]>;
   update(args: {
@@ -153,23 +150,21 @@ export class ProductRepository {
     return row === null ? null : toProduct(row);
   }
 
-  public async findByIdAndOrganizationId(
-    id: string,
+  public async findByOrganizationId(
     organizationId: string,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product | null> {
-    const row = await tx.product.findFirst({ where: { id, organizationId } });
+    const row = await tx.product.findFirst({ where: { organizationId } });
     return row === null ? null : toProduct(row);
   }
 
-  public async listByOrganizationId(
-    organizationId: string,
+  public async listByOrganizationIds(
+    organizationIds: readonly string[],
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product[]> {
-    const rows = await tx.product.findMany({
-      where: { organizationId },
-      orderBy: { createdAt: "asc" },
-    });
+    const rows = await collectChunked(organizationIds, async (chunk) =>
+      tx.product.findMany({ where: { organizationId: { in: chunk } } }),
+    );
     return rows.map(toProduct);
   }
 

@@ -321,19 +321,10 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
 
   it("leaves a product alone that finished while the build was refused", async () => {
     const product = await seedUnpaid(ANALYSED);
-    answerScrape(acmePage);
-    answerModel(async () => {
+    vi.spyOn(repositories.providerUsage, "reserveCost").mockImplementationOnce(async () => {
       await prisma.product.update({ where: { id: product.id }, data: { status: "ready" } });
-      await repositories.providerUsage.create({
-        provider: "treg",
-        operation: "analysis:posts",
-        units: 1,
-        costMicros: previewConstants.runCapMicros,
-        productId: product.id,
-      });
-      return acmeProfile;
+      return null;
     });
-    answerBrands({});
 
     await deliverBuild(product);
 

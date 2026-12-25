@@ -55,9 +55,7 @@ export const organizationProductUpdateRoute = createRoute({
     },
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
-      description:
-        "Profile being built (`PRODUCT_BUILDING`), or website of another product of the organization " +
-        "(`PRODUCT_WEBSITE_TAKEN`)",
+      description: "Profile being built (`PRODUCT_BUILDING`)",
     },
   },
 });
@@ -69,7 +67,7 @@ export async function updateOrganizationProduct(
 ): Promise<ProductDto> {
   await requireOrganizationAdminOf(organizationId, userId);
 
-  return toProductDto(await productService.updateOldestOfOrganization(organizationId, body));
+  return toProductDto(await productService.updateOfOrganization(organizationId, body));
 }
 
 export const organizationProductUpdateHandler: RouteHandler<

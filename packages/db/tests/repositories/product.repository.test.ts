@@ -143,7 +143,7 @@ describe("ProductRepository on D1", () => {
     await expect(
       products().update("p_1", { name: "Renamed", competitors: malformed }),
     ).rejects.toThrow("product.competitors");
-    await expect(products().listByOrganizationId("t_1")).resolves.toEqual([product]);
+    await expect(products().findById("p_1")).resolves.toEqual(product);
   });
 
   it("creates a building product with empty lists once, which a later write can change", async () => {
@@ -170,20 +170,14 @@ describe("ProductRepository on D1", () => {
   });
 
   it.each([
-    { has: "one", urls: ["https://other.example"] },
-    { has: "one without a website", urls: [null] },
-    { has: "two", urls: ["https://other.example", "https://third.example"] },
-  ])("creates nothing for an organization that has $has, and changes nothing", async ({ urls }) => {
+    { has: "a product", url: "https://other.example" },
+    { has: "one without a website", url: null },
+  ])("creates nothing for an organization that has $has, and changes nothing", async ({ url }) => {
     await seedOrganization(d1.client, "t_1");
-
-    for (const [index, url] of urls.entries()) {
-      await seedProduct(d1.client, `p_known_${String(index)}`, "t_1", { url });
-    }
-
-    const before = await products().listByOrganizationId("t_1");
+    const known = await seedProduct(d1.client, "p_known", "t_1", { url });
 
     await expect(create()).resolves.toBe(false);
-    await expect(products().listByOrganizationId("t_1")).resolves.toEqual(before);
+    await expect(products().listByOrganizationIds(["t_1"])).resolves.toEqual([known]);
   });
 
   it("creates one product of an organization at the same moment, whatever other organizations have", async () => {
@@ -198,8 +192,8 @@ describe("ProductRepository on D1", () => {
     );
 
     expect(created.filter(Boolean)).toHaveLength(1);
-    await expect(products().listByOrganizationId("t_1")).resolves.toHaveLength(1);
-    await expect(products().listByOrganizationId("t_2")).resolves.toEqual([other]);
+    await expect(d1.client.product.count({ where: { organizationId: "t_1" } })).resolves.toBe(1);
+    await expect(products().findByOrganizationId("t_2")).resolves.toEqual(other);
   });
 
   it("creates nothing under an id that another organization's product has", async () => {
@@ -249,28 +243,21 @@ describe("ProductRepository on D1", () => {
     });
   });
 
-  it("finds a product by id only inside its own organization", async () => {
-    await seedOrganization(d1.client, "t_1");
-    await seedOrganization(d1.client, "t_2");
-    await seedProduct(d1.client, "p_1", "t_1");
+  it("finds the product of an organization, or of several, and nothing for one without", async () => {
+    for (const id of ["t_1", "t_2", "t_3", "t_none"]) {
+      await seedOrganization(d1.client, id);
+    }
 
-    await expect(products().findByIdAndOrganizationId("p_1", "t_1")).resolves.toMatchObject({
-      id: "p_1",
-    });
-    await expect(products().findByIdAndOrganizationId("p_1", "t_2")).resolves.toBeNull();
+    const first = await seedProduct(d1.client, "p_1", "t_1");
+    const second = await seedProduct(d1.client, "p_2", "t_2");
+    await seedProduct(d1.client, "p_3", "t_3");
+
+    await expect(products().findByOrganizationId("t_1")).resolves.toEqual(first);
+    await expect(products().findByOrganizationId("t_none")).resolves.toBeNull();
     await expect(products().findById("p_none")).resolves.toBeNull();
-  });
 
-  it("lists an organization's products, oldest first", async () => {
-    await seedOrganization(d1.client, "t_1");
-    await seedOrganization(d1.client, "t_2");
-    await seedProduct(d1.client, "p_new", "t_1", { createdAt: new Date("2026-02-01T00:00:00Z") });
-    await seedProduct(d1.client, "p_old", "t_1", { createdAt: new Date("2026-01-01T00:00:00Z") });
-    await seedProduct(d1.client, "p_other", "t_2");
-
-    const listed = await products().listByOrganizationId("t_1");
-
-    expect(listed.map(({ id }) => id)).toEqual(["p_old", "p_new"]);
+    const listed = await products().listByOrganizationIds(["t_1", "t_none", "t_2"]);
+    expect(listed.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([first, second]);
   });
 });
 
@@ -294,8 +281,6 @@ describe("ProductRepository.saveOnboardingStep on D1", () => {
 describe("ProductRepository.listPaidInOnboarding on D1", () => {
   it("lists what a paying organization still has to finish, the longest waiting first", async () => {
     const at = (minute: number) => new Date(Date.UTC(2026, 5, 2, 12, minute));
-    await seedOrganization(d1.client, "t_paid");
-    await seedSubscription(d1.client, "t_paid");
     await seedOrganization(d1.client, "t_unpaid");
     const onboarding = { onboardingStep: "website", updatedAt: at(3) };
     const paid = {
@@ -310,7 +295,10 @@ describe("ProductRepository.listPaidInOnboarding on D1", () => {
     } as const;
 
     for (const [id, data] of Object.entries(paid)) {
-      await seedProduct(d1.client, id, "t_paid", data);
+      const organizationId = `t_${id}`;
+      await seedOrganization(d1.client, organizationId);
+      await seedSubscription(d1.client, organizationId);
+      await seedProduct(d1.client, id, organizationId, data);
     }
     await seedProduct(d1.client, "p_unpaid", "t_unpaid", { ...onboarding, status: "ready" });
 

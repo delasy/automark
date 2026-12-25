@@ -26,11 +26,8 @@ export function storedWebsite({ organizationId, url }: WebsiteOwner): Organizati
   return url === null ? null : organizationWebsite(organizationId, new URL(url));
 }
 
-export function findByWebsite<T extends WebsiteOwner>(
-  products: readonly T[],
-  { productId }: OrganizationWebsite,
-): T | undefined {
-  return products.find((product) => storedWebsite(product)?.productId === productId);
+export function isAtWebsite(product: WebsiteOwner, { productId }: OrganizationWebsite): boolean {
+  return storedWebsite(product)?.productId === productId;
 }
 
 export function isNamedAfterHost({

@@ -15,6 +15,14 @@ const EDIT = {
   text: "Edited direct",
 } as const;
 
+const OTHER: MessageTemplateCreate = {
+  channel: "direct",
+  instructions: "",
+  productId: "p_2",
+  organizationId: "t_2",
+  text: "Other product",
+};
+
 function templates(): MessageTemplateRepository {
   return new MessageTemplateRepository(d1.client);
 }
@@ -33,7 +41,8 @@ function template(data: Partial<MessageTemplateCreate> = {}): MessageTemplateCre
 beforeEach(async () => {
   await seedOrganization(d1.client, "t_1");
   await seedProduct(d1.client, "p_1", "t_1");
-  await seedProduct(d1.client, "p_2", "t_1");
+  await seedOrganization(d1.client, "t_2");
+  await seedProduct(d1.client, "p_2", "t_2");
 });
 
 describe("MessageTemplateRepository on D1", () => {
@@ -42,7 +51,7 @@ describe("MessageTemplateRepository on D1", () => {
     await templates().createMissing([
       template({ text: "Second direct" }),
       template({ channel: "email", text: "First email", instructions: "Say hello" }),
-      template({ productId: "p_2", text: "Other product" }),
+      OTHER,
     ]);
 
     await expect(templates().listByProductId("p_1")).resolves.toMatchObject([
@@ -51,28 +60,24 @@ describe("MessageTemplateRepository on D1", () => {
     ]);
   });
 
-  it("lists the templates of all the organization's products, and of no other organization", async () => {
-    await seedOrganization(d1.client, "t_2");
-    await seedProduct(d1.client, "p_3", "t_2");
-    await templates().createMissing([
-      template(),
-      template({ productId: "p_2" }),
-      template({ productId: "p_3", organizationId: "t_2" }),
-    ]);
+  it("lists the templates of an organization, and of no other", async () => {
+    await templates().createMissing([template(), OTHER]);
 
-    const listed = await templates().listByOrganizationId("t_1");
-
-    expect(listed.map(({ productId }) => productId).toSorted()).toEqual(["p_1", "p_2"]);
+    await expect(templates().listByOrganizationId("t_1")).resolves.toMatchObject([template()]);
   });
 
   it("creates more templates than one statement can bind", async () => {
-    const products = Array.from({ length: 13 }, (_, index) => `p_many_${String(index)}`);
+    const many = Array.from({ length: 13 }, (_, index) => ({
+      organizationId: `t_many_${String(index)}`,
+      productId: `p_many_${String(index)}`,
+    }));
 
-    for (const id of products) {
-      await seedProduct(d1.client, id, "t_1");
+    for (const { organizationId, productId } of many) {
+      await seedOrganization(d1.client, organizationId);
+      await seedProduct(d1.client, productId, organizationId);
     }
 
-    await templates().createMissing(products.map((productId) => template({ productId })));
+    await templates().createMissing(many.map((owner) => template(owner)));
 
     await expect(d1.client.messageTemplate.count()).resolves.toBe(13);
   });
@@ -81,7 +86,7 @@ describe("MessageTemplateRepository on D1", () => {
     await templates().createMissing([
       template(),
       template({ channel: "email", text: "First email" }),
-      template({ productId: "p_2", text: "Other product" }),
+      OTHER,
     ]);
 
     await expect(templates().updateIfVersion({ ...EDIT, version: 1 })).resolves.toBe(true);

@@ -34,13 +34,7 @@ interface RecordGradesInput {
 }
 
 interface StartedSearchInput {
-  productId?: string;
   startedAfter: Date;
-  organizationId: string;
-}
-
-interface BuyerSearchInput {
-  productId?: string;
   organizationId: string;
 }
 
@@ -178,13 +172,12 @@ export class ProductQueryRepository {
   }
 
   public async hasStartedForReadyProduct(
-    { productId, startedAfter, organizationId }: StartedSearchInput,
+    { startedAfter, organizationId }: StartedSearchInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const started = await tx.productQuery.count({
       where: {
         organizationId,
-        productId,
         droppedAt: null,
         createdAt: { gt: startedAfter },
         product: { status: "ready" },
@@ -195,11 +188,9 @@ export class ProductQueryRepository {
   }
 
   public async listBuyerSearches(
-    { productId, organizationId }: BuyerSearchInput,
+    organizationId: string,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<BuyerSearch[]> {
-    const ofProduct =
-      productId === undefined ? Prisma.empty : Prisma.sql`AND pq."productId" = ${productId}`;
     const searches = await tx.$queryRaw(Prisma.sql`
       SELECT pq."gradedCount", pq."leadCount", pq."queryId", q."source",
         CASE
@@ -213,7 +204,7 @@ export class ProductQueryRepository {
         END AS "progress"
       FROM "product_query" pq
       JOIN "signal_query" q ON q."id" = pq."queryId"
-      WHERE pq."organizationId" = ${organizationId} ${ofProduct}
+      WHERE pq."organizationId" = ${organizationId}
         AND ${payingSubscriberSql}
         AND ${ofReadyProductSql}
         AND q."source" <> 'web'

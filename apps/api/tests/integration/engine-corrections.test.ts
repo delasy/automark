@@ -55,11 +55,11 @@ function companyPage(name: string): string {
   return `https://linkedin.com/company/${name.toLowerCase()}`;
 }
 
-async function seedProduct(website = "acme.example"): Promise<Product> {
+async function seedProduct(): Promise<Product> {
   const { id } = await prisma.product.create({
     data: {
       organizationId: organization.organizationId,
-      url: `https://${website}`,
+      url: "https://acme.example",
       name: "Acme",
       offer: "Reminds late payers",
       icp: "Owners of small design studios",
@@ -250,9 +250,8 @@ describe("both update tools on D1 (integration)", () => {
     },
   );
 
-  it("refuse another organization's product like an unknown one, and ask which of several is meant", async () => {
+  it("refuse another organization's product like an unknown one", async () => {
     const stranger = { ...organization, organizationId: await seedOrganization("stranger") };
-    const other = await seedProduct("other.example");
 
     for (const { input, tool } of changes) {
       const refusals = await Promise.allSettled([
@@ -261,16 +260,10 @@ describe("both update tools on D1 (integration)", () => {
       ]);
       expect(refusals[0]).toMatchObject({ status: "rejected", reason: { code: "not_found" } });
       expect(refusals[1]).toEqual(refusals[0]);
-      await expect(tool.call(organization, input)).resolves.toMatchObject({
-        status: "choose_product",
-      });
     }
 
-    await expect(storedProducts(organization)).resolves.toEqual([product, other]);
+    await expect(storedProducts(organization)).resolves.toEqual([product]);
     await expect(prisma.productQuery.count()).resolves.toBe(0);
-
-    await updateProductTool.call(organization, { product_id: other.id, name: "Other" });
-    await expect(storedProduct()).resolves.toEqual(product);
   });
 });
 

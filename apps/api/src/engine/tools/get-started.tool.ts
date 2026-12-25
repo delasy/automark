@@ -9,36 +9,34 @@ import { describeFewLeads } from "./few-leads.js";
 
 interface Standing {
   leads: Record<LeadStatus, number>;
-  products: readonly Product[];
+  product: Product | null;
   searching: boolean;
   organizationId: string;
 }
 
 async function nextStepFor({
   leads,
-  products,
+  product,
   searching,
   organizationId,
 }: Standing): Promise<string> {
-  if (products.length === 0) {
+  if (product === null) {
     return "Ask the founder for the address of their website, then call set_product with it.";
   }
 
-  const undescribed = products.find(needsDescription);
-
-  if (undescribed !== undefined) {
-    return askForDescription(undescribed);
+  if (needsDescription(product)) {
+    return askForDescription(product);
   }
 
   if (leads.ready > 0) {
     return `Call list_leads and show the founder the leads that are ready: ${String(leads.ready)}.`;
   }
 
-  if (products.some(({ status }) => status === "building")) {
+  if (product.status === "building") {
     return "Huglead is still reading the website and planning the searches. Call get_started again in two minutes.";
   }
 
-  if (products.every(({ status }) => status === "paused")) {
+  if (product.status === "paused") {
     return "Tell the founder that no new leads arrive while the product is paused.";
   }
 
@@ -61,13 +59,13 @@ export const getStarted = defineTool({
   name: "get_started",
   title: "Get started",
   description:
-    "Says where this Huglead account stands and the one next step. Call it first in every conversation; it changes nothing.",
+    "Says where an organization on this Huglead account stands and the one next step. Call it first in every conversation; it changes nothing.",
   input: z.object({}),
   hints: { readOnly: true, destructive: false },
   requiresPlan: false,
   handler: async ({ organizationId }) => {
-    const [products, leads, searching] = await Promise.all([
-      repositories.product.listByOrganizationId(organizationId),
+    const [product, leads, searching] = await Promise.all([
+      repositories.product.findByOrganizationId(organizationId),
       repositories.lead.countByStatus(organizationId),
       areFirstSearchesRunning(organizationId),
       organizationPlanService.assertOrganizationAccessible(organizationId),
@@ -75,14 +73,19 @@ export const getStarted = defineTool({
 
     return {
       plan: "active",
-      products: products.map(({ id, name, url, status }) => ({
-        product_id: id,
-        name,
-        website: url,
-        status,
-      })),
+      products:
+        product === null
+          ? []
+          : [
+              {
+                product_id: product.id,
+                name: product.name,
+                website: product.url,
+                status: product.status,
+              },
+            ],
       leads_ready: leads.ready,
-      next_step: await nextStepFor({ leads, products, searching, organizationId }),
+      next_step: await nextStepFor({ leads, product, searching, organizationId }),
     };
   },
 });

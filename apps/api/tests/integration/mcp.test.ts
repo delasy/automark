@@ -751,15 +751,7 @@ describe("what a tool sees and says (integration)", () => {
     const [mine, theirs] = [await paidFounder(), await paidFounder()];
     const foreign = fc.constantFrom(theirs.organizationId, theirs.userId);
     const claims = fc.dictionary(
-      fc.constantFrom(
-        "organizationId",
-        "organization_id",
-        "userId",
-        "user_id",
-        "organization",
-        "sub",
-        "__proto__",
-      ),
+      fc.constantFrom("organizationId", "organization_id", "userId", "user_id", "sub", "__proto__"),
       fc.oneof(foreign, fc.record({ organizationId: foreign, userId: foreign }), fc.array(foreign)),
     );
 
