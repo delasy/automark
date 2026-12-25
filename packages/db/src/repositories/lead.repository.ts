@@ -29,7 +29,7 @@ export type LeadUpsert = Pick<
 >;
 
 interface ListPostTextsInput {
-  firstLines: readonly string[];
+  foundSince: Date;
   productId: string;
 }
 
@@ -220,30 +220,27 @@ export class LeadRepository {
   }
 
   public async listPostTexts(
-    { firstLines, productId }: ListPostTextsInput,
+    { foundSince, productId }: ListPostTextsInput,
     tx: LeadRepositoryParams = this.prisma,
   ): Promise<LeadText[]> {
-    return collectChunked(firstLines, async (chunk) =>
-      parseRawRows(
-        "listPostTexts",
-        LeadTextRowSchema,
-        await tx.$queryRaw(Prisma.sql`
-          WITH "post" AS (
-            SELECT "id" AS "leadId", "topSignalId" AS "signalId"
-            FROM "lead" WHERE "productId" = ${productId}
-            UNION
-            SELECT "leadId", "signalId" FROM "signal_grade" WHERE "productId" = ${productId}
-          )
-          SELECT l."id" AS "leadId", l."personKey", s."kind", s."source", s."text"
-          FROM "post" p
-          JOIN "lead" l ON l."id" = p."leadId"
-          JOIN "signal" s ON s."id" = p."signalId"
-          WHERE substr(s."text", 1, instr(s."text" || char(10), char(10)) - 1)
-              IN (${Prisma.join(chunk)})
-          ORDER BY l."createdAt" ASC, l."id" ASC
-        `),
-      ),
-    );
+    const rows = await tx.$queryRaw(Prisma.sql`
+      WITH "found" AS (
+        SELECT "id", "topSignalId" FROM "lead"
+        WHERE "productId" = ${productId} AND "createdAt" >= ${foundSince}
+      ), "post" AS (
+        SELECT "id" AS "leadId", "topSignalId" AS "signalId" FROM "found"
+        UNION
+        SELECT g."leadId", g."signalId"
+        FROM "found" f JOIN "signal_grade" g ON g."leadId" = f."id"
+      )
+      SELECT l."id" AS "leadId", l."personKey", s."kind", s."source", s."text"
+      FROM "post" p
+      JOIN "lead" l ON l."id" = p."leadId"
+      JOIN "signal" s ON s."id" = p."signalId"
+      ORDER BY l."createdAt" ASC, l."id" ASC
+    `);
+
+    return parseRawRows("listPostTexts", LeadTextRowSchema, rows);
   }
 
   public async findById(

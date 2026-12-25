@@ -24,7 +24,7 @@ const NO_EMPLOYER_TERMS = termSet(
     "freelance freelancer host investor member mentor saas self speaker startup startups stealth " +
     "various",
 );
-const NO_EMPLOYER_NAMES = termSet("heart home large night scale");
+const NO_EMPLOYER_NAMES = new Set(["all costs", "heart", "home", "large", "night", "scale"]);
 const NAME_WORD = String.raw`(?=[\p{N}&'’+-]*\p{L})[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
 const JOB_AT_EMPLOYER = new RegExp(
   String.raw`^(?<job>[^@]*?)(?:\s[Aa]t\s+|\s*@\s*)` +

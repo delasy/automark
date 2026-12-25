@@ -1,8 +1,9 @@
-import { type LeadText, repositories, type Signal } from "@huglead/db";
+import { type LeadText, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { claimOnce, releaseClaim } from "../../lib/claims.js";
+import { engineConstants } from "../constants.js";
 import { textTerms } from "../fingerprint.js";
 import { reportFailure } from "../report-failure.js";
 import { isPost } from "./lead-score.js";
@@ -17,17 +18,9 @@ export function postKeyOf(post: Pick<LeadText, "kind" | "source" | "text">): str
   return terms.length < MIN_TERMS ? null : `${post.source} ${terms.join(" ")}`;
 }
 
-function firstLineOf(text: string): string {
-  const [line = ""] = text.split("\n", 1);
-  return line;
-}
-
-export async function leadsByPost(
-  posts: readonly Signal[],
-  productId: string,
-): Promise<Map<string, LeadText>> {
+export async function leadsByPost(productId: string, now: Date): Promise<Map<string, LeadText>> {
   const stored = await repositories.lead.listPostTexts({
-    firstLines: [...new Set(posts.map(({ text }) => firstLineOf(text)))],
+    foundSince: new Date(now.getTime() - engineConstants.signalMaxAgeMs),
     productId,
   });
 

@@ -21,6 +21,7 @@ import {
 import { liveOf } from "../engine/profile/searches.js";
 import { signalSources } from "../engine/sources/registry.js";
 import { isMismatch } from "../engine/targeting/mismatch.js";
+import { hasTargets } from "../engine/targeting/targets.js";
 import { cleanUntrustedField } from "../engine/untrusted-text.js";
 import { toLeadSummary } from "./lead.service.js";
 import { OrganizationAccessRestrictedError } from "./organization-plan.service.js";
@@ -35,10 +36,14 @@ async function firstLeadsOf({ id: productId }: Product): Promise<LeadWithContext
   return repositories.lead.listFirstFound({ limit: previewConstants.leadGoal, productId });
 }
 
-function areDetailsKnown(lead: LeadWithContext, company: Company | undefined): boolean {
+function areDetailsKnown(
+  lead: LeadWithContext,
+  company: Company | undefined,
+  product: Product,
+): boolean {
   const { domain, id, linkedinUrl } = knownCompanyOf(lead);
   const hasKey = [domain, id, linkedinUrl].some((key) => key !== null);
-  const hasCompany = hasKey || namedEmployerOf(lead) !== null;
+  const hasCompany = hasKey || (hasTargets(product) && namedEmployerOf(lead) !== null);
   const isPersonLookedUp = lead.personId !== null || !hasProfileToFind(lead);
 
   return isPersonLookedUp && (!hasCompany || company?.enrichedAt != null);
@@ -54,7 +59,7 @@ function toPreviewLead(
 
   return {
     company,
-    isLookedUp: !isNew || (!isMismatched && areDetailsKnown(lead, company)),
+    isLookedUp: !isNew || (!isMismatched && areDetailsKnown(lead, company, product)),
     isMismatch: isMismatched,
     lead,
   };

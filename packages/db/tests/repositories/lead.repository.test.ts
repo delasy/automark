@@ -65,11 +65,11 @@ beforeEach(async () => {
 });
 
 describe("LeadRepository.listPostTexts on D1", () => {
-  it("lists every post of a product's leads by its first line, oldest lead first", async () => {
+  it("lists every post of a product's latest leads, oldest lead first", async () => {
     const texts = {
       s_3: "Late payers\n\nAny tips?",
       s_4: "Late payers",
-      s_5: "Late payers again\n\nAny tips?",
+      s_5: "Late payers a month before",
       s_6: "Late payers\n\nOf another product",
       s_7: "Late payers\n\nBehind the top post",
     };
@@ -80,8 +80,11 @@ describe("LeadRepository.listPostTexts on D1", () => {
 
     await seedOwnLead("l_new", { personKey: ADA, topSignalId: "s_3" });
     await seedOwnLead("l_old", { createdAt: LONG_AGO, topSignalId: "s_4" });
-    await seedOwnLead("l_other", { topSignalId: "s_5" });
-    await seedOwnLead("l_none");
+    await seedOwnLead("l_before", {
+      createdAt: new Date(LONG_AGO.getTime() - 1),
+      topSignalId: "s_5",
+    });
+    await seedOwnLead("l_none", { topSignalId: null });
     await d1.client.signalGrade.create({ data: { ...OWNER, leadId: "l_old", signalId: "s_7" } });
     await seedLead(
       d1.client,
@@ -90,10 +93,7 @@ describe("LeadRepository.listPostTexts on D1", () => {
       { topSignalId: "s_6" },
     );
 
-    const listed = await leads().listPostTexts({
-      firstLines: ["Late payers", "Unknown"],
-      productId: "p_1",
-    });
+    const listed = await leads().listPostTexts({ foundSince: LONG_AGO, productId: "p_1" });
     const post = { kind: "asking", source: "reddit" };
     const old = { ...post, leadId: "l_old", personKey: "reddit:l_old" };
 

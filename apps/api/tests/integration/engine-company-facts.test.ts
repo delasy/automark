@@ -8,7 +8,7 @@ import { companiesOf } from "../../src/engine/enrichment/company.js";
 import { personKey } from "../../src/engine/person.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { env } from "../../src/env.js";
-import { sentJobs } from "../helpers/cloudflare-workers.js";
+import { sentJobs, env as workerEnv } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import {
   newSignal,
@@ -364,6 +364,25 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
       ]),
     );
     expect(costs.every(({ operation }) => operation.startsWith("preview:"))).toBe(true);
+  });
+
+  it("waits seconds in a preview, not a minute, while another lead asks for the same name", async () => {
+    answerPerson({ name: "Orbit" });
+    const send = vi.spyOn(workerEnv.JOBS, "send");
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const first = await seedPersonLead("robin", unpaid);
+    const second = await seedPersonLead("sam", unpaid);
+    routeFetch(`${PAGES_URL}Orbit&page=1`, async () => {
+      await enrich(second);
+      return Response.json({ elements: [] });
+    });
+
+    await enrich(first);
+
+    expect(send).toHaveBeenCalledWith(
+      { type: "lead.enrich", leadId: second.id, companyWaits: 1 },
+      { delaySeconds: 10 },
+    );
   });
 
   it("asks once in a preview who works at a company, also when the lookup fails or repeats", async () => {

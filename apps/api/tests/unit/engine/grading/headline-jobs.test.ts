@@ -43,6 +43,7 @@ describe("statedEmployer", () => {
     "Founder at Orbit & Angel Investor",
     "CEO at Orbit and Board Member",
     "Driving Growth at Scale",
+    "Growth at All Costs",
     "Engineer at Heart",
     "Head of Sales at B2B SaaS Startup",
   ])("finds no employer in %s", (headline) => {

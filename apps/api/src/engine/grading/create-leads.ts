@@ -1,5 +1,11 @@
 import { settledValue } from "@huglead/async-utils";
-import { LeadEventType, LeadStatus, repositories, type ScoredGradeWithSignal } from "@huglead/db";
+import {
+  LeadEventType,
+  LeadStatus,
+  type LeadText,
+  repositories,
+  type ScoredGradeWithSignal,
+} from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { enqueueAll } from "../enqueue.js";
 import { authorProfileUrlOf, personKey, removedAuthorsOf, removePerson } from "../person.js";
@@ -63,10 +69,10 @@ async function upsertLeads(
   grades: readonly ScoredGradeWithSignal[],
   { now, productId }: Pick<CreateLeadsInput, "now" | "productId">,
 ): Promise<GradedLead[]> {
-  const posts = grades.map(({ signal }) => signal).filter((signal) => postKeyOf(signal) !== null);
+  const hasPosts = grades.some(({ signal }) => postKeyOf(signal) !== null);
   const upsertAll = async () => {
     const upserted: GradedLead[] = [];
-    const posted = await leadsByPost(posts, productId);
+    const posted = hasPosts ? await leadsByPost(productId, now) : new Map<string, LeadText>();
 
     for (const grade of grades.toSorted(oldestFirst)) {
       const { signal } = grade;
@@ -89,7 +95,7 @@ async function upsertLeads(
     return upserted;
   };
 
-  return posts.length === 0 ? upsertAll() : inTurnOf(productId, upsertAll);
+  return hasPosts ? inTurnOf(productId, upsertAll) : upsertAll();
 }
 
 export async function createLeads({ now, productId, signalIds }: CreateLeadsInput): Promise<void> {

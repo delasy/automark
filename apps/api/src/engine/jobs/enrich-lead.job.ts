@@ -313,7 +313,12 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
   if (companyWaits < MAX_COMPANY_WAITS && (await mustWaitFor(lookup, lead))) {
     await enqueue(
       { ...message, companyWaits: companyWaits + 1 },
-      { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },
+      {
+        delaySeconds:
+          currentUnpaidRun() === undefined
+            ? PAID_BY_ANOTHER_LEAD_DELAY_SECONDS
+            : previewConstants.busyRetrySeconds,
+      },
     );
     return;
   }
