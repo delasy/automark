@@ -1,0 +1,31 @@
+apps/api/src/engine/tools/update-product.tool.ts
+  s_c8ce0f90135e56::t_29096608e605e1 178
+apps/api/src/mcp/setup/setup-answer.ts
+  s_c8ce0f90135e56::t_29096608e605e1 193
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_93ef891962221e 23
+apps/api/tests/integration/mcp-setup.test.ts
+  s_c8ce0f90135e56::t_0624100ab9c80e 1168-1173,1177,1183,1192
+  s_c8ce0f90135e56::t_93ef891962221e 49-50,978-997,1102-1167,1174-1176,1178-1182,1184-1191,1193-1216,1238-1327
+  s_c8ce0f90135e56::t_21adfc086657f8 1101
+  s_c8ce0f90135e56::t_603ca9a33c343a 1328
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_29096608e605e1 8,109-119
+  s_c8ce0f90135e56::t_1cfd141185ebea 120-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef6820ac41b3347035f5e4f81812e29bb5e21134",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
