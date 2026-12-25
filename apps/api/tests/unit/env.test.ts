@@ -228,6 +228,21 @@ describe("env lead engine secrets", () => {
   });
 });
 
+describe("env MCP_BASE_URL", () => {
+  it.each([
+    ["missing", undefined, "https://api.huglead.test"],
+    ["blank", " ", "https://api.huglead.test"],
+    ["its own host with a trailing slash", "https://mcp.huglead.test/", "https://mcp.huglead.test"],
+  ])("is an origin to add a path to when it is %s", async (_case, raw, expected) => {
+    vi.stubEnv("BASE_URL", "https://api.huglead.test");
+    vi.stubEnv("MCP_BASE_URL", raw);
+
+    const { env } = await import("../../src/env.js");
+
+    expect(env.MCP_BASE_URL).toBe(expected);
+  });
+});
+
 describe("env RELEASE coercion", () => {
   it("coerces a whitespace-only release to undefined", async () => {
     vi.stubEnv("RELEASE", "   ");

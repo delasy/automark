@@ -5,6 +5,7 @@ import { failOnRefusedRequests, installOutboundGuard } from "./helpers/outbound-
 process.env.E2E = "true";
 process.env.NODE_ENV = process.env.NODE_ENV ?? "test";
 process.env.APP_ENV = "production";
+process.env.MCP_BASE_URL = "";
 process.env.POSTHOG_KEY = "";
 process.env.PADDLE_ORGANIZATION_PLAN_PRODUCT_ID = "";
 process.env.PADDLE_TEAM_PLAN_PRODUCT_ID = "";
