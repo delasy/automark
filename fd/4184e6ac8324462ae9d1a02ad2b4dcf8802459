@@ -1,0 +1,125 @@
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 17-18,60,74,79-80,84,86,89,140,165-166,175-176,179,192
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 18-25,44-45,54,63-64,66,70-77,80,89
+packages/db/prisma/schema/product.prisma
+  s_c8ce0f90135e56::t_3c7dc222e500ce 3
+apps/api/src/mcp/instructions.ts
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 5
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_108bb557fe45de 347,349-357,437-438,440,443,445-450,496,499,503-504
+apps/api/src/engine/tools/get-playbook.tool.ts
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 32
+apps/api/src/engine/tools/get-report.tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 9,65,78
+apps/api/tests/integration/engine-tools.test.ts
+  s_c8ce0f90135e56::t_108bb557fe45de 99,102,104,108,113-114,118,121,125-126,128-129,133-134
+apps/api/tests/integration/mcp-several-organizations.test.ts
+  s_c8ce0f90135e56::t_c018ab0c152948 96-100,220,230-236,242-248,250-251,253-257,259-260,268,270-273,275,277-282,284-288,296-297,299-301,303-309,311-313,315-317,358,360,397
+  s_c8ce0f90135e56::t_523337445e1882 372-374
+  s_c8ce0f90135e56::t_6b05184f8164fe 65
+  s_c8ce0f90135e56::t_81d1e8deac7588 1-64,66-95,101-219,221-229,237-241,249,252,258,261-267,269,274,276,283,289-295,298,302,310,314,318-357,359,361-371,375-396,398-414
+packages/db/src/repositories/product-query.repository.ts
+  s_c8ce0f90135e56::t_0b61f07093b59e 191,207
+  s_c8ce0f90135e56::t_ba59e6a5bd3a04 175
+apps/api/src/engine/tools/few-leads.ts
+  s_c8ce0f90135e56::t_523337445e1882 31
+  s_c8ce0f90135e56::t_0b61f07093b59e 32
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 41,43,47
+packages/db/tests/repositories/lead-report.repository.test.ts
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 33-34,94-95,104,109
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 273,275,277,368-369,389-401
+packages/db/prisma/schema/organization.prisma
+  s_c8ce0f90135e56::t_3c7dc222e500ce 21
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 134,161-163,165,168,183-184,234-237,239-241,243-245,247-248
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_108bb557fe45de 330-334,513,520
+apps/api/src/mcp/choose-organization.ts
+  s_c8ce0f90135e56::t_523337445e1882 7
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 1-6,8-141
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 12,19,23,27-28,35,39,62,67-68,76-86,88
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_4c6da0c6783e0d 38,51
+  s_c8ce0f90135e56::t_51c91dcbdc764e 34,62,87
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_523337445e1882 10-12
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 131,135-147,152,166-167
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_4a82d224c03c5e 58,62
+  s_c8ce0f90135e56::t_108bb557fe45de 253,265
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_4a82d224c03c5e 606-607
+apps/api/src/engine/tools/define-tool.ts
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 18-26,34,60
+packages/db/migrations/0008_one_product_per_organization.sql
+  s_c8ce0f90135e56::t_3c7dc222e500ce 91-95
+  s_c8ce0f90135e56::t_460845a1f5774f 1-90
+packages/db/tests/repositories/signal-query.repository.test.ts
+  s_c8ce0f90135e56::t_1cae9fe957038c 169-172
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 6,82-83,129,133,137-138,141-143
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 4,9,17,19,24-25,29,33-35,39,45
+packages/db/tests/migrations/one-product-migration.test.ts
+  s_c8ce0f90135e56::t_523337445e1882 337-339
+  s_c8ce0f90135e56::t_aa1c174e7cd7f5 1-249,252-336,340-375
+  s_c8ce0f90135e56::t_44d63a28e269ae 250-251
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 33-38,41-47,79,82,86
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 1,9,14-21,39-40,48-62,64-66,68-69,72-75,78,80-81,83-85,88-90
+  s_c8ce0f90135e56::t_34127d66ea28c0 22,87
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_523337445e1882 53
+  s_c8ce0f90135e56::t_51c91dcbdc764e 65
+apps/api/src/engine/tools/playbook.ts
+  s_c8ce0f90135e56::t_a91fbe6b1a74cc 137
+apps/api/src/engine/profile/website.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 29-30
+apps/api/tests/integration/mcp.test.ts
+  s_c8ce0f90135e56::t_7bfb3a67b89361 754
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_ba59e6a5bd3a04 63
+  s_c8ce0f90135e56::t_51c91dcbdc764e 66,69,75,79-84,87,91-92,99,106,108-109,112
+  s_c8ce0f90135e56::t_523337445e1882 7
+apps/api/src/engine/profile/searches.ts
+  s_c8ce0f90135e56::t_51c91dcbdc764e 30
+apps/api/src/routes/organization-product-get.route.ts
+  s_c8ce0f90135e56::t_22717f97642cfd 3
+  s_c8ce0f90135e56::t_4c6da0c6783e0d 47
+packages/db/src/repositories/lead-report.repository.ts
+  s_c8ce0f90135e56::t_ba59e6a5bd3a04 90,104
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_ba59e6a5bd3a04 6,171-181,183,260
+apps/api/src/engine/jobs/extend-searches.job.ts
+  s_c8ce0f90135e56::t_0b61f07093b59e 90
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 32-33
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_c8ce0f90135e56::t_1cae9fe957038c 25-32,63-64,70,72,84,296-297,302,306
+  s_c8ce0f90135e56::t_ddbd18ef0548a3 93,130,148,227
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_c8ce0f90135e56::t_523337445e1882 337
+  s_c8ce0f90135e56::t_1cae9fe957038c 90-96,98-106,109,112-113,115-117,120,122-125,151-155,160-171,176-177,179,182,187,191-195,203,211,214,217,220-222,228,243-244,255-256,259,276,284,327,330,333-336,338,348-349,351-354
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_108bb557fe45de 108,147,149,151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd4184e6ac8324462ae9d1a02ad2b4dcf8802459",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
