@@ -101,7 +101,7 @@ const baseOrganization = {
 const baseOrganizationWithRole = { ...baseOrganization, members: [{ role: "owner" as const }] };
 const baseOrganizationWithAccess = {
   ...baseOrganizationWithRole,
-  subscription: { plan: "team" as const, status: "active" as const },
+  subscription: { plan: "organization" as const, status: "active" as const },
 };
 
 const memberOrganizationWithRole = { ...baseOrganization, members: [{ role: "member" as const }] };
@@ -181,7 +181,7 @@ describe("GET /api/organizations", () => {
       lastOrganization: null,
       organizations: [
         { ...baseOrganizationWithRole, subscription: null },
-        { ...baseOrganizationWithRole, subscription: { plan: "team", status: "canceled" } },
+        { ...baseOrganizationWithRole, subscription: { plan: "organization", status: "canceled" } },
         { ...memberOrganizationWithRole, subscription: null },
       ],
     });
@@ -201,8 +201,11 @@ describe("GET /api/organizations", () => {
     mockListWithAccessAndLastOrganizationForUser.mockResolvedValueOnce({
       lastOrganization: null,
       organizations: [
-        { ...memberOrganizationWithRole, subscription: { plan: "team", status: "past_due" } },
-        { ...memberOrganizationWithRole, subscription: { plan: "team", status: "paused" } },
+        {
+          ...memberOrganizationWithRole,
+          subscription: { plan: "organization", status: "past_due" },
+        },
+        { ...memberOrganizationWithRole, subscription: { plan: "organization", status: "paused" } },
       ],
     });
 
@@ -277,7 +280,7 @@ describe("GET /api/organizations/last", () => {
   it("answers the landing organization with the viewer's role and access state", async () => {
     mockResolveLandingOrganizationWithAccess.mockResolvedValueOnce({
       ...memberOrganizationWithRole,
-      subscription: { plan: "team", status: "active" },
+      subscription: { plan: "organization", status: "active" },
     });
 
     const res = await makeApp(true).request("/api/organizations/last");

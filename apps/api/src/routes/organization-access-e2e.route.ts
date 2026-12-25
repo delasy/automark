@@ -33,7 +33,7 @@ async function seedOrganizationSubscription(
   await repositories.organizationSubscription.deleteByOrganizationId(organizationId);
   await repositories.organizationSubscription.create({
     organizationId,
-    plan: hugleadPlan.STORED_KEY,
+    plan: hugleadPlan.KEY,
     paddleSubscriptionId: `sub_e2e_${organizationId}`,
     status: seed.status,
     billingInterval: hugleadPlan.INTERVAL,

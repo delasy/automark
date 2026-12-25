@@ -55,7 +55,8 @@ export class MessageTemplateRepository {
 
         return tx.$executeRaw(Prisma.sql`
           INSERT INTO "message_template" (
-            "id", "teamId", "productId", "channel", "text", "instructions", "createdAt", "updatedAt"
+            "id", "organizationId", "productId", "channel", "text", "instructions", "createdAt",
+            "updatedAt"
           )
           VALUES ${Prisma.join(rows)}
           ON CONFLICT DO NOTHING

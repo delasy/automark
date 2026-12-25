@@ -22,13 +22,13 @@ const accessRow: OrganizationAccessProjection = { id: "t_1", subscription: null 
 
 const paidAccessRow: OrganizationAccessProjection = {
   ...accessRow,
-  subscription: { plan: "team", status: "active" },
+  subscription: { plan: "organization", status: "active" },
 };
 
 const baseSubscription: OrganizationSubscription = {
   id: "ts_1",
   organizationId: "t_1",
-  plan: "team",
+  plan: "organization",
   paddleSubscriptionId: "sub_1",
   status: "active",
   currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
@@ -68,7 +68,7 @@ describe("organizationNeedsOnboarding", () => {
   it("is true only while the organization has no subscription row", () => {
     expect(organizationNeedsOnboarding({ subscription: null })).toBe(true);
     expect(
-      organizationNeedsOnboarding({ subscription: { plan: "team", status: "canceled" } }),
+      organizationNeedsOnboarding({ subscription: { plan: "organization", status: "canceled" } }),
     ).toBe(false);
   });
 });
@@ -112,16 +112,16 @@ describe("OrganizationPlanService.resolveAccessState", () => {
   it.each(["trialing", "active", "past_due"] as const)(
     "reads a %s organization as normal",
     (status) => {
-      expect(makeService().resolveAccessState({ subscription: { plan: "team", status } })).toBe(
-        "normal",
-      );
+      expect(
+        makeService().resolveAccessState({ subscription: { plan: "organization", status } }),
+      ).toBe("normal");
     },
   );
 
   it.each(["paused", "canceled"] as const)("reads a %s organization as restricted", (status) => {
-    expect(makeService().resolveAccessState({ subscription: { plan: "team", status } })).toBe(
-      "restricted",
-    );
+    expect(
+      makeService().resolveAccessState({ subscription: { plan: "organization", status } }),
+    ).toBe("restricted");
   });
 
   it("reads an organization with no subscription as restricted", () => {

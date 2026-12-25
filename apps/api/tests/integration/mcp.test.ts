@@ -168,7 +168,7 @@ async function pay(organizationId: string): Promise<void> {
   await prisma.organizationSubscription.create({
     data: {
       organizationId,
-      plan: "team",
+      plan: "organization",
       status: "active",
       paddleSubscriptionId: `sub_${organizationId}`,
     },

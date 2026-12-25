@@ -24,8 +24,8 @@ model Organization {
   subscription    OrganizationSubscription?
   templates       MessageTemplate[]
 
-  @@unique([slug], where: { deletedAt: null }, map: "team_slug_active_key")
+  @@unique([slug], where: { deletedAt: null }, map: "organization_slug_active_key")
 
   @@index([deletedAt])
-  @@map("team")
+  @@map("organization")
 }

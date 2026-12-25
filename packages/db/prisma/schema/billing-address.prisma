@@ -1,6 +1,6 @@
 model BillingAddress {
   id             String   @id @default(uuid())
-  organizationId String   @unique @map("teamId")
+  organizationId String   @unique
   name           String
   country        String
   line1          String

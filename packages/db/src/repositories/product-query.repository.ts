@@ -148,7 +148,8 @@ export class ProductQueryRepository {
   ): Promise<boolean> {
     const subscribed = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "product_query" (
-        "id", "teamId", "productId", "queryId", "origin", "subscribedAt", "createdAt", "updatedAt"
+        "id", "organizationId", "productId", "queryId", "origin", "subscribedAt", "createdAt",
+        "updatedAt"
       )
       VALUES (
         ${crypto.randomUUID()}, ${organizationId}, ${productId}, ${queryId}, ${origin}, ${now}, ${now}, ${now}
@@ -212,7 +213,7 @@ export class ProductQueryRepository {
         END AS "progress"
       FROM "product_query" pq
       JOIN "signal_query" q ON q."id" = pq."queryId"
-      WHERE pq."teamId" = ${organizationId} ${ofProduct}
+      WHERE pq."organizationId" = ${organizationId} ${ofProduct}
         AND ${liveSubscriberSql}
         AND ${ofReadyProductSql}
         AND q."source" <> 'web'

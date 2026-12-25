@@ -38,7 +38,11 @@ export async function seedPaidOrganization(): Promise<OrganizationRoster> {
         ],
       },
       subscription: {
-        create: { plan: "team", status: "active", paddleSubscriptionId: `sub_${organizationId}` },
+        create: {
+          plan: "organization",
+          status: "active",
+          paddleSubscriptionId: `sub_${organizationId}`,
+        },
       },
     },
   });

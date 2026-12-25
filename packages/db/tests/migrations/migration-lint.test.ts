@@ -114,7 +114,7 @@ describe("migrations/ cascade-delete guard", () => {
           await seedOrganization(client, "t_doomed");
           await seedUser(client, "u_member");
           await seedMember(client, "t_doomed", "u_member");
-          await client.$executeRawUnsafe('DROP TABLE "team"');
+          await client.$executeRawUnsafe('DROP TABLE "organization"');
           return client.organizationMember.count();
         });
 
@@ -128,44 +128,44 @@ describe("migrations/ cascade-delete guard", () => {
 
   const base = {
     name: "0001_base.sql",
-    sql: `CREATE TABLE "team" ("id" TEXT PRIMARY KEY);
-      CREATE TABLE "team_invite" ("id" TEXT PRIMARY KEY, "teamId" TEXT REFERENCES "team" ("id") ON DELETE CASCADE);
+    sql: `CREATE TABLE "organization" ("id" TEXT PRIMARY KEY);
+      CREATE TABLE "organization_invite" ("id" TEXT PRIMARY KEY, "organizationId" TEXT REFERENCES "organization" ("id") ON DELETE CASCADE);
       CREATE TABLE "note" ("id" TEXT PRIMARY KEY);
       CREATE TABLE "note_tag" ("noteId" TEXT REFERENCES "note" ("id"));`,
   };
 
   it("flags a rebuild that drops a referenced table, but not a child dropped for good", () => {
     const rebuild = {
-      name: "0002_rebuild_team.sql",
-      sql: `-- DROP TABLE "team_invite" in a comment is ignored
-        CREATE TABLE "new_team" ("id" TEXT PRIMARY KEY, "name" TEXT);
-        INSERT INTO "new_team" ("id") SELECT "id" FROM "team";
-        DROP TABLE "team";
-        ALTER TABLE "new_team" RENAME TO "team";
+      name: "0002_rebuild_organization.sql",
+      sql: `-- DROP TABLE "organization_invite" in a comment is ignored
+        CREATE TABLE "new_organization" ("id" TEXT PRIMARY KEY, "name" TEXT);
+        INSERT INTO "new_organization" ("id") SELECT "id" FROM "organization";
+        DROP TABLE "organization";
+        ALTER TABLE "new_organization" RENAME TO "organization";
         DROP TABLE "note_tag";
         DROP TABLE IF EXISTS "note";`,
     };
 
     expect(cascadeHazards([base, rebuild])).toEqual([
-      '0002_rebuild_team.sql drops "team", referenced by team_invite',
+      '0002_rebuild_organization.sql drops "organization", referenced by organization_invite',
     ]);
   });
 
   it("flags a migration that rebuilds a referenced table and its child alike", () => {
     const rebuildBoth = {
-      name: "0002_rebuild_team_and_invite.sql",
-      sql: `CREATE TABLE "new_team_invite" ("id" TEXT PRIMARY KEY, "teamId" TEXT REFERENCES "team" ("id") ON DELETE CASCADE, "name" TEXT);
-        INSERT INTO "new_team_invite" ("id", "teamId") SELECT "id", "teamId" FROM "team_invite";
-        DROP TABLE "team_invite";
-        ALTER TABLE "new_team_invite" RENAME TO "team_invite";
-        CREATE TABLE "new_team" ("id" TEXT PRIMARY KEY, "name" TEXT);
-        INSERT INTO "new_team" ("id") SELECT "id" FROM "team";
-        DROP TABLE "team";
-        ALTER TABLE "new_team" RENAME TO "team";`,
+      name: "0002_rebuild_organization_and_invite.sql",
+      sql: `CREATE TABLE "new_organization_invite" ("id" TEXT PRIMARY KEY, "organizationId" TEXT REFERENCES "organization" ("id") ON DELETE CASCADE, "name" TEXT);
+        INSERT INTO "new_organization_invite" ("id", "organizationId") SELECT "id", "organizationId" FROM "organization_invite";
+        DROP TABLE "organization_invite";
+        ALTER TABLE "new_organization_invite" RENAME TO "organization_invite";
+        CREATE TABLE "new_organization" ("id" TEXT PRIMARY KEY, "name" TEXT);
+        INSERT INTO "new_organization" ("id") SELECT "id" FROM "organization";
+        DROP TABLE "organization";
+        ALTER TABLE "new_organization" RENAME TO "organization";`,
     };
 
     expect(cascadeHazards([base, rebuildBoth])).toEqual([
-      '0002_rebuild_team_and_invite.sql drops "team", referenced by team_invite',
+      '0002_rebuild_organization_and_invite.sql drops "organization", referenced by organization_invite',
     ]);
   });
 });

@@ -54,13 +54,15 @@ export class OrganizationMemberRepository {
     const capacityPredicate =
       limit === null
         ? Prisma.sql`1 = 1`
-        : Prisma.sql`(SELECT count(*) FROM "team_member" WHERE "teamId" = ${data.organizationId}) < ${limit}`;
+        : Prisma.sql`(
+            SELECT count(*) FROM "organization_member" WHERE "organizationId" = ${data.organizationId}
+          ) < ${limit}`;
 
     await tx.$executeRaw(Prisma.sql`
-      INSERT INTO "team_member" ("id", "teamId", "userId", "role", "createdAt")
+      INSERT INTO "organization_member" ("id", "organizationId", "userId", "role", "createdAt")
       SELECT ${data.id}, ${data.organizationId}, ${data.userId}, ${data.role}, CURRENT_TIMESTAMP
       WHERE ${capacityPredicate}
-      ON CONFLICT ("teamId", "userId") DO NOTHING
+      ON CONFLICT ("organizationId", "userId") DO NOTHING
     `);
 
     const row = await tx.organizationMember.findUnique({

@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-export const planKeys = ["solo", "team", "business", "enterprise"] as const;
+export const planKeys = ["solo", "organization", "business", "enterprise"] as const;
 export const OrganizationPlanKeySchema = z.enum(planKeys);
 export type OrganizationPlan = z.infer<typeof OrganizationPlanKeySchema>;
 export const OrganizationPlan = OrganizationPlanKeySchema.enum;

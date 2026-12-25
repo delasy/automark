@@ -95,7 +95,7 @@ try {
   await prisma.organizationSubscription.upsert({
     create: {
       organizationId,
-      plan: "team",
+      plan: "organization",
       paddleSubscriptionId: `sub_dev_${organizationId}`,
       status: "active",
       currentPeriodStart: new Date(),

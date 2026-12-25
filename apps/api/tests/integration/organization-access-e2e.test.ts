@@ -105,7 +105,7 @@ function expectSeededRow(
 
   expect(row).toMatchObject({
     status: seed.status,
-    plan: "team",
+    plan: "organization",
     billingInterval: "month",
     pendingCancel,
     pendingEffectiveAt: pendingCancel ? row.currentPeriodEnd : null,
@@ -160,7 +160,7 @@ describe("PUT /api/e2e/organizations/:organizationId/lapsed (integration)", () =
     await prisma.organizationSubscription.create({
       data: {
         organizationId,
-        plan: "team",
+        plan: "organization",
         status: "active",
         paddleSubscriptionId: `sub_${organizationId}`,
       },

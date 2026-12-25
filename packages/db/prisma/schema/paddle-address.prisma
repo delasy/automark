@@ -1,7 +1,7 @@
 model PaddleAddress {
   id              String   @id @default(uuid())
   userId          String
-  organizationId  String   @map("teamId")
+  organizationId  String
   paddleAddressId String
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

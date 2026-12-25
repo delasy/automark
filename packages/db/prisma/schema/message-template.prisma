@@ -1,6 +1,6 @@
 model MessageTemplate {
   id             String         @id @default(uuid())
-  organizationId String         @map("teamId")
+  organizationId String
   productId      String
   channel        MessageChannel
   text           String

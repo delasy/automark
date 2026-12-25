@@ -29,7 +29,11 @@ async function paidOrganization(): Promise<SeededOrganization> {
       slug: `${TAG}-${organizationId}`,
       members: { create: { userId, role: "owner" } },
       subscription: {
-        create: { plan: "team", status: "active", paddleSubscriptionId: `sub_${organizationId}` },
+        create: {
+          plan: "organization",
+          status: "active",
+          paddleSubscriptionId: `sub_${organizationId}`,
+        },
       },
     },
   });
