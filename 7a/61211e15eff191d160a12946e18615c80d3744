@@ -1,0 +1,82 @@
+apps/api/src/routes/avatar.route.ts
+  s_c8ce0f90135e56::t_70e0ac8bbd8d59 1,8,10,110,112
+apps/api/src/routes/teams-create.route.ts
+  s_c8ce0f90135e56::t_e22c42e22e2dcb 16
+  s_c8ce0f90135e56::t_dd83819f647974 57
+apps/api/tests/unit/services/avatar.service.test.ts
+  s_c8ce0f90135e56::t_e22c42e22e2dcb 55,57-61
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_dd83819f647974 6,8,17-18
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_dd83819f647974 32-39
+apps/api/tests/unit/services/team.service.test.ts
+  s_c8ce0f90135e56::t_e22c42e22e2dcb 118,121
+  s_c8ce0f90135e56::t_3478828b8d0241 379-390
+apps/api/src/services/public-images.service.ts
+  s_c8ce0f90135e56::t_7d31a42bcfc039 1-142
+apps/api/tests/helpers/tool-workspace.ts
+  s_c8ce0f90135e56::t_3478828b8d0241 1-74
+apps/api/tests/integration/engine-two-products.test.ts
+  s_c8ce0f90135e56::t_3478828b8d0241 1,8,10-15,29-30,47,50-55,59-60,62,66,74,78,85,89,100,107,111,115,121,130,156,169,285,298
+  s_c8ce0f90135e56::t_7b164b1540ee8f 134-139
+apps/api/src/routes/team-logo.route.ts
+  s_c8ce0f90135e56::t_dd83819f647974 1-14,21-26,29-124
+  s_c8ce0f90135e56::t_193e42f3f1304f 15-20,27-28
+README.md
+  s_c8ce0f90135e56::t_7b164b1540ee8f 6
+apps/api/src/routes/teams-update.route.ts
+  s_c8ce0f90135e56::t_dd83819f647974 16,60
+apps/api/tests/integration/emulators/r2.test.ts
+  s_c8ce0f90135e56::t_3478828b8d0241 2-6,136-172
+  s_c8ce0f90135e56::t_f5b8ce331b1cf6 173-175
+apps/api/src/routes/team-product-get.route.ts
+  s_c8ce0f90135e56::t_193e42f3f1304f 15-19,37
+apps/api/tests/unit/routes/avatar.route.test.ts
+  s_c8ce0f90135e56::t_e22c42e22e2dcb 20,22-26
+packages/shared/src/dtos/team.dto.ts
+  s_c8ce0f90135e56::t_7b164b1540ee8f 20
+  s_c8ce0f90135e56::t_70e0ac8bbd8d59 38-44,97,103
+apps/api/src/services/team-logo.service.ts
+  s_c8ce0f90135e56::t_7d31a42bcfc039 1-44
+apps/api/src/services/avatar.service.ts
+  s_c8ce0f90135e56::t_70e0ac8bbd8d59 2,14-20,70,72,74-75,79-80,82,84,87,91,131,149,153,161-162,167,171-175
+apps/api/src/services/team.service.ts
+  s_c8ce0f90135e56::t_dd83819f647974 22,41,224,239,253,257
+apps/api/tests/unit/services/public-images.service.test.ts
+  s_c8ce0f90135e56::t_3c6606865fd785 1-50
+apps/api/tests/integration/engine-tool-access.test.ts
+  s_c8ce0f90135e56::t_fc0a10ae87ba1c 1-87,93-115
+  s_c8ce0f90135e56::t_7b164b1540ee8f 88-92
+apps/api/.env.example
+  s_c8ce0f90135e56::t_114f5f4c67cc85 28
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_dd83819f647974 96,110
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_dd83819f647974 64-69,229-231
+apps/api/src/routes/team-route-common.ts
+  s_c8ce0f90135e56::t_193e42f3f1304f 32-41
+  s_c8ce0f90135e56::t_dd83819f647974 1,6,61-64,73
+apps/api/tests/integration/team-logo.test.ts
+  s_c8ce0f90135e56::t_aa9b154a1e4ed2 305-307
+  s_c8ce0f90135e56::t_3c6606865fd785 1-9,15-254,256-304,308-330,336-339,341-346,362-389
+  s_c8ce0f90135e56::t_7b164b1540ee8f 10-14,347-361
+  s_c8ce0f90135e56::t_3478828b8d0241 255,331-335,340
+apps/api/src/routes/team-product-update.route.ts
+  s_c8ce0f90135e56::t_193e42f3f1304f 16-20,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7a61211e15eff191d160a12946e18615c80d3744",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
