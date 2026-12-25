@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialsOf } from "../../src/lib/initials";
+import { firstLetterOf, initialsOf } from "../../src/lib/initials";
 
 describe("initialsOf", () => {
   it("takes the first letter of the first two words", () => {
@@ -12,5 +12,17 @@ describe("initialsOf", () => {
 
   it("falls back to a question mark for a blank name", () => {
     expect(initialsOf("   ")).toBe("?");
+  });
+});
+
+describe("firstLetterOf", () => {
+  it.each([
+    ["ada lovelace", "A"],
+    ["  (élan) studio", "É"],
+    ["🚀 rocket", "R"],
+    ["42 north", "4"],
+    ["—", "?"],
+  ])("takes the first letter or digit of %s", (name, letter) => {
+    expect(firstLetterOf(name)).toBe(letter);
   });
 });

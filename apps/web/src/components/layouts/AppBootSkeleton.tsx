@@ -4,7 +4,6 @@ import { cn } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import { isCappedPage } from "../../lib/capped-page";
 import { isSettingsPath } from "../../lib/settings-sections";
-import { LogoTile } from "../LogoTile";
 import { CAPPED_PAGE_CLASS } from "../shell/app-page.constant";
 
 const BAR = cn("skeleton rounded-chip");
@@ -50,7 +49,7 @@ export function AppBootSkeleton() {
         className="hidden h-dvh w-58 shrink-0 flex-col py-3.5 pr-2 pl-3.5 lg:flex lg:in-data-sidebar-collapsed:hidden"
       >
         <div className="flex h-11 shrink-0 items-center gap-2.5 px-2">
-          <LogoTile />
+          <span className="skeleton size-7 shrink-0 rounded-[28%]" />
           <span className={cn(BAR, "h-3.5 w-28")} />
         </div>
 
