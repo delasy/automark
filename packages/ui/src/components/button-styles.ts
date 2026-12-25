@@ -10,9 +10,23 @@ export type ButtonVariant =
   | "row"
   | "secondary"
   | "elevated"
-  | "inverse";
+  | "inverse"
+  | "marketing"
+  | "marketing-bar"
+  | "marketing-flat"
+  | "marketing-tint";
 export type ButtonColor = "primary" | "neutral" | "strong" | "danger";
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "dialog" | "strip" | "tile";
+export type ButtonSize =
+  | "xs"
+  | "sm"
+  | "md"
+  | "lg"
+  | "dialog"
+  | "strip"
+  | "tile"
+  | "marketing"
+  | "marketing-bar"
+  | "marketing-sm";
 export type ButtonShape = "pill";
 
 const pillStyles = cn("rounded-full px-4");
@@ -34,6 +48,16 @@ const sizeStyles: Record<ButtonSize, string> = {
     "flex-col items-start justify-start gap-1.5 rounded-card px-3.5 py-3",
     "text-left text-dense/4.5 font-normal whitespace-normal",
   ),
+  marketing: cn(
+    "h-12 rounded-landing-control px-6 text-base/6 tracking-normal",
+    "sm:h-11 sm:text-card/5.5 [&_[data-slot=icon]]:size-3.5",
+  ),
+  "marketing-bar": cn(
+    "h-14 rounded-l-none rounded-r-landing-panel px-5 text-card/5.5 tracking-normal sm:px-6",
+  ),
+  "marketing-sm": cn(
+    "h-10 gap-1.5 rounded-landing-button-sm px-3.5 text-sm/5 tracking-normal lg:h-9",
+  ),
 };
 
 const linkSizeStyles: Record<ButtonSize, string> = {
@@ -44,6 +68,9 @@ const linkSizeStyles: Record<ButtonSize, string> = {
   dialog: cn("text-sm"),
   strip: cn("text-sm"),
   tile: cn("text-sm"),
+  marketing: cn("text-sm"),
+  "marketing-bar": cn("text-sm"),
+  "marketing-sm": cn("text-sm"),
 };
 
 const solidNeutralStyles = cn("bg-fg text-bg hover:bg-fg-soft");
@@ -56,6 +83,23 @@ const inverseStyles = cn(
 );
 const secondaryNeutralStyles = cn(
   "bg-bg-hover text-fg hover:bg-bg-press data-popup-open:bg-bg-press",
+);
+
+const marketingFocusStyles = cn(
+  "focus-visible:outline-3 focus-visible:outline-offset-0 focus-visible:outline-landing-focus",
+  "aria-expanded:outline-3 aria-expanded:outline-landing-focus",
+);
+const marketingAccentStyles = cn(
+  "bg-accent text-accent-fg hover:bg-landing-accent-hover",
+  marketingFocusStyles,
+);
+const marketingWhiteStyles = cn("bg-bg text-fg", marketingFocusStyles);
+const marketingStyles = cn(marketingAccentStyles, "shadow-landing-cta");
+const marketingBarStyles = cn(marketingAccentStyles, "shadow-landing-cta-bar");
+const marketingFlatStyles = cn(marketingAccentStyles, "shadow-landing-cta-flat");
+const marketingTintStyles = cn(
+  "bg-landing-tint text-fg hover:bg-landing-soon",
+  marketingFocusStyles,
 );
 
 const variantStyles: Record<`${ButtonVariant}-${ButtonColor}`, string> = {
@@ -102,6 +146,22 @@ const variantStyles: Record<`${ButtonVariant}-${ButtonColor}`, string> = {
   "inverse-neutral": inverseStyles,
   "inverse-strong": inverseStyles,
   "inverse-danger": inverseStyles,
+  "marketing-primary": marketingStyles,
+  "marketing-neutral": cn(marketingWhiteStyles, "shadow-landing-button"),
+  "marketing-strong": marketingStyles,
+  "marketing-danger": marketingStyles,
+  "marketing-bar-primary": marketingBarStyles,
+  "marketing-bar-neutral": marketingBarStyles,
+  "marketing-bar-strong": marketingBarStyles,
+  "marketing-bar-danger": marketingBarStyles,
+  "marketing-flat-primary": marketingFlatStyles,
+  "marketing-flat-neutral": cn(marketingWhiteStyles, "shadow-landing-button-flat"),
+  "marketing-flat-strong": marketingFlatStyles,
+  "marketing-flat-danger": marketingFlatStyles,
+  "marketing-tint-primary": marketingTintStyles,
+  "marketing-tint-neutral": marketingTintStyles,
+  "marketing-tint-strong": marketingTintStyles,
+  "marketing-tint-danger": marketingTintStyles,
 };
 
 const fadedDisabledStyles = cn("disabled:opacity-45 aria-disabled:opacity-45");

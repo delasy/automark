@@ -189,6 +189,6 @@ variable "paddle_client_token" {
 
 variable "paddle_team_plan_product_id" {
   type        = string
-  description = "Paddle product id (pro_...) holding the plan's recurring price: 99 USD every 1 month, no trial, quantity 1-1, no country overrides, with lookup_key organization_month in its custom data. The api recognizes a former price that is still active but never sells it, and reports any other price and treats it as missing. Not a secret (a product identifier); published in the api_worker_vars output. Empty or without that price, checkout returns 502."
+  description = "Paddle product id (pro_...) holding the one recurring price: 100 USD every 1 month, no trial, quantity 1-1, no country overrides, with lookup_key team_month in its custom data. The api reports any other price and treats it as missing. Not a secret (a product identifier); published in the api_worker_vars output. Empty or without that price, checkout returns 502."
   default     = ""
 }

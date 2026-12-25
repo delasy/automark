@@ -1,4 +1,3 @@
-import { brandHeadline } from "../lib/brand";
 import { FIRST_PAYMENT_REFUND_DAYS, PLAN_MONTHLY_PRICE } from "./plan-price";
 
 export interface MarketingPageCopy {
@@ -15,9 +14,10 @@ export const LOGIN_CTA_LABEL = "Log in";
 const LANDING_SENDER_LINE = "You send it.";
 
 export const LANDING_COPY = {
-  connectLabel: "See how to connect",
-  heading: brandHeadline,
-  intro: `Huglead searches Reddit, X, LinkedIn and the news every day for people asking for what you sell. Your assistant gets each lead with the source, the reason to write now and a message. ${LANDING_SENDER_LINE}`,
+  badge: "Powered by context.dev",
+  connectLabel: "Connect Huglead",
+  loginLabel: "Sign in",
+  signupLabel: "Get started",
 } as const;
 
 interface LandingStep {

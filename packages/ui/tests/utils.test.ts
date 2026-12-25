@@ -27,6 +27,10 @@ const THEME_TEXT_SIZES = [
   "heading-26",
   "heading-24",
   "heading-20",
+  "landing-hero",
+  "landing-closing",
+  "landing-section",
+  "landing-value",
 ];
 const THEME_SHADOWS = [
   "panel",
@@ -40,6 +44,10 @@ const THEME_SHADOWS = [
   "thumb",
   "window",
   "window-sm",
+  "landing-cta",
+  "landing-button",
+  "landing-menu",
+  "landing-strip",
 ];
 const THEME_RADII = [
   "check",
@@ -56,6 +64,8 @@ const THEME_RADII = [
   "auth",
   "auth-phone",
   "window",
+  "landing-control",
+  "landing-panel",
 ];
 const BUILT_IN_TEXT_SIZES = ["2xs", "xs", "sm", "base", "lg"];
 const BUILT_IN_SHADOWS = ["xs", "sm", "md", "none"];

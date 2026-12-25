@@ -1,0 +1,144 @@
+/* Tokens of the landing page (`/`). No other page uses them. */
+
+@theme inline {
+  --font-landing-light: var(--font-geist-light), var(--font-geist-sans), ui-sans-serif, sans-serif;
+}
+
+@theme {
+  --breakpoint-landing-tile: 46.875rem;
+  --breakpoint-landing-strip: 56.25rem;
+
+  /* Each headline grows from its 390px drawing to its 1440px drawing, size, leading and tracking. */
+  --text-landing-hero: clamp(2.5625rem, 1.75rem + 3.334vw, 4.75rem);
+  --text-landing-hero--line-height: calc(0.9714em + 0.26rem);
+  --tracking-landing-hero: calc(-0.0609em + 0.0278rem);
+  --text-landing-closing: clamp(2.75rem, 2.00625rem + 3.05vw, 4.75rem);
+  --text-landing-closing--line-height: calc(0.9688em + 0.2734rem);
+  --tracking-landing-closing: -0.055em;
+  --text-landing-section: clamp(2.375rem, 1.955rem + 1.717vw, 3.5rem);
+  --text-landing-section--line-height: calc(1em + 0.25rem);
+  --tracking-landing-section: -0.05em;
+  --text-landing-value: clamp(2.125rem, 1.8225rem + 1.24vw, 2.9375rem);
+  --text-landing-value--line-height: calc(1em + 0.25rem);
+  --tracking-landing-value: calc(-0.0369em - 0.0384rem);
+  --tracking-landing-copy: -0.015em;
+
+  --color-landing-headline-soft: #5a6f8c;
+  --color-landing-fg-muted: #40536f;
+  --color-landing-fg-sky: #263a56;
+  --color-landing-fg-badge: #20344f;
+  --color-landing-fg-dusk: #33486a;
+  --color-landing-accent-hover: #0f47cf;
+  --color-landing-focus: #1656f047;
+  --color-landing-tint: #eaf3fc;
+  --color-landing-soon: #dcebfa;
+  --color-landing-soon-ink: #1d3f70;
+  --color-landing-why: #fff1e6;
+  --color-landing-why-ink: #573a28;
+  --color-landing-connected: #e0f4e9;
+  --color-landing-line: #dfe9f4;
+  --color-landing-line-list: #e3ebf4;
+  --color-landing-track: #d6e5f5;
+  --color-landing-warm: #f2a477;
+
+  /* Where one section's background ends and the next one starts, top to bottom. */
+  --color-landing-sky-top: #74aadc;
+  --color-landing-sky: #bddcf7;
+  --color-landing-peach: #ffceac;
+  --color-landing-fog: #eaf3fc;
+  --color-landing-mist: #f5f9fd;
+  --color-landing-dawn: #fcf4ee;
+  --color-landing-dusk-high: #e3eaf6;
+  --color-landing-dusk-low: #bfd0eb;
+  --color-landing-night: #141a1e;
+  --color-landing-ground: #0e1318;
+
+  --radius-landing-button-sm: 10px;
+  --radius-landing-control: 12px;
+  --radius-landing-panel: 20px;
+  --radius-landing-tile: 24px;
+
+  --shadow-landing-cta: inset 0 1px 0 #ffffff3d, 0 1px 2px #0b2c7a4d, 0 12px 24px -12px #1656f080;
+  --shadow-landing-cta-flat: inset 0 1px 0 #ffffff3d, 0 1px 2px #0b2c7a4d;
+  --shadow-landing-cta-bar: inset 0 1px 0 #ffffff3d;
+  --shadow-landing-button: 0 1px 2px #143c781a, 0 12px 24px -12px #143c7847;
+  --shadow-landing-button-flat: 0 1px 2px #143c781f;
+  --shadow-landing-menu: 0 1px 2px #143c7814, 0 32px 64px -24px #143c7873;
+  --shadow-landing-bar: inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c786b;
+  --shadow-landing-strip:
+    inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c7857;
+
+  --animate-landing-rise: landing-rise 600ms var(--ease-arrival) both;
+  --animate-landing-draw: landing-draw 700ms var(--ease-travel) both;
+  --animate-landing-fog: landing-fog 30s ease-in-out infinite alternate;
+
+  @keyframes landing-rise {
+    from {
+      opacity: 0.6;
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes landing-draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  @keyframes landing-fog {
+    to {
+      transform: translateY(-20px);
+    }
+  }
+}
+
+/* A section inside `LandingReveal`: waiting below the viewport, then shown once 40% is in view. */
+@custom-variant reveal-waiting {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &:is([data-reveal="waiting"] *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant reveal-shown {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &:is([data-reveal="shown"] *) {
+      @slot;
+    }
+  }
+}
+
+/* `--landing-glass` sets how white the glass is. */
+@utility landing-glass {
+  background-color: rgb(255 255 255 / var(--landing-glass, 0.62));
+  backdrop-filter: blur(20px);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--color-landing-mist);
+    backdrop-filter: none;
+  }
+}
+
+/* The hero's own sky, so what scrolls under the phone header fades out instead of crossing the logo. */
+@utility landing-sky-veil {
+  background-image: linear-gradient(
+    in oklab,
+    var(--color-landing-sky-top),
+    var(--color-landing-sky) 387px
+  );
+  mask-image: linear-gradient(black 75%, transparent);
+}
+
+@utility landing-warm-edge {
+  background-image: linear-gradient(
+    in oklab 90deg,
+    transparent,
+    var(--color-landing-warm) 30%,
+    var(--color-landing-warm) 70%,
+    transparent
+  );
+}
