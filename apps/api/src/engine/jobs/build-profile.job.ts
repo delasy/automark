@@ -1,8 +1,7 @@
 import {
   isOnboarding,
-  MessageChannel,
   type Product,
-  type ProductUpdate,
+  type ProductQueryWithQuery,
   repositories,
   type UnpaidRunKind,
 } from "@huglead/db";
@@ -12,133 +11,98 @@ import { hasTimeToSearch, previewConstants } from "../preview/constants.js";
 import { enqueueWaitingLeads } from "../preview/resume-paid-work.js";
 import { BudgetRefusedError, currentUnpaidRun } from "../preview/unpaid-run.js";
 import { missingEvents } from "../profile/buying-events.js";
-import { lookUpCompetitors, lookUpOwnPages } from "../profile/competitors.js";
+import { completeCompetitors } from "../profile/complete-competitors.js";
 import { profileConstants } from "../profile/constants.js";
-import { type TemplateDraft, templateOrDefault } from "../profile/message-templates.js";
+import { startKeywordSearches } from "../profile/keyword-searches.js";
 import { planSearches } from "../profile/plan-searches.js";
-import { readSite } from "../profile/read-site.js";
-import { isBuyerSearch, liveOf, type SearchMix, watchedCompetitor } from "../profile/searches.js";
-import { isNamedAfterHost } from "../profile/website.js";
-import { writeProfile, type WrittenProfile } from "../profile/write-profile.js";
+import {
+  competitorKey,
+  isBuyerSearch,
+  isChosenKeyword,
+  liveOf,
+  type SearchMix,
+  searchMixOf,
+  watchedCompetitor,
+} from "../profile/searches.js";
+import {
+  createTemplates,
+  findBuilding,
+  isStillCurrent,
+  storeProfile,
+} from "../profile/store-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
+import { releaseHiddenLeads } from "../targeting/hidden-leads.js";
 
-async function isStillCurrent({ id, updatedAt }: Product): Promise<boolean> {
-  const stored = await repositories.product.findById(id);
-  return stored?.updatedAt.getTime() === updatedAt.getTime();
-}
+type BuildMessage = EngineMessageOf<"profile.build">;
 
 function mayStartSearches({ previewEndsAt }: Product): boolean {
   return currentUnpaidRun() === undefined || hasTimeToSearch(previewEndsAt, new Date());
 }
 
-async function createTemplates(
-  { id: productId, organizationId }: Product,
-  drafts?: Record<MessageChannel, TemplateDraft>,
-): Promise<void> {
-  await repositories.messageTemplate.createMissing(
-    Object.values(MessageChannel).map((channel) => ({
-      ...templateOrDefault(channel, drafts?.[channel]),
-      channel,
-      productId,
-      organizationId,
-    })),
-  );
+function currentSearchesOf(
+  { competitors }: Product,
+  subscriptions: readonly ProductQueryWithQuery[],
+): ProductQueryWithQuery[] {
+  const named = new Set(competitors.map(competitorKey));
+
+  return subscriptions.filter((search) => {
+    const watched = watchedCompetitor(search);
+    return watched === null || (search.droppedAt === null && named.has(watched));
+  });
 }
 
-async function companyProfile(product: Product, profile: WrittenProfile): Promise<ProductUpdate> {
-  const { description, id: productId, url } = product;
-
-  if (!isOnboarding(product) || description !== null || url === null) {
-    return {};
+function mixOf(
+  product: Product,
+  subscriptions: readonly ProductQueryWithQuery[],
+  isPreview: boolean,
+): SearchMix {
+  if (isPreview) {
+    return previewConstants.searchMix;
   }
 
-  const pages = await lookUpOwnPages(url, productId);
+  const mix = searchMixOf(product, subscriptions);
+  const named = isOnboarding(product)
+    ? Math.min(product.competitors.length, profileConstants.trackingLimits.competitor)
+    : 0;
 
   return {
-    description: profile.description || null,
-    industry: profile.industry,
-    keyFeatures: profile.keyFeatures,
-    socialProof: profile.socialProof,
-    ownAccounts: {
-      ...product.ownAccounts,
-      companyLinkedinUrl: pages?.linkedinUrl ?? null,
-      companyXHandle: pages?.xHandle ?? null,
-    },
+    ...mix,
+    competitor: Math.max(mix.competitor, named),
+    followers: Math.max(mix.followers, named),
   };
-}
-
-async function storeProfile(product: Product): Promise<Product | null> {
-  const { description } = product;
-  const pageText = await readSite(product);
-
-  if (!(await isStillCurrent(product))) {
-    return null;
-  }
-
-  const profile =
-    pageText === null && description === null ? null : await writeProfile(product, pageText);
-
-  if (profile === null) {
-    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
-    return null;
-  }
-
-  const [competitors, company] = await Promise.all([
-    lookUpCompetitors(profile.competitors, product),
-    companyProfile(product, profile),
-  ]);
-
-  if (!(await isStillCurrent(product))) {
-    return null;
-  }
-
-  const { icp, name, offer, painPoints, templates, voice } = profile;
-
-  if (isOnboarding(product)) {
-    await repositories.messageTemplate.deleteByProductId(product.id);
-  }
-
-  await createTemplates(product, templates);
-
-  return repositories.product.updateIfUnchanged(product, {
-    ...company,
-    offer,
-    icp: product.icp || icp,
-    voice: product.voice || voice,
-    painPoints: product.painPoints.length > 0 ? product.painPoints : painPoints,
-    ...(isNamedAfterHost(product) ? { name } : {}),
-    competitors,
-  });
 }
 
 async function startSearches(
   product: Product,
   sources: SignalSources,
-  mix: SearchMix,
+  isPreview: boolean,
 ): Promise<void> {
-  const { competitors, id: productId } = product;
-  const named = new Set(competitors.map(({ domain }) => domain));
-  const all = await repositories.productQuery.listByProductId(productId);
-  const subscriptions = all.filter((search) => {
-    const watched = watchedCompetitor(search);
-    return watched === null || (search.droppedAt === null && named.has(watched));
-  });
-  const replaced = liveOf(all).filter((search) => !subscriptions.includes(search));
-  const live = liveOf(subscriptions);
+  const { id: productId } = product;
+  const before = await repositories.productQuery.listByProductId(productId);
 
   await Promise.all(
-    live.map(({ queryId }) => gradeStoredSignals({ now: new Date(), productId, queryId })),
+    liveOf(currentSearchesOf(product, before)).map(({ queryId }) =>
+      gradeStoredSignals({ now: new Date(), productId, queryId }),
+    ),
   );
 
+  if (!mayStartSearches(product) || !(await isStillCurrent(product))) {
+    return;
+  }
+
+  const all = await startKeywordSearches(product, before, { isPreview, sources });
+  const subscriptions = currentSearchesOf(product, all);
+  const replaced = liveOf(all).filter((search) => !subscriptions.includes(search));
+  const mix = mixOf(product, subscriptions, isPreview);
   const planned = await planSearches(product, subscriptions, mix);
 
   if (!mayStartSearches(product) || !(await isStillCurrent(product))) {
     return;
   }
 
-  if (live.length === 0 && planned.length === 0) {
+  if (liveOf(subscriptions).length === 0 && planned.length === 0) {
     throw new Error("The search plan has no usable search");
   }
 
@@ -151,10 +115,14 @@ async function startSearches(
   }
 }
 
-async function queueSecondRound({ id: productId, updatedAt }: Product): Promise<void> {
+async function queueSecondRound(product: Product): Promise<void> {
+  const { id: productId, updatedAt } = product;
   const live = liveOf(await repositories.productQuery.listByProductId(productId));
   const queryIds = live
-    .filter(({ createdAt, query }) => createdAt >= updatedAt && isBuyerSearch(query))
+    .filter(
+      ({ createdAt, query }) =>
+        createdAt >= updatedAt && isBuyerSearch(query) && !isChosenKeyword(product, query),
+    )
     .map(({ queryId }) => queryId);
 
   if (queryIds.length > 0) {
@@ -165,8 +133,19 @@ async function queueSecondRound({ id: productId, updatedAt }: Product): Promise<
   }
 }
 
-async function finishPaidBuild(product: Product, sources: SignalSources): Promise<void> {
-  await startSearches(product, sources, profileConstants.searchMix);
+async function finishPaidBuild(
+  described: Product,
+  hadCompetitors: boolean,
+  sources: SignalSources,
+): Promise<void> {
+  const isIncomplete = hadCompetitors && isOnboarding(described);
+  const product = isIncomplete ? await completeCompetitors(described) : described;
+
+  if (product === null) {
+    return;
+  }
+
+  await startSearches(product, sources, false);
 
   if (!(await isStillCurrent(product))) {
     return;
@@ -175,6 +154,7 @@ async function finishPaidBuild(product: Product, sources: SignalSources): Promis
   await queueSecondRound(product);
 
   if (isOnboarding(product)) {
+    await releaseHiddenLeads(product.id);
     await enqueueWaitingLeads(product.id);
   }
 
@@ -197,24 +177,28 @@ async function finishUnpaidBuild(
   sources: SignalSources,
 ): Promise<void> {
   if (kind === "preview" && mayStartSearches(product)) {
-    await startSearches(product, sources, previewConstants.searchMix);
+    await startSearches(product, sources, true);
   }
 
   await repositories.product.updateIfUnchanged(product, { status: "ready" });
 }
 
-async function stopRefusedBuild(productId: string): Promise<void> {
-  const product = await repositories.product.findById(productId);
+async function stopRefusedBuild({ productId, startedAt }: BuildMessage): Promise<void> {
+  const product = await findBuilding(productId, startedAt);
 
-  if (product?.status === "building") {
+  if (product !== null) {
     await repositories.product.updateIfUnchanged(product, {
       status: product.offer === "" ? "needs_description" : "ready",
     });
   }
 }
 
-async function build(found: Product, sources: SignalSources): Promise<void> {
-  const product = found.offer === "" ? await storeProfile(found) : found;
+async function build(
+  found: Product,
+  startedAt: string | undefined,
+  sources: SignalSources,
+): Promise<void> {
+  const product = found.offer === "" ? await storeProfile(found, startedAt) : found;
 
   if (product === null) {
     return;
@@ -224,27 +208,28 @@ async function build(found: Product, sources: SignalSources): Promise<void> {
   const unpaidRun = currentUnpaidRun();
 
   if (unpaidRun === undefined) {
-    await finishPaidBuild(product, sources);
+    await finishPaidBuild(product, found.competitors.length > 0, sources);
   } else {
     await finishUnpaidBuild(product, unpaidRun.kind, sources);
   }
 }
 
 export async function buildProfileJob(
-  { productId }: EngineMessageOf<"profile.build">,
+  message: BuildMessage,
   sources: SignalSources = signalSources,
 ): Promise<void> {
-  const found = await repositories.product.findById(productId);
+  const { productId, startedAt } = message;
+  const found = await findBuilding(productId, startedAt);
 
-  if (found?.status !== "building") {
+  if (found === null) {
     return;
   }
 
   try {
-    await build(found, sources);
+    await build(found, startedAt, sources);
   } catch (err) {
     if (err instanceof BudgetRefusedError) {
-      await stopRefusedBuild(productId);
+      await stopRefusedBuild(message);
     }
 
     throw err;

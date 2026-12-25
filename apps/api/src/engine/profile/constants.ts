@@ -1,4 +1,4 @@
-import { time } from "@huglead/shared/constants";
+import { productLimits, time } from "@huglead/shared/constants";
 
 export const profileConstants = {
   model: "anthropic/claude-sonnet-5.6",
@@ -22,5 +22,10 @@ export const profileConstants = {
   minPhraseTerms: 2,
   maxPhraseTerms: 8,
   searchMix: { reddit: 8, x: 8, linkedin: 5, web: 5, competitor: 3, followers: 3 },
-  trackingLimits: { reddit: 16, x: 16, linkedin: 10, competitor: 6 },
+  trackingLimits: {
+    reddit: 16,
+    x: 16,
+    linkedin: 10,
+    competitor: productLimits.competitors.MAX_ITEMS,
+  },
 } as const;

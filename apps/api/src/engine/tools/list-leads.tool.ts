@@ -51,6 +51,8 @@ const FOUND_STEPS: Record<LeadStatus, string> = {
   meeting: ASK_WHAT_HAPPENED,
   won: NOTHING_LEFT,
   rejected: NOTHING_LEFT,
+  hidden:
+    "Tell the founder that these people do not match who they look for, so Huglead writes no messages for them. They come back when what the founder looks for or excludes changes and they fit.",
 };
 
 interface Situation {
@@ -141,7 +143,7 @@ export const listLeadsTool = defineTool({
       .enum(LeadStatus)
       .default("ready")
       .describe(
-        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared.",
+        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for.",
       ),
     days: z
       .int()

@@ -33,6 +33,7 @@ export type { E2EKey, E2ETestUser } from "./e2e.constant.js";
 export { emails } from "./email.constant.js";
 export { errors } from "./error.constant.js";
 export type { ErrorCode } from "./error.constant.js";
+export { directoryHosts, profileHosts } from "./host.constant.js";
 export { httpStatus } from "./http-status.constant.js";
 export { limits } from "./limits.constant.js";
 export type { LimitKey } from "./limits.constant.js";
@@ -55,5 +56,14 @@ export { storageKeys } from "./storage-keys.constant.js";
 export type { StorageKeys } from "./storage-keys.constant.js";
 export { success } from "./success.constant.js";
 export type { SuccessMessage } from "./success.constant.js";
+export {
+  companyLegalForms,
+  companySizes,
+  companyTypes,
+  targetCountries,
+  targetLocations,
+  targetRegions,
+} from "./targeting.constant.js";
+export type { TargetCountry, TargetRegion } from "./targeting.constant.js";
 export { time } from "./time.constant.js";
 export type { TimeKey } from "./time.constant.js";

@@ -58,7 +58,7 @@ const SEARCHED = {
   name: ROBIN.name,
   role: ROBIN.role,
   company: ROBIN.company,
-  location: "Lisbon, PT",
+  location: "Lisbon, Portugal",
   email: null,
 };
 
@@ -212,6 +212,19 @@ describe("looking up the person behind a lead on D1 (integration)", () => {
       person: { ...ROBIN, name: "x".repeat(300), location: "Porto, Portugal" },
     });
     expect(sentJobs).toEqual([draftOf(first), draftOf(second)]);
+  });
+
+  it.each([
+    [{ city: "Porto", region: null, country: "PT" }, "Porto, Portugal"],
+    [{ city: "Porto", region: "Norte", country: "Portugal" }, "Porto, Norte, Portugal"],
+    [{ display: "Porto, PT", city: "Porto", country: "PT" }, "Porto, PT"],
+  ])("stores the place %j as %j", async (location, expected) => {
+    answerLookup(candidate(100, { ...FOUND, location }));
+    const lead = await seedLead({ authorProfileUrl: LINKEDIN_URL });
+
+    await enrichLead(lead.id);
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({ person: { location: expected } });
   });
 
   it("pays once for two leads of one person at the same moment", async () => {
@@ -378,6 +391,23 @@ describe("finding a person at a lead's company on D1 (integration)", () => {
       prisma.providerUsage.findFirst({ where: { operation: "people.search" } }),
     ).resolves.toMatchObject({ units: 10, costMicros: 20_000, productId: product.id });
     expect(sentJobs).toEqual([draftOf(lead)]);
+  });
+
+  it.each([
+    [{ city: "Toronto", region: "Ontario", country_code: "CA" }, "Toronto, Ontario, Canada"],
+    [{ city: "Munich", region: "Bavaria", country_code: " de " }, "Munich, Bavaria, Germany"],
+    [{ city: "Tbilisi", region: null, country_code: "GE" }, "Tbilisi, Georgia"],
+    [{ city: "Springfield", region: null, country_code: "XX" }, "Springfield, XX"],
+    [{ city: "San Francisco", region: "CA", country_code: null }, "San Francisco, CA"],
+    [{ city: null, region: null, country_code: null }, null],
+  ])("writes the country of %j by its name", async (location, expected) => {
+    answerSearch([{ ...EMPLOYEE, location }]);
+    answerLookup({ status: "not_found", score: null, person: null });
+    const lead = await seedLead({ companyDomain: "orbit.example" });
+
+    await enrichLead(lead.id);
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({ person: { location: expected } });
   });
 
   it("keeps a person it already knows as they are", async () => {

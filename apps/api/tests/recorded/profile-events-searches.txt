@@ -1,0 +1,4 @@
+{"source":"linkedin","kind":"hiring","spec":{"type":"jobs","productId":"product-recorded","search":"office manager","location":"Portugal"},"origin":"planned","isLive":true}
+{"source":"linkedin","kind":"job_change","spec":{"type":"people","productId":"product-recorded","event":"decision_maker","titles":[],"industries":["Design Services"],"companySizes":["1_10","11_50"],"locations":["Portugal","Spain"]},"origin":"planned","isLive":true}
+{"source":"linkedin","kind":"job_change","spec":{"type":"people","productId":"product-recorded","event":"job_change","titles":["studio owner","creative director"],"industries":["Design Services"],"companySizes":["1_10","11_50"],"locations":["Portugal","Spain"]},"origin":"planned","isLive":true}
+{"source":"web","kind":"funding","spec":{"type":"phrase","phrase":"design studio raises funding"},"origin":"planned","isLive":true}

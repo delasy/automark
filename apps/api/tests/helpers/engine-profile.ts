@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import type { JobHandlers } from "../../src/engine/handlers.js";
-import type { EngineMessage } from "../../src/engine/messages.js";
+import type { EngineMessage, EngineMessageType } from "../../src/engine/messages.js";
 import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { sentJobs } from "./cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "./engine-batch.js";
@@ -18,6 +18,12 @@ export const BRAND_URL = "https://api.context.dev/v1/brand";
 type AnswerInput = (input: unknown) => Promise<unknown>;
 type ModelAnswer = AnswerInput | Record<string, unknown> | Response;
 
+interface CustomerAnswers {
+  ideas?: ModelAnswer;
+  targets?: ModelAnswer;
+  words?: ModelAnswer;
+}
+
 interface FakeBrand {
   name?: string;
   socials: Record<string, string>;
@@ -29,7 +35,15 @@ const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.st
 
 const ProfileRequestSchema = CompletionRequestSchema.extend({
   response_format: z.object({
-    json_schema: z.object({ name: z.enum(["product_profile", "search_plan"]) }),
+    json_schema: z.object({
+      name: z.enum([
+        "customer_targets",
+        "customer_words",
+        "keyword_ideas",
+        "product_profile",
+        "search_plan",
+      ]),
+    }),
   }),
 });
 
@@ -83,6 +97,24 @@ export const acmePlan = {
   web: [{ phrase: "design studio raises funding", kind: "funding" }],
 };
 
+export const acmeTargets = {
+  titles: ["Studio owner", "Creative director"],
+  industries: ["Design"],
+  places: ["Germany", "Europe"],
+  company_types: ["Private company"],
+  company_sizes: ["11-50", "1-10"],
+};
+
+export const acmeWords = {
+  keywords: ["clients pay late", "invoice reminder tool"],
+  suggestions: ["unpaid invoices", "chase a client for money"],
+  exclusions: ["recruiting agency"],
+};
+
+export const acmeIdeas = {
+  suggestions: ["waiting for payment", "client ignores my invoice"],
+};
+
 export function failedOutput(errorCode: string) {
   return {
     ...acmePage,
@@ -102,14 +134,25 @@ export function answerScrape(answer: unknown): Request[] {
   );
 }
 
-export function answerModel(profile: ModelAnswer, plan: ModelAnswer = acmePlan): Request[] {
+export function answerModel(
+  profile: ModelAnswer,
+  plan: ModelAnswer = acmePlan,
+  { ideas = acmeIdeas, targets = acmeTargets, words = acmeWords }: CustomerAnswers = {},
+): Request[] {
   const requests: Request[] = [];
+  const answers = {
+    customer_targets: targets,
+    customer_words: words,
+    keyword_ideas: ideas,
+    product_profile: profile,
+    search_plan: plan,
+  };
 
   routeFetch(COMPLETIONS_URL, async (request) => {
     requests.push(request.clone());
 
     const { messages, response_format: format } = ProfileRequestSchema.parse(await request.json());
-    const answer = format.json_schema.name === "search_plan" ? plan : profile;
+    const answer = answers[format.json_schema.name];
     const content =
       typeof answer === "function" ? await answer(JSON.parse(messages[1].content)) : answer;
 
@@ -148,6 +191,11 @@ export function answerBrands(brands: Record<string, BrandAnswer>): string[] {
   return domains;
 }
 
+export async function questionsIn(requests: readonly Request[]): Promise<string[]> {
+  const bodies = await Promise.all(requests.map(async (request) => request.clone().json()));
+  return bodies.map((body) => ProfileRequestSchema.parse(body).response_format.json_schema.name);
+}
+
 export async function modelInput(request: Request | undefined): Promise<unknown> {
   const { messages } = CompletionRequestSchema.parse(await request?.json());
   return JSON.parse(messages[1].content);
@@ -172,19 +220,23 @@ export function whileNextProductIsChanged(run: () => Promise<unknown>): void {
   });
 }
 
-function isBuildJob({ type }: EngineMessage): boolean {
-  return type === "profile.build";
+export async function deliverJobs(
+  jobs: readonly EngineMessage[],
+  handlers?: JobHandlers,
+): Promise<unknown[]> {
+  outcomes.clear();
+  await consumeEngineBatch(batchOf(...jobs.map((job) => delivery(randomUUID(), job))), handlers);
+
+  return [...outcomes.values()];
+}
+
+export function takeJobs(type: EngineMessageType): EngineMessage[] {
+  const jobs = sentJobs.splice(0);
+  sentJobs.push(...jobs.filter((job) => job.type !== type));
+
+  return jobs.filter((job) => job.type === type);
 }
 
 export async function deliverBuildJobs(handlers?: JobHandlers): Promise<unknown[]> {
-  const jobs = sentJobs.splice(0);
-  sentJobs.push(...jobs.filter((job) => !isBuildJob(job)));
-
-  outcomes.clear();
-  await consumeEngineBatch(
-    batchOf(...jobs.filter(isBuildJob).map((job) => delivery(randomUUID(), job))),
-    handlers,
-  );
-
-  return [...outcomes.values()];
+  return deliverJobs(takeJobs("profile.build"), handlers);
 }

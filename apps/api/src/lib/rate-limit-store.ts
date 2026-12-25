@@ -1,5 +1,9 @@
 import { storageKeys, time } from "@huglead/shared/constants";
-import { callDurableObject, type DurableObjectFetchStub } from "@huglead/shared/utils";
+import {
+  callDurableObject,
+  type DurableObjectFetchStub,
+  EmptyReplySchema,
+} from "@huglead/shared/utils";
 import * as z from "zod";
 import { bindings, durableObject } from "../bindings.js";
 
@@ -28,6 +32,15 @@ export class DurableObjectRateLimitStore {
       WindowReplySchema,
     );
     return { resetTime: new Date(reply.resetAt), totalHits: reply.totalHits };
+  }
+
+  public async release(key: string, resetTime: Date): Promise<void> {
+    await callDurableObject(
+      this.stub(key),
+      "window-release",
+      { key, resetAt: resetTime.getTime() },
+      EmptyReplySchema,
+    );
   }
 
   private stub(key: string): DurableObjectFetchStub {

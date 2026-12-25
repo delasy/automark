@@ -23,6 +23,11 @@ const WindowRequestSchema = z.object({
   windowMs: z.number().int().positive(),
 });
 
+const WindowReleaseSchema = z.object({
+  key: z.string().min(1),
+  resetAt: z.number(),
+});
+
 interface BucketState {
   expiresAt: number;
   tokens: number;
@@ -66,6 +71,11 @@ export class RateLimiterDO extends DurableObject {
       return durableObjectReply(
         await this.incrementWindow(await durableObjectPayload(request, WindowRequestSchema)),
       );
+    }
+
+    if (action === "window-release") {
+      await this.releaseWindow(await durableObjectPayload(request, WindowReleaseSchema));
+      return durableObjectReply({});
     }
 
     if (action === "reset") {
@@ -155,6 +165,21 @@ export class RateLimiterDO extends DurableObject {
     }
 
     return next;
+  }
+
+  private async releaseWindow({
+    key,
+    resetAt,
+  }: z.infer<typeof WindowReleaseSchema>): Promise<void> {
+    const storageKey = windowStorageKey(key);
+    const stored = await this.ctx.storage.get<WindowState>(storageKey);
+
+    if (stored !== undefined && stored.resetAt === resetAt && stored.totalHits > 0) {
+      await this.ctx.storage.put<WindowState>(storageKey, {
+        resetAt,
+        totalHits: stored.totalHits - 1,
+      });
+    }
   }
 
   private async armAlarmBy(deadline: number): Promise<void> {

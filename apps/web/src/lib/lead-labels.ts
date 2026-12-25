@@ -29,6 +29,7 @@ export const leadStatusLabels: Record<LeadStatus, string> = {
   meeting: "Meeting",
   won: "Won",
   rejected: "Rejected",
+  hidden: "Hidden",
 };
 
 export const leadStatusColors: Record<LeadStatus, NonNullable<ChipProps["color"]>> = {
@@ -39,6 +40,7 @@ export const leadStatusColors: Record<LeadStatus, NonNullable<ChipProps["color"]
   meeting: "success",
   won: "success",
   rejected: "danger",
+  hidden: "neutral",
 };
 
 const signalKindLabels: Record<SignalKind, string> = {

@@ -25,6 +25,10 @@ export {
   organizationBillingGetRoute,
 } from "./organization-billing.route.js";
 export {
+  organizationCompaniesSearchHandler,
+  organizationCompaniesSearchRoute,
+} from "./organization-companies-search.route.js";
+export {
   organizationInvitesCreateHandler,
   organizationInvitesCreateRoute,
 } from "./organization-invites-create.route.js";
@@ -103,9 +107,17 @@ export {
   organizationProductAnalysisRoute,
 } from "./organization-product-analysis.route.js";
 export {
+  organizationProductCustomerHandler,
+  organizationProductCustomerRoute,
+} from "./organization-product-customer.route.js";
+export {
   organizationProductGetHandler,
   organizationProductGetRoute,
 } from "./organization-product-get.route.js";
+export {
+  organizationProductKeywordSuggestionsHandler,
+  organizationProductKeywordSuggestionsRoute,
+} from "./organization-product-keyword-suggestions.route.js";
 export {
   organizationProductManualHandler,
   organizationProductManualRoute,

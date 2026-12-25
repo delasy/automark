@@ -5,7 +5,7 @@ import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import { enqueue } from "../enqueue.js";
-import { lookUpCompany } from "../enrichment/company.js";
+import { COMPANY_CLAIM_MS, type CompanyLookup, lookUpCompany } from "../enrichment/company.js";
 import { findEmployee } from "../enrichment/find-employee.js";
 import { type FoundPerson, lookUpPerson, type PersonDetails } from "../enrichment/people.js";
 import { competitorDomain } from "../fingerprint.js";
@@ -21,12 +21,15 @@ import {
   removedProfilesOf,
   removePerson,
 } from "../person.js";
+import { hideMismatch } from "../targeting/hidden-leads.js";
+import { hasTargets } from "../targeting/targets.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 
 type LookupOutcome = "linked" | "paid_by_another_lead" | "removed";
 
 const PAID_BY_ANOTHER_LEAD_DELAY_SECONDS = time.ONE_MINUTE / time.ONE_SECOND;
+const MAX_COMPANY_WAITS = COMPANY_CLAIM_MS / time.ONE_MINUTE + 1;
 
 const NO_DETAILS: PersonDetails = {
   company: null,
@@ -180,22 +183,28 @@ async function linkPerson(lead: LeadWithContext, profileUrl: string): Promise<Lo
   }
 }
 
-async function lookUpEmployer(leadId: string): Promise<void> {
+async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   const lead = await repositories.lead.findById(leadId);
 
   if (lead === null) {
-    return;
+    return "settled";
   }
 
   try {
-    await lookUpCompany(lead);
+    return await lookUpCompany(lead);
   } catch (err) {
     if (!(err instanceof VendorError)) {
       throw err;
     }
 
     reportError(err, { extra: { phase: "lead_company", leadId } });
+    return "settled";
   }
+}
+
+async function hasTargetedProduct({ productId }: LeadWithContext): Promise<boolean> {
+  const product = await repositories.product.findById(productId);
+  return product !== null && hasTargets(product);
 }
 
 async function weighWithDetails(leadId: string): Promise<void> {
@@ -213,7 +222,8 @@ async function weighWithDetails(leadId: string): Promise<void> {
   }
 }
 
-export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">): Promise<void> {
+export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Promise<void> {
+  const { companyWaits = 0, leadId } = message;
   const lead = await repositories.lead.findById(leadId);
 
   if (lead === null || lead.status !== LeadStatus.new) {
@@ -240,15 +250,28 @@ export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">):
     }
 
     if (outcome === "paid_by_another_lead") {
-      await enqueue(
-        { type: "lead.enrich", leadId },
-        { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },
-      );
+      await enqueue(message, { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS });
       return;
     }
   }
 
-  await lookUpEmployer(leadId);
+  const lookup = await lookUpEmployer(leadId);
+
+  if (
+    lookup === "asked_by_another_lead" &&
+    companyWaits < MAX_COMPANY_WAITS &&
+    (await hasTargetedProduct(lead))
+  ) {
+    await enqueue(
+      { ...message, companyWaits: companyWaits + 1 },
+      { delaySeconds: PAID_BY_ANOTHER_LEAD_DELAY_SECONDS },
+    );
+    return;
+  }
+
   await weighWithDetails(leadId);
-  await enqueue({ type: "lead.draft", leadId });
+
+  if (!(await hideMismatch(leadId))) {
+    await enqueue({ type: "lead.draft", leadId });
+  }
 }

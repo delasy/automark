@@ -90,6 +90,21 @@ describe("DurableObjectRateLimitStore.increment", () => {
   });
 });
 
+describe("DurableObjectRateLimitStore.release", () => {
+  it("names the window the hit was counted in to the object of the key", async () => {
+    await new DurableObjectRateLimitStore().release(MEMBERS_KEY, new Date(RESET_AT));
+
+    expect(durableObjectCalls).toEqual([
+      expect.objectContaining({
+        action: "window-release",
+        name: `${storageKeys.rateLimitPrefix}${MEMBERS_KEY}`,
+        namespace: "RATE_LIMITER",
+      }),
+    ]);
+    expect(requestBody()).toEqual({ key: MEMBERS_KEY, resetAt: RESET_AT });
+  });
+});
+
 describe("DurableObjectRateLimitStore timing", () => {
   it("counts the limiter call once, under ratelimit and never under do", async () => {
     respondWith("RATE_LIMITER", "*", () => ({ resetAt: RESET_AT, totalHits: 1 }));

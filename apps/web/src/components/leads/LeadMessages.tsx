@@ -1,6 +1,6 @@
 "use client";
 
-import type { LeadDetailsDto, MessageChannel } from "@huglead/shared/dtos";
+import type { LeadDetailsDto, LeadStatus, MessageChannel } from "@huglead/shared/dtos";
 import { Tabs, TabsList, TabsPanel, TabsTab, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { messageChannelLabels } from "../../lib/lead-labels";
@@ -14,6 +14,17 @@ interface LeadMessagesProps {
 
 const TITLE = "Suggested message";
 
+function noMessageNote(status: LeadStatus): string {
+  switch (status) {
+    case "hidden":
+      return "This lead doesn't match your targeting, so there is no message.";
+    case "new":
+      return "Huglead is writing it. This takes a minute.";
+    default:
+      return "There is no message for this lead.";
+  }
+}
+
 export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) {
   const { messages, status } = lead;
   const [best] = messages;
@@ -21,11 +32,7 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
   if (best === undefined) {
     return (
       <LeadPanelSection title={TITLE}>
-        <Text className="text-fg-muted">
-          {status === "new"
-            ? "Huglead is writing it. This takes a minute."
-            : "There is no message for this lead."}
-        </Text>
+        <Text className="text-fg-muted">{noMessageNote(status)}</Text>
       </LeadPanelSection>
     );
   }

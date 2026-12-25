@@ -1,6 +1,14 @@
 import { BuyingEvent, type Product } from "@huglead/db";
 import * as z from "zod";
 import { type QueryDescription, textTerms } from "../fingerprint.js";
+import { targetLists } from "../targeting/targets.js";
+import {
+  VENDOR_COMPANY_SIZES,
+  VENDOR_INDUSTRIES,
+  vendorCompanySizes,
+  vendorIndustries,
+  vendorLocations,
+} from "../targeting/vendor-filters.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
@@ -14,72 +22,12 @@ const MAX_LOCATIONS = 5;
 const MAX_NEWS_PHRASES = 2;
 const FILTER_MAX_LENGTH = 80;
 
-const INDUSTRIES = [
-  "Accounting",
-  "Advertising Services",
-  "Architecture and Planning",
-  "Automotive",
-  "Banking",
-  "Business Consulting and Services",
-  "Computer and Network Security",
-  "Computer Games",
-  "Construction",
-  "Consumer Services",
-  "Design Services",
-  "E-Learning Providers",
-  "Education",
-  "Entertainment Providers",
-  "Events Services",
-  "Facilities Services",
-  "Financial Services",
-  "Food and Beverage Services",
-  "Government Administration",
-  "Higher Education",
-  "Hospitality",
-  "Hospitals and Health Care",
-  "Human Resources Services",
-  "Insurance",
-  "IT Services and IT Consulting",
-  "Law Practice",
-  "Legal Services",
-  "Manufacturing",
-  "Marketing Services",
-  "Media Production",
-  "Medical Practices",
-  "Non-profit Organizations",
-  "Online and Mail Order Retail",
-  "Professional Training and Coaching",
-  "Public Relations and Communications Services",
-  "Real Estate",
-  "Restaurants",
-  "Retail",
-  "Software Development",
-  "Staffing and Recruiting",
-  "Technology, Information and Internet",
-  "Telecommunications",
-  "Transportation, Logistics, Supply Chain and Storage",
-  "Travel Arrangements",
-  "Wellness and Fitness Services",
-  "Wholesale",
-] as const;
-
-const COMPANY_SIZES = [
-  "1_10",
-  "11_50",
-  "51_200",
-  "201_500",
-  "501_1000",
-  "1001_5000",
-  "5001_10000",
-  "10001",
-] as const;
-
 const PEOPLE_EVENTS = [BuyingEvent.job_change, BuyingEvent.decision_maker] as const;
 
 const EventPlanSchema = z.object({
   titles: z.array(z.string()),
-  industries: z.array(z.enum(INDUSTRIES)),
-  company_sizes: z.array(z.enum(COMPANY_SIZES)),
+  industries: z.array(z.enum(VENDOR_INDUSTRIES)),
+  company_sizes: z.array(z.enum(VENDOR_COMPANY_SIZES)),
   locations: z.array(z.string()),
   opening: z.string(),
   funding_news: z.array(z.string()),
@@ -127,13 +75,7 @@ async function askForPlan(product: Product): Promise<EventPlan> {
           role: "user",
           content: JSON.stringify({
             profile: profileOf(product),
-            targets: {
-              titles: product.targetTitles,
-              industries: product.targetIndustries,
-              locations: product.targetLocations,
-              company_types: product.targetCompanyTypes,
-              company_sizes: product.targetCompanySizes,
-            },
+            targets: targetLists(product),
           }),
         },
       ],
@@ -144,8 +86,16 @@ async function askForPlan(product: Product): Promise<EventPlan> {
   );
 }
 
-function peopleSearches({ id, targetLocations, targetTitles }: Product, plan: EventPlan) {
-  const titles = titleFilters(targetTitles.length > 0 ? targetTitles : plan.titles);
+function locationsOf({ targetLocations }: Product, { locations }: EventPlan): string[] {
+  return targetLocations.length > 0
+    ? vendorLocations(targetLocations)
+    : cleanFilters(locations, MAX_LOCATIONS);
+}
+
+function peopleSearches(product: Product, plan: EventPlan) {
+  const { id, targetCompanySizes, targetIndustries, targetTitles } = product;
+  const chosenTitles = titleFilters(targetTitles);
+  const titles = chosenTitles.length > 0 ? chosenTitles : titleFilters(plan.titles);
 
   if (titles.length === 0) {
     throw new Error("The event plan names no job title");
@@ -159,22 +109,22 @@ function peopleSearches({ id, targetLocations, targetTitles }: Product, plan: Ev
       productId: id,
       event,
       titles: event === BuyingEvent.job_change ? titles : [],
-      industries: [...new Set(plan.industries)],
-      companySizes: [...new Set(plan.company_sizes)],
-      locations: cleanFilters(
-        targetLocations.length > 0 ? targetLocations : plan.locations,
-        MAX_LOCATIONS,
-      ),
+      industries:
+        targetIndustries.length > 0
+          ? vendorIndustries(targetIndustries)
+          : [...new Set(plan.industries)],
+      companySizes:
+        targetCompanySizes.length > 0
+          ? vendorCompanySizes(targetCompanySizes)
+          : [...new Set(plan.company_sizes)],
+      locations: locationsOf(product, plan),
     },
   }));
 }
 
-function jobSearch({ id, targetLocations }: Product, { locations, opening }: EventPlan) {
-  const [search] = titleFilters([opening]);
-  const [location = null] = cleanFilters(
-    targetLocations.length > 0 ? targetLocations : locations,
-    1,
-  );
+function jobSearch(product: Product, plan: EventPlan) {
+  const [search] = titleFilters([plan.opening]);
+  const [location = null] = locationsOf(product, plan);
 
   if (search === undefined) {
     throw new Error("The event plan names no job to look for");
@@ -183,7 +133,7 @@ function jobSearch({ id, targetLocations }: Product, { locations, opening }: Eve
   return {
     source: "linkedin",
     kind: "hiring",
-    spec: { type: "jobs", productId: id, search, location },
+    spec: { type: "jobs", productId: product.id, search, location },
   } satisfies QueryDescription;
 }
 

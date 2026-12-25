@@ -5,13 +5,21 @@ import type {
   OrganizationWithViewerRole,
 } from "@huglead/db";
 import { errors, httpStatus } from "@huglead/shared/constants";
-import { ErrorResponseSchema, toOrganizationDto, type OrganizationDto } from "@huglead/shared/dtos";
+import {
+  ErrorResponseSchema,
+  type OrganizationDto,
+  type ProductAnalysisDto,
+  toOrganizationDto,
+  toProductDto,
+} from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
+import { addRequestLineFields } from "../lib/request-timing.js";
 import {
   organizationNeedsOnboarding,
   organizationPlanService,
 } from "../services/organization-plan.service.js";
+import type { AnalysisOutcome } from "../services/preview.service.js";
 import { publicImageUrl } from "../services/public-images.service.js";
 
 export const OrganizationIdParamsSchema = z.object({
@@ -71,6 +79,22 @@ export const organizationOwnerOnlyResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "Caller is not the organization owner",
 } as const;
+
+export function withLoggedRefusal<T extends { reason?: string; status: string }>(outcome: T): T {
+  if (outcome.reason !== undefined) {
+    addRequestLineFields({ refusal: outcome.reason });
+  }
+
+  return outcome;
+}
+
+export function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
+  withLoggedRefusal(outcome);
+
+  return outcome.status === "started"
+    ? { status: outcome.status, product: toProductDto(outcome.product) }
+    : outcome;
+}
 
 export function resolveViewerRole(organization: OrganizationWithViewerRole): OrganizationRole {
   const viewerRole = organization.members[0]?.role;

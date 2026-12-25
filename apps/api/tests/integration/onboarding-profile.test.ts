@@ -12,16 +12,23 @@ import {
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EngineMessage } from "../../src/engine/messages.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import {
   acmePage,
   acmeProfile,
+  acmeTargets,
+  acmeWords,
   answerBrands,
   answerModel,
   answerScrape,
   deliverBuildJobs,
+  deliverJobs,
   modelInput,
+  questionsIn,
   SCRAPE_URL,
+  takeJobs,
+  vendorFailure,
 } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
@@ -31,20 +38,25 @@ import {
   seedPaidOrganization,
   seedUser,
 } from "../helpers/organization-roster.js";
-import { subscribePaying } from "../helpers/preview.js";
+import { costRows, subscribePaying } from "../helpers/preview.js";
 import { sessionFor, type SessionTestUser } from "../helpers/session-client.js";
 
-const { mockGetSession, mockLookup } = vi.hoisted(() => {
+const { mockGetSession, mockLookup, mockReportMessage } = vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
   process.env.OPENROUTER_API_KEY = "openrouter-test-key";
 
   return {
     mockGetSession: vi.fn<() => Promise<unknown>>(),
     mockLookup: vi.fn<(hostname: string) => Promise<LookupAddress[]>>(),
+    mockReportMessage: vi.fn(),
   };
 });
 
 vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
+vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/error-reporting.js")>()),
+  reportMessage: mockReportMessage,
+}));
 vi.mock("../../src/lib/auth.js", () => ({
   auth: {
     api: { getSession: async () => ({ headers: new Headers(), response: await mockGetSession() }) },
@@ -54,9 +66,13 @@ vi.mock("../../src/lib/auth.js", () => ({
 
 const { app } = await import("../../src/app.js");
 const { prisma, repositories } = await import("@huglead/db");
-const { resumePaidWork } = await import("../../src/engine/preview/resume-paid-work.js");
+const { env } = await import("../../src/env.js");
+const { previewConstants } = await import("../../src/engine/preview/constants.js");
+const { finishPaidOnboardings, resumePaidWork } =
+  await import("../../src/engine/preview/resume-paid-work.js");
 
 const ANALYSIS = "product/analysis";
+const CUSTOMER = "product/customer";
 const MANUAL = "product/manual";
 const PUBLIC_ADDRESS: LookupAddress = { address: "203.0.113.10", family: 4 };
 const NO_ACCOUNTS = {
@@ -64,6 +80,23 @@ const NO_ACCOUNTS = {
   companyXHandle: null,
   personalLinkedinUrl: null,
   personalXHandle: null,
+};
+const PAGED_RIVAL = {
+  name: "Paged",
+  domain: null,
+  linkedinUrl: "https://linkedin.com/company/paged",
+  xHandle: null,
+};
+const TARGETING = {
+  targetTitles: ["Studio owner"],
+  targetIndustries: ["Design"],
+  targetLocations: ["Europe"],
+  targetCompanyTypes: ["Startup"],
+  targetCompanySizes: ["1-10"],
+  keywords: ["late invoices"],
+  keywordSuggestions: ["unpaid work"],
+  exclusions: ["agencies"],
+  competitors: [PAGED_RIVAL],
 };
 const TYPED_PROFILE = {
   name: "Fern & Co",
@@ -112,10 +145,22 @@ async function save(
   return ProductResponseSchema.parse(await res.json()).data;
 }
 
-async function analyze(website = "acme.example"): Promise<ProductAnalysisDto> {
-  const res = await post(ANALYSIS, { website });
+async function start(path: string, body: object): Promise<ProductAnalysisDto> {
+  const res = await post(path, body);
   expect(res.status).toBe(httpStatus.OK);
   return ProductAnalysisResponseSchema.parse(await res.json()).data;
+}
+
+async function analyze(website = "acme.example"): Promise<ProductAnalysisDto> {
+  return start(ANALYSIS, { website });
+}
+
+async function startCustomer(): Promise<EngineMessage[]> {
+  await expect(start(CUSTOMER, {})).resolves.toMatchObject({
+    product: { status: "building" },
+    status: "started",
+  });
+  return takeJobs("customer.write");
 }
 
 async function startByHand(body: object = {}): Promise<ProductDto> {
@@ -151,6 +196,25 @@ async function expectError(res: Response, status: number, message: string): Prom
 async function endSubscription(): Promise<void> {
   await prisma.organizationSubscription.deleteMany({
     where: { organizationId: organization.organizationId },
+  });
+}
+
+async function spendTheDay(): Promise<void> {
+  await repositories.providerUsage.create({
+    provider: "treg",
+    operation: "preview:posts",
+    units: 1,
+    costMicros: previewConstants.dayBudgetMicros,
+  });
+}
+
+function goByHandWhileTemplatesAreStored(): void {
+  const { messageTemplate } = repositories;
+  const createMissing = messageTemplate.createMissing.bind(messageTemplate);
+
+  vi.spyOn(messageTemplate, "createMissing").mockImplementationOnce(async (...input) => {
+    await startByHand();
+    await createMissing(...input);
   });
 }
 
@@ -211,6 +275,7 @@ beforeEach(async () => {
   addressCount += 1;
   ipAddress = `198.51.100.${String(addressCount)}`;
   mockLookup.mockReset().mockResolvedValue([PUBLIC_ADDRESS]);
+  mockReportMessage.mockReset();
   installFetchRoutes();
   await resetEngine();
   organization = await seedPaidOrganization();
@@ -288,8 +353,34 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
     });
   });
 
+  it("stores competitors that can be saved as they are, though two share a LinkedIn page", async () => {
+    const page = "https://linkedin.com/company/rival";
+    answerWebsite();
+    answerModel({
+      ...acmeProfile,
+      competitors: [
+        { name: "Rival", domain: "rival.example" },
+        { name: "Rival Lite", domain: "lite.example" },
+      ],
+    });
+    answerBrands({
+      "rival.example": { linkedin: page },
+      "lite.example": { linkedin: page, x: "https://x.com/rival_lite" },
+    });
+    await analyze();
+    await deliverBuildJobs();
+
+    const competitors = [
+      { name: "Rival", domain: "rival.example", linkedinUrl: page, xHandle: null },
+      { name: "Rival Lite", domain: "lite.example", linkedinUrl: null, xHandle: "rival_lite" },
+    ];
+    await expect(stored()).resolves.toMatchObject({ competitors });
+    await expect(save({ competitors })).resolves.toMatchObject({ competitors });
+  });
+
   it("starts over for another website, and keeps only what the owner chose", async () => {
     await seedProduct({
+      ...TARGETING,
       campaignGoal: "meetings",
       industry: "Design",
       keyFeatures: ["reminders"],
@@ -310,6 +401,15 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
         socialProof: [],
         tone: "direct",
         voice: toneVoices.direct,
+        targetTitles: [],
+        targetIndustries: [],
+        targetLocations: [],
+        targetCompanyTypes: [],
+        targetCompanySizes: [],
+        keywords: [],
+        keywordSuggestions: [],
+        exclusions: [],
+        competitors: [],
         website: "https://other.example",
       },
       status: "started",
@@ -379,6 +479,640 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
   });
 });
 
+describe("POST /api/organizations/{organizationId}/product/customer (integration)", () => {
+  const UNWRITTEN = { offer: "", icp: "", onboardingStep: "goals" };
+  const NOTHING_CHOSEN = {
+    targetTitles: [],
+    targetIndustries: [],
+    targetLocations: [],
+    targetCompanyTypes: [],
+    targetCompanySizes: [],
+    keywords: [],
+    keywordSuggestions: [],
+    exclusions: [],
+  };
+  const WRITTEN_TARGETS = {
+    targetTitles: acmeTargets.titles,
+    targetIndustries: acmeTargets.industries,
+    targetLocations: ["Europe", "Germany"],
+    targetCompanyTypes: acmeTargets.company_types,
+    targetCompanySizes: ["1-10", "11-50"],
+  };
+  const WRITTEN_WORDS = {
+    keywords: acmeWords.keywords,
+    keywordSuggestions: acmeWords.suggestions,
+    exclusions: acmeWords.exclusions,
+  };
+  const vendorDown = () => Response.json({}, { status: httpStatus.BAD_GATEWAY });
+
+  async function readProduct(): Promise<ProductDto> {
+    const res = await app.request(`/api/organizations/${organization.organizationId}/product`);
+    return ProductResponseSchema.parse(await res.json()).data;
+  }
+
+  it("works the customer out from a typed description, and shows how far it is", async () => {
+    const id = await seedProduct({ ...UNWRITTEN, painPoints: [], url: null });
+    const seen: ProductDto[] = [];
+    const model = answerModel(acmeProfile, undefined, {
+      targets: async () => {
+        seen.push(await readProduct());
+        return acmeTargets;
+      },
+      words: async () => {
+        await vi.waitFor(async () => {
+          expect((await readProduct()).targetTitles).not.toEqual([]);
+        });
+        seen.push(await readProduct());
+        return acmeWords;
+      },
+    });
+    answerBrands({ "rival.example": {} });
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    const described = {
+      competitors: [{ name: "Rival", domain: "rival.example", linkedinUrl: null, xHandle: null }],
+      idealCustomer: acmeProfile.ideal_customer,
+      offer: acmeProfile.offer,
+      painPoints: acmeProfile.pain_points,
+    };
+    expect(seen).toEqual([
+      expect.objectContaining({ ...described, ...NOTHING_CHOSEN, status: "building" }),
+      expect.objectContaining({
+        ...described,
+        ...NOTHING_CHOSEN,
+        ...WRITTEN_TARGETS,
+        status: "building",
+      }),
+    ]);
+    const written = await readProduct();
+    expect(written).toMatchObject({
+      ...described,
+      ...WRITTEN_TARGETS,
+      ...WRITTEN_WORDS,
+      description: "Reminds late payers",
+      onboardingStep: "goals",
+      status: "ready",
+    });
+    await expect(modelInput(model[1])).resolves.toEqual({
+      name: "Acme",
+      description: "Reminds late payers",
+      industry: null,
+      offer: acmeProfile.offer,
+      ideal_customer: acmeProfile.ideal_customer,
+      key_features: [],
+      pain_points: acmeProfile.pain_points,
+      campaign_goal: null,
+      competitors: ["Rival"],
+    });
+    expect(new Set((await costRows(id)).map(({ operation }) => operation))).toEqual(
+      new Set([
+        "analysis:profile.write",
+        "analysis:profile.competitor",
+        "analysis:profile.targets",
+        "analysis:profile.keywords",
+      ]),
+    );
+
+    await expect(start(CUSTOMER, {})).resolves.toEqual({ product: written, status: "started" });
+    expect(sentJobs).toEqual([]);
+    const { competitors, exclusions, keywords } = written;
+    await expect(
+      save({ ...WRITTEN_TARGETS, competitors, exclusions, keywords }),
+    ).resolves.toMatchObject({ ...WRITTEN_TARGETS, competitors, exclusions, keywords });
+  });
+
+  it("renews only the offer, the customer and the ideas after a changed description", async () => {
+    await seedProduct({
+      ...TARGETING,
+      keywords: ["Invoices unpaid"],
+      competitors: [],
+      exclusions: [],
+      painPoints: [],
+      targetTitles: [],
+      url: null,
+    });
+    await save({ description: "Pays invoices early" });
+    const seen: unknown[] = [];
+    const model = answerModel(acmeProfile, undefined, {
+      words: async () => {
+        seen.push(await stored());
+        return acmeWords;
+      },
+    });
+
+    await deliverJobs(await startCustomer());
+
+    expect(seen).toEqual([
+      expect.objectContaining({
+        icp: "",
+        keywordSuggestions: TARGETING.keywordSuggestions,
+        offer: "",
+        status: "building",
+      }),
+    ]);
+    await expect(questionsIn(model)).resolves.toEqual(["product_profile", "customer_words"]);
+    await expect(stored()).resolves.toMatchObject({
+      ...TARGETING,
+      keywords: ["Invoices unpaid"],
+      competitors: [],
+      exclusions: [],
+      painPoints: [],
+      targetTitles: [],
+      icp: acmeProfile.ideal_customer,
+      keywordSuggestions: ["chase a client for money"],
+      offer: acmeProfile.offer,
+      status: "ready",
+    });
+  });
+
+  it.each<[string, () => unknown]>([
+    ["fails", () => answerModel(acmeProfile, undefined, { words: vendorDown() })],
+    [
+      "is refused by the budget",
+      () =>
+        answerModel(async () => {
+          await spendTheDay();
+          return acmeProfile;
+        }),
+    ],
+    [
+      "is cancelled by the owner",
+      () =>
+        answerModel(acmeProfile, undefined, {
+          words: async () => {
+            await startByHand();
+            return acmeWords;
+          },
+        }),
+    ],
+  ])("does not look finished when a renewal %s after its description", async (_case, answer) => {
+    await seedProduct({ ...TARGETING, url: null });
+    await save({ description: "Pays invoices early" });
+    const jobs = await startCustomer();
+    answer();
+
+    await deliverJobs(jobs);
+
+    await expect(stored()).resolves.toMatchObject({
+      ...TARGETING,
+      description: "Pays invoices early",
+      icp: "",
+      offer: "",
+      status: "ready",
+    });
+
+    await prisma.providerUsage.deleteMany();
+    answerModel(acmeProfile);
+    const again = await startCustomer();
+    expect(again).toHaveLength(1);
+    await deliverJobs(again);
+    await expect(stored()).resolves.toMatchObject({
+      ...TARGETING,
+      icp: acmeProfile.ideal_customer,
+      keywordSuggestions: acmeWords.suggestions,
+      offer: acmeProfile.offer,
+      status: "ready",
+    });
+  });
+
+  it("fills in only what the owner left empty", async () => {
+    const chosen = {
+      targetTitles: ["Bookkeeper"],
+      targetCompanySizes: ["51-200"],
+      exclusions: ["agencies"],
+      keywords: ["Unpaid invoices"],
+    };
+    await seedProduct(chosen);
+    answerModel(acmeProfile);
+
+    await deliverJobs(await startCustomer());
+
+    await expect(stored()).resolves.toMatchObject({
+      ...WRITTEN_TARGETS,
+      ...chosen,
+      keywordSuggestions: ["chase a client for money"],
+      offer: "Chases invoices",
+      status: "ready",
+    });
+  });
+
+  it("does not ask for targets when the owner chose them all", async () => {
+    await seedProduct({ ...TARGETING, keywordSuggestions: [] });
+    const model = answerModel(acmeProfile);
+
+    await deliverJobs(await startCustomer());
+
+    await expect(questionsIn(model)).resolves.toEqual(["customer_words"]);
+  });
+
+  it("stores only clean and usable values from a hostile answer", async () => {
+    await seedProduct();
+    const nine = "one two three four five six seven eight nine";
+    answerModel(acmeProfile, undefined, {
+      targets: {
+        titles: [
+          "\u202E",
+          "--",
+          "https://evil.example CEO",
+          "ceo",
+          "t".repeat(300),
+          ...Array.from({ length: 12 }, (_, index) => `Head of team ${String(index)}`),
+        ],
+        industries: ["Software", "Design", "Software"],
+        places: [" germany ", "Atlantis", "EUROPE", "Germany"],
+        company_types: ["Startup", "Startup"],
+        company_sizes: ["10001+", "1-10"],
+      },
+      words: {
+        keywords: ['"LATE Invoices!"', "invoices late", "--", nine, "k".repeat(90)],
+        suggestions: [
+          "late invoices",
+          "www.evil.example",
+          ...Array.from({ length: 50 }, (_, index) => `idea number ${String(index)}`),
+        ],
+        exclusions: ["", "Spam", "spam", ...Array.from({ length: 9 }, (_, index) => `x${index}`)],
+      },
+    });
+
+    await deliverJobs(await startCustomer());
+
+    await expect(stored()).resolves.toMatchObject({
+      targetTitles: [
+        "CEO",
+        "t".repeat(80),
+        ...Array.from({ length: 6 }, (_, index) => `Head of team ${String(index)}`),
+      ],
+      targetIndustries: ["Design", "Software"],
+      targetLocations: ["Europe", "Germany"],
+      targetCompanyTypes: ["Startup"],
+      targetCompanySizes: ["1-10", "10001+"],
+      keywords: ["late invoices"],
+      keywordSuggestions: Array.from({ length: 12 }, (_, index) => `idea number ${String(index)}`),
+      exclusions: ["Spam", "x0", "x1", "x2", "x3"],
+      status: "ready",
+    });
+  });
+
+  it.each<[string, ProductColumns, Parameters<typeof answerModel>]>([
+    ["understands nothing", UNWRITTEN, [{ ...acmeProfile, understood: false }]],
+    [
+      "names no job title",
+      {},
+      [acmeProfile, undefined, { targets: { ...acmeTargets, titles: [] } }],
+    ],
+    ["names no keyword", {}, [acmeProfile, undefined, { words: { ...acmeWords, keywords: [] } }]],
+    ["has no idea", {}, [acmeProfile, undefined, { words: { ...acmeWords, suggestions: [] } }]],
+    ["is down", {}, [acmeProfile, undefined, { words: vendorDown() }]],
+  ])("is ready to try again when the model %s", async (_case, columns, answers) => {
+    await seedProduct({
+      ...columns,
+      exclusions: ["agencies"],
+      targetTitles: ["Bookkeeper"],
+      url: null,
+    });
+    const jobs = await startCustomer();
+    const model = answerModel(...answers);
+
+    await expect(deliverJobs(jobs)).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+
+    const failed = await stored();
+    expect(failed).toMatchObject({
+      ...columns,
+      exclusions: ["agencies"],
+      keywordSuggestions: [],
+      status: "ready",
+      targetTitles: ["Bookkeeper"],
+    });
+
+    model.length = 0;
+    await expect(deliverJobs(jobs)).resolves.toEqual(["acknowledged"]);
+    expect(model).toEqual([]);
+    await expect(stored()).resolves.toEqual(failed);
+
+    answerModel({ ...acmeProfile, competitors: [] });
+    await deliverJobs(await startCustomer());
+    await expect(stored()).resolves.toMatchObject({
+      keywordSuggestions: acmeWords.suggestions,
+      status: "ready",
+    });
+  });
+
+  it("asks once more at once when the vendor stumbles", async () => {
+    await seedProduct({ ...UNWRITTEN, url: null });
+    let answered = 0;
+    const model = answerModel(async () => {
+      answered += 1;
+      return answered === 1 ? vendorDown() : { ...acmeProfile, competitors: [] };
+    });
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    await expect(questionsIn(model.slice(0, 2))).resolves.toEqual([
+      "product_profile",
+      "product_profile",
+    ]);
+    await expect(stored()).resolves.toMatchObject({ ...WRITTEN_WORDS, status: "ready" });
+  });
+
+  it("gives up at once when the vendor refuses the request", async () => {
+    await seedProduct();
+    const refusal = Response.json({}, { status: httpStatus.BAD_REQUEST });
+    const model = answerModel(acmeProfile, undefined, { targets: refusal });
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    expect((await questionsIn(model)).toSorted()).toEqual(["customer_targets", "customer_words"]);
+    await expect(stored()).resolves.toMatchObject({ ...NOTHING_CHOSEN, status: "ready" });
+  });
+
+  it("asks nothing once the money of the day is spent", async () => {
+    await seedProduct();
+    await spendTheDay();
+    const model = answerModel(acmeProfile);
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    expect(model).toEqual([]);
+    await expect(stored()).resolves.toMatchObject({ ...NOTHING_CHOSEN, status: "ready" });
+  });
+
+  it("reports a missing key once instead of failing", async () => {
+    await seedProduct();
+    const { OPENROUTER_API_KEY: key } = env;
+    env.OPENROUTER_API_KEY = undefined;
+
+    try {
+      await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+    } finally {
+      env.OPENROUTER_API_KEY = key;
+    }
+
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
+      extra: { missing: ["OPENROUTER_API_KEY"] },
+    });
+    await expect(stored()).resolves.toMatchObject({ ...NOTHING_CHOSEN, status: "ready" });
+  });
+
+  it("ends as it should when its message is delivered twice at the same time", async () => {
+    await seedProduct();
+    answerModel(acmeProfile);
+    const jobs = await startCustomer();
+
+    await expect(deliverJobs([...jobs, ...jobs])).resolves.toEqual([
+      "acknowledged",
+      "acknowledged",
+    ]);
+
+    await expect(stored()).resolves.toMatchObject({
+      ...WRITTEN_TARGETS,
+      ...WRITTEN_WORDS,
+      status: "ready",
+    });
+  });
+
+  it("stops when the owner goes on by hand while the profile is written", async () => {
+    await seedProduct({ ...UNWRITTEN, url: null });
+    const model = answerModel(async () => {
+      await startByHand();
+      return acmeProfile;
+    });
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
+    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+  });
+
+  it.each([
+    ["first", []],
+    ["repeated", ["unpaid work"]],
+  ])("stops when the owner goes on by hand while a %s profile is stored", async (_case, ideas) => {
+    await seedProduct({ ...UNWRITTEN, keywordSuggestions: ideas, url: null });
+    const model = answerModel({ ...acmeProfile, competitors: [] });
+    goByHandWhileTemplatesAreStored();
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
+    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+  });
+
+  it("leaves the choices and the new website of the owner alone", async () => {
+    await seedProduct();
+    answerModel(acmeProfile, undefined, {
+      targets: async () => {
+        await expect(analyze("other.example")).resolves.toEqual({
+          reason: "not_ready",
+          status: "refused",
+        });
+        await startByHand();
+        await save({ targetTitles: ["Bookkeeper"] });
+        return acmeTargets;
+      },
+      words: async () => {
+        await vi.waitFor(async () => {
+          expect((await stored())?.targetTitles).toEqual(["Bookkeeper"]);
+        });
+        await analyze("other.example");
+        return acmeWords;
+      },
+    });
+
+    await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored()).resolves.toMatchObject({
+      ...NOTHING_CHOSEN,
+      status: "building",
+      url: "https://other.example",
+    });
+  });
+
+  it("finishes when the plan is paid for in the middle, and the build follows", async () => {
+    await seedProduct();
+    answerModel(acmeProfile, undefined, {
+      targets: async () => {
+        await subscribePaying(organization.organizationId);
+        await resumePaidWork(organization.organizationId);
+        return acmeTargets;
+      },
+    });
+    const jobs = await startCustomer();
+
+    await expect(deliverJobs(jobs)).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored()).resolves.toMatchObject({
+      ...WRITTEN_TARGETS,
+      ...WRITTEN_WORDS,
+      status: "ready",
+    });
+    expect(sentJobs).toEqual([]);
+    await finishPaidOnboardings();
+    expect(sentJobs).toEqual([expect.objectContaining({ type: "profile.build" })]);
+  });
+
+  it("never touches the build that started after it", async () => {
+    await seedProduct();
+    const jobs = await startCustomer();
+    await startByHand();
+    await subscribePaying(organization.organizationId);
+    await resumePaidWork(organization.organizationId);
+    const building = await stored();
+    const model = answerModel(acmeProfile);
+
+    await expect(deliverJobs(jobs)).resolves.toEqual(["acknowledged"]);
+
+    expect(model).toEqual([]);
+    expect(building).toMatchObject({ status: "building" });
+    await expect(stored()).resolves.toEqual(building);
+  });
+});
+
+describe("the message of a website analysis (integration)", () => {
+  const DESCRIPTION = "Reminds late payers";
+  const DATABASE_DOWN = new Error("database unavailable");
+
+  async function describeByHand(): Promise<void> {
+    await startByHand();
+    await save({ description: DESCRIPTION });
+  }
+
+  it.each(["before", "after"])(
+    "leaves a customer being written alone when it comes late, %s the offer is stored",
+    async (when) => {
+      answerScrape(vendorFailure(httpStatus.SERVICE_UNAVAILABLE, "INTERNAL_ERROR"));
+      await analyze();
+      const late = takeJobs("profile.build");
+      await expect(deliverJobs(late)).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+      await describeByHand();
+      answerWebsite();
+      const seen: Array<Awaited<ReturnType<typeof stored>>> = [];
+      const deliverLate = async () => {
+        seen.push(await stored());
+        await deliverJobs(late);
+        seen.push(await stored());
+      };
+      const model = answerModel(
+        async () => {
+          if (when === "before" && seen.length === 0) {
+            await deliverLate();
+          }
+
+          return acmeProfile;
+        },
+        undefined,
+        {
+          targets: async () => {
+            if (when === "after") {
+              await deliverLate();
+            }
+
+            return acmeTargets;
+          },
+        },
+      );
+
+      await deliverJobs(await startCustomer());
+
+      expect(seen).toHaveLength(2);
+      expect(seen[0]).toMatchObject({
+        offer: when === "before" ? "" : acmeProfile.offer,
+        status: "building",
+      });
+      expect(seen[1]).toEqual(seen[0]);
+      expect((await questionsIn(model)).toSorted()).toEqual([
+        "customer_targets",
+        "customer_words",
+        "product_profile",
+      ]);
+      await expect(stored()).resolves.toMatchObject({
+        description: DESCRIPTION,
+        keywordSuggestions: acmeWords.suggestions,
+        offer: acmeProfile.offer,
+        status: "ready",
+        targetTitles: acmeTargets.titles,
+      });
+    },
+  );
+
+  it("leaves the status of a newer run alone when the budget refuses it", async () => {
+    answerWebsite();
+    await analyze();
+    mockLookup.mockImplementationOnce(async () => {
+      await describeByHand();
+      await startCustomer();
+      await spendTheDay();
+      return [PUBLIC_ADDRESS];
+    });
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored()).resolves.toMatchObject({
+      description: DESCRIPTION,
+      offer: "",
+      status: "building",
+    });
+  });
+
+  it("stops when the owner goes on by hand while its profile is stored", async () => {
+    answerWebsite();
+    await analyze();
+    goByHandWhileTemplatesAreStored();
+
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored()).resolves.toMatchObject({
+      description: null,
+      offer: "",
+      status: "needs_description",
+    });
+  });
+
+  it("finishes on a retry after its profile was stored", async () => {
+    const model = answerWebsite();
+    await analyze();
+    const jobs = takeJobs("profile.build");
+    vi.spyOn(repositories.product, "updateIfUnchanged").mockRejectedValueOnce(DATABASE_DOWN);
+
+    await expect(deliverJobs(jobs)).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(stored()).resolves.toMatchObject({
+      offer: acmeProfile.offer,
+      status: "building",
+    });
+
+    await expect(deliverJobs(jobs)).resolves.toEqual(["acknowledged"]);
+    await expect(stored()).resolves.toMatchObject({ offer: acmeProfile.offer, status: "ready" });
+    expect(model).toHaveLength(1);
+  });
+
+  it("still builds, and finishes on a retry, when it does not name its start", async () => {
+    const id = await seedProduct({
+      description: null,
+      icp: "",
+      offer: "",
+      onboardingStep: "website",
+      status: "building",
+    });
+    const jobs: EngineMessage[] = [{ type: "profile.build", productId: id }];
+    const model = answerWebsite();
+    const { product } = repositories;
+    const update = product.updateIfUnchanged.bind(product);
+    vi.spyOn(product, "updateIfUnchanged")
+      .mockImplementationOnce(update)
+      .mockRejectedValueOnce(DATABASE_DOWN);
+
+    await expect(deliverJobs(jobs)).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(deliverJobs(jobs)).resolves.toEqual(["acknowledged"]);
+
+    await expect(stored()).resolves.toMatchObject({
+      description: acmeProfile.description,
+      offer: acmeProfile.offer,
+      status: "ready",
+    });
+    expect(model).toHaveLength(1);
+  });
+});
+
 describe("POST /api/organizations/{organizationId}/product/manual (integration)", () => {
   it("creates an empty profile without a website, and spends nothing", async () => {
     await expect(startByHand({ website: null })).resolves.toMatchObject({
@@ -423,6 +1157,16 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
       status: "needs_description",
       url: "https://acme.example",
     });
+  });
+
+  it("keeps a described product ready, which a later payment then builds", async () => {
+    await seedProduct({ offer: "", icp: "", status: "building" });
+
+    await expect(startByHand()).resolves.toMatchObject({ offer: "", status: "ready" });
+
+    await subscribePaying(organization.organizationId);
+    await resumePaidWork(organization.organizationId);
+    await expect(stored()).resolves.toMatchObject({ status: "building" });
   });
 
   it("asks the model nothing about a website whose analysis was stopped", async () => {
@@ -512,6 +1256,7 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
 describe("who may describe the product during onboarding (integration)", () => {
   it.each([
     [ANALYSIS, { website: "acme.example" }],
+    [CUSTOMER, {}],
     [MANUAL, {}],
   ])("lets only the owner use %s", async (path, body) => {
     const stranger = await seedUser();
@@ -564,13 +1309,14 @@ describe("saving the profile during onboarding (integration)", () => {
     expect(given).toMatch(new RegExp(`^${slug}-[0-9a-f]{8}$`));
   });
 
-  it("keeps the offer while the description stays, and clears it when that changes", async () => {
-    await seedProduct();
+  it("keeps the offer while the description stays, and clears only that when it changes", async () => {
+    await seedProduct(TARGETING);
 
     await expect(
       save({ name: "Acme Pay", description: "Reminds late payers" }),
     ).resolves.toMatchObject({ idealCustomer: "Small studios", offer: "Chases invoices" });
     await expect(save({ description: "Pays invoices early" })).resolves.toMatchObject({
+      ...TARGETING,
       idealCustomer: "",
       offer: "",
       status: "ready",
@@ -629,11 +1375,12 @@ describe("saving the profile during onboarding (integration)", () => {
   });
 
   it("builds an offer and searches from the typed profile once it is paid for", async () => {
-    const model = answerModel({ ...acmeProfile, name: "Not This", competitors: [] });
+    const model = answerModel({ ...acmeProfile, name: "Not This" });
     await startByHand({ website: null });
     await save(TYPED_PROFILE);
     await save({
       campaignGoal: "meetings",
+      competitors: [PAGED_RIVAL],
       painPoints: ["logos look alike"],
       tone: "professional",
     });
@@ -654,6 +1401,7 @@ describe("saving the profile during onboarding (integration)", () => {
     });
     await expect(stored()).resolves.toMatchObject({
       ...TYPED_PROFILE,
+      competitors: [PAGED_RIVAL],
       icp: acmeProfile.ideal_customer,
       offer: acmeProfile.offer,
       onboardingStep: null,

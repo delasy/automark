@@ -1,0 +1,13 @@
+{"source":"linkedin","kind":"asking","spec":{"type":"phrase","phrase":"freelance invoicing software"},"origin":"planned","isLive":false}
+{"source":"linkedin","kind":"complaining","spec":{"type":"phrase","phrase":"late payments hurt studios"},"origin":"planned","isLive":true}
+{"source":"linkedin","kind":"engaging","spec":{"type":"competitor","domain":"lark.example","linkedinUrl":"https://linkedin.com/company/lark"},"origin":"competitor","isLive":true}
+{"source":"linkedin","kind":"engaging","spec":{"type":"competitor","domain":"rival.example","linkedinUrl":"https://linkedin.com/company/rival"},"origin":"competitor","isLive":true}
+{"source":"linkedin","kind":"engaging","spec":{"type":"competitor","domain":"tern.example","linkedinUrl":"https://linkedin.com/company/tern"},"origin":"competitor","isLive":true}
+{"source":"reddit","kind":"asking","spec":{"type":"phrase","phrase":"accounting software late"},"origin":"planned","isLive":false}
+{"source":"reddit","kind":"asking","spec":{"type":"phrase","phrase":"how do you chase invoices"},"origin":"planned","isLive":true}
+{"source":"reddit","kind":"asking","spec":{"type":"phrase","phrase":"invoice reminder tool"},"origin":"keyword","isLive":true}
+{"source":"reddit","kind":"complaining","spec":{"type":"phrase","phrase":"clients never pay on time"},"origin":"planned","isLive":true}
+{"source":"web","kind":"funding","spec":{"type":"phrase","phrase":"design studio raises funding"},"origin":"planned","isLive":true}
+{"source":"x","kind":"asking","spec":{"type":"phrase","phrase":"unpaid invoices software"},"origin":"keyword","isLive":true}
+{"source":"x","kind":"describing","spec":{"type":"phrase","phrase":"still waiting for payment"},"origin":"planned","isLive":true}
+{"source":"x","kind":"engaging","spec":{"type":"followers","domain":"rival.example","xHandle":"rival"},"origin":"competitor","isLive":true}

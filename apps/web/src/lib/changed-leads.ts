@@ -12,8 +12,10 @@ export const rejectionLabels: Record<RejectionCode, string> = {
   wrong_location: "Not a good location",
 };
 
+const NOT_REJECTABLE: ReadonlySet<LeadStatus> = new Set(["hidden", "rejected", "won"]);
+
 export function canReject(status: LeadStatus): boolean {
-  return status !== "rejected" && status !== "won";
+  return !NOT_REJECTABLE.has(status);
 }
 
 export function addChangedLead(

@@ -20,3 +20,17 @@ export function storedPhrase(text: string): string | null {
 export function phraseKey(phrase: string): string {
   return queryTerms({ type: "phrase", phrase }).join(" ");
 }
+
+export function withoutRepeats(
+  phrases: readonly string[],
+  known: readonly string[] = [],
+): string[] {
+  const keys = new Set(["", ...known.map(phraseKey)]);
+
+  return phrases.filter((phrase) => {
+    const key = phraseKey(phrase);
+    const isNew = !keys.has(key);
+    keys.add(key);
+    return isNew;
+  });
+}

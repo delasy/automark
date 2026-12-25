@@ -15,6 +15,7 @@ import { planEventSearches } from "../profile/plan-events.js";
 import { liveOf } from "../profile/searches.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
+import { haveSameTargets } from "../targeting/targets.js";
 
 const CLAIM_TTL_MS = time.FIVE_MINUTES;
 const CLAIMED_DELAY_SECONDS = time.ONE_MINUTE / time.ONE_SECOND;
@@ -52,6 +53,21 @@ async function planOrReportMissingKey({
   }
 }
 
+async function planAgainIfOutdated(planned: Product, queryIds: readonly string[]): Promise<void> {
+  const { id: productId } = planned;
+  const product = await repositories.product.findById(productId);
+
+  if (product === null || haveSameTargets(product, planned)) {
+    return;
+  }
+
+  for (const queryId of queryIds) {
+    await repositories.productQuery.drop({ now: new Date(), productId, queryId });
+  }
+
+  await enqueue({ type: "events.plan", productId }, { delaySeconds: CLAIMED_DELAY_SECONDS });
+}
+
 async function matchSearches(productId: string, sources: SignalSources): Promise<void> {
   const tracked = await findTracked(productId);
 
@@ -72,11 +88,26 @@ async function matchSearches(productId: string, sources: SignalSources): Promise
   const planned = await planOrReportMissingKey(tracked);
   const current = await findTracked(productId);
 
-  for (const search of planned) {
-    if (current !== null && eventsOf(search).some((event) => current.missing.includes(event))) {
-      await subscribeProduct({ ...search, product: current.product }, new Date(), sources);
+  if (current === null) {
+    return;
+  }
+
+  const added: string[] = [];
+
+  if (haveSameTargets(current.product, tracked.product)) {
+    for (const search of planned) {
+      if (eventsOf(search).some((event) => current.missing.includes(event))) {
+        const { query } = await subscribeProduct(
+          { ...search, product: current.product },
+          new Date(),
+          sources,
+        );
+        added.push(query.id);
+      }
     }
   }
+
+  await planAgainIfOutdated(tracked.product, added);
 }
 
 export async function planEventsJob(

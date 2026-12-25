@@ -2,10 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { BillingAddressDto, OrganizationDto, ProductDto } from "@huglead/shared/dtos";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useStopCustomer } from "../../hooks/useCustomerJob";
+import { useFillsInCustomer } from "../../hooks/useFillsInCustomer";
+import { useKeywordIdeas } from "../../hooks/useKeywordIdeas";
 import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStep } from "../../hooks/useOnboardingStep";
+import { useTargetingDraft } from "../../hooks/useTargetingDraft";
 import {
   CompanyGoalsFormSchema,
   toCompanyGoalsFormValues,
@@ -19,11 +23,24 @@ import {
   type CompanyProfileFormValues,
 } from "../../lib/company-profile-form";
 import { onboardingProgress } from "../../lib/onboarding-progress";
-import { onboardingStepsOf, stepAfter, stepBefore } from "../../lib/onboarding-steps";
+import {
+  isWritingCustomer,
+  onboardingStepsOf,
+  stepAfter,
+  stepBefore,
+} from "../../lib/onboarding-steps";
 import { OnboardingAddressStep } from "./OnboardingAddressStep";
+import { OnboardingCompaniesStep } from "./OnboardingCompaniesStep";
+import { OnboardingCompetitorsStep } from "./OnboardingCompetitorsStep";
+import { OnboardingCustomerStep } from "./OnboardingCustomerStep";
+import { OnboardingExclusionsStep } from "./OnboardingExclusionsStep";
 import { OnboardingGoalsStep } from "./OnboardingGoalsStep";
+import { OnboardingKeywordsStep } from "./OnboardingKeywordsStep";
 import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
 import { OnboardingProfileStep } from "./OnboardingProfileStep";
+import { OnboardingReviewStep } from "./OnboardingReviewStep";
+import { OnboardingSignalsStep } from "./OnboardingSignalsStep";
+import { OnboardingTitlesStep } from "./OnboardingTitlesStep";
 import { OnboardingWebsiteStep } from "./OnboardingWebsiteStep";
 
 interface OnboardingStepsProps {
@@ -45,10 +62,18 @@ export function OnboardingSteps({
 }: Readonly<OnboardingStepsProps>) {
   const { id: organizationId, name: organizationName } = organization;
   const [unreadWebsite, setUnreadWebsite] = useState<string | null>(null);
-  const facts = useMemo(() => ({ hasAddress: address !== null, product }), [address, product]);
+  const { fillIn, fillsInCustomer } = useFillsInCustomer(product);
+  const facts = useMemo(
+    () => ({ fillsInCustomer, hasAddress: address !== null, product }),
+    [address, fillsInCustomer, product],
+  );
   const { goTo, step } = useOnboardingStep({ facts, organizationId, returnPath });
   const progress = onboardingProgress(step, onboardingStepsOf(product));
   const previous = stepBefore(step, product);
+  const targeting = useTargetingDraft({ organizationId, product });
+  const ideas = useKeywordIdeas(organizationId);
+  const { mutate: stopCustomer } = useStopCustomer(organizationId);
+  const isLeftRunning = step !== "customer" && isWritingCustomer(product);
 
   const profileForm = useForm<CompanyProfileFormValues, unknown, CompanyProfile>({
     resolver: zodResolver(CompanyProfileFormSchema),
@@ -58,6 +83,12 @@ export function OnboardingSteps({
     resolver: zodResolver(CompanyGoalsFormSchema),
     values: useMemo(() => toCompanyGoalsFormValues(product), [product]),
   });
+
+  useEffect(() => {
+    if (isLeftRunning) {
+      stopCustomer();
+    }
+  }, [isLeftRunning, stopCustomer]);
 
   const handleBack = () => {
     if (previous !== null) {
@@ -70,6 +101,16 @@ export function OnboardingSteps({
   const handleWebsiteRead = () => {
     setUnreadWebsite(product?.description === null ? product.website : null);
     handleNext();
+  };
+
+  const targetingStep = {
+    ideas,
+    onBack: handleBack,
+    onSaved: handleNext,
+    organizationId,
+    product,
+    progress,
+    targeting,
   };
 
   switch (step) {
@@ -107,6 +148,29 @@ export function OnboardingSteps({
           progress={progress}
         />
       );
+    case "customer":
+      return (
+        <OnboardingCustomerStep
+          onBack={handleBack}
+          onFillIn={fillIn}
+          organizationId={organizationId}
+          product={product}
+        />
+      );
+    case "titles":
+      return <OnboardingTitlesStep {...targetingStep} />;
+    case "companies":
+      return <OnboardingCompaniesStep {...targetingStep} />;
+    case "exclusions":
+      return <OnboardingExclusionsStep {...targetingStep} />;
+    case "signals":
+      return <OnboardingSignalsStep {...targetingStep} />;
+    case "keywords":
+      return <OnboardingKeywordsStep {...targetingStep} />;
+    case "competitors":
+      return <OnboardingCompetitorsStep {...targetingStep} />;
+    case "review":
+      return <OnboardingReviewStep {...targetingStep} />;
     case "address":
     case "payment":
       return address === null || step === "address" ? (

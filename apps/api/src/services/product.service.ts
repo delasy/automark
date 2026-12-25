@@ -9,6 +9,7 @@ import {
   organizationWebsite,
   type OrganizationWebsite,
 } from "../engine/profile/website.js";
+import { sendTargetingChange } from "../engine/targeting/send-change.js";
 import { requirePublicWebsite } from "./require-public-website.js";
 
 const UPDATE_TRIES = 10;
@@ -57,7 +58,8 @@ function manualChanges(
   site: OrganizationWebsite | null | undefined,
 ): ProductUpdate {
   const url = site === undefined ? product.url : (site?.url ?? null);
-  const status = product.offer === "" ? "needs_description" : "ready";
+  const isKnown = product.offer !== "" || product.description !== null;
+  const status = isKnown ? "ready" : "needs_description";
 
   return {
     ...(product.onboardingStep === null ? { onboardingStep: MANUAL_STEP } : {}),
@@ -143,6 +145,8 @@ export class ProductService {
       const updated = await this.updateIfUnchanged(product, changes, isSettingUp);
 
       if (updated !== null) {
+        await sendTargetingChange(product, updated);
+
         if (changes.trackedEvents !== undefined) {
           await enqueue({ type: "events.plan", productId: updated.id });
         }
@@ -180,6 +184,7 @@ export class ProductService {
       voice: voice ?? (tone === undefined ? undefined : toneVoices[tone]),
       painPoints: changes.painPoints,
       exclusions: changes.exclusions,
+      competitors: changes.competitors,
       industry: changes.industry,
       keyFeatures: changes.keyFeatures,
       socialProof: changes.socialProof,
@@ -187,6 +192,12 @@ export class ProductService {
       tone,
       ownAccounts: changes.ownAccounts,
       trackedEvents: changes.trackedEvents,
+      targetTitles: changes.targetTitles,
+      targetIndustries: changes.targetIndustries,
+      targetLocations: changes.targetLocations,
+      targetCompanyTypes: changes.targetCompanyTypes,
+      targetCompanySizes: changes.targetCompanySizes,
+      keywords: changes.keywords,
     });
   }
 

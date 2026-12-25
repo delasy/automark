@@ -11,6 +11,8 @@ import {
 } from "./lead-answer.js";
 
 const MAX_SIGNALS = 5;
+const HIDDEN_LEAD =
+  "Tell the founder that this person does not match who they look for, so Huglead writes no message. The lead comes back when what the founder looks for or excludes changes and it fits.";
 
 function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): string {
   switch (status) {
@@ -27,6 +29,8 @@ function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): 
     case "won":
     case "rejected":
       return "There is nothing left to do for this lead.";
+    case "hidden":
+      return HIDDEN_LEAD;
   }
 }
 

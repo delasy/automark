@@ -3,14 +3,7 @@
 import { ChevronUpDownIcon } from "@heroicons/react/24/outline";
 import { cn } from "@huglead/ui";
 import type { ReactNode } from "react";
-import type { UseComboboxPopupResult, UseComboboxResult } from "../../hooks/useCombobox";
-import {
-  ComboboxGroupedList,
-  type ComboboxEntry,
-  type ComboboxGrouping,
-} from "./ComboboxGroupedList";
-import { ComboboxOption } from "./ComboboxOption";
-import { ComboboxPopup } from "./ComboboxPopup";
+import { ComboboxResults, type ComboboxResultsProps } from "./ComboboxResults";
 
 export type ComboboxSize = "md" | "roomy";
 
@@ -19,62 +12,27 @@ const sizeStyles: Readonly<Record<ComboboxSize, string>> = {
   roomy: cn("min-h-10.5 text-row/5 max-sm:min-h-11"),
 };
 
-function hasGroupErrors<T>(grouping: ComboboxGrouping<T> | undefined): boolean {
-  return grouping?.groups.some((group) => group.error !== null) ?? false;
-}
-
-interface ComboboxShellProps<T> {
+interface ComboboxShellProps<T> extends ComboboxResultsProps<T> {
   ariaLabel: string;
-  combobox: UseComboboxResult<T>;
   disabled?: boolean;
   errorId?: string;
-  getValue: (item: T) => string;
-  grouping?: ComboboxGrouping<T>;
   id?: string;
   invalid?: boolean;
-  popup: UseComboboxPopupResult;
-  renderOption: (item: T, query: string) => ReactNode;
-  searchLabel: string;
-  searchPlaceholder: string;
   size?: ComboboxSize;
   triggerContent: ReactNode;
-  value: string;
 }
 
 export function ComboboxShell<T>({
   ariaLabel,
-  combobox,
   disabled,
   errorId,
-  getValue,
-  grouping,
   id,
   invalid,
-  popup,
-  renderOption,
-  searchLabel,
-  searchPlaceholder,
   size = "md",
   triggerContent,
-  value,
+  ...results
 }: Readonly<ComboboxShellProps<T>>) {
-  const entries = combobox.results.map((item, index) => ({ index, item }));
-
-  const renderEntry = ({ index, item }: ComboboxEntry<T>) => {
-    const itemValue = getValue(item);
-
-    return (
-      <ComboboxOption
-        highlighted={index === combobox.highlight}
-        key={itemValue}
-        onHighlight={() => combobox.setHighlight(index)}
-        onSelect={() => popup.select(itemValue)}
-        selected={itemValue === value}
-      >
-        {renderOption(item, popup.query)}
-      </ComboboxOption>
-    );
-  };
+  const { popup } = results;
 
   return (
     <div className="relative">
@@ -109,25 +67,7 @@ export function ComboboxShell<T>({
         <ChevronUpDownIcon className="size-4 shrink-0 text-fg-muted" />
       </button>
 
-      {popup.open && popup.coords !== null ? (
-        <ComboboxPopup
-          coords={popup.coords}
-          hasResults={combobox.results.length > 0 || hasGroupErrors(grouping)}
-          inputRef={combobox.inputRef}
-          onKeyDown={combobox.onKeyDown}
-          onQueryChange={popup.setQuery}
-          popupRef={popup.popupRef}
-          query={popup.query}
-          searchLabel={searchLabel}
-          searchPlaceholder={searchPlaceholder}
-        >
-          {grouping === undefined ? (
-            entries.map(renderEntry)
-          ) : (
-            <ComboboxGroupedList entries={entries} grouping={grouping} renderEntry={renderEntry} />
-          )}
-        </ComboboxPopup>
-      ) : null}
+      <ComboboxResults {...results} />
     </div>
   );
 }

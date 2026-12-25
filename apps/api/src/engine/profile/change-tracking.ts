@@ -6,7 +6,8 @@ import {
   type SignalSource,
 } from "@huglead/db";
 import { productLimits } from "@huglead/shared/constants";
-import { competitorDomain, queryFingerprint } from "../fingerprint.js";
+import { competitorDomain, isSameSearch, queryFingerprint } from "../fingerprint.js";
+import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { lookUpCompetitorPages, publicCompetitorDomain } from "./competitors.js";
@@ -16,6 +17,8 @@ import { phraseKey, storedPhrase } from "./search-phrase.js";
 import {
   BUYER_KINDS,
   BUYER_SOURCES,
+  type BuyerSource,
+  competitorKey,
   competitorSearches,
   liveOf,
   roomIn,
@@ -76,6 +79,12 @@ interface WantedPhrase {
   phrase: string;
 }
 
+interface PhraseOptions {
+  isWantedOn?: (item: string, source: BuyerSource) => boolean;
+  limits: Readonly<Record<BuyerSource, number>>;
+  sources: SignalSources;
+}
+
 const SAME_TERMS_LIMIT = 500;
 const STORE_TRIES = 10;
 
@@ -131,7 +140,7 @@ function competitorNamed(
   const wanted = cleanUntrustedText(websiteOrName, productLimits.name.MAX_LENGTH).toLowerCase();
 
   return (
-    competitors.find(({ domain }) => domain === website) ??
+    competitors.find(({ domain }) => domain !== null && domain === website) ??
     competitors.find(({ name }) => name.toLowerCase() === wanted)
   );
 }
@@ -176,7 +185,7 @@ async function removeCompetitors(
     if (competitor === undefined) {
       skipped.push({ item, reason: "not_tracked" });
     } else {
-      removed.add(competitor.domain);
+      removed.add(competitorKey(competitor));
     }
   }
 
@@ -189,22 +198,25 @@ async function removeCompetitors(
     live.filter((search) => removed.has(watchedCompetitor(search))),
   );
   const { product: stored } = await storeCompetitors(product, (known) => ({
-    competitors: known.filter(({ domain }) => !removed.has(domain)),
+    competitors: known.filter((competitor) => !removed.has(competitorKey(competitor))),
   }));
 
   return { product: stored, skipped };
 }
 
 async function addPhrasesOn(
-  source: (typeof BUYER_SOURCES)[number],
+  source: BuyerSource,
   product: Product,
   phrases: readonly WantedPhrase[],
   subscriptions: readonly ProductQueryWithQuery[],
+  { isWantedOn = () => true, limits, sources }: PhraseOptions,
 ): Promise<SkippedItem[]> {
   const own = subscriptions.filter(({ query }) => query.source === source);
   const live = liveOf(own);
-  const missing = phrases.filter(({ key }) => !live.some(({ query }) => hasTerms(query, key)));
-  const room = roomIn(source, own, trackingLimits[source]);
+  const missing = phrases.filter(
+    ({ item, key }) => isWantedOn(item, source) && !live.some(({ query }) => hasTerms(query, key)),
+  );
+  const room = roomIn(source, own, limits[source]);
   const active = await repositories.signalQuery.listActiveByTerms({
     source,
     terms: missing.flatMap(({ phrase }) =>
@@ -218,22 +230,21 @@ async function addPhrasesOn(
 
   for (const { key, phrase } of missing.slice(0, room)) {
     const kind = reusable.find((query) => hasTerms(query, key))?.kind ?? "asking";
-    await subscribeProduct({
-      product,
-      source,
-      kind,
-      spec: { type: "phrase", phrase },
-      origin: "keyword",
-    });
+    await subscribeProduct(
+      { product, source, kind, spec: { type: "phrase", phrase }, origin: "keyword" },
+      new Date(),
+      sources,
+    );
   }
 
   return missing.slice(room).map(({ item }) => ({ item, source, reason: "limit_reached" }));
 }
 
-async function addPhrases(
+export async function addPhrases(
   product: Product,
   items: readonly string[],
   subscriptions: readonly ProductQueryWithQuery[],
+  options: PhraseOptions = { limits: trackingLimits, sources: signalSources },
 ): Promise<SkippedItem[]> {
   const skipped: SkippedItem[] = [];
   const phrases = new Map<string, WantedPhrase>();
@@ -251,7 +262,7 @@ async function addPhrases(
 
   const refused = await Promise.all(
     BUYER_SOURCES.map((source) =>
-      addPhrasesOn(source, product, [...phrases.values()], subscriptions),
+      addPhrasesOn(source, product, [...phrases.values()], subscriptions, options),
     ),
   );
 
@@ -262,7 +273,7 @@ async function findCompetitor(
   { competitors, id: productId }: Product,
   domain: string,
 ): Promise<Competitor | SkipReason> {
-  const known = competitors.find((competitor) => competitor.domain === domain);
+  const known = competitors.find((competitor) => competitorKey(competitor) === domain);
 
   if (known !== undefined && known.linkedinUrl !== null && known.xHandle !== null) {
     return known;
@@ -282,29 +293,51 @@ async function findCompetitor(
 }
 
 function withKnown(found: Competitor, known: Competitor | undefined): Competitor {
+  if (known === undefined) {
+    return found;
+  }
+
   return {
-    ...found,
-    linkedinUrl: known?.linkedinUrl ?? found.linkedinUrl,
-    xHandle: known?.xHandle ?? found.xHandle,
+    name: known.name,
+    domain: competitorKey(known) === found.domain ? found.domain : known.domain,
+    linkedinUrl: known.linkedinUrl ?? found.linkedinUrl,
+    xHandle: known.xHandle ?? found.xHandle,
   };
+}
+
+function indexOfKnown(competitors: readonly Competitor[], found: Competitor): number {
+  const { linkedinUrl } = found;
+  const key = competitorKey(found);
+  const byPage = competitors.findIndex(
+    (competitor) => linkedinUrl !== null && competitor.linkedinUrl === linkedinUrl,
+  );
+
+  return byPage === -1
+    ? competitors.findIndex((competitor) => competitorKey(competitor) === key)
+    : byPage;
 }
 
 function withFound(
   known: readonly Competitor[],
   results: readonly FoundCompetitor[],
 ): CompetitorAddition {
-  const competitors = new Map(known.map((competitor) => [competitor.domain, competitor]));
+  const competitors = [...known];
   const added: Competitor[] = [];
   const refused: SkippedItem[] = [];
 
   for (const { found, item } of results) {
     if (typeof found === "string") {
       refused.push({ item, reason: found });
-    } else if (!competitors.has(found.domain) && competitors.size >= trackingLimits.competitor) {
+      continue;
+    }
+
+    const index = indexOfKnown(competitors, found);
+
+    if (index === -1 && competitors.length >= trackingLimits.competitor) {
       refused.push({ item, reason: "limit_reached" });
     } else {
-      const competitor = withKnown(found, competitors.get(found.domain));
-      competitors.set(competitor.domain, competitor);
+      const competitor = withKnown(found, competitors[index]);
+      competitors.splice(index === -1 ? competitors.length : index, 1, competitor);
       added.push(competitor);
 
       if (competitor.linkedinUrl === null) {
@@ -313,7 +346,7 @@ function withFound(
     }
   }
 
-  return { added, competitors: added.length === 0 ? null : [...competitors.values()], refused };
+  return { added, competitors: added.length === 0 ? null : competitors, refused };
 }
 
 async function addCompetitors(
@@ -347,10 +380,10 @@ async function addCompetitors(
     await findOrganizationProduct(product.organizationId, product.id),
     (known) => withFound(known, results),
   );
-  const live = new Set(liveOf(subscriptions).map(({ query }) => query.fingerprint));
+  const live = liveOf(subscriptions);
   const missing = change.added
     .flatMap(competitorSearches)
-    .filter((search) => !live.has(queryFingerprint(search)));
+    .filter((search) => !live.some(({ query }) => isSameSearch(query, search)));
 
   for (const search of missing) {
     await subscribeProduct({ ...search, product });

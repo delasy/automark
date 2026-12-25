@@ -8,7 +8,7 @@ export type ProviderUsageCreate = Omit<
   "createdAt" | "id"
 > & { createdAt?: Date };
 
-const unpaidRunKinds = ["analysis", "preview"] as const;
+const unpaidRunKinds = ["analysis", "preview", "setup"] as const;
 
 export type UnpaidRunKind = (typeof unpaidRunKinds)[number];
 
@@ -63,9 +63,18 @@ export function unpaidCostSinceSql(since: Date): Prisma.Sql {
   return costSinceSql(since, Prisma.join(unpaidRunKinds.map(ofKindSql), " OR "));
 }
 
-const isAnalysisOpenSql = Prisma.sql`(
-  ${neverPaidSql} AND p."onboardingStep" IS NOT NULL AND p."status" = 'building'
-)`;
+const isSetupOpenSql = Prisma.sql`(${neverPaidSql} AND p."onboardingStep" IS NOT NULL)`;
+
+function isOpenSql(kind: UnpaidRunKind, now: Date): Prisma.Sql {
+  switch (kind) {
+    case "analysis":
+      return Prisma.sql`(${isSetupOpenSql} AND p."status" = 'building')`;
+    case "preview":
+      return hasOpenPreviewSql(now);
+    case "setup":
+      return isSetupOpenSql;
+  }
+}
 
 export interface OrganizationCostReservation {
   capMicros: number;
@@ -144,7 +153,6 @@ export class ProviderUsageRepository {
     tx: ProviderUsageRepositoryParams = this.prisma,
   ): Promise<string | null> {
     const id = crypto.randomUUID();
-    const isOpen = kind === "preview" ? hasOpenPreviewSql(now) : isAnalysisOpenSql;
     const ofRun = Prisma.sql`u."productId" = ${productId} AND ${ofKindSql(kind)}`;
     const reserved = await tx.$executeRaw(Prisma.sql`
       INSERT INTO "provider_usage" (
@@ -155,7 +163,7 @@ export class ProviderUsageRepository {
       FROM "product" p
       JOIN "organization" o ON o."id" = p."organizationId" AND o."deletedAt" IS NULL
       WHERE p."id" = ${productId}
-        AND (${paysSql} OR ${isOpen})
+        AND (${paysSql} OR ${isOpenSql(kind, now)})
         AND ${costSinceSql(run.since, ofRun)} + ${maxCostMicros} <= ${run.capMicros}
         AND ${unpaidCostSinceSql(day.since)} + ${maxCostMicros} <= ${day.capMicros}
     `);

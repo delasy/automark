@@ -6,15 +6,23 @@ import {
   SignalSource,
 } from "@huglead/db";
 import * as z from "zod";
-import { type QueryDescription, queryFingerprint, queryTerms } from "../fingerprint.js";
+import { isSameSearch, type QueryDescription, queryTerms } from "../fingerprint.js";
 import { decidedLeadsOf, learnFrom, type TurnedDownFor } from "../grading/rejection-lessons.js";
+import { filledTargets, hasTargets } from "../targeting/targets.js";
 import { usageRecorder } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
 import { isSearchWanted } from "./buying-events.js";
 import { profileConstants } from "./constants.js";
 import { profileOf } from "./organization-product.js";
 import { phraseKey, storedPhrase } from "./search-phrase.js";
-import { BUYER_KINDS, competitorSearches, roomIn, type SearchMix } from "./searches.js";
+import {
+  BUYER_KINDS,
+  competitorSearches,
+  replacesSearch,
+  roomIn,
+  type SearchMix,
+  searchMixOf,
+} from "./searches.js";
 
 interface PhraseSearch {
   kind: SignalKind;
@@ -88,20 +96,22 @@ For each source, list phrases with their kind, the best first and never more tha
 
 Kinds for "reddit", "x" and "linkedin": "asking" (wants a recommendation or an answer), "complaining" (is unhappy with a product or a situation), "describing" (tells about the problem without asking). Kinds for "web": "hiring", "funding", "launch".`;
 
+const TARGETS_MESSAGE = `"targets" is whom the founder looks for: job "titles", "industries", "locations" (countries and regions), "company_types" and "company_sizes". A list that is not there means no choice. Choose phrases that people with these or similar titles, in such companies and places, would write themselves about their own work. The languages people post in there count: when the places have another language than English, write part of the phrases in it. Do not put a title, a place or a company size into a phrase only because it is a target.`;
+
 function planCompetitors(
   { competitors }: Product,
   subscriptions: readonly ProductQueryWithQuery[],
   mix: SearchMix,
 ): QueryDescription[] {
-  const known = new Set(subscriptions.map(({ query }) => query.fingerprint));
   const missing = competitors
     .flatMap(competitorSearches)
-    .filter((search) => !known.has(queryFingerprint(search)));
+    .filter((search) => !subscriptions.some(({ query }) => isSameSearch(query, search)));
+  const kept = subscriptions.filter(
+    (subscription) => !missing.some((search) => replacesSearch(search, subscription)),
+  );
 
   return COMPETITOR_BUCKETS.flatMap((bucket) =>
-    missing
-      .filter(({ spec }) => spec.type === bucket)
-      .slice(0, roomIn(bucket, subscriptions, mix[bucket])),
+    missing.filter(({ spec }) => spec.type === bucket).slice(0, roomIn(bucket, kept, mix[bucket])),
   );
 }
 
@@ -178,11 +188,15 @@ async function proposeSearches(
       name: "search_plan",
       schema: SearchPlanSchema,
       messages: [
-        { role: "system", content: SYSTEM_MESSAGE },
+        {
+          role: "system",
+          content: hasTargets(product) ? `${SYSTEM_MESSAGE}\n\n${TARGETS_MESSAGE}` : SYSTEM_MESSAGE,
+        },
         {
           role: "user",
           content: JSON.stringify({
             profile: profileOf(product),
+            ...(hasTargets(product) && { targets: filledTargets(product) }),
             room: perSource(states, ({ room }) => room),
             existing_searches: perSource(states, ({ existing }) => existing),
             known_phrases: perSource(states, ({ known }) => known),
@@ -230,7 +244,7 @@ function usableSearches(
 export async function planSearches(
   product: Product,
   subscriptions: readonly ProductQueryWithQuery[],
-  mix: SearchMix = profileConstants.searchMix,
+  mix: SearchMix = searchMixOf(product, subscriptions),
 ): Promise<QueryDescription[]> {
   const competitors = planCompetitors(product, subscriptions, mix);
   const terms = distinctiveTerms(product);

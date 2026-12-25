@@ -32,6 +32,7 @@ export interface TregRequest<T> {
   item: number | string;
   route?: "flash";
   schema: z.ZodType<T>;
+  timeoutMs?: number;
 }
 
 export interface TregClient {
@@ -93,7 +94,7 @@ export function tregClient(
   return {
     isReplay: () => replayed,
     request: async (request) => {
-      const { endpoint, item, maxCostUsd, route, schema } = request;
+      const { endpoint, item, maxCostUsd, route, schema, timeoutMs = TIMEOUT_MS } = request;
       const call = { provider: "treg", operation: endpoint } as const;
       const maxCostMicros = Math.round(maxCostUsd * COST_MICROS_PER_USD);
       const answer = await sendVendorRequest({
@@ -108,7 +109,7 @@ export function tregClient(
           ...(route !== undefined && { "X-Treg-Route": route }),
         },
         maxCostMicros,
-        timeoutMs: TIMEOUT_MS,
+        timeoutMs,
       });
       const { reservation } = answer;
       replayed = answer.headers.get("X-Treg-Idempotent-Replay") === "true";

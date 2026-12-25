@@ -22,6 +22,7 @@ export interface RequestLineFields {
   paddleEventId?: string;
   paddleEventType?: string;
   organizationId?: string;
+  refusal?: string;
   userId?: string;
 }
 

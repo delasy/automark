@@ -26,6 +26,7 @@ type Ran = Partial<Record<EngineMessageType, UnpaidRun["kind"] | "paid">>;
 
 const { sources } = memorySource();
 const PAID: Ran = {
+  "customer.write": "paid",
   "digest.send": "paid",
   "events.plan": "paid",
   "lead.draft": "paid",
@@ -72,6 +73,7 @@ async function deliverEach(messages: readonly EngineMessage[]): Promise<Ran> {
   };
 
   await consumeEngineBatch(batchOf(...messages.map((job) => delivery(job.type, job))), {
+    "customer.write": load,
     "digest.send": load,
     "events.plan": load,
     "lead.draft": load,
@@ -95,6 +97,7 @@ async function jobsOf(product: Product): Promise<EngineMessage[]> {
 
   return [
     { type: "profile.build", productId },
+    { type: "customer.write", productId, startedAt: product.updatedAt.toISOString() },
     { type: "searches.extend", productId, round: 2, queryIds: [query.id] },
     { type: "events.plan", productId },
     { type: "query.poll", queryId: query.id },
@@ -176,9 +179,9 @@ describe("the gate in front of every engine job, on D1 (integration)", () => {
       NOTHING,
     ],
     [
-      "only the analysis while onboarding has not opened a preview",
+      "only the analysis and the ideal customer while onboarding has not opened a preview",
       async () => seedUnpaid({ onboardingStep: "address" }),
-      { ...NOTHING, "profile.build": "analysis" },
+      { ...NOTHING, "customer.write": "analysis", "profile.build": "analysis" },
     ],
   ])("runs %s", async (_case, seed, expected) => {
     const jobs = await jobsOf(await seed());

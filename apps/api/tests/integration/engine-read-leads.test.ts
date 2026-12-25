@@ -346,6 +346,24 @@ describe("list_leads on D1 (integration)", () => {
     });
   });
 
+  it("gives the hidden leads only when asked for them, and says why they are hidden", async () => {
+    const product = await seedReadySubscriber("acme");
+    await addSearch(product, "reddit");
+    const { id } = await seedLead(product, { lead: { status: "hidden" } });
+
+    const ready = await listLeads(product);
+    const hidden = await listLeads(product, { status: "hidden" });
+
+    expect(ready).toMatchObject({
+      status: "no_leads",
+      leads: [],
+      preparing: 0,
+      next_step: expect.stringContaining("nobody else was found"),
+    });
+    expect(idsOf(hidden)).toEqual([id]);
+    expect(hidden.next_step).toContain("do not match who they look for");
+  });
+
   it("offers a paused product no more to search for", async () => {
     const product = await seedReadySubscriber("acme");
     await addSearch(product, "reddit");
@@ -698,6 +716,7 @@ describe("get_lead on D1 (integration)", () => {
     { lead: READY, status: "found", step: /get_playbook.*\breply\b/ },
     { lead: { status: "ready" }, status: "found", step: /yourself.*get_templates.*no link/ },
     { lead: { ...READY, status: "won" }, status: "found", step: /nothing left to do/ },
+    { lead: { status: "hidden" }, status: "found", step: /does not match who they look for/ },
   ] as const)("answers $status with the next step $step", async ({ lead, status, step }) => {
     const product = await seedSubscriber("acme");
     const { id } = await seedLead(product, { lead });

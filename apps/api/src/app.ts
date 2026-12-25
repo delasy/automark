@@ -51,6 +51,8 @@ import {
   makeOrganizationPlanPendingCancelHandler,
   organizationBillingAddressUpdateRoute,
   organizationBillingGetRoute,
+  organizationCompaniesSearchHandler,
+  organizationCompaniesSearchRoute,
   organizationInvitesCreateHandler,
   organizationInvitesCreateRoute,
   organizationInvitesResendHandler,
@@ -92,8 +94,12 @@ import {
   organizationPlanPendingCancelRoute,
   organizationProductAnalysisHandler,
   organizationProductAnalysisRoute,
+  organizationProductCustomerHandler,
+  organizationProductCustomerRoute,
   organizationProductGetHandler,
   organizationProductGetRoute,
+  organizationProductKeywordSuggestionsHandler,
+  organizationProductKeywordSuggestionsRoute,
   organizationProductManualHandler,
   organizationProductManualRoute,
   organizationProductUpdateHandler,
@@ -283,7 +289,10 @@ export const app = baseApp
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
+  .openapi(organizationProductCustomerRoute, organizationProductCustomerHandler)
+  .openapi(organizationProductKeywordSuggestionsRoute, organizationProductKeywordSuggestionsHandler)
   .openapi(organizationProductManualRoute, organizationProductManualHandler)
+  .openapi(organizationCompaniesSearchRoute, organizationCompaniesSearchHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
   .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)

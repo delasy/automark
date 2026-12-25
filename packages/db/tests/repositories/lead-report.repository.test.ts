@@ -95,6 +95,7 @@ describe("LeadReportRepository.countOutcomes on D1", () => {
     await seedOrganization(d1.client, "t_none");
     await seedFound("l_1", { status: "won", sentChannel: "reply" });
     await seedFound("l_before", { status: "won", createdAt: new Date(SINCE.getTime() - 1) });
+    await seedFound("l_hidden", { status: "hidden" });
     await seedFound(
       "l_organization",
       { status: "won" },

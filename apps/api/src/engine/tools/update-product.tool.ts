@@ -3,6 +3,7 @@ import { productLimits } from "@huglead/shared/constants";
 import { visibleTextListSchema, visibleTextSchema } from "@huglead/shared/validators";
 import * as z from "zod";
 import { changeProduct, productAnswer, productIdSchema } from "../profile/organization-product.js";
+import { sendTargetingChange } from "../targeting/send-change.js";
 import { defineTool } from "./define-tool.js";
 
 export const updateProductTool = defineTool({
@@ -42,8 +43,8 @@ export const updateProductTool = defineTool({
   hints: { readOnly: false, destructive: true },
   requiresPlan: true,
   handler: async ({ organizationId }, input) =>
-    changeProduct(organizationId, input.product_id, async ({ id }) => {
-      const product = await repositories.product.update(id, {
+    changeProduct(organizationId, input.product_id, async (before) => {
+      const product = await repositories.product.update(before.id, {
         name: input.name,
         offer: input.offer,
         icp: input.ideal_customer,
@@ -51,6 +52,7 @@ export const updateProductTool = defineTool({
         painPoints: input.pain_points,
         exclusions: input.exclusions,
       });
+      await sendTargetingChange(before, product);
 
       return {
         ...(await productAnswer(product)),

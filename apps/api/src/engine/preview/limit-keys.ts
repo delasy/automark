@@ -1,5 +1,11 @@
+import { directoryHosts } from "@huglead/shared/constants";
+import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
-import { hostWithoutWww } from "../web-url.js";
+
+export interface PersonKeys {
+  email: string;
+  user: string;
+}
 
 const IPV6_GROUPS = 8;
 const IPV6_NETWORK_GROUPS = 4;
@@ -7,13 +13,6 @@ const MAPPED_IPV4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
 const IP_HOST = /^(?:\[.*\]|[\d.]+)$/;
 const GMAIL_DOMAINS: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com"]);
 const SECOND_LEVEL = /^(?:ac|co|com|edu|gob|gov|gouv|ltd|me|ne|net|nom|or|org|plc)\.[a-z]{2}$/;
-const DIRECTORY_HOSTS: ReadonlySet<string> = new Set([
-  "apps.apple.com",
-  "chromewebstore.google.com",
-  "github.com",
-  "gitlab.com",
-  "play.google.com",
-]);
 const SHARED_HOSTS: ReadonlySet<string> = new Set([
   "blogspot.com",
   "bubbleapps.io",
@@ -40,7 +39,7 @@ const SHARED_HOSTS: ReadonlySet<string> = new Set([
   "workers.dev",
 ]);
 
-function hashOf(value: string): string {
+export function hashOf(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
@@ -59,10 +58,14 @@ export function emailKey(email: string): string {
   );
 }
 
+export function personKeys({ email, id }: { email: string; id: string }): PersonKeys {
+  return { email: `email:${emailKey(email)}`, user: `user:${id}` };
+}
+
 export function websiteKey(website: string): string | null {
   const host = hostWithoutWww(new URL(website)).replace(/\.$/, "");
 
-  if (DIRECTORY_HOSTS.has(host)) {
+  if (directoryHosts.has(host)) {
     return null;
   }
 

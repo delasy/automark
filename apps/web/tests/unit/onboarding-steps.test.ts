@@ -2,6 +2,9 @@ import { onboardingSteps, type OnboardingStep } from "@huglead/shared/constants"
 import { describe, expect, it } from "vitest";
 import {
   currentOnboardingStep,
+  hasWrittenCustomer,
+  isReadingWebsite,
+  isWritingCustomer,
   onboardingHref,
   onboardingStepsOf,
   readOnboardingStep,
@@ -15,19 +18,46 @@ type Product = NonNullable<OnboardingFacts["product"]>;
 const DESCRIBED: Product = {
   campaignGoal: null,
   description: "Reminds late payers",
+  idealCustomer: "",
   industry: "Software",
   keyFeatures: ["Automatic reminders"],
+  keywordSuggestions: [],
   name: "Acme",
-  offer: "Chases invoices",
+  offer: "",
   onboardingStep: "website",
   status: "ready",
   tone: null,
 };
 const WITH_GOALS: Product = { ...DESCRIBED, campaignGoal: "meetings", tone: "direct" };
-const FINISHED: Product = { ...DESCRIBED, onboardingStep: null };
+const WRITTEN: Product = {
+  ...WITH_GOALS,
+  idealCustomer: "Owners of small firms",
+  keywordSuggestions: ["late payment"],
+  offer: "Chases invoices",
+};
+const AT_TITLES: Product = { ...WITH_GOALS, onboardingStep: "titles" };
+const READING_WEBSITE: Product = {
+  ...WITH_GOALS,
+  description: null,
+  industry: null,
+  keyFeatures: [],
+  status: "building",
+};
+const WRITING_CUSTOMER: Product = { ...WITH_GOALS, onboardingStep: "customer", status: "building" };
+const FINISHED: Product = { ...DESCRIBED, offer: "Chases invoices", onboardingStep: null };
+
+const TARGETING_STEPS = [
+  "titles",
+  "companies",
+  "exclusions",
+  "signals",
+  "keywords",
+  "competitors",
+  "review",
+] as const;
 
 function facts(product: Product | null, hasAddress = false): OnboardingFacts {
-  return { hasAddress, product };
+  return { fillsInCustomer: false, hasAddress, product };
 }
 
 function furthest(input: OnboardingFacts): OnboardingStep {
@@ -52,7 +82,7 @@ describe("currentOnboardingStep", () => {
   it.each<[string, OnboardingFacts, OnboardingStep]>([
     ["nothing", facts(null), "website"],
     ["only an address from the old onboarding", facts(null, true), "website"],
-    ["a running analysis", facts({ ...WITH_GOALS, status: "building" }, true), "website"],
+    ["a running analysis of the website", facts(READING_WEBSITE, true), "website"],
     ["an unfinished product without a step", facts({ ...FINISHED, offer: "" }), "website"],
     ["no name", facts({ ...WITH_GOALS, name: "" }), "profile"],
     ["no industry", facts({ ...WITH_GOALS, industry: null }), "profile"],
@@ -60,8 +90,13 @@ describe("currentOnboardingStep", () => {
     ["no key feature", facts({ ...WITH_GOALS, keyFeatures: [] }), "profile"],
     ["no goal", facts({ ...WITH_GOALS, campaignGoal: null }), "goals"],
     ["no tone", facts({ ...WITH_GOALS, tone: null }), "goals"],
-    ["no address", facts(WITH_GOALS), "address"],
-    ["everything", facts(WITH_GOALS, true), "payment"],
+    ["no ideal customer", facts(WITH_GOALS, true), "customer"],
+    ["an ideal customer being written", facts(WRITING_CUSTOMER, true), "customer"],
+    ["no offer", facts({ ...WRITTEN, offer: "" }, true), "customer"],
+    ["no keyword suggestions", facts({ ...WRITTEN, keywordSuggestions: [] }, true), "customer"],
+    ["no address", facts(WRITTEN), "address"],
+    ["no address after choosing by hand", facts(AT_TITLES), "address"],
+    ["everything", facts(WRITTEN, true), "payment"],
     ["a finished product", facts(FINISHED), "address"],
     ["a finished product and an address", facts(FINISHED, true), "payment"],
   ])("lets nobody past the first open step: %s", (_case, input, step) => {
@@ -76,18 +111,105 @@ describe("currentOnboardingStep", () => {
     expect(currentOnboardingStep(facts(FINISHED, true), null)).toBe("payment");
   });
 
-  it("never sends a finished product back to a step it does not have", () => {
-    expect(currentOnboardingStep(facts(FINISHED), "website")).toBe("address");
+  it.each(onboardingSteps.slice(0, onboardingSteps.indexOf("address")))(
+    "never sends a finished product back to the %s step, which it does not have",
+    (step) => {
+      expect(currentOnboardingStep(facts(FINISHED), step)).toBe("address");
+      expect(currentOnboardingStep(facts(FINISHED, true), step)).toBe("payment");
+    },
+  );
+
+  it("leaves everyone who was already paying where they were, also without an ideal customer", () => {
+    const atAddress = { ...WITH_GOALS, onboardingStep: "address" } as const;
+    const atPayment = { ...WITH_GOALS, onboardingStep: "payment" } as const;
+
+    expect(currentOnboardingStep(facts(atAddress), null)).toBe("address");
+    expect(currentOnboardingStep(facts(atPayment, true), null)).toBe("payment");
+    expect(currentOnboardingStep(facts(atPayment), null)).toBe("address");
+  });
+
+  it("goes on to the job titles once the ideal customer is written or chosen by hand", () => {
+    expect(currentOnboardingStep(facts(WRITING_CUSTOMER), "customer")).toBe("customer");
+    expect(
+      currentOnboardingStep(facts({ ...WRITTEN, onboardingStep: "customer" }), "customer"),
+    ).toBe("titles");
+    expect(currentOnboardingStep(facts(AT_TITLES), "customer")).toBe("titles");
+  });
+
+  it.each(TARGETING_STEPS)(
+    "opens the %s step again after a reload, and asks nothing of it",
+    (step) => {
+      const saved = facts({ ...WITH_GOALS, onboardingStep: step });
+
+      expect(currentOnboardingStep(saved, null)).toBe(step);
+      expect(currentOnboardingStep(saved, "payment")).toBe("address");
+    },
+  );
+});
+
+describe("the job that is running", () => {
+  it.each<[string, Product | null, boolean, boolean]>([
+    ["nothing yet", null, false, false],
+    ["nothing running", WITH_GOALS, false, false],
+    ["the website being read", READING_WEBSITE, true, false],
+    ["the website being read before the goals", { ...DESCRIBED, status: "building" }, true, false],
+    ["the website being read again", { ...WRITTEN, status: "building" }, true, false],
+    ["the ideal customer being written", WRITING_CUSTOMER, false, true],
+  ])("tells the two jobs apart: %s", (_case, product, isReading, isWriting) => {
+    expect(isReadingWebsite(product)).toBe(isReading);
+    expect(isWritingCustomer(product)).toBe(isWriting);
+  });
+});
+
+describe("hasWrittenCustomer", () => {
+  it.each<[string, Product | null, boolean]>([
+    ["nothing yet", null, false],
+    ["a person who fills it in alone", AT_TITLES, false],
+    ["a job that is still running", { ...WRITTEN, status: "building" }, false],
+    ["a written customer", WRITTEN, true],
+  ])("tells whether more keywords can be suggested: %s", (_case, product, isWritten) => {
+    expect(hasWrittenCustomer(product)).toBe(isWritten);
   });
 });
 
 describe("moving between the steps", () => {
   it("skips the address that is already saved, but goes back to it", () => {
     expect(stepAfter("website", facts(DESCRIBED))).toBe("profile");
-    expect(stepAfter("goals", facts(WITH_GOALS))).toBe("address");
-    expect(stepAfter("goals", facts(WITH_GOALS, true))).toBe("payment");
-    expect(stepAfter("payment", facts(WITH_GOALS, true))).toBe("payment");
-    expect(stepBefore("payment", WITH_GOALS)).toBe("address");
+    expect(stepAfter("review", facts(WRITTEN))).toBe("address");
+    expect(stepAfter("review", facts(WRITTEN, true))).toBe("payment");
+    expect(stepAfter("payment", facts(WRITTEN, true))).toBe("payment");
+    expect(stepBefore("payment", WRITTEN)).toBe("address");
+    expect(stepBefore("address", WRITTEN)).toBe("review");
+  });
+
+  it("goes through every choice in order, and back the same way", () => {
+    const [first, ...others] = TARGETING_STEPS;
+    let step: OnboardingStep = first;
+
+    for (const next of others) {
+      expect(stepAfter(step, facts(WRITTEN, true))).toBe(next);
+      expect(stepBefore(next, WRITTEN)).toBe(step);
+      step = next;
+    }
+  });
+
+  it("shows the loading screen only while there is no ideal customer, and never on the way back", () => {
+    expect(stepAfter("goals", facts(WITH_GOALS))).toBe("customer");
+    expect(stepAfter("goals", facts(WRITTEN))).toBe("titles");
+    expect(stepAfter("customer", facts(WRITTEN))).toBe("titles");
+    expect(stepBefore("titles", WRITTEN)).toBe("goals");
+    expect(stepBefore("customer", WRITING_CUSTOMER)).toBe("goals");
+  });
+
+  it("asks nobody again who fills in the ideal customer without help", () => {
+    const atGoals = { ...facts(WITH_GOALS), fillsInCustomer: true };
+
+    expect(stepAfter("goals", atGoals)).toBe("titles");
+    expect(currentOnboardingStep(atGoals, "customer")).toBe("titles");
+    expect(currentOnboardingStep(atGoals, "exclusions")).toBe("exclusions");
+    expect(currentOnboardingStep({ ...facts(null), fillsInCustomer: true }, "customer")).toBe(
+      "website",
+    );
   });
 
   it("has nothing before the first step", () => {

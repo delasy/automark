@@ -1,16 +1,15 @@
 import type { Product } from "@huglead/db";
 import { productLimits, time } from "@huglead/shared/constants";
-import { xOwnPages } from "@huglead/shared/utils";
+import { hostWithoutWww, publicHostName, xOwnPages } from "@huglead/shared/utils";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
-import { assertPublicUrl } from "../../lib/web/ssrf.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
-import { hostWithoutWww, parseWebUrl } from "../web-url.js";
+import { parseWebUrl } from "../web-url.js";
 import { profileConstants } from "./constants.js";
 import { cleanProfileText } from "./profile-text.js";
 
@@ -123,15 +122,18 @@ export async function lookUpOwnPages(
 }
 
 export function publicCompetitorDomain(website: string): string | null {
-  const domain = competitorDomain(website);
-  return domain !== null && assertPublicUrl(`https://${domain}`).ok ? domain : null;
+  return publicHostName(competitorDomain(website) ?? "");
 }
 
 export function hasSameWords(left: string, right: string): boolean {
   return textTerms(left).join(" ") === textTerms(right).join(" ");
 }
 
-export async function lookUpCompanyDomain(name: string, productId: string): Promise<string | null> {
+export async function lookUpCompanyDomain(
+  name: string,
+  productId: string,
+  isSameName = hasSameWords,
+): Promise<string | null> {
   if (name.length < BRAND_NAME_MIN_LENGTH || name.length > BRAND_NAME_MAX_LENGTH) {
     return null;
   }
@@ -139,9 +141,7 @@ export async function lookUpCompanyDomain(name: string, productId: string): Prom
   try {
     const brand = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
 
-    return hasSameWords(brand?.name ?? "", name)
-      ? publicCompetitorDomain(brand?.domain ?? "")
-      : null;
+    return isSameName(brand?.name ?? "", name) ? publicCompetitorDomain(brand?.domain ?? "") : null;
   } catch (err) {
     if (!isUnknownBrand(err)) {
       reportError(err, { extra: { phase: "signal_company", productId } });
@@ -173,6 +173,17 @@ function usableCompetitors(
   );
 }
 
+function withUnsharedPage(
+  competitor: Competitor,
+  index: number,
+  competitors: readonly Competitor[],
+): Competitor {
+  const { linkedinUrl } = competitor;
+  const first = competitors.findIndex((other) => other.linkedinUrl === linkedinUrl);
+
+  return first === index ? competitor : { ...competitor, linkedinUrl: null };
+}
+
 export async function lookUpCompetitors(
   proposed: readonly ProposedCompetitor[],
   { id: productId, url }: Pick<Product, "id" | "url">,
@@ -186,5 +197,5 @@ export async function lookUpCompetitors(
     }),
   );
 
-  return competitors.flat();
+  return competitors.flat().map(withUnsharedPage);
 }

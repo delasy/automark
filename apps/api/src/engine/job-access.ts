@@ -24,18 +24,20 @@ function leadSearchAccess(access: ProductAccess | null, endsAfter: Date): JobAcc
   return run ?? "none";
 }
 
-async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
-  const access = await repositories.engineAccess.ofProduct(productId);
-
+function analysisAccess(access: ProductAccess | null): JobAccess {
   if (access === null || access.isPaying) {
     return access === null ? "none" : "paid";
   }
 
-  const { hasNeverPaid, isOnboarding, updatedAt: since } = access;
-  const analysis: JobAccess =
-    hasNeverPaid && isOnboarding ? { kind: "analysis", productId, since } : "none";
+  const { hasNeverPaid, isOnboarding, productId, updatedAt: since } = access;
+  return hasNeverPaid && isOnboarding ? { kind: "analysis", productId, since } : "none";
+}
 
-  return previewRun(access, now) ?? analysis;
+async function buildAccess(productId: string, now: Date): Promise<JobAccess> {
+  const access = await repositories.engineAccess.ofProduct(productId);
+  const preview = access === null ? null : previewRun(access, now);
+
+  return preview ?? analysisAccess(access);
 }
 
 async function unpaidPollAccess(run: UnpaidRun, queryId: string): Promise<JobAccess> {
@@ -68,6 +70,8 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
   switch (message.type) {
     case "profile.build":
       return buildAccess(message.productId, now);
+    case "customer.write":
+      return analysisAccess(await engineAccess.ofProduct(message.productId));
     case "query.poll":
     case "query.collect":
       return pollAccess(message.queryId, now);
@@ -83,6 +87,7 @@ async function accessOf(message: EngineMessage, now: Date): Promise<JobAccess> {
       return paidOnly(await engineAccess.ofLead(message.leadId));
     case "searches.extend":
     case "events.plan":
+    case "targeting.apply":
       return paidOnly(await engineAccess.ofProduct(message.productId));
     case "digest.send":
       return "paid";
@@ -104,15 +109,15 @@ export async function dropJob(message: EngineMessage, now: Date = new Date()): P
 export async function runWithAccess(
   message: EngineMessage,
   work: () => Promise<void>,
-): Promise<void> {
+): Promise<boolean> {
   const now = new Date();
   const access = await accessOf(message, now);
 
   if (access === "none") {
     await dropJob(message, now);
-  } else if (access === "paid") {
-    await work();
-  } else {
-    await inUnpaidRun(access, work);
+    return false;
   }
+
+  await (access === "paid" ? work() : inUnpaidRun(access, work));
+  return true;
 }

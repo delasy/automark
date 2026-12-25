@@ -17,6 +17,7 @@ import { planSearches } from "../../src/engine/profile/plan-searches.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import { hasTargets } from "../../src/engine/targeting/targets.js";
 import { env } from "../../src/env.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery } from "../helpers/engine-batch.js";
@@ -38,7 +39,9 @@ const { wrong_industry, wrong_location, wrong_role } = RejectionCode;
 const BOTH_CONSULTANTS = ["Pricing consultant", "Consultant at Ternfold"];
 const UNREASONED = { status: "rejected", rejectionCode: null } as const;
 
-const labelledPosts = labelledBatches.flatMap(({ posts }) => posts);
+const labelledPosts = labelledBatches
+  .filter((batch) => !hasTargets(batch.product))
+  .flatMap(({ posts }) => posts);
 const labels = new Map(labelledPosts.map(({ label, signal }) => [signal.text, label]));
 const labelledSignals = labelledPosts.map(
   ({ daysOld, signal: { authorHeadline, companyName, id, kind, text } }) =>
@@ -297,6 +300,20 @@ describe("learning from rejected leads on D1 (integration)", () => {
     await expect(gradeOne({ authorProfileUrl: profileUrl })).resolves.toMatchObject({ score: 86 });
   });
 
+  it.each([
+    ["US", "United States"],
+    ["GB", "United Kingdom"],
+  ])("counts %s in an older row and %s in a newer one as one place", async (code, name) => {
+    await rejectAll(wrong_location, [
+      { person: { location: `Porto, ${code}` } },
+      { person: { location: `Lisbon, ${name}` } },
+    ]);
+    const profileUrl = linkedInProfile();
+    await prisma.person.create({ data: { profileUrl, location: `Braga, ${name}` } });
+
+    await expect(gradeOne({ authorProfileUrl: profileUrl })).resolves.toMatchObject({ score: 78 });
+  });
+
   it("goes by where a person lives, and by the company's place only when that is unknown", async () => {
     const [{ id: abroad }, { id: home }] = [
       await seedCompany("tern.example", { country: "United States" }),
@@ -381,6 +398,57 @@ describe("learning from rejected leads on D1 (integration)", () => {
     await arrange();
 
     await expect(gradeOne({ authorHeadline: "Consultant" })).resolves.toMatchObject({ score: 86 });
+  });
+
+  it("learns nothing from an industry or a place that a target means in other words", async () => {
+    await changeProfile(product, { targetIndustries: ["Healthcare"], targetLocations: ["Europe"] });
+    const companies = [
+      await seedCompany("tern.example", { industry: "Hospitals" }),
+      await seedCompany("wren.example", { industry: "Hospitals" }),
+      await seedCompany("lark.example", { industry: "Restaurants" }),
+      await seedCompany("crane.example", { industry: "Restaurants" }),
+    ];
+
+    for (const { id: companyId } of companies) {
+      await rejectAll(wrong_industry, [{ person: { companyId } }]);
+    }
+
+    await rejectAll(wrong_location, [
+      { person: { location: "Porto, Portugal" } },
+      { person: { location: "Lisbon, Portugal" } },
+      { person: { location: "Osaka, Japan" } },
+      { person: { location: "Kyoto, Japan" } },
+    ]);
+    const scoreOf = async (person: Prisma.PersonUncheckedCreateWithoutLeadsInput) => {
+      await prisma.person.create({ data: person });
+      return (await gradeOne({ authorProfileUrl: person.profileUrl })).score;
+    };
+    const [hospital, , restaurant] = companies.map(({ id }) => id);
+
+    await expect(scoreOf({ profileUrl: linkedInProfile(), companyId: hospital })).resolves.toBe(86);
+    await expect(scoreOf({ profileUrl: linkedInProfile(), companyId: restaurant })).resolves.toBe(
+      78,
+    );
+    await expect(
+      scoreOf({ profileUrl: linkedInProfile(), location: "Braga, Portugal" }),
+    ).resolves.toBe(86);
+    await expect(scoreOf({ profileUrl: linkedInProfile(), location: "Nara, Japan" })).resolves.toBe(
+      78,
+    );
+  });
+
+  it("counts a hidden lead neither as rejected nor as accepted", async () => {
+    const hidden: LeadSeed = { ...withRole("Consultant"), lead: { status: "hidden" } };
+
+    for (const seed of [hidden, hidden, hidden, rejectedAs(wrong_role, withRole("Consultant"))]) {
+      await seedLead(product, seed);
+    }
+
+    const once = await gradeOne({ authorHeadline: "Consultant" });
+    await rejectAll(wrong_role, [withRole("Consultant at Ternfold")]);
+    const twice = await gradeOne({ authorHeadline: "Consultant" });
+
+    expect([once.score, twice.score]).toEqual([86, 78]);
   });
 
   it("learns nothing from a title that lists many jobs or an address with many places", async () => {
@@ -498,6 +566,39 @@ describe("what rejected leads tell the models on D1 (integration)", () => {
     expect(JSON.stringify([requests[0]?.user, planned])).not.toMatch(
       /ignore|answer 100|evil|忽略/i,
     );
+  });
+
+  it("asks the models exactly the same with and without hidden leads", async () => {
+    const grade = { queryId: query.id };
+    await prisma.signalQuery.updateMany({ data: { lastRunAt: NOW } });
+    await rejectAll(
+      wrong_role,
+      BOTH_CONSULTANTS.map((role) => ({ ...withRole(role), grade })),
+    );
+    await seedLead(product, { ...withRole("Founder"), grade, lead: { status: "contacted" } });
+    const text = "Which tool reminds late payers?";
+    const ask = async () => {
+      await prisma.signalGrade.updateMany({ data: { gradedAt: NOW } });
+      const requests = answerGrades();
+      await gradeAll([newSignal(randomUUID(), { postedAt: NOW, text })]);
+      return requests.map(({ system, user }) => ({ system, user }));
+    };
+    const graded = await ask();
+    const planned = await plannerInput(product);
+
+    for (const [index, role] of ["Consultant", "Coach", "Nurse"].entries()) {
+      await seedLead(product, {
+        ...withRole(role),
+        grade,
+        lead: { status: "hidden" },
+        signal: { authorHeadline: role, text: `Hidden post ${String(index)}` },
+      });
+    }
+
+    await expect(plannerInput(product)).resolves.toEqual(planned);
+    await expect(ask()).resolves.toEqual(graded);
+    expect(graded).toHaveLength(1);
+    expect(planned).toHaveProperty("turned_down_for");
   });
 
   it("tells the planner how many leads of a search were turned down, for its own organization only", async () => {

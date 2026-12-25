@@ -1,6 +1,7 @@
 import { RejectionCode, SignalKind } from "@huglead/db";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as z from "zod";
 import {
   type GraderSignal,
   gradeSignals,
@@ -10,6 +11,7 @@ import type { ProviderUsageInput } from "../../../../src/engine/usage.js";
 import { env } from "../../../../src/env.js";
 import { installFetchRoutes } from "../../../helpers/fetch-routes.js";
 import { answerGrades, gradeFor } from "../../../helpers/grader.js";
+import { NO_TARGETS } from "../../../helpers/targets.js";
 
 const signal: GraderSignal = {
   id: "signal-1",
@@ -40,6 +42,7 @@ const batch: GradingBatch = {
     competitors: [{ name: "Orbit", domain: "orbit.example", linkedinUrl: null, xHandle: null }],
     painPoints: ["Lost notes"],
     exclusions: ["Students"],
+    ...NO_TARGETS,
   },
   accepted: [{ headline: "Founder", text: "x".repeat(501) }],
   rejected: ["A student"],
@@ -180,6 +183,61 @@ describe("gradeSignals", () => {
     expect(without?.user).not.toHaveProperty("turnedDownFor");
     expect(withReason?.user).toEqual({ ...without?.user, turnedDownFor });
     expect(withReason?.system).toBe(without?.system);
+  });
+
+  it("tells the model whom the founder looks for, with only the lists that are filled", async () => {
+    const requests = answerGrades();
+    const newRole: GraderSignal = { ...signal, kind: "job_change" };
+    const targeted = {
+      ...batch.product,
+      targetCompanySizes: ["51-200"],
+      targetLocations: ["Europe", "Canada"],
+      targetTitles: ["Head of Sales"],
+    };
+
+    await grade([newRole]);
+    await grade([newRole], targeted);
+
+    const [without, withTargets] = requests;
+    const added = withTargets?.system
+      .split("\n\n")
+      .filter((paragraph) => !without?.system.split("\n\n").includes(paragraph));
+    const { targets, ...product } = z.looseObject({}).parse(withTargets?.user.product);
+    expect(targets).toEqual({
+      titles: ["Head of Sales"],
+      locations: ["Europe", "Canada"],
+      company_sizes: ["51-200"],
+    });
+    expect({ ...withTargets?.user, product }).toEqual(without?.user);
+    expect(added).toHaveLength(1);
+    expect(added?.[0]).toMatch(/^product\.targets is whom the founder looks for/);
+    expect(without?.system).not.toContain("targets");
+  });
+
+  it("asks exactly the same without targets, whatever else the product says", async () => {
+    const text = fc.string({ maxLength: 40 });
+
+    await fc.assert(
+      fc.asyncProperty(
+        fc.record({ exclusions: fc.array(text), icp: text, painPoints: fc.array(text) }),
+        async (profile) => {
+          const requests = answerGrades();
+
+          await grade([signal], { ...batch.product, ...profile });
+
+          expect(requests[0]?.system).not.toContain("targets");
+          expect(requests[0]?.user.product).toEqual({
+            name: "Nova Desk",
+            url: "https://novadesk.example",
+            description: null,
+            offer: "Free for small teams",
+            competitors: ["Orbit"],
+            ...profile,
+          });
+        },
+      ),
+      { numRuns: 25 },
+    );
   });
 
   it("explains every kind of signal to the model", async () => {

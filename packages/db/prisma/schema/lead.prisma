@@ -43,6 +43,7 @@ enum LeadStatus {
   meeting
   won
   rejected
+  hidden
 
   @@map("lead_status")
 }

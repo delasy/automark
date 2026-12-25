@@ -6,7 +6,16 @@ export const MAX_SIGNALS_PER_GRADE = 20;
 const IdSchema = z.string().min(1);
 
 const CurrentMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("profile.build"), productId: IdSchema }),
+  z.object({
+    type: z.literal("profile.build"),
+    productId: IdSchema,
+    startedAt: z.iso.datetime().optional(),
+  }),
+  z.object({
+    type: z.literal("customer.write"),
+    productId: IdSchema,
+    startedAt: z.iso.datetime(),
+  }),
   z.object({
     type: z.literal("searches.extend"),
     productId: IdSchema,
@@ -14,6 +23,16 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     queryIds: z.array(IdSchema).min(1),
   }),
   z.object({ type: z.literal("events.plan"), productId: IdSchema }),
+  z.object({
+    type: z.literal("targeting.apply"),
+    productId: IdSchema,
+    changedAt: z.iso.datetime(),
+    addedCompetitors: z.array(z.string()),
+    addedKeywords: z.array(z.string()),
+    haveTargetsChanged: z.boolean(),
+    removedCompetitors: z.array(z.string()),
+    removedKeywords: z.array(z.string()),
+  }),
   z.object({ type: z.literal("query.poll"), queryId: IdSchema }),
   z.object({ type: z.literal("query.collect"), queryId: IdSchema, externalRunId: IdSchema }),
   z.object({
@@ -21,7 +40,11 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     productId: IdSchema,
     signalIds: z.array(IdSchema).min(1).max(MAX_SIGNALS_PER_GRADE),
   }),
-  z.object({ type: z.literal("lead.enrich"), leadId: IdSchema }),
+  z.object({
+    type: z.literal("lead.enrich"),
+    leadId: IdSchema,
+    companyWaits: z.int().nonnegative().optional(),
+  }),
   z.object({ type: z.literal("lead.draft"), leadId: IdSchema }),
   z.object({ type: z.literal("rejection.changed"), leadId: IdSchema }),
   z.object({ type: z.literal("digest.send"), organizationId: IdSchema }),

@@ -1,5 +1,6 @@
 import {
   type Company,
+  foundLeadStatuses,
   type LeadStatus,
   LeadStatus as leadStatuses,
   type LeadWithContext,
@@ -33,7 +34,6 @@ import { parseWebUrl } from "../engine/web-url.js";
 
 const PAGE_SIZE = 25;
 const SIGNAL_TEXT_MAX_LENGTH = 2000;
-const SHOWN_BY_DEFAULT = Object.values(leadStatuses).filter((status) => status !== "rejected");
 
 interface LeadListInput {
   organizationId: string;
@@ -237,7 +237,7 @@ export class LeadService {
       limit: PAGE_SIZE,
       organizationId,
       skip: (shownPage - 1) * PAGE_SIZE,
-      statuses: status === null ? SHOWN_BY_DEFAULT : [status],
+      statuses: status === null ? foundLeadStatuses : [status],
     });
     const [grades, companies] = await Promise.all([
       repositories.signalGrade.listByLeadIds(leads.map(({ id }) => id)),

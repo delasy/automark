@@ -1,23 +1,19 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import {
-  type ProductAnalysisDto,
-  ProductAnalysisResponseSchema,
-  toProductDto,
-} from "@huglead/shared/dtos";
+import { ProductAnalysisResponseSchema } from "@huglead/shared/dtos";
 import { StartAnalysisBodySchema } from "@huglead/shared/validators";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { clientIp, userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireOrganizationOwner } from "../middlewares/organization.middleware.js";
 import { previewService } from "../services/index.js";
-import type { AnalysisOutcome } from "../services/preview.service.js";
 import {
   invalidRequestResponse,
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationOwnerOnlyResponse,
+  toProductAnalysisDto,
 } from "./organization-route-common.js";
 
 export const organizationProductAnalysisRoute = createRoute({
@@ -42,12 +38,6 @@ export const organizationProductAnalysisRoute = createRoute({
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
   },
 });
-
-function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
-  return outcome.status === "started"
-    ? { status: outcome.status, product: toProductDto(outcome.product) }
-    : outcome;
-}
 
 export const organizationProductAnalysisHandler: RouteHandler<
   typeof organizationProductAnalysisRoute,

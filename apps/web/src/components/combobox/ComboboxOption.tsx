@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 interface ComboboxOptionProps {
   children: ReactNode;
   highlighted: boolean;
+  id: string;
   onHighlight: () => void;
   onSelect: () => void;
   selected: boolean;
@@ -15,12 +16,16 @@ interface ComboboxOptionProps {
 export function ComboboxOption({
   children,
   highlighted,
+  id,
   onHighlight,
   onSelect,
   selected,
 }: Readonly<ComboboxOptionProps>) {
   return (
-    <li className="[contain-intrinsic-size:auto_2.25rem] [content-visibility:auto]">
+    <li
+      className="[contain-intrinsic-size:auto_2.25rem] [content-visibility:auto]"
+      role="presentation"
+    >
       <button
         aria-selected={selected}
         className={cn(
@@ -30,9 +35,11 @@ export function ComboboxOption({
           highlighted ? "bg-bg-popover-hover" : null,
           selected ? "bg-accent-wash font-medium" : null,
         )}
+        id={id}
         onClick={onSelect}
-        onMouseEnter={onHighlight}
+        onMouseMove={onHighlight}
         role="option"
+        tabIndex={-1}
         type="button"
       >
         {children}

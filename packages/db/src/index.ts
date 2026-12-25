@@ -26,6 +26,7 @@ export {
   BillingInterval,
   BuyingEvent,
   CampaignGoal,
+  foundLeadStatuses,
   LeadEventType,
   LeadStatus,
   MessageChannel,

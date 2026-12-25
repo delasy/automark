@@ -8,6 +8,7 @@ import {
 } from "../lib/error-reporting.js";
 import { jobHandlers, type JobHandlers } from "./handlers.js";
 import { dropJob, runWithAccess } from "./job-access.js";
+import { jobIds, logJob } from "./job-log.js";
 import {
   type EngineMessage,
   type EngineMessageOf,
@@ -33,15 +34,15 @@ async function runJob<T extends EngineMessageType>(
   type: T,
   message: EngineMessageOf<T>,
   handlers: JobHandlers,
-): Promise<void> {
+): Promise<boolean> {
   const loadHandler = handlers[type];
 
   if (loadHandler === undefined) {
     reportMessage("Engine job dropped: no handler for its type", "warning", { extra: { type } });
-    return;
+    return false;
   }
 
-  await runWithAccess(message, async () => {
+  return runWithAccess(message, async () => {
     const handler = await loadHandler();
     await handler(message);
   });
@@ -79,18 +80,23 @@ async function consumeMessage(
     return;
   }
 
-  const { type } = parsed.data;
+  const { data: job } = parsed;
+  const { type } = job;
+  const run = { attempt: message.attempts, job, startedAt: performance.now() };
   scope.setTag("job", type);
 
   try {
-    await runJob(type, parsed.data, handlers);
+    const hasRun = await runJob(type, job, handlers);
+    logJob(run, hasRun ? "done" : "dropped");
   } catch (err) {
     if (err instanceof BudgetRefusedError) {
-      await settleRefusal(message, parsed.data, err);
+      logJob(run, "refused", err);
+      await settleRefusal(message, job, err);
       return;
     }
 
-    reportError(err, { extra: { type, attempt: message.attempts } });
+    logJob(run, "failed", err);
+    reportError(err, { extra: { type, attempt: message.attempts, ...jobIds(job) } });
 
     if (!(err instanceof VendorError) || err.retryable) {
       message.retry({ delaySeconds: retryDelaySeconds(err, message.attempts) });

@@ -22,6 +22,7 @@ const stringListColumns = [
   "targetCompanyTypes",
   "targetCompanySizes",
   "keywords",
+  "keywordSuggestions",
 ] as const;
 
 type StringListColumn = (typeof stringListColumns)[number];
@@ -71,6 +72,7 @@ function toProduct(row: ProductRow): Product {
     targetCompanyTypes: decodeListColumn("targetCompanyTypes", row.targetCompanyTypes),
     targetCompanySizes: decodeListColumn("targetCompanySizes", row.targetCompanySizes),
     keywords: decodeListColumn("keywords", row.keywords),
+    keywordSuggestions: decodeListColumn("keywordSuggestions", row.keywordSuggestions),
     ownAccounts: decodeOwnAccounts(row.ownAccounts),
     trackedEvents: decodeJsonColumn(
       "product.trackedEvents",
@@ -246,5 +248,18 @@ export class ProductRepository {
     });
 
     return row === undefined ? null : toProduct(row);
+  }
+
+  public async saveProgress(
+    { id, updatedAt }: Pick<Product, "id" | "updatedAt">,
+    data: ProductUpdate,
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const rows = await tx.product.updateManyAndReturn({
+      where: { id, updatedAt },
+      data: { ...toUpdateData(data), updatedAt },
+    });
+
+    return rows.length > 0;
   }
 }

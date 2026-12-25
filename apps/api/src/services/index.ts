@@ -1,5 +1,7 @@
 import { paddleProvider } from "../lib/payments/paddle-provider.js";
+import { CompanySearchService } from "./company-search.service.js";
 import { emailService } from "./email.service.js";
+import { KeywordIdeasService } from "./keyword-ideas.service.js";
 import { LeadService } from "./lead.service.js";
 import { OrganizationBillingService } from "./organization-billing.service.js";
 import { OrganizationLogoService } from "./organization-logo.service.js";
@@ -14,6 +16,14 @@ import { PreviewService } from "./preview.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
+export const companySearchService = new CompanySearchService({
+  searchCompanies: async (query, productId) =>
+    (await import("../engine/profile/company-search.js")).searchCompanies(query, productId),
+});
+export const keywordIdeasService = new KeywordIdeasService({
+  writeKeywordIdeas: async (product) =>
+    (await import("../engine/profile/write-customer.js")).writeKeywordIdeas(product),
+});
 export const leadService = new LeadService();
 export const previewService = new PreviewService();
 export const organizationBillingService = new OrganizationBillingService();

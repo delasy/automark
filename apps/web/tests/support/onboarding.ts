@@ -17,6 +17,22 @@ export function goalsHeading(page: Page): Locator {
   return page.getByRole("heading", { name: "Goals", exact: true });
 }
 
+export function titlesHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Who buys from you?", exact: true });
+}
+
+export function companiesHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Which companies fit?", exact: true });
+}
+
+export function competitorsHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Who are your competitors?", exact: true });
+}
+
+export function reviewHeading(page: Page): Locator {
+  return page.getByRole("heading", { name: "Check who we'll look for", exact: true });
+}
+
 export async function continueOnboarding(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
@@ -44,6 +60,39 @@ export async function chooseGoals(page: Page): Promise<void> {
   await page.getByRole("radio", { name: "Book calls or demos", exact: true }).click();
   await page.getByRole("radio", { name: "Direct", exact: true }).click();
   await continueOnboarding(page);
+}
+
+export async function openTitlesYourself(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Fill it in yourself", exact: true }).click();
+  await expect(titlesHeading(page)).toBeVisible();
+}
+
+export async function confirmReview(page: Page): Promise<void> {
+  await expect(reviewHeading(page)).toBeVisible();
+  await page.getByRole("button", { name: "Confirm and continue", exact: true }).click();
+}
+
+export async function continueFromTitles(page: Page): Promise<void> {
+  const named = (name: string) => page.getByRole("heading", { name, exact: true });
+
+  for (const heading of [
+    titlesHeading(page),
+    companiesHeading(page),
+    named("Who should we skip?"),
+    named("What should we watch for?"),
+    named("What do your buyers talk about?"),
+    competitorsHeading(page),
+  ]) {
+    await expect(heading).toBeVisible();
+    await continueOnboarding(page);
+  }
+
+  await confirmReview(page);
+}
+
+export async function fillInCustomerYourself(page: Page): Promise<void> {
+  await openTitlesYourself(page);
+  await continueFromTitles(page);
 }
 
 export async function expectOnboardingStep(

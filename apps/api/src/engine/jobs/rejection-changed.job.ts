@@ -5,7 +5,7 @@ import { decidedLeadsOf, learnFrom, type RejectionLessons } from "../grading/rej
 import { fitLossesOf, LIKE_REJECTED, weighAgain, weighLead } from "../grading/weigh-grades.js";
 import type { EngineMessageOf } from "../messages.js";
 import { profileConstants } from "../profile/constants.js";
-import { liveOf, roomIn } from "../profile/searches.js";
+import { liveOf, roomIn, searchMixOf } from "../profile/searches.js";
 import { wasDroppedForRejections } from "../rejected-searches.js";
 import { subscribeProduct } from "../subscriptions.js";
 
@@ -13,7 +13,7 @@ const {
   rejectedSearches: { minRejected },
   rejectionLessons: { regradesPerUndo },
 } = engineConstants;
-const { searchMix, trackingLimits } = profileConstants;
+const { trackingLimits } = profileConstants;
 
 async function raiseScores(
   { id: productId }: Product,
@@ -80,7 +80,8 @@ async function bringBackSearch(
       [createdAt, subscribedAt].some((addedAt) => addedAt.getTime() === droppedAt.getTime()),
   );
   const idle = replacements.find(({ leadCount }) => leadCount === 0);
-  const limits = replacements.length === 0 ? { ...searchMix, ...trackingLimits } : searchMix;
+  const mix = searchMixOf(product, subscriptions);
+  const limits = replacements.length === 0 ? { ...mix, ...trackingLimits } : mix;
 
   if (idle === undefined && roomIn(query.source, subscriptions, limits[query.source]) === 0) {
     return;
