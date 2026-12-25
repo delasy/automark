@@ -18,7 +18,7 @@ const NOTHING = {
 };
 
 async function getReport({ organizationId }: Subscriber, input: object = {}): Promise<ToolResult> {
-  return getReportTool.call({ organizationId, userId: "user-1" }, input);
+  return getReportTool.call({ organizationId, role: "owner", userId: "user-1" }, input);
 }
 
 async function seedQuery(source: SignalSource, spec: object): Promise<string> {

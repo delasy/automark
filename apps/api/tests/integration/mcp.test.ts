@@ -63,6 +63,7 @@ type ToolName = (typeof TOOLS)[number]["name"];
 const TOOL_NAMES: readonly ToolName[] = TOOLS.map(({ name }) => name);
 
 const PROBE = {
+  action: null,
   title: "Probe",
   description: "A tool of another feature.",
   hints: { readOnly: true, destructive: false },

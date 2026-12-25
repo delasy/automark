@@ -6,7 +6,7 @@ import * as z from "zod";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requirePaidOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -44,7 +44,7 @@ export const organizationLeadsListHandler: RouteHandler<
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
   const { page, status = null } = c.req.valid("query");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  await requirePaidOrganizationActionOf("readLeads", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await leadService.list({ organizationId, page, status }) },

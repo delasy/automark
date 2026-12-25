@@ -21,6 +21,7 @@ import {
 import {
   seedToolWorkspace,
   toolInputs,
+  type ToolName,
   type ToolWorkspace,
   workspaceRows,
 } from "../helpers/tool-workspace.js";
@@ -28,8 +29,6 @@ import {
 vi.mock("node:dns/promises", () => ({
   lookup: async (): Promise<LookupAddress[]> => [{ address: "203.0.113.10", family: 4 }],
 }));
-
-type ToolName = keyof ReturnType<typeof toolInputs>;
 
 interface OwnedWorkspace extends ToolWorkspace {
   organizationId: string;
@@ -397,6 +396,32 @@ describe("a person with two organizations (integration)", () => {
 
     await endPlan(ledgerly);
     await expect(answer("get_playbook", topic)).resolves.toMatchObject({ plan: "none" });
+  });
+
+  it("sends the person to the checkout of the organization they own when neither has a plan", async () => {
+    await endPlan(acme);
+    await endPlan(ledgerly);
+
+    for (const [own, joined] of [
+      [acme, ledgerly],
+      [ledgerly, acme],
+    ] as const) {
+      const memberships = [
+        { organizationId: own.organizationId, role: "owner" },
+        { organizationId: joined.organizationId, role: "member" },
+      ] as const;
+
+      for (const { organizationId, role } of memberships) {
+        await prisma.organizationMember.updateMany({
+          where: { organizationId, userId: person.id },
+          data: { role },
+        });
+      }
+
+      await expect(answer("get_playbook", { topic: "reply" })).resolves.toMatchObject({
+        checkout_url: `${env.APP_URL}${routes.onboardingOrganization(own.organizationId)}`,
+      });
+    }
   });
 
   it("refuses an input the tool does not take before it looks for its leads", async () => {

@@ -73,3 +73,5 @@ export function toolInputs({ leadId, phrase, product, spellings }: ToolWorkspace
     get_playbook: { topic: "reply" },
   } satisfies Record<string, Record<string, unknown>>;
 }
+
+export type ToolName = keyof ReturnType<typeof toolInputs>;

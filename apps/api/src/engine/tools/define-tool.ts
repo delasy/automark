@@ -1,7 +1,14 @@
+import type { OrganizationRole } from "@huglead/db";
 import * as z from "zod";
+import {
+  leastRoleFor,
+  mayDo,
+  type OrganizationAction,
+} from "../../services/organization-actions.js";
 
 export interface ToolOrganization {
   organizationId: string;
+  role: OrganizationRole;
   userId: string;
 }
 
@@ -24,7 +31,12 @@ const NAMED_ORGANIZATION = {
     ),
 };
 
+const FOR_ADMINS = "Only an owner or admin of the organization can use it.";
+const ADMIN_NEEDED =
+  "Nothing was done, because this needs an owner or admin of the organization, and this account is only a member of it. Do not try again. Tell the founder that an owner or admin has to do it, or has to make this account an admin in Huglead's settings, under Members.";
+
 export interface ToolDefinition<TInput extends z.ZodObject> {
+  action: OrganizationAction | null;
   name: string;
   title: string;
   description: string;
@@ -38,7 +50,7 @@ export interface Tool extends Omit<ToolDefinition<z.ZodObject>, "handler"> {
   call: (organization: ToolOrganization, input: unknown) => Promise<ToolResult>;
 }
 
-type ToolErrorCode = "invalid_input" | "not_found";
+type ToolErrorCode = "invalid_input" | "not_allowed" | "not_found";
 
 export class ToolError extends Error {
   public readonly code: ToolErrorCode;
@@ -63,14 +75,26 @@ export function parseToolInput<TInput extends z.ZodObject>(
   return parsed.data;
 }
 
+function assertMayUse(action: OrganizationAction | null, role: OrganizationRole): void {
+  if (action !== null && !mayDo(action, role)) {
+    throw new ToolError("not_allowed", ADMIN_NEEDED);
+  }
+}
+
 export function defineTool<TInput extends z.ZodObject>({
   handler,
   ...definition
 }: ToolDefinition<TInput>): Tool {
+  const { action, description, input: ownInput } = definition;
+  const needsAdmin = action !== null && leastRoleFor(action) !== "member";
+
   return {
     ...definition,
-    input: definition.input.safeExtend(NAMED_ORGANIZATION),
-    call: async (organization, input) =>
-      handler(organization, parseToolInput(definition.input, input)),
+    description: needsAdmin ? `${description} ${FOR_ADMINS}` : description,
+    input: ownInput.safeExtend(NAMED_ORGANIZATION),
+    call: async (organization, input) => {
+      assertMayUse(action, organization.role);
+      return handler(organization, parseToolInput(ownInput, input));
+    },
   };
 }

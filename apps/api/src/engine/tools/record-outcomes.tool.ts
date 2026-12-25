@@ -73,6 +73,7 @@ function nextStep(recorded: readonly RecordedOutcome[]): string {
 }
 
 export const recordOutcomesTool = defineTool({
+  action: "decideLeads",
   name: "record_outcomes",
   title: "Record what happened",
   description:

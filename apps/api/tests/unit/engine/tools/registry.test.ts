@@ -5,6 +5,7 @@ import { loadTools, toolLoaders } from "../../../../src/engine/tools/registry.js
 
 function toolNamed(name: string): Tool {
   return defineTool({
+    action: null,
     name,
     title: name,
     description: name,

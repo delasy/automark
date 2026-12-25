@@ -95,6 +95,7 @@ async function storedPreview(leadId: string, template: MessageTemplate) {
 }
 
 export const updateTemplateTool = defineTool({
+  action: "changeMessages",
   name: "update_template",
   title: "Change a message template",
   description:

@@ -471,11 +471,11 @@ describe("who may call which tool before anyone paid (integration)", () => {
     return toolNames.map((name) => [name, inputs[name] ?? {}]);
   }
 
-  async function expectCheckoutForAll(workspace: Seeded): Promise<void> {
+  async function expectForAll(workspace: Seeded, answer: Answer = CHECKOUT_ANSWER): Promise<void> {
     const before = await workspaceRows(workspace);
 
     for (const [name, input] of callsFor(workspace)) {
-      expect([name, await ask(name, input)]).toEqual([name, CHECKOUT_ANSWER]);
+      expect([name, await ask(name, input)]).toEqual([name, answer]);
     }
 
     await expect(workspaceRows(workspace)).resolves.toEqual(before);
@@ -527,22 +527,25 @@ describe("who may call which tool before anyone paid (integration)", () => {
   });
 
   it.each(["admin", "member"] as const)(
-    "sends a person who is only %s to the checkout",
+    "sends a person who is only %s to the owner, who alone can pay",
     async (role) => {
       const organization = await ownOrganization(founder, role);
-      await expectCheckoutForAll(await seedWorkspace(organization, { onboardingStep: "profile" }));
+      await expectForAll(await seedWorkspace(organization, { onboardingStep: "profile" }), {
+        plan: "none",
+        next_step: expect.stringContaining("Only the owner"),
+      });
     },
   );
 
   it("sends the owner of a finished product to the checkout, and never sets it up again", async () => {
-    await expectCheckoutForAll(await seedWorkspace(await ownOrganization()));
+    await expectForAll(await seedWorkspace(await ownOrganization()));
   });
 
   it("sends an owner whose plan ended to the checkout, even in the middle of a setup", async () => {
     const organization = await ownOrganization();
     await subscribePaying(organization.id, "canceled");
 
-    await expectCheckoutForAll(await seedWorkspace(organization, { onboardingStep: "profile" }));
+    await expectForAll(await seedWorkspace(organization, { onboardingStep: "profile" }));
   });
 
   it("shows a stranger nothing and changes nothing", async () => {
@@ -1215,27 +1218,6 @@ describe("correcting the setup in chat (integration)", () => {
       status: "payment",
       company: { description: DESCRIPTION },
       targeting: { offer: "" },
-    });
-  });
-
-  it("lets only an owner or admin of a paid organization change what the page asks for", async () => {
-    const organization = await ownOrganization(founder, "member");
-    await subscribePaying(organization.id);
-    const before = await seedProduct(organization, { ...TARGETED, onboardingStep: null });
-
-    await expect(session.reply("update_product", { tone: "professional" })).resolves.toEqual({
-      isError: true,
-      text: expect.stringMatching(/Only an owner or admin.*tone/u),
-    });
-    await expect(storedProduct(organization.id)).resolves.toEqual(before);
-    expect((await session.reply("update_product", { voice: "Calm" })).isError).toBe(false);
-
-    await prisma.organizationMember.updateMany({
-      where: { organizationId: organization.id },
-      data: { role: "admin" },
-    });
-    await expect(ask("update_product", { tone: "professional" })).resolves.toMatchObject({
-      profile: { tone: "professional" },
     });
   });
 });

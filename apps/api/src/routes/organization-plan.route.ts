@@ -14,7 +14,7 @@ import type { AppEnv } from "../lib/factory.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import {
-  requireOrganizationAdminOf,
+  requireOrganizationActionOf,
   requireOrganizationOwner,
 } from "../middlewares/organization.middleware.js";
 import type { OrganizationPlanBillingService } from "../services/organization-plan-billing.service.js";
@@ -96,7 +96,7 @@ export async function getOrganizationPlan(
   userId: string,
   organizationId: string,
 ): Promise<OrganizationPlanDto> {
-  const { viewerRole } = await requireOrganizationAdminOf(organizationId, userId);
+  const { viewerRole } = await requireOrganizationActionOf("readBilling", organizationId, userId);
 
   return toPlanView(deps, organizationId, isOrganizationOwner(viewerRole));
 }
