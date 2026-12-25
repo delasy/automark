@@ -1,6 +1,7 @@
 import { type Product, repositories } from "@huglead/db";
 import * as z from "zod";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
+import { isBuildStalled } from "./build-stalled.js";
 import { profileConstants } from "./constants.js";
 import { liveOf, watchedCompetitor } from "./searches.js";
 
@@ -15,13 +16,6 @@ export const NO_PRODUCT = {
   status: "no_product",
   next_step: "Ask the founder for the website of their product, then call set_product with it.",
 } as const;
-
-export function isBuildStalled({ status, updatedAt }: Product): boolean {
-  return (
-    status === "building" &&
-    Date.now() - updatedAt.getTime() >= profileConstants.buildStalledAfterMs
-  );
-}
 
 export function needsDescription(product: Product): boolean {
   return product.status === "needs_description" || isBuildStalled(product);

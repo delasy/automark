@@ -3,7 +3,7 @@ import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
 import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
 import { emailKey, networkKey, websiteKey } from "../engine/preview/limit-keys.js";
-import { isBuildStalled } from "../engine/profile/organization-product.js";
+import { isBuildStalled } from "../engine/profile/build-stalled.js";
 import { publicWebsite, type WebsiteRefusal } from "../engine/profile/public-website.js";
 import { organizationWebsite } from "../engine/profile/website.js";
 import { reportFailure } from "../engine/report-failure.js";

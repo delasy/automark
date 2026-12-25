@@ -1,8 +1,8 @@
 import { isOnboarding, LeadStatus, type Product, repositories } from "@huglead/db";
 import { claimPlaces, releasePlaces } from "../../lib/claim-places.js";
 import { enqueue, enqueueAll } from "../enqueue.js";
+import { isBuildStalled } from "../profile/build-stalled.js";
 import { profileConstants } from "../profile/constants.js";
-import { isBuildStalled } from "../profile/organization-product.js";
 import { reportFailure } from "../report-failure.js";
 import { previewConstants } from "./constants.js";
 
