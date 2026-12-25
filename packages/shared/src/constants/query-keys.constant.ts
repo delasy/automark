@@ -23,8 +23,6 @@ export const queryKeys = {
   messageStyle: (organizationId: string) =>
     ["organizations", organizationId, "messages", "style"] as const,
   oauthClient: (clientId: string) => ["oauth-client", clientId] as const,
-  onboardingState: (organizationId: string) =>
-    ["organizations", organizationId, "onboarding"] as const,
   organizationsRoot: () => ["organizations"] as const,
   organizationLast: (userId: string) => ["organizations", userId, "last"] as const,
   organizationMembers: (organizationId: string) =>
@@ -38,5 +36,3 @@ export const queryKeys = {
     ["organizations", "slug-available", slug, excludeOrganizationId] as const,
   visitorSession: () => ["visitor-session"] as const,
 } as const;
-
-export type QueryKey = ReturnType<(typeof queryKeys)[keyof typeof queryKeys]>;

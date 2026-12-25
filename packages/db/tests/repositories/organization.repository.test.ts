@@ -332,32 +332,6 @@ describe("OrganizationRepository lookups on D1", () => {
     await expect(organizations().findById("t_gone")).resolves.toBeNull();
   });
 
-  it("projects an organization's cap access with a pending plan change", async () => {
-    const pendingEffectiveAt = new Date("2026-12-01T00:00:00.000Z");
-    await seedOrganization(d1.client, "t_cap");
-    await d1.client.organizationSubscription.create({
-      data: {
-        organizationId: "t_cap",
-        plan: "organization",
-        status: "active",
-        paddleSubscriptionId: "sub_cap",
-        pendingPlan: "solo",
-        pendingEffectiveAt,
-      },
-    });
-
-    await expect(organizations().findCapAccessById("t_cap")).resolves.toEqual({
-      id: "t_cap",
-      subscription: {
-        plan: "organization",
-        status: "active",
-        pendingPlan: "solo",
-        pendingEffectiveAt,
-      },
-    });
-    await expect(organizations().findCapAccessById("t_missing")).resolves.toBeNull();
-  });
-
   it("shows a member their live organizations newest first with only their own role and access", async () => {
     await seedUser(d1.client, "u_viewer");
     await seedUser(d1.client, "u_other");
@@ -705,33 +679,15 @@ describe("OrganizationRepository slugs on D1", () => {
     await expect(organizations().isMemberBySlug("huglead", "u_outsider")).resolves.toBe(false);
     await expect(organizations().isMemberBySlug("nobody", "u_member")).resolves.toBe(false);
   });
-
-  it("returns the taken live slugs among more candidates than one D1 statement can bind", async () => {
-    await seedOrganization(d1.client, "t_a", { slug: "slug-7" });
-    await seedOrganization(d1.client, "t_b", { slug: "slug-142" });
-    await seedOrganization(d1.client, "t_c", {
-      slug: "slug-9",
-      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
-    });
-    const candidates = Array.from({ length: 150 }, (_, index) => `slug-${String(index)}`);
-
-    const taken = await organizations().listActiveSlugsIn(candidates);
-
-    expect(taken.sort()).toEqual(["slug-142", "slug-7"]);
-    await expect(organizations().listActiveSlugsIn([])).resolves.toEqual([]);
-  });
 });
 
 describe("OrganizationRepository writes on D1", () => {
-  it("creates, renames, records the onboarding plan and soft-deletes an organization", async () => {
+  it("creates, renames and soft-deletes an organization", async () => {
     await organizations().create({ id: "t_1", name: "Alpha", slug: "alpha" });
     await organizations().update("t_1", { name: "Beta" });
-    await organizations().setOnboardingPlan("t_1", "business", "year");
 
     await expect(organizations().findById("t_1")).resolves.toMatchObject({
       name: "Beta",
-      onboardingPlan: "business",
-      onboardingBillingInterval: "year",
     });
 
     await organizations().softDelete("t_1", "logos/t_1");

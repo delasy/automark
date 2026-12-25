@@ -117,9 +117,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261025.1",
         "@huglead/eslint-config": "workspace:*",
-        "@huglead/shared": "workspace:*",
         "@huglead/typescript-config": "workspace:*",
-        "@huglead/ui": "workspace:*",
         "@huglead/vitest-config": "workspace:*",
         "@modelcontextprotocol/client": "2.6.0",
         "@opennextjs/cloudflare": "^1.20.13",

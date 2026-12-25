@@ -57,26 +57,4 @@ export class UserRepository {
   ): Promise<User> {
     return tx.user.update({ where: { id }, data: { paddleCustomerId } });
   }
-
-  public async markTrialUsed(
-    id: string,
-    startedAt: Date,
-    tx: UserRepositoryParams = this.prisma,
-  ): Promise<boolean> {
-    const { count } = await tx.user.updateMany({
-      where: { id, OR: [{ trialUsedAt: null }, { trialUsedAt: startedAt }] },
-      data: { trialUsedAt: startedAt },
-    });
-
-    return count === 1;
-  }
-
-  public async usedTrialBefore(
-    id: string,
-    startedAt: Date,
-    tx: UserRepositoryParams = this.prisma,
-  ): Promise<boolean> {
-    const count = await tx.user.count({ where: { id, trialUsedAt: { lt: startedAt } } });
-    return count > 0;
-  }
 }

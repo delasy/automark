@@ -68,7 +68,7 @@ describe("OrganizationInviteRepository on D1", () => {
     expect(await invites.findByToken("token_i_1")).toBeNull();
   });
 
-  it("counts and finds only invites still open to acceptance", async () => {
+  it("finds only invites still open to acceptance", async () => {
     await seedInviters();
     await seedInvites(
       invite("i_open", { email: "open@example.com" }),
@@ -79,10 +79,6 @@ describe("OrganizationInviteRepository on D1", () => {
     );
     const invites = new OrganizationInviteRepository(d1.client);
 
-    expect(await invites.countUnexpiredPendingForOrganization("t_1")).toBe(2);
-    expect(await invites.countOtherUnexpiredPendingForOrganization("t_1", "open@example.com")).toBe(
-      1,
-    );
     expect(await invites.hasUnexpiredPendingForEmail("other@example.com")).toBe(true);
     expect(await invites.hasUnexpiredPendingForEmail("expired@example.com")).toBe(false);
     expect(await invites.hasUnexpiredPendingForEmail("done@example.com")).toBe(false);

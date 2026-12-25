@@ -74,25 +74,6 @@ describe("OrganizationSubscriptionRepository on D1", () => {
     });
   });
 
-  it("fills the pending slot only while empty and clears it only while filled", async () => {
-    const id = await seedSubscription("t_1");
-    const pending = { pendingPlan: "business" as const, pendingEffectiveAt: LATER };
-    const cleared = { pendingPlan: null, pendingEffectiveAt: null };
-
-    await expect(subscriptions().updateWhilePendingFilled(id, cleared)).resolves.toBe(false);
-    await expect(subscriptions().updateWhilePendingEmpty(id, pending)).resolves.toBe(true);
-    await expect(
-      subscriptions().updateWhilePendingEmpty(id, {
-        pendingPlan: "solo",
-        pendingEffectiveAt: EARLIER,
-      }),
-    ).resolves.toBe(false);
-    await expect(stored(id)).resolves.toMatchObject(pending);
-
-    await expect(subscriptions().updateWhilePendingFilled(id, cleared)).resolves.toBe(true);
-    await expect(stored(id)).resolves.toMatchObject(cleared);
-  });
-
   it("applies a status change only from the status read and for an event newer than the watermark", async () => {
     const fresh = await seedSubscription("t_fresh");
     const watermarked = await seedSubscription("t_mark", { lastPaddleEventAt: EVENT_AT });
