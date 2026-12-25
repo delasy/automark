@@ -1,19 +1,17 @@
 model OrganizationSubscription {
-  id                     String                         @id @default(uuid())
-  organizationId         String                         @unique
-  plan                   OrganizationPlan
-  paddleSubscriptionId   String                         @unique
-  status                 OrganizationSubscriptionStatus
-  currentPeriodStart     DateTime?
-  currentPeriodEnd       DateTime?
-  billingInterval        BillingInterval                @default(month)
-  pendingPlan            OrganizationPlan?
-  pendingBillingInterval BillingInterval?
-  pendingCancel          Boolean                        @default(false)
-  pendingEffectiveAt     DateTime?
-  lastPaddleEventAt      DateTime?
-  createdAt              DateTime                       @default(now())
-  updatedAt              DateTime                       @updatedAt
+  id                   String                         @id @default(uuid())
+  organizationId       String                         @unique
+  plan                 OrganizationPlan
+  paddleSubscriptionId String                         @unique
+  status               OrganizationSubscriptionStatus
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  billingInterval      BillingInterval                @default(month)
+  pendingCancel        Boolean                        @default(false)
+  pendingEffectiveAt   DateTime?
+  lastPaddleEventAt    DateTime?
+  createdAt            DateTime                       @default(now())
+  updatedAt            DateTime                       @updatedAt
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 

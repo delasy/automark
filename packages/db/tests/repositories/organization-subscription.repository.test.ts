@@ -146,9 +146,9 @@ describe("OrganizationSubscriptionRepository on D1", () => {
   });
 
   it("lists the pending changes due by a cutoff, earliest first", async () => {
-    await seedSubscription("t_0", { pendingPlan: "solo", pendingEffectiveAt: EVENT_AT });
-    await seedSubscription("t_89", { pendingPlan: "organization", pendingEffectiveAt: EARLIER });
-    await seedSubscription("t_late", { pendingPlan: "organization", pendingEffectiveAt: LATER });
+    await seedSubscription("t_0", { pendingEffectiveAt: EVENT_AT });
+    await seedSubscription("t_89", { pendingEffectiveAt: EARLIER });
+    await seedSubscription("t_late", { pendingEffectiveAt: LATER });
 
     const due = await subscriptions().listDuePendingChanges(EVENT_AT);
 

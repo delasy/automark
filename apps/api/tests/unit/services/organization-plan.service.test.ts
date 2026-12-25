@@ -34,8 +34,6 @@ const baseSubscription: OrganizationSubscription = {
   currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
   currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
   billingInterval: "month",
-  pendingPlan: null,
-  pendingBillingInterval: null,
   pendingCancel: false,
   pendingEffectiveAt: null,
   lastPaddleEventAt: null,

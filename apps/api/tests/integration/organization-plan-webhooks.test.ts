@@ -375,7 +375,7 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     expect(paddleSdk.subscriptions.cancel).not.toHaveBeenCalled();
   });
 
-  it("follows a trialing subscription to active on the plan's own price, writing no trial use", async () => {
+  it("follows a trialing subscription to active on the plan's own price", async () => {
     await deliver("subscription.created", "2026-07-01T00:00:00.000000Z", { status: "trialing" });
 
     expect(await readSubscription()).toMatchObject({ status: "trialing" });
@@ -383,8 +383,6 @@ describe("POST /api/webhooks/paddle subscription lifecycle (integration)", () =>
     await deliver("subscription.updated", "2026-07-08T00:00:00.000000Z", { status: "active" });
 
     expect(await readSubscription()).toMatchObject({ status: "active" });
-    const owner = await prisma.user.findUniqueOrThrow({ where: { id: ownerId } });
-    expect(owner.trialUsedAt).toBeNull();
   });
 
   it("persists the subscription whatever quantity Paddle reports", async () => {

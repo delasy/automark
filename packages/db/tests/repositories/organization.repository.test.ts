@@ -1,5 +1,4 @@
 import {
-  BillingIntervalSchema,
   OrganizationPlanKeySchema,
   OrganizationPlanStatusSchema,
   OrganizationRoleSchema,
@@ -387,10 +386,6 @@ const guardOrganizations = fc.array(
   fc.record({
     deleted: fc.boolean(),
     createdAt: GUARD_DATES,
-    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
-    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
-      nil: null,
-    }),
     logoKey: fc.option(fc.uuid(), { nil: null }),
     previewUsedAt: fc.option(GUARD_DATES, { nil: null }),
     subscription: fc.option(
@@ -433,8 +428,6 @@ describe("OrganizationRepository.findMembershipAccess on D1", () => {
             await seedOrganization(d1.client, organizationId, {
               deletedAt: state.deleted ? new Date("2026-10-02T00:00:00.000Z") : null,
               createdAt: state.createdAt,
-              onboardingPlan: state.onboardingPlan,
-              onboardingBillingInterval: state.onboardingBillingInterval,
               logoKey: state.logoKey,
               previewUsedAt: state.previewUsedAt,
             });
@@ -523,10 +516,6 @@ const viewerOrganizations = fc.uniqueArray(
     deleted: fc.boolean(),
     viewerRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
     otherRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
-    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
-    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
-      nil: null,
-    }),
     subscription: fc.option(
       fc.record({
         plan: fc.constantFrom(...OrganizationPlanKeySchema.options),

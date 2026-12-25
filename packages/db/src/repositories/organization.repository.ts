@@ -1,5 +1,4 @@
 import {
-  BillingIntervalSchema,
   OrganizationPlanKeySchema,
   OrganizationPlanStatusSchema,
   OrganizationRoleSchema,
@@ -57,8 +56,6 @@ const OrganizationColumnsSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
-  onboardingPlan: OrganizationPlanKeySchema.nullable(),
-  onboardingBillingInterval: BillingIntervalSchema.nullable(),
   logoKey: z.string().nullable(),
   previewUsedAt: D1DateSchema.nullable(),
   createdAt: D1DateSchema,
@@ -67,8 +64,7 @@ const OrganizationColumnsSchema = z.object({
 });
 
 const organizationColumns = Prisma.sql`
-  o."id", o."name", o."slug", o."onboardingPlan", o."onboardingBillingInterval",
-  o."logoKey", o."previewUsedAt", o."createdAt", o."updatedAt", o."deletedAt"
+  o."id", o."name", o."slug", o."logoKey", o."previewUsedAt", o."createdAt", o."updatedAt", o."deletedAt"
 `;
 
 const OrganizationMembershipAccessRowsSchema = z.array(
