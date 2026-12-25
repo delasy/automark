@@ -56,6 +56,12 @@ const signalKindLabels: Record<SignalKind, string> = {
 
 const WRITTEN_KINDS: ReadonlySet<SignalKind> = new Set(["asking", "complaining", "describing"]);
 
+const nameList = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" });
+
+export function sourceNameList(sources: readonly SignalSource[]): string {
+  return nameList.format(sources.map((source) => sourceNames[source]));
+}
+
 export function signalLabel({ kind, source }: SignalLabelInput): string {
   const label = signalKindLabels[kind];
   return WRITTEN_KINDS.has(kind) ? `${label} on ${sourceNames[source]}` : label;

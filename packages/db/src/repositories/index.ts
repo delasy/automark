@@ -74,6 +74,7 @@ export {
 } from "./lead-report.repository.js";
 export {
   LeadRepository,
+  type HiddenLead,
   type Lead,
   type LeadListInput,
   type LeadUpdate,
@@ -141,6 +142,7 @@ export {
 export { RemovedPersonRepository } from "./removed-person.repository.js";
 export {
   SignalGradeRepository,
+  type GradeCounts,
   type PendingGrade,
   type ScoredGradeWithSignal,
   type SignalGradeResult,

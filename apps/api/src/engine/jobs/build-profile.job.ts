@@ -8,7 +8,7 @@ import {
 import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
 import { hasTimeToSearch, previewConstants } from "../preview/constants.js";
-import { enqueueWaitingLeads } from "../preview/resume-paid-work.js";
+import { enqueueWaitingLeads, resumePaidWork } from "../preview/resume-paid-work.js";
 import { BudgetRefusedError, currentUnpaidRun } from "../preview/unpaid-run.js";
 import { missingEvents } from "../profile/buying-events.js";
 import { completeCompetitors } from "../profile/complete-competitors.js";
@@ -34,6 +34,7 @@ import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { releaseHiddenLeads } from "../targeting/hidden-leads.js";
+import { VendorError } from "../vendor-error.js";
 
 type BuildMessage = EngineMessageOf<"profile.build">;
 
@@ -183,12 +184,31 @@ async function finishUnpaidBuild(
   await repositories.product.updateIfUnchanged(product, { status: "ready" });
 }
 
-async function stopRefusedBuild({ productId, startedAt }: BuildMessage): Promise<void> {
+async function resumeIfPaid(productId: string): Promise<boolean> {
+  const access = await repositories.engineAccess.ofProduct(productId);
+
+  if (access?.isPaying !== true) {
+    return false;
+  }
+
+  await resumePaidWork(access.organizationId);
+  return true;
+}
+
+function endsBuild(err: unknown): boolean {
+  const isPreview = currentUnpaidRun()?.kind === "preview";
+
+  return (
+    err instanceof BudgetRefusedError || (isPreview && err instanceof VendorError && !err.retryable)
+  );
+}
+
+async function stopBuild({ productId, startedAt }: BuildMessage): Promise<void> {
   const product = await findBuilding(productId, startedAt);
 
   if (product !== null) {
     await repositories.product.updateIfUnchanged(product, {
-      status: product.offer === "" ? "needs_description" : "ready",
+      status: product.offer === "" && product.description === null ? "needs_description" : "ready",
     });
   }
 }
@@ -211,6 +231,7 @@ async function build(
     await finishPaidBuild(product, found.competitors.length > 0, sources);
   } else {
     await finishUnpaidBuild(product, unpaidRun.kind, sources);
+    await resumeIfPaid(product.id);
   }
 }
 
@@ -228,8 +249,12 @@ export async function buildProfileJob(
   try {
     await build(found, startedAt, sources);
   } catch (err) {
-    if (err instanceof BudgetRefusedError) {
-      await stopRefusedBuild(message);
+    if (endsBuild(err)) {
+      await stopBuild(message);
+
+      if (await resumeIfPaid(productId)) {
+        return;
+      }
     }
 
     throw err;

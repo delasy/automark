@@ -176,7 +176,15 @@ export const UpdateProductBodySchema = z
 export type UpdateProductBody = z.infer<typeof UpdateProductBodySchema>;
 
 export const SeedProductE2eBodySchema = z.object({
-  state: z.enum(["analyzed", "analyzing", "failed", "finished", "targeted"]),
+  state: z.enum([
+    "analyzed",
+    "analyzing",
+    "failed",
+    "finished",
+    "previewed",
+    "previewing",
+    "targeted",
+  ]),
 });
 
 export type SeedProductE2eBody = z.infer<typeof SeedProductE2eBodySchema>;

@@ -387,18 +387,22 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
 });
 
 describe("a job the budget stops, on D1 (integration)", () => {
-  const message: EngineMessage = { type: "profile.build", productId: "" };
+  type SpendingType = "profile.build" | "signals.grade";
 
   async function deliverSpending(
     productId: string,
     maxCostMicros: number | undefined,
-    attempts = 1,
+    { attempts = 1, type = "signals.grade" }: { attempts?: number; type?: SpendingType } = {},
   ) {
+    const spend = async () => async () => {
+      await reserveCost({ maxCostMicros, operation: "posts", provider: "treg" });
+    };
+    const message: EngineMessage =
+      type === "signals.grade" ? { type, productId, signalIds: ["s_1"] } : { type, productId };
     outcomes.clear();
-    await consumeEngineBatch(batchOf(delivery("job", { ...message, productId }, attempts)), {
-      "profile.build": async () => async () => {
-        await reserveCost({ maxCostMicros, operation: "posts", provider: "treg" });
-      },
+    await consumeEngineBatch(batchOf(delivery("job", message, attempts)), {
+      "profile.build": spend,
+      "signals.grade": spend,
     });
 
     return outcomes.get("job");
@@ -413,10 +417,18 @@ describe("a job the budget stops, on D1 (integration)", () => {
     });
     expect(mockReportMessage).not.toHaveBeenCalled();
 
-    await expect(deliverSpending(productId, 1, previewConstants.busyTries)).resolves.toBe(
+    const { busyTries: attempts } = previewConstants;
+    await expect(deliverSpending(productId, 1, { attempts })).resolves.toBe("acknowledged");
+    expect(mockReportMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("never repeats a build, which has given its product back by then", async () => {
+    const { productId } = await openPreview();
+    await deliverSpending(productId, runCapMicros);
+
+    await expect(deliverSpending(productId, 1, { type: "profile.build" })).resolves.toBe(
       "acknowledged",
     );
-    expect(mockReportMessage).toHaveBeenCalledTimes(1);
   });
 
   it("is not tried again once the money is spent, and is reported once a day", async () => {

@@ -45,6 +45,7 @@ describe("EngineAccessRepository on D1", () => {
       isOnboarding: true,
       isPaying: false,
       leadCount: 1,
+      organizationId: "t_new",
       previewEndsAt: LATER,
       productId: "p_new",
       updatedAt: NOW,

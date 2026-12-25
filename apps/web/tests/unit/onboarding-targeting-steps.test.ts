@@ -51,6 +51,10 @@ type Step = ComponentType<OnboardingTargetingStepProps>;
 
 const onSaved = vi.fn<() => void>();
 
+function ReviewStep(props: Readonly<OnboardingTargetingStepProps>) {
+  return createElement(OnboardingReviewStep, { ...props, isStarting: false });
+}
+
 interface ScreenProps {
   step: Step;
 }
@@ -493,6 +497,7 @@ describe("the competitors step", () => {
 });
 
 describe("the review step", () => {
+  const CONFIRM = "Confirm and preview leads";
   const ROWS = "button[aria-expanded][aria-controls]";
 
   function row(name: string): HTMLButtonElement {
@@ -512,7 +517,7 @@ describe("the review step", () => {
   }
 
   it("shows every choice, and opens one row without closing another", () => {
-    openStep(OnboardingReviewStep, WRITTEN);
+    openStep(ReviewStep, WRITTEN);
     const rows = [...document.querySelectorAll(ROWS)].map(({ textContent }) => textContent);
 
     expect(rows).toEqual([
@@ -541,8 +546,8 @@ describe("the review step", () => {
   });
 
   it("saves the changes of several rows in one request, and nothing when none changed", async () => {
-    const api = openStep(OnboardingReviewStep, WRITTEN);
-    await submit("Confirm and continue");
+    const api = openStep(ReviewStep, WRITTEN);
+    await submit(CONFIRM);
     expect(api.saves()).toEqual([]);
     expect(onSaved).toHaveBeenCalledOnce();
 
@@ -553,7 +558,7 @@ describe("the review step", () => {
     click(buttonNamed("Remove cafe logo"));
     click(row("Company types"));
     click(buttonNamed("Startup"));
-    await submit("Confirm and continue");
+    await submit(CONFIRM);
 
     expect(api.saves()).toEqual([
       { keywords: [], targetCompanyTypes: ["Startup"], targetTitles: ["Baker"] },
@@ -568,13 +573,13 @@ describe("the review step", () => {
   ])(
     "opens the row of %s again when something typed there can't be added",
     async (name, label, text) => {
-      const api = openStep(OnboardingReviewStep, WRITTEN);
+      const api = openStep(ReviewStep, WRITTEN);
       click(row(name));
       typeInto(inputNamed(label), text);
       click(row(name));
       expect(panelOf(name)?.hidden).toBe(true);
 
-      await submit("Confirm and continue");
+      await submit(CONFIRM);
 
       expect(onSaved).not.toHaveBeenCalled();
       expect(api.saves()).toEqual([]);
@@ -583,26 +588,34 @@ describe("the review step", () => {
       expect(inputNamed(label).value).toBe(text);
 
       click(row(name));
-      await submit("Confirm and continue");
+      await submit(CONFIRM);
       expect(panelOf(name)?.hidden).toBe(false);
 
       typeInto(inputNamed(label), "");
       expect(panelOf(name)?.hidden).toBe(false);
-      await submit("Confirm and continue");
+      await submit(CONFIRM);
       expect(onSaved).toHaveBeenCalledOnce();
     },
   );
 
+  it("offers no second preview", async () => {
+    openStep(ReviewStep, { ...WRITTEN, preview: "started" });
+
+    await submit("Confirm and continue");
+
+    expect(onSaved).toHaveBeenCalledOnce();
+  });
+
   it("stays with everything that was changed when the save fails", async () => {
-    openStep(OnboardingReviewStep, WRITTEN, { [SAVE]: () => Promise.resolve(undefined) });
+    openStep(ReviewStep, WRITTEN, { [SAVE]: () => Promise.resolve(undefined) });
     click(row("Competitors"));
     addCompetitor("Initech");
 
-    await submit("Confirm and continue");
+    await submit(CONFIRM);
 
     expect(onSaved).not.toHaveBeenCalled();
     expect(row("Competitors").textContent).toBe("CompetitorsInitech");
     expect(chosen()).toContain("Initech");
-    expect(buttonNamed("Confirm and continue").disabled).toBe(false);
+    expect(buttonNamed(CONFIRM).disabled).toBe(false);
   });
 });

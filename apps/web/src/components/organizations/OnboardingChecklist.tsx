@@ -1,22 +1,19 @@
-"use client";
-
 import { CheckIcon } from "@heroicons/react/24/outline";
-import type { ProductDto } from "@huglead/shared/dtos";
 import { cn, Text } from "@huglead/ui";
-import { customerLines, type CustomerLineState } from "../../lib/customer-progress";
+import type { ProgressLine, ProgressLineState } from "../../lib/progress-line";
 import { LoadingRing } from "../LoadingRing";
 
-const STATE_NAMES: Readonly<Record<CustomerLineState, string>> = {
+const STATE_NAMES: Readonly<Record<ProgressLineState, string>> = {
   active: "in progress",
   done: "done",
   waiting: "not started",
 };
 
-interface CustomerLineIconProps {
-  state: CustomerLineState;
+interface ChecklistIconProps {
+  state: ProgressLineState;
 }
 
-function CustomerLineIcon({ state }: Readonly<CustomerLineIconProps>) {
+function ChecklistIcon({ state }: Readonly<ChecklistIconProps>) {
   switch (state) {
     case "active":
       return <LoadingRing size="sm" />;
@@ -33,16 +30,16 @@ function CustomerLineIcon({ state }: Readonly<CustomerLineIconProps>) {
   }
 }
 
-interface OnboardingCustomerProgressProps {
-  product: ProductDto | null;
+interface OnboardingChecklistProps {
+  lines: readonly ProgressLine[];
 }
 
-export function OnboardingCustomerProgress({ product }: Readonly<OnboardingCustomerProgressProps>) {
+export function OnboardingChecklist({ lines }: Readonly<OnboardingChecklistProps>) {
   return (
     <ul className="flex flex-col gap-4">
-      {customerLines(product).map(({ label, state }) => (
+      {lines.map(({ detail, label, state }) => (
         <li aria-atomic="true" className="flex items-center gap-3" key={label}>
-          <CustomerLineIcon state={state} />
+          <ChecklistIcon state={state} />
           <Text
             as="span"
             className={cn(
@@ -53,6 +50,14 @@ export function OnboardingCustomerProgress({ product }: Readonly<OnboardingCusto
             {label}
             <span className="sr-only">, {STATE_NAMES[state]}</span>
           </Text>
+          {detail === undefined ? null : (
+            <Text
+              as="span"
+              className="ml-auto shrink-0 text-sm/5.5 whitespace-nowrap text-fg-soft tabular-nums"
+            >
+              {detail}
+            </Text>
+          )}
         </li>
       ))}
     </ul>

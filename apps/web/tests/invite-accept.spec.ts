@@ -7,7 +7,7 @@ import {
 import type { APIRequestContext, Page } from "@playwright/test";
 import { apiBaseUrl, expect, test } from "./fixtures";
 import { inviteTokenViaApi } from "./support/colleague";
-import { expectInAppConnectPage } from "./support/connect-page";
+import { expectLeadsPage } from "./support/leads-page";
 import type { ActiveOrganization } from "./support/organization";
 import {
   lapseOrganizationViaApi,
@@ -372,9 +372,9 @@ test.describe("Invite accept page (guest)", () => {
         ).toEqual([]);
       });
 
-      await test.step("open the app, and land on connect with only the joined organization", async () => {
+      await test.step("open the app, and land on Leads with only the joined organization", async () => {
         await page.goto(routes.onboarding);
-        await expectInAppConnectPage(page);
+        await expectLeadsPage(page);
 
         const listed = await page.request.get(`${apiBaseUrl}/api/organizations`);
         const organizations = OrganizationListResponseSchema.parse(await listed.json()).data;

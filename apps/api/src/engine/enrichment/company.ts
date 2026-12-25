@@ -15,11 +15,13 @@ import { organizationPlanService } from "../../services/organization-plan.servic
 import { engineConstants } from "../constants.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
 import { reportMissingKey } from "../missing-key.js";
+import { currentUnpaidRun } from "../preview/unpaid-run.js";
 import { companyPageUrl } from "../profile/competitors.js";
 import { reservedTreg } from "../reserved-treg.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
+import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
-import { COST_MICROS_PER_USD } from "../vendors/treg.js";
+import { COST_MICROS_PER_USD, type TregClient, tregClient } from "../vendors/treg.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 
 interface KnownCompany {
@@ -177,17 +179,23 @@ async function usableAnswer<T>(company: Company, ask: () => Promise<T>): Promise
   }
 }
 
+async function lookupClient(company: Company, productId: string): Promise<TregClient | null> {
+  const attempt = { id: company.id, nextRunAt: company.createdAt };
+
+  return currentUnpaidRun() === undefined
+    ? reservedTreg({
+        ...engineConstants.companyLookup,
+        attempt,
+        calls: 1,
+        operation: ENDPOINT,
+        productId,
+        reservation: `company:${company.id}:${productId}`,
+      })
+    : tregClient(attempt, usageRecorder({ productId }));
+}
+
 async function askAbout(company: Company, productId: string): Promise<void> {
-  const { maxCostMicros, monthlyMaxMicros } = engineConstants.companyLookup;
-  const treg = await reservedTreg({
-    attempt: { id: company.id, nextRunAt: company.createdAt },
-    calls: 1,
-    maxCostMicros,
-    monthlyMaxMicros,
-    operation: ENDPOINT,
-    productId,
-    reservation: `company:${company.id}:${productId}`,
-  });
+  const treg = await lookupClient(company, productId);
 
   if (treg === null) {
     return;
@@ -201,7 +209,7 @@ async function askAbout(company: Company, productId: string): Promise<void> {
         company.domain === null
           ? { linkedin_url: String(company.linkedinUrl) }
           : { domain: company.domain },
-      maxCostUsd: maxCostMicros / COST_MICROS_PER_USD,
+      maxCostUsd: engineConstants.companyLookup.maxCostMicros / COST_MICROS_PER_USD,
       item: "company",
       route: "flash",
       schema: CompanyAnswerSchema,
@@ -225,10 +233,12 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLooku
     return "settled";
   }
 
-  const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
+  if (currentUnpaidRun() === undefined) {
+    const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
 
-  if (accessState !== "normal") {
-    return "settled";
+    if (accessState !== "normal") {
+      return "settled";
+    }
   }
 
   if (env.TREG_TOKEN === undefined) {

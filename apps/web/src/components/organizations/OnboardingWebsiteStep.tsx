@@ -8,7 +8,7 @@ import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { websiteHost } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
-import { isReadingWebsite } from "../../lib/onboarding-steps";
+import { hasPreview, isReadingWebsite } from "../../lib/onboarding-steps";
 import { websiteIssueOf } from "../../lib/website-issue";
 import { OnboardingAnalyzing } from "./OnboardingAnalyzing";
 import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepShell";
@@ -49,7 +49,8 @@ export function OnboardingWebsiteStep({
   const website = text.trim();
   const hasProfile = product !== null && product.description !== null;
   const issue = websiteIssueOf(start.refusal, product);
-  const isUnchanged = hasProfile && website !== "" && website === savedWebsite;
+  const isFixed = hasPreview(product);
+  const isUnchanged = isFixed || (hasProfile && website !== "" && website === savedWebsite);
 
   useOnboardingStepViewed("website", organizationId);
 
@@ -64,10 +65,10 @@ export function OnboardingWebsiteStep({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (website === "") {
-      setIsMissing(true);
-    } else if (isUnchanged) {
+    if (isUnchanged) {
       onContinue?.();
+    } else if (website === "") {
+      setIsMissing(true);
     } else {
       start.analyze(website);
     }
@@ -107,6 +108,7 @@ export function OnboardingWebsiteStep({
               aria-describedby={isMissing ? WEBSITE_ERROR_ID : undefined}
               autoCapitalize="none"
               autoComplete="url"
+              disabled={isFixed}
               id={WEBSITE_ID}
               inputMode="url"
               maxLength={productLimits.website.MAX_LENGTH}
@@ -114,7 +116,7 @@ export function OnboardingWebsiteStep({
                 setText(event.target.value);
                 setIsMissing(false);
               }}
-              placeholder="yourcompany.com"
+              placeholder={isFixed ? "No website" : "yourcompany.com"}
               size="lg"
               spellCheck={false}
               type="text"
@@ -122,9 +124,11 @@ export function OnboardingWebsiteStep({
             />
           </LabeledField>
 
-          {hasProfile && website !== "" && !isUnchanged ? (
+          {isFixed || (hasProfile && website !== "" && !isUnchanged) ? (
             <Text className="text-dense/4.5 text-fg-muted">
-              Analyzing another website replaces your company profile.
+              {isFixed
+                ? "The website can't be changed once we've looked for leads."
+                : "Analyzing another website replaces your company profile."}
             </Text>
           ) : null}
 
@@ -132,16 +136,18 @@ export function OnboardingWebsiteStep({
             <Button className="w-full" disabled={start.pending} size="lg" type="submit">
               {isUnchanged ? "Continue" : "Analyze"}
             </Button>
-            <Button
-              className="w-full"
-              color="neutral"
-              disabled={start.pending}
-              onClick={() => start.fillIn(null)}
-              size="lg"
-              variant="plain"
-            >
-              I don't have a website
-            </Button>
+            {isFixed ? null : (
+              <Button
+                className="w-full"
+                color="neutral"
+                disabled={start.pending}
+                onClick={() => start.fillIn(null)}
+                size="lg"
+                variant="plain"
+              >
+                I don't have a website
+              </Button>
+            )}
           </div>
         </form>
       )}

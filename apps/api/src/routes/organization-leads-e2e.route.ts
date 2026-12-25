@@ -36,6 +36,12 @@ const SEEDED_LEADS: readonly SeededLead[] = [
 ];
 
 async function seedProduct(organizationId: string): Promise<string> {
+  const existing = await repositories.product.findByOrganizationId(organizationId);
+
+  if (existing !== null) {
+    return existing.id;
+  }
+
   const id = crypto.randomUUID();
   await repositories.product.createIfOrganizationHasNone({
     id,

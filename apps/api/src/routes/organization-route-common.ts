@@ -70,6 +70,11 @@ export const organizationUnpaidResponse = {
   description: "The organization has no active subscription",
 } as const;
 
+export const organizationLeadLockedResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "The organization has no active subscription, and the lead is not in its preview",
+} as const;
+
 export const organizationAdminOnlyResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "Caller is not an organization owner or admin",

@@ -1,5 +1,6 @@
 import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
+import { isPlanningPreview } from "@huglead/shared/dtos";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
@@ -53,11 +54,15 @@ function onboardingChanges(
   };
 }
 
+function manualUrl(product: Product, site: OrganizationWebsite | null | undefined): string | null {
+  return site === undefined ? product.url : (site?.url ?? null);
+}
+
 function manualChanges(
   product: Product,
   site: OrganizationWebsite | null | undefined,
 ): ProductUpdate {
-  const url = site === undefined ? product.url : (site?.url ?? null);
+  const url = manualUrl(product, site);
   const isKnown = product.offer !== "" || product.description !== null;
   const status = isKnown ? "ready" : "needs_description";
 
@@ -112,7 +117,10 @@ export class ProductService {
 
       const isFinished = product.offer !== "" && !isOnboarding(product);
 
-      if (isFinished || product.previewEndsAt !== null) {
+      const isOtherCompany =
+        product.previewEndsAt !== null && product.url !== manualUrl(product, site);
+
+      if (isFinished || isOtherCompany || isPlanningPreview(product)) {
         throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
       }
 
