@@ -2,27 +2,40 @@
 
 import type { BillingAddressDto } from "@huglead/shared/dtos";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
+import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { BillingAddressForm } from "./billing/BillingAddressForm";
-import { OnboardingStepShell } from "./OnboardingStepShell";
+import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepShell";
 
 interface OnboardingAddressStepProps {
   address: BillingAddressDto | null;
+  back?: OnboardingStepBack;
   onSaved: () => void;
   organizationId: string;
+  organizationName: string;
+  progress: OnboardingProgressState | null;
 }
 
 export function OnboardingAddressStep({
   address,
+  back,
   onSaved,
   organizationId,
+  organizationName,
+  progress,
 }: Readonly<OnboardingAddressStepProps>) {
   useOnboardingStepViewed("address", organizationId);
 
   return (
     <OnboardingStepShell
-      description="We use it for tax and receipts. Payment comes next."
+      back={back}
+      description={
+        <>
+          For <strong className="font-medium wrap-anywhere text-fg">{organizationName}</strong>. We
+          use it for tax and receipts. Payment comes next.
+        </>
+      }
       heading="Billing address"
-      step="address"
+      progress={progress}
     >
       <BillingAddressForm
         address={address}

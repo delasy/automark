@@ -12,7 +12,7 @@ import { batchOf, delivery, outcomes } from "./engine-batch.js";
 import { answerFetch, routeFetch } from "./fetch-routes.js";
 import { completion, CompletionRequestSchema, COMPLETIONS_URL } from "./openrouter.js";
 
-const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
+export const SCRAPE_URL = "https://api.context.dev/v1/web/scrape";
 export const BRAND_URL = "https://api.context.dev/v1/brand";
 
 type AnswerInput = (input: unknown) => Promise<unknown>;
@@ -61,6 +61,10 @@ export const acmeTemplates = {
 export const acmeProfile = {
   understood: true,
   name: "Acme",
+  industry: "Software",
+  description: "Acme reminds late payers for small design studios, so nobody has to chase money.",
+  key_features: ["Automatic reminders", "Works with every invoice tool"],
+  social_proof: ["Used by 500 studios"],
   offer: "Reminds late payers so you do not have to",
   ideal_customer: "Owners of small design studios who wait weeks for payment",
   voice: "Warm and direct",

@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
-import type { OnboardingStep } from "@huglead/shared/constants";
 import { Button, cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
+import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { LogoTile } from "../LogoTile";
 import { OnboardingProgress } from "./OnboardingProgress";
 
@@ -19,7 +19,7 @@ interface OnboardingStepShellProps {
   description: ReactNode;
   heading: string;
   narrow?: boolean;
-  step?: OnboardingStep;
+  progress?: OnboardingProgressState | null;
 }
 
 export const stepPageClassName = cn(
@@ -40,13 +40,13 @@ export function OnboardingStepShell({
   description,
   heading,
   narrow = false,
-  step,
+  progress = null,
 }: Readonly<OnboardingStepShellProps>) {
   return (
     <div className={stepPageClassName}>
       <div className={cn(stepColumnClassName, aside === undefined ? null : "lg:max-w-215")}>
         <LogoTile className={stepTileClassName} />
-        {step === undefined ? null : <OnboardingProgress step={step} />}
+        {progress === null ? null : <OnboardingProgress progress={progress} />}
 
         <Heading
           className={cn(

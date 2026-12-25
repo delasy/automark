@@ -10,6 +10,7 @@ import {
   useInvalidateOrganizationPlan,
   useOrganizationPlanCheckout,
 } from "../../hooks/useOrganizationPlanCheckout";
+import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 import { Note } from "../Note";
 import { BillingAddressCard } from "./billing/BillingAddressCard";
 import { getOnboardingCheckoutErrorMessage, isPaymentConfirming } from "./billing/plan/plan.util";
@@ -23,6 +24,7 @@ interface OnboardingPaymentStepProps {
   onEditAddress: () => void;
   organizationId: string;
   organizationName: string;
+  progress: OnboardingProgressState | null;
 }
 
 export function OnboardingPaymentStep({
@@ -31,6 +33,7 @@ export function OnboardingPaymentStep({
   onEditAddress,
   organizationId,
   organizationName,
+  progress,
 }: Readonly<OnboardingPaymentStepProps>) {
   const { mutateAsync: startCheckout } = useOrganizationPlanCheckout();
   const invalidateOrganizationPlan = useInvalidateOrganizationPlan(organizationId);
@@ -89,7 +92,7 @@ export function OnboardingPaymentStep({
         </>
       }
       heading={`Pay ${PLAN_MONTHLY_PRICE}`}
-      step="payment"
+      progress={progress}
     >
       {failure !== null ? (
         <Note

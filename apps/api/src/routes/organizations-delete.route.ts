@@ -14,6 +14,7 @@ import { organizationService } from "../services/index.js";
 import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
+  organizationOwnerOnlyResponse,
 } from "./organization-route-common.js";
 
 export const organizationsDeleteRoute = createRoute({
@@ -28,10 +29,7 @@ export const organizationsDeleteRoute = createRoute({
       content: { "application/json": { schema: SuccessResponseSchema } },
       description: "Organization soft-deleted",
     },
-    [httpStatus.FORBIDDEN]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Caller is not the organization owner",
-    },
+    [httpStatus.FORBIDDEN]: organizationOwnerOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
     [httpStatus.CONFLICT]: {
       content: { "application/json": { schema: ErrorResponseSchema } },

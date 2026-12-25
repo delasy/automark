@@ -1,56 +1,131 @@
-import { type Product, type ProductUpdate, repositories } from "@huglead/db";
-import { errors, httpStatus, type OnboardingStep } from "@huglead/shared/constants";
+import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
+import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
-import { publicWebsite } from "../engine/profile/public-website.js";
 import {
   isNamedAfterHost,
   organizationWebsite,
   type OrganizationWebsite,
 } from "../engine/profile/website.js";
+import { requirePublicWebsite } from "./require-public-website.js";
 
 const UPDATE_TRIES = 10;
+const MANUAL_STEP: OnboardingStep = "profile";
 
-const WEBSITE_REFUSALS = {
-  not_found: errors.WEBSITE_NOT_FOUND,
-  not_public: errors.WEBSITE_NOT_PUBLIC,
-} as const;
+export interface ProductServiceDeps {
+  nameOrganizationAfter: (organizationId: string, companyName: string) => Promise<void>;
+}
 
 async function requireWebsite(
   organizationId: string,
   website: string,
   hasDescription: boolean,
 ): Promise<OrganizationWebsite> {
-  const checked = await publicWebsite(website, hasDescription);
-
-  if (!checked.ok) {
-    throw new HTTPException(httpStatus.BAD_REQUEST, { message: WEBSITE_REFUSALS[checked.refusal] });
-  }
-
-  return organizationWebsite(organizationId, checked.url);
+  return organizationWebsite(organizationId, await requirePublicWebsite(website, hasDescription));
 }
 
-async function requireChangeableWebsite(
-  { id, url }: Product,
-  newUrl: string | null,
-): Promise<void> {
-  if (url === newUrl) {
-    return;
-  }
+async function hasNeverPaid({ id }: Product): Promise<boolean> {
+  return (await repositories.engineAccess.ofProduct(id))?.hasNeverPaid === true;
+}
 
-  const access = await repositories.engineAccess.ofProduct(id);
-
-  if (access?.hasNeverPaid === true) {
+async function requireChangeableWebsite(product: Product, newUrl: string | null): Promise<void> {
+  if (product.url !== newUrl && (await hasNeverPaid(product))) {
     throw new HTTPException(httpStatus.PAYMENT_REQUIRED, {
       message: errors.ORGANIZATION_ACCESS_RESTRICTED,
     });
   }
 }
 
+function onboardingChanges(
+  product: Product,
+  { description = product.description }: UpdateProductBody,
+  isSettingUp: boolean,
+): ProductUpdate {
+  const isDescribed = description !== null;
+  const isRewritten = isSettingUp && description !== product.description;
+
+  return {
+    ...(isRewritten ? { offer: "", icp: "" } : {}),
+    ...(isDescribed && product.status === "needs_description" ? { status: "ready" } : {}),
+  };
+}
+
+function manualChanges(
+  product: Product,
+  site: OrganizationWebsite | null | undefined,
+): ProductUpdate {
+  const url = site === undefined ? product.url : (site?.url ?? null);
+  const status = product.offer === "" ? "needs_description" : "ready";
+
+  return {
+    ...(product.onboardingStep === null ? { onboardingStep: MANUAL_STEP } : {}),
+    ...(product.status === "building" ? { status } : {}),
+    ...(url === product.url
+      ? {}
+      : {
+          url,
+          offer: "",
+          icp: "",
+          ...(isNamedAfterHost(product) ? { name: site?.name ?? "" } : {}),
+        }),
+  };
+}
+
 export class ProductService {
+  public constructor(private readonly deps: ProductServiceDeps) {}
+
   public async saveOnboardingStep(organizationId: string, step: OnboardingStep): Promise<void> {
     await repositories.product.saveOnboardingStep(organizationId, step);
+  }
+
+  public async startManually(
+    organizationId: string,
+    website: string | null | undefined,
+  ): Promise<Product> {
+    const site =
+      typeof website === "string" ? await requireWebsite(organizationId, website, true) : website;
+
+    for (let attempt = 0; attempt < UPDATE_TRIES; attempt += 1) {
+      const product = await repositories.product.findByOrganizationId(organizationId);
+      const subscription =
+        await repositories.organizationSubscription.findByOrganizationId(organizationId);
+
+      if (subscription !== null) {
+        throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
+      }
+
+      if (product === null) {
+        await repositories.product.createIfOrganizationHasNone({
+          id: site?.productId ?? randomUUID(),
+          name: site?.name ?? "",
+          onboardingStep: MANUAL_STEP,
+          organizationId,
+          status: "needs_description",
+          url: site?.url ?? null,
+        });
+        continue;
+      }
+
+      const isFinished = product.offer !== "" && !isOnboarding(product);
+
+      if (isFinished || product.previewEndsAt !== null) {
+        throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
+      }
+
+      const changes = manualChanges(product, site);
+      const started =
+        Object.keys(changes).length === 0
+          ? product
+          : await repositories.product.updateIfUnchanged(product, changes);
+
+      if (started !== null) {
+        return started;
+      }
+    }
+
+    throw new Error(`The product of organization ${organizationId} kept changing`);
   }
 
   public async updateOfOrganization(
@@ -64,11 +139,16 @@ export class ProductService {
         throw new HTTPException(httpStatus.NOT_FOUND, { message: errors.NOT_FOUND });
       }
 
-      const updated = await this.updateIfUnchanged(product, changes);
+      const isSettingUp = product.onboardingStep !== null && (await hasNeverPaid(product));
+      const updated = await this.updateIfUnchanged(product, changes, isSettingUp);
 
       if (updated !== null) {
         if (changes.trackedEvents !== undefined) {
           await enqueue({ type: "events.plan", productId: updated.id });
+        }
+
+        if (isSettingUp && changes.name !== undefined) {
+          await this.deps.nameOrganizationAfter(organizationId, changes.name);
         }
 
         return updated;
@@ -83,22 +163,29 @@ export class ProductService {
   private async updateIfUnchanged(
     product: Product,
     changes: UpdateProductBody,
+    isSettingUp: boolean,
   ): Promise<Product | null> {
     if (product.status === "building") {
       throw new HTTPException(httpStatus.CONFLICT, { message: errors.PRODUCT_BUILDING });
     }
 
+    const { offer, idealCustomer, tone, voice } = changes;
+
     return repositories.product.updateIfUnchanged(product, {
       ...(await this.websiteAndName(product, changes)),
+      ...(product.onboardingStep === null ? {} : onboardingChanges(product, changes, isSettingUp)),
+      ...(offer === undefined ? {} : { offer }),
+      ...(idealCustomer === undefined ? {} : { icp: idealCustomer }),
       description: changes.description,
-      offer: changes.offer,
-      icp: changes.idealCustomer,
-      voice: changes.voice,
+      voice: voice ?? (tone === undefined ? undefined : toneVoices[tone]),
       painPoints: changes.painPoints,
       exclusions: changes.exclusions,
       industry: changes.industry,
       keyFeatures: changes.keyFeatures,
       socialProof: changes.socialProof,
+      campaignGoal: changes.campaignGoal,
+      tone,
+      ownAccounts: changes.ownAccounts,
       trackedEvents: changes.trackedEvents,
     });
   }

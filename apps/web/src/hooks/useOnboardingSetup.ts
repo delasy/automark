@@ -1,27 +1,24 @@
 "use client";
 
-import type { BillingAddressDto, OrganizationDto } from "@huglead/shared/dtos";
+import type { BillingAddressDto, OrganizationDto, ProductDto } from "@huglead/shared/dtos";
 import { useCallback } from "react";
-import { resolveOnboardingSetup, type OnboardingSetupOutcome } from "../lib/onboarding-setup";
 import { useOnboardingActivationCompletion } from "./useOnboardingActivationCompletion";
 import { useOrganizationBilling } from "./useOrganizationBilling";
 import { useOrganizationPlan } from "./useOrganizationPlan";
 import { useOrganizationPlanActivationPending } from "./useOrganizationPlanActivationPending";
+import { useOrganizationProduct } from "./useOrganizationProduct";
 
-export interface OnboardingSetupOutcomeState {
+export interface OnboardingSetupState {
   activationTimedOut: boolean;
   address: BillingAddressDto | null;
-  loadFailed: boolean;
+  confirming: boolean;
   loading: boolean;
-  outcome: OnboardingSetupOutcome;
+  product: ProductDto | null | undefined;
   retryLoad: () => void;
   startActivationPending: () => void;
 }
 
-export function useOnboardingSetupOutcome(
-  organization: OrganizationDto,
-  editingAddress: boolean,
-): OnboardingSetupOutcomeState {
+export function useOnboardingSetup(organization: OrganizationDto): OnboardingSetupState {
   const {
     clear: clearActivationPending,
     isPending: activationPending,
@@ -40,9 +37,14 @@ export function useOnboardingSetupOutcome(
     isPending: billingPending,
     refetch: refetchBilling,
   } = useOrganizationBilling(organization.id);
+  const {
+    data: product,
+    isPending: productPending,
+    refetch: refetchProduct,
+  } = useOrganizationProduct(organization.id);
 
   const activated = plan !== undefined && plan.status !== null;
-  const address = billing?.address ?? null;
+  const hasLoaded = plan !== undefined && billing !== undefined;
 
   useOnboardingActivationCompletion({
     activated,
@@ -59,18 +61,18 @@ export function useOnboardingSetupOutcome(
     if (billing === undefined) {
       void refetchBilling();
     }
-  }, [billing, plan, refetchBilling, refetchPlan]);
+
+    if (product === undefined) {
+      void refetchProduct();
+    }
+  }, [billing, plan, product, refetchBilling, refetchPlan, refetchProduct]);
 
   return {
     activationTimedOut,
-    address,
-    loadFailed: plan === undefined || billing === undefined,
-    loading: planPending || billingPending,
-    outcome: resolveOnboardingSetup({
-      confirming: activated || activationPending,
-      editingAddress,
-      hasAddress: address !== null,
-    }),
+    address: billing?.address ?? null,
+    confirming: activated || activationPending,
+    loading: planPending || billingPending || productPending,
+    product: hasLoaded ? product : undefined,
     retryLoad,
     startActivationPending,
   };

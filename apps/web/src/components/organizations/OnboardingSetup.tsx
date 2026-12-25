@@ -1,26 +1,29 @@
 "use client";
 
 import type { OrganizationDto } from "@huglead/shared/dtos";
-import { useCallback, useState } from "react";
-import { useOnboardingSetupOutcome } from "../../hooks/useOnboardingSetupOutcome";
-import { OnboardingAddressStep } from "./OnboardingAddressStep";
+import { useCallback } from "react";
+import { useOnboardingSetup } from "../../hooks/useOnboardingSetup";
+import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { OnboardingConfirmingStep } from "./OnboardingConfirmingStep";
 import { OnboardingErrorStep } from "./OnboardingErrorStep";
-import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
 import { OnboardingSetupSkeleton } from "./OnboardingSetupSkeleton";
+import { OnboardingSteps } from "./OnboardingSteps";
 
 interface OnboardingSetupProps {
   onRetryLoad: () => void;
   organization: OrganizationDto;
+  returnPath: string | null;
+  start: OnboardingStart;
 }
 
-export function OnboardingSetup({ onRetryLoad, organization }: Readonly<OnboardingSetupProps>) {
-  const [editingAddress, setEditingAddress] = useState(false);
-  const setup = useOnboardingSetupOutcome(organization, editingAddress);
-  const { address, outcome, retryLoad } = setup;
-
-  const handleAddressSaved = useCallback(() => setEditingAddress(false), []);
-  const handleEditAddress = useCallback(() => setEditingAddress(true), []);
+export function OnboardingSetup({
+  onRetryLoad,
+  organization,
+  returnPath,
+  start,
+}: Readonly<OnboardingSetupProps>) {
+  const setup = useOnboardingSetup(organization);
+  const { product, retryLoad } = setup;
 
   const handleRetryLoad = useCallback(() => {
     onRetryLoad();
@@ -31,37 +34,28 @@ export function OnboardingSetup({ onRetryLoad, organization }: Readonly<Onboardi
     return <OnboardingSetupSkeleton />;
   }
 
-  if (setup.loadFailed) {
+  if (product === undefined) {
     return (
       <OnboardingErrorStep
         description="Check your connection and try again."
-        heading="We couldn't load your checkout"
+        heading="We couldn't load your setup"
         onRetry={handleRetryLoad}
       />
     );
   }
 
-  if (outcome === "confirming") {
+  if (setup.confirming) {
     return <OnboardingConfirmingStep timedOut={setup.activationTimedOut} />;
   }
 
-  if (outcome === "address" || address === null) {
-    return (
-      <OnboardingAddressStep
-        address={address}
-        onSaved={handleAddressSaved}
-        organizationId={organization.id}
-      />
-    );
-  }
-
   return (
-    <OnboardingPaymentStep
-      address={address}
+    <OnboardingSteps
+      address={setup.address}
       onActivationPending={setup.startActivationPending}
-      onEditAddress={handleEditAddress}
-      organizationId={organization.id}
-      organizationName={organization.name}
+      organization={organization}
+      product={product}
+      returnPath={returnPath}
+      start={start}
     />
   );
 }

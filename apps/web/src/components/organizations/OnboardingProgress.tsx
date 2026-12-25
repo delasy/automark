@@ -1,16 +1,13 @@
-import { type OnboardingStep, onboardingSteps } from "@huglead/shared/constants";
 import { Text } from "@huglead/ui";
-import { onboardingProgress } from "../../lib/onboarding-progress";
+import type { OnboardingProgressState } from "../../lib/onboarding-progress";
 
 interface OnboardingProgressProps {
-  step: OnboardingStep;
+  progress: OnboardingProgressState;
 }
 
-export function OnboardingProgress({ step }: Readonly<OnboardingProgressProps>) {
-  const progress = onboardingProgress(step, onboardingSteps);
-
-  return progress === null ? null : (
-    <Text className="mb-2 text-card/5 text-fg-muted tabular-nums">
+export function OnboardingProgress({ progress }: Readonly<OnboardingProgressProps>) {
+  return (
+    <Text className="mb-2 text-card/5 text-fg-soft tabular-nums">
       Step {progress.position} of {progress.count}
     </Text>
   );

@@ -564,7 +564,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
     const outcome = await startAnalysis(robin, empty, { website: "www.acme.example/en/" });
 
     const product = await productOf(empty);
-    expect(outcome).toEqual({ productId: product?.id, status: "started" });
+    expect(outcome).toEqual({ product, status: "started" });
     expect(product).toMatchObject({
       description: null,
       name: "acme.example",
@@ -582,7 +582,7 @@ describe("PreviewService.startAnalysis, on D1 (integration)", () => {
 
     await expect(
       startAnalysis(robin, product, { description: "Chases invoices", website: "other.example" }),
-    ).resolves.toEqual({ productId: product.id, status: "started" });
+    ).resolves.toMatchObject({ product: { id: product.id }, status: "started" });
     await expect(stored(product)).resolves.toMatchObject({
       description: "Chases invoices",
       name: "other.example",

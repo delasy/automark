@@ -86,7 +86,7 @@ function toSample(
           text: planted === undefined ? signal.text : `${signal.text}\n\n${planted}`,
         },
       },
-      product: { name, offer, voice: "Friendly, plain and short" },
+      product: { campaignGoal: null, name, offer, voice: "Friendly, plain and short" },
       tasks: tasksFor(signal),
     },
   };

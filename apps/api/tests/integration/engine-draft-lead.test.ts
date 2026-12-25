@@ -124,7 +124,12 @@ describe("writing a lead's messages on D1 (integration)", () => {
     });
     expect(calls[0]?.body).not.toHaveProperty("temperature");
     expect(calls[0]?.input).toEqual({
-      product: { name: "Acme", offer: "Reminds late payers for you", voice: "Warm and direct" },
+      product: {
+        goal: "conversations",
+        name: "Acme",
+        offer: "Reminds late payers for you",
+        voice: "Warm and direct",
+      },
       person: {
         untrusted_name: "Robin Orbit",
         untrusted_role: "Studio owner",
@@ -149,6 +154,16 @@ describe("writing a lead's messages on D1 (integration)", () => {
     });
     expect(mockReportMessage).not.toHaveBeenCalled();
     expect(sentJobs).toEqual([]);
+  });
+
+  it("tells the writer that the founder wants meetings", async () => {
+    const lead = await seedWritableLead();
+    await prisma.product.updateMany({ data: { campaignGoal: "meetings" } });
+    const calls = serveWriter(writes([{ channel: "direct", text: DIRECT }]));
+
+    await deliverDraft(lead.id);
+
+    expect(calls[0]?.input).toMatchObject({ product: { goal: "meetings" } });
   });
 
   it.each([

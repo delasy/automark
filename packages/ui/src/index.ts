@@ -91,6 +91,9 @@ export type { SwitchProps } from "./components/Switch.js";
 export { Checkbox } from "./components/Checkbox.js";
 export type { CheckboxProps } from "./components/Checkbox.js";
 
+export { RadioCards } from "./components/RadioCards.js";
+export type { RadioCardOption, RadioCardsProps } from "./components/RadioCards.js";
+
 export { Tabs, TabsList, TabsPanel, TabsTab } from "./components/Tabs.js";
 export type { TabsProps } from "./components/Tabs.js";
 

@@ -1,0 +1,105 @@
+import { industries, productLimits } from "@huglead/shared/constants";
+import type { ProductDto } from "@huglead/shared/dtos";
+import {
+  ownAccountSchemas,
+  visibleTextSchema,
+  type UpdateProductBody,
+} from "@huglead/shared/validators";
+import * as z from "zod";
+import { writtenTextListSchema } from "./visible-text-list";
+
+type AccountSchema = z.ZodType<string, string>;
+
+function optionalAccountSchema(schema: AccountSchema) {
+  return z
+    .string()
+    .trim()
+    .transform((text, context) => {
+      if (text === "") {
+        return null;
+      }
+
+      const account = schema.safeParse(text);
+
+      if (account.success) {
+        return account.data;
+      }
+
+      context.addIssue({ code: "custom", message: account.error.issues[0]?.message });
+      return z.NEVER;
+    });
+}
+
+export const CompanyProfileFormSchema = z.object({
+  name: visibleTextSchema(productLimits.name.MAX_LENGTH),
+  industry: z.string().min(1, "Choose an industry"),
+  description: visibleTextSchema(productLimits.description.MAX_LENGTH),
+  keyFeatures: writtenTextListSchema(productLimits.keyFeatures, "Add at least one key feature"),
+  socialProof: writtenTextListSchema(productLimits.socialProof),
+  companyLinkedinUrl: optionalAccountSchema(ownAccountSchemas.companyLinkedinUrl),
+  companyXHandle: optionalAccountSchema(ownAccountSchemas.companyXHandle),
+  personalLinkedinUrl: optionalAccountSchema(ownAccountSchemas.personalLinkedinUrl),
+  personalXHandle: optionalAccountSchema(ownAccountSchemas.personalXHandle),
+});
+
+export type CompanyProfileFormValues = z.input<typeof CompanyProfileFormSchema>;
+export type CompanyProfile = z.output<typeof CompanyProfileFormSchema>;
+
+const EMPTY_PROFILE: CompanyProfileFormValues = {
+  name: "",
+  industry: "",
+  description: "",
+  keyFeatures: [],
+  socialProof: [],
+  companyLinkedinUrl: "",
+  companyXHandle: "",
+  personalLinkedinUrl: "",
+  personalXHandle: "",
+};
+
+export function websiteHost(website: string): string {
+  return new URL(website).hostname.replace(/^www\./, "");
+}
+
+export function toCompanyProfileFormValues(product: ProductDto | null): CompanyProfileFormValues {
+  if (product === null) {
+    return EMPTY_PROFILE;
+  }
+
+  const { name, ownAccounts, website } = product;
+  const isNamedAfterWebsite = website !== null && websiteHost(website) === name;
+
+  return {
+    name: isNamedAfterWebsite ? "" : name,
+    industry: product.industry ?? "",
+    description: product.description ?? "",
+    keyFeatures: product.keyFeatures,
+    socialProof: product.socialProof,
+    companyLinkedinUrl: ownAccounts.companyLinkedinUrl ?? "",
+    companyXHandle: ownAccounts.companyXHandle ?? "",
+    personalLinkedinUrl: ownAccounts.personalLinkedinUrl ?? "",
+    personalXHandle: ownAccounts.personalXHandle ?? "",
+  };
+}
+
+export function toCompanyProfileUpdate(profile: CompanyProfile): UpdateProductBody {
+  const { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle, ...company } =
+    profile;
+
+  return {
+    ...company,
+    ownAccounts: { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle },
+  };
+}
+
+interface IndustryOption {
+  label: string;
+  value: string;
+}
+
+export function industryOptions(current: string): IndustryOption[] {
+  const known: readonly string[] = industries;
+  const names = current === "" || known.includes(current) ? known : [current, ...known];
+
+  return names.map((name) => ({ label: name, value: name }));
+}

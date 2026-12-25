@@ -1,8 +1,45 @@
-import type { BuyingEvent } from "@huglead/storage-values";
+import type { BuyingEvent, MessageTone } from "@huglead/storage-values";
 
 export const defaultTrackedEvents: readonly BuyingEvent[] = ["funding"];
 
+export const industries = [
+  "Accounting and finance",
+  "Advertising and marketing",
+  "Agriculture and food",
+  "Architecture and construction",
+  "Arts and entertainment",
+  "Automotive",
+  "Consulting",
+  "Consumer goods",
+  "Design",
+  "E-commerce and retail",
+  "Education",
+  "Energy and environment",
+  "Healthcare",
+  "Hospitality and travel",
+  "HR and recruiting",
+  "Insurance",
+  "IT services",
+  "Legal",
+  "Logistics and transport",
+  "Manufacturing",
+  "Media and publishing",
+  "Nonprofit",
+  "Real estate",
+  "Software",
+  "Sports and fitness",
+  "Telecommunications",
+  "Other",
+] as const;
+
+export const toneVoices: Readonly<Record<MessageTone, string>> = {
+  professional: "Formal and polished, in full sentences",
+  conversational: "Friendly and casual, like a message to a colleague",
+  direct: "Bold and confident, short and to the point",
+};
+
 export const productLimits = {
+  account: { MAX_LENGTH: 300 },
   description: { MAX_LENGTH: 2000 },
   exclusions: { ITEM_MAX_LENGTH: 80, MAX_ITEMS: 50 },
   idealCustomer: { MAX_LENGTH: 500 },

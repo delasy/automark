@@ -1,8 +1,9 @@
 "use client";
 
+import type { RpcClient } from "@huglead/rpc";
 import { queryKeys, time } from "@huglead/shared/constants";
 import type { OrganizationPlanDto } from "@huglead/shared/dtos";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 import {
@@ -30,11 +31,8 @@ function awaitsActivation(plan: OrganizationPlanDto | undefined): boolean {
   return plan !== undefined && (plan.accessState === "restricted" || !hasLiveSubscription(plan));
 }
 
-export function useOrganizationPlan(organizationId: string, options?: UseOrganizationPlanOptions) {
-  const apiClient = useApiClient();
-  const pace = options?.activationPollPace ?? null;
-
-  return useQuery<OrganizationPlanDto>({
+export function organizationPlanQueryOptions(apiClient: RpcClient, organizationId: string) {
+  return queryOptions<OrganizationPlanDto>({
     queryKey: queryKeys.organizationPlan(organizationId),
     queryFn: async () => {
       const body = await unwrapJson(
@@ -47,6 +45,15 @@ export function useOrganizationPlan(organizationId: string, options?: UseOrganiz
 
       return body.data;
     },
+  });
+}
+
+export function useOrganizationPlan(organizationId: string, options?: UseOrganizationPlanOptions) {
+  const apiClient = useApiClient();
+  const pace = options?.activationPollPace ?? null;
+
+  return useQuery({
+    ...organizationPlanQueryOptions(apiClient, organizationId),
     refetchInterval: (query) => {
       if (pace === null || !awaitsActivation(query.state.data)) {
         return false;
