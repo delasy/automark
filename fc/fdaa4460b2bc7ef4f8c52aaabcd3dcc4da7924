@@ -1,0 +1,114 @@
+apps/web/tests/unit/unsaved-changes.test.ts
+  s_c8ce0f90135e56::t_ff327f1a519677 89-93
+  s_c8ce0f90135e56::t_69fc2475031f50 1-4,10-46,48-55,59-88,94-173,184-292
+  s_c8ce0f90135e56::t_8d847286c326ca 5-9,47,58,174-183
+  s_c8ce0f90135e56::t_a4d0470a611811 56-57
+apps/web/src/components/organizations/DeleteOrganizationDialog.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 23-25
+apps/web/src/components/OrganizationTile.tsx
+  s_c8ce0f90135e56::t_970f9acdbde8a6 1-48
+apps/web/tests/unit/image-control.test.ts
+  s_c8ce0f90135e56::t_2122f69f2054c2 1-152
+apps/web/src/components/organizations/OrganizationLogoSection.tsx
+  s_c8ce0f90135e56::t_dc8c743424f23d 1-69
+apps/web/src/components/invites/InviteAcceptView.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 16,62-66
+apps/web/src/lib/website-issue.ts
+  s_c8ce0f90135e56::t_44fe710a04a2d5 56
+apps/web/src/components/DialogLayout.tsx
+  s_c8ce0f90135e56::t_8d847286c326ca 5,80,98,134
+apps/web/src/components/organizations/OrganizationNameSlugForm.tsx
+  s_c8ce0f90135e56::t_8d847286c326ca 21,29-34,97-98,133,138
+apps/web/src/hooks/useUploadAvatar.ts
+  s_c8ce0f90135e56::t_7fb9920deb581d 5-6,10,12-19,21-27,29-31
+apps/web/src/lib/unsaved-changes.ts
+  s_c8ce0f90135e56::t_dccef67a6d4868 1-20,25-31,33-77,79-129
+  s_c8ce0f90135e56::t_8d847286c326ca 21-24
+  s_c8ce0f90135e56::t_8d8197f0de48f7 32,78
+apps/web/tests/unit/initials.test.ts
+  s_c8ce0f90135e56::t_69fc2475031f50 2,17-26
+  s_c8ce0f90135e56::t_b01a6ba9111b93 27-28
+apps/web/tests/unit/organization-tile.test.ts
+  s_c8ce0f90135e56::t_69fc2475031f50 1-35
+apps/web/src/lib/initials.ts
+  s_c8ce0f90135e56::t_970f9acdbde8a6 2-3,13,20-22
+  s_c8ce0f90135e56::t_17b3496559d561 23
+apps/web/src/hooks/useUploadOrganizationLogo.ts
+  s_c8ce0f90135e56::t_7fb9920deb581d 1-37
+apps/web/src/components/layouts/AppBootSkeleton.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 52
+apps/web/tests/support/attachments.ts
+  s_c8ce0f90135e56::t_ac36af41cad92a 3,46-50
+  s_c8ce0f90135e56::t_dae41688580c8e 51
+apps/web/tests/unit/organization-name-slug-form.test.ts
+  s_c8ce0f90135e56::t_80d339140df10d 67-71
+  s_c8ce0f90135e56::t_2122f69f2054c2 1-51,53-55,62-63,77-86,90,92-95,98-104,108,110-115
+  s_c8ce0f90135e56::t_8d847286c326ca 52,56-61,64-66,72-76,87-89,91,96-97,105-107,109
+apps/web/src/hooks/useUnsavedChanges.ts
+  s_c8ce0f90135e56::t_8d847286c326ca 5-10,14-17
+  s_c8ce0f90135e56::t_dccef67a6d4868 1-4,11-13,18-22
+apps/web/src/components/organizations/OrganizationDeleteSection.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 12,14,35,57,89
+apps/web/src/components/account/AvatarControl.tsx
+  s_c8ce0f90135e56::t_dc8c743424f23d 25,33
+  s_c8ce0f90135e56::t_970f9acdbde8a6 7,21-24,26-30,32,34
+apps/web/src/components/forms/ImageControl.tsx
+  s_c8ce0f90135e56::t_8d847286c326ca 8,74-93,109,111-118,120-121,145
+  s_c8ce0f90135e56::t_970f9acdbde8a6 1-7,9-73,94-108,110,119,122-144,146-169
+apps/web/tests/unit/storage-upload.test.ts
+  s_c8ce0f90135e56::t_69fc2475031f50 3,37-77
+  s_c8ce0f90135e56::t_111e0bb8e3295e 78
+apps/web/src/components/shell/AppShell.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 9,56
+apps/web/src/hooks/useRemoveOrganizationLogo.ts
+  s_c8ce0f90135e56::t_7fb9920deb581d 1-24
+apps/web/src/hooks/useOrganizations.ts
+  s_c8ce0f90135e56::t_8d8197f0de48f7 49
+  s_c8ce0f90135e56::t_7fb9920deb581d 6-7,50-70
+  s_c8ce0f90135e56::t_a429c1501ee652 71-73
+apps/web/src/components/organizations/OrganizationSettingsPage.tsx
+  s_c8ce0f90135e56::t_44fe710a04a2d5 8,11,13,21-23,26-47,49-50,52-56
+  s_c8ce0f90135e56::t_69fc2475031f50 48
+  s_c8ce0f90135e56::t_8d8197f0de48f7 51
+apps/web/src/hooks/useUpdateOrganization.ts
+  s_c8ce0f90135e56::t_7fb9920deb581d 5,8,17,32
+apps/web/src/components/organizations/OrganizationWebsiteSection.tsx
+  s_c8ce0f90135e56::t_dc8c743424f23d 1-32,34-43
+  s_c8ce0f90135e56::t_8d8197f0de48f7 33
+apps/web/src/lib/storage-upload.ts
+  s_c8ce0f90135e56::t_7fb9920deb581d 1-4,22-41
+apps/web/src/components/organizations/OrganizationWebsiteForm.tsx
+  s_c8ce0f90135e56::t_8d8197f0de48f7 58-59
+  s_c8ce0f90135e56::t_dc8c743424f23d 1-57,60-85
+apps/web/src/components/UnsavedChangesGuard.tsx
+  s_c8ce0f90135e56::t_8d847286c326ca 5,33,35-36,43-48
+  s_c8ce0f90135e56::t_dccef67a6d4868 1-2,4,6-32,34,37-38,49-53
+  s_c8ce0f90135e56::t_1ec4d4d1d3e59d 3,39-42
+apps/web/src/components/shell/SidebarOrganizationSwitcher.tsx
+  s_c8ce0f90135e56::t_8bd525844c9c3a 137
+  s_c8ce0f90135e56::t_44fe710a04a2d5 21,57-61,118,164-166
+apps/web/tests/organization-settings.spec.ts
+  s_c8ce0f90135e56::t_ac36af41cad92a 9,20-21,24-37,93-117,342,344,364,376,380-385,388-389,391,393-418,421-427,430-435,437-446,448-449,466-518,521-544,548,588-646,648,658,675,677,686-690
+  s_c8ce0f90135e56::t_80d339140df10d 89-92,420,428-429,451-465
+  s_c8ce0f90135e56::t_2f3ecdba9e62b0 436,447,450,676
+  s_c8ce0f90135e56::t_357a1b8d552694 419
+apps/web/src/components/organizations/OrganizationWebsiteSkeleton.tsx
+  s_c8ce0f90135e56::t_dc8c743424f23d 1-21,23-27
+  s_c8ce0f90135e56::t_44fe710a04a2d5 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fcfdaa4460b2bc7ef4f8c52aaabcd3dcc4da7924",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
