@@ -157,7 +157,7 @@ test.describe("landing page", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("main").click({ position: { x: 195, y: 760 } });
+    await page.getByRole("main").getByRole("paragraph").first().click();
     await expect(pricing).toHaveCount(0);
     await expect(menuButton).toBeFocused();
 

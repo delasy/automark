@@ -11,7 +11,7 @@ const HEADING_ID = "closing-heading";
 function ClosingBackdrop() {
   return (
     <div className="absolute inset-0 -z-1 overflow-clip">
-      <LandingReveal
+      <div
         className={cn(
           "absolute inset-x-0 h-[calc(var(--house-width)*993/1960)]",
           "[--house-width:max(100vw,min(990px+(100vw-390px)*0.919,1955px))]",
@@ -31,13 +31,16 @@ function ClosingBackdrop() {
             photo={HOUSE_PHOTO}
           />
         </div>
-        <div
-          className={cn(
-            "absolute inset-0 bg-landing-night opacity-0 reveal-waiting:opacity-75",
-            "reveal-shown:transition-opacity reveal-shown:duration-900 reveal-shown:ease-quick",
-          )}
-        />
-      </LandingReveal>
+        <LandingReveal className="absolute inset-x-0 top-1/2 h-2/5">
+          <div
+            className={cn(
+              "absolute inset-x-0 -top-5/4 h-5/2 bg-landing-night opacity-0",
+              "reveal-waiting:opacity-75 reveal-shown:transition-opacity",
+              "reveal-shown:duration-900 reveal-shown:ease-quick",
+            )}
+          />
+        </LandingReveal>
+      </div>
       <div
         className={cn(
           "absolute inset-x-0 top-0 h-[clamp(480px,480px+(100vw-390px)*0.1334,620px)]",
