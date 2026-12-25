@@ -215,7 +215,6 @@ describe("useOnboardingStep", () => {
     await run(() => {
       page.goTo("customer");
       startCustomer();
-      saveStep("customer");
     });
     expect(page).toMatchObject({ isLed: false, step: "customer" });
 
@@ -231,7 +230,7 @@ describe("useOnboardingStep", () => {
 
     expect(page.step).toBe("goals");
     expect(onFollowed).not.toHaveBeenCalled();
-    expect(api.names()).toEqual([START_CUSTOMER, SAVE_STEP, SAVE_STEP]);
+    expect(api.names()).toEqual([START_CUSTOMER, SAVE_STEP]);
     expect(api.calls.at(-1)?.body).toEqual({ seen: "customer", step: "goals" });
   });
 
