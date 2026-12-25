@@ -8,10 +8,10 @@ import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStepViewed } from "../../hooks/useOnboardingStepViewed";
 import { websiteHost } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
-import { refusalHelp } from "../../lib/onboarding-refusal";
-import { Note } from "../Note";
+import { websiteIssueOf } from "../../lib/website-issue";
 import { OnboardingAnalyzing } from "./OnboardingAnalyzing";
 import { OnboardingStepShell, type OnboardingStepBack } from "./OnboardingStepShell";
+import { OnboardingWebsiteIssue } from "./OnboardingWebsiteIssue";
 
 const WEBSITE_ID = "onboarding-website";
 const WEBSITE_ERROR_ID = "onboarding-website-error";
@@ -38,14 +38,17 @@ export function OnboardingWebsiteStep({
   start,
 }: Readonly<OnboardingWebsiteStepProps>) {
   const savedWebsite = product?.website ?? "";
-  const [text, setText] = useState(start.website ?? savedWebsite);
+  const requestedWebsite = start.website ?? "";
+  const [text, setText] = useState(
+    start.refusal === null ? savedWebsite || requestedWebsite : requestedWebsite || savedWebsite,
+  );
   const [isMissing, setIsMissing] = useState(false);
   const isBuilding = product?.status === "building";
   const wasBuilding = useRef(isBuilding);
   const website = text.trim();
   const hasProfile = product !== null && product.description !== null;
+  const issue = websiteIssueOf(start.refusal, product);
   const isUnchanged = hasProfile && website !== "" && website === savedWebsite;
-  const help = start.refusal === null ? null : refusalHelp[start.refusal];
 
   useOnboardingStepViewed("website", organizationId);
 
@@ -84,28 +87,13 @@ export function OnboardingWebsiteStep({
         />
       ) : (
         <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit}>
-          {help === null ? null : (
-            <Note
-              action={
-                help.offersForm ? (
-                  <Button
-                    className="max-sm:w-full"
-                    color="neutral"
-                    disabled={start.pending}
-                    onClick={() => start.fillIn(help.keepsWebsite ? website || null : null)}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Fill it in
-                  </Button>
-                ) : undefined
-              }
-              className="max-sm:flex-wrap max-sm:items-start"
-              role="alert"
-              tone="warning"
-            >
-              {help.message}
-            </Note>
+          {issue === null ? null : (
+            <OnboardingWebsiteIssue
+              disabled={start.pending}
+              issue={issue}
+              onFillIn={start.fillIn}
+              website={website}
+            />
           )}
 
           <LabeledField

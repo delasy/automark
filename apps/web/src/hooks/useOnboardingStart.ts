@@ -7,8 +7,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { getErrorMessage, unwrapJson } from "../lib/api-response";
-import { onboardingRefusalOf, type OnboardingRefusal } from "../lib/onboarding-refusal";
 import { onboardingHref } from "../lib/onboarding-steps";
+import { onboardingRefusalOf, type OnboardingRefusal } from "../lib/website-issue";
 import { useApiClient } from "../providers/ApiClientProvider";
 import { organizationBillingQueryOptions } from "./useOrganizationBilling";
 import { organizationPlanQueryOptions } from "./useOrganizationPlan";
@@ -113,6 +113,7 @@ export function useOnboardingStart({
           startedId = created.id;
 
           if (userId !== null) {
+            await queryClient.cancelQueries({ queryKey: queryKeys.organizations(userId) });
             updateCachedOrganizationList(queryClient, userId, (list) => ({
               ...list,
               organizations: [...list.organizations.filter(({ id }) => id !== created.id), created],
@@ -143,7 +144,7 @@ export function useOnboardingStart({
         });
       }
     },
-    onSuccess: async ({ organizationId, product }, vars) => {
+    onSuccess: async ({ organizationId, product, refusal }, vars) => {
       if (organizationId === null) {
         return;
       }
@@ -160,7 +161,7 @@ export function useOnboardingStart({
         ]);
       }
 
-      if (isNew || product !== null) {
+      if (product !== null || (isNew && refusal !== "not_ready")) {
         queryClient.setQueryData<ProductDto | null>(queryKey, product);
       } else {
         void queryClient.invalidateQueries({ queryKey });

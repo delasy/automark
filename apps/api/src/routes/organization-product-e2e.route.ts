@@ -30,6 +30,7 @@ const PROFILE: ProductUpdate = {
 const STATES: Readonly<Record<SeedProductE2eBody["state"], ProductUpdate>> = {
   analyzed: { ...PROFILE, onboardingStep: "website" },
   analyzing: { onboardingStep: "website", status: "building" },
+  failed: { onboardingStep: "website", status: "needs_description" },
   finished: { ...PROFILE, onboardingStep: null },
 };
 

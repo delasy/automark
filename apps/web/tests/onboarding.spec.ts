@@ -16,6 +16,7 @@ import {
 } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
+import { CORS_HEADERS } from "./support/cors";
 import { expectLeadsPage } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
@@ -346,6 +347,40 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     });
   });
 
+  test("analyzes a typed website once, and Back offers to continue with its profile", async () => {
+    await page.goto(routes.onboarding);
+    await expect(websiteHeading(page)).toBeVisible();
+    const organization = await onlyOrganization(founder.apiRequest);
+    const nameField = page.getByLabel("Company name", { exact: true });
+    const websiteField = page.getByLabel("Website", { exact: true });
+    const analyses: string[] = [];
+    const analysisPath = `/api/organizations/${organization.id}/product/analysis`;
+    await page.route(`**${analysisPath}`, async (route) => {
+      analyses.push(route.request().url());
+      await seedProductViaApi(founder.apiRequest, organization.id, "analyzing");
+      const product = await productOf(founder.apiRequest, organization.id);
+      await route.fulfill({
+        headers: CORS_HEADERS,
+        json: { data: { product, status: "started" }, success: true },
+      });
+    });
+
+    await expect(websiteField).toHaveValue("");
+    await websiteField.fill(`${organization.id}.example`);
+    const started = page.waitForResponse((response) => response.url().endsWith(analysisPath));
+    await page.getByRole("button", { name: "Analyze", exact: true }).click();
+    await started;
+    await expect(page.getByRole("status").filter({ hasText: "Analyzing" })).toBeVisible();
+    await seedProductViaApi(founder.apiRequest, organization.id, "analyzed");
+    await expect(nameField).toHaveValue("Seeded product");
+
+    await page.goBack();
+    await expect(websiteField).toHaveValue(`https://${organization.id}.example`);
+    await continueOnboarding(page);
+    await expect(nameField).toHaveValue("Seeded product");
+    expect(analyses).toHaveLength(1);
+  });
+
   test("leaves the form open when a website is refused or could not be read", async () => {
     const profileHeading = page.getByRole("heading", {
       name: "Describe your company",
@@ -359,15 +394,21 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await seedProductViaApi(founder.apiRequest, organization.id, "analyzing");
       await page.goto(routes.onboarding);
       await expect(page.getByRole("status").filter({ hasText: "Analyzing" })).toBeVisible();
-      const stopped = await founder.apiRequest.post(
-        `/api/organizations/${organization.id}/product/manual`,
-        { data: {} },
-      );
-      expect(stopped.ok(), `ending the analysis failed: ${await stopped.text()}`).toBe(true);
+      await seedProductViaApi(founder.apiRequest, organization.id, "failed");
       await expect(profileHeading).toBeVisible();
       await expect(
         page.getByRole("alert").filter({ hasText: "couldn't write a profile" }),
       ).toBeVisible();
+    });
+
+    await test.step("an analysis that failed while the page was closed says so on the first step", async () => {
+      await page.goto(routes.account);
+      await seedProductViaApi(founder.apiRequest, organization.id, "failed");
+      await page.goto(routes.onboarding);
+      const issue = page.getByRole("alert").filter({ hasText: "didn't get a profile" });
+      await expect(issue).toBeVisible();
+      await issue.getByRole("button", { name: "Fill it in", exact: true }).click();
+      await expect(profileHeading).toBeVisible();
     });
 
     await test.step("go back, type an address nobody else can open, and get to the form again", async () => {

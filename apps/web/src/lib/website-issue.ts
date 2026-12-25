@@ -1,12 +1,14 @@
 import { errors } from "@huglead/shared/constants";
-import type { ProductAnalysisDto } from "@huglead/shared/dtos";
+import type { ProductAnalysisDto, ProductDto } from "@huglead/shared/dtos";
 import { ApiError } from "./api-response";
 
 type AnalysisRefusal = Extract<ProductAnalysisDto, { status: "refused" }>["reason"];
 
 export type OnboardingRefusal = AnalysisRefusal | "organization_limit";
 
-interface RefusalHelp {
+export type WebsiteIssue = OnboardingRefusal | "unread";
+
+interface WebsiteIssueHelp {
   keepsWebsite: boolean;
   message: string;
   offersForm: boolean;
@@ -18,7 +20,7 @@ const refusalsByError: ReadonlyMap<string, OnboardingRefusal> = new Map([
   [errors.WEBSITE_NOT_PUBLIC, "not_public"],
 ]);
 
-export const refusalHelp: Readonly<Record<OnboardingRefusal, RefusalHelp>> = {
+export const websiteIssueHelp: Readonly<Record<WebsiteIssue, WebsiteIssueHelp>> = {
   limit_reached: {
     keepsWebsite: true,
     message:
@@ -54,8 +56,26 @@ export const refusalHelp: Readonly<Record<OnboardingRefusal, RefusalHelp>> = {
       "You can't start another organization yet. Finish setting up the ones you haven't paid for first.",
     offersForm: false,
   },
+  unread: {
+    keepsWebsite: true,
+    message:
+      "We didn't get a profile from your website. Try again, or fill in your company profile yourself.",
+    offersForm: true,
+  },
 };
 
 export function onboardingRefusalOf(err: unknown): OnboardingRefusal | null {
   return err instanceof ApiError ? (refusalsByError.get(err.message) ?? null) : null;
+}
+
+export function websiteIssueOf(
+  refusal: OnboardingRefusal | null,
+  product: Pick<ProductDto, "description" | "status" | "website"> | null,
+): WebsiteIssue | null {
+  const isUnread =
+    product?.status === "needs_description" &&
+    product.description === null &&
+    product.website !== null;
+
+  return refusal ?? (isUnread ? "unread" : null);
 }
