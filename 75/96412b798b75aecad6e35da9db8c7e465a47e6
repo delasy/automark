@@ -1,0 +1,252 @@
+apps/web/src/hooks/useSaveMessageStyle.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-36
+apps/web/tests/unit/template-labels.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-29
+apps/api/src/engine/lead-messages.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-120
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 95-106
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-6,242-252
+  s_c8ce0f90135e56::t_87818a0db6d84a 253-254
+apps/api/tests/integration/engine-change-templates.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 126,157-159
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_d189c974738e45 6,8,55-62
+packages/db/tests/migrations/one-product-migration.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 356-368
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 69-81
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 372-383,394-418
+apps/web/src/components/leads/MessageTabs.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-36
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 318-331
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_d189c974738e45 14-15,49-50
+apps/api/src/engine/tools/lead-answer.ts
+  s_c8ce0f90135e56::t_d189c974738e45 2-4,6-7,62-90,92
+packages/shared/src/changelog/2026-12-25-message-style.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-19
+packages/shared/src/changelog/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 7,41
+apps/api/src/engine/drafting/message-check.ts
+  s_c8ce0f90135e56::t_d189c974738e45 89,103
+apps/api/src/engine/sources/linkedin-treg.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 2,24,41,51,78
+apps/api/src/engine/vendors/treg.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 38,42-43
+  s_c8ce0f90135e56::t_5e4a0d0a276841 44-45
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_d189c974738e45 17,29
+apps/web/src/components/leads/MessageBubble.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-27
+apps/api/src/engine/sources/own-page-followers.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 70,213
+packages/db/src/repositories/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 85
+apps/api/src/engine/drafting/constants.ts
+  s_c8ce0f90135e56::t_d189c974738e45 24-26
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_d189c974738e45 26,28-29,97,103-105,147-152,155,158,174,176-177,185,188,193-204,215,218,221,284,287,295
+packages/shared/src/constants/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 70-71
+apps/api/src/engine/drafting/template-messages.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-83
+apps/web/src/components/leads/LeadMessage.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 9,31,38
+packages/shared/src/constants/query-keys.constant.ts
+  s_c8ce0f90135e56::t_d189c974738e45 11-12,21-24
+apps/web/src/components/organizations/messages/MessageStyleForm.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-75
+packages/shared/src/utils/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 32-36
+  s_c8ce0f90135e56::t_ee2dbb4700a7d1 31
+apps/api/src/engine/drafting/own-disclosure.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-93
+apps/api/src/engine/grading/own-people.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 31
+apps/api/src/engine/own-read.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 13,57,79
+apps/api/src/engine/sources/own-posts.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 8,29-30
+apps/api/tests/integration/engine-own-accounts.test.ts
+  s_c8ce0f90135e56::t_78b1610d018998 7-8,11,15-20,44-45,49,162,224-266,324-334,350-374,491-500
+  s_c8ce0f90135e56::t_22245548753631 501
+apps/api/src/middlewares/organization.middleware.ts
+  s_c8ce0f90135e56::t_d189c974738e45 125-134
+packages/storage-values/src/engine.ts
+  s_c8ce0f90135e56::t_d189c974738e45 157-160
+apps/web/src/hooks/useProductForm.ts
+  s_c8ce0f90135e56::t_d189c974738e45 7,13,56,63
+apps/api/tests/integration/engine-report.test.ts
+  s_c8ce0f90135e56::t_78b1610d018998 203,207,212,217,222,224,226
+  s_c8ce0f90135e56::t_8f834061efde8d 204-206,208-211,213-216,218-221,223,225,227-234
+apps/api/src/engine/drafting/draft.ts
+  s_c8ce0f90135e56::t_d189c974738e45 4,70-80,101
+apps/web/src/hooks/useMessageStyleForm.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-60
+packages/shared/src/utils/message-template.util.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-44
+packages/shared/src/validators/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 27-34
+apps/web/tests/support/lead-preview-fixture.ts
+  s_c8ce0f90135e56::t_d189c974738e45 10
+apps/api/src/engine/drafting/template-values.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-98
+apps/api/tests/integration/engine-own-people.test.ts
+  s_c8ce0f90135e56::t_78b1610d018998 57,104,111,125,127-133,147,151-155,161
+  s_c8ce0f90135e56::t_c122d2b61ac812 126
+apps/api/src/routes/organization-message-style-save.route.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-55
+apps/web/src/hooks/useFormRefresh.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-30
+apps/web/tests/organization-messages.spec.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-97
+apps/api/src/services/message-style.service.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-193
+packages/shared/src/dtos/lead.dto.ts
+  s_c8ce0f90135e56::t_d189c974738e45 9,46,136,146-160,170
+apps/web/tests/unit/changed-leads.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 19
+apps/web/tests/organization-settings.spec.ts
+  s_c8ce0f90135e56::t_d189c974738e45 156
+apps/api/src/engine/tools/update-template.tool.ts
+  s_c8ce0f90135e56::t_d189c974738e45 14-15,27-28,85,123-128
+apps/api/src/engine/drafting/own-template.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-39
+apps/api/tests/integration/organization-access.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 52,64,78
+package.json
+  s_c8ce0f90135e56::t_d189c974738e45 3
+apps/web/src/lib/settings-sections.ts
+  s_c8ce0f90135e56::t_d189c974738e45 15,89-93
+  s_c8ce0f90135e56::t_7bf06a3dac6604 94
+apps/api/src/engine/drafting/channels.ts
+  s_c8ce0f90135e56::t_7f5fa36fa88632 27
+  s_c8ce0f90135e56::t_d189c974738e45 1,12-14,16-17,53
+  s_c8ce0f90135e56::t_f010ad8f107215 15
+packages/db/src/repositories/message-template.repository.ts
+  s_c8ce0f90135e56::t_d189c974738e45 91-103
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_d189c974738e45 55
+packages/shared/src/constants/template-variable.constant.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-9
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 68,70-78
+packages/shared/src/dtos/message-style.dto.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-60
+packages/shared/tests/utils/message-template.util.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-73
+apps/api/src/engine/sources/x-followers.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 9,42,48
+apps/api/tests/integration/engine-own-page-followers.test.ts
+  s_c8ce0f90135e56::t_78b1610d018998 253,301-303,305-315,317-324
+  s_c8ce0f90135e56::t_c122d2b61ac812 47-53,254-258,304,316
+  s_c8ce0f90135e56::t_4eb64a0f37f3cd 325
+apps/api/tests/integration/organization-leads.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 197,211,440
+packages/db/src/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 33
+apps/api/src/routes/organization-message-preview.route.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-57
+apps/web/src/components/shell/SidebarSettingsNav.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 8,43
+apps/api/tests/unit/engine/sources/engagement.test.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 26-33,45
+apps/web/src/components/organizations/messages/MessagesSkeleton.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-14
+packages/shared/src/constants/product.constant.ts
+  s_c8ce0f90135e56::t_d189c974738e45 52
+apps/api/src/routes/organization-message-style-get.route.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-44
+packages/shared/src/validators/message-style.validator.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-28
+apps/api/src/engine/tools/get-templates.tool.ts
+  s_c8ce0f90135e56::t_d189c974738e45 4,11-12,16-23,28,44,51-53,59
+apps/web/src/components/leads/LeadRow.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 33,50
+apps/web/tests/unit/message-style.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-145
+apps/web/src/components/organizations/messages/MessageStyleSettings.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-34
+apps/api/src/engine/profile/store-profile.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1,3
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_d189c974738e45 8,39
+apps/api/src/engine/grading/headline-jobs.ts
+  s_c8ce0f90135e56::t_d189c974738e45 3-7,12,14-27,35-36,38,113-114,120,125-139
+apps/api/src/engine/person-name.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-118
+apps/web/src/components/leads/LeadMessages.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 3-5,8-9,12,32-46,48,54-58,65-67
+apps/api/src/engine/lead-facts.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1
+apps/web/src/components/organizations/messages/MessagesPage.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-13
+apps/api/src/engine/tools/get-lead.tool.ts
+  s_c8ce0f90135e56::t_d189c974738e45 4,10,65-68,81-82,92
+apps/web/src/components/organizations/messages/TemplateEditor.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-108
+apps/web/src/components/organizations/messages/TemplatePreview.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-141
+apps/web/src/components/organizations/messages/TemplateSection.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-99
+apps/web/src/components/organizations/messages/InsertVariableMenu.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 1-68
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_d189c974738e45 11,68-79,195-199,222
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_d189c974738e45 91-100
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_d189c974738e45 92-97,321-323
+apps/api/tests/unit/engine/drafting/template-messages.test.ts
+  s_c8ce0f90135e56::t_8f834061efde8d 48
+  s_c8ce0f90135e56::t_d189c974738e45 1-47,49-285
+apps/api/tests/unit/engine/person-name.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-41
+apps/web/src/lib/template-labels.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-44
+apps/api/src/engine/jobs/draft-lead.job.ts
+  s_c8ce0f90135e56::t_d189c974738e45 3-4,52-53
+  s_c8ce0f90135e56::t_05d14c6ae9c974 54-56
+apps/api/src/engine/profile/message-templates.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1,66-78
+  s_c8ce0f90135e56::t_cd0532e0233fed 79
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_f010ad8f107215 142
+  s_c8ce0f90135e56::t_d189c974738e45 6,84-88,120-141,143-154,174-179,414-427,561
+apps/web/src/lib/message-style.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-99
+apps/api/src/engine/outcomes.ts
+  s_c8ce0f90135e56::t_d189c974738e45 5,10,12,45-46,54-71,73-80,182-186,243-250,273
+apps/web/src/app/(organization)/[organizationSlug]/settings/[section]/page.tsx
+  s_c8ce0f90135e56::t_d189c974738e45 5,15
+apps/api/tests/integration/organization-message-style.test.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-595
+apps/web/tests/unit/settings-sections.test.ts
+  s_c8ce0f90135e56::t_7f5fa36fa88632 29
+apps/api/src/engine/drafting/owed-messages.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-60
+apps/web/src/hooks/useMessagePreview.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-46
+apps/web/src/hooks/useMessageStyle.ts
+  s_c8ce0f90135e56::t_d189c974738e45 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7596412b798b75aecad6e35da9db8c7e465a47e6",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
