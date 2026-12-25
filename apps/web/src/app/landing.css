@@ -4,7 +4,6 @@
 
 @theme {
   --breakpoint-landing-tile: 46.875rem;
-  --breakpoint-landing-strip: 56.25rem;
   --breakpoint-landing-panel: 67.5rem;
 
   --text-landing-hero: clamp(2.5625rem, 1.75rem + 3.334vw, 4.75rem);
@@ -41,7 +40,6 @@
   --color-landing-tint: #eaf3fc;
   --color-landing-soon: #dcebfa;
   --color-landing-soon-ink: #1d3f70;
-  --color-landing-soon-card: #e1ecf8;
   --color-landing-why: #fff1e6;
   --color-landing-why-ink: #573a28;
   --color-landing-connected: #e0f4e9;
@@ -72,7 +70,6 @@
   --color-landing-dusk-high: #e3eaf6;
   --color-landing-dusk-low: #bfd0eb;
   --color-landing-night: #141a1e;
-  --color-landing-ground: #0e1318;
 
   --radius-landing-button-sm: 10px;
   --radius-landing-control: 12px;
@@ -89,8 +86,6 @@
   --shadow-landing-button-night: 0 1px 2px #0000004d;
   --shadow-landing-menu: 0 1px 2px #143c7814, 0 32px 64px -24px #143c7873;
   --shadow-landing-bar: inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c786b;
-  --shadow-landing-strip:
-    inset 0 0 0 1px #ffffffb3, 0 1px 2px #143c780f, 0 24px 48px -24px #143c7857;
   --shadow-landing-lead: 0 1px 2px #143c780f, 0 28px 56px -22px #0c224e8c;
   --shadow-landing-note: 0 24px 48px -24px #0c224e80;
   --shadow-landing-rank-1: 0 1px 2px #143c780f, 0 28px 56px -20px #14305c80;
@@ -102,7 +97,6 @@
   --shadow-landing-question: 0 1px 2px #143c780f, 0 20px 40px -24px #143c7857;
   --shadow-landing-footer: 0 40px 80px -32px #000000b3;
 
-  --animate-landing-rise: landing-rise 600ms var(--ease-arrival) both;
   --animate-landing-draw: landing-draw 700ms var(--ease-travel) both;
   --animate-landing-fog: landing-fog 30s ease-in-out infinite alternate;
 
@@ -120,13 +114,6 @@
   --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
   --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
   --animate-landing-tick: landing-tick 350ms var(--ease-travel) backwards;
-
-  @keyframes landing-rise {
-    from {
-      opacity: 0.6;
-      transform: translateY(16px);
-    }
-  }
 
   @keyframes landing-draw {
     from {
@@ -269,7 +256,7 @@
 }
 
 @utility landing-glass {
-  background-color: rgb(255 255 255 / var(--landing-glass, 0.62));
+  background-color: rgb(255 255 255 / 0.62);
   backdrop-filter: blur(20px);
 
   @media (prefers-reduced-transparency: reduce) {

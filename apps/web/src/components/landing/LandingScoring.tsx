@@ -120,7 +120,7 @@ function Factor({ fillClassName, label, value }: Readonly<FactorProps>) {
 }
 
 function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
-  const { channel, initials, name, reason, score } = lead;
+  const { channel, name, portrait, reason, score } = lead;
 
   return (
     <div
@@ -133,11 +133,8 @@ function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
       )}
     >
       <LandingAvatar
-        className={cn(
-          "size-8 text-xs/4.5 max-[22.5rem]:hidden landing-tile:text-dense/4.5",
-          classNames.avatar,
-        )}
-        initials={initials}
+        className={cn("size-9 max-[22.5rem]:hidden", classNames.avatar)}
+        portrait={portrait}
       />
       <div className="flex min-w-0 grow flex-col gap-px">
         <Text

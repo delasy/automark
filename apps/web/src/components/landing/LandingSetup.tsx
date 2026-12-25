@@ -1,13 +1,12 @@
-import { routes } from "@huglead/shared/constants";
-import { Button, cn, Heading, Text } from "@huglead/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { LANDING_COPY, LANDING_SETUP, LANDING_SETUP_STEPS } from "../../content/marketing-copy";
-import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+import { LANDING_SETUP, LANDING_SETUP_STEPS } from "../../content/marketing-copy";
 import { SETUP_PHOTO } from "./landing-photos";
 import { LandingHeadline } from "./LandingHeadline";
 import { LandingPhoto } from "./LandingPhoto";
 import { LandingReveal } from "./LandingReveal";
 import { LandingAnswerPanel, LandingPromptPanel, LandingSearchPanel } from "./LandingSetupPanels";
+import { LandingSignupButton } from "./LandingSignupButton";
 
 interface SetupStep {
   copy: keyof typeof LANDING_SETUP_STEPS;
@@ -77,15 +76,7 @@ export function LandingSetup() {
           second={LANDING_SETUP.second}
           size="section"
         />
-        <Button
-          className="mt-6 w-full sm:mt-7 sm:w-auto"
-          href={routes.signup}
-          size="marketing"
-          variant="marketing"
-          {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_setup" })}
-        >
-          {LANDING_COPY.signupLabel}
-        </Button>
+        <LandingSignupButton className="mt-6 w-full sm:mt-7 sm:w-auto" location="landing_setup" />
 
         <ol
           className={cn(
