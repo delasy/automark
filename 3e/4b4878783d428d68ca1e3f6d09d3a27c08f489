@@ -1,0 +1,125 @@
+apps/web/src/components/leads/LeadsPage.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 3,10,16,20-48
+apps/web/src/hooks/useLeadsView.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 4,8-10,16,19-33
+apps/web/tests/unit/lead-labels.test.ts
+  s_c8ce0f90135e56::t_34c3d2d6835e4f 2,10-32
+packages/ui/src/components/DialogOverlay.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-78
+packages/db/src/repositories/company.repository.ts
+  s_c8ce0f90135e56::t_1f0fa09747f0b3 26,29,69
+apps/web/src/components/leads/LeadMessage.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-76,78-104
+  s_c8ce0f90135e56::t_34c3d2d6835e4f 77
+apps/web/src/app/globals.css
+  s_c8ce0f90135e56::t_3a957849be4e82 197,243-248,437
+apps/web/src/components/leads/LeadPanelHeader.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-43
+packages/shared/src/constants/query-keys.constant.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 11-12
+apps/web/src/hooks/useCopyText.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 1-34
+apps/api/tests/integration/organization-access-e2e.test.ts
+  s_c8ce0f90135e56::t_020026dbd7acdc 143-170
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_32756bda3a4b05 311-323
+  s_c8ce0f90135e56::t_ff6f3e1e4222ba 181
+  s_c8ce0f90135e56::t_d89703c5d757d1 154-180,182-184
+apps/web/src/lib/leads-view.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 1,16
+  s_c8ce0f90135e56::t_82386d94c3dbd0 17
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_49974fc7727456 116,214
+apps/api/src/routes/organization-leads-e2e.route.ts
+  s_c8ce0f90135e56::t_8da18b1e92b340 5-9
+  s_c8ce0f90135e56::t_020026dbd7acdc 39,41,46,48,58,69-76,78-79,85-92
+  s_c8ce0f90135e56::t_49974fc7727456 1-4,10-38,40,42-45,47,49-57,59-68,77,80-84,93-112
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_c8ce0f90135e56::t_1f0fa09747f0b3 121-122
+apps/web/src/lib/lead-labels.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 1-7,17,61-94
+apps/api/tests/integration/engine-buying-events.test.ts
+  s_c8ce0f90135e56::t_c48b91757c99c1 518-519
+apps/api/tests/unit/routes/organization-access-e2e.route.test.ts
+  s_c8ce0f90135e56::t_49974fc7727456 14,26,44-45,70,83,107
+apps/web/src/components/connect/ConnectCopyField.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 4,30,50
+apps/web/tests/support/leads-page.ts
+  s_c8ce0f90135e56::t_90dc70156e0c0e 1-2,13-22
+  s_c8ce0f90135e56::t_59e6699c37eeae 23
+apps/web/src/components/leads/LeadWhy.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-20
+apps/web/tests/leads.spec.ts
+  s_c8ce0f90135e56::t_90dc70156e0c0e 1-2,4,6,9-72
+  s_c8ce0f90135e56::t_aa15842e6c8d4e 3,5,7-8
+packages/ui/src/components/Drawer.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-32
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_3e838605445679 567,594
+apps/web/src/components/leads/LeadPanelSection.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-8,10-12,16-20
+  s_c8ce0f90135e56::t_020026dbd7acdc 9,13-15
+apps/web/src/hooks/useLeads.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 3,7
+packages/ui/src/index.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 71-72
+apps/web/src/components/leads/LeadMessages.tsx
+  s_c8ce0f90135e56::t_020026dbd7acdc 51
+  s_c8ce0f90135e56::t_3a957849be4e82 1-50,52-67
+apps/web/src/lib/api-response.ts
+  s_c8ce0f90135e56::t_020026dbd7acdc 2,43-49
+  s_c8ce0f90135e56::t_0c1e98948a1505 50-51
+apps/web/tests/unit/api-response.test.ts
+  s_c8ce0f90135e56::t_443d8d35e64738 8,124-133
+  s_c8ce0f90135e56::t_0e1fc53488c327 134-136
+apps/web/src/components/leads/LeadList.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 3,16-17,41-42,70,86
+apps/web/src/hooks/useMarkLeadSent.ts
+  s_c8ce0f90135e56::t_3a957849be4e82 1-37
+apps/web/src/components/leads/LeadPanelSkeleton.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-23
+packages/db/tests/repositories/lead.repository.test.ts
+  s_c8ce0f90135e56::t_e1ec9fc9e39e49 97,107
+  s_c8ce0f90135e56::t_020026dbd7acdc 89,101-105
+packages/ui/src/components/Modal.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 4-5,9,32-41
+apps/web/src/components/leads/LeadFacts.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-77
+apps/api/src/routes/organization-leads-mark-sent.route.ts
+  s_c8ce0f90135e56::t_40538867e97fbf 20
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_d7476cff507100 52-53,55-60,141
+  s_c8ce0f90135e56::t_3a957849be4e82 103-106,117,135,137-138
+  s_c8ce0f90135e56::t_020026dbd7acdc 130
+apps/api/tests/integration/organization-leads.test.ts
+  s_c8ce0f90135e56::t_020026dbd7acdc 417-420,422-427,429-431
+  s_c8ce0f90135e56::t_d89703c5d757d1 189-200,421,428
+apps/web/src/components/leads/LeadSignals.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-91
+apps/web/src/hooks/useLead.ts
+  s_c8ce0f90135e56::t_020026dbd7acdc 6,10-11,28-31
+  s_c8ce0f90135e56::t_3a957849be4e82 1-5,7-9,12-27,32-33
+packages/db/src/repositories/lead.repository.ts
+  s_c8ce0f90135e56::t_020026dbd7acdc 141,143,146
+apps/web/src/components/leads/LeadPanel.tsx
+  s_c8ce0f90135e56::t_3a957849be4e82 1-6,8-31,33-57,59-65
+  s_c8ce0f90135e56::t_020026dbd7acdc 7,32,58
+apps/api/src/engine/enrichment/company.ts
+  s_c8ce0f90135e56::t_d7476cff507100 198,242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e4b4878783d428d68ca1e3f6d09d3a27c08f489",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
