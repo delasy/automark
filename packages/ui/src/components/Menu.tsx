@@ -13,12 +13,14 @@ import { prefersReducedMotion } from "../motion.js";
 import { cn } from "../utils.js";
 
 type MenuItemTone = "default" | "muted" | "danger";
+type MenuVariant = "default" | "marketing";
 
 interface BaseMenuItemProps {
   children: ReactNode;
   className?: string;
   selected?: boolean;
   tone?: MenuItemTone;
+  variant?: MenuVariant;
 }
 
 interface MenuItemAsButton
@@ -46,6 +48,7 @@ export interface MenuPanelProps extends Omit<HTMLAttributes<HTMLDivElement>, "cl
   open: boolean;
   ref?: Ref<HTMLDivElement>;
   side?: MenuPanelSide;
+  variant?: MenuVariant;
 }
 
 const toneStyles: Record<MenuItemTone, string> = {
@@ -65,6 +68,22 @@ const sideStyles: Record<MenuPanelSide, string> = {
   top: cn("origin-bottom [--popover-from:4px]"),
 };
 
+const itemVariantStyles: Record<MenuVariant, string> = {
+  default: "",
+  marketing: cn(
+    "min-h-12 gap-3 rounded-landing-control px-3 py-0 text-base/6 font-medium tracking-normal",
+    "hover:bg-landing-tint focus:bg-landing-tint focus-visible:bg-landing-tint",
+    "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-landing-focus",
+    "sm:min-h-11 sm:text-row/5.25 [&>[data-slot=icon]]:size-5",
+    "[&>[data-slot=icon]]:text-landing-fg-muted",
+  ),
+};
+
+const panelVariantStyles: Record<MenuVariant, string> = {
+  default: "",
+  marketing: cn("gap-0 rounded-landing-panel p-2 shadow-landing-menu"),
+};
+
 const EXIT_KEYFRAMES = "popover-out";
 
 export function MenuItem(props: Readonly<MenuItemProps>) {
@@ -81,11 +100,21 @@ export function MenuItem(props: Readonly<MenuItemProps>) {
           "hover:bg-accent-tint focus-visible:bg-accent-tint",
         )
       : "",
+    itemVariantStyles[props.variant ?? "default"],
     props.className,
   );
 
   if ("href" in props && props.href !== undefined) {
-    const { children, className: _cn, href, ref, selected: _se, tone: _t, ...rest } = props;
+    const {
+      children,
+      className: _cn,
+      href,
+      ref,
+      selected: _se,
+      tone: _t,
+      variant: _v,
+      ...rest
+    } = props;
 
     return (
       <NextLink className={classes} href={href} ref={ref} {...rest}>
@@ -94,7 +123,16 @@ export function MenuItem(props: Readonly<MenuItemProps>) {
     );
   }
 
-  const { children, className: _cn, ref, selected: _se, tone: _t, type, ...rest } = props;
+  const {
+    children,
+    className: _cn,
+    ref,
+    selected: _se,
+    tone: _t,
+    type,
+    variant: _v,
+    ...rest
+  } = props;
 
   return (
     <button className={classes} ref={ref} type={type ?? "button"} {...rest}>
@@ -109,6 +147,7 @@ export function MenuPanel({
   open,
   ref,
   side = "bottom",
+  variant = "default",
   ...rest
 }: Readonly<MenuPanelProps>) {
   const [mounted, setMounted] = useState(open);
@@ -127,6 +166,7 @@ export function MenuPanel({
         "absolute z-50 flex flex-col gap-px rounded-menu bg-bg-popover p-1.5 shadow-popover",
         open ? "animate-popover-in" : "animate-popover-out",
         sideStyles[side],
+        panelVariantStyles[variant],
         className,
       )}
       inert={!open}
