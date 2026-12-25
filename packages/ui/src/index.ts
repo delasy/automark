@@ -11,6 +11,7 @@ export type { ButtonIconProps } from "./components/ButtonIcon.js";
 export { AntigravityLogo } from "./components/AntigravityLogo.js";
 export { ChatGptLogo } from "./components/ChatGptLogo.js";
 export { ClaudeLogo } from "./components/ClaudeLogo.js";
+export { ContextDevLogo } from "./components/ContextDevLogo.js";
 export { GeminiLogo } from "./components/GeminiLogo.js";
 export { GitHubLogo } from "./components/GitHubLogo.js";
 export { GoogleLogo } from "./components/GoogleLogo.js";

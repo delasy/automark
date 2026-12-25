@@ -108,7 +108,12 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
           href={routes.home}
           ref={homeRef}
         >
-          <Wordmark className="h-8 text-fg" />
+          <Wordmark
+            className={cn(
+              travelClassName,
+              "h-8 text-fg transition-[height] group-data-bar/header:h-6",
+            )}
+          />
         </Link>
 
         <ul
