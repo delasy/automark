@@ -85,7 +85,7 @@ export function wholeProfileOf(product: Product) {
 }
 
 export const NOT_WATCHED =
-  "When keywords_without_room is not empty, tell the founder which keywords are not searched for on which source, and that removing another keyword or watched phrase there makes room. A competitor without a linkedin_url is not watched on LinkedIn: ask the founder for its page, and never guess it.";
+  "When keywords_without_room is not empty, tell the founder which keywords are not searched for on which source, and that removing another keyword or watched phrase there makes room. A competitor without a linkedin_url is not watched on LinkedIn, and one without an x_handle is not watched on X: ask the founder for its page or account, and never guess it.";
 
 async function watchedBy(product: Product, before: Product) {
   const { competitors, id } = product;

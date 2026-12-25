@@ -54,6 +54,8 @@ import {
   organizationBillingGetRoute,
   organizationCompaniesSearchHandler,
   organizationCompaniesSearchRoute,
+  organizationCompanyXAccountHandler,
+  organizationCompanyXAccountRoute,
   organizationInvitesCreateHandler,
   organizationInvitesCreateRoute,
   organizationInvitesResendHandler,
@@ -319,6 +321,7 @@ export const app = baseApp
   .openapi(organizationProductProfileDraftRoute, organizationProductProfileDraftHandler)
   .openapi(organizationProductTargetingDraftRoute, organizationProductTargetingDraftHandler)
   .openapi(organizationCompaniesSearchRoute, organizationCompaniesSearchHandler)
+  .openapi(organizationCompanyXAccountRoute, organizationCompanyXAccountHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
   .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)

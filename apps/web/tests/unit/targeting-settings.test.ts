@@ -433,7 +433,7 @@ describe("an owner whose plan has lapsed", () => {
   it("reads that a competitor without a page can't be watched, and may save it", async () => {
     const api = open(CompetitorsForm, { answers: saves(OLD_ONBOARDING), isLapsed: true });
     typeInto(inputNamed("Company name, website or LinkedIn page"), "Globex");
-    expect(pageText()).toContain("can't watch: Globex. Paste its page to watch it.");
+    expect(pageText()).toContain("can't watch: Globex. Add one in the list.");
 
     await press("Save");
 
@@ -474,7 +474,7 @@ describe("a competitor without a LinkedIn page", () => {
 
     click(buttonNamed("Choose Globex Worldwide"));
     expect(pageText()).toContain("Added the LinkedIn page of Globex");
-    expect(pageText()).not.toContain("Can't be watched");
+    expect(pageText()).not.toContain("Not watched on LinkedIn");
     await press("Save");
 
     expect(api.calls.at(-1)).toEqual({
@@ -531,7 +531,125 @@ describe("a competitor without a LinkedIn page", () => {
     click(buttonNamed("Add the LinkedIn page of Globex"));
 
     expect(pageText()).toContain("Added the LinkedIn page of Globex");
-    expect(pageText()).not.toContain("Can't be watched");
+    expect(pageText()).not.toContain("Not watched on LinkedIn");
+  });
+});
+
+describe("a competitor without an X account", () => {
+  const PAGE = "https://linkedin.com/company/globex";
+  const GLOBEX = { domain: null, linkedinUrl: PAGE, name: "Globex", xHandle: null };
+  const product = { ...OLD_ONBOARDING, competitors: [GLOBEX] };
+
+  function openWith(answer: object, listed: readonly (typeof GLOBEX)[] = [GLOBEX]) {
+    return open(CompetitorsForm, {
+      answers: {
+        ...saves(product),
+        "GET companies": () =>
+          Promise.resolve({
+            companies: [{ description: null, linkedinUrl: PAGE, name: "Globex" }],
+            status: "found",
+          }),
+        "GET x-account": () => Promise.resolve(answer),
+      },
+      product: { ...product, competitors: [...listed] },
+    });
+  }
+
+  async function settle(): Promise<void> {
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it("is asked about right after it was picked, and gets the account only when confirmed", async () => {
+    const api = openWith({ status: "found", xHandle: "globexhq" }, []);
+    typeInto(inputNamed("Company name, website or LinkedIn page"), "Globex");
+    await settle();
+    pressKey("ArrowDown");
+    pressKey("Enter");
+    await settle();
+    expect(api.names()).toEqual(["GET companies", "GET x-account"]);
+    expect(pageText()).toContain("Is @globexhq its X account?");
+    expect(pageText()).not.toContain("follows the X accounts");
+
+    click(buttonNamed("Add @globexhq to Globex"));
+    expect(pageText()).toContain("Added the X account of Globex");
+    expect(pageText()).not.toContain("Not watched on X");
+    vi.useRealTimers();
+    await press("Save");
+
+    expect(api.calls.at(-1)).toEqual({
+      body: { competitors: [{ ...GLOBEX, xHandle: "globexhq" }] },
+      name: SAVE,
+    });
+  });
+
+  it("is looked up only when asked, and takes a typed account instead of the found one", async () => {
+    const api = openWith({ status: "found", xHandle: "globe" });
+    await settle();
+    expect(api.names()).toEqual([]);
+    click(buttonNamed("Find the X account of Globex"));
+    await settle();
+    click(buttonNamed("@globe is not the X account of Globex"));
+    const account = inputNamed("X account of Globex");
+    expect(document.activeElement).toBe(account);
+
+    typeInto(account, "globex.example");
+    click(buttonNamed("Add the X account of Globex"));
+    expect(pageText()).toContain("Use an X account, such as @acme.");
+    expect(isUnsaved()).toBe(false);
+
+    typeInto(account, "https://x.com/GlobexHQ");
+    pressKey("Enter");
+    vi.useRealTimers();
+    await press("Save");
+
+    expect(api.calls.at(-1)).toEqual({
+      body: { competitors: [{ ...GLOBEX, xHandle: "GlobexHQ" }] },
+      name: SAVE,
+    });
+  });
+
+  it.each([
+    [{ status: "found", xHandle: null }, "No X account found."],
+    [{ reason: "limit_reached", status: "refused" }, "You've reached the search limit."],
+  ])("can be typed in when none is found: %j", async (answer, text) => {
+    openWith(answer);
+    click(buttonNamed("Find the X account of Globex"));
+    await settle();
+    expect(pageText()).toContain(text);
+
+    click(buttonNamed("Type the X account of Globex"));
+
+    expect(inputNamed("X account of Globex")).toBeDefined();
+  });
+
+  it("refuses the account of another competitor", async () => {
+    openWith({ status: "found", xHandle: "hooli" }, [
+      GLOBEX,
+      { ...GLOBEX, linkedinUrl: "https://linkedin.com/company/hooli", name: "Hooli" },
+    ]);
+    click(buttonNamed("Find the X account of Hooli"));
+    await settle();
+    click(buttonNamed("Add @hooli to Hooli"));
+    click(buttonNamed("Find the X account of Globex"));
+    await settle();
+
+    click(buttonNamed("Add @hooli to Globex"));
+
+    expect(pageText()).toContain('That\'s the X account of "Hooli".');
+  });
+
+  it("is only typed in while the plan has lapsed", () => {
+    open(CompetitorsForm, { isLapsed: true, product });
+    expect(() => buttonNamed("Find the X account of Globex")).toThrow();
+
+    click(buttonNamed("Type the X account of Globex"));
+
+    expect(inputNamed("X account of Globex")).toBeDefined();
   });
 });
 

@@ -87,33 +87,37 @@ function keywordEffects(stored: Targeting, { keywords }: Targeting): Effect[] {
   ];
 }
 
-function isWatchable({ linkedinUrl, xHandle }: Competitor): boolean {
-  return linkedinUrl !== null || xHandle !== null;
+function linksOf(competitors: readonly Competitor[], link: "linkedinUrl" | "xHandle"): string[] {
+  return competitors.flatMap((competitor) => competitor[link]?.toLowerCase() ?? []);
 }
 
 function competitorEffects(stored: Targeting, { competitors }: Targeting): Effect[] {
-  const added = without(competitors, stored.competitors);
-  const removed = without(stored.competitors, competitors);
+  const pages = linksOf(competitors, "linkedinUrl");
+  const accounts = linksOf(competitors, "xHandle");
+  const storedPages = linksOf(stored.competitors, "linkedinUrl");
+  const storedAccounts = linksOf(stored.competitors, "xHandle");
+  const isAnyRemoved =
+    without(storedPages, pages).length + without(storedAccounts, accounts).length > 0;
 
   return [
-    added.some(({ linkedinUrl }) => linkedinUrl !== null)
-      ? "Huglead starts watching who engages on LinkedIn with the competitors you added."
+    without(pages, storedPages).length > 0
+      ? "Huglead starts watching who engages with the LinkedIn pages you added."
       : null,
-    removed.some(isWatchable) ? "Huglead stops watching the competitors you removed." : null,
+    without(accounts, storedAccounts).length > 0
+      ? "Huglead starts watching who follows the X accounts you added."
+      : null,
+    isAnyRemoved ? "Huglead stops watching the competitors you removed." : null,
   ];
 }
 
-function unwatchedEffect(stored: Targeting, wanted: Targeting, isLapsed: boolean): Effect {
+function unwatchedEffect(stored: Targeting, wanted: Targeting): Effect {
   const names = without(wanted.competitors, stored.competitors)
-    .filter((competitor) => !isWatchable(competitor))
+    .filter(({ linkedinUrl, xHandle }) => linkedinUrl === null && xHandle === null)
     .map(({ name }) => name);
-  const remedy = isLapsed
-    ? "Paste its page to watch it."
-    : "Find its page in the list, or paste it.";
 
   return names.length === 0
     ? null
-    : `Without a LinkedIn page, Huglead can't watch: ${names.join(", ")}. ${remedy}`;
+    : `Without a LinkedIn page or an X account, Huglead can't watch: ${names.join(", ")}. Add one in the list.`;
 }
 
 export function targetingEffects({
@@ -138,7 +142,5 @@ export function targetingEffects({
       ]
     : [];
 
-  return [...searchEffects, unwatchedEffect(stored, wanted, isLapsed)].filter(
-    (effect) => effect !== null,
-  );
+  return [...searchEffects, unwatchedEffect(stored, wanted)].filter((effect) => effect !== null);
 }

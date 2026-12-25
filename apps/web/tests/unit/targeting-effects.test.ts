@@ -104,6 +104,18 @@ describe("targetingEffects of keywords and competitors", () => {
     );
   });
 
+  it("stops watching nobody when a competitor only gets a page or an account", () => {
+    const linked = { ...FOLLOWED, linkedinUrl: "https://linkedin.com/company/hooli" };
+    const followed = { ...WATCHED, xHandle: "globex" };
+
+    expect(effects({ ...TARGETED, competitors: [FOLLOWED] }, { competitors: [linked] })).toBe(
+      "Huglead starts watching who engages with the LinkedIn pages you added.",
+    );
+    expect(effects({ ...TARGETED, competitors: [WATCHED] }, { competitors: [followed] })).toBe(
+      "Huglead starts watching who follows the X accounts you added.",
+    );
+  });
+
   it("does not promise to watch a company without a page", () => {
     const text = effects(OLD_ONBOARDING, { competitors: [UNKNOWN] });
 
@@ -111,7 +123,7 @@ describe("targetingEffects of keywords and competitors", () => {
     expect(text).not.toContain("starts watching");
     expect(effects(TARGETED, { competitors: [WATCHED] })).toBe("");
     expect(effects(OLD_ONBOARDING, { competitors: [WATCHED] })).toBe(
-      "Huglead starts watching who engages on LinkedIn with the competitors you added.",
+      "Huglead starts watching who engages with the LinkedIn pages you added.",
     );
   });
 });
@@ -129,14 +141,11 @@ describe("targetingEffects without a running search", () => {
     expect(effects({ ...TARGETED, status: "paused" }, changes)).toBe("");
   });
 
-  it("still says who can't be watched, and offers no list while a plan has lapsed", () => {
+  it("still says who can't be watched", () => {
     const changes = { competitors: [UNKNOWN] };
 
     expect(effects(OLD_ONBOARDING, changes, true)).toBe(
-      "Without a LinkedIn page, Huglead can't watch: Initech. Paste its page to watch it.",
-    );
-    expect(effects({ ...OLD_ONBOARDING, status: "needs_description" }, changes)).toContain(
-      "Find its page in the list",
+      "Without a LinkedIn page or an X account, Huglead can't watch: Initech. Add one in the list.",
     );
   });
 });

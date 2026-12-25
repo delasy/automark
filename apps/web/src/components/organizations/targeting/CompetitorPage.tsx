@@ -1,17 +1,17 @@
 "use client";
 
 import type { CompanyMatchDto } from "@huglead/shared/dtos";
+import { linkedinCompanyUrl } from "@huglead/shared/utils";
 import { Button, Text } from "@huglead/ui";
 import { useRef, useState } from "react";
 import { useCompanySearch } from "../../../hooks/useCompanySearch";
 import { companyPageText } from "../../../lib/company-search";
-import { companyPageQuery, type Competitor } from "../../../lib/competitors";
-import { PastedPageField } from "./PastedPageField";
+import { companyPageQuery, missingLinkText, type Competitor } from "../../../lib/competitors";
+import { PastedLinkField } from "./PastedLinkField";
 
 interface CompetitorPageProps {
   canSearch: boolean;
   competitor: Competitor;
-  missing: string;
   onChoose: (company: Pick<CompanyMatchDto, "linkedinUrl" | "name">) => void;
   organizationId: string;
 }
@@ -19,7 +19,6 @@ interface CompetitorPageProps {
 export function CompetitorPage({
   canSearch,
   competitor,
-  missing,
   onChoose,
   organizationId,
 }: Readonly<CompetitorPageProps>) {
@@ -45,7 +44,7 @@ export function CompetitorPage({
   return (
     <div className="flex flex-col gap-2 outline-none" ref={rootRef} tabIndex={-1}>
       <Text className="flex flex-wrap items-center gap-x-2 gap-y-1 text-dense/4.5 text-fg-muted">
-        <span>{missing}</span>
+        <span>{missingLinkText.linkedin}</span>
         {canSearch && step === "idle" ? (
           <Button
             aria-label={`Find the LinkedIn page of ${name}`}
@@ -61,10 +60,13 @@ export function CompetitorPage({
         {line}
       </Text>
       {isPasted ? (
-        <PastedPageField
+        <PastedLinkField
           autoFocus={step === "declined"}
-          name={name}
+          label={`LinkedIn page of ${name}`}
           onPasted={(linkedinUrl) => onChoose({ linkedinUrl, name })}
+          placeholder="linkedin.com/company/acme"
+          read={linkedinCompanyUrl}
+          refusal="Use a company page, such as linkedin.com/company/acme."
         />
       ) : null}
       {companies.length === 0 ? null : (

@@ -1,28 +1,37 @@
 "use client";
 
 import { productLimits } from "@huglead/shared/constants";
-import { linkedinCompanyUrl } from "@huglead/shared/utils";
 import { Button, Input, Text } from "@huglead/ui";
 import { useId, useState, type KeyboardEvent } from "react";
 
-interface PastedPageFieldProps {
+interface PastedLinkFieldProps {
   autoFocus: boolean;
-  name: string;
-  onPasted: (linkedinUrl: string) => void;
+  label: string;
+  onPasted: (link: string) => void;
+  placeholder: string;
+  read: (text: string) => string | null;
+  refusal: string;
 }
 
-export function PastedPageField({ autoFocus, name, onPasted }: Readonly<PastedPageFieldProps>) {
+export function PastedLinkField({
+  autoFocus,
+  label,
+  onPasted,
+  placeholder,
+  read,
+  refusal,
+}: Readonly<PastedLinkFieldProps>) {
   const problemId = useId();
   const [text, setText] = useState("");
   const [isRefused, setIsRefused] = useState(false);
 
   const add = () => {
-    const linkedinUrl = linkedinCompanyUrl(text);
+    const link = read(text);
 
-    if (linkedinUrl === null) {
+    if (link === null) {
       setIsRefused(true);
     } else {
-      onPasted(linkedinUrl);
+      onPasted(link);
     }
   };
 
@@ -40,7 +49,7 @@ export function PastedPageField({ autoFocus, name, onPasted }: Readonly<PastedPa
           <Input
             aria-describedby={isRefused ? problemId : undefined}
             aria-invalid={isRefused}
-            aria-label={`LinkedIn page of ${name}`}
+            aria-label={label}
             autoCapitalize="none"
             autoComplete="off"
             autoFocus={autoFocus}
@@ -51,23 +60,18 @@ export function PastedPageField({ autoFocus, name, onPasted }: Readonly<PastedPa
               setText(event.target.value);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="linkedin.com/company/acme"
+            placeholder={placeholder}
             spellCheck={false}
             type="text"
             value={text}
           />
         </div>
-        <Button
-          aria-label={`Add the LinkedIn page of ${name}`}
-          color="neutral"
-          onClick={add}
-          variant="outline"
-        >
+        <Button aria-label={`Add the ${label}`} color="neutral" onClick={add} variant="outline">
           Add
         </Button>
       </div>
       <Text className="text-dense/4.5 text-danger empty:sr-only" id={problemId} role="status">
-        {isRefused ? "Use a company page, such as linkedin.com/company/acme." : null}
+        {isRefused ? refusal : null}
       </Text>
     </div>
   );

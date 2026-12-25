@@ -5,13 +5,21 @@ import type { CompanyMatchDto, ProductDto } from "@huglead/shared/dtos";
 import { ButtonIcon, cn, Text } from "@huglead/ui";
 import { useId } from "react";
 import { useRemovableItems } from "../../../hooks/useRemovableItems";
-import { competitorAddress, missingPageText, type Competitor } from "../../../lib/competitors";
+import {
+  competitorAddress,
+  missingLinks,
+  missingLinkText,
+  type Competitor,
+} from "../../../lib/competitors";
 import { CompetitorPage } from "./CompetitorPage";
+import { CompetitorXAccount } from "./CompetitorXAccount";
 
 interface CompetitorListProps {
   canSearch: boolean;
   competitors: readonly Competitor[];
   isReadOnly: boolean;
+  isXAccountWanted: (competitor: Competitor) => boolean;
+  onAddXAccount: (competitor: Competitor, xHandle: string) => void;
   onChoosePage: (
     competitor: Competitor,
     company: Pick<CompanyMatchDto, "linkedinUrl" | "name">,
@@ -26,6 +34,8 @@ export function CompetitorList({
   canSearch,
   competitors,
   isReadOnly,
+  isXAccountWanted,
+  onAddXAccount,
   onChoosePage,
   onLastRemoved,
   onRemove,
@@ -45,7 +55,7 @@ export function CompetitorList({
         const { name } = competitor;
         const address = competitorAddress(competitor);
         const addressId = `${listId}-${String(index)}`;
-        const missing = missingPageText(competitor, product);
+        const missing = missingLinks(competitor, product);
 
         return (
           <li className="flex min-h-14 items-center gap-3 py-2" key={index}>
@@ -56,24 +66,36 @@ export function CompetitorList({
                   {address}
                 </Text>
               )}
-              {missing === null ? null : isReadOnly ? (
-                <Text className="text-dense/4.5 text-fg-muted">{missing}</Text>
-              ) : (
+              {isReadOnly && missing.length > 0 ? (
+                <Text className="text-dense/4.5 text-fg-muted">
+                  {missing.map((link) => missingLinkText[link]).join(" ")}
+                </Text>
+              ) : null}
+              {!isReadOnly && missing.includes("linkedin") ? (
                 <CompetitorPage
                   canSearch={canSearch}
                   competitor={competitor}
-                  key={name}
-                  missing={missing}
+                  key={`linkedin-${name}`}
                   onChoose={(company) => onChoosePage(competitor, company)}
                   organizationId={organizationId}
                 />
-              )}
+              ) : null}
+              {!isReadOnly && missing.includes("x") ? (
+                <CompetitorXAccount
+                  canSearch={canSearch}
+                  competitor={competitor}
+                  isWanted={isXAccountWanted(competitor)}
+                  key={`x-${name}`}
+                  onAdd={(xHandle) => onAddXAccount(competitor, xHandle)}
+                  organizationId={organizationId}
+                />
+              ) : null}
             </div>
             {isReadOnly ? null : (
               <ButtonIcon
                 aria-describedby={address === null ? undefined : addressId}
                 aria-label={`Remove ${name}`}
-                className={cn(missing === null ? null : "self-start")}
+                className={cn(missing.length === 0 ? null : "self-start")}
                 data-remove=""
                 onClick={() => remove(index)}
                 size="md"

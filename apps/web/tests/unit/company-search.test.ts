@@ -3,7 +3,9 @@ import {
   companyPageText,
   companySearchQuery,
   companySearchText,
+  xAccountText,
   type CompanySearchState,
+  type XAccountSearchState,
 } from "../../src/lib/company-search";
 
 describe("companySearchQuery", () => {
@@ -64,5 +66,17 @@ describe("companyPageText", () => {
     ],
   ])("says how to find the page: %j", (search, text) => {
     expect(companyPageText(search)).toBe(text);
+  });
+});
+
+describe("xAccountText", () => {
+  it.each<[XAccountSearchState, string | null]>([
+    [{ status: "idle" }, null],
+    [{ status: "searching" }, "Looking for its X account\u2026"],
+    [{ status: "found", xHandle: "globex" }, null],
+    [{ status: "found", xHandle: null }, "No X account found."],
+    [{ reason: "limit_reached", status: "stopped" }, "You've reached the search limit."],
+  ])("says how the search for the account goes: %j", (search, text) => {
+    expect(xAccountText(search)).toBe(text);
   });
 });

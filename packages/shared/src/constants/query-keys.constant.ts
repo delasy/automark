@@ -4,6 +4,8 @@ export const queryKeys = {
   billing: (organizationId: string) => ["organizations", organizationId, "billing"] as const,
   companySearch: (organizationId: string, query: string) =>
     ["organizations", organizationId, "companies", query] as const,
+  companyXAccount: (organizationId: string, company: Readonly<Record<string, string>>) =>
+    ["organizations", organizationId, "company-x-account", company] as const,
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
   keywordsWithoutRoom: (organizationId: string, keywords: readonly string[]) =>

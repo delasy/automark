@@ -96,12 +96,14 @@ export const CompanyMatchSchema = z.object({
 
 export type CompanyMatchDto = z.infer<typeof CompanyMatchSchema>;
 
+const CompanyRefusalSchema = z.object({
+  status: z.literal("refused"),
+  reason: z.enum(["limit_reached", "not_allowed", "unavailable"]),
+});
+
 export const CompanySearchSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("found"), companies: z.array(CompanyMatchSchema) }),
-  z.object({
-    status: z.literal("refused"),
-    reason: z.enum(["limit_reached", "not_allowed", "unavailable"]),
-  }),
+  CompanyRefusalSchema,
 ]);
 
 export type CompanySearchDto = z.infer<typeof CompanySearchSchema>;
@@ -112,6 +114,20 @@ export const CompanySearchResponseSchema = z.object({
 });
 
 export type CompanySearchResponse = z.infer<typeof CompanySearchResponseSchema>;
+
+export const CompanyXAccountSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("found"), xHandle: z.string().nullable() }),
+  CompanyRefusalSchema,
+]);
+
+export type CompanyXAccountDto = z.infer<typeof CompanyXAccountSchema>;
+
+export const CompanyXAccountResponseSchema = z.object({
+  success: z.literal(true),
+  data: CompanyXAccountSchema,
+});
+
+export type CompanyXAccountResponse = z.infer<typeof CompanyXAccountResponseSchema>;
 
 export const KeywordsWithoutRoomSchema = z.array(
   z.object({ keyword: z.string(), sources: z.array(z.enum(["reddit", "x", "linkedin"])) }),

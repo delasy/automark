@@ -6,10 +6,12 @@ import {
   companyPageQuery,
   competitorAddress,
   foundCompetitor,
-  missingPageText,
+  missingLinks,
   typedCompetitor,
   withCompetitor,
   withTypedCompetitor,
+  withXAccount,
+  xAccountQuery,
   type Competitor,
   type OwnCompany,
 } from "../../src/lib/competitors";
@@ -233,24 +235,60 @@ describe("companyPageQuery", () => {
   });
 });
 
-describe("missingPageText", () => {
-  const settled = { onboardingStep: null };
+describe("xAccountQuery", () => {
+  it("names what is known of the company", () => {
+    expect(xAccountQuery(GLOBEX)).toEqual({ domain: "globex.example", name: "Globex, Inc." });
+    expect(xAccountQuery(INITECH)).toEqual({
+      linkedinUrl: "https://linkedin.com/company/initech",
+      name: "Initech",
+    });
+  });
+});
 
-  it("tells what is not watched without a LinkedIn page", () => {
-    expect(missingPageText(INITECH, settled)).toBeNull();
-    expect(missingPageText(GLOBEX, settled)).toBe("Can't be watched without its LinkedIn page.");
-    expect(missingPageText({ ...GLOBEX, xHandle: "globex" }, settled)).toBe(
-      "Watched on X only, without its LinkedIn page.",
-    );
+describe("withXAccount", () => {
+  it("gives the account to that competitor only", () => {
+    expect(withXAccount([INITECH, GLOBEX], GLOBEX, "globex", OWN)).toEqual({
+      competitors: [INITECH, { ...GLOBEX, xHandle: "globex" }],
+      name: GLOBEX.name,
+      problem: null,
+      type: "account",
+    });
+    expect(withXAccount([GLOBEX], GLOBEX, "globex", null).problem).toBeNull();
   });
 
-  it("asks during onboarding only for companies whose website can't tell the page later", () => {
-    const setup = { onboardingStep: "competitors" } as const;
+  it("refuses the account of another competitor, in any letters", () => {
+    const taken = { ...INITECH, xHandle: "Initech" };
 
-    expect(missingPageText(GLOBEX, setup)).toBeNull();
-    expect(missingPageText(GLOBEX, null)).toBeNull();
-    expect(missingPageText({ ...EMPTY, name: "Hooli" }, setup)).toBe(
-      "Can't be watched without its LinkedIn page.",
+    expect(withXAccount([taken, GLOBEX], GLOBEX, "initech", OWN)).toEqual({
+      competitors: null,
+      problem: 'That\'s the X account of "Initech".',
+    });
+  });
+
+  it.each(["companyXHandle", "personalXHandle"])("refuses the own account in %s", (name) => {
+    const own = { ...OWN, ownAccounts: { ...OWN.ownAccounts, [name]: "FernStudio" } };
+
+    expect(withXAccount([GLOBEX], GLOBEX, "fernstudio", own).problem).toBe(
+      "That's your own X account.",
     );
+  });
+});
+
+describe("missingLinks", () => {
+  const settled = { onboardingStep: null };
+  const setup = { onboardingStep: "competitors" } as const;
+
+  it("tells which link a competitor is not watched without", () => {
+    expect(missingLinks(GLOBEX, settled)).toEqual(["linkedin", "x"]);
+    expect(missingLinks({ ...GLOBEX, xHandle: "globex" }, settled)).toEqual(["linkedin"]);
+    expect(missingLinks(INITECH, settled)).toEqual(["x"]);
+    expect(missingLinks({ ...INITECH, xHandle: "initech" }, settled)).toEqual([]);
+  });
+
+  it("leaves out companies whose links are looked up by their website after onboarding", () => {
+    expect(missingLinks(GLOBEX, setup)).toEqual([]);
+    expect(missingLinks(GLOBEX, null)).toEqual([]);
+    expect(missingLinks({ ...EMPTY, name: "Hooli" }, setup)).toEqual(["linkedin", "x"]);
+    expect(missingLinks({ ...GLOBEX, linkedinUrl: INITECH.linkedinUrl }, setup)).toEqual(["x"]);
   });
 });

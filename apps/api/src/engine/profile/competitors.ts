@@ -5,6 +5,7 @@ import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
+import { isSameCompanyName } from "../targeting/company-name.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
@@ -23,6 +24,11 @@ interface CompanyPages {
   name: string | null;
   xHandle: string | null;
 }
+
+export type CompanyIdentity = Pick<
+  Product["competitors"][number],
+  "domain" | "linkedinUrl" | "name"
+>;
 
 type BrandLookup = { type: "by_domain"; domain: string } | { type: "by_name"; name: string };
 type Competitor = Product["competitors"][number];
@@ -129,12 +135,53 @@ export function hasSameWords(left: string, right: string): boolean {
   return textTerms(left).join(" ") === textTerms(right).join(" ");
 }
 
+function hasBrandName(name: string): boolean {
+  return name.length >= BRAND_NAME_MIN_LENGTH && name.length <= BRAND_NAME_MAX_LENGTH;
+}
+
+function isBrandOf(brand: Brand, { domain, linkedinUrl, name }: CompanyIdentity): boolean {
+  if (domain !== null) {
+    return true;
+  }
+
+  const page = companyPageUrl(brand?.socials?.linkedin);
+
+  return page === null || linkedinUrl === null
+    ? isSameCompanyName(brand?.name ?? "", name)
+    : page === linkedinUrl;
+}
+
+export async function lookUpXAccount(
+  company: CompanyIdentity,
+  productId: string,
+): Promise<string | null> {
+  const { domain, name } = company;
+
+  if (domain === null && !hasBrandName(name)) {
+    return null;
+  }
+
+  const lookup: BrandLookup =
+    domain === null ? { type: "by_name", name } : { type: "by_domain", domain };
+
+  try {
+    const brand = await lookUpBrand("profile.x_account", lookup, productId);
+    return isBrandOf(brand, company) ? xHandleOf(brand?.socials?.x) : null;
+  } catch (err) {
+    if (isUnknownBrand(err)) {
+      return null;
+    }
+
+    throw err;
+  }
+}
+
 export async function lookUpCompanyDomain(
   name: string,
   productId: string,
   isSameName = hasSameWords,
 ): Promise<string | null> {
-  if (name.length < BRAND_NAME_MIN_LENGTH || name.length > BRAND_NAME_MAX_LENGTH) {
+  if (!hasBrandName(name)) {
     return null;
   }
 
