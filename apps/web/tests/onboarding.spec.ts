@@ -365,7 +365,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
     await test.step("with one organization, its settings open from the switcher and its members from the sidebar", async () => {
       await page.goto(routes.account);
-      await expect(sidebarLinks).toHaveText(["Connect", "Members", "Billing"]);
+      await expect(sidebarLinks).toHaveText(["Leads", "Connect", "Members", "Billing"]);
       await organizationSwitcherButton(page, paid.name).click();
       await expect(organizationSwitcherRow(page, paid.name)).toHaveAttribute(
         "aria-current",
@@ -398,10 +398,12 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await page.getByRole("button", { name: /Logged in as/u }).click();
       await expect(page.getByRole("link", { name: /^Go to /u })).toHaveCount(1);
       await page.getByRole("link", { name: `Go to ${paid.name}`, exact: true }).click();
-      await expect(page).toHaveURL((url) => url.pathname === routes.organizationConnect(paid.slug));
+      await expect(page).toHaveURL((url) => url.pathname === routes.organizationHome(paid.slug));
     });
 
     await test.step("pick the unpaid one on Connect, stay on Connect, and finish its setup", async () => {
+      await sidebarLinks.filter({ hasText: "Connect" }).click();
+      await expectInAppConnectPage(page);
       await organizationSwitcherButton(page, paid.name).click();
       await organizationSwitcherRow(page, unpaid.name).click();
       await expect(page).toHaveURL(

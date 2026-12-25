@@ -10,6 +10,7 @@ import { ActionHint, Button, cn, Link, MenuItem, MenuPanel, useDismissable } fro
 import { useCallback, useId, useRef, useState } from "react";
 import { useOrganizations } from "../../hooks/useOrganizations";
 import { useSessionViewer } from "../../hooks/useSessionUser";
+import { landingRoute } from "../../lib/landing-route";
 import { AccountAvatar } from "../account/AccountAvatar";
 import { siteLinkFocusClassName } from "../layouts/site-nav.constant";
 import { LogoLockup } from "../LogoLockup";
@@ -94,11 +95,7 @@ export function OnboardingTopBar() {
             ref={panelRef}
           >
             {finishedOrganizations.map((organization) => (
-              <MenuItem
-                href={routes.organizationConnect(organization.slug)}
-                key={organization.id}
-                onClick={close}
-              >
+              <MenuItem href={landingRoute(organization)} key={organization.id} onClick={close}>
                 <ArrowRightIcon className="size-4 shrink-0" />
                 <span className="min-w-0 truncate">Go to {organization.name}</span>
               </MenuItem>
