@@ -1038,7 +1038,7 @@ describe.each([
   it("lets owners and admins of a paying organization in, at its own cost", async () => {
     await subscribe();
     await changeProduct({ onboardingStep: null });
-    await expectRefusal(organization.member);
+    await expectError(organization.member, httpStatus.FORBIDDEN, errors.FORBIDDEN);
     await expectNothingAsked();
 
     const res = await ask(askerOf(organization.admin));

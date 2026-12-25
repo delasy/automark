@@ -10,8 +10,12 @@ import {
   targetingChanges,
   targetingFields,
   typedProblem,
+  withChanges,
   withoutFields,
   withoutSaved,
+  withoutSuggestion,
+  withoutUnchanged,
+  withSuggestion,
   type Targeting,
   type TargetingChanges,
   type TargetingDraft,
@@ -22,6 +26,7 @@ import {
 import { useUpdateProduct } from "./useUpdateProduct";
 
 interface UseTargetingDraftOptions {
+  isReadOnly?: boolean;
   organizationId: string;
   product: ProductDto | null;
 }
@@ -34,16 +39,21 @@ type SaveFields = (
 export interface TargetingForm {
   change: (changes: TargetingChanges) => void;
   clear: (field: "keywords") => Promise<void>;
+  draft: TargetingDraft;
   isEdited: boolean;
+  isReadOnly: boolean;
   isSaving: boolean;
   problemOf: (field: TypedField) => TypedProblem | null;
   save: SaveFields;
   setTyped: (field: TypedField, text: string) => void;
+  suggest: (targets: TargetingChanges) => void;
   typed: TargetingDraft["typed"];
+  undoSuggestion: (() => void) | null;
   values: Targeting;
 }
 
 export function useTargetingDraft({
+  isReadOnly = false,
   organizationId,
   product,
 }: UseTargetingDraftOptions): TargetingForm {
@@ -52,8 +62,14 @@ export function useTargetingDraft({
   const { isPending, mutateAsync: updateProduct } = useUpdateProduct();
   const stored = useMemo(() => storedTargeting(product), [product]);
 
-  if (isReadingWebsite(product) && draft !== EMPTY_TARGETING_DRAFT) {
-    setDraft(EMPTY_TARGETING_DRAFT);
+  const isOutdated = isReadingWebsite(product);
+  const kept = isOutdated ? EMPTY_TARGETING_DRAFT : withoutUnchanged(draft, stored);
+
+  if (kept !== draft) {
+    setDraft(kept);
+  }
+
+  if (isOutdated && problem !== null) {
     setProblem(null);
   }
 
@@ -84,10 +100,12 @@ export function useTargetingDraft({
   return {
     change: (changes) => {
       setProblem(null);
-      setDraft((current) => ({ ...current, values: { ...current.values, ...changes } }));
+      setDraft((current) => withChanges(current, changes));
     },
     clear,
+    draft,
     isEdited: targetingChanges(product, draft, targetingFields) !== null,
+    isReadOnly,
     isSaving: isPending,
     problemOf: (field) => (problem?.field === field ? problem : null),
     save,
@@ -95,7 +113,9 @@ export function useTargetingDraft({
       setProblem(null);
       setDraft((current) => ({ ...current, typed: { ...current.typed, [field]: text } }));
     },
+    suggest: (targets) => setDraft((current) => withSuggestion(current, targets)),
     typed: draft.typed,
+    undoSuggestion: draft.replaced === undefined ? null : () => setDraft(withoutSuggestion),
     values: draftedTargeting(stored, draft),
   };
 }

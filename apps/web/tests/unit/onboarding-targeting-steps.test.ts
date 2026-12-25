@@ -137,14 +137,15 @@ afterEach(() => {
 
 describe("the signals step", () => {
   const checked = () =>
-    [...document.querySelectorAll('[role="checkbox"][aria-checked="true"]')].map(
-      (box) =>
-        document.getElementById(box.getAttribute("aria-labelledby") ?? "")?.textContent ?? "",
+    [...document.querySelectorAll('[role="switch"][aria-checked="true"]')].map(
+      (event) =>
+        document.getElementById(event.getAttribute("aria-labelledby") ?? "")?.textContent ?? "",
     );
 
   it("saves the defaults it was given, also when nothing was touched", async () => {
     const api = openStep(OnboardingSignalsStep, WRITTEN);
     expect(checked()).toEqual(["Funding"]);
+    expect(document.body.textContent).toContain("These start with your plan.");
 
     await submit();
 
@@ -154,7 +155,7 @@ describe("the signals step", () => {
 
   it("saves an empty choice", async () => {
     const api = openStep(OnboardingSignalsStep, WRITTEN);
-    act(() => document.querySelector<HTMLElement>('input[type="checkbox"]')?.click());
+    act(() => document.querySelector<HTMLElement>('[role="switch"]')?.click());
     expect(checked()).toEqual([]);
 
     await submit();
@@ -191,7 +192,7 @@ describe("the keywords step", () => {
 
     click(buttonNamed("Suggest more"));
     await settle();
-    expect(buttonNamed("Finding more\u2026").getAttribute("aria-busy")).toBe("true");
+    expect(buttonNamed("Suggesting\u2026").getAttribute("aria-busy")).toBe("true");
     click(buttonNamed("Add shop sign"));
     typeInto(inputNamed("Add keyword"), "half typed");
 

@@ -3,10 +3,13 @@
 import type { ChangelogCard } from "@huglead/shared/changelog";
 import type { OrganizationDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
+import { usePathname } from "next/navigation";
 import type { Ref } from "react";
+import { canOpenGeneral, isSettingsPath } from "../../lib/settings-sections";
 import { SidebarAccount } from "./SidebarAccount";
 import { SidebarNav } from "./SidebarNav";
 import { SidebarOrganizationSwitcher } from "./SidebarOrganizationSwitcher";
+import { SidebarSettingsNav } from "./SidebarSettingsNav";
 import { SidebarUpdateCards } from "./SidebarUpdateCards";
 import { useSidebarPopover } from "./useSidebarPopover";
 
@@ -30,6 +33,9 @@ export function AppSidebar({
   updateCards,
 }: Readonly<AppSidebarProps>) {
   const popover = useSidebarPopover(mobileOpen, onNavigate);
+  const pathname = usePathname();
+  const inSettings =
+    canOpenGeneral(activeOrganization) && isSettingsPath(pathname, activeOrganization.slug);
 
   return (
     <div
@@ -82,12 +88,19 @@ export function AppSidebar({
           inert={mobileOpen && popover.organizationOpen}
         >
           <div className="-mx-1 -mb-1 min-h-0 scrollbar-subtle flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
-            <SidebarNav
-              activeOrganization={activeOrganization}
-              onNavigate={popover.handleNavigate}
-            />
+            {inSettings ? (
+              <SidebarSettingsNav
+                activeOrganization={activeOrganization}
+                onNavigate={popover.handleNavigate}
+              />
+            ) : (
+              <SidebarNav
+                activeOrganization={activeOrganization}
+                onNavigate={popover.handleNavigate}
+              />
+            )}
           </div>
-          <SidebarUpdateCards cards={updateCards} collapsed={false} />
+          {inSettings ? null : <SidebarUpdateCards cards={updateCards} collapsed={false} />}
         </div>
 
         <SidebarAccount

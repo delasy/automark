@@ -50,6 +50,15 @@ function keyError({ provider, operation }: VendorCall, problem: string): VendorE
   });
 }
 
+export function fitsInHeader(apiKey: string): boolean {
+  try {
+    new Headers().set("Authorization", `Bearer ${apiKey}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function authorizedHeaders(request: VendorRequest): Headers {
   const { apiKey, keyHeader } = request;
 
@@ -57,16 +66,16 @@ function authorizedHeaders(request: VendorRequest): Headers {
     throw keyError(request, "none is set");
   }
 
+  if (!fitsInHeader(apiKey)) {
+    throw keyError(request, "the one set does not fit in a header");
+  }
+
   const headers = new Headers(request.headers);
 
-  try {
-    if (keyHeader === undefined) {
-      headers.set("Authorization", `Bearer ${apiKey}`);
-    } else {
-      headers.set(keyHeader, apiKey);
-    }
-  } catch {
-    throw keyError(request, "the one set does not fit in a header");
+  if (keyHeader === undefined) {
+    headers.set("Authorization", `Bearer ${apiKey}`);
+  } else {
+    headers.set(keyHeader, apiKey);
   }
 
   return headers;

@@ -1,6 +1,7 @@
 import type { KeywordSuggestionsDto } from "@huglead/shared/dtos";
 import { describe, expect, it } from "vitest";
 import {
+  canSuggestKeywords,
   keywordIdeasOutcome,
   openSuggestions,
   type KeywordIdeasOutcome,
@@ -20,6 +21,22 @@ describe("keywordIdeasOutcome", () => {
     [undefined, "failed"],
   ])("reads the answer %j", (answer, outcome) => {
     expect(keywordIdeasOutcome(answer)).toBe(outcome);
+  });
+});
+
+describe("canSuggestKeywords", () => {
+  it("asks for a written customer during onboarding, and only for a running product after it", () => {
+    const written = { idealCustomer: "Cafes", offer: "Logos" };
+
+    expect(canSuggestKeywords(null)).toBe(false);
+    expect(canSuggestKeywords(productFixture({ status: "ready" }))).toBe(false);
+    expect(canSuggestKeywords({ ...PRODUCT, ...written, status: "ready" })).toBe(true);
+    expect(canSuggestKeywords(productFixture({ onboardingStep: null, status: "ready" }))).toBe(
+      true,
+    );
+    expect(
+      canSuggestKeywords(productFixture({ onboardingStep: null, status: "needs_description" })),
+    ).toBe(false);
   });
 });
 

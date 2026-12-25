@@ -6,6 +6,7 @@ import {
   type UpdateProductBody,
 } from "@huglead/shared/validators";
 import * as z from "zod";
+import { changedFields } from "./changed-fields";
 import { writtenTextListSchema } from "./visible-text-list";
 
 type AccountSchema = z.ZodType<string, string>;
@@ -89,14 +90,45 @@ export function toCompanyProfileFormValues(product: ProductDto | null): CompanyP
   };
 }
 
-export function toCompanyProfileUpdate(profile: CompanyProfile): UpdateProductBody {
+export function toSavedProfileFormValues(product: ProductDto): CompanyProfileFormValues {
+  return { ...toCompanyProfileFormValues(product), name: product.name };
+}
+
+export function toCompanyProfileUpdate(profile: Partial<CompanyProfile>): UpdateProductBody {
   const { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle, ...company } =
     profile;
 
-  return {
-    ...company,
-    ownAccounts: { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle },
-  };
+  return companyLinkedinUrl === undefined ||
+    companyXHandle === undefined ||
+    personalLinkedinUrl === undefined ||
+    personalXHandle === undefined
+    ? company
+    : {
+        ...company,
+        ownAccounts: { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle },
+      };
+}
+
+function changedProfile(
+  saved: CompanyProfileFormValues,
+  typed: CompanyProfileFormValues,
+): Partial<CompanyProfileFormValues> {
+  const { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle } = typed;
+  const accounts = { companyLinkedinUrl, companyXHandle, personalLinkedinUrl, personalXHandle };
+  const changed = changedFields(saved, typed);
+  const hasNewAccount = Object.keys(accounts).some((name) => name in changed);
+
+  return hasNewAccount ? { ...changed, ...accounts } : changed;
+}
+
+export function companyProfileChangesSchema(
+  saved: CompanyProfileFormValues,
+): z.ZodType<UpdateProductBody, CompanyProfileFormValues> {
+  return z
+    .custom<CompanyProfileFormValues>()
+    .transform((typed) => changedProfile(saved, typed))
+    .pipe(CompanyProfileFormSchema.partial())
+    .transform(toCompanyProfileUpdate);
 }
 
 interface IndustryOption {

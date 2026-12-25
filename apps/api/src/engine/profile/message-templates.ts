@@ -11,24 +11,24 @@ export interface TemplateDraft {
 
 const defaultTemplates: Readonly<Record<MessageChannel, TemplateDraft>> = {
   reply: {
-    text: 'Sounds like {signal}. We built something for exactly that: {offer}. Want the short version? A "yes" is enough.',
+    text: "About {signal}: I work on a tool for that, so I'm biased. {offer}. Happy to answer questions here.",
     instructions:
-      "Open with their situation, in their words. Casual, one useful point, under 280 characters. End by asking for a one-word reply. No link. Leave out anything you do not know.",
+      "Answer what they asked first, in a sentence or two. Casual, under 280 characters. Say plainly that the product is yours. No link. Leave out anything you do not know.",
   },
   direct: {
-    text: 'Hi {first_name}, I saw {signal}. We might be able to help: {offer}. Want me to send how it works? A "yes" is enough.',
+    text: "Hi {first_name}, about {signal}: I work on a tool for that. {offer}. How do you handle it today?",
     instructions:
-      "Open with their situation. Friendly and short, under 300 characters. Offer something useful, then ask for a one-word reply. No link. Drop the name if it is unknown.",
+      "Short and casual, like a note to a colleague, under 300 characters. Pick one detail they mentioned. No link. Drop the name if it is unknown.",
   },
   email: {
     text: [
       "Hi {first_name},",
-      "I saw {signal}.",
-      "We might be able to help: {offer}. I can send a short example for your case, no call needed.",
-      'Want it? Just reply "yes".',
+      "I'm writing about {signal}.",
+      "I work on a tool for that: {offer}.",
+      "How do you handle it today?",
     ].join("\n\n"),
     instructions:
-      "Subject under 6 words, about their situation. Plain text, under 120 words. Offer something useful, then ask for a one-word reply. No link. Drop the name if it is unknown.",
+      "Subject under 6 words, about their situation. Plain text, under 120 words, like a note to one person. Pick one detail they mentioned. No link. Drop the name if it is unknown.",
   },
 };
 

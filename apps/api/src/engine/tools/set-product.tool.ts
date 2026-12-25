@@ -2,10 +2,10 @@ import { type Product, repositories } from "@huglead/db";
 import { productLimits, routes } from "@huglead/shared/constants";
 import * as z from "zod";
 import { env } from "../../env.js";
-import { enqueue } from "../enqueue.js";
 import { needsDescription } from "../profile/build-stalled.js";
 import { productAnswer } from "../profile/organization-product.js";
 import { publicWebsite, type WebsiteRefusal } from "../profile/public-website.js";
+import { startBuild } from "../profile/start-build.js";
 import { isAtWebsite, organizationWebsite, type OrganizationWebsite } from "../profile/website.js";
 import { defineTool, ToolError } from "./define-tool.js";
 
@@ -40,15 +40,6 @@ async function websiteOf(
   }
 
   return organizationWebsite(organizationId, checked.url);
-}
-
-async function startBuild(product: Product): Promise<void> {
-  try {
-    await enqueue({ type: "profile.build", productId: product.id });
-  } catch (err) {
-    await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
-    throw err;
-  }
 }
 
 async function createProduct(

@@ -7,11 +7,11 @@ import { toast } from "sonner";
 import { useBeforeDeadline } from "../../../hooks/useBeforeDeadline";
 import { useResendInvite } from "../../../hooks/useResendInvite";
 import { getErrorMessage } from "../../../lib/api-response";
+import { ROLE_LABELS } from "../../../lib/organization-permissions";
 import { ListHintTrigger, type ListHintHandle } from "../../ListHint";
 import { RowActionsMenu } from "../../RowActionsMenu";
 import { TruncatedListLine } from "../../TruncatedLine";
 import { INVITE_ERROR_MESSAGES } from "./invite-error-messages";
-import { ROLE_LABELS } from "./organization-permissions";
 import {
   ROSTER_ACTION_CLASS,
   ROSTER_AVATAR_CLASS,

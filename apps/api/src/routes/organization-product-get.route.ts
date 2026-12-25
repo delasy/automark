@@ -5,7 +5,6 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import {
   ErrorResponseSchema,
   OrganizationProductResponseSchema,
-  toProductDto,
   type ProductDto,
 } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
@@ -16,6 +15,7 @@ import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
+  toViewerProductDto,
 } from "./organization-route-common.js";
 
 export const organizationProductGetRoute = createRoute({
@@ -46,7 +46,7 @@ export async function getOrganizationProduct(
   await requireOrganizationMembershipOf(organizationId, userId);
   const product = await repositories.product.findByOrganizationId(organizationId);
 
-  return product === null ? null : toProductDto(product);
+  return product === null ? null : toViewerProductDto(product);
 }
 
 export const organizationProductGetHandler: RouteHandler<

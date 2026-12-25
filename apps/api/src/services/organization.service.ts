@@ -2,7 +2,6 @@ import type {
   Organization,
   OrganizationMembershipAccess,
   OrganizationRole,
-  OrganizationSubscription,
   OrganizationWithViewerAccess,
   OrganizationWithViewerRole,
   Prisma,
@@ -25,16 +24,14 @@ import { slugFromName } from "@huglead/shared/utils";
 import { organizationSlugSchema } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
-import { organizationPlan as organizationPlanConstants } from "../constants/organization-plan.constant.js";
 import { reportError } from "../lib/error-reporting.js";
 import {
   defaultOrganizationName,
   organizationNameOf,
   STARTED_ORGANIZATION_NAME,
 } from "../lib/organization-names.js";
-import type { PaddleProvider } from "../lib/payments/paddle-provider.js";
 import { timeStage } from "../lib/request-timing.js";
-import type { OrganizationLogoService } from "./organization-logo.service.js";
+import { logoFolder } from "./organization-logo.service.js";
 import { requirePublicWebsite } from "./require-public-website.js";
 
 export interface OrganizationWithMembership {
@@ -53,8 +50,7 @@ export interface SlugAvailability {
 }
 
 export interface OrganizationServiceDeps {
-  paddle: Pick<PaddleProvider, "cancelSubscriptionImmediately">;
-  organizationLogo: Pick<OrganizationLogoService, "remove">;
+  finishDeletion: (organizationId: string) => Promise<void>;
 }
 
 export interface StartOrganization {
@@ -64,20 +60,6 @@ export interface StartOrganization {
 
 export interface CreateOrganizationOptions {
   fixtureSubscription?: boolean;
-}
-
-type OrganizationCleanupStep = () => Promise<unknown>;
-
-async function runOrganizationCleanupStep(
-  op: string,
-  organizationId: string,
-  step: OrganizationCleanupStep,
-): Promise<void> {
-  try {
-    await step();
-  } catch (err) {
-    reportError(err, { extra: { op, organizationId } });
-  }
 }
 
 const ENSURE_ORGANIZATION_ATTEMPTS = 5;
@@ -321,7 +303,7 @@ export class OrganizationService {
   }
 
   public async softDelete(organizationId: string, userId: string): Promise<void> {
-    const { subscription, organization } = await runNonAtomicSequence(async (tx) => {
+    await runNonAtomicSequence(async (tx) => {
       const organization = await repositories.organization.findById(organizationId, tx);
 
       if (!organization) {
@@ -336,30 +318,22 @@ export class OrganizationService {
         throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
       }
 
-      const subscription = await repositories.organizationSubscription.findByOrganizationId(
-        organizationId,
-        tx,
-      );
-
       const user = await repositories.user.findById(userId, tx);
 
       if (user?.lastOrganizationId === organizationId) {
         await repositories.user.updateLastOrganization(userId, fallbackOrganization.id, tx);
       }
 
-      await repositories.organization.softDelete(organizationId, tx);
+      await repositories.organization.softDelete(organizationId, logoFolder(organizationId), tx);
 
-      await runOrganizationCleanupStep("organization-membership-delete", organizationId, () =>
-        repositories.organizationMember.deleteByOrganization(organizationId, tx),
-      );
-
-      return { subscription, organization };
+      try {
+        await repositories.organizationMember.deleteByOrganization(organizationId, tx);
+      } catch (err) {
+        reportError(err, { extra: { op: "organization-membership-delete", organizationId } });
+      }
     });
 
-    await this.cancelSubscriptionNow(subscription);
-    await runOrganizationCleanupStep("organization-logo-remove", organizationId, () =>
-      this.deps.organizationLogo.remove(organization),
-    );
+    await this.deps.finishDeletion(organizationId);
   }
 
   private async findOwned(
@@ -374,31 +348,6 @@ export class OrganizationService {
           id === organizationId && members[0]?.role === OrganizationRoleEnum.owner,
       ) ?? null
     );
-  }
-
-  private async cancelSubscriptionNow(
-    subscription: OrganizationSubscription | null,
-  ): Promise<void> {
-    if (subscription === null || subscription.status === "canceled") {
-      return;
-    }
-
-    try {
-      await this.deps.paddle.cancelSubscriptionImmediately(subscription.paddleSubscriptionId);
-
-      await repositories.organizationSubscription.update(subscription.id, {
-        status: "canceled",
-        ...organizationPlanConstants.CLEARED_PENDING,
-      });
-    } catch (err) {
-      reportError(err, {
-        extra: {
-          phase: "organization_delete_subscription_cancel",
-          organizationId: subscription.organizationId,
-          paddleSubscriptionId: subscription.paddleSubscriptionId,
-        },
-      });
-    }
   }
 
   private requireWritableSlug(slug: string): string {

@@ -1,4 +1,4 @@
-import { httpStatus, routes, time } from "@huglead/shared/constants";
+import { defaultTrackedEvents, httpStatus, routes, time } from "@huglead/shared/constants";
 import {
   OrganizationListResponseSchema,
   type OrganizationDto,
@@ -6,17 +6,35 @@ import {
 } from "@huglead/shared/dtos";
 import type { APIRequestContext, BrowserContext, Locator, Page } from "@playwright/test";
 import { expect, test, webOrigin } from "./fixtures";
+import { PNG_1X1, stubCdnLogos, stubR2Storage } from "./support/attachments";
 import {
   addColleague,
   removeColleague,
   signUpThrowawayAccount,
   type Colleague,
 } from "./support/colleague";
+import { expectInAppConnectPage } from "./support/connect-page";
 import { seedConsentCookie } from "./support/consent";
+import { CORS_HEADERS } from "./support/cors";
 import { expectLeadsPage } from "./support/leads-page";
+import { expectNotFoundPage } from "./support/not-found";
+import { startWithoutWebsite } from "./support/onboarding";
+import { productOf, seedProductViaApi } from "./support/organization-product";
 import { isOrganizationSeenRequest, recordRequests } from "./support/page-data";
 import { expectHydrated } from "./support/react-hydration";
-import { generalHeading } from "./support/sidebar";
+import {
+  generalHeading,
+  organizationSwitcherButton,
+  settingsLinks,
+  sidebarLinks,
+} from "./support/sidebar";
+import {
+  createSubjectOrganization,
+  disposeSubjects,
+  openSubjectPage,
+  signUpSubject,
+  subjectTag,
+} from "./support/subject";
 import { uniqueSlug } from "./support/unique";
 
 const ONLY_ORGANIZATION_BLOCK = "You can't delete your only organization.";
@@ -68,6 +86,35 @@ function organizationSaveButton(page: Page): Locator {
   return page.getByRole("main").getByRole("button", { name: "Save", exact: true });
 }
 
+function nameSlugForm(page: Page): Locator {
+  return page.locator("form").filter({ has: page.getByLabel("Slug", { exact: true }) });
+}
+
+function websiteForm(page: Page): Locator {
+  return page.locator("form").filter({ has: page.getByLabel("Website", { exact: true }) });
+}
+
+function slugWarning(page: Page): Locator {
+  return page.getByRole("main").getByRole("alert").filter({ hasText: "new address" });
+}
+
+function leaveDialog(page: Page): Locator {
+  return page.getByRole("dialog", { name: "Leave without saving?", exact: true });
+}
+
+async function confirmDelete(page: Page, organizationName: string): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Delete organization", exact: true });
+  const confirm = dialog.getByRole("button", { name: "Delete organization", exact: true });
+  const confirmInput = dialog.getByLabel("Type the organization name to confirm");
+
+  await deleteOrganizationButton(page).click();
+  await expect(confirmInput).toHaveValue("");
+  await expect(confirm, "delete should wait for the typed name").toBeDisabled();
+  await confirmInput.fill(organizationName);
+  await confirm.click();
+  await expect(page.getByText("Organization deleted", { exact: true })).toBeVisible();
+}
+
 async function expectDeleteBlocked(page: Page, reason: string): Promise<void> {
   await expect(page.getByText(reason, { exact: true })).toBeVisible();
   await expect(
@@ -86,6 +133,56 @@ async function typeInto(input: Locator, value: string): Promise<void> {
 }
 
 test.describe("Organization settings page (authenticated)", () => {
+  test("settings bring their own section list, whose Back returns to the page before, also after a reload", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-sections");
+    const organizationId = await createOrganization(apiRequest, "Sections Organization", slug);
+    const members = settingsLinks(page).filter({ hasText: "Members" });
+
+    try {
+      await test.step("the owner opens settings from Connect", async () => {
+        await page.goto(routes.organizationConnect(slug));
+        await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+        await expect(generalHeading(page)).toBeVisible();
+        await expect(settingsLinks(page)).toHaveText([
+          "Back",
+          "General",
+          "Members",
+          "Billing",
+          "Company profile",
+          "Goals",
+          "Targeting",
+          "Signals and keywords",
+          "Competitors",
+        ]);
+        await expect(sidebarLinks(page), "the main list should give way").toHaveCount(0);
+      });
+
+      await test.step("the owner opens Members, which becomes the marked section", async () => {
+        await expect(members).not.toHaveAttribute("aria-current");
+        await members.click();
+        await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
+        await expect(members).toHaveAttribute("aria-current", "page");
+      });
+
+      await test.step("the owner reloads and goes back", async () => {
+        await page.reload();
+        await settingsLinks(page).filter({ hasText: "Back" }).click();
+        await expect(page).toHaveURL((url) => url.pathname === routes.organizationConnect(slug));
+        await expectInAppConnectPage(page);
+      });
+
+      await test.step("the owner opens a section that doesn't exist", async () => {
+        await page.goto(routes.organizationPath(slug, ["settings", "unknown"]));
+        await expectNotFoundPage(page);
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
   test("one Save under name and slug stays disabled until either changes, and a new name alone saves and survives a reload", async ({
     apiRequest,
     page,
@@ -252,7 +349,9 @@ test.describe("Organization settings page (authenticated)", () => {
         await page.goto(routes.organizationSettings(slug));
         await expect(slugInput).toHaveValue(slug);
         await typeInto(slugInput, `${slug}x`);
+        await expect(slugWarning(page), "another slug should warn about old links").toBeVisible();
         await typeInto(slugInput, slug);
+        await expect(slugWarning(page), "the own slug breaks no link").toHaveCount(0);
         await expect(save, "the organization's own slug should not be savable").toBeDisabled();
       });
 
@@ -272,6 +371,7 @@ test.describe("Organization settings page (authenticated)", () => {
       await expect(generalHeading(page)).toBeVisible();
       await expect(nameInput).toHaveValue("Slug Save Organization v2");
       await expect(slugInput).toHaveValue(nextSlug);
+      await expect(leaveDialog(page), "the page's own move should not ask").toHaveCount(0);
       expect(organizationUpdates, "name and slug should save in one request").toHaveLength(1);
       const stored = await organizationViaApi(apiRequest, organizationId);
       expect(
@@ -283,7 +383,314 @@ test.describe("Organization settings page (authenticated)", () => {
     }
   });
 
-  test("an organization can be deleted with a strong type-the-name confirmation", async ({
+  test("an uploaded logo shows on General and in the switcher, and removing it brings back the initial", async ({
+    apiRequest,
+    page,
+  }) => {
+    const name = "Logo Organization";
+    const slug = uniqueSlug("ts-logo");
+    const organizationId = await createOrganization(apiRequest, name, slug);
+    const upload = page.getByRole("button", { name: "Upload", exact: true });
+    const remove = page.getByRole("button", { name: "Remove", exact: true });
+    const switcher = organizationSwitcherButton(page, name);
+
+    try {
+      await stubR2Storage(page);
+      await stubCdnLogos(page);
+
+      await test.step("the owner opens settings of an organization without a logo", async () => {
+        await page.goto(routes.organizationSettings(slug));
+        await expect(upload).toBeEnabled();
+        await expect(remove, "there is no logo to remove yet").toHaveCount(0);
+        await expect(switcher.getByText("L", { exact: true })).toBeVisible();
+      });
+
+      await test.step("the owner picks a PNG", async () => {
+        const chooser = page.waitForEvent("filechooser");
+        await upload.click();
+        await (
+          await chooser
+        ).setFiles({ buffer: PNG_1X1, mimeType: "image/png", name: "logo.png" });
+        await expect(remove, "a saved logo offers Remove").toBeVisible();
+        await expect(page.getByRole("main").locator("img")).toBeVisible();
+        await expect(switcher.locator("img")).toBeVisible();
+      });
+
+      await test.step("the owner removes it", async () => {
+        await remove.click();
+        await expect(remove).toHaveCount(0);
+        await expect(switcher.getByText("L", { exact: true })).toBeVisible();
+        await expect(switcher.locator("img")).toHaveCount(0);
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("a refused website stays in its field with the reason, a public one saves, and an unsaved one holds back a new slug", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-website");
+    const organizationId = await createOrganization(apiRequest, "Website Organization", slug);
+    const website = websiteForm(page).getByLabel("Website", { exact: true });
+    const save = websiteForm(page).getByRole("button", { name: "Save", exact: true });
+    const saveSlug = nameSlugForm(page).getByRole("button", { name: "Save", exact: true });
+    const nextSlug = uniqueSlug("ts-website-next");
+
+    try {
+      await seedProductViaApi(apiRequest, organizationId, "finished");
+
+      await test.step("the owner types an address nobody else can open", async () => {
+        await page.goto(routes.organizationSettings(slug));
+        await expect(website).toHaveValue(`https://${organizationId}.example`);
+        await expect(save, "an unchanged website should not be savable").toBeDisabled();
+        await website.fill("localhost");
+        await save.click();
+        await expect(website, "the field should be marked").toHaveAttribute("aria-invalid", "true");
+        await expect(website, "a failed save should keep the text").toHaveValue("localhost");
+      });
+
+      await test.step("the owner types a public one, and finds it after a reload", async () => {
+        await website.fill("other.example");
+        await save.click();
+        await expect(website).toHaveValue("https://other.example");
+        await expect(save, "the saved website should leave nothing to save").toBeDisabled();
+        await page.reload();
+        await expect(website).toHaveValue("https://other.example");
+      });
+
+      await test.step("the owner types another website and a free slug, which has to wait", async () => {
+        await website.fill("third.example");
+        await typeInto(nameSlugForm(page).getByLabel("Slug"), nextSlug);
+        await expect(nameSlugForm(page).getByText(`${nextSlug} is available`)).toBeVisible();
+        await expect(nameSlugForm(page).getByRole("alert")).toContainText("Save your website");
+        await expect(saveSlug, "the new slug would lose the website").toBeDisabled();
+      });
+
+      await test.step("the owner saves the website, then the slug", async () => {
+        await save.click();
+        await saveSlug.click();
+        await expect(page).toHaveURL(new RegExp(`/${nextSlug}/settings$`, "u"));
+        await expect(website).toHaveValue("https://third.example");
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("a profile written from the website stays unsaved until Save, can be undone, and survives a reload once saved", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-profile");
+    const organizationId = await createOrganization(apiRequest, "Profile Organization", slug);
+    const description = page.getByLabel("Description and value proposition");
+    const save = organizationSaveButton(page);
+    const write = page.getByRole("button", { name: "Write it from my website", exact: true });
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    const draft = {
+      description: "Reminds late payers, so small studios get paid on time.",
+      industry: "Software",
+      keyFeatures: ["Overdue reports"],
+      socialProof: ["500 studios"],
+    };
+
+    try {
+      await seedProductViaApi(apiRequest, organizationId, "finished");
+      await page.route("**/product/profile-draft", (route) =>
+        route.fulfill({
+          headers: CORS_HEADERS,
+          json: { data: { draft, status: "written" }, success: true },
+        }),
+      );
+      await page.goto(routes.organizationSettings(slug));
+      await settingsLinks(page).filter({ hasText: "Company profile" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Company profile" })).toBeVisible();
+      await expect(description).not.toHaveValue("");
+      await expect(save, "an unchanged profile should not be savable").toBeDisabled();
+      const before = await description.inputValue();
+
+      await test.step("the owner has it written, and takes it back", async () => {
+        await write.click();
+        await expect(description).toHaveValue(draft.description);
+        await expect(page.getByText("Nothing is saved yet", { exact: false })).toBeVisible();
+        await undo.click();
+        await expect(description).toHaveValue(before);
+        await expect(save, "the undone draft should leave nothing to save").toBeDisabled();
+      });
+
+      await test.step("the owner has it written again, and leaving asks first", async () => {
+        await write.click();
+        await expect(description).toHaveValue(draft.description);
+        await settingsLinks(page).filter({ hasText: "Goals" }).click();
+        await leaveDialog(page).getByRole("button", { name: "Stay", exact: true }).click();
+      });
+
+      await test.step("the owner saves it, and finds it after a reload", async () => {
+        await save.click();
+        await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+        await expect(save, "the saved profile should leave nothing to save").toBeDisabled();
+        await page.reload();
+        await expect(description).toHaveValue(draft.description);
+        await expect(page.getByLabel("Edit key feature 1", { exact: true })).toHaveValue(
+          "Overdue reports",
+        );
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("a first targeting starts from a suggestion, stays unsaved until Save, and Back returns to the leads", async ({
+    apiRequest,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-targeting");
+    const organizationId = await createOrganization(apiRequest, "Targeting Organization", slug);
+    const main = page.getByRole("main");
+    const openSection = (name: string) => settingsLinks(page).filter({ hasText: name }).click();
+    const pageHeading = (name: string) =>
+      page.getByRole("heading", { exact: true, level: 1, name });
+    const removeButton = (name: string) =>
+      main.getByRole("button", { exact: true, name: `Remove ${name}` });
+    const saved = page.getByText("Saved", { exact: true });
+    const draft = {
+      targetCompanySizes: ["1-10"],
+      targetCompanyTypes: [],
+      targetIndustries: ["Design"],
+      targetLocations: ["Ireland"],
+      targetTitles: ["Studio owner"],
+    };
+
+    try {
+      await seedProductViaApi(apiRequest, organizationId, "finished");
+      await page.route("**/product/targeting-draft", (route) =>
+        route.fulfill({
+          headers: CORS_HEADERS,
+          json: { data: { draft, status: "written" }, success: true },
+        }),
+      );
+
+      await test.step("the owner opens Targeting from the leads, which changes nothing", async () => {
+        const before = await productOf(apiRequest, organizationId);
+        await page.goto(routes.organizationHome(slug));
+        await expectLeadsPage(page);
+        await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+        await openSection("Targeting");
+        await expect(pageHeading("Targeting")).toBeVisible();
+        await expect(main.getByText("Anyone can be a lead.", { exact: true })).toBeVisible();
+        await expect(organizationSaveButton(page)).toBeDisabled();
+        expect(await productOf(apiRequest, organizationId)).toEqual(before);
+      });
+
+      await test.step("the owner takes a suggestion, and leaving asks first", async () => {
+        await main.getByRole("button", { exact: true, name: "Suggest from my profile" }).click();
+        await expect(removeButton("Studio owner")).toBeVisible();
+        await expect(main.getByText("New leads have to fit.", { exact: true })).toBeVisible();
+        await openSection("Competitors");
+        await leaveDialog(page).getByRole("button", { exact: true, name: "Stay" }).click();
+        await expect(removeButton("Studio owner")).toBeVisible();
+      });
+
+      await test.step("the owner types another title, and saves without adding it", async () => {
+        await main.getByLabel("Add job title", { exact: true }).fill("Art director");
+        await organizationSaveButton(page).click();
+        await expect(saved).toBeVisible();
+        await expect(organizationSaveButton(page)).toBeDisabled();
+        await expect(productOf(apiRequest, organizationId)).resolves.toMatchObject({
+          ...draft,
+          targetTitles: ["Studio owner", "Art director"],
+          trackedEvents: defaultTrackedEvents,
+        });
+      });
+
+      await test.step("the owner switches on a buying moment", async () => {
+        await openSection("Signals and keywords");
+        await expect(pageHeading("Signals and keywords")).toBeVisible();
+        const newJob = main.getByRole("switch", { exact: true, name: "New job" });
+        await expect(newJob).not.toBeChecked();
+        await main.getByText("New job", { exact: true }).click();
+        await expect(newJob).toBeChecked();
+        await organizationSaveButton(page).click();
+        await expect(organizationSaveButton(page)).toBeDisabled();
+        await expect(productOf(apiRequest, organizationId)).resolves.toMatchObject({
+          trackedEvents: ["job_change", "funding"],
+        });
+      });
+
+      await test.step("the owner looks at the competitors, and goes back to the leads", async () => {
+        await openSection("Competitors");
+        await expect(pageHeading("Competitors")).toBeVisible();
+        await openSection("Back");
+        await expectLeadsPage(page);
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("a failed save keeps the typed name, and leaving it asks first, by a link and by Back", async ({
+    apiRequest,
+    context,
+    page,
+  }) => {
+    const slug = uniqueSlug("ts-unsaved");
+    const organizationId = await createOrganization(apiRequest, "Unsaved Organization", slug);
+    const nameInput = page.getByLabel("Organization name");
+    const members = settingsLinks(page).filter({ hasText: "Members" });
+    const stay = leaveDialog(page).getByRole("button", { name: "Stay", exact: true });
+
+    try {
+      await test.step("the owner saves a new name without a connection", async () => {
+        await page.goto(routes.organizationConnect(slug));
+        await sidebarLinks(page).filter({ hasText: "Settings" }).click();
+        await expect(nameInput).toHaveValue("Unsaved Organization");
+        await typeInto(nameInput, "Unsaved Organization v2");
+        await context.setOffline(true);
+        await organizationSaveButton(page).click();
+        await expect(
+          page.getByText("Failed to update the organization", { exact: true }),
+        ).toBeVisible();
+        await context.setOffline(false);
+        await expect(nameInput, "a failed save should keep the name").toHaveValue(
+          "Unsaved Organization v2",
+        );
+      });
+
+      await test.step("the owner opens Members, and stays", async () => {
+        await members.click();
+        await expect(stay, "Stay should be the default").toBeFocused();
+        await stay.click();
+        await expect(leaveDialog(page)).toHaveCount(0);
+        await expect(nameInput).toHaveValue("Unsaved Organization v2");
+      });
+
+      await test.step("the owner goes back, and stays", async () => {
+        await page.evaluate(() => window.history.back());
+        await stay.click();
+        await expect(leaveDialog(page)).toHaveCount(0);
+        await expect(nameInput).toHaveValue("Unsaved Organization v2");
+      });
+
+      await test.step("the owner opens Members, and leaves", async () => {
+        await members.click();
+        await leaveDialog(page).getByRole("button", { name: "Leave", exact: true }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
+      });
+
+      await test.step("the owner returns to the saved name, and leaves without a question", async () => {
+        await settingsLinks(page).filter({ hasText: "General" }).click();
+        await expect(nameInput).toHaveValue("Unsaved Organization");
+        await members.click();
+        await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
+      });
+    } finally {
+      await deleteOrganizationIfPresent(apiRequest, organizationId);
+    }
+  });
+
+  test("an organization can be deleted with a strong type-the-name confirmation, also with an unsaved name", async ({
     apiRequest,
     page,
   }) => {
@@ -291,25 +698,15 @@ test.describe("Organization settings page (authenticated)", () => {
     const organizationId = await createOrganization(apiRequest, "Deletable Organization", slug);
 
     try {
-      const confirmInput = page.getByLabel("Type the organization name to confirm");
-      const confirmButton = page.getByRole("button", { name: "Delete organization" }).last();
-
-      await test.step("the owner opens the delete confirmation", async () => {
+      await test.step("the owner leaves a new name unsaved and deletes the organization", async () => {
         await page.goto(routes.organizationSettings(slug));
-        await page.getByRole("button", { name: "Delete organization" }).click();
-        await expect(deleteConfirmHeading(page)).toBeVisible();
-        await expect(confirmInput).toHaveValue("");
-        await expect(confirmButton, "delete should wait for the typed name").toBeDisabled();
-      });
-
-      await test.step("the owner types the organization name and confirms", async () => {
-        await confirmInput.fill("Deletable Organization");
-        await expect(confirmButton).toBeEnabled();
-        await confirmButton.click();
-        await expect(page.getByText("Organization deleted", { exact: true })).toBeVisible();
+        await expect(page.getByLabel("Organization name")).toHaveValue("Deletable Organization");
+        await typeInto(page.getByLabel("Organization name"), "Deletable Organization v2");
+        await confirmDelete(page, "Deletable Organization");
       });
 
       await expectLeadsPage(page);
+      await expect(leaveDialog(page), "a deleted organization has nothing to save").toHaveCount(0);
       expect(
         await organizationViaApi(apiRequest, organizationId),
         "the api should no longer list the deleted organization",
@@ -349,8 +746,65 @@ test.describe("Organization settings page (authenticated)", () => {
   });
 });
 
+test.describe("Organization settings page (owner who never paid)", () => {
+  test("renames, re-addresses and deletes an organization that never paid, which makes room for another", async ({
+    browser,
+  }) => {
+    const tag = subjectTag();
+    const founder = await signUpSubject(tag, "Unpaid");
+    let context: BrowserContext | undefined;
+
+    try {
+      const first = await createSubjectOrganization(founder, tag, { label: "First", noPlan: true });
+      const second = await createSubjectOrganization(founder, tag, {
+        label: "Second",
+        noPlan: true,
+      });
+      const opened = await openSubjectPage(browser, founder);
+      context = opened.context;
+      const { page } = opened;
+      const nextSlug = uniqueSlug("ts-unpaid");
+
+      await test.step("a third organization is refused, which leads to the second one's settings", async () => {
+        await page.goto(routes.onboardingNewOrganization);
+        await page.getByRole("button", { name: "I don't have a website", exact: true }).click();
+        await page
+          .getByRole("alert")
+          .filter({ hasText: "in its settings" })
+          .getByRole("link", { name: `${second.name} settings`, exact: true })
+          .click();
+        await expect(page.getByLabel("Organization name")).toHaveValue(second.name);
+      });
+
+      await test.step("the owner renames it and changes its slug", async () => {
+        await typeInto(page.getByLabel("Organization name"), "Never Paid Organization");
+        await typeInto(page.getByLabel("Slug"), nextSlug);
+        await expect(slugWarning(page)).toBeVisible();
+        await organizationSaveButton(page).click();
+        await expect(page).toHaveURL(
+          (url) => url.pathname === routes.organizationSettings(nextSlug),
+        );
+        await expect(page.getByLabel("Organization name")).toHaveValue("Never Paid Organization");
+      });
+
+      await test.step("the owner deletes it, and starts another", async () => {
+        await confirmDelete(page, "Never Paid Organization");
+        await expect
+          .poll(async () => (await listOrganizations(founder.apiRequest)).map(({ id }) => id))
+          .toEqual([first.id]);
+        await page.goto(routes.onboardingNewOrganization);
+        await startWithoutWebsite(page);
+        expect(await listOrganizations(founder.apiRequest)).toHaveLength(2);
+      });
+    } finally {
+      await context?.close();
+      await disposeSubjects([founder]);
+    }
+  });
+});
+
 test.describe("Organization settings page (member)", () => {
-  test("a member reads the organization name and slug but cannot edit or delete the organization", async ({
+  test("a member reads the organization name, slug and website but cannot edit or delete the organization", async ({
     apiRequest,
     browser,
   }) => {
@@ -360,6 +814,11 @@ test.describe("Organization settings page (member)", () => {
     let mateContext: BrowserContext | undefined;
 
     try {
+      await seedProductViaApi(apiRequest, organizationId, "finished");
+      const targeted = await apiRequest.patch(`/api/organizations/${organizationId}/product`, {
+        data: { targetTitles: ["Studio owner"] },
+      });
+      expect(targeted.ok(), `choosing a title failed: ${await targeted.text()}`).toBe(true);
       const colleague = await addColleague(apiRequest, organizationId);
       mate = colleague;
       mateContext = await browser.newContext({
@@ -376,6 +835,9 @@ test.describe("Organization settings page (member)", () => {
         await expect(generalHeading(page)).toBeVisible();
         await expect(main.getByText("Member View Organization", { exact: true })).toBeVisible();
         await expect(main.getByText(slug, { exact: true })).toBeVisible();
+        await expect(
+          main.getByText(`https://${organizationId}.example`, { exact: true }),
+        ).toBeVisible();
       });
 
       await test.step("the member finds nothing to edit or delete", async () => {
@@ -384,6 +846,11 @@ test.describe("Organization settings page (member)", () => {
           "a member should get no name field",
         ).toHaveCount(0);
         await expect(page.getByLabel("Slug"), "a member should get no slug field").toHaveCount(0);
+        await expect(websiteForm(page), "a member should get no website form").toHaveCount(0);
+        await expect(
+          main.getByRole("button", { name: "Upload", exact: true }),
+          "a member should not be offered a logo upload",
+        ).toHaveCount(0);
         await expect(
           main.getByRole("button", { name: "Save", exact: true }),
           "a member should get no Save",
@@ -391,6 +858,17 @@ test.describe("Organization settings page (member)", () => {
         await expect(
           deleteOrganizationButton(page),
           "a member should not be offered delete",
+        ).toHaveCount(0);
+      });
+
+      await test.step("the member reads who Huglead looks for, and can't change it", async () => {
+        await settingsLinks(page).filter({ hasText: "Targeting" }).click();
+        await expect(page.getByRole("heading", { level: 1, name: "Targeting" })).toBeVisible();
+        await expect(main.getByText("Studio owner", { exact: true })).toBeVisible();
+        await expect(main.getByLabel("Add job title", { exact: true })).toHaveCount(0);
+        await expect(
+          main.getByRole("button", { name: "Save", exact: true }),
+          "a member should get no Save",
         ).toHaveCount(0);
       });
     } finally {

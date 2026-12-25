@@ -34,6 +34,7 @@ import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { releaseHiddenLeads } from "../targeting/hidden-leads.js";
+import { sendMissedChanges } from "../targeting/missed-changes.js";
 import { VendorError } from "../vendor-error.js";
 
 type BuildMessage = EngineMessageOf<"profile.build">;
@@ -157,6 +158,7 @@ async function finishPaidBuild(
   if (isOnboarding(product)) {
     await releaseHiddenLeads(product.id);
     await enqueueWaitingLeads(product.id);
+    await sendMissedChanges(product, product.updatedAt);
   }
 
   await repositories.product.updateIfUnchanged(product, {

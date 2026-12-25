@@ -1,5 +1,6 @@
 import { paddleProvider } from "../lib/payments/paddle-provider.js";
 import { CompanySearchService } from "./company-search.service.js";
+import { DeletedOrganizationService } from "./deleted-organization.service.js";
 import { emailService } from "./email.service.js";
 import { KeywordIdeasService } from "./keyword-ideas.service.js";
 import { LeadPreviewService } from "./lead-preview.service.js";
@@ -14,6 +15,7 @@ import { OrganizationService } from "./organization.service.js";
 import { PaddleAccountService } from "./paddle-account.service.js";
 import { PaddleWebhookService } from "./paddle-webhook.service.js";
 import { PreviewService } from "./preview.service.js";
+import { ProductDraftService } from "./product-draft.service.js";
 import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
@@ -25,14 +27,23 @@ export const keywordIdeasService = new KeywordIdeasService({
   writeKeywordIdeas: async (product) =>
     (await import("../engine/profile/write-customer.js")).writeKeywordIdeas(product),
 });
+export const productDraftService = new ProductDraftService({
+  draftProfile: async (product) =>
+    (await import("../engine/profile/draft-profile.js")).draftProfile(product),
+  draftTargets: async (product) =>
+    (await import("../engine/profile/write-customer.js")).draftTargets(product),
+});
 export const leadPreviewService = new LeadPreviewService();
 export const leadService = new LeadService();
 export const previewService = new PreviewService();
 export const organizationBillingService = new OrganizationBillingService();
 export const organizationLogoService = new OrganizationLogoService(storageService);
-export const organizationService = new OrganizationService({
-  paddle: paddleProvider,
+export const deletedOrganizationService = new DeletedOrganizationService({
   organizationLogo: organizationLogoService,
+  paddle: paddleProvider,
+});
+export const organizationService = new OrganizationService({
+  finishDeletion: (organizationId) => deletedOrganizationService.finish(organizationId),
 });
 export const productService = new ProductService({
   nameOrganizationAfter: (organizationId, companyName) =>

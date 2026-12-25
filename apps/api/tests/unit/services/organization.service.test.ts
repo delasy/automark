@@ -1,13 +1,6 @@
-import type {
-  Organization,
-  OrganizationSubscription,
-  OrganizationWithViewerAccess,
-  Prisma,
-  User,
-} from "@huglead/db";
+import type { Organization, OrganizationWithViewerAccess, Prisma, User } from "@huglead/db";
 import { errors, httpStatus, limits } from "@huglead/shared/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mockDeep } from "vitest-mock-extended";
 import type { OrganizationServiceDeps } from "../../../src/services/organization.service.js";
 
 interface NewOrganization {
@@ -47,18 +40,13 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
               ) => Promise<unknown>
             >(),
           update: vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<unknown>>(),
-          softDelete: vi.fn<(id: string, tx?: unknown) => Promise<void>>(),
+          softDelete: vi.fn<(id: string, logoFolder: string, tx?: unknown) => Promise<void>>(),
         },
         organizationMember: {
           deleteByOrganization: vi.fn<(organizationId: string, tx?: unknown) => Promise<void>>(),
         },
         organizationSubscription: {
           create: vi.fn<(data: unknown, tx?: unknown) => Promise<unknown>>(),
-          findByOrganizationId:
-            vi.fn<
-              (organizationId: string, tx?: unknown) => Promise<OrganizationSubscription | null>
-            >(),
-          update: vi.fn<(id: string, data: unknown, tx?: unknown) => Promise<unknown>>(),
         },
         user: {
           findById: vi.fn<(id: string, tx?: unknown) => Promise<unknown>>(),
@@ -69,6 +57,8 @@ const { mockTx, mockRepositories, mockReportError, mockRunSequential } = await v
     };
   },
 );
+
+vi.mock("../../../src/env.js", () => ({ env: {} }));
 
 vi.mock("../../../src/lib/error-reporting.js", () => ({ reportError: mockReportError }));
 
@@ -110,29 +100,10 @@ const baseUser: User = {
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 };
 
-const baseSubscription: OrganizationSubscription = {
-  id: "ts_1",
-  organizationId: "t_1",
-  plan: "organization",
-  paddleSubscriptionId: "sub_1",
-  status: "active",
-  currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
-  currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
-  billingInterval: "month",
-  pendingPlan: null,
-  pendingBillingInterval: null,
-  pendingCancel: false,
-  pendingEffectiveAt: null,
-  lastPaddleEventAt: null,
-  createdAt: new Date("2026-07-01T00:00:00.000Z"),
-  updatedAt: new Date("2026-07-01T00:00:00.000Z"),
-};
-
-const paddle = mockDeep<OrganizationServiceDeps["paddle"]>();
-const organizationLogo = mockDeep<OrganizationServiceDeps["organizationLogo"]>();
+const finishDeletion = vi.fn<OrganizationServiceDeps["finishDeletion"]>();
 
 function makeOrganizationService(): InstanceType<typeof OrganizationService> {
-  return new OrganizationService({ paddle, organizationLogo });
+  return new OrganizationService({ finishDeletion });
 }
 
 beforeEach(() => {
@@ -148,15 +119,6 @@ beforeEach(() => {
       return mockRepositories.organization.create(data, tx);
     },
   );
-  mockRepositories.organizationSubscription.findByOrganizationId.mockResolvedValue(null);
-  paddle.cancelSubscriptionImmediately.mockResolvedValue({
-    customerId: "ctm_buyer",
-    status: "canceled",
-    priceId: "pri_organization",
-    currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
-    currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
-    scheduledChange: null,
-  });
   mockRunSequential.mockImplementation(async (cb) => {
     if (typeof cb === "function") {
       return cb(mockTx);
@@ -393,7 +355,11 @@ describe("OrganizationService.softDelete", () => {
       "t_1",
       mockTx,
     );
-    expect(mockRepositories.organization.softDelete).toHaveBeenCalledWith("t_1", mockTx);
+    expect(mockRepositories.organization.softDelete).toHaveBeenCalledWith(
+      "t_1",
+      "logos/t_1",
+      mockTx,
+    );
     expect(mockRepositories.user.updateLastOrganization).toHaveBeenCalledWith("u_1", "t_2", mockTx);
   });
 
@@ -406,7 +372,7 @@ describe("OrganizationService.softDelete", () => {
       message: errors.CONFLICT,
     });
     expect(mockRepositories.organization.softDelete).not.toHaveBeenCalled();
-    expect(paddle.cancelSubscriptionImmediately).not.toHaveBeenCalled();
+    expect(finishDeletion).not.toHaveBeenCalled();
   });
 
   it("leaves last organization untouched when the deleted organization was not the user's last", async () => {
@@ -424,7 +390,11 @@ describe("OrganizationService.softDelete", () => {
 
     await makeOrganizationService().softDelete("t_1", "u_1");
 
-    expect(mockRepositories.organization.softDelete).toHaveBeenCalledWith("t_1", mockTx);
+    expect(mockRepositories.organization.softDelete).toHaveBeenCalledWith(
+      "t_1",
+      "logos/t_1",
+      mockTx,
+    );
     expect(mockRepositories.user.updateLastOrganization).not.toHaveBeenCalled();
   });
 
@@ -440,18 +410,6 @@ describe("OrganizationService.softDelete", () => {
     });
   });
 
-  it("keeps the organization deleted and reports a logo that could not be cleared", async () => {
-    stubDeletableOrganization();
-    const err = new Error("logo cleanup failed");
-    organizationLogo.remove.mockRejectedValueOnce(err);
-
-    await expect(makeOrganizationService().softDelete("t_1", "u_1")).resolves.toBeUndefined();
-
-    expect(mockReportError).toHaveBeenCalledWith(err, {
-      extra: { op: "organization-logo-remove", organizationId: "t_1" },
-    });
-  });
-
   it("throws 404 NOT_FOUND when the organization does not exist", async () => {
     mockRepositories.organization.findById.mockResolvedValueOnce(null);
 
@@ -462,80 +420,15 @@ describe("OrganizationService.softDelete", () => {
     expect(mockRepositories.organization.softDelete).not.toHaveBeenCalled();
   });
 
-  it("leaves Paddle alone when the organization has no subscription", async () => {
+  it("finishes the deletion only after it has committed", async () => {
     stubDeletableOrganization();
 
     await makeOrganizationService().softDelete("t_1", "u_1");
 
-    expect(paddle.cancelSubscriptionImmediately).not.toHaveBeenCalled();
-    expect(mockRepositories.organizationSubscription.update).not.toHaveBeenCalled();
-  });
-
-  it("cancels the Paddle subscription immediately and marks the row canceled", async () => {
-    stubDeletableOrganization();
-    mockRepositories.organizationSubscription.findByOrganizationId.mockResolvedValue(
-      baseSubscription,
+    expect(finishDeletion).toHaveBeenCalledExactlyOnceWith("t_1");
+    expect(mockRepositories.organization.softDelete).toHaveBeenCalledBefore(finishDeletion);
+    expect(mockRepositories.organizationMember.deleteByOrganization).toHaveBeenCalledBefore(
+      finishDeletion,
     );
-
-    await makeOrganizationService().softDelete("t_1", "u_1");
-
-    expect(mockRepositories.organizationSubscription.findByOrganizationId).toHaveBeenCalledWith(
-      "t_1",
-      mockTx,
-    );
-    expect(paddle.cancelSubscriptionImmediately).toHaveBeenCalledWith("sub_1");
-    expect(mockRepositories.organizationSubscription.update).toHaveBeenCalledWith("ts_1", {
-      status: "canceled",
-      pendingCancel: false,
-      pendingEffectiveAt: null,
-    });
-  });
-
-  it("cancels only after the deletion has committed", async () => {
-    stubDeletableOrganization();
-    mockRepositories.organizationSubscription.findByOrganizationId.mockResolvedValue(
-      baseSubscription,
-    );
-
-    await makeOrganizationService().softDelete("t_1", "u_1");
-
-    const softDeleteOrder =
-      mockRepositories.organization.softDelete.mock.invocationCallOrder[0] ?? 0;
-    const cancelOrder =
-      paddle.cancelSubscriptionImmediately.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY;
-
-    expect(softDeleteOrder).toBeLessThan(cancelOrder);
-  });
-
-  it("skips a subscription Paddle has already canceled", async () => {
-    stubDeletableOrganization();
-    mockRepositories.organizationSubscription.findByOrganizationId.mockResolvedValue({
-      ...baseSubscription,
-      status: "canceled",
-    });
-
-    await makeOrganizationService().softDelete("t_1", "u_1");
-
-    expect(paddle.cancelSubscriptionImmediately).not.toHaveBeenCalled();
-  });
-
-  it("keeps the organization deleted and reports to error tracking when Paddle refuses the cancel", async () => {
-    stubDeletableOrganization();
-    mockRepositories.organizationSubscription.findByOrganizationId.mockResolvedValue(
-      baseSubscription,
-    );
-    paddle.cancelSubscriptionImmediately.mockRejectedValueOnce(new Error("paddle down"));
-
-    await expect(makeOrganizationService().softDelete("t_1", "u_1")).resolves.toBeUndefined();
-
-    expect(mockRepositories.organization.softDelete).toHaveBeenCalledWith("t_1", mockTx);
-    expect(mockRepositories.organizationSubscription.update).not.toHaveBeenCalled();
-    expect(mockReportError).toHaveBeenCalledWith(expect.any(Error), {
-      extra: {
-        phase: "organization_delete_subscription_cancel",
-        organizationId: "t_1",
-        paddleSubscriptionId: "sub_1",
-      },
-    });
   });
 });

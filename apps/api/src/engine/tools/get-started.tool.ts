@@ -2,7 +2,7 @@ import { type LeadStatus, type Product, repositories } from "@huglead/db";
 import * as z from "zod";
 import { organizationPlanService } from "../../services/index.js";
 import { leadsFound } from "../leads-found.js";
-import { needsDescription } from "../profile/build-stalled.js";
+import { needsDescription, shownStatus } from "../profile/build-stalled.js";
 import { askForDescription } from "../profile/organization-product.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import { defineTool } from "./define-tool.js";
@@ -83,7 +83,7 @@ export const getStarted = defineTool({
                 product_id: product.id,
                 name: product.name,
                 website: product.url,
-                status: product.status,
+                status: shownStatus(product),
               },
             ],
       leads_ready: leads.ready,

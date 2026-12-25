@@ -11,9 +11,11 @@ interface LeadPanelHeaderProps {
 }
 
 function positionOf({ company, role }: LeadHeadDto): string {
-  return role === null && company === null
-    ? UNKNOWN
-    : [role, company].filter((part) => part !== null).join(" · ");
+  if (role === null) {
+    return company ?? UNKNOWN;
+  }
+
+  return company === null || role.includes(company) ? role : `${role} · ${company}`;
 }
 
 export function LeadPanelHeader({ lead, onClose, titleId }: Readonly<LeadPanelHeaderProps>) {

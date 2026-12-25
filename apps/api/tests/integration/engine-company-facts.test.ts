@@ -8,7 +8,7 @@ import { companiesOf } from "../../src/engine/enrichment/company.js";
 import { personKey } from "../../src/engine/person.js";
 import type { NewSignal } from "../../src/engine/sources/adapter.js";
 import { env } from "../../src/env.js";
-import { sentJobs } from "../helpers/cloudflare-workers.js";
+import { sentJobs, env as workerEnv } from "../helpers/cloudflare-workers.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
 import {
   newSignal,
@@ -23,6 +23,7 @@ import { costRows, previewTimes, seedUnpaid, subscribePaying } from "../helpers/
 const PERSON_URL = "https://api.context.dev/v1/people/enrich";
 const EMPLOYEES_URL = "https://api.context.dev/v1/people/search";
 const COMPANY_URL = "https://treg.to/call/treg.companies.enrich";
+const PAGES_URL = "https://treg.to/call/harvestapi.linkedin.company.search?search=";
 const OPERATION = "treg.companies.enrich";
 const PAGE = "https://linkedin.com/company/orbit";
 const { maxCostMicros, monthlyMaxMicros } = engineConstants.companyLookup;
@@ -68,6 +69,17 @@ function answerPerson(organization: { domain?: string; name?: string } | null): 
 function answerCompany(output: unknown = ORBIT, costMicros = 1_000): Request[] {
   return answerFetch(COMPANY_URL, () =>
     Response.json({ output, raw: {} }, { headers: { "X-Treg-Cost-Micro": String(costMicros) } }),
+  );
+}
+
+function answerPages(search: string, names: readonly string[] = [search]): Request[] {
+  const elements = names.map((name, index) => ({
+    name,
+    universalName: index === 0 ? "orbit" : `orbit-${String(index)}`,
+  }));
+
+  return answerFetch(`${PAGES_URL}${encodeURIComponent(search).replace("%20", "+")}&page=1`, () =>
+    Response.json({ elements }, { headers: { "X-Treg-Cost-Micro": "4000" } }),
   );
 }
 
@@ -204,15 +216,119 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     });
   });
 
-  it("never looks up a company known by its name alone", async () => {
-    answerPerson({ name: "Orbit" });
+  it("finds the page of an employer named in the headline, and pays for that once", async () => {
+    answerPerson(null);
+    const searches = answerPages("Orbit Labs", ["Orbit Labs", "Orbit Studio"]);
     const lookups = answerCompany();
-    const lead = await seedPersonLead("robin");
+    const lead = await seedLead({
+      authorHeadline: "Head of Ops at Orbit Labs, Inc.",
+      authorProfileUrl: "https://linkedin.com/in/robin",
+    });
 
     await enrich(lead);
+    await enrich(lead);
 
-    expect(lookups).toEqual([]);
-    await expect(prisma.company.count()).resolves.toBe(0);
+    expect(searches).toHaveLength(1);
+    expect(lookups).toHaveLength(1);
+    await expect(lookups[0]?.json()).resolves.toEqual({ linkedin_url: PAGE });
+    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+    await expect(
+      prisma.providerUsage.findMany({
+        where: { operation: OPERATION },
+        orderBy: { costMicros: "asc" },
+      }),
+    ).resolves.toMatchObject([
+      { productId: product.id, costMicros: 1_000 },
+      { productId: product.id, costMicros: 4_000 },
+    ]);
+  });
+
+  it.each([
+    { pages: "two pages have its name", names: ["Orbit", "ORBIT Inc"], sameName: 2 },
+    { pages: "no page has its name", names: ["Orbit Studio"], sameName: 0 },
+  ])(
+    "leaves an employer known by name unknown when $pages, a repeat is free",
+    async ({ names, sameName }) => {
+      const log = vi.spyOn(console, "log");
+      answerPerson({ name: "Orbit" });
+      const searches = answerPages("Orbit", names);
+      const lookups = answerCompany();
+      const lead = await seedPersonLead("robin");
+
+      await enrich(lead);
+      await enrich(lead);
+
+      const keys = searches.map(({ headers }) => headers.get("Idempotency-Key"));
+      expect(keys).toEqual([expect.any(String), keys[0]]);
+      expect(log).toHaveBeenCalledWith(
+        JSON.stringify({
+          message: "company_name_unclear",
+          productId: product.id,
+          pages: names.length,
+          sameName,
+        }),
+      );
+      expect(lookups).toEqual([]);
+      await expect(prisma.company.count()).resolves.toBe(0);
+      await expect(prisma.providerUsage.count({ where: { operation: OPERATION } })).resolves.toBe(
+        1,
+      );
+    },
+  );
+
+  it("asks for the page of one name once at a time, and again after a refusal", async () => {
+    answerPerson({ name: "Orbit" });
+    const first = await seedPersonLead("robin");
+    const second = await seedPersonLead("sam");
+    const searched: string[] = [];
+    routeFetch(`${PAGES_URL}Orbit&page=1`, async ({ url }) => {
+      searched.push(url);
+      await enrich(second);
+      return new Response(null, { status: httpStatus.PAYMENT_REQUIRED });
+    });
+
+    await expect(enrich(first)).resolves.toBe("acknowledged");
+    expect(searched).toHaveLength(1);
+    expect(sentJobs).toEqual([
+      { type: "lead.enrich", leadId: second.id, companyWaits: 1 },
+      { type: "lead.draft", leadId: first.id },
+    ]);
+
+    answerPages("Orbit");
+    answerCompany();
+    await enrich(second);
+    await enrich(first);
+
+    await expect(companyOf(first)).resolves.toMatchObject(ORBIT_FACTS);
+    await expect(companyOf(second)).resolves.toMatchObject(ORBIT_FACTS);
+  });
+
+  it("asks nothing about a person whose employer nobody names", async () => {
+    answerPerson(null);
+    const searches = answerPages("Orbit");
+    const lookups = answerCompany();
+
+    await enrich(await seedPersonLead("robin"));
+
+    expect([...searches, ...lookups]).toEqual([]);
+  });
+
+  it("does not search for an employer by name past the monthly ceiling", async () => {
+    answerPerson({ name: "Orbit" });
+    const searches = answerPages("Orbit");
+    await prisma.providerUsage.create({
+      data: {
+        provider: "treg",
+        operation: OPERATION,
+        productId: product.id,
+        units: 1,
+        costMicros: monthlyMaxMicros,
+      },
+    });
+
+    await enrich(await seedPersonLead("robin"));
+
+    expect(searches).toEqual([]);
   });
 
   it("looks a company up during a preview at the preview's cost, and not again after payment", async () => {
@@ -233,6 +349,49 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
     await enrich(lead);
 
     expect(lookups).toHaveLength(1);
+  });
+
+  it("finds an employer by name during a preview at the preview's cost alone", async () => {
+    answerPerson({ name: "Orbit" });
+    answerPages("Orbit");
+    answerCompany();
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const lead = await seedPersonLead("robin", unpaid);
+
+    await enrich(lead);
+
+    await expect(companyOf(lead)).resolves.toMatchObject(ORBIT_FACTS);
+    const costs = await costRows(unpaid.id);
+    expect(costs).toEqual(
+      expect.arrayContaining([
+        { costMicros: 1_000, operation: `preview:${OPERATION}`, units: 1 },
+        {
+          costMicros: 4_000,
+          operation: "preview:harvestapi.linkedin.company.search",
+          units: 1,
+        },
+      ]),
+    );
+    expect(costs.every(({ operation }) => operation.startsWith("preview:"))).toBe(true);
+  });
+
+  it("waits seconds in a preview, not a minute, while another lead asks for the same name", async () => {
+    answerPerson({ name: "Orbit" });
+    const send = vi.spyOn(workerEnv.JOBS, "send");
+    const unpaid = await seedUnpaid({ previewEndsAt: previewTimes.searching() });
+    const first = await seedPersonLead("robin", unpaid);
+    const second = await seedPersonLead("sam", unpaid);
+    routeFetch(`${PAGES_URL}Orbit&page=1`, async () => {
+      await enrich(second);
+      return Response.json({ elements: [] });
+    });
+
+    await enrich(first);
+
+    expect(send).toHaveBeenCalledWith(
+      { type: "lead.enrich", leadId: second.id, companyWaits: 1 },
+      { delaySeconds: 10 },
+    );
   });
 
   it("asks once in a preview who works at a company, also when the lookup fails or repeats", async () => {
@@ -466,6 +625,7 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
       data: { enrichedAt: new Date(Date.now() - engineConstants.personRefreshMs) },
     });
     answerPerson({ name: "Nova Labs" });
+    answerPages("Nova Labs", []);
     const lead = await seedPersonLead("robin", await seedSubscriber("company-reader"));
 
     await enrich(lead);

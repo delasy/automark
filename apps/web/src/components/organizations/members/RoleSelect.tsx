@@ -2,7 +2,7 @@
 
 import type { AssignableOrganizationRole } from "@huglead/shared/dtos";
 import { cn, Select, touchTarget } from "@huglead/ui";
-import { ASSIGNABLE_ROLE_OPTIONS } from "./organization-permissions";
+import { ASSIGNABLE_ROLE_OPTIONS } from "../../../lib/organization-permissions";
 
 interface RoleSelectProps {
   "aria-label"?: string;

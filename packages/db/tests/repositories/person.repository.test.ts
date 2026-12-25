@@ -70,6 +70,19 @@ describe("PersonRepository on D1", () => {
     await expect(people().createIfMissing(ADA, NO_MATCH)).resolves.toMatchObject(MATCH);
   });
 
+  it("links a person to a company once, and keeps the company a person has", async () => {
+    await d1.client.company.createMany({ data: [{ id: "acme" }, { id: "rival" }] });
+    await people().upsert(ADA, MATCH);
+
+    await people().linkCompanyIfNone(ADA, "acme");
+    await people().linkCompanyIfNone(ADA, "rival");
+
+    await expect(people().findByProfileUrl(ADA)).resolves.toMatchObject({
+      ...MATCH,
+      companyId: "acme",
+    });
+  });
+
   it("finds the profiles stored under a name in any letter case, and no other name", async () => {
     const long = `Zoë ${"Invented".repeat(10)}`;
     await seedPerson(d1.client, "ada", { name: "Ada Ígnea" });

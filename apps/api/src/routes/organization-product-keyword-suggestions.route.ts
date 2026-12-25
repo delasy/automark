@@ -1,16 +1,18 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { KeywordSuggestionsResponseSchema, toProductDto } from "@huglead/shared/dtos";
+import { KeywordSuggestionsResponseSchema } from "@huglead/shared/dtos";
 import { keepAlive } from "../lib/background.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { keywordIdeasService } from "../services/index.js";
 import {
   invalidRequestResponse,
+  organizationAdminOnlyResponse,
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
+  toViewerProductDto,
   withLoggedRefusal,
 } from "./organization-route-common.js";
 import { requireSetupRequest } from "./organization-setup-request.js";
@@ -28,6 +30,7 @@ export const organizationProductKeywordSuggestionsRoute = createRoute({
     },
     [httpStatus.BAD_REQUEST]: invalidRequestResponse,
     [httpStatus.PAYMENT_REQUIRED]: organizationRestrictedResponse,
+    [httpStatus.FORBIDDEN]: organizationAdminOnlyResponse,
     [httpStatus.NOT_FOUND]: organizationNotFoundResponse,
   },
 });
@@ -40,7 +43,9 @@ export const organizationProductKeywordSuggestionsHandler: RouteHandler<
   const request = await requireSetupRequest(c, organizationId);
   const outcome = withLoggedRefusal(await keepAlive(keywordIdeasService.suggest(request)));
   const data =
-    outcome.status === "found" ? { ...outcome, product: toProductDto(outcome.product) } : outcome;
+    outcome.status === "found"
+      ? { ...outcome, product: toViewerProductDto(outcome.product) }
+      : outcome;
 
   return c.json({ success: true, data }, httpStatus.OK);
 };

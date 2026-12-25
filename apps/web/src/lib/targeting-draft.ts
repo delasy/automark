@@ -11,12 +11,16 @@ import { buyingEvents } from "./buying-moments";
 import { typedCompetitorProblem, withTypedCompetitor } from "./competitors";
 import { addTypedValues, withTypedValues, type ValueLimits } from "./typed-values";
 
-export const targetingFields = [
+export const targetFields = [
   "targetTitles",
   "targetIndustries",
   "targetLocations",
   "targetCompanyTypes",
   "targetCompanySizes",
+] as const;
+
+export const targetingFields = [
+  ...targetFields,
   "exclusions",
   "trackedEvents",
   "keywords",
@@ -29,6 +33,8 @@ export type Targeting = Required<Pick<UpdateProductBody, TargetingField>>;
 
 export type TargetingChanges = Partial<Targeting>;
 
+type StoredTargeting = Partial<Pick<ProductDto, TargetingField>>;
+
 export const typedFieldLimits = {
   exclusions: { ...productLimits.exclusions, hasCompanyNames: true },
   keywords: productLimits.keywords,
@@ -40,6 +46,7 @@ const typedFields = ["competitors", "exclusions", "keywords", "targetTitles"] as
 export type TypedField = (typeof typedFields)[number];
 
 export interface TargetingDraft {
+  replaced?: Readonly<TargetingChanges>;
   typed: Readonly<Partial<Record<TypedField, string>>>;
   values: Readonly<TargetingChanges>;
 }
@@ -59,7 +66,7 @@ function known<Choice extends string>(
   return options.filter((option) => wanted.has(option));
 }
 
-export function storedTargeting(product: ProductDto | null): Targeting {
+export function storedTargeting(product: StoredTargeting | null): Targeting {
   return {
     targetTitles: product?.targetTitles ?? [],
     targetIndustries: known(industries, product?.targetIndustries),
@@ -71,6 +78,10 @@ export function storedTargeting(product: ProductDto | null): Targeting {
     keywords: product?.keywords ?? [],
     competitors: product?.competitors ?? [],
   };
+}
+
+export function hasTargets(targeting: TargetingChanges): boolean {
+  return targetFields.some((field) => (targeting[field] ?? []).length > 0);
 }
 
 export function draftedTargeting(stored: Targeting, { values }: TargetingDraft): Targeting {
@@ -133,6 +144,13 @@ function isTypedField(field: TargetingField): field is TypedField {
   return typedFields.some((typedField) => typedField === field);
 }
 
+export function hasTypedText(
+  { typed }: TargetingDraft,
+  fields: readonly TargetingField[],
+): boolean {
+  return fields.some((field) => isTypedField(field) && (typed[field] ?? "").trim() !== "");
+}
+
 function problemOf(
   field: TypedField,
   text: string,
@@ -163,6 +181,51 @@ export function typedProblem(
   }
 
   return null;
+}
+
+export function withChanges(draft: TargetingDraft, changes: TargetingChanges): TargetingDraft {
+  const values = { ...draft.values, ...changes };
+  return hasTargets(values) ? { ...draft, values } : { typed: draft.typed, values };
+}
+
+export function withSuggestion(draft: TargetingDraft, targets: TargetingChanges): TargetingDraft {
+  const {
+    targetCompanySizes,
+    targetCompanyTypes,
+    targetIndustries,
+    targetLocations,
+    targetTitles,
+  } = draft.values;
+
+  return {
+    ...draft,
+    replaced: {
+      targetTitles,
+      targetIndustries,
+      targetLocations,
+      targetCompanyTypes,
+      targetCompanySizes,
+    },
+    values: { ...draft.values, ...targets },
+  };
+}
+
+export function withoutSuggestion({ replaced, typed, values }: TargetingDraft): TargetingDraft {
+  return { typed, values: { ...values, ...replaced } };
+}
+
+export function withoutUnchanged(draft: TargetingDraft, stored: Targeting): TargetingDraft {
+  const values = { ...draft.values };
+  const repeated = targetingFields.filter((field) => {
+    const value = values[field];
+    return value !== undefined && isSame(value, stored[field]);
+  });
+
+  for (const field of repeated) {
+    values[field] = undefined;
+  }
+
+  return repeated.length === 0 ? draft : { ...draft, values };
 }
 
 export function withoutSaved(

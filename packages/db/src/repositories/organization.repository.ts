@@ -8,7 +8,7 @@ import {
 import type { Organization as OrganizationRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
-import { collectChunked, D1DateSchema } from "../d1-columns.js";
+import { collectChunked, countChunked, D1DateSchema } from "../d1-columns.js";
 import { leadsInWindow, type LeadWindow } from "./lead.repository.js";
 import { neverPaidSql, payingOrganization, paysSql } from "./live-subscriber.js";
 import { unpaidCostSinceSql } from "./provider-usage.repository.js";
@@ -145,6 +145,21 @@ function toOrganizationWithViewerAccess(
     subscription: toSubscriptionAccess({ subscriptionPlan, subscriptionStatus }),
   };
 }
+
+const unfinishedDeletionSelect = {
+  id: true,
+  logoKey: true,
+  subscription: { select: { id: true, paddleSubscriptionId: true, status: true } },
+} satisfies Prisma.OrganizationSelect;
+
+export type UnfinishedDeletion = Prisma.OrganizationGetPayload<{
+  select: typeof unfinishedDeletionSelect;
+}>;
+
+const unfinishedDeletion = {
+  deletedAt: { not: null },
+  OR: [{ logoKey: { not: null } }, { subscription: { is: { status: { not: "canceled" } } } }],
+} satisfies Prisma.OrganizationWhereInput;
 
 interface OwnerLimits {
   total: number;
@@ -435,8 +450,59 @@ export class OrganizationRepository {
 
   public async softDelete(
     id: string,
+    logoFolder: string,
     tx: OrganizationRepositoryParams = this.prisma,
   ): Promise<void> {
-    await tx.organization.update({ where: { id }, data: { deletedAt: new Date() } });
+    await tx.organization.update({
+      where: { id },
+      data: { deletedAt: new Date(), logoKey: logoFolder },
+    });
+  }
+
+  public async findUnfinishedDeletion(
+    id: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<UnfinishedDeletion | null> {
+    return tx.organization.findFirst({
+      where: { ...unfinishedDeletion, id },
+      select: unfinishedDeletionSelect,
+    });
+  }
+
+  public async listUnfinishedDeletions(
+    limit: number,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<UnfinishedDeletion[]> {
+    return tx.organization.findMany({
+      where: unfinishedDeletion,
+      select: unfinishedDeletionSelect,
+      orderBy: { updatedAt: "asc" },
+      take: limit,
+    });
+  }
+
+  public async postponeDeletions(
+    ids: readonly string[],
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(ids, async (chunk) => {
+      const { count } = await tx.organization.updateMany({
+        where: { id: { in: chunk }, deletedAt: { not: null } },
+        data: { updatedAt: new Date() },
+      });
+
+      return count;
+    });
+  }
+
+  public async clearDeletedLogo(
+    id: string,
+    logoKey: string,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.organization.updateMany({
+      where: { id, logoKey, deletedAt: { not: null } },
+      data: { logoKey: null },
+    });
   }
 }

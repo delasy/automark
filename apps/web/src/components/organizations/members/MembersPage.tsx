@@ -5,12 +5,12 @@ import { Button, Presence, Text } from "@huglead/ui";
 import { useState } from "react";
 import { useOrganizationRoster } from "../../../hooks/useOrganizationRoster";
 import { useSession } from "../../../hooks/useSession";
+import { canManageOrganization } from "../../../lib/organization-permissions";
 import { useActiveOrganization } from "../../../providers/ActiveOrganizationProvider";
 import { AppPage } from "../../shell/AppPage";
 import { InviteMemberModal } from "./InviteMemberModal";
 import { MembersSkeleton } from "./MembersSkeleton";
 import { RosterList } from "./RosterList";
-import { canManageOrganization } from "./organization-permissions";
 
 function InviteLabel() {
   return (

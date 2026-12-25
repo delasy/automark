@@ -5,12 +5,13 @@ import {
   LeadStatusSchema,
   RejectionCodeSchema,
   SignalKind,
+  SignalKindSchema,
 } from "@huglead/storage-values";
 import type { Lead as LeadRow, Person, Signal } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
 import { collectChunked, decodeJsonColumn } from "../d1-columns.js";
-import { payingOrganization } from "./live-subscriber.js";
+import { payingOrganization, paysSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 interface DecodedColumns {
@@ -26,6 +27,11 @@ export type LeadUpsert = Pick<
   Lead,
   "personKey" | "productId" | "organizationId" | "topScore" | "topSignalId"
 >;
+
+interface ListPostTextsInput {
+  foundSince: Date;
+  productId: string;
+}
 
 export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, keyof DecodedColumns> &
   Partial<DecodedColumns>;
@@ -68,6 +74,14 @@ interface LeadMove {
   to: LeadStatus;
 }
 
+interface WithoutMessageInput {
+  limit: number;
+  now: Date;
+  untouchedSince: Date;
+}
+
+export type LeadWithoutMessage = z.infer<typeof WithoutMessageRowSchema>;
+
 export interface LeadWindow {
   createdBefore: Date;
   createdSince: Date;
@@ -92,6 +106,21 @@ interface UpsertedLead {
 const leadContext = { person: true, topSignal: true } satisfies Prisma.LeadInclude;
 
 const StoredRejectionCodeSchema = RejectionCodeSchema.nullable();
+
+const WithoutMessageRowSchema = z.object({
+  id: z.string(),
+  createdAt: z.coerce.date(),
+});
+
+const LeadTextRowSchema = z.object({
+  kind: SignalKindSchema,
+  leadId: z.string(),
+  personKey: z.string(),
+  source: z.string(),
+  text: z.string(),
+});
+
+export type LeadText = z.infer<typeof LeadTextRowSchema>;
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
 
@@ -188,6 +217,30 @@ export class LeadRepository {
     });
 
     return { lead: toLead(row), created };
+  }
+
+  public async listPostTexts(
+    { foundSince, productId }: ListPostTextsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadText[]> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      WITH "found" AS (
+        SELECT "id", "topSignalId" FROM "lead"
+        WHERE "productId" = ${productId} AND "createdAt" >= ${foundSince}
+      ), "post" AS (
+        SELECT "id" AS "leadId", "topSignalId" AS "signalId" FROM "found"
+        UNION
+        SELECT g."leadId", g."signalId"
+        FROM "found" f JOIN "signal_grade" g ON g."leadId" = f."id"
+      )
+      SELECT l."id" AS "leadId", l."personKey", s."kind", s."source", s."text"
+      FROM "post" p
+      JOIN "lead" l ON l."id" = p."leadId"
+      JOIN "signal" s ON s."id" = p."signalId"
+      ORDER BY l."createdAt" ASC, l."id" ASC
+    `);
+
+    return parseRawRows("listPostTexts", LeadTextRowSchema, rows);
   }
 
   public async findById(
@@ -399,6 +452,30 @@ export class LeadRepository {
     });
 
     return moved.map(({ id }) => id);
+  }
+
+  public async takeWithoutMessage(
+    { limit, now, untouchedSince }: WithoutMessageInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithoutMessage[]> {
+    const taken = await tx.$queryRaw(Prisma.sql`
+      UPDATE "lead"
+      SET "status" = 'new', "updatedAt" = ${now},
+        "statusChangedAt" = CASE "status" WHEN 'new' THEN "statusChangedAt" ELSE ${now} END
+      WHERE "id" IN (
+        SELECT l."id" FROM "lead" l
+        JOIN "organization" o ON o."id" = l."organizationId" AND o."deletedAt" IS NULL
+        WHERE l."status" IN ('new', 'ready') AND l."messages" = '{}' AND ${paysSql}
+          AND l."updatedAt" <= ${untouchedSince}
+          AND unixepoch(${now}) - unixepoch(l."updatedAt")
+            >= unixepoch(l."updatedAt") - unixepoch(l."statusChangedAt")
+        ORDER BY l."topScore" DESC, l."id"
+        LIMIT ${limit}
+      )
+      RETURNING "id", "createdAt"
+    `);
+
+    return parseRawRows("takeWithoutMessage", WithoutMessageRowSchema, taken);
   }
 
   public async updateIfOutcomeUnchanged(

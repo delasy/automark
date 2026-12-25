@@ -57,6 +57,31 @@ export function useRefreshOrganizations(): () => void {
   }, [queryClient, userId]);
 }
 
+type CacheOrganizationChanges = (organizationId: string, changes: Partial<OrganizationDto>) => void;
+
+export function useCacheOrganizationChanges(): CacheOrganizationChanges {
+  const queryClient = useQueryClient();
+  const userId = useSessionUser()?.id ?? null;
+
+  return useCallback(
+    (organizationId, changes) => {
+      if (userId === null) {
+        return;
+      }
+
+      updateCachedOrganizationList(queryClient, userId, (list) => ({
+        ...list,
+        organizations: list.organizations.map((organization) =>
+          organization.id === organizationId ? { ...organization, ...changes } : organization,
+        ),
+      }));
+
+      void queryClient.invalidateQueries({ queryKey: queryKeys.organizations(userId) });
+    },
+    [queryClient, userId],
+  );
+}
+
 function selectOrganizations(list: OrganizationList): OrganizationDto[] {
   return list.organizations;
 }

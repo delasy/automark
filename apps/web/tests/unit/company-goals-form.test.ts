@@ -1,6 +1,10 @@
 import { UpdateProductBodySchema } from "@huglead/shared/validators";
 import { describe, expect, it } from "vitest";
-import { CompanyGoalsFormSchema, toCompanyGoalsFormValues } from "../../src/lib/company-goals-form";
+import {
+  companyGoalsChangesSchema,
+  CompanyGoalsFormSchema,
+  toCompanyGoalsFormValues,
+} from "../../src/lib/company-goals-form";
 import { productFixture } from "../support/product-fixture";
 
 describe("the goals form", () => {
@@ -31,5 +35,15 @@ describe("the goals form", () => {
 
       expect(error?.issues.map(({ path }) => path.join("."))).toEqual(["campaignGoal", "tone"]);
     }
+  });
+
+  it("takes only what changed, though a goal and a tone were never chosen", () => {
+    const saved = toCompanyGoalsFormValues(productFixture({ painPoints: ["Clients pay late"] }));
+    const changes = companyGoalsChangesSchema(saved);
+
+    expect(changes.parse({ ...saved, painPoints: ["Unpaid work", ""] })).toEqual({
+      painPoints: ["Unpaid work"],
+    });
+    expect(changes.parse({ ...saved, tone: "direct" })).toEqual({ tone: "direct" });
   });
 });

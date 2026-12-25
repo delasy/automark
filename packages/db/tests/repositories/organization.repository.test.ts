@@ -3,6 +3,7 @@ import {
   OrganizationPlanKeySchema,
   OrganizationPlanStatusSchema,
   OrganizationRoleSchema,
+  type OrganizationSubscriptionStatus,
 } from "@huglead/storage-values";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -25,6 +26,13 @@ import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
 const PROPERTY_TIMEOUT_MS = 60_000;
+
+interface DeletionSeed {
+  deletedAt?: Date | null;
+  logoKey?: string | null;
+  status?: OrganizationSubscriptionStatus;
+  updatedAt?: Date;
+}
 
 function organizations(): OrganizationRepository {
   return new OrganizationRepository(d1.client);
@@ -726,14 +734,101 @@ describe("OrganizationRepository writes on D1", () => {
       onboardingBillingInterval: "year",
     });
 
-    await organizations().softDelete("t_1");
+    await organizations().softDelete("t_1", "logos/t_1");
 
     await expect(organizations().findById("t_1")).resolves.toBeNull();
     await expect(
       d1.client.organization.findUnique({ where: { id: "t_1" } }),
     ).resolves.toMatchObject({
       deletedAt: expect.any(Date),
+      logoKey: "logos/t_1",
     });
+  });
+});
+
+describe("OrganizationRepository unfinished deletions on D1", () => {
+  const DELETED_AT = new Date("2026-10-01T00:00:00.000Z");
+
+  function hoursLater(hours: number): Date {
+    return new Date(DELETED_AT.getTime() + hours * 3_600_000);
+  }
+
+  async function seedDeletion(
+    id: string,
+    { deletedAt = DELETED_AT, logoKey = null, status, updatedAt = DELETED_AT }: DeletionSeed,
+  ): Promise<void> {
+    await seedOrganization(d1.client, id, { deletedAt, logoKey, updatedAt });
+
+    if (status !== undefined) {
+      await seedSubscription(d1.client, id, { status });
+    }
+  }
+
+  async function listedIds(limit = 20): Promise<string[]> {
+    return (await organizations().listUnfinishedDeletions(limit)).map(({ id }) => id);
+  }
+
+  it("finds deleted organizations with a logo or a subscription that is not canceled, and no other", async () => {
+    const unfinished: Record<string, DeletionSeed> = {
+      t_trialing: { status: "trialing" },
+      t_active: { status: "active" },
+      t_past_due: { status: "past_due" },
+      t_paused: { status: "paused" },
+      t_logo: { logoKey: "logos/t_logo" },
+      t_canceled_logo: { logoKey: "logos/t_canceled_logo", status: "canceled" },
+    };
+    const others: Record<string, DeletionSeed> = {
+      t_done: {},
+      t_canceled: { status: "canceled" },
+      t_live: { deletedAt: null, logoKey: "logos/t_live/a.png", status: "active" },
+    };
+
+    for (const [id, seed] of Object.entries({ ...unfinished, ...others })) {
+      await seedDeletion(id, seed);
+    }
+
+    expect((await listedIds()).toSorted()).toEqual(Object.keys(unfinished).toSorted());
+
+    for (const id of Object.keys(unfinished)) {
+      await expect(organizations().findUnfinishedDeletion(id)).resolves.toMatchObject({ id });
+    }
+
+    for (const id of Object.keys(others)) {
+      await expect(organizations().findUnfinishedDeletion(id)).resolves.toBeNull();
+    }
+  });
+
+  it("lists the oldest first, and one that was just tried after all others", async () => {
+    await seedDeletion("t_new", { status: "active", updatedAt: hoursLater(2) });
+    await seedDeletion("t_old", { status: "active" });
+    await seedDeletion("t_mid", { logoKey: "logos/t_mid", updatedAt: hoursLater(1) });
+    await seedDeletion("t_live", { deletedAt: null, status: "active" });
+
+    await expect(listedIds(2)).resolves.toEqual(["t_old", "t_mid"]);
+
+    await organizations().postponeDeletions(["t_old", "t_live"]);
+
+    await expect(listedIds()).resolves.toEqual(["t_mid", "t_new", "t_old"]);
+    await expect(
+      d1.client.organization.findUniqueOrThrow({ where: { id: "t_live" } }),
+    ).resolves.toMatchObject({ updatedAt: DELETED_AT });
+  });
+
+  it("clears the logo it was given, never a newer one or that of a live organization", async () => {
+    await seedDeletion("t_same", { logoKey: "logos/t_same" });
+    await seedDeletion("t_newer", { logoKey: "logos/t_newer/late.png" });
+    await seedDeletion("t_live", { deletedAt: null, logoKey: "logos/t_live" });
+
+    for (const id of ["t_same", "t_newer", "t_live"]) {
+      await organizations().clearDeletedLogo(id, `logos/${id}`);
+    }
+
+    const rows = await d1.client.organization.findMany({ orderBy: { id: "asc" } });
+    expect(rows.map(({ id, logoKey }) => [id, logoKey])).toEqual([
+      ["t_live", "logos/t_live"],
+      ["t_newer", "logos/t_newer/late.png"],
+      ["t_same", null],
+    ]);
   });
 });
 

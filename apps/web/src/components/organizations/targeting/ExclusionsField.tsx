@@ -7,7 +7,7 @@ interface ExclusionsFieldProps {
 }
 
 export function ExclusionsField({ targeting }: Readonly<ExclusionsFieldProps>) {
-  const { change, problemOf, setTyped, typed, values } = targeting;
+  const { change, isReadOnly, problemOf, setTyped, typed, values } = targeting;
 
   return (
     <ChipField
@@ -19,6 +19,7 @@ export function ExclusionsField({ targeting }: Readonly<ExclusionsFieldProps>) {
       onTextChange={(text) => setTyped("exclusions", text)}
       placeholder="Add a company or word"
       problem={problemOf("exclusions")}
+      readOnly={isReadOnly}
       text={typed.exclusions ?? ""}
       values={values.exclusions}
     />

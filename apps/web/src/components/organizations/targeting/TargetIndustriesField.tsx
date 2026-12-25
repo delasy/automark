@@ -16,6 +16,7 @@ export function TargetIndustriesField({ targeting }: Readonly<TargetIndustriesFi
       maxItems={productLimits.targetIndustries.MAX_ITEMS}
       onChange={(targetIndustries) => targeting.change({ targetIndustries })}
       options={industries}
+      readOnly={targeting.isReadOnly}
       searchLabel="Search industries"
     />
   );

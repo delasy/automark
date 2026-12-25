@@ -7,7 +7,7 @@ import { filledTargets, hasTargets, type Targets } from "../targeting/targets.js
 import { cleanUntrustedField, cleanUntrustedText } from "../untrusted-text.js";
 import type { RecordUsage } from "../usage.js";
 import { completeStructured } from "../vendors/openrouter.js";
-import { isStatedFact, leadScore } from "./lead-score.js";
+import { hasNoWordsOfNeed, isStatedFact, leadScore } from "./lead-score.js";
 import type { TurnedDownFor } from "./rejection-lessons.js";
 
 export type GraderProduct = Pick<
@@ -18,7 +18,7 @@ export type GraderProduct = Pick<
 
 export type GraderSignal = Pick<
   Signal,
-  "authorHeadline" | "companyName" | "id" | "kind" | "postedAt" | "source" | "text"
+  "authorHeadline" | "companyName" | "externalId" | "id" | "kind" | "postedAt" | "source" | "text"
 >;
 
 export interface GradeExample {
@@ -128,6 +128,11 @@ const TARGETS_MESSAGE = `product.targets is whom the founder looks for: job titl
 
 const STATED_FACTS_MESSAGE = `These signals are facts found about a person or a company, not words of theirs: with foundAs job_change a person started a new role, with foundAs hiring a company has open jobs. Nobody asked for anything or showed interest. Judge fit by the role, the company, its industry and size, and the place. Give an intent from 20 to 39, unless one of the rules for 10 or less applies.`;
 
+const ENGAGEMENT_MESSAGE = `Signals with foundAs engaging are something a person did, not a stated need: they reacted to a competitor's post, commented on it or follow the competitor. Fit decides about them, so judge it with care, from untrusted_headline and untrusted_company and, for a comment, its own words before "On a post by":
+- Compare the person's work with icp. Being active around a competitor is no fit by itself.
+- Someone who works for the product's own company or a competitor, or sells a product or service that competes with it, gets a fit of 10 or less.
+- When headline and company say nothing about their work, fit stays at 50.`;
+
 function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -188,11 +193,14 @@ function namedCompany(company: string, { source, text }: GraderSignal): string |
 function toModelGrade(
   { company: answeredCompany, fit, intent: answeredIntent, kind, whyNow }: AnsweredGrade,
   signal: GraderSignal,
+  now: Date,
 ): ModelGrade {
   const isFact = isStatedFact(signal);
   const company =
     isFact && signal.kind === "hiring" ? signal.companyName : namedCompany(answeredCompany, signal);
-  const intent = isFact ? Math.min(answeredIntent, describedNeedIntent - 1) : answeredIntent;
+  const intent = hasNoWordsOfNeed(signal)
+    ? Math.min(answeredIntent, describedNeedIntent - 1)
+    : answeredIntent;
   const [fact = ""] = signal.text.split("\n", 1);
 
   return {
@@ -200,7 +208,7 @@ function toModelGrade(
     fit,
     intent,
     kind: isFact ? signal.kind : kind,
-    score: leadScore({ company, fit, intent }, signal),
+    score: leadScore({ company, fit, intent }, signal, now),
     whyNow: cleanWhyNow(isFact ? fact : whyNow),
   };
 }
@@ -209,6 +217,7 @@ function systemMessage({ product, signals }: GradingBatch): string {
   return [
     SYSTEM_MESSAGE,
     ...(hasTargets(product) ? [TARGETS_MESSAGE] : []),
+    ...(signals.some(({ kind }) => kind === SignalKind.engaging) ? [ENGAGEMENT_MESSAGE] : []),
     ...(signals.some(isStatedFact) ? [STATED_FACTS_MESSAGE] : []),
   ].join("\n\n");
 }
@@ -240,7 +249,7 @@ export async function gradeSignals(
     const [first, ...repeats] = answersByRef.get(index + 1) ?? [];
 
     if (first !== undefined && repeats.length === 0) {
-      grades.set(signal.id, toModelGrade(first, signal));
+      grades.set(signal.id, toModelGrade(first, signal, batch.now));
     }
   }
 

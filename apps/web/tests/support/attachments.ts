@@ -1,5 +1,6 @@
 import { httpStatus } from "@huglead/shared/constants";
 import type { Page } from "@playwright/test";
+import { e2eCdnUrl } from "../web-servers";
 
 const R2_STORAGE_GLOB = "https://*.r2.cloudflarestorage.com/**";
 
@@ -41,4 +42,10 @@ export async function stubR2Storage(page: Page): Promise<void> {
       headers: { "access-control-allow-origin": "*" },
     });
   });
+}
+
+export async function stubCdnLogos(page: Page): Promise<void> {
+  await page.route(`${e2eCdnUrl}/logos/**`, (route) =>
+    route.fulfill({ status: httpStatus.OK, contentType: "image/png", body: PNG_1X1 }),
+  );
 }

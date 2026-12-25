@@ -21,6 +21,7 @@ export function TargetCompanySizesField({ targeting }: Readonly<TargetCompanySiz
       labelOf={companySizeLabel}
       onChange={(targetCompanySizes) => targeting.change({ targetCompanySizes })}
       options={companySizes}
+      readOnly={targeting.isReadOnly}
     />
   );
 }

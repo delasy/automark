@@ -15,6 +15,7 @@ import { NO_TARGETS } from "../../../helpers/targets.js";
 
 const signal: GraderSignal = {
   id: "signal-1",
+  externalId: "reaction:post:person",
   source: "linkedin",
   kind: "engaging",
   postedAt: new Date("2026-12-23T23:59:59.000Z"),
@@ -94,10 +95,10 @@ describe("gradeSignals", () => {
           "signal-1",
           {
             company: null,
-            intent: 90,
+            intent: 69,
             fit: 80,
             kind: "complaining",
-            score: 86,
+            score: 74,
             whyNow: "Asks for a tool today.",
           },
         ],
@@ -108,7 +109,7 @@ describe("gradeSignals", () => {
             intent: 5,
             fit: 50,
             kind: "asking",
-            score: 23,
+            score: 20,
             whyNow: "Asks for a tool today.",
           },
         ],
@@ -288,18 +289,33 @@ describe("gradeSignals", () => {
     },
   );
 
-  it("tells the model about stated facts only when it grades some", async () => {
+  it("tells the model about stated facts and engagement only when it grades some", async () => {
     const requests = answerGrades();
 
-    await grade();
     await grade([{ ...signal, source: "web", kind: "hiring" }]);
+    await grade();
     await grade([{ ...signal, kind: "job_change" }]);
 
-    const [engaging, webNews, newRole] = requests.map(({ system }) => system);
-    expect(webNews).toBe(engaging);
-    expect(engaging).not.toContain("job_change");
-    expect(newRole?.startsWith(engaging ?? "missing")).toBe(true);
-    expect(newRole).toContain("job_change");
+    const [webNews = "missing", engaging = "", newRole = ""] = requests.map(({ system }) => system);
+    const added = [engaging, newRole].map((system) => system.slice(webNews.length));
+    expect([engaging, newRole].every((system) => system.startsWith(webNews))).toBe(true);
+    expect(webNews).not.toContain("job_change");
+    expect(added).toEqual([
+      expect.stringContaining("foundAs engaging"),
+      expect.stringContaining("foundAs job_change"),
+    ]);
+  });
+
+  it.each([
+    ["a reaction", "reaction:post:person", 69, 70],
+    ["a comment", "comment:1", 95, 85],
+  ])("stores the intent of %s as one that names a need only with words", async (...row) => {
+    const [, externalId, intent, score] = row;
+    answerGrades(() => [gradeFor({ ref: 1 }, { fit: 70, intent: 95 })]);
+
+    const grades = await grade([{ ...signal, externalId }]);
+
+    expect(grades.get("signal-1")).toMatchObject({ intent, score });
   });
 
   it("sends an injected instruction only as the text of its own signal", async () => {

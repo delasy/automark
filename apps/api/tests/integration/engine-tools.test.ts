@@ -2,6 +2,7 @@ import type { LeadStatus, ProductStatus } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { profileConstants } from "../../src/engine/profile/constants.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { getStarted } from "../../src/engine/tools/get-started.tool.js";
 import { manageBilling } from "../../src/engine/tools/manage-billing.tool.js";
@@ -133,6 +134,18 @@ describe("get_started (integration)", () => {
       products: [{ product_id: id, name, website: url, status }],
       leads_ready: leadStatuses.filter((leadStatus) => leadStatus === "ready").length,
       next_step: expect.stringMatching(nextStep),
+    });
+  });
+
+  it("asks for a description once a build has stalled", async () => {
+    const organization = await paidOrganization();
+    const { id } = await addProduct(organization, "acme", "building");
+    const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+    await prisma.product.update({ where: { id }, data: { updatedAt } });
+
+    await expect(getStarted.call(organization, {})).resolves.toMatchObject({
+      products: [{ product_id: id, status: "needs_description" }],
+      next_step: expect.stringContaining("description"),
     });
   });
 

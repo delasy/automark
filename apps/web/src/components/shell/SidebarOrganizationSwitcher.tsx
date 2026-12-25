@@ -17,8 +17,8 @@ import { useCallback } from "react";
 import { useOrganizations } from "../../hooks/useOrganizations";
 import { useTruncatedText } from "../../hooks/useTruncatedText";
 import { organizationSwitchHref } from "../../lib/organization-switch";
-import { LogoTile } from "../LogoTile";
 import { OrganizationAccessChip } from "../organizations/OrganizationAccessChip";
+import { OrganizationTile } from "../OrganizationTile";
 
 interface SidebarOrganizationSwitcherProps {
   activeOrganization: OrganizationDto;
@@ -54,6 +54,11 @@ function OrganizationSwitcherRow({
           ref={ref}
           selected={active}
         >
+          <OrganizationTile
+            className="size-6 text-xs"
+            logoUrl={organization.logoUrl}
+            name={organization.name}
+          />
           <span className="min-w-0 flex-1 truncate" data-truncates="">
             {organization.name}
           </span>
@@ -110,7 +115,7 @@ export function SidebarOrganizationSwitcher({
           ref={trigger.ref}
           variant="plain"
         >
-          <LogoTile />
+          <OrganizationTile logoUrl={activeOrganization.logoUrl} name={activeOrganization.name} />
 
           {collapsed ? null : (
             <>
@@ -129,7 +134,7 @@ export function SidebarOrganizationSwitcher({
       <MenuPanel
         className={cn(
           "top-full left-0 z-30 mt-1 max-h-[calc(100dvh-5rem-var(--consent-height,0px))] w-full",
-          "origin-top-left lg:w-66",
+          "origin-top-left lg:w-74",
         )}
         open={open}
       >
@@ -156,7 +161,9 @@ export function SidebarOrganizationSwitcher({
           href={routes.onboardingNewOrganization}
           onClick={onNavigate}
         >
-          <PlusIcon className="size-4 shrink-0" />
+          <span className="grid size-6 shrink-0 place-items-center">
+            <PlusIcon className="size-4" />
+          </span>
           <span>New organization</span>
         </MenuItem>
       </MenuPanel>

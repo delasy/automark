@@ -213,7 +213,7 @@ export const updateProductTool = defineTool({
       return {
         ...(await productAnswer(product)),
         next_step:
-          "Show the founder the changed profile and confirm that it is right now. If the searches no longer fit it, change them with update_tracking.",
+          "Show the founder the changed profile and confirm that it is right now. When the offer, the ideal customer or the pain points changed, the planned searches that never found a lead are planned again in about ten minutes. Change single searches with update_tracking.",
       };
     }),
 });

@@ -53,7 +53,7 @@ export const websiteIssueHelp: Readonly<Record<WebsiteIssue, WebsiteIssueHelp>> 
   organization_limit: {
     keepsWebsite: false,
     message:
-      "You can't start another organization yet. Finish setting up the ones you haven't paid for first.",
+      "You can't start another organization yet. Finish setting up the ones you haven't paid for, or delete one of them in its settings.",
     offersForm: false,
   },
   unread: {

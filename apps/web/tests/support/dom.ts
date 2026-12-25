@@ -71,10 +71,13 @@ export function afterTimers(): Promise<void> {
   });
 }
 
-export function typeInto(input: HTMLInputElement, text: string): void {
+export function typeInto(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+  const { prototype } =
+    input instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+
   act(() => {
     input.focus();
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text);
+    Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(input, text);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
