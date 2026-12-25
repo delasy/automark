@@ -1,8 +1,9 @@
-import type { TeamRole, TeamWithViewerAccess, TeamWithViewerRole } from "@huglead/db";
+import type { Team, TeamRole, TeamWithViewerAccess, TeamWithViewerRole } from "@huglead/db";
 import { errors, httpStatus } from "@huglead/shared/constants";
 import { ErrorResponseSchema, toTeamDto, type TeamDto } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import * as z from "zod";
+import { publicImageUrl } from "../services/public-images.service.js";
 import { teamNeedsOnboarding, teamPlanService } from "../services/team-plan.service.js";
 
 export const TeamIdParamsSchema = z.object({
@@ -28,6 +29,16 @@ export const teamNotFoundResponse = {
   description: "Team not found or caller is not a member",
 } as const;
 
+export const teamRestrictedResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "The team has no active subscription, and the caller is not its owner",
+} as const;
+
+export const teamAdminOnlyResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Caller is not a team owner or admin",
+} as const;
+
 export function resolveViewerRole(team: TeamWithViewerRole): TeamRole {
   const viewerRole = team.members[0]?.role;
 
@@ -47,6 +58,10 @@ export function resolveOnboardingRequired(
   return viewerRole === "owner" && teamNeedsOnboarding(team);
 }
 
+export function teamLogoUrl({ logoKey }: Pick<Team, "logoKey">): string | null {
+  return logoKey === null ? null : publicImageUrl(logoKey);
+}
+
 export function toViewerTeamDto(team: TeamWithViewerAccess): TeamDto {
   const viewerRole = resolveViewerRole(team);
 
@@ -55,5 +70,6 @@ export function toViewerTeamDto(team: TeamWithViewerAccess): TeamDto {
     viewerRole,
     teamPlanService.resolveAccessState(team),
     resolveOnboardingRequired(team, viewerRole),
+    teamLogoUrl(team),
   );
 }

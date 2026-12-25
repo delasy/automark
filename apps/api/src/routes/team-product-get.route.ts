@@ -12,7 +12,11 @@ import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireTeamMembershipOf } from "../middlewares/team.middleware.js";
 import { productService } from "../services/index.js";
-import { TeamIdParamsSchema, teamNotFoundResponse } from "./team-route-common.js";
+import {
+  TeamIdParamsSchema,
+  teamNotFoundResponse,
+  teamRestrictedResponse,
+} from "./team-route-common.js";
 
 export const teamProductGetRoute = createRoute({
   method: "get",
@@ -30,10 +34,7 @@ export const teamProductGetRoute = createRoute({
       content: { "application/json": { schema: ErrorResponseSchema } },
       description: "Invalid request",
     },
-    [httpStatus.PAYMENT_REQUIRED]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "The team has no active subscription, and the caller is not its owner",
-    },
+    [httpStatus.PAYMENT_REQUIRED]: teamRestrictedResponse,
     [httpStatus.NOT_FOUND]: teamNotFoundResponse,
   },
 });

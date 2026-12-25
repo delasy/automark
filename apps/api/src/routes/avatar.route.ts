@@ -1,19 +1,13 @@
-import { errors, httpStatus, time } from "@huglead/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import {
   AvatarMutationResponseSchema,
   AvatarPresignResponseSchema,
   ErrorResponseSchema,
 } from "@huglead/shared/dtos";
 import { AvatarConfirmBodySchema, AvatarPresignBodySchema } from "@huglead/shared/validators";
-import {
-  AvatarObjectMediaTypeError,
-  AvatarObjectMissingError,
-  AvatarObjectTooLargeError,
-  AvatarUrlNotOwnedError,
-  type AvatarService,
-} from "../services/avatar.service.js";
+import type { AvatarService } from "../services/avatar.service.js";
 import type { AppEnv, RouteHandler } from "./route-common.js";
-import { createRoute, HTTPException, requireUser, userLimiter } from "./route-common.js";
+import { createRoute, requireUser, userLimiter } from "./route-common.js";
 
 export interface AvatarRouteDeps {
   avatarService: Pick<AvatarService, "presign" | "confirm" | "remove">;
@@ -113,21 +107,9 @@ export function makeAvatarConfirmHandler(
     const user = requireUser(c);
     const { publicUrl } = c.req.valid("json");
 
-    try {
-      const image = await deps.avatarService.confirm(user.id, publicUrl);
-      return c.json({ success: true as const, data: { image } }, httpStatus.OK);
-    } catch (err) {
-      if (
-        err instanceof AvatarUrlNotOwnedError ||
-        err instanceof AvatarObjectMissingError ||
-        err instanceof AvatarObjectTooLargeError ||
-        err instanceof AvatarObjectMediaTypeError
-      ) {
-        throw new HTTPException(httpStatus.BAD_REQUEST, { message: errors.INVALID_DATA });
-      }
+    const image = await deps.avatarService.confirm(user.id, publicUrl);
 
-      throw err;
-    }
+    return c.json({ success: true as const, data: { image } }, httpStatus.OK);
   };
 }
 

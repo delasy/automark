@@ -61,6 +61,12 @@ import {
   teamInvitesResendRoute,
   teamInvitesRevokeHandler,
   teamInvitesRevokeRoute,
+  teamLogoConfirmHandler,
+  teamLogoConfirmRoute,
+  teamLogoDeleteHandler,
+  teamLogoDeleteRoute,
+  teamLogoPresignHandler,
+  teamLogoPresignRoute,
   teamMembersListHandler,
   teamMembersListRoute,
   teamMembersRemoveHandler,
@@ -220,6 +226,9 @@ export const app = baseApp
   .openapi(teamsUpdateRoute, teamsUpdateHandler)
   .openapi(teamsDeleteRoute, teamsDeleteHandler)
   .openapi(teamsLeaveRoute, teamsLeaveHandler)
+  .openapi(teamLogoPresignRoute, teamLogoPresignHandler)
+  .openapi(teamLogoConfirmRoute, teamLogoConfirmHandler)
+  .openapi(teamLogoDeleteRoute, teamLogoDeleteHandler)
   .openapi(teamsMarkSeenRoute, teamsMarkSeenHandler)
   .openapi(teamMembersListRoute, teamMembersListHandler)
   .openapi(teamMembersUpdateRoute, teamMembersUpdateHandler)

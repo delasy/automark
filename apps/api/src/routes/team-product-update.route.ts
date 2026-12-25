@@ -13,7 +13,11 @@ import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireTeamAdminOf } from "../middlewares/team.middleware.js";
 import { productService } from "../services/index.js";
-import { TeamIdParamsSchema } from "./team-route-common.js";
+import {
+  teamAdminOnlyResponse,
+  TeamIdParamsSchema,
+  teamRestrictedResponse,
+} from "./team-route-common.js";
 
 export const teamProductUpdateRoute = createRoute({
   method: "patch",
@@ -37,14 +41,8 @@ export const teamProductUpdateRoute = createRoute({
         "Invalid request, or a website that is not public (`WEBSITE_NOT_PUBLIC`) or was not " +
         "found (`WEBSITE_NOT_FOUND`)",
     },
-    [httpStatus.PAYMENT_REQUIRED]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "The team has no active subscription, and the caller is not its owner",
-    },
-    [httpStatus.FORBIDDEN]: {
-      content: { "application/json": { schema: ErrorResponseSchema } },
-      description: "Caller is not a team owner or admin",
-    },
+    [httpStatus.PAYMENT_REQUIRED]: teamRestrictedResponse,
+    [httpStatus.FORBIDDEN]: teamAdminOnlyResponse,
     [httpStatus.NOT_FOUND]: {
       content: { "application/json": { schema: ErrorResponseSchema } },
       description: "Team not found, caller is not a member, or the team has no product",

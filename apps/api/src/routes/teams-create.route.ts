@@ -13,6 +13,7 @@ import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { teamService } from "../services/index.js";
+import { teamLogoUrl } from "./team-route-common.js";
 
 export const teamsCreateRoute = createRoute({
   method: "post",
@@ -53,6 +54,7 @@ export async function createTeam(
     "owner",
     fixtureSubscription ? "normal" : "restricted",
     !fixtureSubscription,
+    teamLogoUrl(team),
   );
 }
 

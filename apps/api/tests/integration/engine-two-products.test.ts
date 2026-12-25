@@ -1,25 +1,22 @@
-import { prisma, type Product, type ProductStatus, repositories } from "@huglead/db";
+import { prisma, type ProductStatus, repositories } from "@huglead/db";
 import { emails, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { Tool, ToolResult, ToolTeam } from "../../src/engine/tools/define-tool.js";
 import { loadTools } from "../../src/engine/tools/registry.js";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
-import { seedLead, seedTemplates } from "../helpers/engine-leads.js";
-import { phraseQuery, resetEngine } from "../helpers/engine-source.js";
+import { resetEngine } from "../helpers/engine-source.js";
 import { removeSeededTeams, seedPaidTeam } from "../helpers/team-roster.js";
+import {
+  seedToolWorkspace,
+  toolInputs,
+  type ToolWorkspace,
+  workspaceRows,
+} from "../helpers/tool-workspace.js";
 
 vi.mock("node:dns/promises", () => ({
   lookup: async (): Promise<LookupAddress[]> => [{ address: "203.0.113.10", family: 4 }],
 }));
-
-interface Workspace {
-  leadId: string;
-  phrase: string;
-  product: Pick<Product, "id" | "name" | "offer" | "url">;
-  spellings: readonly string[];
-}
 
 interface ToolCall {
   expected: Record<string, unknown>;
@@ -29,8 +26,8 @@ interface ToolCall {
 const tools = new Map((await loadTools()).map((tool) => [tool.name, tool]));
 
 let owner: ToolTeam;
-let first: Workspace;
-let second: Workspace;
+let first: ToolWorkspace;
+let second: ToolWorkspace;
 
 function toolNamed(name: string): Tool {
   const tool = tools.get(name);
@@ -46,67 +43,27 @@ async function call(name: string, input: Record<string, unknown> = {}): Promise<
   return toolNamed(name).call(owner, input);
 }
 
-async function seedWorkspace(
-  name: string,
-  url: string,
-  spellings: readonly string[],
-): Promise<Workspace> {
-  const phrase = `${name} alternatives`;
-  const product = await prisma.product.create({
-    data: {
-      teamId: owner.teamId,
-      name,
-      url,
-      status: "ready",
-      offer: `What ${name} offers`,
-      competitors: [],
-      painPoints: [],
-      exclusions: [],
-    },
-  });
-  const { query } = await subscribeProduct(phraseQuery(product, phrase));
-  await seedTemplates(product);
-  const { id: leadId } = await seedLead(product, {
-    grade: { queryId: query.id },
-    lead: { status: "ready", channel: "reply" },
-    signal: { text: `Looking for ${name}` },
-  });
-
-  return { leadId, phrase, product, spellings };
-}
-
-async function rowsOf({ leadId, product: { id: productId } }: Workspace) {
-  const where = { productId };
-
-  return {
-    product: await repositories.product.findById(productId),
-    searches: await prisma.productQuery.findMany({ where, orderBy: { queryId: "asc" } }),
-    leads: await prisma.lead.findMany({ where, orderBy: { id: "asc" } }),
-    grades: await prisma.signalGrade.findMany({ where, orderBy: { signalId: "asc" } }),
-    events: await prisma.leadEvent.findMany({ where: { leadId }, orderBy: { id: "asc" } }),
-    templates: await prisma.messageTemplate.findMany({ where, orderBy: { channel: "asc" } }),
-  };
-}
-
 async function allRows() {
-  return { first: await rowsOf(first), second: await rowsOf(second) };
+  return { first: await workspaceRows(first), second: await workspaceRows(second) };
 }
 
-function callsFor({ leadId, phrase, product, spellings }: Workspace): Record<string, ToolCall> {
-  const { id, name } = product;
-  const both = [first, second].map((workspace) =>
-    expect.objectContaining({ product_id: workspace.product.id, name: workspace.product.name }),
+function callsFor(workspace: ToolWorkspace): Record<string, ToolCall> {
+  const { leadId, phrase } = workspace;
+  const { id, name } = workspace.product;
+  const inputs = toolInputs(workspace);
+  const both = [first, second].map(({ product }) =>
+    expect.objectContaining({ product_id: product.id, name: product.name }),
   );
 
   return {
-    get_started: { input: {}, expected: { plan: "active", products: both } },
-    manage_billing: { input: {}, expected: { plan: "active" } },
+    get_started: { input: inputs.get_started, expected: { plan: "active", products: both } },
+    manage_billing: { input: inputs.manage_billing, expected: { plan: "active" } },
     set_product: {
-      input: { website: spellings[0], description: "Reminds late payers." },
+      input: inputs.set_product,
       expected: { status: "ready", product_id: id },
     },
     get_product: {
-      input: { product_id: id },
+      input: inputs.get_product,
       expected: {
         status: "ready",
         product_id: id,
@@ -114,22 +71,22 @@ function callsFor({ leadId, phrase, product, spellings }: Workspace): Record<str
       },
     },
     update_product: {
-      input: { product_id: id, voice: "Calm" },
+      input: inputs.update_product,
       expected: { product_id: id, profile: expect.objectContaining({ name, voice: "Calm" }) },
     },
     list_leads: {
-      input: { product_id: id },
+      input: inputs.list_leads,
       expected: {
         status: "found",
         leads: [expect.objectContaining({ lead_id: leadId, product_id: id })],
       },
     },
     get_lead: {
-      input: { lead_id: leadId },
+      input: inputs.get_lead,
       expected: { lead_id: leadId, product_id: id, product_name: name },
     },
     get_templates: {
-      input: { product_id: id },
+      input: inputs.get_templates,
       expected: {
         products: [
           expect.objectContaining({
@@ -140,28 +97,28 @@ function callsFor({ leadId, phrase, product, spellings }: Workspace): Record<str
       },
     },
     update_template: {
-      input: { product_id: id, channel: "email", instructions: "Be brief." },
+      input: inputs.update_template,
       expected: {
         product_id: id,
         template: expect.objectContaining({ channel: "email", instructions: "Be brief." }),
       },
     },
     update_tracking: {
-      input: { product_id: id, remove_phrases: [phrase] },
+      input: inputs.update_tracking,
       expected: { product_id: id, skipped: [], watching: { phrases: [], competitors: [] } },
     },
     record_outcomes: {
-      input: { outcomes: [{ lead_id: leadId, outcome: "contacted" }] },
+      input: inputs.record_outcomes,
       expected: { results: [expect.objectContaining({ lead_id: leadId, result: "recorded" })] },
     },
     get_report: {
-      input: { product_id: id },
+      input: inputs.get_report,
       expected: {
         totals: expect.objectContaining({ found: 1 }),
         by_search: [expect.objectContaining({ search: phrase, found: 1 })],
       },
     },
-    get_playbook: { input: { topic: "reply" }, expected: {} },
+    get_playbook: { input: inputs.get_playbook, expected: {} },
   };
 }
 
@@ -170,14 +127,16 @@ beforeEach(async () => {
   await removeSeededTeams();
   const roster = await seedPaidTeam();
   owner = { teamId: roster.teamId, userId: roster.owner.id };
-  first = await seedWorkspace("Acme", "https://acme.example", [
+  first = await seedToolWorkspace(owner.teamId, "Acme", "https://acme.example", [
     "http://www.acme.example/?ref=ad",
     "ACME.example/",
   ]);
-  second = await seedWorkspace("Ledgerly", "https://www.ledgerly.example/studio", [
-    "ledgerly.example/studio",
-    "http://www.ledgerly.example/studio/#pricing",
-  ]);
+  second = await seedToolWorkspace(
+    owner.teamId,
+    "Ledgerly",
+    "https://www.ledgerly.example/studio",
+    ["ledgerly.example/studio", "http://www.ledgerly.example/studio/#pricing"],
+  );
   sentJobs.length = 0;
 });
 
@@ -194,7 +153,7 @@ describe("a team that already has two products (integration)", () => {
       [second, first],
     ] as const) {
       const calls = callsFor(asked);
-      const untouched = await rowsOf(other);
+      const untouched = await workspaceRows(other);
 
       expect(Object.keys(calls).toSorted()).toEqual([...tools.keys()].toSorted());
 
@@ -207,7 +166,7 @@ describe("a team that already has two products (integration)", () => {
         ]);
       }
 
-      await expect(rowsOf(other)).resolves.toEqual(untouched);
+      await expect(workspaceRows(other)).resolves.toEqual(untouched);
     }
   });
 
@@ -323,7 +282,7 @@ describe("a team that already has two products (integration)", () => {
         const { id } = stopped.product;
         const updatedAt = new Date(Date.now() - age * time.ONE_MINUTE);
         await prisma.product.update({ where: { id }, data: { status, updatedAt } });
-        const untouched = await rowsOf(other);
+        const untouched = await workspaceRows(other);
         sentJobs.length = 0;
 
         await expect(call("set_product", { website: stopped.spellings[0] })).resolves.toMatchObject(
@@ -336,7 +295,7 @@ describe("a team that already has two products (integration)", () => {
           offer: stopped.product.offer,
         });
         expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
-        await expect(rowsOf(other)).resolves.toEqual(untouched);
+        await expect(workspaceRows(other)).resolves.toEqual(untouched);
       }
     },
   );

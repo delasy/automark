@@ -13,7 +13,7 @@ import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
 import { requireTeamAdminOf } from "../middlewares/team.middleware.js";
 import { teamPlanService, teamService } from "../services/index.js";
-import { TeamIdParamsSchema, teamNotFoundResponse } from "./team-route-common.js";
+import { TeamIdParamsSchema, teamLogoUrl, teamNotFoundResponse } from "./team-route-common.js";
 
 export const teamsUpdateRoute = createRoute({
   method: "patch",
@@ -57,7 +57,7 @@ export async function updateTeam(
   const { accessState, status } = await teamPlanService.getPlanView(teamId);
   const onboardingRequired = viewerRole === "owner" && status === null;
 
-  return toTeamDto(team, viewerRole, accessState, onboardingRequired);
+  return toTeamDto(team, viewerRole, accessState, onboardingRequired, teamLogoUrl(team));
 }
 
 export const teamsUpdateHandler: RouteHandler<typeof teamsUpdateRoute, AppEnv> = async (c) => {

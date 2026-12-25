@@ -1,5 +1,9 @@
 import { httpStatus } from "@huglead/shared/constants";
-import type { AvatarMutationResponse, AvatarPresignResponse } from "@huglead/shared/dtos";
+import {
+  TeamLogoResponseSchema,
+  type AvatarMutationResponse,
+  type AvatarPresignResponse,
+} from "@huglead/shared/dtos";
 import type { AvatarConfirmBody, AvatarPresignBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -126,6 +130,46 @@ describe("Avatar storage against the aws emulator (integration, emulators)", () 
     const confirmRes = await postJson("/api/users/avatar", confirm);
 
     expect(confirmRes.status).toBe(httpStatus.BAD_REQUEST);
+  });
+});
+
+describe("Logo storage against the aws emulator (integration, emulators)", () => {
+  it("presigns, uploads, confirms and removes the logo in the public bucket", async () => {
+    const teamId = randomUUID();
+    await prisma.team.create({
+      data: {
+        id: teamId,
+        name: "R2 Emulator",
+        slug: `r2-emulator-${teamId}`,
+        members: { create: { userId, role: "owner" } },
+      },
+    });
+    onTestFinished(async () => {
+      await prisma.team.delete({ where: { id: teamId } });
+    });
+    const path = `/api/teams/${teamId}/logo`;
+    const request: AvatarPresignBody = {
+      filename: "logo.png",
+      mediaType: PNG_TYPE,
+      sizeBytes: PNG_BYTES.byteLength,
+    };
+
+    const presignRes = await postJson(`${path}/presign`, request);
+    expect(presignRes.status).toBe(httpStatus.CREATED);
+    const { uploadUrl, publicUrl } = ((await presignRes.json()) as AvatarPresignResponse).data;
+    const key = presignedKey(uploadUrl, aws.publicBucket);
+    expect(key.startsWith(`logos/${teamId}/`)).toBe(true);
+    expect((await putBytes(uploadUrl, PNG_TYPE, PNG_BYTES)).status).toBe(httpStatus.OK);
+
+    const confirmRes = await postJson(path, { publicUrl } satisfies AvatarConfirmBody);
+    expect(confirmRes.status).toBe(httpStatus.OK);
+    expect(TeamLogoResponseSchema.parse(await confirmRes.json()).data.logoUrl).toBe(publicUrl);
+    await expect(storageService.publicObjectHead(key)).resolves.not.toBeNull();
+
+    const deleteRes = await app.request(path, { method: "DELETE" });
+
+    expect(deleteRes.status).toBe(httpStatus.OK);
+    await expect(storageService.publicObjectHead(key)).resolves.toBeNull();
   });
 });
 

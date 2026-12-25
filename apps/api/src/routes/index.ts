@@ -29,6 +29,14 @@ export {
 export { teamInvitesCreateHandler, teamInvitesCreateRoute } from "./team-invites-create.route.js";
 export { teamInvitesResendHandler, teamInvitesResendRoute } from "./team-invites-resend.route.js";
 export { teamInvitesRevokeHandler, teamInvitesRevokeRoute } from "./team-invites-revoke.route.js";
+export {
+  teamLogoConfirmHandler,
+  teamLogoConfirmRoute,
+  teamLogoDeleteHandler,
+  teamLogoDeleteRoute,
+  teamLogoPresignHandler,
+  teamLogoPresignRoute,
+} from "./team-logo.route.js";
 export { teamMembersListHandler, teamMembersListRoute } from "./team-members-list.route.js";
 export { teamMembersRemoveHandler, teamMembersRemoveRoute } from "./team-members-remove.route.js";
 export { teamMembersUpdateHandler, teamMembersUpdateRoute } from "./team-members-update.route.js";

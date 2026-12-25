@@ -17,6 +17,7 @@ export const TeamSchema = z.object({
   ),
   createdAt: z.string().describe("When the team was created."),
   id: z.uuid().describe("The team's id."),
+  logoUrl: z.url().nullable().describe("The address of the team's logo, or null when it has none."),
   name: z.string().describe("The team's name."),
   onboardingRequired: z
     .boolean()
@@ -33,6 +34,13 @@ export const TeamResponseSchema = z.object({
 });
 
 export type TeamResponse = z.infer<typeof TeamResponseSchema>;
+
+export const TeamLogoResponseSchema = z.object({
+  success: z.literal(true),
+  data: TeamSchema.pick({ logoUrl: true }),
+});
+
+export type TeamLogoResponse = z.infer<typeof TeamLogoResponseSchema>;
 
 export const TeamListResponseSchema = z.object({
   success: z.literal(true),
@@ -86,11 +94,13 @@ export function toTeamDto(
   viewerRole: TeamRole,
   accessState: TeamAccessStateDto,
   onboardingRequired: boolean,
+  logoUrl: string | null,
 ): TeamDto {
   return {
     accessState,
     createdAt: team.createdAt.toISOString(),
     id: team.id,
+    logoUrl,
     name: team.name,
     onboardingRequired,
     slug: team.slug,
