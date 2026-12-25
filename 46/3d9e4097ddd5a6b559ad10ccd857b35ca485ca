@@ -1,0 +1,189 @@
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_8ee2ff4c87af22 24-25,31,33,71-74,98-101,234-271,273-274
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 29
+  s_c8ce0f90135e56::t_cb811ba33bc897 390,729
+packages/ui/src/components/ToggleChip.tsx
+  s_c8ce0f90135e56::t_55e3c5824786fb 1-48
+apps/web/src/components/organizations/OnboardingCompaniesStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-27
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 11,47
+apps/web/src/components/organizations/targeting/ExclusionsField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-25
+apps/web/tests/unit/targeting-labels.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 1-48
+apps/web/tests/unit/onboarding-progress.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 20-31
+apps/web/src/hooks/useAfterPress.ts
+  s_c8ce0f90135e56::t_82a05076aa67bf 30-32,38-40
+  s_c8ce0f90135e56::t_ff998cb32999d1 1-23,25-29,33-37,41-52
+  s_c8ce0f90135e56::t_7819eb0e179541 24
+apps/web/src/lib/targeting-labels.ts
+  s_c8ce0f90135e56::t_55e3c5824786fb 25
+  s_c8ce0f90135e56::t_5789d57299b0ad 1
+  s_c8ce0f90135e56::t_7e057eea3796d8 2-24,26-33
+apps/web/src/hooks/useCustomerJob.ts
+  s_c8ce0f90135e56::t_6812a5c698442f 1-67
+apps/api/tests/unit/routes/organization-access-e2e.route.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 231
+apps/web/src/hooks/useOnboardingStepViewed.ts
+  s_c8ce0f90135e56::t_6812a5c698442f 7-15,27,30
+apps/web/src/components/organizations/targeting/TargetLocationsField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-34
+apps/web/src/hooks/useSaveOnboardingStep.ts
+  s_c8ce0f90135e56::t_6812a5c698442f 9-10,21
+apps/web/src/components/forms/ValueChips.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 8-9,16-17,41,62
+  s_c8ce0f90135e56::t_464947047a8dce 1-7,10-15,18-40,42-61,63-65
+apps/web/tests/unit/use-targeting-draft.test.ts
+  s_c8ce0f90135e56::t_7d3303ee924619 1,3-29,32-81,83-86,89-93
+  s_c8ce0f90135e56::t_7677198c7ccc88 2,30-31,82,87-88
+apps/web/src/lib/choices.ts
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 1-5,8-19
+  s_c8ce0f90135e56::t_fe9256b94da61c 6-7
+apps/web/src/components/organizations/targeting/TargetCompanyTypesField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-19
+apps/web/tests/support/product-api.ts
+  s_c8ce0f90135e56::t_7677198c7ccc88 57-61
+  s_c8ce0f90135e56::t_5789d57299b0ad 1,37-40
+  s_c8ce0f90135e56::t_7d3303ee924619 2-36,41-56,62-72
+apps/web/src/components/combobox/ComboboxShell.tsx
+  s_c8ce0f90135e56::t_55e3c5824786fb 6,15,33,35,70
+apps/web/src/components/organizations/targeting/TargetTitlesField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-25
+apps/web/src/lib/onboarding-progress.ts
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 2,13-15,17
+apps/web/src/lib/targeting-draft.ts
+  s_c8ce0f90135e56::t_7e057eea3796d8 1-27,29-44,47-126
+  s_c8ce0f90135e56::t_fe9256b94da61c 45-46
+  s_c8ce0f90135e56::t_ff998cb32999d1 28
+apps/web/src/components/forms/ChoiceField.tsx
+  s_c8ce0f90135e56::t_464947047a8dce 1-52,57-81,102-104,106-129
+  s_c8ce0f90135e56::t_fe9256b94da61c 53-56
+  s_c8ce0f90135e56::t_6812a5c698442f 82-101,105
+apps/web/tests/unit/choices.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 1-31
+apps/web/src/components/forms/LabeledGroup.tsx
+  s_c8ce0f90135e56::t_464947047a8dce 1-36
+apps/web/tests/unit/customer-progress.test.ts
+  s_c8ce0f90135e56::t_5789d57299b0ad 32-36
+  s_c8ce0f90135e56::t_3f0b371a7372f2 1-31,37-67
+apps/web/src/hooks/useFillsInCustomer.ts
+  s_c8ce0f90135e56::t_82a05076aa67bf 1-20
+packages/ui/src/index.ts
+  s_c8ce0f90135e56::t_55e3c5824786fb 85-87
+apps/web/tests/unit/use-onboarding-customer.test.ts
+  s_c8ce0f90135e56::t_cb811ba33bc897 131,151,162
+  s_c8ce0f90135e56::t_7a193bbd9edf8c 40-41,46-50,75,88,96,111,117,127,130,149,160
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 23-24,29,66-69,143,164
+  s_c8ce0f90135e56::t_7d3303ee924619 1-4,9-22,25-28,30-36,38-39,42-45,53-65,70-74,76-82,84-87,92-95,97,100-110,112-116,118-126,128-129,132-142,144-148,150,152-159,161,163,165-168
+  s_c8ce0f90135e56::t_7677198c7ccc88 83,98-99
+  s_c8ce0f90135e56::t_3f51bb243aecaa 51-52,89-91
+  s_c8ce0f90135e56::t_5789d57299b0ad 5-8,37
+apps/web/src/components/organizations/OnboardingCustomerProgress.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-60
+apps/web/src/components/combobox/ComboboxOption.tsx
+  s_c8ce0f90135e56::t_55e3c5824786fb 10,19,25-28,38,42
+apps/web/src/hooks/useTargetingDraft.ts
+  s_c8ce0f90135e56::t_6812a5c698442f 1-66
+apps/web/src/components/organizations/targeting/TargetCompanySizesField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-26
+apps/web/src/components/forms/ToggleField.tsx
+  s_c8ce0f90135e56::t_fe9256b94da61c 25-26,37
+  s_c8ce0f90135e56::t_464947047a8dce 1-24,27-36,38-45
+apps/web/tests/unit/targeting-draft.test.ts
+  s_c8ce0f90135e56::t_7d3303ee924619 1-85,90-93,95-97,99-100,103-115,117-136
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 94,102
+  s_c8ce0f90135e56::t_5789d57299b0ad 87-88
+  s_c8ce0f90135e56::t_fe9256b94da61c 86,89,98,101,116
+apps/web/tests/support/onboarding.ts
+  s_c8ce0f90135e56::t_2a34a852ce53c7 64,67-68,74-75
+  s_c8ce0f90135e56::t_cb811ba33bc897 58
+  s_c8ce0f90135e56::t_8ee2ff4c87af22 20-27,57,59-63,65-66,69-73
+apps/web/tests/unit/use-fills-in-customer.test.ts
+  s_c8ce0f90135e56::t_82a05076aa67bf 1-59
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 1-11
+apps/web/tests/unit/typed-values.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 1-5,7,21-31,50-63,98-103,108-127
+  s_c8ce0f90135e56::t_5789d57299b0ad 104-107
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 6,8-20,32-42,44-49,64-97
+  s_c8ce0f90135e56::t_0ffc39107f897c 43
+apps/web/src/lib/onboarding-steps.ts
+  s_c8ce0f90135e56::t_ff998cb32999d1 33,81,84-86
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 21,24,40,49-80,82-83,87-88,90,92-95,114,117,119,126-129,138-140
+  s_c8ce0f90135e56::t_dd705fbaa525bc 89
+apps/api/src/routes/organization-product-e2e.route.ts
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 54
+apps/web/src/components/combobox/ComboboxPopup.tsx
+  s_c8ce0f90135e56::t_5789d57299b0ad 119
+  s_c8ce0f90135e56::t_55e3c5824786fb 3,16,21,31,64,69,77,97-100,108,118,120-129
+apps/web/src/components/organizations/OnboardingExclusionsStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-19
+apps/web/src/hooks/useCombobox.ts
+  s_c8ce0f90135e56::t_464947047a8dce 231,235-236
+  s_c8ce0f90135e56::t_55e3c5824786fb 8,130,134-140,183,212,218-221,233,256-261,265,268,279
+apps/web/src/components/organizations/OnboardingTitlesStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-19
+apps/web/src/components/forms/ChipField.tsx
+  s_c8ce0f90135e56::t_464947047a8dce 1-3,6-85,88-89,91-159
+  s_c8ce0f90135e56::t_ff998cb32999d1 4-5,86-87,90
+apps/web/src/components/organizations/OnboardingTargetingStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-77
+apps/web/tests/support/dom.ts
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 55-73
+  s_c8ce0f90135e56::t_7d3303ee924619 1-54,74-88
+apps/web/src/lib/customer-progress.ts
+  s_c8ce0f90135e56::t_6812a5c698442f 1,13-17,21-25
+  s_c8ce0f90135e56::t_cb811ba33bc897 18-20
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 2-12,26-43
+apps/web/src/hooks/useOnboardingCustomer.ts
+  s_c8ce0f90135e56::t_cb811ba33bc897 18,48,62
+  s_c8ce0f90135e56::t_ff998cb32999d1 12,25,54
+  s_c8ce0f90135e56::t_6812a5c698442f 1-11,13-17,19-24,26-47,49-53,55-61,63-67
+apps/web/src/lib/typed-values.ts
+  s_c8ce0f90135e56::t_4dfd53dc9f4547 1-5,7-13,74-75,78,100-104,106-109,111-112,114-120
+  s_c8ce0f90135e56::t_7e057eea3796d8 66-67,69
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 57-61,63
+  s_c8ce0f90135e56::t_ff998cb32999d1 6,14-56,62,64-65,68,70,76,79-99,105,110,113
+  s_c8ce0f90135e56::t_0ffc39107f897c 71-73,77
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_3f0b371a7372f2 5-6,20,23,25,31-46,74,82-88,103-149,156-168
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 49,169-179
+apps/web/tests/unit/targeting-fields.test.ts
+  s_c8ce0f90135e56::t_7677198c7ccc88 2,110,112-113
+  s_c8ce0f90135e56::t_7d3303ee924619 1,3-6,19-109,111,114-146,230-313
+  s_c8ce0f90135e56::t_0ffc39107f897c 151-152,161-162,166,171,173-183,204,215,227
+  s_c8ce0f90135e56::t_5ed3ed0b1bb676 7-18,147-150,153-160,163-165,167-170,172,184-203,205-214,216-226,228-229
+apps/web/src/components/organizations/OnboardingCustomerStep.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-4,6-19,21-26,28-30,33-38,40-51,59-60,63-77,79,81,83,85-90
+  s_c8ce0f90135e56::t_cb811ba33bc897 31,55,80,84
+  s_c8ce0f90135e56::t_f37405dcf94259 5,39,52-54,56-58,61-62,78,82
+  s_c8ce0f90135e56::t_ff998cb32999d1 20,27,32
+apps/web/src/components/combobox/ComboboxResults.tsx
+  s_c8ce0f90135e56::t_55e3c5824786fb 1-87
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 5,7,11,25-30,32-34,38,68-70,81-86,100-107,143-146,148-157
+  s_c8ce0f90135e56::t_82a05076aa67bf 8,60,147
+  s_c8ce0f90135e56::t_ff998cb32999d1 61-64
+apps/web/src/components/organizations/targeting/TargetIndustriesField.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-22
+apps/web/src/components/LoadingRing.tsx
+  s_c8ce0f90135e56::t_6812a5c698442f 1-14,18-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "463d9e4097ddd5a6b559ad10ccd857b35ca485ca",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
