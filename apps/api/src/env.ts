@@ -52,6 +52,7 @@ const schema = z
       .enum(["true", "false"])
       .default("false")
       .transform((it) => it === "true"),
+    MCP_BASE_URL: optionalTrimmedUrl(),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     OPENROUTER_API_KEY: optionalTrimmedString(),
     PADDLE_API_KEY: z
@@ -126,6 +127,7 @@ const schema = z
 
     return {
       ...env,
+      MCP_BASE_URL: env.MCP_BASE_URL ?? env.BASE_URL,
       PADDLE_ORGANIZATION_PLAN_PRODUCT_ID:
         productId === undefined || productId === PRODUCT_ID_PLACEHOLDER
           ? (formerProductId ?? productId)
