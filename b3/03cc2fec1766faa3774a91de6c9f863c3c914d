@@ -1,0 +1,27 @@
+apps/web/src/hooks/useCustomerJob.ts
+  s_c8ce0f90135e56::t_8c9cb8bd6598d4 8,15
+apps/web/tests/unit/use-onboarding-step.test.ts
+  s_c8ce0f90135e56::t_8c9cb8bd6598d4 220,222,229-230,243,250-252,254-258,264
+apps/web/src/hooks/useSaveOnboardingStep.ts
+  s_c8ce0f90135e56::t_8c9cb8bd6598d4 6-12,18-22,39,73-77,80-81,86-87
+apps/web/src/hooks/useOnboardingStep.ts
+  s_c8ce0f90135e56::t_8c9cb8bd6598d4 26,45,56,85,92
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_8c9cb8bd6598d4 93,219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b303cc2fec1766faa3774a91de6c9f863c3c914d",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
