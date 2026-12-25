@@ -81,6 +81,48 @@ export const ProductAnalysisResponseSchema = z.object({
 
 export type ProductAnalysisResponse = z.infer<typeof ProductAnalysisResponseSchema>;
 
+export const CompanyMatchSchema = z.object({
+  name: z.string(),
+  linkedinUrl: z.url(),
+  description: z.string().nullable(),
+});
+
+export type CompanyMatchDto = z.infer<typeof CompanyMatchSchema>;
+
+export const CompanySearchSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("found"), companies: z.array(CompanyMatchSchema) }),
+  z.object({
+    status: z.literal("refused"),
+    reason: z.enum(["limit_reached", "not_allowed", "unavailable"]),
+  }),
+]);
+
+export type CompanySearchDto = z.infer<typeof CompanySearchSchema>;
+
+export const CompanySearchResponseSchema = z.object({
+  success: z.literal(true),
+  data: CompanySearchSchema,
+});
+
+export type CompanySearchResponse = z.infer<typeof CompanySearchResponseSchema>;
+
+export const KeywordSuggestionsSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("found"), product: ProductSchema, added: z.int().nonnegative() }),
+  z.object({
+    status: z.literal("refused"),
+    reason: z.enum(["limit_reached", "not_allowed", "not_ready", "unavailable"]),
+  }),
+]);
+
+export type KeywordSuggestionsDto = z.infer<typeof KeywordSuggestionsSchema>;
+
+export const KeywordSuggestionsResponseSchema = z.object({
+  success: z.literal(true),
+  data: KeywordSuggestionsSchema,
+});
+
+export type KeywordSuggestionsResponse = z.infer<typeof KeywordSuggestionsResponseSchema>;
+
 export function toProductDto(product: Product): ProductDto {
   return {
     id: product.id,

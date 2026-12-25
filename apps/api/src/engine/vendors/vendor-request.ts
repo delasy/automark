@@ -2,6 +2,7 @@ import { timeoutSignal } from "@huglead/async-utils";
 import type { UsageProvider } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { JsonTextSchema } from "../../lib/json-text.js";
 import { reserveCost } from "../preview/unpaid-run.js";
 import { VendorError } from "../vendor-error.js";
 
@@ -9,15 +10,6 @@ const MAX_NAMED_ISSUES = 3;
 const RETRY_AFTER_HEADER = "Retry-After";
 
 const NumericHeaderSchema = z.string().min(1).pipe(z.coerce.number<string>().int().nonnegative());
-
-export const JsonTextSchema = z.string().transform((text, ctx): unknown => {
-  try {
-    return JSON.parse(text);
-  } catch {
-    ctx.addIssue({ code: "custom", message: "not JSON" });
-    return z.NEVER;
-  }
-});
 
 export interface VendorCall {
   provider: UsageProvider;

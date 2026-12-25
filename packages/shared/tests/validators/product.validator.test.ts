@@ -6,7 +6,10 @@ import {
   companyTypes,
   targetLocations,
 } from "../../src/constants/targeting.constant.js";
-import { UpdateProductBodySchema } from "../../src/validators/product.validator.js";
+import {
+  CompanySearchQuerySchema,
+  UpdateProductBodySchema,
+} from "../../src/validators/product.validator.js";
 
 const RIVAL = { name: "Rival", domain: null, linkedinUrl: null, xHandle: null };
 
@@ -68,6 +71,25 @@ describe("the targeting of a product", () => {
   ])("refuses %s beyond its limit", (field, count, item) => {
     expect(isAccepted({ [field]: Array(count).fill(item) })).toBe(false);
   });
+});
+
+describe("the name in a company search", () => {
+  it.each([
+    ["  ACME\t\n Studio ", "acme studio"],
+    ["a\u200Bc\u202Eme", "acme"],
+    ["ÉTÉ", "été"],
+    ["3 m & co", "3 m & co"],
+    ["a".repeat(80), "a".repeat(80)],
+  ])("is the same for every way to write %j", (query, searched) => {
+    expect(CompanySearchQuerySchema.parse({ query })).toEqual({ query: searched });
+  });
+
+  it.each(["", "ac", " a c ", "a--------c", "a\u200B\u200Bc", "a".repeat(81)])(
+    "is refused as too short or too long: %j",
+    (query) => {
+      expect(CompanySearchQuerySchema.safeParse({ query }).success).toBe(false);
+    },
+  );
 });
 
 describe("the competitors of a product", () => {

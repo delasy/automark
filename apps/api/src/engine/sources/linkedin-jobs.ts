@@ -1,12 +1,12 @@
 import type { SignalQuery } from "@huglead/db";
 import * as z from "zod";
+import { JsonTextSchema } from "../../lib/json-text.js";
 import { engineConstants } from "../constants.js";
 import { startEventRead } from "../event-read.js";
 import { textTerms } from "../fingerprint.js";
 import { isEventOn, OPENING_EVENTS } from "../profile/buying-events.js";
 import { COST_MICROS_PER_USD, type TregClient } from "../vendors/treg.js";
 import { OptionalTextSchema, usableItems } from "../vendors/vendor-answer.js";
-import { JsonTextSchema } from "../vendors/vendor-request.js";
 import type { NewSignal, PollResult } from "./adapter.js";
 
 const ENDPOINT = "harvestapi.linkedin.search.jobs";

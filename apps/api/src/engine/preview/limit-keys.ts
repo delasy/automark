@@ -1,6 +1,11 @@
 import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
 
+export interface PersonKeys {
+  email: string;
+  user: string;
+}
+
 const IPV6_GROUPS = 8;
 const IPV6_NETWORK_GROUPS = 4;
 const MAPPED_IPV4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
@@ -40,7 +45,7 @@ const SHARED_HOSTS: ReadonlySet<string> = new Set([
   "workers.dev",
 ]);
 
-function hashOf(value: string): string {
+export function hashOf(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
@@ -57,6 +62,10 @@ export function emailKey(email: string): string {
   return hashOf(
     GMAIL_DOMAINS.has(domain) ? `${mailbox.replaceAll(".", "")}@gmail.com` : `${mailbox}@${domain}`,
   );
+}
+
+export function personKeys({ email, id }: { email: string; id: string }): PersonKeys {
+  return { email: `email:${emailKey(email)}`, user: `user:${id}` };
 }
 
 export function websiteKey(website: string): string | null {

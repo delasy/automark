@@ -270,6 +270,53 @@ describe("ProviderUsageRepository.reserveCost on D1", () => {
     await expect(usage().reserveCost(analysis)).resolves.toBeNull();
   });
 
+  it.each(["building", "needs_description", "ready"] as const)(
+    "opens a setup while onboarding lasts, also when the product is %s",
+    async (status) => {
+      await seedOrganization(d1.client, "t_1");
+      await seedProduct(d1.client, "p_1", "t_1", { onboardingStep: "keywords", status });
+      const setup = costOf("p_1", { kind: "setup", operation: "profile.keyword_ideas" });
+
+      await expect(usage().reserveCost(setup)).resolves.toEqual(expect.any(String));
+      await expect(d1.client.providerUsage.findMany()).resolves.toMatchObject([
+        { operation: "setup:profile.keyword_ideas" },
+      ]);
+
+      await d1.client.product.update({ where: { id: "p_1" }, data: { onboardingStep: null } });
+      await expect(usage().reserveCost(setup)).resolves.toBeNull();
+    },
+  );
+
+  it("opens no setup for an organization whose plan ended", async () => {
+    await seedOrganization(d1.client, "t_1");
+    await seedProduct(d1.client, "p_1", "t_1", { onboardingStep: "keywords" });
+    await seedSubscription(d1.client, "t_1", { status: "canceled" });
+
+    await expect(usage().reserveCost(costOf("p_1", { kind: "setup" }))).resolves.toBeNull();
+  });
+
+  it("counts a setup apart from the analysis and the preview, and toward the day", async () => {
+    await seedPreview("t_1");
+    await d1.client.product.update({
+      where: { id: "t_1" },
+      data: { onboardingStep: "keywords", status: "building" },
+    });
+    const day = { capMicros: 350, since: EARLIER };
+    const reserve = async (kind: CostReservation["kind"], maxCostMicros: number) =>
+      usage().reserveCost(costOf("t_1", { day, kind, maxCostMicros }));
+
+    for (const kind of ["setup", "analysis", "preview"] as const) {
+      await expect(reserve(kind, 100)).resolves.toEqual(expect.any(String));
+      await expect(reserve(kind, 1)).resolves.toBeNull();
+    }
+
+    await seedOrganization(d1.client, "t_2");
+    await seedProduct(d1.client, "p_2", "t_2", { onboardingStep: "keywords" });
+    const next = (maxCostMicros: number) => costOf("p_2", { day, kind: "setup", maxCostMicros });
+    await expect(usage().reserveCost(next(51))).resolves.toBeNull();
+    await expect(usage().reserveCost(next(50))).resolves.toEqual(expect.any(String));
+  });
+
   it("counts an analysis and a preview apart, and both toward the day", async () => {
     await seedPreview("t_1");
     await d1.client.product.update({ where: { id: "t_1" }, data: { onboardingStep: "website" } });
@@ -287,6 +334,10 @@ describe("ProviderUsageRepository.reserveCost on D1", () => {
 
   it("leaves unpaid runs out of the spend that slows paying organizations down", async () => {
     await seedPreview("t_1");
+    await d1.client.product.update({
+      where: { id: "t_1" },
+      data: { onboardingStep: "keywords", status: "building" },
+    });
     await usage().create({
       provider: "treg",
       operation: "posts",
@@ -294,7 +345,10 @@ describe("ProviderUsageRepository.reserveCost on D1", () => {
       costMicros: 7,
       createdAt: NOW,
     });
-    await usage().reserveCost(costOf("t_1"));
+
+    for (const kind of ["analysis", "preview", "setup"] as const) {
+      await expect(usage().reserveCost(costOf("t_1", { kind }))).resolves.not.toBeNull();
+    }
 
     await expect(usage().costMicrosSince(EARLIER)).resolves.toBe(7);
   });

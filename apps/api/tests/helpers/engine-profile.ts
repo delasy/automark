@@ -19,6 +19,7 @@ type AnswerInput = (input: unknown) => Promise<unknown>;
 type ModelAnswer = AnswerInput | Record<string, unknown> | Response;
 
 interface CustomerAnswers {
+  ideas?: ModelAnswer;
   targets?: ModelAnswer;
   words?: ModelAnswer;
 }
@@ -35,7 +36,13 @@ const BrandRequestSchema = z.object({ type: z.literal("by_domain"), domain: z.st
 const ProfileRequestSchema = CompletionRequestSchema.extend({
   response_format: z.object({
     json_schema: z.object({
-      name: z.enum(["customer_targets", "customer_words", "product_profile", "search_plan"]),
+      name: z.enum([
+        "customer_targets",
+        "customer_words",
+        "keyword_ideas",
+        "product_profile",
+        "search_plan",
+      ]),
     }),
   }),
 });
@@ -104,6 +111,10 @@ export const acmeWords = {
   exclusions: ["recruiting agency"],
 };
 
+export const acmeIdeas = {
+  suggestions: ["waiting for payment", "client ignores my invoice"],
+};
+
 export function failedOutput(errorCode: string) {
   return {
     ...acmePage,
@@ -126,12 +137,13 @@ export function answerScrape(answer: unknown): Request[] {
 export function answerModel(
   profile: ModelAnswer,
   plan: ModelAnswer = acmePlan,
-  { targets = acmeTargets, words = acmeWords }: CustomerAnswers = {},
+  { ideas = acmeIdeas, targets = acmeTargets, words = acmeWords }: CustomerAnswers = {},
 ): Request[] {
   const requests: Request[] = [];
   const answers = {
     customer_targets: targets,
     customer_words: words,
+    keyword_ideas: ideas,
     product_profile: profile,
     search_plan: plan,
   };

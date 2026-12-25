@@ -14,6 +14,7 @@ import {
   publicHostName,
   xHandle,
 } from "../utils/own-account.util.js";
+import { cleanUntrustedText } from "../utils/untrusted-text.util.js";
 import { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";
 
 export const SaveOnboardingStepBodySchema = z.object({ step: z.enum(onboardingSteps) });
@@ -33,6 +34,24 @@ export const StartManualProfileBodySchema = z.object({
 });
 
 export type StartManualProfileBody = z.infer<typeof StartManualProfileBodySchema>;
+
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/gu;
+const { MAX_LENGTH: SEARCH_MAX_LENGTH, MIN_LENGTH: SEARCH_MIN_LENGTH } =
+  productLimits.companySearch;
+
+export const CompanySearchQuerySchema = z.object({
+  query: z
+    .string()
+    .overwrite((text) => cleanUntrustedText(text, Infinity).toLowerCase().replace(/\s+/g, " "))
+    .min(SEARCH_MIN_LENGTH)
+    .max(SEARCH_MAX_LENGTH)
+    .refine(
+      (text) => [...text.matchAll(LETTER_OR_DIGIT)].length >= SEARCH_MIN_LENGTH,
+      `Type at least ${String(SEARCH_MIN_LENGTH)} letters`,
+    ),
+});
+
+export type CompanySearchQuery = z.infer<typeof CompanySearchQuerySchema>;
 
 type ReadAccount = (text: string) => string | null;
 

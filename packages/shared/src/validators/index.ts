@@ -49,6 +49,7 @@ export type {
   UpdateOrganizationBody,
 } from "./organization.validator.js";
 export {
+  CompanySearchQuerySchema,
   SaveOnboardingStepBodySchema,
   SeedProductE2eBodySchema,
   StartAnalysisBodySchema,
@@ -57,6 +58,7 @@ export {
   ownAccountSchemas,
 } from "./product.validator.js";
 export type {
+  CompanySearchQuery,
   SaveOnboardingStepBody,
   SeedProductE2eBody,
   StartAnalysisBody,

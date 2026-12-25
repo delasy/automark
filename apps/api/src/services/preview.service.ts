@@ -3,8 +3,14 @@ import { limits, type OnboardingStep } from "@huglead/shared/constants";
 import { enqueue } from "../engine/enqueue.js";
 import type { EngineMessage } from "../engine/messages.js";
 import { budgetDayStart, previewConstants, previewStartOf } from "../engine/preview/constants.js";
-import { emailKey, networkKey, websiteKey } from "../engine/preview/limit-keys.js";
+import {
+  networkKey,
+  type PersonKeys,
+  personKeys,
+  websiteKey,
+} from "../engine/preview/limit-keys.js";
 import { isBuildStalled } from "../engine/profile/build-stalled.js";
+import { hasCustomer } from "../engine/profile/has-customer.js";
 import { publicWebsite, type WebsiteRefusal } from "../engine/profile/public-website.js";
 import { organizationWebsite } from "../engine/profile/website.js";
 import { reportFailure } from "../engine/report-failure.js";
@@ -43,11 +49,6 @@ export type AnalysisOutcome = CustomerOutcome | { reason: WebsiteRefusal; status
 
 export type PreviewOutcome = StartOutcome<{ previewEndsAt: Date }>;
 
-interface PersonKeys {
-  email: string;
-  user: string;
-}
-
 type PlaceName = keyof typeof previewConstants.places;
 
 type StartedJob = "analysis" | "customer" | "preview";
@@ -80,10 +81,6 @@ function refused(reason: StartRefusal) {
 
 function placeLimit(name: PlaceName, key: string): PlaceLimit {
   return { ...previewConstants.places[name], key: `onboarding:${name}:${key}` };
-}
-
-function personKeys({ user }: OnboardingStarter): PersonKeys {
-  return { email: `email:${emailKey(user.email)}`, user: `user:${user.id}` };
 }
 
 function personLimits(name: PlaceName, { email, user }: PersonKeys): PlaceLimit[] {
@@ -144,10 +141,6 @@ function isBuilding(product: Product): boolean {
   return product.status === "building" && !isBuildStalled(product);
 }
 
-function hasCustomer({ icp, keywordSuggestions, offer, status }: Product): boolean {
-  return status !== "building" && offer !== "" && icp !== "" && keywordSuggestions.length > 0;
-}
-
 function messageOf(job: StartedJob, { id: productId, updatedAt }: Product): EngineMessage {
   const startedAt = updatedAt.toISOString();
 
@@ -202,7 +195,7 @@ export class PreviewService {
 
     const places = await claimPlaces(
       [
-        ...personLimits("analysesPerPerson", personKeys(input)),
+        ...personLimits("analysesPerPerson", personKeys(input.user)),
         placeLimit("analysesPerIpAddress", networkKey(ipAddress)),
       ],
       { id: organizationId },
@@ -268,7 +261,7 @@ export class PreviewService {
 
     const places = await claimPlaces(
       [
-        ...personLimits("customersPerPerson", personKeys(input)),
+        ...personLimits("customersPerPerson", personKeys(input.user)),
         placeLimit("customersPerIpAddress", networkKey(ipAddress)),
       ],
       { id: organizationId },
@@ -306,7 +299,7 @@ export class PreviewService {
       return refused("limit_reached");
     }
 
-    const keys = personKeys(input);
+    const keys = personKeys(user);
     const isPayingOwner = await repositories.organization.ownsPaying(user.id);
     const ofPerson = isPayingOwner ? "previewsPerPayingOwner" : "previewsPerPerson";
     const website = product.url === null ? null : websiteKey(product.url);

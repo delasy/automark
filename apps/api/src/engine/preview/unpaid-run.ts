@@ -34,8 +34,8 @@ export class BudgetRefusedError extends Error {
 
 const runs = new AsyncLocalStorage<UnpaidRun>();
 
-export async function inUnpaidRun(run: UnpaidRun, work: () => Promise<void>): Promise<void> {
-  await runs.run(run, work);
+export async function inUnpaidRun<T>(run: UnpaidRun, work: () => Promise<T>): Promise<T> {
+  return runs.run(run, work);
 }
 
 export function currentUnpaidRun(): UnpaidRun | undefined {
@@ -55,15 +55,16 @@ export async function reserveCost(call: PricedCall): Promise<string | undefined>
     throw new BudgetRefusedError(run, "unknown_cost", call);
   }
 
+  const { dayBudgetMicros, runCapMicros, setupCapMicros } = previewConstants;
   const now = new Date();
   const reservation = await repositories.providerUsage.reserveCost({
     ...run,
-    day: { capMicros: previewConstants.dayBudgetMicros, since: budgetDayStart(now) },
+    day: { capMicros: dayBudgetMicros, since: budgetDayStart(now) },
     maxCostMicros: Math.ceil(maxCostMicros),
     now,
     operation,
     provider,
-    run: { capMicros: previewConstants.runCapMicros, since: run.since },
+    run: { capMicros: run.kind === "setup" ? setupCapMicros : runCapMicros, since: run.since },
   });
 
   if (reservation === null) {

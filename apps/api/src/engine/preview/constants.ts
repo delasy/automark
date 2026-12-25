@@ -3,6 +3,8 @@ import { time } from "@huglead/shared/constants";
 export const previewConstants = {
   dayBudgetMicros: 15_000_000,
   runCapMicros: 500_000,
+  setupCapMicros: 300_000,
+  setupTimeoutMs: 25 * time.ONE_SECOND,
   budgetDayMs: time.ONE_DAY,
   windowMs: time.THIRTY_MINUTES,
   countedSince: new Date(0),
@@ -16,6 +18,10 @@ export const previewConstants = {
   paidOnboardingsPerTick: 20,
   paidBuildRestarts: { count: 3, lifetimeMs: time.ONE_DAY },
   profileRequest: { maxTokens: 6000, reasoningEffort: "low" },
+  dailyCounts: {
+    companySearch: { perIpAddress: 120, perPerson: 40 },
+    keywordIdeas: { perIpAddress: 20, perPerson: 5 },
+  },
   places: {
     analysesPerIpAddress: { count: 10, lifetimeMs: time.ONE_DAY },
     analysesPerPerson: { count: 3, lifetimeMs: time.ONE_DAY },

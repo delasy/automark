@@ -8,11 +8,33 @@ vi.mock("../../../src/lib/error-reporting.js", async (importOriginal) => ({
   reportError: mockCaptureException,
 }));
 
-const { runInBackground } = await import("../../../src/lib/background.js");
+const { keepAlive, runInBackground } = await import("../../../src/lib/background.js");
 
 beforeEach(() => {
   mockCaptureException.mockReset();
   resetCloudflareFakes();
+});
+
+describe("keepAlive", () => {
+  it("registers the work with waitUntil and hands its result to the caller", async () => {
+    const work = Promise.withResolvers<string>();
+    const answer = keepAlive(work.promise);
+
+    expect(waitUntilPromises).toHaveLength(1);
+    work.resolve("done");
+    await expect(answer).resolves.toBe("done");
+    await Promise.all(waitUntilPromises);
+  });
+
+  it("leaves a failure to the caller, and reports nothing itself", async () => {
+    const err = new Error("vendor down");
+
+    await expect(keepAlive(Promise.reject(err))).rejects.toBe(err);
+    await Promise.all(waitUntilPromises);
+
+    expect(waitUntilPromises).toHaveLength(1);
+    expect(mockCaptureException).not.toHaveBeenCalled();
+  });
 });
 
 describe("runInBackground", () => {

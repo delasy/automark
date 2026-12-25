@@ -1,11 +1,11 @@
 import type { SignalQuery } from "@huglead/db";
 import * as z from "zod";
+import { JsonTextSchema } from "../../lib/json-text.js";
 import { hasWords } from "../fingerprint.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
 import { usageRecorder } from "../usage.js";
 import { tregClient } from "../vendors/treg.js";
 import { usableItems } from "../vendors/vendor-answer.js";
-import { JsonTextSchema } from "../vendors/vendor-request.js";
 import type { NewSignal, PollResult } from "./adapter.js";
 import { xPostFields } from "./x-post.js";
 

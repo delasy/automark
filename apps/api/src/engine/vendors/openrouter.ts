@@ -1,6 +1,7 @@
 import { httpStatus, time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { env } from "../../env.js";
+import { JsonTextSchema } from "../../lib/json-text.js";
 import { engineConstants } from "../constants.js";
 import { previewConstants } from "../preview/constants.js";
 import { currentUnpaidRun } from "../preview/unpaid-run.js";
@@ -8,7 +9,6 @@ import { profileConstants } from "../profile/constants.js";
 import type { RecordUsage } from "../usage.js";
 import {
   invalidResponseError,
-  JsonTextSchema,
   sendVendorRequest,
   statusError,
   type VendorAnswer,
@@ -53,6 +53,7 @@ export interface StructuredCompletionRequest<T> {
   maxTokens: number;
   reasoningEffort?: ReasoningEffort;
   temperature?: number;
+  sendsMaxPrice?: boolean;
   timeoutMs?: number;
 }
 
@@ -89,7 +90,8 @@ export async function completeStructured<T>(
   const { messages, model, name, operation, schema, temperature } = request;
   const call = { provider: "openrouter", operation } as const;
   const isUnpaid = currentUnpaidRun() !== undefined;
-  const maxPrice = isUnpaid ? MAX_MICROS_PER_TOKEN[model] : undefined;
+  const maxPrice =
+    isUnpaid || request.sendsMaxPrice === true ? MAX_MICROS_PER_TOKEN[model] : undefined;
   const { maxTokens, reasoningEffort } =
     isUnpaid && model === profileConstants.model ? previewConstants.profileRequest : request;
   const body = {

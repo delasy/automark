@@ -9,6 +9,11 @@ async function reportRejection(promise: Promise<unknown>, extra: Record<string, 
   }
 }
 
+export async function keepAlive<T>(work: Promise<T>): Promise<T> {
+  waitUntil(Promise.allSettled([work]));
+  return work;
+}
+
 export function runInBackground(promise: Promise<unknown>, extra: Record<string, unknown>): void {
   waitUntil(reportRejection(promise, extra));
 }

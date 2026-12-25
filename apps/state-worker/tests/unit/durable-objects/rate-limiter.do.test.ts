@@ -55,6 +55,10 @@ function increment(key: string, windowMs = 15_000): Promise<unknown> {
   return json("window-increment", { key, windowMs });
 }
 
+function release(key: string, resetAt: number): Promise<unknown> {
+  return json("window-release", { key, resetAt });
+}
+
 function storedWindow(key: string): unknown {
   return state.storage.get(`window:${key}`);
 }
@@ -385,6 +389,44 @@ describe("RateLimiterDO window payloads", () => {
     await expect(call("window-increment", { key: "", windowMs: 15_000 })).rejects.toBeInstanceOf(
       DurableObjectCallError,
     );
+  });
+});
+
+describe("RateLimiterDO window-release", () => {
+  const WINDOW_MS = 15_000;
+  const resetAt = NOW + WINDOW_MS;
+
+  it("takes one hit back from the window it was counted in, and from no other key", async () => {
+    await increment(MEMBERS, WINDOW_MS);
+    await increment(MEMBERS, WINDOW_MS);
+    await increment(ORGANIZATIONS, WINDOW_MS);
+
+    await expect(release(MEMBERS, resetAt)).resolves.toEqual({});
+
+    expect(storedWindow(MEMBERS)).toEqual({ resetAt, totalHits: 1 });
+    expect(storedWindow(ORGANIZATIONS)).toEqual({ resetAt, totalHits: 1 });
+    await expect(increment(MEMBERS, WINDOW_MS)).resolves.toEqual({ resetAt, totalHits: 2 });
+  });
+
+  it("never makes room for more hits than were counted", async () => {
+    await increment(MEMBERS, WINDOW_MS);
+
+    await release(MEMBERS, resetAt);
+    await release(MEMBERS, resetAt);
+
+    await expect(increment(MEMBERS, WINDOW_MS)).resolves.toEqual({ resetAt, totalHits: 1 });
+  });
+
+  it("leaves a window alone that started after the hit was counted, or never did", async () => {
+    await increment(MEMBERS, WINDOW_MS);
+    vi.setSystemTime(resetAt + 1);
+    const next = await increment(MEMBERS, WINDOW_MS);
+
+    await release(MEMBERS, resetAt);
+    await release(ORGANIZATIONS, resetAt);
+
+    expect(storedWindow(MEMBERS)).toEqual(next);
+    expect(storedWindow(ORGANIZATIONS)).toBeUndefined();
   });
 });
 

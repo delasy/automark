@@ -132,6 +132,9 @@ export type {
 } from "./organization.dto.js";
 export {
   CampaignGoalSchema,
+  CompanyMatchSchema,
+  CompanySearchResponseSchema,
+  KeywordSuggestionsResponseSchema,
   MessageToneSchema,
   OrganizationProductResponseSchema,
   ProductAnalysisResponseSchema,
@@ -141,6 +144,11 @@ export {
 } from "./product.dto.js";
 export type {
   CampaignGoal,
+  CompanyMatchDto,
+  CompanySearchDto,
+  CompanySearchResponse,
+  KeywordSuggestionsDto,
+  KeywordSuggestionsResponse,
   MessageTone,
   OrganizationProductResponse,
   OwnAccounts,
