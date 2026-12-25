@@ -1,0 +1,22 @@
+apps/api/src/engine/grading/known-lead.ts
+  s_c8ce0f90135e56::t_20b89d1f1f8666 22,26,28-31
+  s_c8ce0f90135e56::t_62775dd1a2751f 27
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_c8ce0f90135e56::t_62775dd1a2751f 207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d16091fe2c0a7fd7ece81b2c3d0bfb5223931512",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
