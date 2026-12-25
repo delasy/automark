@@ -928,7 +928,7 @@ describe("building a profile on D1 (integration)", () => {
       painPoints: Array.from({ length: 8 }, () => "p".repeat(160)),
     });
     await expect(repositories.messageTemplate.listByProductId(product.id)).resolves.toMatchObject([
-      { channel: "direct", text: expect.stringMatching(/^Hi \{first_name\}, I saw \{signal\}\./) },
+      { channel: "direct", text: expect.stringMatching(/^Hi \{first_name\}, about \{signal\}: /) },
       { channel: "email", text: acmeTemplates.email.text },
       { channel: "reply", text: expect.stringMatching(/^About \{signal\}: I work on/) },
     ]);
