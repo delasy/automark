@@ -108,8 +108,8 @@ function unwatchedEffect(stored: Targeting, wanted: Targeting, isLapsed: boolean
     .filter((competitor) => !isWatchable(competitor))
     .map(({ name }) => name);
   const remedy = isLapsed
-    ? "Paste its page instead."
-    : "Choose the company from the list instead, or paste its page.";
+    ? "Paste its page to watch it."
+    : "Find its page in the list, or paste it.";
 
   return names.length === 0
     ? null

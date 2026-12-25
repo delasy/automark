@@ -10,6 +10,7 @@ import {
   guardLeaving,
   hasUnsavedChanges,
   leaveFreely,
+  leaveOnceSure,
   leavePage,
   stayOnPage,
   unsavedChangesStore,
@@ -164,6 +165,19 @@ describe("leaving a page with unsaved changes", () => {
     expect(isAsking, "the page's own question should stay closed").toBe(false);
   });
 
+  it("asks before anything else that leaves the page, and does it once the user leaves", () => {
+    const logOut = vi.fn<() => void>();
+    openForms(true);
+
+    act(() => leaveOnceSure(logOut));
+    expect(isAsking).toBe(true);
+    expect(logOut).not.toHaveBeenCalled();
+    act(leavePage);
+
+    expect(logOut).toHaveBeenCalledOnce();
+    expect(isAsking).toBe(false);
+  });
+
   it("asks until every form on the page is saved", () => {
     openForms(true, true);
 
@@ -214,12 +228,15 @@ describe("leaving a page with unsaved changes", () => {
 
 describe("leaving without a question", () => {
   it("never asks while the forms are clean", () => {
+    const logOut = vi.fn<() => void>();
     openForms(false);
     clickLink({ href: OTHER_PAGE });
+    act(() => leaveOnceSure(logOut));
 
     expect(wasStopped).toEqual([false]);
     expect(goBack().defaultPrevented).toBe(false);
     expect(closeTab().defaultPrevented).toBe(false);
+    expect(logOut).toHaveBeenCalledOnce();
     expect(isAsking).toBe(false);
   });
 

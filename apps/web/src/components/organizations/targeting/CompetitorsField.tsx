@@ -1,7 +1,7 @@
 "use client";
 
 import { productLimits } from "@huglead/shared/constants";
-import type { ProductDto } from "@huglead/shared/dtos";
+import type { CompanyMatchDto, ProductDto } from "@huglead/shared/dtos";
 import { Text } from "@huglead/ui";
 import { useId, useRef, useState } from "react";
 import { useFocusOnProblem } from "../../../hooks/useFocusOnProblem";
@@ -47,15 +47,35 @@ export function CompetitorsField({
 
   useFocusOnProblem(inputRef, problem);
 
-  const add = (competitor: Competitor | null) => {
-    const addition = withCompetitor(competitors, competitor, product);
+  const add = (competitor: Competitor | null, completing?: Competitor) => {
+    const addition = withCompetitor(competitors, competitor, product, completing);
 
     if (addition.problem === null) {
+      const isPage = addition.type === "page";
       change({ competitors: addition.competitors });
-      setTyped("competitors", "");
-      setNotice({ isShown: false, text: `Added ${addition.name}` });
+      setNotice({
+        isShown: isPage,
+        text: `Added ${isPage ? "the LinkedIn page of " : ""}${addition.name}`,
+      });
     } else {
       setNotice({ isShown: true, text: addition.problem });
+    }
+
+    return addition.problem === null;
+  };
+
+  const addTyped = (competitor: Competitor | null) => {
+    if (add(competitor)) {
+      setTyped("competitors", "");
+    }
+  };
+
+  const choosePage = (
+    competitor: Competitor,
+    company: Pick<CompanyMatchDto, "linkedinUrl" | "name">,
+  ) => {
+    if (add(foundCompetitor(company), competitor)) {
+      groupRef.current?.focus({ preventScroll: true });
     }
   };
 
@@ -78,12 +98,12 @@ export function CompetitorsField({
           inputLabel="Company name, website or LinkedIn page"
           isFull={isFull}
           isInvalid={problem !== null}
-          onChoose={(company) => add(foundCompetitor(company))}
+          onChoose={(company) => addTyped(foundCompetitor(company))}
           onTextChange={(next) => {
             setNotice(null);
             setTyped("competitors", next);
           }}
-          onTyped={() => add(typedCompetitor(text))}
+          onTyped={() => addTyped(typedCompetitor(text))}
           organizationId={organizationId}
           ref={inputRef}
           text={text}
@@ -102,10 +122,14 @@ export function CompetitorsField({
       ) : null}
       {competitors.length === 0 ? null : (
         <CompetitorList
+          canSearch={canSearch}
           competitors={competitors}
           isReadOnly={isReadOnly}
+          onChoosePage={choosePage}
           onLastRemoved={() => inputRef.current?.focus()}
           onRemove={handleRemove}
+          organizationId={organizationId}
+          product={product}
         />
       )}
     </LabeledGroup>

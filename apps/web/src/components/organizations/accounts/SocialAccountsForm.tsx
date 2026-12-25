@@ -6,7 +6,9 @@ import { useFormState } from "react-hook-form";
 import { useProductForm } from "../../../hooks/useProductForm";
 import {
   accountNameList,
+  companyAccountFields,
   foundAccounts,
+  personalAccountFields,
   socialAccountsChangesSchema,
   toSocialAccountsFormValues,
 } from "../../../lib/social-accounts-form";
@@ -14,11 +16,7 @@ import { AccountSection } from "../../account/AccountSection";
 import { DraftNote } from "../product/DraftNote";
 import { ProductSettingsForm } from "../product/ProductSettingsForm";
 import type { ProductSection } from "../product/ProductSettingsPage";
-import {
-  companyAccountFields,
-  personalAccountFields,
-  SocialAccountFields,
-} from "./SocialAccountFields";
+import { SocialAccountFields } from "./SocialAccountFields";
 
 export function SocialAccountsForm({
   canManage,

@@ -133,10 +133,10 @@ describe("targetingEffects without a running search", () => {
     const changes = { competitors: [UNKNOWN] };
 
     expect(effects(OLD_ONBOARDING, changes, true)).toBe(
-      "Without a LinkedIn page, Huglead can't watch: Initech. Paste its page instead.",
+      "Without a LinkedIn page, Huglead can't watch: Initech. Paste its page to watch it.",
     );
     expect(effects({ ...OLD_ONBOARDING, status: "needs_description" }, changes)).toContain(
-      "Choose the company from the list instead",
+      "Find its page in the list",
     );
   });
 });

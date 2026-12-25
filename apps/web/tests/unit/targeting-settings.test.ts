@@ -2,7 +2,7 @@
 import type { OrganizationDto, ProductDto } from "@huglead/shared/dtos";
 import { UpdateProductBodySchema } from "@huglead/shared/validators";
 import { act, createElement, type ComponentType } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductSection } from "../../src/components/organizations/product/ProductSettingsPage";
 import { CompetitorsForm } from "../../src/components/organizations/targeting/CompetitorsForm";
 import { SignalsForm } from "../../src/components/organizations/targeting/SignalsForm";
@@ -16,6 +16,7 @@ import {
   endPointer,
   inputNamed,
   mount,
+  press as pressKey,
   pressPointer,
   typeInto,
   unmountAll,
@@ -432,12 +433,143 @@ describe("an owner whose plan has lapsed", () => {
   it("reads that a competitor without a page can't be watched, and may save it", async () => {
     const api = open(CompetitorsForm, { answers: saves(OLD_ONBOARDING), isLapsed: true });
     typeInto(inputNamed("Company name, website or LinkedIn page"), "Globex");
-    expect(pageText()).toContain("can't watch: Globex. Paste its page instead.");
+    expect(pageText()).toContain("can't watch: Globex. Paste its page to watch it.");
 
     await press("Save");
 
     expect(api.names()).toEqual([SAVE]);
     expect(chosen()).toEqual(["Globex"]);
+  });
+});
+
+describe("a competitor without a LinkedIn page", () => {
+  const GLOBEX = { domain: null, linkedinUrl: null, name: "Globex", xHandle: null };
+  const HQ = "https://linkedin.com/company/globex-hq";
+  const product = { ...OLD_ONBOARDING, competitors: [GLOBEX] };
+
+  async function find(companies: object[]) {
+    vi.useFakeTimers();
+    const api = open(CompetitorsForm, {
+      answers: {
+        ...saves(product),
+        "GET companies": () => Promise.resolve({ companies, status: "found" }),
+      },
+      product,
+    });
+    click(buttonNamed("Find the LinkedIn page of Globex"));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    vi.useRealTimers();
+
+    return api;
+  }
+
+  it("gets the page that is chosen for it, and none before", async () => {
+    const api = await find([
+      { description: "Rockets", linkedinUrl: HQ, name: "Globex Worldwide" },
+      { description: null, linkedinUrl: "https://linkedin.com/company/globe", name: "Globe" },
+    ]);
+    expect(pageText()).toContain("Rockets");
+    expect(isUnsaved()).toBe(false);
+
+    click(buttonNamed("Choose Globex Worldwide"));
+    expect(pageText()).toContain("Added the LinkedIn page of Globex");
+    expect(pageText()).not.toContain("Can't be watched");
+    await press("Save");
+
+    expect(api.calls.at(-1)).toEqual({
+      body: { competitors: [{ ...GLOBEX, linkedinUrl: HQ }] },
+      name: SAVE,
+    });
+  });
+
+  it("takes a pasted page when none of those found is its own", async () => {
+    const api = await find([
+      { description: null, linkedinUrl: "https://linkedin.com/company/globe", name: "Globe" },
+    ]);
+    click(buttonNamed("None of these"));
+    expect(() => buttonNamed("Choose Globe")).toThrow();
+    expect(isUnsaved()).toBe(false);
+    const page = inputNamed("LinkedIn page of Globex");
+    expect(document.activeElement).toBe(page);
+
+    typeInto(page, "globex.example");
+    click(buttonNamed("Add the LinkedIn page of Globex"));
+    expect(pageText()).toContain("Use a company page, such as linkedin.com/company/acme.");
+    expect(isUnsaved()).toBe(false);
+
+    typeInto(page, "www.linkedin.com/company/Globex-HQ/about");
+    pressKey("Enter");
+    expect(pageText()).toContain("Added the LinkedIn page of Globex");
+    await press("Save");
+
+    expect(api.calls.at(-1)).toEqual({
+      body: { competitors: [{ ...GLOBEX, linkedinUrl: HQ }] },
+      name: SAVE,
+    });
+  });
+
+  it("says when LinkedIn has no such company, and takes its page", async () => {
+    await find([]);
+
+    expect(pageText()).toContain("No company found on LinkedIn. Paste its LinkedIn page.");
+    expect(inputNamed("LinkedIn page of Globex")).toBeDefined();
+  });
+
+  it("takes a pasted page in a full list, also while the plan has lapsed", () => {
+    const others = Array.from({ length: 5 }, (_, index) => ({
+      ...GLOBEX,
+      linkedinUrl: `https://linkedin.com/company/other-${String(index)}`,
+      name: `Other ${String(index)}`,
+    }));
+    open(CompetitorsForm, {
+      isLapsed: true,
+      product: { ...product, competitors: [GLOBEX, ...others] },
+    });
+
+    typeInto(inputNamed("LinkedIn page of Globex"), HQ);
+    click(buttonNamed("Add the LinkedIn page of Globex"));
+
+    expect(pageText()).toContain("Added the LinkedIn page of Globex");
+    expect(pageText()).not.toContain("Can't be watched");
+  });
+});
+
+describe("a keyword that a source has no room for", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  async function settlePage(): Promise<void> {
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+  }
+
+  it("is named until it is removed", async () => {
+    const keywords = ["late invoice", "unpaid work"];
+    const product = { ...OLD_ONBOARDING, keywords };
+    const waiting = [{ keyword: "unpaid work", sources: ["linkedin"] }];
+    open(SignalsForm, {
+      answers: { "GET keywords-without-room": () => Promise.resolve(waiting) },
+      product,
+    });
+    await settlePage();
+    expect(pageText()).toContain("LinkedIn has no room left for these: unpaid work.");
+
+    click(buttonNamed("Remove unpaid work"));
+
+    expect(pageText()).not.toContain("no room left");
+  });
+
+  it("is not asked about without a keyword, or while the plan has lapsed", async () => {
+    const api = open(SignalsForm);
+    const lapsed = open(SignalsForm, {
+      isLapsed: true,
+      product: { ...OLD_ONBOARDING, keywords: ["late invoice"] },
+    });
+    await settlePage();
+
+    expect([...api.calls, ...lapsed.calls]).toEqual([]);
   });
 });
 

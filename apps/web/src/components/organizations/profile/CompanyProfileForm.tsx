@@ -80,6 +80,7 @@ export function CompanyProfileForm({
     <>
       {canManage && !isLapsed ? (
         <ProfileDraftPanel
+          isFromWebsite={answer?.status === "written" && answer.draft.fromWebsite}
           isMissing={product.description === null}
           isSaving={isSaving}
           isWriting={isWriting}

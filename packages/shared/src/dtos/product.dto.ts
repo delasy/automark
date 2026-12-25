@@ -113,6 +113,19 @@ export const CompanySearchResponseSchema = z.object({
 
 export type CompanySearchResponse = z.infer<typeof CompanySearchResponseSchema>;
 
+export const KeywordsWithoutRoomSchema = z.array(
+  z.object({ keyword: z.string(), sources: z.array(z.enum(["reddit", "x", "linkedin"])) }),
+);
+
+export type KeywordsWithoutRoomDto = z.infer<typeof KeywordsWithoutRoomSchema>;
+
+export const KeywordsWithoutRoomResponseSchema = z.object({
+  success: z.literal(true),
+  data: KeywordsWithoutRoomSchema,
+});
+
+export type KeywordsWithoutRoomResponse = z.infer<typeof KeywordsWithoutRoomResponseSchema>;
+
 export const KeywordSuggestionsSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("found"), product: ProductSchema, added: z.int().nonnegative() }),
   z.object({
@@ -140,6 +153,7 @@ export const ProfileDraftSchema = z.discriminatedUnion("status", [
     status: z.literal("written"),
     draft: ProductSchema.pick({ keyFeatures: true, socialProof: true }).extend({
       description: z.string(),
+      fromWebsite: z.boolean(),
       industry: z.string(),
     }),
   }),

@@ -6,6 +6,8 @@ export const queryKeys = {
     ["organizations", organizationId, "companies", query] as const,
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
+  keywordsWithoutRoom: (organizationId: string, keywords: readonly string[]) =>
+    ["organizations", organizationId, "keywords-without-room", keywords] as const,
   lead: (organizationId: string, leadId: string) =>
     ["organizations", organizationId, "leads", "details", leadId] as const,
   leadDetails: (organizationId: string) =>

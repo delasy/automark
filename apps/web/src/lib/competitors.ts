@@ -11,7 +11,7 @@ export type Competitor = ProductDto["competitors"][number];
 export type OwnCompany = Pick<ProductDto, "ownAccounts" | "website">;
 
 export type CompetitorAddition =
-  | { competitors: Competitor[]; name: string; problem: null }
+  | { competitors: Competitor[]; name: string; problem: null; type: "company" | "page" }
   | { competitors: null; problem: string };
 
 function cleanName(text: string): string {
@@ -82,6 +82,21 @@ function isSameCompany(left: Competitor, right: Competitor): boolean {
   );
 }
 
+function withPage(
+  competitors: readonly Competitor[],
+  known: Competitor,
+  { linkedinUrl }: Competitor,
+): CompetitorAddition {
+  return {
+    competitors: competitors.map((competitor) =>
+      competitor === known ? { ...known, linkedinUrl } : competitor,
+    ),
+    name: known.name,
+    problem: null,
+    type: "page",
+  };
+}
+
 function isOwnCompany({ domain, linkedinUrl }: Competitor, own: OwnCompany | null): boolean {
   const website = own?.website ?? null;
   const isOwnWebsite =
@@ -96,6 +111,7 @@ export function withCompetitor(
   competitors: readonly Competitor[],
   added: Competitor | null,
   own: OwnCompany | null,
+  completing?: Competitor,
 ): CompetitorAddition {
   if (added === null) {
     return {
@@ -108,15 +124,20 @@ export function withCompetitor(
     return { competitors: null, problem: "That's your own company." };
   }
 
-  const known = competitors.find((competitor) => isSameCompany(competitor, added));
+  const known =
+    competitors.find(({ linkedinUrl }) => isSame(linkedinUrl, added.linkedinUrl)) ??
+    completing ??
+    competitors.find((competitor) => isSameCompany(competitor, added));
 
   if (known !== undefined) {
-    return { competitors: null, problem: `You already have "${known.name}".` };
+    return known.linkedinUrl === null && added.linkedinUrl !== null
+      ? withPage(competitors, known, added)
+      : { competitors: null, problem: `You already have "${known.name}".` };
   }
 
   return competitors.length >= MAX_ITEMS
     ? { competitors: null, problem: limitNotice(MAX_ITEMS) }
-    : { competitors: [...competitors, added], name: added.name, problem: null };
+    : { competitors: [...competitors, added], name: added.name, problem: null, type: "company" };
 }
 
 export function typedCompetitorProblem(
@@ -140,4 +161,28 @@ export function withTypedCompetitor(
 export function competitorAddress({ domain, linkedinUrl, name }: Competitor): string | null {
   const address = domain ?? linkedinUrl?.replace("https://", "") ?? null;
   return address === name.toLowerCase() ? null : address;
+}
+
+export function companyPageQuery({ domain, name }: Competitor): string {
+  if (companyAddress(name) === null || domain === null) {
+    return name;
+  }
+
+  const labels = domain.split(".").slice(0, -1);
+  return labels.toSorted((left, right) => right.length - left.length)[0] ?? domain;
+}
+
+export function missingPageText(
+  { domain, linkedinUrl, xHandle }: Competitor,
+  own: Pick<ProductDto, "onboardingStep"> | null,
+): string | null {
+  const isLookedUpLater = domain !== null && own?.onboardingStep !== null;
+
+  if (linkedinUrl !== null || isLookedUpLater) {
+    return null;
+  }
+
+  return xHandle === null
+    ? "Can't be watched without its LinkedIn page."
+    : "Watched on X only, without its LinkedIn page.";
 }

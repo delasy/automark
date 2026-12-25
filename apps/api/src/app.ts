@@ -111,6 +111,8 @@ import {
   organizationProductGetRoute,
   organizationProductKeywordSuggestionsHandler,
   organizationProductKeywordSuggestionsRoute,
+  organizationProductKeywordsWithoutRoomHandler,
+  organizationProductKeywordsWithoutRoomRoute,
   organizationProductManualHandler,
   organizationProductManualRoute,
   organizationProductProfileDraftHandler,
@@ -303,6 +305,10 @@ export const app = baseApp
   )
   .openapi(organizationOnboardingStepRoute, organizationOnboardingStepHandler)
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
+  .openapi(
+    organizationProductKeywordsWithoutRoomRoute,
+    organizationProductKeywordsWithoutRoomHandler,
+  )
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
   .openapi(organizationProductCustomerRoute, organizationProductCustomerHandler)

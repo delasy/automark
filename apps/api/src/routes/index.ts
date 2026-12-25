@@ -137,6 +137,10 @@ export {
   organizationProductKeywordSuggestionsRoute,
 } from "./organization-product-keyword-suggestions.route.js";
 export {
+  organizationProductKeywordsWithoutRoomHandler,
+  organizationProductKeywordsWithoutRoomRoute,
+} from "./organization-product-keywords-without-room.route.js";
+export {
   organizationProductManualHandler,
   organizationProductManualRoute,
 } from "./organization-product-manual.route.js";

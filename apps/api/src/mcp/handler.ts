@@ -23,7 +23,7 @@ const BATCH_REFUSAL = {
 function listedInput(input: z.ZodObject): StandardSchemaWithJSON {
   const { jsonSchema, vendor, version } = input["~standard"];
 
-  return { "~standard": { jsonSchema, vendor, version, validate: (value) => ({ value }) } };
+  return { "~standard": { jsonSchema, vendor, version, validate: (value = {}) => ({ value }) } };
 }
 
 async function createServer(caller: McpCaller): Promise<McpServer> {

@@ -118,7 +118,7 @@ async function describeSituation({
     return {
       ...LEADS_IN_PREPARATION,
       next_step:
-        "Tell the founder that Huglead is still reading the website, and call list_leads again in a minute.",
+        "Tell the founder that Huglead is still writing the profile, and call list_leads again in a minute.",
     };
   }
 

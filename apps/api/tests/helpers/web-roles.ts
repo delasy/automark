@@ -22,6 +22,7 @@ export const leastWebRoles: Readonly<Record<string, Role>> = {
   [`GET ${ORGANIZATION_PATH}/messages`]: "member",
   [`GET ${ORGANIZATION_PATH}/preview`]: "owner",
   [`GET ${ORGANIZATION_PATH}/product`]: "member",
+  [`GET ${ORGANIZATION_PATH}/product/keywords-without-room`]: "member",
   [`GET ${ORGANIZATION_PATH}/subscription`]: "admin",
   [`PATCH ${ORGANIZATION_PATH}`]: "admin",
   [`PATCH ${ORGANIZATION_PATH}/members/{userId}`]: "admin",

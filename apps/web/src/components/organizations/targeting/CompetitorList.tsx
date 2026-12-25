@@ -1,23 +1,36 @@
 "use client";
 
 import { TrashIcon } from "@heroicons/react/24/outline";
-import { ButtonIcon, Text } from "@huglead/ui";
+import type { CompanyMatchDto, ProductDto } from "@huglead/shared/dtos";
+import { ButtonIcon, cn, Text } from "@huglead/ui";
 import { useId } from "react";
 import { useRemovableItems } from "../../../hooks/useRemovableItems";
-import { competitorAddress, type Competitor } from "../../../lib/competitors";
+import { competitorAddress, missingPageText, type Competitor } from "../../../lib/competitors";
+import { CompetitorPage } from "./CompetitorPage";
 
 interface CompetitorListProps {
+  canSearch: boolean;
   competitors: readonly Competitor[];
   isReadOnly: boolean;
+  onChoosePage: (
+    competitor: Competitor,
+    company: Pick<CompanyMatchDto, "linkedinUrl" | "name">,
+  ) => void;
   onLastRemoved: () => void;
   onRemove: (index: number) => void;
+  organizationId: string;
+  product: ProductDto | null;
 }
 
 export function CompetitorList({
+  canSearch,
   competitors,
   isReadOnly,
+  onChoosePage,
   onLastRemoved,
   onRemove,
+  organizationId,
+  product,
 }: Readonly<CompetitorListProps>) {
   const listId = useId();
   const { listRef, remove } = useRemovableItems({
@@ -32,6 +45,7 @@ export function CompetitorList({
         const { name } = competitor;
         const address = competitorAddress(competitor);
         const addressId = `${listId}-${String(index)}`;
+        const missing = missingPageText(competitor, product);
 
         return (
           <li className="flex min-h-14 items-center gap-3 py-2" key={index}>
@@ -42,11 +56,24 @@ export function CompetitorList({
                   {address}
                 </Text>
               )}
+              {missing === null ? null : isReadOnly ? (
+                <Text className="text-dense/4.5 text-fg-muted">{missing}</Text>
+              ) : (
+                <CompetitorPage
+                  canSearch={canSearch}
+                  competitor={competitor}
+                  key={name}
+                  missing={missing}
+                  onChoose={(company) => onChoosePage(competitor, company)}
+                  organizationId={organizationId}
+                />
+              )}
             </div>
             {isReadOnly ? null : (
               <ButtonIcon
                 aria-describedby={address === null ? undefined : addressId}
                 aria-label={`Remove ${name}`}
+                className={cn(missing === null ? null : "self-start")}
                 data-remove=""
                 onClick={() => remove(index)}
                 size="md"

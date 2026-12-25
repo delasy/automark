@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  companyPageText,
   companySearchQuery,
   companySearchText,
   type CompanySearchState,
@@ -29,13 +30,13 @@ describe("companySearchQuery", () => {
   });
 });
 
-describe("companySearchText", () => {
-  const COMPANY = {
-    description: null,
-    linkedinUrl: "https://linkedin.com/company/globex",
-    name: "Globex",
-  };
+const COMPANY = {
+  description: null,
+  linkedinUrl: "https://linkedin.com/company/globex",
+  name: "Globex",
+};
 
+describe("companySearchText", () => {
   it.each<[CompanySearchState, string | null]>([
     [{ status: "idle" }, null],
     [{ status: "searching" }, "Searching\u2026"],
@@ -48,5 +49,20 @@ describe("companySearchText", () => {
     ],
   ])("says what the search does: %j", (search, text) => {
     expect(companySearchText(search)).toBe(text);
+  });
+});
+
+describe("companyPageText", () => {
+  it.each<[CompanySearchState, string | null]>([
+    [{ status: "idle" }, null],
+    [{ status: "searching" }, "Searching\u2026"],
+    [{ companies: [COMPANY], status: "found" }, null],
+    [{ companies: [], status: "found" }, "No company found on LinkedIn. Paste its LinkedIn page."],
+    [
+      { reason: "limit_reached", status: "stopped" },
+      "You've reached the search limit. Paste its LinkedIn page.",
+    ],
+  ])("says how to find the page: %j", (search, text) => {
+    expect(companyPageText(search)).toBe(text);
   });
 });
