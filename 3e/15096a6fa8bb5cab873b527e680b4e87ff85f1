@@ -1,0 +1,23 @@
+package.json
+  s_057521c6df777f::t_fddb9fb5a32c7e 3
+packages/shared/src/changelog/2026-12-25-landing-first-light.ts
+  s_057521c6df777f::t_13494c50b69ee7 1-18
+packages/shared/src/changelog/index.ts
+  s_057521c6df777f::t_4f3393b2b641e6 5,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e15096a6fa8bb5cab873b527e680b4e87ff85f1",
+  "prompts": {},
+  "sessions": {
+    "s_057521c6df777f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c7fa953-62eb-4978-8361-e1a3f62de557",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
