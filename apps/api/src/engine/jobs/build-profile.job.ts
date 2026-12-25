@@ -2,6 +2,7 @@ import {
   isOnboarding,
   MessageChannel,
   type Product,
+  type ProductUpdate,
   repositories,
   type UnpaidRunKind,
 } from "@huglead/db";
@@ -11,14 +12,14 @@ import { hasTimeToSearch, previewConstants } from "../preview/constants.js";
 import { enqueueWaitingLeads } from "../preview/resume-paid-work.js";
 import { BudgetRefusedError, currentUnpaidRun } from "../preview/unpaid-run.js";
 import { missingEvents } from "../profile/buying-events.js";
-import { lookUpCompetitors } from "../profile/competitors.js";
+import { lookUpCompetitors, lookUpOwnPages } from "../profile/competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { type TemplateDraft, templateOrDefault } from "../profile/message-templates.js";
 import { planSearches } from "../profile/plan-searches.js";
 import { readSite } from "../profile/read-site.js";
 import { isBuyerSearch, liveOf, type SearchMix, watchedCompetitor } from "../profile/searches.js";
 import { isNamedAfterHost } from "../profile/website.js";
-import { writeProfile } from "../profile/write-profile.js";
+import { writeProfile, type WrittenProfile } from "../profile/write-profile.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
@@ -46,26 +47,63 @@ async function createTemplates(
   );
 }
 
+async function companyProfile(product: Product, profile: WrittenProfile): Promise<ProductUpdate> {
+  const { description, id: productId, url } = product;
+
+  if (!isOnboarding(product) || description !== null || url === null) {
+    return {};
+  }
+
+  const pages = await lookUpOwnPages(url, productId);
+
+  return {
+    description: profile.description || null,
+    industry: profile.industry,
+    keyFeatures: profile.keyFeatures,
+    socialProof: profile.socialProof,
+    ownAccounts: {
+      ...product.ownAccounts,
+      companyLinkedinUrl: pages?.linkedinUrl ?? null,
+      companyXHandle: pages?.xHandle ?? null,
+    },
+  };
+}
+
 async function storeProfile(product: Product): Promise<Product | null> {
   const { description } = product;
   const pageText = await readSite(product);
+
+  if (!(await isStillCurrent(product))) {
+    return null;
+  }
+
   const profile =
     pageText === null && description === null ? null : await writeProfile(product, pageText);
-  const competitors = profile === null ? [] : await lookUpCompetitors(profile.competitors, product);
 
   if (profile === null) {
     await repositories.product.updateIfUnchanged(product, { status: "needs_description" });
     return null;
   }
 
+  const [competitors, company] = await Promise.all([
+    lookUpCompetitors(profile.competitors, product),
+    companyProfile(product, profile),
+  ]);
+
   if (!(await isStillCurrent(product))) {
     return null;
   }
 
   const { icp, name, offer, painPoints, templates, voice } = profile;
+
+  if (isOnboarding(product)) {
+    await repositories.messageTemplate.deleteByProductId(product.id);
+  }
+
   await createTemplates(product, templates);
 
   return repositories.product.updateIfUnchanged(product, {
+    ...company,
     offer,
     icp: product.icp || icp,
     voice: product.voice || voice,

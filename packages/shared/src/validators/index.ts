@@ -32,6 +32,7 @@ export {
   InviteMemberBodySchema,
   OrganizationMembershipQuerySchema,
   SlugAvailableQuerySchema,
+  StartOrganizationBodySchema,
   UpdateOrganizationBodySchema,
   inviteEmailSchema,
   isPossibleOrganizationSlug,
@@ -44,9 +45,23 @@ export type {
   InviteMemberBody,
   OrganizationMembershipQuery,
   SlugAvailableQuery,
+  StartOrganizationBody,
   UpdateOrganizationBody,
 } from "./organization.validator.js";
-export { SaveOnboardingStepBodySchema, UpdateProductBodySchema } from "./product.validator.js";
-export type { SaveOnboardingStepBody, UpdateProductBody } from "./product.validator.js";
+export {
+  SaveOnboardingStepBodySchema,
+  SeedProductE2eBodySchema,
+  StartAnalysisBodySchema,
+  StartManualProfileBodySchema,
+  UpdateProductBodySchema,
+  ownAccountSchemas,
+} from "./product.validator.js";
+export type {
+  SaveOnboardingStepBody,
+  SeedProductE2eBody,
+  StartAnalysisBody,
+  StartManualProfileBody,
+  UpdateProductBody,
+} from "./product.validator.js";
 export { refineSafeName } from "./safe-name.validator.js";
 export { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";

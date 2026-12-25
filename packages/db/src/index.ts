@@ -25,6 +25,7 @@ export async function runNonAtomicSequence<T>(
 export {
   BillingInterval,
   BuyingEvent,
+  CampaignGoal,
   LeadEventType,
   LeadStatus,
   MessageChannel,

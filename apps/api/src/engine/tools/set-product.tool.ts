@@ -13,9 +13,12 @@ const UNWRITTEN_PROFILE = { offer: "", icp: "", voice: "", painPoints: [] };
 
 interface WantedProduct {
   description: string | undefined;
-  site: OrganizationWebsite;
+  site: OrganizationWebsite | null;
   organizationId: string;
 }
+
+const WEBSITE_NEEDED =
+  "Give the product's website. Leave it out only for a product that was described without one, and then give a description.";
 
 const REFUSALS: Readonly<Record<WebsiteRefusal, string>> = {
   not_found:
@@ -47,12 +50,10 @@ async function startBuild(product: Product): Promise<void> {
   }
 }
 
-async function createProduct({
-  description,
-  site,
-  organizationId,
-}: WantedProduct): Promise<Product | null> {
-  const { name, productId: id, url } = site;
+async function createProduct(
+  { description, organizationId }: WantedProduct,
+  { name, productId: id, url }: OrganizationWebsite,
+): Promise<Product | null> {
   const isCreated = await repositories.product.createIfOrganizationHasNone({
     id,
     organizationId,
@@ -77,8 +78,16 @@ async function markBuilding(
 ): Promise<Product | null> {
   const { description, site } = wanted;
 
+  if (site === null) {
+    if (current === null || current.url !== null || description === undefined) {
+      throw new ToolError("invalid_input", WEBSITE_NEEDED);
+    }
+
+    return repositories.product.updateIfUnchanged(current, { status: "building", description });
+  }
+
   if (current === null) {
-    return createProduct(wanted);
+    return createProduct(wanted, site);
   }
 
   if (isAtWebsite(current, site)) {
@@ -105,8 +114,12 @@ async function setProduct(wanted: WantedProduct): Promise<Product> {
 
   for (let attempt = 0; attempt < SET_TRIES; attempt += 1) {
     const current = await repositories.product.findByOrganizationId(organizationId);
+    const isWanted =
+      current !== null &&
+      (site === null ? current.url === null : isAtWebsite(current, site)) &&
+      !needsDescription(current);
 
-    if (current !== null && isAtWebsite(current, site) && !needsDescription(current)) {
+    if (isWanted) {
       return current;
     }
 
@@ -132,7 +145,10 @@ export const setProductTool = defineTool({
       .trim()
       .min(1)
       .max(productLimits.website.MAX_LENGTH)
-      .describe("The product's public website, such as acme.example."),
+      .optional()
+      .describe(
+        "The product's public website, such as acme.example. Leave it out only when get_product shows a product without a website.",
+      ),
     description: z
       .string()
       .trim()
@@ -146,7 +162,9 @@ export const setProductTool = defineTool({
   hints: { readOnly: false, destructive: false },
   requiresPlan: true,
   handler: async ({ organizationId }, { description, website }) => {
-    const site = await websiteOf(organizationId, website, description);
+    const site =
+      website === undefined ? null : await websiteOf(organizationId, website, description);
+
     return productAnswer(await setProduct({ description, site, organizationId }));
   },
 });

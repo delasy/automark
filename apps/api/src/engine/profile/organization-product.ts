@@ -19,7 +19,7 @@ export const NO_PRODUCT = {
 
 export function askForDescription({ name, url }: Product): string {
   return url === null
-    ? `Ask the founder for the website of the product "${name}", then call set_product with it.`
+    ? `Ask the founder for the website of the product "${name}", then call set_product with it. If there is none, ask what the product does, who it is for and what people use today, then call set_product with only that description.`
     : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
 }
 

@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useUpdateBillingAddress } from "../../../hooks/useUpdateBillingAddress";
 import { getErrorMessage } from "../../../lib/api-response";
+import { OptionalLabel } from "../../forms/OptionalLabel";
 import {
   BillingAddressFormSchema,
   toBillingAddressFormValues,
@@ -145,12 +146,7 @@ export function BillingAddressForm({
             <LabeledField
               error={errors.state?.message}
               htmlFor={FIELD_ID.state}
-              label={
-                <>
-                  State or region{" "}
-                  <span className="ml-0.5 text-dense/none font-normal text-fg-muted">Optional</span>
-                </>
-              }
+              label={<OptionalLabel>State or region</OptionalLabel>}
             >
               <Input
                 autoComplete="address-level1"

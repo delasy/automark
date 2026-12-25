@@ -27,6 +27,7 @@ export { readJsonBodyOrNull } from "./json-body.util.js";
 export type { JsonBody } from "./json-body.util.js";
 export { containsLink } from "./link-detection.util.js";
 export { resolveLinkRel } from "./link-rel.util.js";
+export { linkedinCompanyUrl, linkedinProfileUrl, xHandle, xOwnPages } from "./own-account.util.js";
 export { forwardToPosthog } from "./posthog-proxy.util.js";
 export { profileImageSrc } from "./profile-image.util.js";
 export { postSignInPath, safeReturnPath, withReturnPath } from "./return-path.util.js";

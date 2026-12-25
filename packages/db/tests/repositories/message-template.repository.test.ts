@@ -66,6 +66,15 @@ describe("MessageTemplateRepository on D1", () => {
     await expect(templates().listByOrganizationId("t_1")).resolves.toMatchObject([template()]);
   });
 
+  it("deletes the templates of one product only", async () => {
+    await templates().createMissing([template(), OTHER]);
+
+    await templates().deleteByProductId("p_1");
+
+    await expect(templates().listByProductId("p_1")).resolves.toEqual([]);
+    await expect(templates().listByProductId("p_2")).resolves.toHaveLength(1);
+  });
+
   it("creates more templates than one statement can bind", async () => {
     const many = Array.from({ length: 13 }, (_, index) => ({
       organizationId: `t_many_${String(index)}`,

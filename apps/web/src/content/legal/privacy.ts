@@ -15,7 +15,7 @@ Everything after part 2 is for both.
 
 - **Account details:** your name, email address, password and profile image.
 - **Billing:** your billing address and transaction ids. Paddle holds your card.
-- **Your business:** details of your product and website.
+- **Your business:** details of your product, your website and the social accounts you add.
 - **Your leads:** the messages and outcomes you record through your assistant.
 - **Sign-ins and request logs:** such as your IP address and browser.
 - **Analytics:** how you use the site. We use analytics cookies with your consent where the law requires it. Without that consent, before you choose or after you reject, we still measure visits without cookies.
@@ -57,6 +57,7 @@ We delete the data. We keep only a one-way fingerprint of each profile address w
 - **Findings that led nowhere** are deleted after 30 days.
 - **Profile details** older than 90 days are refreshed before use.
 - **Leads and other customer data** are kept while the customer's account exists, and then as the law requires.
+- **What limits free use:** what you can do before you pay is limited, so that nobody can use it without end. For that we keep a one-way fingerprint of your email address for up to a year, also after your account is deleted. We also keep the website you asked us to read for up to 30 days, and your IP address for up to a day.
 
 ## Service providers
 

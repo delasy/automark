@@ -1,4 +1,4 @@
-import { BuyingEvent, type ProductCompetitor } from "@huglead/storage-values";
+import { BuyingEvent, type OwnAccounts, type ProductCompetitor } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import fc from "fast-check";
 import assert from "node:assert/strict";
@@ -9,7 +9,12 @@ import {
   type Product,
   type ProductCreate,
 } from "../../src/repositories/product.repository.js";
-import { seedOrganization, seedProduct, seedSubscription } from "../helpers/d1-fixtures.js";
+import {
+  NO_ACCOUNTS,
+  seedOrganization,
+  seedProduct,
+  seedSubscription,
+} from "../helpers/d1-fixtures.js";
 import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
@@ -21,13 +26,21 @@ const padding = fc.constantFrom("", " ", "\n\t");
 const paddedUrl = fc
   .tuple(padding, fc.webUrl(), padding)
   .map(([before, url, after]) => `${before}${url}${after}`);
+const handle = fc.option(fc.stringMatching(/^\w+$/), { nil: null });
 const competitor: fc.Arbitrary<ProductCompetitor> = fc.record({
   name: text,
   domain: fc.domain(),
   linkedinUrl: fc.option(paddedUrl, { nil: null }),
-  xHandle: fc.option(fc.stringMatching(/^\w+$/), { nil: null }),
+  xHandle: handle,
+});
+const ownAccounts: fc.Arbitrary<OwnAccounts> = fc.record({
+  companyLinkedinUrl: fc.option(fc.webUrl(), { nil: null }),
+  companyXHandle: handle,
+  personalLinkedinUrl: fc.option(fc.webUrl(), { nil: null }),
+  personalXHandle: handle,
 });
 const jsonColumns = fc.record({
+  ownAccounts,
   competitors: fc.array(competitor, { maxLength: 4 }),
   painPoints: stringList,
   exclusions: stringList,
@@ -128,6 +141,7 @@ describe("ProductRepository on D1", () => {
     ["painPoints", "slow"],
     ["exclusions", [1]],
     ["keywords", [null]],
+    ["ownAccounts", { companyXHandle: "not a handle" }],
   ])("names the malformed %s column", async (column, value) => {
     await seedOrganization(d1.client, "t_1");
     await seedProduct(d1.client, "p_1", "t_1", { [column]: value });
@@ -167,6 +181,19 @@ describe("ProductRepository on D1", () => {
     await expect(products().updateIfUnchanged(created, { status: "ready" })).resolves.toMatchObject(
       { status: "ready" },
     );
+  });
+
+  it("creates a product without a website in the state it is given", async () => {
+    await seedOrganization(d1.client, "t_1");
+
+    await create({ onboardingStep: "profile", status: "needs_description", url: null });
+
+    await expect(readProduct("p_1")).resolves.toMatchObject({
+      onboardingStep: "profile",
+      ownAccounts: NO_ACCOUNTS,
+      status: "needs_description",
+      url: null,
+    });
   });
 
   it.each([

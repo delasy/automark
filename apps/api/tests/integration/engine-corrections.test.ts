@@ -15,7 +15,6 @@ import {
   answerBrands,
   type BrandAnswer,
   changeProducts,
-  storedProducts,
   vendorFailure,
 } from "../helpers/engine-profile.js";
 import { resetEngine, seedOrganization, seedSubscriber } from "../helpers/engine-source.js";
@@ -262,7 +261,9 @@ describe("both update tools on D1 (integration)", () => {
       expect(refusals[1]).toEqual(refusals[0]);
     }
 
-    await expect(storedProducts(organization)).resolves.toEqual([product]);
+    await expect(
+      repositories.product.findByOrganizationId(organization.organizationId),
+    ).resolves.toEqual(product);
     await expect(prisma.productQuery.count()).resolves.toBe(0);
   });
 });

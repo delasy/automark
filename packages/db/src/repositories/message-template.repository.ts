@@ -19,6 +19,7 @@ interface UpdateIfVersionInput {
 const INSERTED_COLUMNS = 8;
 
 export interface MessageTemplateDelegate {
+  deleteMany(args: { where: Prisma.MessageTemplateWhereInput }): Promise<{ count: number }>;
   findMany(args: {
     where: Prisma.MessageTemplateWhereInput;
     orderBy: { channel: "asc" };
@@ -64,6 +65,13 @@ export class MessageTemplateRepository {
       },
       INSERTED_COLUMNS,
     );
+  }
+
+  public async deleteByProductId(
+    productId: string,
+    tx: MessageTemplateRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.messageTemplate.deleteMany({ where: { productId } });
   }
 
   public async listByProductId(

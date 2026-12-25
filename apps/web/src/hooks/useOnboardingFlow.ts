@@ -5,6 +5,7 @@ import type { OrganizationDto } from "@huglead/shared/dtos";
 import { safeReturnPath } from "@huglead/shared/utils";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect } from "react";
+import { onboardingQueryParams } from "../lib/onboarding-steps";
 import { useEnsureOrganization } from "./useEnsureOrganization";
 import { useLandingOrganization, useOrganizations } from "./useOrganizations";
 
@@ -13,17 +14,23 @@ interface FailedOnboardingFlow {
   status: "failed";
 }
 
+interface NewOrganizationFlow {
+  current: OrganizationDto;
+  status: "new";
+}
+
 interface PendingOnboardingFlow {
   status: "pending";
 }
 
 interface ReadyOnboardingFlow {
-  returnPath: string | null;
-  status: "ready";
   organization: OrganizationDto;
+  status: "ready";
 }
 
-type OnboardingFlowState = FailedOnboardingFlow | PendingOnboardingFlow | ReadyOnboardingFlow;
+type OnboardingFlowState = (
+  FailedOnboardingFlow | NewOrganizationFlow | PendingOnboardingFlow | ReadyOnboardingFlow
+) & { returnPath: string | null };
 
 export function useOnboardingFlow(): OnboardingFlowState {
   const searchParams = useSearchParams();
@@ -50,18 +57,25 @@ export function useOnboardingFlow(): OnboardingFlowState {
     }
   }, [ensureOrganization, hasNoOrganization, refetchOrganizations]);
 
-  const requestedOrganizationId = searchParams.get("organization") ?? searchParams.get("team");
-  const organization =
-    organizations?.find((candidate) => candidate.id === requestedOrganizationId) ??
-    landingOrganization;
+  const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
+  const requestedOrganizationId =
+    searchParams.get(onboardingQueryParams.ORGANIZATION) ?? searchParams.get("team");
 
-  if (organization !== null && organization !== undefined) {
-    const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
-
-    return { returnPath, status: "ready", organization };
+  if (landingOrganization === null || landingOrganization === undefined) {
+    return ensureFailed || organizationsFailed
+      ? { onRetry, returnPath, status: "failed" }
+      : { returnPath, status: "pending" };
   }
 
-  return ensureFailed || organizationsFailed
-    ? { onRetry, status: "failed" }
-    : { status: "pending" };
+  if (requestedOrganizationId === null && searchParams.has(onboardingQueryParams.NEW)) {
+    return { current: landingOrganization, returnPath, status: "new" };
+  }
+
+  return {
+    organization:
+      organizations?.find((candidate) => candidate.id === requestedOrganizationId) ??
+      landingOrganization,
+    returnPath,
+    status: "ready",
+  };
 }
