@@ -1,0 +1,69 @@
+.claude/guidance/frontend-rule.md
+  s_057521c6df777f::t_34107bfe384f63 25,28
+.claude/guidance/ui-craft.md
+  s_057521c6df777f::t_93ff0460ea4856 11
+README.md
+  s_057521c6df777f::t_3fc5ac2590b402 219
+apps/web/src/app/(public)/page.tsx
+  s_057521c6df777f::t_430cea9b383c8b 4,7,28-30
+apps/web/src/app/landing.css
+  s_057521c6df777f::t_acd412200828e8 10,14,19,30-32,35,60-65,89,94,97,109-111,131,246-252
+apps/web/src/components/BluePanel.tsx
+  s_057521c6df777f::t_3beb8880d6238a 8,13,19
+apps/web/src/components/landing/ConnectMenu.tsx
+  s_057521c6df777f::t_86eb05836d8983 10,14,26,36
+apps/web/src/components/landing/ConnectMenuButton.tsx
+  s_057521c6df777f::t_42783a6350a62d 35-37,43,72,181
+apps/web/src/components/landing/LandingCabin.tsx
+  s_057521c6df777f::t_06ab92213eba41 1-143
+apps/web/src/components/landing/LandingClosing.tsx
+  s_057521c6df777f::t_f5cba874af223c 2-3,5-8,10-49,53,55-60,62-63,65,69-70,72-78,81,84-85,88,90,92
+apps/web/src/components/landing/LandingFaq.tsx
+  s_057521c6df777f::t_a8f22b37422718 1-12,14-70,72-73,78-79,81,83-95
+apps/web/src/components/landing/LandingFaqChat.tsx
+  s_057521c6df777f::t_f2dfc3a5b37443 1-207
+apps/web/src/components/landing/LandingFooter.tsx
+  s_057521c6df777f::t_d9be381567649e 1-160
+apps/web/src/components/landing/LandingPricing.tsx
+  s_057521c6df777f::t_f1ddffcfc516da 1-174
+apps/web/src/components/landing/LandingScoring.tsx
+  s_057521c6df777f::t_9ec73da48de270 88
+apps/web/src/components/landing/LandingShell.tsx
+  s_057521c6df777f::t_b98fa35c8e545c 6,28
+apps/web/src/components/landing/photos/README.md
+  s_057521c6df777f::t_89207730fb707b 1-18
+apps/web/src/components/marketing/marketing-type.constant.ts
+  s_057521c6df777f::t_a84a890ce2d1f3 5
+apps/web/src/components/pricing/PricingPlanCard.tsx
+  s_057521c6df777f::t_f0fcff1b392f9e 24
+apps/web/src/content/marketing-copy.ts
+  s_057521c6df777f::t_7fb585f92f80cf 1-6,191,201-204,207-272
+apps/web/src/content/plan-price.ts
+  s_057521c6df777f::t_38dd2878d6ec77 10-11
+apps/web/tests/landing.spec.ts
+  s_057521c6df777f::t_0ce6e62a31ec64 2,16-20,24,30-41,43,47-70,171,207,221,230-232,249-252,257-267,293-308
+packages/shared/src/constants/analytics.constant.ts
+  s_057521c6df777f::t_359165d28e7f39 43
+packages/ui/src/components/button-styles.ts
+  s_057521c6df777f::t_d8c5984609dd3d 15,17,29,56-58,74,99-102,104-107,109-112,166-169,174-180
+packages/ui/src/utils.ts
+  s_057521c6df777f::t_abec7ad2954999 25,41,59,62,73-75,107-108
+packages/ui/tests/utils.test.ts
+  s_057521c6df777f::t_d6a42c0dab1e87 34-35,48,50,60-62,80-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87a5a14325fc62962f1e0ed8d262ebb833c3fbbe",
+  "prompts": {},
+  "sessions": {
+    "s_057521c6df777f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c7fa953-62eb-4978-8361-e1a3f62de557",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
