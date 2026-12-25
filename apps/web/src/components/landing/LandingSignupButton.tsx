@@ -1,0 +1,30 @@
+import { ArrowRightIcon } from "@heroicons/react/24/outline";
+import { type AnalyticsCtaLocation, routes } from "@huglead/shared/constants";
+import { Button } from "@huglead/ui";
+import { LANDING_COPY } from "../../content/marketing-copy";
+import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+
+interface LandingSignupButtonProps {
+  className?: string;
+  location: AnalyticsCtaLocation;
+  variant?: "marketing" | "marketing-night";
+}
+
+export function LandingSignupButton({
+  className,
+  location,
+  variant = "marketing",
+}: Readonly<LandingSignupButtonProps>) {
+  return (
+    <Button
+      className={className}
+      href={routes.signup}
+      size="marketing"
+      variant={variant}
+      {...analyticsCtaAttributes({ cta: "sign_up", location })}
+    >
+      {LANDING_COPY.signupLabel}
+      <ArrowRightIcon strokeWidth={2} />
+    </Button>
+  );
+}

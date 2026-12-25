@@ -8,7 +8,6 @@ import {
   type LandingChannel,
 } from "../../content/marketing-copy";
 import { LandingChannelIcon } from "./LandingChannelIcon";
-import { LandingChip } from "./LandingChip";
 import { LandingMeter } from "./LandingMeter";
 import { LandingTyped } from "./LandingTyped";
 import { WarmEdge } from "./WarmEdge";
@@ -123,19 +122,16 @@ export function LandingSearchPanel() {
   return (
     <div className={tallPanelClassName}>
       <div
-        className={cn("flex h-18 items-center justify-between border-b border-landing-line px-5")}
+        className={cn("flex h-14 items-center justify-between border-b border-landing-line px-5")}
       >
-        <div>
-          <Text className="text-label/5 text-landing-fg-muted">Who buys from you · Example</Text>
-          <Text className="text-base/5.75 font-medium tracking-landing-copy">
-            Small delivery teams
-          </Text>
-        </div>
+        <Text className="text-base/5.75 font-medium tracking-landing-copy">
+          Small delivery teams
+        </Text>
         <CheckIcon className="size-5 shrink-0 text-success" strokeWidth={1.8} />
       </div>
-      <div className="px-5 pt-2.5">
+      <div className="px-5 pt-3">
         {SOURCES.map(({ channel, fillClassName, iconClassName, label }) => (
-          <div className="flex h-9.5 items-center gap-3" key={channel}>
+          <div className="flex h-10 items-center gap-3" key={channel}>
             <span className="flex w-4.5 shrink-0 justify-center">
               <LandingChannelIcon channel={channel} className={iconClassName} />
             </span>
@@ -156,13 +152,8 @@ export function LandingAnswerPanel() {
 
   return (
     <div className={cn(tallPanelClassName, "relative")}>
-      <div
-        className={cn(
-          "flex h-13 items-center justify-between border-b border-landing-line pr-3 pl-5",
-        )}
-      >
+      <div className="flex h-13 items-center border-b border-landing-line px-5">
         <Text className="text-label/5 text-landing-fg-muted">Your assistant</Text>
-        <LandingChip kind="example" />
       </div>
       <div className="flex flex-col gap-2.5 pt-3.5 pr-4.5 pb-4 pl-5">
         <Text

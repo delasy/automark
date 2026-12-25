@@ -1,32 +1,37 @@
-import { routes } from "@huglead/shared/constants";
-import { Button, cn, Heading, Text } from "@huglead/ui";
-import { LANDING_CLOSING, LANDING_COPY } from "../../content/marketing-copy";
-import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+import { cn, Heading, Text } from "@huglead/ui";
+import { LANDING_CLOSING } from "../../content/marketing-copy";
 import { ConnectMenu } from "./ConnectMenu";
-import { CABIN_PHOTO } from "./landing-photos";
-import { LandingCabin } from "./LandingCabin";
+import { HOUSE_PHOTO } from "./landing-photos";
 import { LandingPhoto } from "./LandingPhoto";
+import { LandingReveal } from "./LandingReveal";
+import { LandingSignupButton } from "./LandingSignupButton";
 
 const HEADING_ID = "closing-heading";
 
 function ClosingBackdrop() {
   return (
     <div className="absolute inset-0 -z-1 overflow-clip">
-      <LandingCabin
+      <LandingReveal
         className={cn(
-          "absolute aspect-4000/2051 w-(--cabin-width)",
-          "[--cabin-width:max(100vw,clamp(1180px,1180px+(100vw-390px)*0.998,2228px))]",
-          "right-[min(0px,50%-0.3234*var(--cabin-width))]",
-          "bottom-[clamp(-62px,-37px-(100vw-390px)*0.0238,-37px)]",
+          "absolute left-1/2 aspect-1960/993 w-(--house-width) -translate-x-1/2",
+          "max-sm:-translate-x-[53.261%]",
+          "[--house-width:max(100vw,min(990px+(100vw-390px)*0.919,1955px))]",
+          "bottom-[clamp(-28px,-20px-(100vw-390px)*0.0077,-20px)]",
           "mask-[linear-gradient(transparent,black_clamp(130px,130px+(100vw-390px)*0.0667,200px))]",
         )}
       >
         <LandingPhoto
           alt={LANDING_CLOSING.photoAlt}
-          className="max-sm:left-[40.5085%] max-sm:w-[54.2373%]"
-          photo={CABIN_PHOTO}
+          className="max-sm:left-[27.174%] max-sm:w-[52.174%]"
+          photo={HOUSE_PHOTO}
         />
-      </LandingCabin>
+        <div
+          className={cn(
+            "absolute inset-0 bg-landing-night opacity-0 reveal-waiting:opacity-75",
+            "reveal-shown:transition-opacity reveal-shown:duration-900 reveal-shown:ease-quick",
+          )}
+        />
+      </LandingReveal>
       <div
         className={cn(
           "absolute inset-x-0 top-0 h-[clamp(480px,480px+(100vw-390px)*0.1334,620px)]",
@@ -36,8 +41,8 @@ function ClosingBackdrop() {
       />
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 h-[clamp(90px,90px+(100vw-390px)*0.0477,140px)]",
-          "bg-linear-to-b from-transparent to-landing-ground",
+          "absolute inset-x-0 bottom-0 h-[clamp(130px,130px+(100vw-390px)*0.1143,250px)]",
+          "bg-[linear-gradient(transparent,rgb(0_0_0/0.3)_35%,rgb(0_0_0/0.78)_72%,black)]",
         )}
       />
     </div>
@@ -50,7 +55,7 @@ export function LandingClosing() {
       aria-labelledby={HEADING_ID}
       className={cn(
         "relative isolate z-1 flex flex-col items-center bg-landing-night px-5 text-center sm:px-6",
-        "min-h-[clamp(768px,768px+(100vw-390px)*0.2591,1040px)]",
+        "min-h-[max(clamp(730px,730px+(100vw-390px)*0.3334,1080px),33.5vw+392px)]",
         "pt-[clamp(72px,72px+(100vw-390px)*0.0229,96px)]",
       )}
       id="get-started"
@@ -75,14 +80,7 @@ export function LandingClosing() {
       </Text>
 
       <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row">
-        <Button
-          href={routes.signup}
-          size="marketing"
-          variant="marketing-night"
-          {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_closing" })}
-        >
-          {LANDING_COPY.signupLabel}
-        </Button>
+        <LandingSignupButton location="landing_closing" variant="marketing-night" />
         <ConnectMenu surface="night" />
       </div>
     </section>

@@ -26,6 +26,10 @@ test.describe("landing page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "Powered by Context.dev" })).toHaveAttribute(
+      "href",
+      "https://context.dev",
+    );
     for (const name of [
       "One prompt to set up",
       "One flat price, nothing to compare",
@@ -153,7 +157,7 @@ test.describe("landing page", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("blockquote").first().click();
+    await page.getByRole("main").click({ position: { x: 195, y: 760 } });
     await expect(pricing).toHaveCount(0);
     await expect(menuButton).toBeFocused();
 
