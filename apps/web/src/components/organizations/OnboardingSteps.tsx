@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useStopCustomer } from "../../hooks/useCustomerJob";
 import { useFillsInCustomer } from "../../hooks/useFillsInCustomer";
+import { useKeywordIdeas } from "../../hooks/useKeywordIdeas";
 import type { OnboardingStart } from "../../hooks/useOnboardingStart";
 import { useOnboardingStep } from "../../hooks/useOnboardingStep";
 import { useTargetingDraft } from "../../hooks/useTargetingDraft";
@@ -30,11 +31,15 @@ import {
 } from "../../lib/onboarding-steps";
 import { OnboardingAddressStep } from "./OnboardingAddressStep";
 import { OnboardingCompaniesStep } from "./OnboardingCompaniesStep";
+import { OnboardingCompetitorsStep } from "./OnboardingCompetitorsStep";
 import { OnboardingCustomerStep } from "./OnboardingCustomerStep";
 import { OnboardingExclusionsStep } from "./OnboardingExclusionsStep";
 import { OnboardingGoalsStep } from "./OnboardingGoalsStep";
+import { OnboardingKeywordsStep } from "./OnboardingKeywordsStep";
 import { OnboardingPaymentStep } from "./OnboardingPaymentStep";
 import { OnboardingProfileStep } from "./OnboardingProfileStep";
+import { OnboardingReviewStep } from "./OnboardingReviewStep";
+import { OnboardingSignalsStep } from "./OnboardingSignalsStep";
 import { OnboardingTitlesStep } from "./OnboardingTitlesStep";
 import { OnboardingWebsiteStep } from "./OnboardingWebsiteStep";
 
@@ -66,6 +71,7 @@ export function OnboardingSteps({
   const progress = onboardingProgress(step, onboardingStepsOf(product));
   const previous = stepBefore(step, product);
   const targeting = useTargetingDraft({ organizationId, product });
+  const ideas = useKeywordIdeas(organizationId);
   const { mutate: stopCustomer } = useStopCustomer(organizationId);
   const isLeftRunning = step !== "customer" && isWritingCustomer(product);
 
@@ -98,9 +104,11 @@ export function OnboardingSteps({
   };
 
   const targetingStep = {
+    ideas,
     onBack: handleBack,
     onSaved: handleNext,
     organizationId,
+    product,
     progress,
     targeting,
   };
@@ -155,6 +163,14 @@ export function OnboardingSteps({
       return <OnboardingCompaniesStep {...targetingStep} />;
     case "exclusions":
       return <OnboardingExclusionsStep {...targetingStep} />;
+    case "signals":
+      return <OnboardingSignalsStep {...targetingStep} />;
+    case "keywords":
+      return <OnboardingKeywordsStep {...targetingStep} />;
+    case "competitors":
+      return <OnboardingCompetitorsStep {...targetingStep} />;
+    case "review":
+      return <OnboardingReviewStep {...targetingStep} />;
     case "address":
     case "payment":
       return address === null || step === "address" ? (

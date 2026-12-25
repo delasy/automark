@@ -2,6 +2,7 @@ import { onboardingSteps, type OnboardingStep } from "@huglead/shared/constants"
 import { describe, expect, it } from "vitest";
 import {
   currentOnboardingStep,
+  hasWrittenCustomer,
   isReadingWebsite,
   isWritingCustomer,
   onboardingHref,
@@ -44,6 +45,16 @@ const READING_WEBSITE: Product = {
 };
 const WRITING_CUSTOMER: Product = { ...WITH_GOALS, onboardingStep: "customer", status: "building" };
 const FINISHED: Product = { ...DESCRIBED, offer: "Chases invoices", onboardingStep: null };
+
+const TARGETING_STEPS = [
+  "titles",
+  "companies",
+  "exclusions",
+  "signals",
+  "keywords",
+  "competitors",
+  "review",
+] as const;
 
 function facts(product: Product | null, hasAddress = false): OnboardingFacts {
   return { fillsInCustomer: false, hasAddress, product };
@@ -100,7 +111,7 @@ describe("currentOnboardingStep", () => {
     expect(currentOnboardingStep(facts(FINISHED, true), null)).toBe("payment");
   });
 
-  it.each<OnboardingStep>(["website", "customer", "titles", "companies", "exclusions"])(
+  it.each(onboardingSteps.slice(0, onboardingSteps.indexOf("address")))(
     "never sends a finished product back to the %s step, which it does not have",
     (step) => {
       expect(currentOnboardingStep(facts(FINISHED), step)).toBe("address");
@@ -125,7 +136,7 @@ describe("currentOnboardingStep", () => {
     expect(currentOnboardingStep(facts(AT_TITLES), "customer")).toBe("titles");
   });
 
-  it.each<OnboardingStep>(["titles", "companies", "exclusions"])(
+  it.each(TARGETING_STEPS)(
     "opens the %s step again after a reload, and asks nothing of it",
     (step) => {
       const saved = facts({ ...WITH_GOALS, onboardingStep: step });
@@ -150,14 +161,36 @@ describe("the job that is running", () => {
   });
 });
 
+describe("hasWrittenCustomer", () => {
+  it.each<[string, Product | null, boolean]>([
+    ["nothing yet", null, false],
+    ["a person who fills it in alone", AT_TITLES, false],
+    ["a job that is still running", { ...WRITTEN, status: "building" }, false],
+    ["a written customer", WRITTEN, true],
+  ])("tells whether more keywords can be suggested: %s", (_case, product, isWritten) => {
+    expect(hasWrittenCustomer(product)).toBe(isWritten);
+  });
+});
+
 describe("moving between the steps", () => {
   it("skips the address that is already saved, but goes back to it", () => {
     expect(stepAfter("website", facts(DESCRIBED))).toBe("profile");
-    expect(stepAfter("exclusions", facts(WRITTEN))).toBe("address");
-    expect(stepAfter("exclusions", facts(WRITTEN, true))).toBe("payment");
+    expect(stepAfter("review", facts(WRITTEN))).toBe("address");
+    expect(stepAfter("review", facts(WRITTEN, true))).toBe("payment");
     expect(stepAfter("payment", facts(WRITTEN, true))).toBe("payment");
     expect(stepBefore("payment", WRITTEN)).toBe("address");
-    expect(stepBefore("address", WRITTEN)).toBe("exclusions");
+    expect(stepBefore("address", WRITTEN)).toBe("review");
+  });
+
+  it("goes through every choice in order, and back the same way", () => {
+    const [first, ...others] = TARGETING_STEPS;
+    let step: OnboardingStep = first;
+
+    for (const next of others) {
+      expect(stepAfter(step, facts(WRITTEN, true))).toBe(next);
+      expect(stepBefore(next, WRITTEN)).toBe(step);
+      step = next;
+    }
   });
 
   it("shows the loading screen only while there is no ideal customer, and never on the way back", () => {

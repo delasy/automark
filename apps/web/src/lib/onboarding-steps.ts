@@ -58,6 +58,10 @@ function isCustomerWritten({
   return offer !== "" && idealCustomer !== "" && keywordSuggestions.length > 0;
 }
 
+export function hasWrittenCustomer(product: OnboardingProduct | null): boolean {
+  return product !== null && product.status !== "building" && isCustomerWritten(product);
+}
+
 export function isWritingCustomer(product: OnboardingProduct | null): boolean {
   return (
     product?.status === "building" &&
@@ -80,10 +84,7 @@ function isPastCustomer({ onboardingStep }: OnboardingProduct): boolean {
 
 function hasCustomer({ fillsInCustomer, product }: OnboardingFacts): boolean {
   return (
-    product !== null &&
-    (fillsInCustomer ||
-      isPastCustomer(product) ||
-      (product.status !== "building" && isCustomerWritten(product)))
+    product !== null && (fillsInCustomer || isPastCustomer(product) || hasWrittenCustomer(product))
   );
 }
 

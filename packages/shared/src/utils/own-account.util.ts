@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { profileHosts } from "../constants/host.constant.js";
 import { hostWithoutWww } from "./host-name.util.js";
 
 const LINKEDIN_HOST = "linkedin.com";
@@ -21,6 +22,11 @@ export const xOwnPages: ReadonlySet<string> = new Set([
 
 type LinkedinPage = "company" | "in";
 
+export type CompanyAddress =
+  | { domain: string; type: "website" }
+  | { linkedinUrl: string; type: "linkedin" }
+  | { type: "unusable" };
+
 function parseAddress(text: string): URL | null {
   return URL.parse(text.includes("://") ? text : `https://${text}`);
 }
@@ -30,6 +36,10 @@ export function publicHostName(text: string): string | null {
   return z.regexes.hostname.test(host) && PUBLIC_HOST_END.test(host) ? host : null;
 }
 
+function isLinkedin(host: string): boolean {
+  return host === LINKEDIN_HOST || host.endsWith(`.${LINKEDIN_HOST}`);
+}
+
 function linkedinUrl(text: string, page: LinkedinPage): string | null {
   const url = parseAddress(text.trim());
 
@@ -37,11 +47,9 @@ function linkedinUrl(text: string, page: LinkedinPage): string | null {
     return null;
   }
 
-  const host = hostWithoutWww(url);
-  const isLinkedin = host === LINKEDIN_HOST || host.endsWith(`.${LINKEDIN_HOST}`);
   const [, kind, name] = LINKEDIN_PATH.exec(url.pathname) ?? [];
 
-  if (!isLinkedin || name === undefined || kind?.toLowerCase() !== page) {
+  if (!isLinkedin(hostWithoutWww(url)) || name === undefined || kind?.toLowerCase() !== page) {
     return null;
   }
 
@@ -54,6 +62,28 @@ export function linkedinCompanyUrl(text: string): string | null {
 
 export function linkedinProfileUrl(text: string): string | null {
   return linkedinUrl(text, "in");
+}
+
+function isProfileHost(host: string): boolean {
+  return [...profileHosts].some((known) => host === known || host.endsWith(`.${known}`));
+}
+
+export function companyAddress(text: string): CompanyAddress | null {
+  const pageUrl = linkedinCompanyUrl(text);
+
+  if (pageUrl !== null) {
+    return { linkedinUrl: pageUrl, type: "linkedin" };
+  }
+
+  const url = parseAddress(text.trim());
+  const domain = url === null ? null : publicHostName(url.hostname);
+
+  if (url === null || domain === null) {
+    return text.includes("://") ? { type: "unusable" } : null;
+  }
+
+  const isProfile = url.pathname !== "/" && isProfileHost(domain);
+  return isProfile || url.username !== "" ? { type: "unusable" } : { domain, type: "website" };
 }
 
 export function xHandle(text: string): string | null {

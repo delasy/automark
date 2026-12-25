@@ -14,6 +14,7 @@ import {
   publicHostName,
   xHandle,
 } from "../utils/own-account.util.js";
+import { searchWordStarts } from "../utils/search-words.util.js";
 import { cleanUntrustedText } from "../utils/untrusted-text.util.js";
 import { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";
 
@@ -114,10 +115,8 @@ const CompetitorsSchema = z
     "Name each competitor once",
   );
 
-const KEYWORD_WORDS = /[\p{L}\p{N}][\p{L}\p{M}\p{N}+#'\u2018\u2019]*/gu;
-
 function isKeyword(text: string): boolean {
-  const { length } = [...text.matchAll(KEYWORD_WORDS)];
+  const { length } = searchWordStarts(text);
   return length > 0 && length <= productLimits.keywords.MAX_WORDS;
 }
 

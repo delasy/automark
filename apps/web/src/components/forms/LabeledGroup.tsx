@@ -27,7 +27,12 @@ export function LabeledGroup({
       role="group"
       tabIndex={-1}
     >
-      <Text as="span" className="text-label/5 font-medium text-fg-soft" id={labelId}>
+      <Text
+        as="span"
+        className="text-label/5 font-medium text-fg-soft"
+        data-group-label=""
+        id={labelId}
+      >
         {label}
       </Text>
       {children}

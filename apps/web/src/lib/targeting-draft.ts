@@ -7,15 +7,20 @@ import {
 } from "@huglead/shared/constants";
 import type { ProductDto } from "@huglead/shared/dtos";
 import type { UpdateProductBody } from "@huglead/shared/validators";
-import { withTypedValues, type ValueLimits } from "./typed-values";
+import { buyingEvents } from "./buying-moments";
+import { typedCompetitorProblem, withTypedCompetitor } from "./competitors";
+import { addTypedValues, withTypedValues, type ValueLimits } from "./typed-values";
 
-const targetingFields = [
+export const targetingFields = [
   "targetTitles",
   "targetIndustries",
   "targetLocations",
   "targetCompanyTypes",
   "targetCompanySizes",
   "exclusions",
+  "trackedEvents",
+  "keywords",
+  "competitors",
 ] as const;
 
 export type TargetingField = (typeof targetingFields)[number];
@@ -26,14 +31,22 @@ export type TargetingChanges = Partial<Targeting>;
 
 export const typedFieldLimits = {
   exclusions: { ...productLimits.exclusions, hasCompanyNames: true },
+  keywords: productLimits.keywords,
   targetTitles: productLimits.targetTitles,
 } as const satisfies Partial<Record<TargetingField, ValueLimits>>;
 
-export type TypedField = keyof typeof typedFieldLimits;
+const typedFields = ["competitors", "exclusions", "keywords", "targetTitles"] as const;
+
+export type TypedField = (typeof typedFields)[number];
 
 export interface TargetingDraft {
   typed: Readonly<Partial<Record<TypedField, string>>>;
   values: Readonly<TargetingChanges>;
+}
+
+export interface TypedProblem {
+  field: TypedField;
+  text: string;
 }
 
 export const EMPTY_TARGETING_DRAFT: TargetingDraft = { typed: {}, values: {} };
@@ -54,6 +67,9 @@ export function storedTargeting(product: ProductDto | null): Targeting {
     targetCompanyTypes: known(companyTypes, product?.targetCompanyTypes),
     targetCompanySizes: known(companySizes, product?.targetCompanySizes),
     exclusions: product?.exclusions ?? [],
+    trackedEvents: known(buyingEvents, product?.trackedEvents),
+    keywords: product?.keywords ?? [],
+    competitors: product?.competitors ?? [],
   };
 }
 
@@ -65,15 +81,24 @@ export function draftedTargeting(stored: Targeting, { values }: TargetingDraft):
     targetCompanyTypes: values.targetCompanyTypes ?? stored.targetCompanyTypes,
     targetCompanySizes: values.targetCompanySizes ?? stored.targetCompanySizes,
     exclusions: values.exclusions ?? stored.exclusions,
+    trackedEvents: values.trackedEvents ?? stored.trackedEvents,
+    keywords: values.keywords ?? stored.keywords,
+    competitors: values.competitors ?? stored.competitors,
   };
 }
 
-function withTyped(targeting: Targeting, { typed }: TargetingDraft): Targeting {
-  const { exclusions, targetTitles } = typedFieldLimits;
+function withTyped(
+  targeting: Targeting,
+  { typed }: TargetingDraft,
+  product: ProductDto | null,
+): Targeting {
+  const { exclusions, keywords, targetTitles } = typedFieldLimits;
 
   return {
     ...targeting,
+    competitors: withTypedCompetitor(targeting.competitors, typed.competitors ?? "", product),
     exclusions: withTypedValues(targeting.exclusions, typed.exclusions ?? "", exclusions),
+    keywords: withTypedValues(targeting.keywords, typed.keywords ?? "", keywords),
     targetTitles: withTypedValues(targeting.targetTitles, typed.targetTitles ?? "", targetTitles),
   };
 }
@@ -83,25 +108,61 @@ function isSame(left: readonly unknown[], right: readonly unknown[]): boolean {
 }
 
 export function targetingChanges(
-  stored: Targeting,
+  product: ProductDto | null,
   draft: TargetingDraft,
   fields: readonly TargetingField[],
+  alwaysSaved: readonly TargetingField[] = [],
 ): TargetingChanges | null {
-  const wanted = withTyped(draftedTargeting(stored, draft), draft);
-  const changed = fields.filter((field) => !isSame(wanted[field], stored[field]));
+  const stored = storedTargeting(product);
+  const wanted = withTyped(draftedTargeting(stored, draft), draft, product);
+  const changed = new Set(
+    fields.filter((field) => alwaysSaved.includes(field) || !isSame(wanted[field], stored[field])),
+  );
   const changes: TargetingChanges = { ...wanted };
 
   for (const field of targetingFields) {
-    if (!changed.includes(field)) {
+    if (!changed.has(field)) {
       changes[field] = undefined;
     }
   }
 
-  return changed.length === 0 ? null : changes;
+  return changed.size === 0 ? null : changes;
 }
 
 function isTypedField(field: TargetingField): field is TypedField {
-  return field in typedFieldLimits;
+  return typedFields.some((typedField) => typedField === field);
+}
+
+function problemOf(
+  field: TypedField,
+  text: string,
+  targeting: Targeting,
+  product: ProductDto | null,
+): string | null {
+  if (field === "competitors") {
+    return typedCompetitorProblem(targeting.competitors, text, product);
+  }
+
+  const { notice, rest } = addTypedValues(targeting[field], text, typedFieldLimits[field]);
+  return rest === "" ? null : notice;
+}
+
+export function typedProblem(
+  product: ProductDto | null,
+  draft: TargetingDraft,
+  fields: readonly TargetingField[],
+): TypedProblem | null {
+  const targeting = draftedTargeting(storedTargeting(product), draft);
+
+  for (const field of fields.filter(isTypedField)) {
+    const text = problemOf(field, draft.typed[field] ?? "", targeting, product);
+
+    if (text !== null) {
+      return { field, text };
+    }
+  }
+
+  return null;
 }
 
 export function withoutSaved(
@@ -123,4 +184,11 @@ export function withoutSaved(
   }
 
   return { typed, values };
+}
+
+export function withoutFields(
+  draft: TargetingDraft,
+  fields: readonly TargetingField[],
+): TargetingDraft {
+  return withoutSaved(draft, draft, fields);
 }

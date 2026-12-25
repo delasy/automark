@@ -39,6 +39,7 @@ function Titles({ start }: Readonly<FieldProps>) {
     onChange: setTitles,
     onTextChange: setTyped,
     placeholder: "Add a job title",
+    problem: null,
     text: typed,
     values: titles,
   });
@@ -126,14 +127,32 @@ describe("a field for typed values", () => {
   it("closes at the limit, and opens again after a removal", () => {
     mount(createElement(Titles, { start: ["Owner", "Chef"] }));
 
-    typeInto(inputNamed("Add job title"), "Baker, Lawyer,");
+    typeInto(inputNamed("Add job title"), "Baker,");
     expect(values).toEqual(["Owner", "Chef", "Baker"]);
     expect(document.querySelector("input")).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
     expect(document.body.textContent).toContain("3 is the most you can add.");
 
     click(buttonNamed("Remove Chef"));
     expect(values).toEqual(["Owner", "Baker"]);
     expect(inputNamed("Add job title").value).toBe("");
+  });
+
+  it("keeps in the field what is over the limit, until there is room again", () => {
+    mount(createElement(Titles, { start: ["Owner"] }));
+    const input = inputNamed("Add job title");
+
+    typeInto(input, "Chef, Baker, Lawyer, Judge");
+    expect(values).toEqual(["Owner", "Chef", "Baker"]);
+    expect(input.value).toBe("Lawyer, Judge");
+    expect(document.activeElement).toBe(input);
+    expect(document.body.textContent).toContain("3 is the most you can add.");
+
+    click(buttonNamed("Remove Chef"));
+    act(() => input.focus());
+    press("Enter");
+    expect(values).toEqual(["Owner", "Baker", "Lawyer"]);
+    expect(input.value).toBe("Judge");
   });
 
   it("keeps the focus next to a removed value", () => {

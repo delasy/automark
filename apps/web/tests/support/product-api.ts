@@ -18,7 +18,7 @@ interface ProductApiProviderProps {
   children: ReactNode;
 }
 
-type Answer = (body: unknown) => Promise<unknown>;
+type Answer = (body: unknown, search: URLSearchParams) => Promise<unknown>;
 
 export function createProductApi(product: ProductDto, answers: Readonly<Record<string, Answer>>) {
   const calls: ProductCall[] = [];
@@ -27,11 +27,11 @@ export function createProductApi(product: ProductDto, answers: Readonly<Record<s
   queryClient.setQueryData(queryKey, product);
 
   const answerCall: typeof fetch = async (input, init) => {
-    const { pathname } = new URL(input instanceof Request ? input.url : input);
+    const { pathname, searchParams } = new URL(input instanceof Request ? input.url : input);
     const name = `${init?.method ?? "GET"} ${pathname.split("/").at(-1) ?? ""}`;
     const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : null;
     calls.push({ body, name });
-    const data = await answers[name]?.(body);
+    const data = await answers[name]?.(body, searchParams);
 
     return data === undefined
       ? Response.json(

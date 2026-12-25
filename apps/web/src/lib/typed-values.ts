@@ -1,9 +1,18 @@
-import { cleanUntrustedText } from "@huglead/shared/utils";
+import { cleanUntrustedText, searchWordStarts } from "@huglead/shared/utils";
+import { isLegalForm, mayBecomeLegalForm } from "./legal-forms";
 
 export interface ValueLimits {
   ITEM_MAX_LENGTH: number;
   MAX_ITEMS: number;
+  MAX_WORDS?: number;
   hasCompanyNames?: boolean;
+}
+
+export interface TypedAddition {
+  added: string[];
+  notice: string | null;
+  rest: string;
+  values: string[];
 }
 
 interface TypedText {
@@ -11,46 +20,12 @@ interface TypedText {
   rest: string;
 }
 
-const LEGAL_FORMS: readonly string[] = [
-  "a/s",
-  "ab",
-  "ag",
-  "bv",
-  "co",
-  "coltd",
-  "corp",
-  "corporation",
-  "gmbh",
-  "gmbh&cokg",
-  "inc",
-  "incorporated",
-  "limited",
-  "llc",
-  "llp",
-  "ltd",
-  "nv",
-  "oy",
-  "oyj",
-  "plc",
-  "pteltd",
-  "ptyltd",
-  "sa",
-  "sarl",
-  "sas",
-  "srl",
-];
-
-function withoutDots(part: string): string {
-  return part.replace(/[\s.]/g, "").toLowerCase();
+function withinWords(text: string, { MAX_WORDS }: Readonly<ValueLimits>): string {
+  return MAX_WORDS === undefined ? text : text.slice(0, searchWordStarts(text)[MAX_WORDS]);
 }
 
-function isLegalForm(part: string): boolean {
-  return LEGAL_FORMS.includes(withoutDots(part));
-}
-
-function mayBecomeLegalForm(part: string): boolean {
-  const typed = withoutDots(part);
-  return LEGAL_FORMS.some((form) => form.startsWith(typed));
+function isUsable(part: string, { MAX_WORDS }: Readonly<ValueLimits>): boolean {
+  return part !== "" && (MAX_WORDS === undefined || searchWordStarts(part).length > 0);
 }
 
 function startOfCompanyName(parts: readonly string[]): number {
@@ -63,10 +38,8 @@ function startOfCompanyName(parts: readonly string[]): number {
   return start === -1 ? last : start;
 }
 
-export function splitTypedText(
-  text: string,
-  { ITEM_MAX_LENGTH, hasCompanyNames = false }: Readonly<ValueLimits>,
-): TypedText {
+export function splitTypedText(text: string, limits: Readonly<ValueLimits>): TypedText {
+  const { ITEM_MAX_LENGTH, hasCompanyNames = false } = limits;
   const parts = text.split(",");
   const last = parts.length - 1;
   const start = hasCompanyNames ? startOfCompanyName(parts) : last;
@@ -74,18 +47,17 @@ export function splitTypedText(
 
   return {
     finished: parts.slice(0, start).join(","),
-    rest: start === last ? rest.slice(0, ITEM_MAX_LENGTH) : rest,
+    rest: start === last ? withinWords(rest.slice(0, ITEM_MAX_LENGTH), limits) : rest,
   };
 }
 
-function typedParts(
-  text: string,
-  { ITEM_MAX_LENGTH, hasCompanyNames = false }: Readonly<ValueLimits>,
-): string[] {
+function typedParts(text: string, limits: Readonly<ValueLimits>): string[] {
+  const { ITEM_MAX_LENGTH, hasCompanyNames = false } = limits;
   const parts: string[] = [];
 
   for (const typed of text.split(",")) {
-    const part = cleanUntrustedText(typed.replace(/\s+/g, " "), ITEM_MAX_LENGTH).trimEnd();
+    const cleaned = cleanUntrustedText(typed.replace(/\s+/g, " "), ITEM_MAX_LENGTH);
+    const part = withinWords(cleaned, limits).trimEnd();
     const name = parts.at(-1);
 
     if (hasCompanyNames && name !== undefined && isLegalForm(part)) {
@@ -99,22 +71,56 @@ function typedParts(
   return parts;
 }
 
+export function limitNotice(maxItems: number): string {
+  return `${String(maxItems)} is the most you can add. Remove one to add another.`;
+}
+
+export function addTypedValues(
+  values: readonly string[],
+  text: string,
+  limits: Readonly<ValueLimits>,
+): TypedAddition {
+  const known = new Set(values.map((value) => value.toLowerCase()));
+  const added: string[] = [];
+  const left: string[] = [];
+  let notice: string | null = null;
+  let repeat: string | null = null;
+
+  for (const part of typedParts(text, limits)) {
+    const key = part.toLowerCase();
+
+    if (!isUsable(part, limits)) {
+      left.push(part);
+      notice ??= "Use letters or numbers.";
+    } else if (known.has(key)) {
+      repeat ??= `You already have "${part}".`;
+    } else if (values.length + added.length >= limits.MAX_ITEMS) {
+      left.push(part);
+      notice = limitNotice(limits.MAX_ITEMS);
+    } else {
+      known.add(key);
+      added.push(part);
+    }
+  }
+
+  return {
+    added,
+    notice: notice ?? (added.length === 0 ? repeat : null),
+    rest: left.join(", "),
+    values: [...values, ...added],
+  };
+}
+
 export function withTypedValues(
   values: readonly string[],
   text: string,
   limits: Readonly<ValueLimits>,
 ): string[] {
-  const known = new Set(values.map((value) => value.toLowerCase()));
-  const added = [...values];
+  return addTypedValues(values, text, limits).values;
+}
 
-  for (const value of typedParts(text, limits)) {
-    const key = value.toLowerCase();
-
-    if (!known.has(key) && added.length < limits.MAX_ITEMS) {
-      known.add(key);
-      added.push(value);
-    }
-  }
-
-  return added;
+export function typedTextNotice(text: string, { MAX_WORDS }: Readonly<ValueLimits>): string | null {
+  return MAX_WORDS !== undefined && searchWordStarts(text).length > MAX_WORDS
+    ? `Use up to ${String(MAX_WORDS)} words.`
+    : null;
 }

@@ -7,7 +7,7 @@ interface TargetTitlesFieldProps {
 }
 
 export function TargetTitlesField({ targeting }: Readonly<TargetTitlesFieldProps>) {
-  const { change, setTyped, typed, values } = targeting;
+  const { change, problemOf, setTyped, typed, values } = targeting;
 
   return (
     <ChipField
@@ -18,6 +18,7 @@ export function TargetTitlesField({ targeting }: Readonly<TargetTitlesFieldProps
       onChange={(targetTitles) => change({ targetTitles })}
       onTextChange={(text) => setTyped("targetTitles", text)}
       placeholder="Add a job title"
+      problem={problemOf("targetTitles")}
       text={typed.targetTitles ?? ""}
       values={values.targetTitles}
     />

@@ -5,30 +5,46 @@ import {
   EMPTY_TARGETING_DRAFT,
   storedTargeting,
   targetingChanges,
+  targetingFields,
+  typedProblem,
+  withoutFields,
   withoutSaved,
   type TargetingDraft,
 } from "../../src/lib/targeting-draft";
 import { productFixture } from "../support/product-fixture";
 
+const GLOBEX = {
+  domain: "globex.example",
+  linkedinUrl: null,
+  name: "Globex",
+  xHandle: null,
+};
 const PRODUCT = productFixture({
+  competitors: [GLOBEX],
   exclusions: ["Students"],
+  keywords: ["new logo"],
   targetCompanySizes: ["1-10"],
   targetCompanyTypes: ["Startup"],
   targetIndustries: ["Design"],
   targetLocations: ["Ireland"],
   targetTitles: ["Owner"],
+  trackedEvents: ["funding"],
+  website: "https://fernstudio.example",
 });
 const STORED = storedTargeting(PRODUCT);
 
 describe("storedTargeting", () => {
   it("is empty without a product", () => {
     expect(storedTargeting(null)).toEqual({
+      competitors: [],
       exclusions: [],
+      keywords: [],
       targetCompanySizes: [],
       targetCompanyTypes: [],
       targetIndustries: [],
       targetLocations: [],
       targetTitles: [],
+      trackedEvents: [],
     });
   });
 
@@ -68,8 +84,8 @@ describe("targetingChanges", () => {
       values: { targetTitles: ["Owner"] },
     };
 
-    expect(targetingChanges(STORED, EMPTY_TARGETING_DRAFT, ["targetTitles"])).toBeNull();
-    expect(targetingChanges(STORED, changedBack, ["targetTitles", "exclusions"])).toBeNull();
+    expect(targetingChanges(PRODUCT, EMPTY_TARGETING_DRAFT, ["targetTitles"])).toBeNull();
+    expect(targetingChanges(PRODUCT, changedBack, ["targetTitles", "exclusions"])).toBeNull();
   });
 
   it("saves only what changed among the asked fields", () => {
@@ -83,10 +99,10 @@ describe("targetingChanges", () => {
       },
     };
 
-    expect(targetingChanges(STORED, draft, ["targetIndustries", "targetLocations"])).toEqual({
+    expect(targetingChanges(PRODUCT, draft, ["targetIndustries", "targetLocations"])).toEqual({
       targetIndustries: ["Legal"],
     });
-    expect(targetingChanges(STORED, draft, ["exclusions"])).toEqual({ exclusions: [] });
+    expect(targetingChanges(PRODUCT, draft, ["exclusions"])).toEqual({ exclusions: [] });
   });
 
   it("takes along what was typed but not added yet", () => {
@@ -95,11 +111,97 @@ describe("targetingChanges", () => {
       values: { targetTitles: ["Owner", "Baker"] },
     };
 
-    expect(targetingChanges(STORED, draft, ["targetTitles"])).toEqual({
+    expect(targetingChanges(PRODUCT, draft, ["targetTitles"])).toEqual({
       targetTitles: ["Owner", "Baker", "Chef"],
     });
-    expect(targetingChanges(STORED, draft, ["exclusions"])).toEqual({
+    expect(targetingChanges(PRODUCT, draft, ["exclusions"])).toEqual({
       exclusions: ["Students", "Acme, Inc.", "Agencies"],
+    });
+  });
+});
+
+describe("targetingChanges of the signals, keywords and competitors", () => {
+  it("saves a field that is always saved, also when nothing was changed", () => {
+    expect(
+      targetingChanges(PRODUCT, EMPTY_TARGETING_DRAFT, ["trackedEvents"], ["trackedEvents"]),
+    ).toEqual({ trackedEvents: ["funding"] });
+    expect(targetingChanges(PRODUCT, EMPTY_TARGETING_DRAFT, ["trackedEvents"])).toBeNull();
+  });
+
+  it("takes along a typed keyword and a typed competitor", () => {
+    const draft: TargetingDraft = {
+      typed: { competitors: "Initech, Inc.", keywords: "logo for a cafe" },
+      values: {},
+    };
+
+    expect(targetingChanges(PRODUCT, draft, ["competitors", "keywords"])).toEqual({
+      competitors: [
+        GLOBEX,
+        { domain: null, linkedinUrl: null, name: "Initech, Inc.", xHandle: null },
+      ],
+      keywords: ["new logo", "logo for a cafe"],
+    });
+  });
+});
+
+describe("typedProblem", () => {
+  const TEN = Array.from({ length: 10 }, (_, index) => `keyword ${String(index)}`);
+  const FULL = "10 is the most you can add. Remove one to add another.";
+
+  it.each([
+    ["globex.example", 'You already have "Globex".'],
+    ["fernstudio.example", "That's your own company."],
+    ["someone@globex.example", expect.stringContaining("the company's own website")],
+  ])("names why the typed competitor %s cannot be added", (competitors, text) => {
+    const draft: TargetingDraft = { typed: { competitors }, values: {} };
+
+    expect(typedProblem(PRODUCT, draft, ["keywords", "competitors"])).toEqual({
+      field: "competitors",
+      text,
+    });
+  });
+
+  it.each(["", "  ", "Initech"])('lets the typed competitor "%s" through', (competitors) => {
+    const draft: TargetingDraft = { typed: { competitors }, values: {} };
+
+    expect(typedProblem(PRODUCT, draft, ["competitors"])).toBeNull();
+  });
+
+  it("names the first field with text that cannot be added, of the fields to save", () => {
+    const draft: TargetingDraft = {
+      typed: { competitors: "globex.example", keywords: "logo", targetTitles: "Chef" },
+      values: { keywords: TEN },
+    };
+
+    expect(typedProblem(PRODUCT, draft, targetingFields)).toEqual({
+      field: "keywords",
+      text: FULL,
+    });
+    expect(typedProblem(PRODUCT, draft, ["targetTitles", "trackedEvents"])).toBeNull();
+    expect(typedProblem(null, { typed: { keywords: "?!" }, values: {} }, ["keywords"])).toEqual({
+      field: "keywords",
+      text: "Use letters or numbers.",
+    });
+  });
+
+  it("lets a typed value through that is already in the list", () => {
+    const draft: TargetingDraft = { typed: { keywords: "Keyword 3" }, values: { keywords: TEN } };
+
+    expect(typedProblem(PRODUCT, draft, ["keywords"])).toBeNull();
+    expect(targetingChanges(PRODUCT, draft, ["keywords"])).toEqual({ keywords: TEN });
+  });
+});
+
+describe("withoutFields", () => {
+  it("forgets everything about the given fields and nothing else", () => {
+    const draft: TargetingDraft = {
+      typed: { keywords: "cafe", targetTitles: "Chef" },
+      values: { exclusions: ["Agencies"], keywords: ["bakery"] },
+    };
+
+    expect(withoutFields(draft, ["keywords"])).toEqual({
+      typed: { targetTitles: "Chef" },
+      values: { exclusions: ["Agencies"] },
     });
   });
 });

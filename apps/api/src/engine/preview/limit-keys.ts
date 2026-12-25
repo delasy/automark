@@ -1,3 +1,4 @@
+import { directoryHosts } from "@huglead/shared/constants";
 import { hostWithoutWww } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
 
@@ -12,13 +13,6 @@ const MAPPED_IPV4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
 const IP_HOST = /^(?:\[.*\]|[\d.]+)$/;
 const GMAIL_DOMAINS: ReadonlySet<string> = new Set(["gmail.com", "googlemail.com"]);
 const SECOND_LEVEL = /^(?:ac|co|com|edu|gob|gov|gouv|ltd|me|ne|net|nom|or|org|plc)\.[a-z]{2}$/;
-const DIRECTORY_HOSTS: ReadonlySet<string> = new Set([
-  "apps.apple.com",
-  "chromewebstore.google.com",
-  "github.com",
-  "gitlab.com",
-  "play.google.com",
-]);
 const SHARED_HOSTS: ReadonlySet<string> = new Set([
   "blogspot.com",
   "bubbleapps.io",
@@ -71,7 +65,7 @@ export function personKeys({ email, id }: { email: string; id: string }): Person
 export function websiteKey(website: string): string | null {
   const host = hostWithoutWww(new URL(website)).replace(/\.$/, "");
 
-  if (DIRECTORY_HOSTS.has(host)) {
+  if (directoryHosts.has(host)) {
     return null;
   }
 

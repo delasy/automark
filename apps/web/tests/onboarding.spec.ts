@@ -1,4 +1,11 @@
-import { e2e, errors, httpStatus, routes, time } from "@huglead/shared/constants";
+import {
+  defaultTrackedEvents,
+  e2e,
+  errors,
+  httpStatus,
+  routes,
+  time,
+} from "@huglead/shared/constants";
 import {
   BillingResponseSchema,
   OrganizationListResponseSchema,
@@ -22,6 +29,8 @@ import { latestEmailLink } from "./support/mail-outbox";
 import {
   chooseGoals,
   companiesHeading,
+  competitorsHeading,
+  confirmReview,
   continueFromTitles,
   continueOnboarding,
   describeCompany,
@@ -29,6 +38,7 @@ import {
   fillInCustomerYourself,
   goalsHeading,
   openTitlesYourself,
+  reviewHeading,
   startWithoutWebsite,
   titlesHeading,
   TYPED_COMPANY,
@@ -393,6 +403,120 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         campaignGoal: "meetings",
         name: "Edited product",
         tone: "direct",
+      });
+    });
+  });
+
+  test("goes from the goals to the payment with Continue alone, and changes the choices on the way back", async () => {
+    await page.goto(routes.onboarding);
+    await expect(websiteHeading(page)).toBeVisible();
+    const organization = await onlyOrganization(founder.apiRequest);
+    const productPath = `/api/organizations/${organization.id}/product`;
+    const idea = "send a polite reminder";
+    await saveAddressViaApi(founder.apiRequest, organization.id);
+    await seedProductViaApi(founder.apiRequest, organization.id, "analyzed");
+
+    await page.route(`**${productPath}/customer`, async (route) => {
+      await seedProductViaApi(founder.apiRequest, organization.id, "targeted");
+      const product = await productOf(founder.apiRequest, organization.id);
+      await route.fulfill({
+        headers: CORS_HEADERS,
+        json: { data: { product, status: "started" }, success: true },
+      });
+    });
+    await page.route(`**${productPath}/keyword-suggestions`, async (route) => {
+      const product = await productOf(founder.apiRequest, organization.id);
+      const keywordSuggestions = [...(product?.keywordSuggestions ?? []), idea];
+      await route.fulfill({
+        headers: CORS_HEADERS,
+        json: {
+          data: { added: 1, product: { ...product, keywordSuggestions }, status: "found" },
+          success: true,
+        },
+      });
+    });
+
+    await test.step("choose the goals, and get to the payment without typing", async () => {
+      await page.reload();
+      await continueOnboarding(page);
+      await expect(page.getByLabel("Company name", { exact: true })).toHaveValue("Seeded product");
+      await continueOnboarding(page);
+      await chooseGoals(page);
+      await expect(removeButton(page, "Studio owner")).toBeVisible();
+      await continueFromTitles(page);
+      await expect(paymentHeading(page)).toBeVisible();
+      await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
+        competitors: [{ name: "Seeded rival" }],
+        keywords: ["clients pay late", "unpaid invoices"],
+        targetTitles: ["Studio owner", "Creative director"],
+        trackedEvents: defaultTrackedEvents,
+      });
+    });
+
+    await test.step("go back, and add competitors although the search doesn't work", async () => {
+      const searches: (string | null)[] = [];
+      await page.route(`**/api/organizations/${organization.id}/companies?*`, async (route) => {
+        searches.push(new URL(route.request().url()).searchParams.get("query"));
+        await route.fulfill(
+          searches.length === 1
+            ? {
+                headers: CORS_HEADERS,
+                json: { data: { reason: "limit_reached", status: "refused" }, success: true },
+              }
+            : {
+                headers: CORS_HEADERS,
+                json: { error: errors.TOO_MANY_REQUESTS, success: false },
+                status: httpStatus.TOO_MANY_REQUESTS,
+              },
+        );
+      });
+
+      for (const heading of [addressHeading(page), reviewHeading(page), competitorsHeading(page)]) {
+        await page.getByRole("button", { name: "Back", exact: true }).click();
+        await expect(heading).toBeVisible();
+      }
+
+      const field = page.getByRole("combobox", { name: "Company name, website or LinkedIn page" });
+      await field.fill("Initech, Inc.");
+      await expect(page.getByRole("status").filter({ hasText: "search limit" })).toBeAttached();
+      await page.getByRole("option", { name: 'Add "Initech, Inc."', exact: true }).click();
+      await field.fill("Hooli Print");
+      await expect(page.getByRole("status").filter({ hasText: "isn't working" })).toBeAttached();
+      await field.press("Enter");
+      await field.fill("https://www.globex.example/about");
+      await field.press("Enter");
+      await field.fill("linkedin.com/company/vandelay-imports/");
+      await field.press("Enter");
+      await expect(removeButton(page, "vandelay imports")).toBeVisible();
+      await continueOnboarding(page);
+      await expect(reviewHeading(page)).toBeVisible();
+      expect(searches).toEqual(["initech, inc.", "hooli print"]);
+    });
+
+    await test.step("reload, change two rows of the review, and get back to the payment", async () => {
+      await page.reload();
+      await page.getByRole("button", { name: /^Competitors/u }).click();
+      await removeButton(page, "Seeded rival").click();
+      await page.getByRole("button", { name: /^Keywords/u }).click();
+      await page.getByRole("button", { name: "Suggest more", exact: true }).click();
+      await page.getByRole("button", { name: `Add ${idea}`, exact: true }).click();
+      await confirmReview(page);
+      await expect(paymentHeading(page)).toBeVisible();
+
+      const competitor = { domain: null, linkedinUrl: null, xHandle: null };
+      await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
+        competitors: [
+          { ...competitor, name: "Initech, Inc." },
+          { ...competitor, name: "Hooli Print" },
+          { ...competitor, domain: "globex.example", name: "globex.example" },
+          {
+            ...competitor,
+            linkedinUrl: "https://linkedin.com/company/vandelay-imports",
+            name: "vandelay imports",
+          },
+        ],
+        keywords: ["clients pay late", "unpaid invoices", idea],
+        targetTitles: ["Studio owner", "Creative director"],
       });
     });
   });

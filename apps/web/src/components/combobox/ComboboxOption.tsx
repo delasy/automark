@@ -37,7 +37,7 @@ export function ComboboxOption({
         )}
         id={id}
         onClick={onSelect}
-        onMouseEnter={onHighlight}
+        onMouseMove={onHighlight}
         role="option"
         tabIndex={-1}
         type="button"

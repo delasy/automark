@@ -2,6 +2,8 @@ import type { LeadStatus } from "@huglead/storage-values";
 
 export const queryKeys = {
   billing: (organizationId: string) => ["organizations", organizationId, "billing"] as const,
+  companySearch: (organizationId: string, query: string) =>
+    ["organizations", organizationId, "companies", query] as const,
   connectedAccounts: () => ["account", "connected-accounts"] as const,
   invitePreview: (token: string) => ["invites", token, "preview"] as const,
   lead: (organizationId: string, leadId: string) =>

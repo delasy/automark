@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  companyAddress,
   linkedinCompanyUrl,
   linkedinProfileUrl,
   publicHostName,
@@ -79,5 +80,88 @@ describe("publicHostName", () => {
     ["", null],
   ])("reads the host name %j", (text, expected) => {
     expect(publicHostName(text)).toBe(expected);
+  });
+});
+
+describe("companyAddress", () => {
+  it.each([
+    "linkedin.com/company/acme",
+    "https://www.linkedin.com/company/Acme/about/?trk=1",
+    " https://de.linkedin.com/company/acme/ ",
+  ])("knows the LinkedIn page of a company in %j", (text) => {
+    expect(companyAddress(text)).toEqual({ linkedinUrl: ACME, type: "linkedin" });
+  });
+
+  it.each([
+    ["rival.example", "rival.example"],
+    [" https://www.Rival.example/pricing?plan=pro#faq ", "rival.example"],
+    ["www.rival.example/blog", "rival.example"],
+    ["http://app.rival.example:8080", "app.rival.example"],
+    ["https://m\u00fcller.example", "xn--mller-kva.example"],
+    ["linkedin.com", "linkedin.com"],
+    ["https://x.com/", "x.com"],
+    ["facebook.com", "facebook.com"],
+    ["https://www.g2.com/?utm_source=mail", "g2.com"],
+    ["https://github.com/", "github.com"],
+    ["notfacebook.com/rival", "notfacebook.com"],
+    ["facebook.com.rival.example/about", "facebook.com.rival.example"],
+  ])("knows the website in %j", (text, domain) => {
+    expect(companyAddress(text)).toEqual({ domain, type: "website" });
+  });
+
+  it.each([
+    "https://www.linkedin.com/in/ada-lovelace",
+    "linkedin.com/feed",
+    "https://x.com/acme",
+    "https://localhost:3000",
+    "http://",
+    "https://203.0.113.10/acme",
+    "https://two words.example",
+    "robin@rival.example",
+  ])("knows that %j is an address of no company", (text) => {
+    expect(companyAddress(text)).toEqual({ type: "unusable" });
+  });
+
+  it.each([
+    "https://www.facebook.com/rival",
+    "m.facebook.com/rival",
+    "instagram.com/rival",
+    "https://www.youtube.com/@rival",
+    "tiktok.com/@rival",
+    "https://www.crunchbase.com/organization/rival",
+    "https://www.g2.com/products/rival/reviews",
+    "capterra.com/p/1/Rival/",
+    "https://uk.trustpilot.com/review/rival.example",
+    "producthunt.com/products/rival",
+    "github.com/rival",
+    "https://www.glassdoor.com/Overview/rival.htm",
+    "https://en.wikipedia.org/wiki/Rival",
+    "https://apps.apple.com/app/rival/id1",
+    "https://play.google.com/store/apps/details?id=example.rival",
+  ])("does not take the page %j for the website of a company", (text) => {
+    expect(companyAddress(text)).toEqual({ type: "unusable" });
+  });
+
+  it.each(["", "Acme", "Acme, Inc.", "Acme Inc.", "AT&T", "Rival.example Ltd", "24/7 Repairs"])(
+    "leaves the name %j alone",
+    (text) => {
+      expect(companyAddress(text)).toBeNull();
+    },
+  );
+
+  it("reads the same website however it is written, in a form that can be saved", () => {
+    fc.assert(
+      fc.property(
+        fc.domain().filter((domain) => companyAddress(domain) !== null),
+        fc.constantFrom("", "https://", "http://", "www.", "HTTPS://WWW."),
+        fc.constantFrom("", "/", "/pricing", "/a/b?c=d#e"),
+        (domain, start, end) => {
+          const address = companyAddress(`${start}${domain}${end}`);
+
+          expect(address).toEqual({ domain, type: "website" });
+          expect(publicHostName(domain)).toBe(domain);
+        },
+      ),
+    );
   });
 });

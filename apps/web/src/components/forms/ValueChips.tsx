@@ -2,7 +2,8 @@
 
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ButtonIcon, cn } from "@huglead/ui";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useRemovableItems } from "../../hooks/useRemovableItems";
 
 interface ValueChipsProps {
   after?: ReactNode;
@@ -19,22 +20,7 @@ export function ValueChips({
   onRemove,
   values,
 }: Readonly<ValueChipsProps>) {
-  const listRef = useRef<HTMLUListElement>(null);
-
-  const handleRemove = (index: number) => {
-    if (index === values.length - 1) {
-      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-remove]");
-      const previous = buttons?.[index - 1];
-
-      if (previous === undefined) {
-        onLastRemoved();
-      } else {
-        previous.focus();
-      }
-    }
-
-    onRemove(index);
-  };
+  const { listRef, remove } = useRemovableItems({ count: values.length, onLastRemoved, onRemove });
 
   return (
     <ul className="flex flex-wrap gap-2" ref={listRef}>
@@ -52,7 +38,7 @@ export function ValueChips({
             aria-label={`Remove ${value}`}
             className="text-accent-ink"
             data-remove=""
-            onClick={() => handleRemove(index)}
+            onClick={() => remove(index)}
             size="2xs"
           >
             <XMarkIcon className="size-3.5" strokeWidth={2} />

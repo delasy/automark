@@ -1,17 +1,19 @@
 "use client";
 
-import { Button, cn, Input, Text } from "@huglead/ui";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Button, Input, Text } from "@huglead/ui";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useAfterPress } from "../../hooks/useAfterPress";
-import { useKeepFocus } from "../../hooks/useKeepFocus";
-import { splitTypedText, withTypedValues, type ValueLimits } from "../../lib/typed-values";
+import { useFocusOnProblem } from "../../hooks/useFocusOnProblem";
+import { useKeepFocusWhenFull } from "../../hooks/useKeepFocusWhenFull";
+import {
+  addTypedValues,
+  splitTypedText,
+  typedTextNotice,
+  type ValueLimits,
+} from "../../lib/typed-values";
+import { FieldStatus, type FieldNotice, type FieldProblem } from "./FieldStatus";
 import { LabeledGroup } from "./LabeledGroup";
 import { ValueChips } from "./ValueChips";
-
-interface ChipFieldNotice {
-  isShown: boolean;
-  text: string;
-}
 
 interface ChipFieldProps {
   emptyText?: string;
@@ -21,6 +23,7 @@ interface ChipFieldProps {
   onChange: (values: string[]) => void;
   onTextChange: (text: string) => void;
   placeholder: string;
+  problem: FieldProblem | null;
   text: string;
   values: readonly string[];
 }
@@ -33,43 +36,47 @@ export function ChipField({
   onChange,
   onTextChange,
   placeholder,
+  problem,
   text,
   values,
 }: Readonly<ChipFieldProps>) {
-  const fullNoteId = useId();
+  const limitId = useId();
+  const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [notice, setNotice] = useState<ChipFieldNotice | null>(null);
-  const { keepFocus, ref: groupRef } = useKeepFocus<HTMLDivElement>();
+  const [notice, setNotice] = useState<FieldNotice | null>(null);
   const isFull = values.length >= limits.MAX_ITEMS;
-  const wasFull = useRef(isFull);
+  const isClosed = isFull && text === "";
+  const groupRef = useKeepFocusWhenFull<HTMLDivElement>(isFull, isClosed);
 
-  useEffect(() => {
-    if (isFull && !wasFull.current) {
-      keepFocus();
+  useFocusOnProblem(inputRef, problem);
+
+  const explain = (reason: string | null) => {
+    setNotice(reason === null ? null : { isShown: true, text: reason });
+  };
+
+  const add = (typed: string, following: string) => {
+    const addition = addTypedValues(values, typed, limits);
+    const kept = [addition.rest, following].filter(Boolean).join(", ");
+
+    if (addition.added.length > 0) {
+      onChange(addition.values);
+      setNotice({ isShown: false, text: `Added ${addition.added.join(", ")}` });
     }
 
-    wasFull.current = isFull;
-  });
-
-  const add = (typed: string, rest: string) => {
-    const next = withTypedValues(values, typed, limits);
-    const added = next.slice(values.length);
-
-    if (added.length > 0) {
-      onChange(next);
-      setNotice({ isShown: false, text: `Added ${added.join(", ")}` });
-    } else if (typed.trim() !== "") {
-      setNotice({ isShown: true, text: `You already have "${typed.trim()}".` });
+    if (addition.notice !== null) {
+      explain(addition.notice);
     }
 
-    onTextChange(rest);
+    if (kept !== text) {
+      onTextChange(kept);
+    }
   };
 
   const handleText = (typed: string) => {
     const { finished, rest } = splitTypedText(typed, limits);
 
     if (finished === "") {
-      setNotice(null);
+      explain(typedTextNotice(typed, limits));
       onTextChange(rest);
     } else {
       add(finished, rest);
@@ -97,7 +104,7 @@ export function ChipField({
   return (
     <LabeledGroup
       className="gap-3"
-      describedBy={isFull ? fullNoteId : undefined}
+      describedBy={isFull ? limitId : undefined}
       label={label}
       ref={groupRef}
     >
@@ -113,13 +120,11 @@ export function ChipField({
         />
       )}
 
-      {isFull ? (
-        <Text className="text-dense/4.5 text-fg-muted" id={fullNoteId}>
-          {limits.MAX_ITEMS} is the most you can add. Remove one to add another.
-        </Text>
-      ) : (
+      {isClosed ? null : (
         <div className="flex gap-2">
           <Input
+            aria-describedby={problem === null ? undefined : statusId}
+            aria-invalid={problem !== null}
             aria-label={`Add ${itemName}`}
             autoComplete="off"
             enterKeyHint="done"
@@ -146,14 +151,14 @@ export function ChipField({
         </div>
       )}
 
-      <Text
-        className={cn(
-          notice?.isShown === true ? "-mt-1 text-dense/4.5 wrap-anywhere text-fg-muted" : "sr-only",
-        )}
-        role="status"
-      >
-        {notice?.text}
-      </Text>
+      <FieldStatus
+        id={statusId}
+        isFull={isFull}
+        limitId={limitId}
+        maxItems={limits.MAX_ITEMS}
+        notice={notice}
+        problem={problem}
+      />
     </LabeledGroup>
   );
 }
