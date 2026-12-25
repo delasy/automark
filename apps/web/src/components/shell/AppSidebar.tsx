@@ -1,13 +1,10 @@
 "use client";
 
 import type { ChangelogCard } from "@huglead/shared/changelog";
-import { routes } from "@huglead/shared/constants";
 import type { OrganizationDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
 import type { Ref } from "react";
-import { useCanSwitchOrganizations } from "../../hooks/useOrganizations";
 import { SidebarAccount } from "./SidebarAccount";
-import { SidebarBrand } from "./SidebarBrand";
 import { SidebarNav } from "./SidebarNav";
 import { SidebarOrganizationSwitcher } from "./SidebarOrganizationSwitcher";
 import { SidebarUpdateCards } from "./SidebarUpdateCards";
@@ -32,7 +29,6 @@ export function AppSidebar({
   ref,
   updateCards,
 }: Readonly<AppSidebarProps>) {
-  const canSwitchOrganizations = useCanSwitchOrganizations();
   const popover = useSidebarPopover(mobileOpen, onNavigate);
 
   return (
@@ -73,24 +69,17 @@ export function AppSidebar({
         role={mobileOpen ? "dialog" : undefined}
         tabIndex={-1}
       >
-        {canSwitchOrganizations ? (
-          <SidebarOrganizationSwitcher
-            activeOrganization={activeOrganization}
-            collapsed={false}
-            onNavigate={popover.handleNavigate}
-            onOpenChange={popover.handleOrganizationOpenChange}
-            open={popover.organizationOpen}
-          />
-        ) : (
-          <SidebarBrand
-            href={routes.organizationHome(activeOrganization.slug)}
-            onNavigate={popover.handleNavigate}
-          />
-        )}
+        <SidebarOrganizationSwitcher
+          activeOrganization={activeOrganization}
+          collapsed={false}
+          onNavigate={popover.handleNavigate}
+          onOpenChange={popover.handleOrganizationOpenChange}
+          open={popover.organizationOpen}
+        />
 
         <div
           className="mt-3.5 flex min-h-0 flex-1 flex-col gap-2"
-          inert={mobileOpen && canSwitchOrganizations && popover.organizationOpen}
+          inert={mobileOpen && popover.organizationOpen}
         >
           <div className="-mx-1 -mb-1 min-h-0 scrollbar-subtle flex-1 overflow-y-auto overscroll-contain px-1 pb-1">
             <SidebarNav

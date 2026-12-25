@@ -2,7 +2,7 @@
 
 import { ActionHint, ButtonIcon, cn, Heading, SidebarIcon } from "@huglead/ui";
 import type { ReactNode } from "react";
-import { ReactivateOrganizationBanner } from "../organizations/ReactivateOrganizationBanner";
+import { OrganizationAccessBanner } from "../organizations/OrganizationAccessBanner";
 import { CAPPED_PAGE_CLASS } from "./app-page.constant";
 import { useAppFrame } from "./AppFrameContext";
 import { APP_SIDEBAR_ID } from "./AppSidebar";
@@ -50,7 +50,7 @@ export function AppPage({ action, capped = false, children, title }: Readonly<Ap
       </header>
 
       <div className="flex flex-col gap-3.5 pt-1 lg:pt-0">
-        <ReactivateOrganizationBanner />
+        <OrganizationAccessBanner />
         <div className="flex flex-col">{children}</div>
       </div>
     </div>
