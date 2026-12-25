@@ -19,6 +19,7 @@ export function LeadListPanel({ children, dimmed = false }: Readonly<LeadListPan
         <span className="text-right">Score</span>
         <span>Status</span>
         <span>Found</span>
+        <span />
       </div>
       <ul aria-label="Leads" className={LEAD_LIST_CLASS}>
         {children}

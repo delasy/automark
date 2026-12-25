@@ -6,6 +6,7 @@ import {
   type MessageChannel,
   MessageChannel as messageChannels,
   type Product,
+  type RejectionCode,
   repositories,
   type Signal,
   type SignalGradeWithSignal,
@@ -24,7 +25,7 @@ import { HTTPException } from "hono/http-exception";
 import { companiesOf, knownCompanyOf } from "../engine/enrichment/company.js";
 import { messagesOf, profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
 import { leadsFound } from "../engine/leads-found.js";
-import { recordOutcome } from "../engine/outcomes.js";
+import { recordOutcome, rejectLead, undoOutcome } from "../engine/outcomes.js";
 import { needsDescription } from "../engine/profile/build-stalled.js";
 import { areFirstSearchesRunning } from "../engine/profile/searches.js";
 import { cleanUntrustedField, cleanUntrustedText } from "../engine/untrusted-text.js";
@@ -77,6 +78,7 @@ function toLeadHead(
     role: cleanUntrustedField(person?.role ?? topSignal?.authorHeadline),
     company: cleanUntrustedField(known.name ?? company?.name ?? known.domain),
     whyNow: whyNowOf(lead, grades),
+    rejectionCode: lead.rejectionCode,
   };
 }
 
@@ -195,14 +197,26 @@ export class LeadService {
       return lead;
     }
 
-    await recordOutcome(organizationId, {
-      channel,
-      leadId,
-      note: undefined,
-      outcome: "contacted",
-      sentText: undefined,
-    });
+    await recordOutcome(organizationId, { channel, leadId, outcome: "contacted" });
+    return this.find(organizationId, leadId);
+  }
 
+  public async reject(
+    organizationId: string,
+    leadId: string,
+    reason: RejectionCode | null,
+  ): Promise<LeadDetailsDto> {
+    await rejectLead(organizationId, leadId, reason);
+    return this.find(organizationId, leadId);
+  }
+
+  public async undoRejection(organizationId: string, leadId: string): Promise<LeadDetailsDto> {
+    await undoOutcome(organizationId, leadId, "rejected");
+    return this.find(organizationId, leadId);
+  }
+
+  public async undoSent(organizationId: string, leadId: string): Promise<LeadDetailsDto> {
+    await undoOutcome(organizationId, leadId, "contacted");
     return this.find(organizationId, leadId);
   }
 

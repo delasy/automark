@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ProductQueryRepository } from "../../src/repositories/product-query.repository.js";
 import {
+  seedLead,
   seedOrganization,
   seedProduct,
   seedQuery,
@@ -303,6 +304,117 @@ describe("dead searches on D1", () => {
 
     const dropped = await d1.client.productQuery.findMany({ where: { droppedAt: NOW } });
     expect(dropped.map(({ queryId }) => queryId)).toEqual(["q_dead"]);
+  });
+});
+
+describe("searches with only rejected leads on D1", () => {
+  const REJECTED = { status: "rejected", statusChangedAt: daysAgo(1) } as const;
+  const LIMIT = { limit: 50, minRejected: 2 };
+
+  interface FoundLead extends Partial<Prisma.LeadUncheckedCreateInput> {
+    wasWrittenTo?: true;
+  }
+
+  async function seedFound(
+    id: string,
+    leads: readonly FoundLead[],
+    { grade, ...search }: CustomerSearch = {},
+  ): Promise<void> {
+    await seedCustomerSearch(id, {
+      ...search,
+      subscription: { leadCount: leads.length, ...search.subscription },
+    });
+
+    for (const [index, { wasWrittenTo, ...lead }] of leads.entries()) {
+      const owner = { productId: id, organizationId: `t_${id}` };
+      const { id: signalId } = await seedSignal(d1.client, `${id}_${String(index)}`);
+      await d1.client.signalGrade.create({ data: { ...owner, queryId: id, signalId, ...grade } });
+      await seedLead(d1.client, signalId, owner, { topSignalId: signalId, ...lead });
+      await d1.client.leadEvent.create({
+        data: {
+          organizationId: owner.organizationId,
+          leadId: signalId,
+          type: wasWrittenTo ? "contacted" : "ready",
+        },
+      });
+    }
+  }
+
+  it("are those with enough of them since they were added, and none that was written to", async () => {
+    const rejected: Record<string, [FoundLead[], CustomerSearch?]> = {
+      enough: [[REJECTED, REJECTED]],
+      enough_and_undecided: [[REJECTED, REJECTED, { status: "ready" }]],
+      at_the_moment_it_was_added: [
+        [REJECTED, REJECTED],
+        { subscription: { subscribedAt: daysAgo(1) } },
+      ],
+    };
+    const others: Record<string, [FoundLead[], CustomerSearch?]> = {
+      too_few: [[REJECTED, { status: "new" }]],
+      one_written_to: [[REJECTED, REJECTED, { status: "contacted" }]],
+      one_rejected_after_writing: [[REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]],
+      one_rejected_when_writing: [[REJECTED, REJECTED, { ...REJECTED, sentChannel: "email" }]],
+      added_again: [[REJECTED, REJECTED], { subscription: { subscribedAt: daysAgo(1, 1) } }],
+      dropped: [[REJECTED, REJECTED], { subscription: { droppedAt: NOW } }],
+      lapsed: [[REJECTED, REJECTED], { hasLapsed: true }],
+      paused: [[REJECTED, REJECTED], { status: "paused" }],
+      rival: [[REJECTED, REJECTED], { query: RIVAL_PAGE }],
+      of_another_search: [[REJECTED, REJECTED], { grade: { queryId: "q_1" } }],
+    };
+
+    for (const [id, [leads, search]] of Object.entries({ ...rejected, ...others })) {
+      await seedFound(id, leads, search);
+    }
+
+    const found = await subscriptions().listProductIdsWithRejected(LIMIT);
+    expect(found.toSorted()).toEqual(Object.keys(rejected).toSorted());
+    await expect(
+      subscriptions().listProductIdsWithRejected({ ...LIMIT, limit: 2 }),
+    ).resolves.toHaveLength(2);
+    await expect(
+      subscriptions().listRejectedIds({ minRejected: 2, productId: "enough" }),
+    ).resolves.toEqual(["enough"]);
+    await expect(
+      subscriptions().listRejectedIds({ minRejected: 2, productId: "too_few" }),
+    ).resolves.toEqual([]);
+  });
+
+  it("are dropped only while that is still true, also when it was true before", async () => {
+    await seedFound("p_found", [REJECTED, REJECTED]);
+    const search = { minRejected: 2, productId: "p_found" };
+    const drop = async () =>
+      subscriptions().dropRejected({ ...search, now: NOW, queryIds: ["p_found"] });
+    const droppedAt = async () =>
+      (await subscriptions().listByProductId("p_found")).map((row) => row.droppedAt);
+    const change = async (data: Prisma.LeadUncheckedUpdateInput) =>
+      d1.client.lead.update({ where: { id: "p_found_0" }, data });
+    const isOnlyRejected = async () =>
+      subscriptions().hasOnlyRejected({ ...search, queryId: "p_found" });
+
+    await change({ status: "new" });
+    await drop();
+    await expect(droppedAt()).resolves.toEqual([null]);
+    await expect(isOnlyRejected()).resolves.toBe(false);
+
+    await change({ status: "rejected" });
+    await drop();
+    await expect(droppedAt()).resolves.toEqual([NOW]);
+    await expect(isOnlyRejected()).resolves.toBe(true);
+  });
+
+  it("are counted per search, for one organization", async () => {
+    await seedFound("p_one", [REJECTED, REJECTED, { ...REJECTED, wasWrittenTo: true }]);
+    await seedFound("p_two", [REJECTED]);
+    await seedFound("p_none", [{ status: "contacted" }]);
+    const countOf = async (id: string) =>
+      subscriptions().countRejected({ id, organizationId: `t_${id}` });
+
+    await expect(countOf("p_one")).resolves.toEqual(new Map([["p_one", 2]]));
+    await expect(countOf("p_two")).resolves.toEqual(new Map([["p_two", 1]]));
+    await expect(countOf("p_none")).resolves.toEqual(new Map());
+    await expect(
+      subscriptions().countRejected({ id: "p_one", organizationId: "t_p_two" }),
+    ).resolves.toEqual(new Map());
   });
 });
 

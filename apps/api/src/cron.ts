@@ -2,7 +2,11 @@ import { deleteOldSignals, finishRemovals } from "./engine/cleanup.js";
 import { enqueueDigests } from "./engine/digest.js";
 import { checkMonitors, dispatchDueQueries } from "./engine/dispatcher.js";
 import { finishPaidOnboardings } from "./engine/preview/resume-paid-work.js";
-import { replaceDeadSearches, restartClocks } from "./engine/replace-searches.js";
+import {
+  replaceDeadSearches,
+  replaceRejectedSearches,
+  restartClocks,
+} from "./engine/replace-searches.js";
 import { releaseOverdueGrades } from "./engine/signals.js";
 import { reportError, withErrorScope } from "./lib/error-reporting.js";
 import { deleteUnusedOauthClients } from "./lib/oauth-client-cleanup.js";
@@ -30,7 +34,10 @@ const cronJobs: Record<string, CronJob[]> = {
     },
     {
       name: "engine-replace-queries",
-      run: () => replaceDeadSearches(),
+      run: async () => {
+        await replaceDeadSearches();
+        await replaceRejectedSearches();
+      },
     },
     {
       name: "engine-paid-onboardings",

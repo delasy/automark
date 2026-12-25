@@ -51,6 +51,10 @@ export const LeadStatusSchema = z.enum([
 export type LeadStatus = z.infer<typeof LeadStatusSchema>;
 export const LeadStatus = LeadStatusSchema.enum;
 
+export const RejectionCodeSchema = z.enum(["wrong_role", "wrong_industry", "wrong_location"]);
+export type RejectionCode = z.infer<typeof RejectionCodeSchema>;
+export const RejectionCode = RejectionCodeSchema.enum;
+
 export const LeadEventTypeSchema = z.enum([
   "created",
   "ready",

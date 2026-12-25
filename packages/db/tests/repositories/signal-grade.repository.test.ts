@@ -291,6 +291,43 @@ describe("SignalGradeRepository on D1", () => {
     ]);
   });
 
+  it("lists the grades filtered for one reason, latest first, until they are weighed again", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_2");
+    await seedLinkedSignals(["s_1", "s_2", "s_3"]);
+    await grades().createPending(PENDING);
+    const filtered = { filterReason: "like_rejected", score: 60 };
+
+    await grades().complete(await gradeId("p_1", "s_1"), { ...filtered, gradedAt: NOW });
+    await grades().complete(await gradeId("p_1", "s_2"), { ...filtered, gradedAt: LATER });
+    await grades().complete(await gradeId("p_1", "s_3"), { filterReason: "own", gradedAt: NOW });
+    await grades().complete(await gradeId("p_2", "s_1"), { ...filtered, gradedAt: NOW });
+    const list = async (limit = 10) => {
+      const wanted = { filterReason: "like_rejected", limit, productId: "p_1" };
+      return (await grades().listByFilterReason(wanted)).map(({ signal }) => signal.id);
+    };
+
+    await expect(list()).resolves.toEqual(["s_2", "s_1"]);
+    await expect(list(1)).resolves.toEqual(["s_2"]);
+
+    const id = await gradeId("p_1", "s_2");
+    await grades().reweigh(id, { filterReason: null, score: 80 });
+
+    await expect(list()).resolves.toEqual(["s_1"]);
+    await expect(d1.client.signalGrade.findUniqueOrThrow({ where: { id } })).resolves.toMatchObject(
+      { filterReason: null, gradedAt: LATER, score: 80 },
+    );
+  });
+
+  it("names the search that found a signal for a product", async () => {
+    await subscribe("p_1", "t_1");
+    await seedLinkedSignals(["s_1"]);
+    await grades().createPending(PENDING);
+
+    await expect(grades().findQueryId("p_1", "s_1")).resolves.toBe("q_1");
+    await expect(grades().findQueryId("p_2", "s_1")).resolves.toBeNull();
+  });
+
   it("deletes old grades without a lead, but not the one behind a lead's best signal", async () => {
     for (const productId of ["p_low", "p_late", "p_ungraded", "p_lead", "p_unlinked"]) {
       await seedCustomer(`t_${productId}`);

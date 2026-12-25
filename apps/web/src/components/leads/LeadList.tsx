@@ -1,6 +1,6 @@
 "use client";
 
-import type { LeadListDto, LeadStatus } from "@huglead/shared/dtos";
+import type { LeadDetailsDto, LeadListDto, LeadStatus, LeadSummaryDto } from "@huglead/shared/dtos";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@huglead/ui";
 import type { ReactNode } from "react";
 import { leadStatusLabels } from "../../lib/lead-labels";
@@ -12,9 +12,12 @@ import { LeadRow } from "./LeadRow";
 import { LeadsEmptyState } from "./LeadsEmptyState";
 
 interface LeadListProps {
+  leads: readonly LeadSummaryDto[];
   list: LeadListDto;
+  onChanged: (lead: LeadDetailsDto) => void;
   onOpenLead: (leadId: string) => void;
   onShowStatus: (status: LeadStatus | null) => void;
+  organizationId: string;
   organizationSlug: string;
   updating: boolean;
   view: LeadsView;
@@ -37,46 +40,33 @@ function LeadFilterTab({ children, count, value }: Readonly<LeadFilterTabProps>)
 }
 
 export function LeadList({
+  leads,
   list,
+  onChanged,
   onOpenLead,
   onShowStatus,
+  organizationId,
   organizationSlug,
   updating,
   view,
 }: Readonly<LeadListProps>) {
-  const { activity, counts, leads } = list;
+  const { activity, counts } = list;
   const { status } = view;
   const filters = leadStatusFilters(list, status);
   const allCount = Object.values(counts).reduce((sum, count) => sum + count, 0) - counts.rejected;
 
   const hasFilters = filters.length > 0;
+  const emptyState = (
+    <LeadsEmptyState
+      activity={activity}
+      filtered={status !== null}
+      framed={!hasFilters}
+      organizationSlug={organizationSlug}
+    />
+  );
 
-  const content =
-    leads.length === 0 ? (
-      <LeadsEmptyState
-        activity={activity}
-        filtered={status !== null}
-        framed={!hasFilters}
-        organizationSlug={organizationSlug}
-      />
-    ) : (
-      <>
-        <LeadListPanel dimmed={updating}>
-          {leads.map((lead) => (
-            <LeadRow
-              href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
-              key={lead.id}
-              lead={lead}
-              onOpen={onOpenLead}
-            />
-          ))}
-        </LeadListPanel>
-        <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
-      </>
-    );
-
-  if (!hasFilters) {
-    return leads.length === 0 ? content : <div className={LEAD_PANEL_CLASS}>{content}</div>;
+  if (!hasFilters && leads.length === 0) {
+    return emptyState;
   }
 
   return (
@@ -97,7 +87,27 @@ export function LeadList({
           </LeadFilterTab>
         ))}
       </TabsList>
-      <TabsPanel value={status ?? ALL}>{content}</TabsPanel>
+      <TabsPanel value={status ?? ALL}>
+        {leads.length === 0 ? (
+          emptyState
+        ) : (
+          <>
+            <LeadListPanel dimmed={updating}>
+              {leads.map((lead) => (
+                <LeadRow
+                  href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
+                  key={lead.id}
+                  lead={lead}
+                  onChanged={onChanged}
+                  onOpen={onOpenLead}
+                  organizationId={organizationId}
+                />
+              ))}
+            </LeadListPanel>
+            <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
+          </>
+        )}
+      </TabsPanel>
     </Tabs>
   );
 }
