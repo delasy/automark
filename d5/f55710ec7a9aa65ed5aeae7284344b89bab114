@@ -1,0 +1,20 @@
+apps/api/tests/integration/onboarding-profile.test.ts
+  s_c8ce0f90135e56::t_d2a2bd25f2a47a 32,1146-1150
+  s_c8ce0f90135e56::t_97ae8d65c73a9c 1151-1152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5f55710ec7a9aa65ed5aeae7284344b89bab114",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
