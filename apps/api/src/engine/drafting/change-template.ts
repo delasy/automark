@@ -32,11 +32,11 @@ export async function changeTemplate(
     }
 
     const { version } = current;
-    const isEdited = isEditedTemplate(current);
-    const text = change.text ?? (isEdited ? current.text : "");
-    const instructions = change.instructions ?? (isEdited ? current.instructions : "");
+    const set = isEditedTemplate(current) ? current : { instructions: "", text: "" };
+    const text = change.text ?? set.text;
+    const instructions = change.instructions ?? set.instructions;
 
-    if (isEdited && text === current.text && instructions === current.instructions) {
+    if (text === set.text && instructions === set.instructions) {
       return current;
     }
 

@@ -1,27 +1,39 @@
 import { textTerms } from "../fingerprint.js";
 
+function termSet(terms: string): ReadonlySet<string> {
+  return new Set(terms.split(" "));
+}
+
 const HEADLINE_SEPARATORS = /[|,·•\r\n]/;
-const NOT_STAFF_TERMS: ReadonlySet<string> = new Set(
-  "ex former formerly previously prev looking trying using".split(" "),
-);
-const WORK_TERMS: ReadonlySet<string> = new Set(
-  (
-    "founder cofounder owner partner president vp svp evp chief ceo cto coo cfo cmo cpo cro ciso " +
+const NOT_STAFF_TERMS = termSet("ex former formerly previously prev looking trying using");
+const TITLE_TERMS = termSet(
+  "founder cofounder owner partner president vp svp evp chief ceo cto coo cfo cmo cpo cro ciso " +
     "head director manager lead engineer developer designer architect analyst scientist " +
     "researcher specialist associate representative rep executive recruiter marketer writer " +
-    "advocate intern ae sdr bdr csm pm sales marketing product growth engineering design support " +
-    "success operations ops finance work works working now currently"
-  ).split(" "),
+    "advocate intern ae sdr bdr csm pm",
 );
-const NAME_WORD = String.raw`[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
-const EMPLOYER = new RegExp(
-  String.raw`^(?<job>.*?)(?:\s[Aa]t\s+|\s*@\s*)(?<employer>${NAME_WORD}(?:\s+(?:(?:&|of|the)\s+)?${NAME_WORD}){0,4})`,
+const FUNCTION_TERMS = termSet(
+  "sales marketing product growth engineering design support success operations ops finance work " +
+    "works working now currently",
+);
+const NO_JOB_TERMS = termSet(
+  "about aspiring at coach coaching for help helping helps i mentor open retired seeking speaker student to we",
+);
+const NO_EMPLOYER_TERMS = termSet("confidential freelance freelancer self stealth various");
+const NAME_WORD = String.raw`(?=[\p{N}&'’+-]*\p{L})[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
+const JOB_AT_EMPLOYER = new RegExp(
+  String.raw`^(?<job>[^@]*?)(?:\s[Aa]t\s+|\s*@\s*)` +
+    String.raw`(?<employer>${NAME_WORD}(?:\s+(?:(?:&|and|of|the)\s+)?${NAME_WORD}){0,4})` +
+    String.raw`\.?\s*(?:$|[()\[\]/:;!?–—→\p{Extended_Pictographic}]|[-+]\s)`,
   "u",
 );
-const TRAILING_MARKS = /[^\p{L}\p{M}\p{N}]+$/u;
 
-function isStaff(terms: readonly string[]): boolean {
-  return !terms.some((term) => NOT_STAFF_TERMS.has(term));
+function isWorkTerm(term: string): boolean {
+  return TITLE_TERMS.has(term) || FUNCTION_TERMS.has(term);
+}
+
+function hasNoneOf(terms: readonly string[], unwanted: ReadonlySet<string>): boolean {
+  return !terms.some((term) => unwanted.has(term));
 }
 
 function piecesOf(headline: string | null): string[] {
@@ -31,21 +43,32 @@ function piecesOf(headline: string | null): string[] {
 export function jobsIn(headline: string | null, termsOf: (piece: string) => string[]): string[][] {
   return piecesOf(headline)
     .map((piece) => termsOf(piece.replaceAll("@", " at ")))
-    .filter(isStaff)
+    .filter((terms) => hasNoneOf(terms, NOT_STAFF_TERMS))
     .flatMap((terms) => {
-      const job = terms.findIndex((term) => WORK_TERMS.has(term));
+      const job = terms.findIndex(isWorkTerm);
       return job === -1 ? [] : [terms.slice(job)];
     });
 }
 
+function isStatedJob(job: readonly string[]): boolean {
+  return (
+    hasNoneOf(job, NO_JOB_TERMS) &&
+    (job.some((term) => TITLE_TERMS.has(term)) || job.slice(-1).some(isWorkTerm))
+  );
+}
+
+function isEmployerName(name: readonly string[]): boolean {
+  return hasNoneOf(name, NO_EMPLOYER_TERMS) && hasNoneOf(name, TITLE_TERMS);
+}
+
 export function statedEmployer(headline: string | null): string | null {
   const [first = null] = piecesOf(headline)
-    .filter((piece) => isStaff(textTerms(piece)))
+    .filter((piece) => hasNoneOf(textTerms(piece), NOT_STAFF_TERMS))
     .flatMap((piece) => {
-      const { employer = "", job = "" } = EMPLOYER.exec(piece)?.groups ?? {};
-      return textTerms(job).some((term) => WORK_TERMS.has(term))
-        ? [employer.replace(TRAILING_MARKS, "")]
-        : [];
+      const { employer = "", job = "" } = JOB_AT_EMPLOYER.exec(piece)?.groups ?? {};
+      const isStated = isStatedJob(textTerms(job)) && isEmployerName(textTerms(employer));
+
+      return isStated ? [employer] : [];
     });
 
   return first;

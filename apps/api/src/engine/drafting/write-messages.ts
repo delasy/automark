@@ -164,12 +164,10 @@ function describePost({ grade, lead: { topSignal } }: WriterDraft) {
   };
 }
 
-function founderTemplate({
-  instructions,
-  text,
-  version,
-}: MessageTask["template"]): Record<"instructions" | "text", string | null> {
-  return isEditedTemplate({ version })
+function founderTemplate(template: MessageTask["template"]): MessageRules["template"] {
+  const { instructions, text } = template;
+
+  return isEditedTemplate(template)
     ? { instructions: instructions || null, text: text || null }
     : { instructions: null, text: null };
 }

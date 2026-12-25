@@ -64,6 +64,39 @@ beforeEach(async () => {
   await seedSignal(d1.client, "s_2");
 });
 
+describe("LeadRepository.listTopTexts on D1", () => {
+  it("lists the posts of a product's leads by their first line, oldest lead first", async () => {
+    const texts = {
+      s_3: "Late payers\n\nAny tips?",
+      s_4: "Late payers",
+      s_5: "Late payers again\n\nAny tips?",
+      s_6: "Late payers\n\nOf another product",
+    };
+
+    for (const [id, text] of Object.entries(texts)) {
+      await seedSignal(d1.client, id, { text });
+    }
+
+    await seedOwnLead("l_new", { personKey: ADA, topSignalId: "s_3" });
+    await seedOwnLead("l_old", { createdAt: LONG_AGO, topSignalId: "s_4" });
+    await seedOwnLead("l_other", { topSignalId: "s_5" });
+    await seedOwnLead("l_none");
+    await seedLead(
+      d1.client,
+      "l_foreign",
+      { organizationId: "t_2", productId: "p_2" },
+      { topSignalId: "s_6" },
+    );
+
+    await expect(
+      leads().listTopTexts({ firstLines: ["Late payers", "Unknown"], productId: "p_1" }),
+    ).resolves.toEqual([
+      { leadId: "l_old", personKey: "reddit:l_old", source: "reddit", text: texts.s_4 },
+      { leadId: "l_new", personKey: ADA, source: "reddit", text: texts.s_3 },
+    ]);
+  });
+});
+
 describe("LeadRepository.upsertForPerson on D1", () => {
   it("keeps one lead per product and person, with the higher score and its signal", async () => {
     const results = await Promise.all([

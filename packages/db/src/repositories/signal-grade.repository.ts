@@ -1,7 +1,6 @@
 import type { SignalKind } from "@huglead/storage-values";
 import type { SignalGrade } from "@prisma/client";
 import { Prisma } from "@prisma/client";
-import * as z from "zod";
 import { collectChunked, countChunked } from "../d1-columns.js";
 import { liveSubscriberSql } from "./live-subscriber.js";
 import { IdRowSchema, parseRawRows } from "./row-page.js";
@@ -49,24 +48,11 @@ interface ListUnlinkedInput {
   signalIds: readonly string[];
 }
 
-interface ListLeadTextsInput {
-  firstLines: readonly string[];
-  productId: string;
-}
-
 interface ListUnqueuedInput {
   limit: number;
   productId?: string;
   queryId: string;
 }
-
-const LeadTextRowSchema = z.object({
-  leadId: z.string(),
-  source: z.string(),
-  text: z.string(),
-});
-
-export type LeadText = z.infer<typeof LeadTextRowSchema>;
 
 export interface SignalGradeDelegate {
   findMany<T extends Prisma.SignalGradeFindManyArgs>(
@@ -246,28 +232,6 @@ export class SignalGradeRepository {
     );
 
     return grades.filter(hasScore);
-  }
-
-  public async listLeadTexts(
-    { firstLines, productId }: ListLeadTextsInput,
-    tx: SignalGradeRepositoryParams = this.prisma,
-  ): Promise<LeadText[]> {
-    return collectChunked(firstLines, async (chunk) =>
-      parseRawRows(
-        "listLeadTexts",
-        LeadTextRowSchema,
-        await tx.$queryRaw(Prisma.sql`
-          SELECT g."leadId", s."source", s."text"
-          FROM "signal_grade" g
-          JOIN "signal" s ON s."id" = g."signalId"
-          WHERE g."productId" = ${productId}
-            AND g."leadId" IS NOT NULL
-            AND substr(s."text", 1, instr(s."text" || char(10), char(10)) - 1)
-              IN (${Prisma.join(chunk)})
-          ORDER BY g."createdAt" ASC
-        `),
-      ),
-    );
   }
 
   public async linkToLead(

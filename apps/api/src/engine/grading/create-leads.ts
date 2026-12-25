@@ -1,16 +1,9 @@
 import { settledValue } from "@huglead/async-utils";
-import {
-  LeadEventType,
-  LeadStatus,
-  repositories,
-  type ScoredGradeWithSignal,
-  type Signal,
-} from "@huglead/db";
+import { LeadEventType, LeadStatus, repositories, type ScoredGradeWithSignal } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { enqueueAll } from "../enqueue.js";
-import { textTerms } from "../fingerprint.js";
 import { authorProfileUrlOf, personKey, removedAuthorsOf, removePerson } from "../person.js";
-import { isPost } from "./lead-score.js";
+import { inTurnOf, leadsByPost, postKeyOf } from "./copied-posts.js";
 
 interface CreateLeadsInput {
   now: Date;
@@ -24,38 +17,8 @@ interface GradedLead {
   leadId: string;
 }
 
-const MIN_COPIED_TERMS = 20;
-
-function textKeyOf({ source, text }: Pick<Signal, "text"> & { source: string }): string | null {
-  const terms = textTerms(text);
-  return terms.length < MIN_COPIED_TERMS ? null : `${source} ${terms.join(" ")}`;
-}
-
 function oldestFirst(left: ScoredGradeWithSignal, right: ScoredGradeWithSignal): number {
   return left.signal.postedAt.getTime() - right.signal.postedAt.getTime();
-}
-
-function firstLineOf(text: string): string {
-  const [line = ""] = text.split("\n", 1);
-  return line;
-}
-
-async function leadsByText(
-  signals: readonly Signal[],
-  productId: string,
-): Promise<Map<string, string>> {
-  const posts = signals.filter((signal) => isPost(signal) && textKeyOf(signal) !== null);
-  const known = await repositories.signalGrade.listLeadTexts({
-    firstLines: [...new Set(posts.map(({ text }) => firstLineOf(text)))],
-    productId,
-  });
-
-  return new Map(
-    known.toReversed().flatMap((stored) => {
-      const key = textKeyOf(stored);
-      return key === null ? [] : [[key, stored.leadId]];
-    }),
-  );
 }
 
 function isBy({ signal }: ScoredGradeWithSignal, authors: ReadonlySet<string>): boolean {
@@ -100,26 +63,32 @@ async function upsertLeads(
   grades: readonly ScoredGradeWithSignal[],
   { now, productId }: Pick<CreateLeadsInput, "now" | "productId">,
 ): Promise<GradedLead[]> {
-  const upserted: GradedLead[] = [];
-  const written = await leadsByText(
-    grades.map(({ signal }) => signal),
-    productId,
-  );
+  const posts = grades.map(({ signal }) => signal).filter((signal) => postKeyOf(signal) !== null);
+  const upsertAll = async () => {
+    const upserted: GradedLead[] = [];
+    const posted = await leadsByPost(posts, productId);
 
-  for (const grade of grades.toSorted(oldestFirst)) {
-    const key = isPost(grade.signal) ? textKeyOf(grade.signal) : null;
-    const copied = key === null ? undefined : written.get(key);
-    const graded =
-      copied === undefined ? await upsertLead(grade, now) : { grade, isNew: false, leadId: copied };
+    for (const grade of grades.toSorted(oldestFirst)) {
+      const { signal } = grade;
+      const key = postKeyOf(signal);
+      const known = key === null ? undefined : posted.get(key);
+      const isCopy = known !== undefined && known.personKey !== personKey(signal);
+      const graded = isCopy
+        ? { grade, isNew: false, leadId: known.leadId }
+        : await upsertLead(grade, now);
 
-    if (key !== null) {
-      written.set(key, graded.leadId);
+      if (key !== null && !isCopy) {
+        const { source, text } = signal;
+        posted.set(key, { leadId: graded.leadId, personKey: personKey(signal), source, text });
+      }
+
+      upserted.push(graded);
     }
 
-    upserted.push(graded);
-  }
+    return upserted;
+  };
 
-  return upserted;
+  return posts.length === 0 ? upsertAll() : inTurnOf(productId, upsertAll);
 }
 
 export async function createLeads({ now, productId, signalIds }: CreateLeadsInput): Promise<void> {

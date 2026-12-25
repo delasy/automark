@@ -27,6 +27,11 @@ export type LeadUpsert = Pick<
   "personKey" | "productId" | "organizationId" | "topScore" | "topSignalId"
 >;
 
+interface ListTopTextsInput {
+  firstLines: readonly string[];
+  productId: string;
+}
+
 export type LeadUpdate = Omit<Prisma.LeadUncheckedUpdateManyInput, keyof DecodedColumns> &
   Partial<DecodedColumns>;
 
@@ -98,6 +103,15 @@ const WithoutMessageRowSchema = z.object({
   id: z.string(),
   createdAt: z.coerce.date(),
 });
+
+const LeadTextRowSchema = z.object({
+  leadId: z.string(),
+  personKey: z.string(),
+  source: z.string(),
+  text: z.string(),
+});
+
+export type LeadText = z.infer<typeof LeadTextRowSchema>;
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
 
@@ -194,6 +208,27 @@ export class LeadRepository {
     });
 
     return { lead: toLead(row), created };
+  }
+
+  public async listTopTexts(
+    { firstLines, productId }: ListTopTextsInput,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadText[]> {
+    return collectChunked(firstLines, async (chunk) =>
+      parseRawRows(
+        "listTopTexts",
+        LeadTextRowSchema,
+        await tx.$queryRaw(Prisma.sql`
+          SELECT l."id" AS "leadId", l."personKey", s."source", s."text"
+          FROM "lead" l
+          JOIN "signal" s ON s."id" = l."topSignalId"
+          WHERE l."productId" = ${productId}
+            AND substr(s."text", 1, instr(s."text" || char(10), char(10)) - 1)
+              IN (${Prisma.join(chunk)})
+          ORDER BY l."createdAt" ASC, l."id" ASC
+        `),
+      ),
+    );
   }
 
   public async findById(

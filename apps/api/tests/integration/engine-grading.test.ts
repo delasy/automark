@@ -555,6 +555,36 @@ describe("turning grades into leads on D1 (integration)", () => {
     await expect(storedQuery(query)).resolves.toMatchObject({ leadCount: 4 });
   });
 
+  it("moves a person's lead to the newer copy of their own post", async () => {
+    answerGrades();
+    const text =
+      "Is there any tool that reminds late payers so nobody at a small studio has to chase them by hand each month?";
+    const posted = (id: string, day: number) =>
+      newSignal(id, {
+        text,
+        authorProfileUrl: PROFILE_URL,
+        postedAt: new Date(NOW.getTime() - day * time.ONE_DAY),
+      });
+
+    await deliverSignals([posted("old", 25), posted("new", 1)]);
+
+    await expect(storedLeads()).resolves.toMatchObject([{ topSignal: { externalId: "new" } }]);
+  });
+
+  it("makes one lead when copies of a post are graded at the same moment", async () => {
+    answerGrades();
+    const text =
+      "Is there any tool that reminds late payers so nobody at a small studio has to chase them by hand each month?";
+    const copies = ["robin", "sam"].map((id) =>
+      newSignal(id, { text, authorProfileUrl: `https://reddit.com/user/${id}` }),
+    );
+
+    await Promise.all(copies.map((copy) => storeSignals(query, [copy], NOW)));
+    await deliverGradeJobs();
+
+    await expect(storedLeads()).resolves.toHaveLength(1);
+  });
+
   it("sends a lead on after a failed send without asking the model again", async () => {
     const requests = answerGrades();
     await storeSignals(query, [newSignal("a")], NOW);

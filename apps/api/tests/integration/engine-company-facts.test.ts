@@ -244,18 +244,48 @@ describe("looking up the company behind a lead on D1 (integration)", () => {
   it.each([
     { pages: "two pages have its name", names: ["Orbit", "ORBIT Inc"] },
     { pages: "no page has its name", names: ["Orbit Studio"] },
-  ])("leaves an employer known by name unknown when $pages, and asks once", async ({ names }) => {
+  ])(
+    "leaves an employer known by name unknown when $pages, a repeat is free",
+    async ({ names }) => {
+      answerPerson({ name: "Orbit" });
+      const searches = answerPages("Orbit", names);
+      const lookups = answerCompany();
+      const lead = await seedPersonLead("robin");
+
+      await enrich(lead);
+      await enrich(lead);
+
+      const keys = searches.map(({ headers }) => headers.get("Idempotency-Key"));
+      expect(keys).toEqual([expect.any(String), keys[0]]);
+      expect(lookups).toEqual([]);
+      await expect(prisma.company.count()).resolves.toBe(0);
+      await expect(prisma.providerUsage.count({ where: { operation: OPERATION } })).resolves.toBe(
+        1,
+      );
+    },
+  );
+
+  it("asks for the page of one name once at a time, and again after a refusal", async () => {
     answerPerson({ name: "Orbit" });
-    const searches = answerPages("Orbit", names);
-    const lookups = answerCompany();
-    const lead = await seedPersonLead("robin");
+    const first = await seedPersonLead("robin");
+    const second = await seedPersonLead("sam");
+    const searched: string[] = [];
+    routeFetch(`${PAGES_URL}Orbit&page=1`, async ({ url }) => {
+      searched.push(url);
+      await enrich(second);
+      return new Response(null, { status: httpStatus.PAYMENT_REQUIRED });
+    });
 
-    await enrich(lead);
-    await enrich(lead);
+    await expect(enrich(first)).resolves.toBe("acknowledged");
+    expect(searched).toHaveLength(1);
 
-    expect(searches).toHaveLength(1);
-    expect(lookups).toEqual([]);
-    await expect(prisma.company.count()).resolves.toBe(0);
+    answerPages("Orbit");
+    answerCompany();
+    await enrich(second);
+    await enrich(first);
+
+    await expect(companyOf(first)).resolves.toMatchObject(ORBIT_FACTS);
+    await expect(companyOf(second)).resolves.toMatchObject(ORBIT_FACTS);
   });
 
   it("asks nothing about a person whose employer nobody names", async () => {

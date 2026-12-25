@@ -289,6 +289,25 @@ describe("update_template on D1 (integration)", () => {
     ]);
   });
 
+  it("writes freely again once the founder clears the only thing they set", async () => {
+    const product = await seedProduct();
+    await seedReadyLead(product, 90);
+    const calls = serveWriter(writesReply(NEW_REPLY), writesReply(NEW_REPLY));
+    await expect(updateTemplate(product, { instructions: "" })).resolves.toMatchObject({
+      template: { ...TEMPLATES.reply, version: 1, in_use: false },
+    });
+    expect(calls).toEqual([]);
+
+    await updateTemplate(product, { instructions: "Dry humor." });
+    await expect(updateTemplate(product, { instructions: "" })).resolves.toMatchObject({
+      template: { text: "", instructions: "", version: 3, in_use: false },
+    });
+
+    expect(calls[1]?.input.channels).toMatchObject([
+      { template: null, instructions: null, max_length: 400 },
+    ]);
+  });
+
   it("previews the best lead the channel can reach", async () => {
     const product = await seedProduct();
     await seedReadyLead(product, 95);

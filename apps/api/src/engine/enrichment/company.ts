@@ -13,13 +13,13 @@ import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { reportError } from "../../lib/error-reporting.js";
 import { organizationPlanService } from "../../services/organization-plan.service.js";
 import { engineConstants } from "../constants.js";
-import { competitorDomain, textTerms } from "../fingerprint.js";
+import { competitorDomain, hashOf, textTerms } from "../fingerprint.js";
 import { statedEmployer } from "../grading/headline-jobs.js";
 import { reportMissingKey } from "../missing-key.js";
 import { companyPagesFor, companySearchMaxMicros } from "../profile/company-search.js";
 import { companyPageUrl } from "../profile/competitors.js";
 import { reservedTreg } from "../reserved-treg.js";
-import { isSameCompanyName } from "../targeting/company-name.js";
+import { companyTerms, isSameCompanyName } from "../targeting/company-name.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
 import { VendorError } from "../vendor-error.js";
 import { COST_MICROS_PER_USD } from "../vendors/treg.js";
@@ -33,6 +33,7 @@ interface KnownCompany {
 }
 
 interface NamedEmployer {
+  id: string;
   name: string;
   profileUrl: string;
 }
@@ -235,27 +236,27 @@ function namedEmployerOf(lead: LeadWithContext): NamedEmployer | null {
 
   return name === null || person === null || topSignal?.kind === SignalKind.job_change
     ? null
-    : { name, profileUrl: person.profileUrl };
+    : {
+        id: hashOf([lead.productId, companyTerms(name)]),
+        name,
+        profileUrl: person.profileUrl,
+      };
 }
 
 async function companyNamed(
-  { createdAt, id, productId }: LeadWithContext,
-  { name, profileUrl }: NamedEmployer,
+  { productId }: LeadWithContext,
+  { id, name, profileUrl }: NamedEmployer,
 ): Promise<Company | null> {
-  const reservation = `company-name:${id}`;
-  const earlier = await repositories.providerUsage.findById(reservation);
-  const treg =
-    earlier !== null && earlier.units > 0
-      ? null
-      : await reservedTreg({
-          attempt: { id, nextRunAt: createdAt },
-          calls: 1,
-          maxCostMicros: companySearchMaxMicros,
-          monthlyMaxMicros: engineConstants.companyLookup.monthlyMaxMicros,
-          operation: ENDPOINT,
-          productId,
-          reservation,
-        });
+  const day = Math.floor(Date.now() / time.ONE_DAY);
+  const treg = await reservedTreg({
+    attempt: { id, nextRunAt: new Date(day * time.ONE_DAY) },
+    calls: 1,
+    maxCostMicros: companySearchMaxMicros,
+    monthlyMaxMicros: engineConstants.companyLookup.monthlyMaxMicros,
+    operation: ENDPOINT,
+    productId,
+    reservation: `company-name:${id}:${String(day)}`,
+  });
 
   if (treg === null) {
     return null;
@@ -273,6 +274,32 @@ async function companyNamed(
   await repositories.person.linkCompanyIfNone(profileUrl, company.id);
 
   return company;
+}
+
+async function inTurnFor(
+  claimKey: string,
+  ask: () => Promise<CompanyLookup>,
+): Promise<CompanyLookup> {
+  if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
+    return "asked_by_another_lead";
+  }
+
+  try {
+    return await ask();
+  } finally {
+    await releaseClaim(claimKey);
+  }
+}
+
+async function lookUpFacts(company: Company | null, productId: string): Promise<CompanyLookup> {
+  if (company === null || company.enrichedAt !== null) {
+    return "settled";
+  }
+
+  return inTurnFor(`engine:company:${company.id}`, async () => {
+    await askAbout(company, productId);
+    return "settled";
+  });
 }
 
 export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLookup> {
@@ -294,23 +321,9 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<CompanyLooku
     return "settled";
   }
 
-  const company = employer === null ? stored : await companyNamed(lead, employer);
-
-  if (company === null || company.enrichedAt !== null) {
-    return "settled";
-  }
-
-  const claimKey = `engine:company:${company.id}`;
-
-  if (!(await claimOnce(claimKey, COMPANY_CLAIM_MS))) {
-    return "asked_by_another_lead";
-  }
-
-  try {
-    await askAbout(company, lead.productId);
-  } finally {
-    await releaseClaim(claimKey);
-  }
-
-  return "settled";
+  return employer === null
+    ? lookUpFacts(stored, lead.productId)
+    : inTurnFor(`engine:company-name:${employer.id}`, async () =>
+        lookUpFacts(await companyNamed(lead, employer), lead.productId),
+      );
 }
