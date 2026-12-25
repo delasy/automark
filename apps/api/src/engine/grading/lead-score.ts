@@ -4,7 +4,7 @@ import { hasWords } from "../fingerprint.js";
 
 type ScoredSignal = Pick<Signal, "authorHeadline" | "companyName" | "kind">;
 
-interface JudgedSignal {
+export interface JudgedSignal {
   company: string | null;
   fit: number;
   intent: number;

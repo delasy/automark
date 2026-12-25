@@ -54,6 +54,7 @@ async function runModel(model: string, now: Date): Promise<ModelRun> {
         now,
         product: batch.product,
         rejected: [],
+        turnedDownFor: [],
         signals: batch.posts.map((post) => toGraderSignal(post, now)),
       },
       {

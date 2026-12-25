@@ -1,0 +1,165 @@
+import {
+  LeadStatus,
+  type LeadWithContext,
+  type Product,
+  RejectionCode,
+  repositories,
+} from "@huglead/db";
+import { engineConstants } from "../constants.js";
+import { textTerms } from "../fingerprint.js";
+import { cleanUntrustedField } from "../untrusted-text.js";
+import { containsPhrase } from "./free-filters.js";
+import { factsOf, hasFact, isJobTerm, type KnownFacts } from "./known-facts.js";
+
+export type TargetProfile = Pick<
+  Product,
+  "icp" | "targetIndustries" | "targetLocations" | "targetTitles"
+>;
+
+export interface DecidedLeads {
+  accepted: LeadWithContext[];
+  rejected: LeadWithContext[];
+}
+
+interface Lesson {
+  code: RejectionCode;
+  fact: string;
+  fitLoss: number;
+}
+
+export interface TurnedDownFor {
+  leads: number;
+  reason: RejectionCode;
+  roles?: string[];
+}
+
+export interface RejectionLessons {
+  lessons: readonly Lesson[];
+  turnedDownFor: readonly TurnedDownFor[];
+}
+
+const { decidedLeads, fitLossPerRejection, maxFitLoss, minRejections, quotedTerms } =
+  engineConstants.rejectionLessons;
+
+const LINKS = /(?:[a-z][a-z\d+.-]{0,30}:\/\/|www\.)\S*/gi;
+const NOTHING_LEARNED: RejectionLessons = { lessons: [], turnedDownFor: [] };
+const ACCEPTED_STATUSES = [
+  LeadStatus.contacted,
+  LeadStatus.replied,
+  LeadStatus.meeting,
+  LeadStatus.won,
+];
+
+export async function decidedLeadsOf(productId: string): Promise<DecidedLeads> {
+  const listRecent = async (statuses: LeadStatus[]) =>
+    repositories.lead.listRecentByStatus({ limit: decidedLeads, productId, statuses });
+  const [accepted, rejected] = await Promise.all([
+    listRecent(ACCEPTED_STATUSES),
+    listRecent([LeadStatus.rejected]),
+  ]);
+
+  return { accepted, rejected };
+}
+
+function singular(term: string): string {
+  return term.replace(/(?<=\p{L}{3})s$/u, "");
+}
+
+function isTargeted(product: TargetProfile, code: RejectionCode, fact: string): boolean {
+  const targets: Record<RejectionCode, readonly string[]> = {
+    wrong_role: product.targetTitles,
+    wrong_industry: product.targetIndustries,
+    wrong_location: product.targetLocations,
+  };
+  const phrase = fact.split(" ").map(singular);
+
+  return [product.icp, ...targets[code]].some((text) =>
+    containsPhrase(textTerms(text).map(singular), phrase),
+  );
+}
+
+export async function learnFrom(
+  product: TargetProfile,
+  { accepted, rejected }: DecidedLeads,
+): Promise<RejectionLessons> {
+  const explained = Map.groupBy(rejected, ({ rejectionCode }) => rejectionCode);
+  const reasons = Object.values(RejectionCode).flatMap((code) => {
+    const leads = explained.get(code) ?? [];
+    return leads.length < minRejections ? [] : [{ code, leads }];
+  });
+
+  if (reasons.length === 0) {
+    return NOTHING_LEARNED;
+  }
+
+  const facts = await factsOf([...accepted, ...reasons.flatMap(({ leads }) => leads)]);
+  const known = (leads: readonly LeadWithContext[]) => {
+    const ids = new Set(leads.map(({ id }) => id));
+    return [...facts].flatMap(([id, lead]) => (ids.has(id) ? [lead] : []));
+  };
+  const wanted = known(accepted);
+
+  const learned = reasons.map(({ code, leads }) => {
+    const shared = Map.groupBy(
+      known(leads).flatMap((lead) => [...lead[code]]),
+      (fact) => fact,
+    );
+    const lessons = [...shared].flatMap(([fact, { length: count }]) =>
+      count < minRejections ||
+      isTargeted(product, code, fact) ||
+      wanted.some((lead) => hasFact(lead, code, fact))
+        ? []
+        : [{ code, fact, fitLoss: (count - minRejections + 1) * fitLossPerRejection }],
+    );
+    const roles = lessons
+      .filter(({ fact }) => code === RejectionCode.wrong_role && isJobTerm(fact))
+      .map(({ fact }) => fact);
+
+    return {
+      lessons,
+      turnedDownFor: { leads: leads.length, reason: code, ...(roles.length > 0 && { roles }) },
+    };
+  });
+
+  return {
+    lessons: learned.flatMap(({ lessons }) => lessons),
+    turnedDownFor: learned.map(({ turnedDownFor }) => turnedDownFor),
+  };
+}
+
+export function fitLossFor(facts: KnownFacts, { lessons }: RejectionLessons): number {
+  const losses = Object.values(RejectionCode).map((code) =>
+    Math.max(
+      0,
+      ...lessons
+        .filter((lesson) => lesson.code === code && hasFact(facts, code, lesson.fact))
+        .map(({ fitLoss }) => fitLoss),
+    ),
+  );
+
+  return Math.min(
+    losses.reduce((total, loss) => total + loss, 0),
+    maxFitLoss,
+  );
+}
+
+function isQuotedFrom(note: readonly string[], text: string | null | undefined): boolean {
+  const terms = textTerms(text ?? "");
+
+  return note.some(
+    (_, start) =>
+      start + quotedTerms <= note.length &&
+      containsPhrase(terms, note.slice(start, start + quotedTerms)),
+  );
+}
+
+export function founderNotes(rejected: readonly LeadWithContext[]): string[] {
+  return rejected.flatMap(({ person, rejectionReason, topSignal }) => {
+    const note = cleanUntrustedField(rejectionReason?.replace(LINKS, ""));
+    const theirWords = [topSignal?.text, topSignal?.authorHeadline, person?.role];
+
+    return note === null || theirWords.some((text) => isQuotedFrom(textTerms(note), text))
+      ? []
+      : [note];
+  });
+}

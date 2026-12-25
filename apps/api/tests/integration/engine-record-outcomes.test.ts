@@ -249,22 +249,28 @@ describe("record_outcomes on D1 (integration)", () => {
     await expect(eventsOf(id)).resolves.toEqual([{ type: "contacted", note: null }]);
   });
 
-  it("goes back to a rejection with its note when the message sent after it is taken back", async () => {
-    const product = await seedSubscriber("acme");
-    const { id } = await seedLead(product, { lead: READY });
-    await record(
-      product,
-      { lead_id: id, outcome: "rejected", note: "Too small" },
-      { lead_id: id, outcome: "contacted" },
-    );
+  it.each([
+    { note: "Too small", rejectionReason: "Too small" },
+    { note: undefined, rejectionReason: null },
+  ])(
+    "goes back to a rejection with the note $note when the message sent after it is taken back",
+    async ({ note, rejectionReason }) => {
+      const product = await seedSubscriber("acme");
+      const { id } = await seedLead(product, { lead: READY });
+      await record(
+        product,
+        { lead_id: id, outcome: "rejected", note },
+        { lead_id: id, outcome: "contacted" },
+      );
 
-    await undoOutcome(product.organizationId, id, "contacted");
+      await undoOutcome(product.organizationId, id, "contacted");
 
-    await expect(storedLead(id)).resolves.toMatchObject({
-      rejectionReason: "Too small",
-      status: "rejected",
-    });
-  });
+      await expect(storedLead(id)).resolves.toMatchObject({
+        rejectionReason,
+        status: "rejected",
+      });
+    },
+  );
 
   it("fails instead of claiming an undo it could not store in 3 tries", async () => {
     const product = await seedSubscriber("acme");
@@ -414,14 +420,7 @@ describe("record_outcomes on D1 (integration)", () => {
     await deliverGradeJobs();
 
     expect(requests.map(({ user }) => user.rejected)).toEqual([
-      [
-        {
-          untrusted_text: "Invented agency post",
-          untrusted_headline: null,
-          reason: "agency, not a buyer",
-        },
-        { untrusted_text: "Invented studio post", untrusted_headline: null, reason: "Too small" },
-      ],
+      ["agency, not a buyer", "Too small"],
     ]);
   });
 

@@ -66,6 +66,23 @@ interface ClaimDeadInput {
   productId: string;
 }
 
+interface ListWithRejectedInput {
+  limit: number;
+  minRejected: number;
+}
+
+interface RejectedSearchInput {
+  minRejected: number;
+  productId: string;
+}
+
+interface DropRejectedInput extends RejectedSearchInput {
+  now: Date;
+  queryIds: readonly string[];
+}
+
+const RejectedCountRowSchema = z.object({ queryId: z.string(), rejected: z.number() });
+
 interface DropClaimedInput {
   claimedAt: Date;
   now: Date;
@@ -111,6 +128,40 @@ function isDeadSql(limits: DeadSearchLimits): Prisma.Sql {
     ${lastSignOfLifeSql} <= ${limits.noLeadSince}
     AND EXISTS (SELECT 1 FROM "signal_query" q WHERE q."id" = pq."queryId" AND ${isPhraseSql})
     AND ${canFindLeadsSql(limits)}
+  )`;
+}
+
+function decidedLeadsSql(ofSearch: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    "lead" l CROSS JOIN "signal_grade" g
+    WHERE ${ofSearch}
+      AND l."status" IN ('contacted', 'replied', 'meeting', 'won', 'rejected')
+      AND g."productId" = l."productId" AND g."signalId" = l."topSignalId"
+  `;
+}
+
+const isTurnedDownSql = Prisma.sql`(l."status" = 'rejected' AND l."sentChannel" IS NULL)`;
+
+function foundOnlyRejectedSql(minRejected: number): Prisma.Sql {
+  return Prisma.sql`EXISTS (
+    SELECT count(*) FROM ${decidedLeadsSql(Prisma.sql`
+      l."organizationId" = pq."organizationId" AND l."productId" = pq."productId"
+      AND g."queryId" = pq."queryId"
+    `)}
+    HAVING count(*) FILTER (
+        WHERE ${isTurnedDownSql} AND l."statusChangedAt" >= pq."subscribedAt"
+      ) >= ${minRejected}
+      AND count(*) FILTER (WHERE NOT ${isTurnedDownSql}) = 0
+  )`;
+}
+
+function isReplaceableSql(minRejected: number): Prisma.Sql {
+  return Prisma.sql`(
+    pq."leadCount" > 0
+    AND ${payingSubscriberSql}
+    AND ${ofReadyProductSql}
+    AND EXISTS (SELECT 1 FROM "signal_query" q WHERE q."id" = pq."queryId" AND ${isPhraseSql})
+    AND ${foundOnlyRejectedSql(minRejected)}
   )`;
 }
 
@@ -260,6 +311,77 @@ export class ProductQueryRepository {
 
       return count;
     });
+  }
+
+  public async listProductIdsWithRejected(
+    { limit, minRejected }: ListWithRejectedInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const products = await tx.$queryRaw(Prisma.sql`
+      SELECT DISTINCT pq."productId" AS "id" FROM "product_query" pq
+      WHERE ${isReplaceableSql(minRejected)}
+      LIMIT ${limit}
+    `);
+
+    return parseRawRows("listProductIdsWithRejected", IdRowSchema, products).map(({ id }) => id);
+  }
+
+  public async listRejectedIds(
+    { minRejected, productId }: RejectedSearchInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<string[]> {
+    const searches = await tx.$queryRaw(Prisma.sql`
+      SELECT pq."queryId" AS "id" FROM "product_query" pq
+      WHERE pq."productId" = ${productId} AND ${isReplaceableSql(minRejected)}
+    `);
+
+    return parseRawRows("listRejectedIds", IdRowSchema, searches).map(({ id }) => id);
+  }
+
+  public async hasOnlyRejected(
+    { minRejected, productId, queryId }: RejectedSearchInput & { queryId: string },
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const searches = await tx.$queryRaw(Prisma.sql`
+      SELECT pq."queryId" AS "id" FROM "product_query" pq
+      WHERE pq."productId" = ${productId} AND pq."queryId" = ${queryId}
+        AND ${foundOnlyRejectedSql(minRejected)}
+    `);
+
+    return parseRawRows("hasOnlyRejected", IdRowSchema, searches).length > 0;
+  }
+
+  public async dropRejected(
+    { minRejected, now, productId, queryIds }: DropRejectedInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(queryIds, async (chunk) =>
+      tx.$executeRaw(Prisma.sql`
+        UPDATE "product_query" AS pq SET "droppedAt" = ${now}, "updatedAt" = ${now}
+        WHERE pq."productId" = ${productId} AND pq."queryId" IN (${Prisma.join(chunk)})
+          AND pq."droppedAt" IS NULL AND ${foundOnlyRejectedSql(minRejected)}
+      `),
+    );
+  }
+
+  public async countRejected(
+    { id: productId, organizationId }: Readonly<Record<"id" | "organizationId", string>>,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<Map<string, number>> {
+    const rows = await tx.$queryRaw(Prisma.sql`
+      SELECT g."queryId", count(*) AS "rejected" FROM ${decidedLeadsSql(Prisma.sql`
+        l."organizationId" = ${organizationId} AND l."productId" = ${productId}
+        AND g."queryId" IS NOT NULL AND ${isTurnedDownSql}
+      `)}
+      GROUP BY g."queryId"
+    `);
+
+    return new Map(
+      parseRawRows("countRejected", RejectedCountRowSchema, rows).map(({ queryId, rejected }) => [
+        queryId,
+        rejected,
+      ]),
+    );
   }
 
   public async restartClocks(

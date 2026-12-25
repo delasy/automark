@@ -13,13 +13,24 @@ export type PendingGrade = Pick<SignalGrade, "id" | "productId" | "signalId">;
 
 export interface SignalGradeResult {
   gradedAt: Date;
-  filterReason?: string;
+  filterReason?: string | null;
   fit?: number;
   intent?: number;
   kind?: SignalKind;
   leadId?: string;
   score?: number;
   whyNow?: string | null;
+}
+
+interface ReweighedGrade {
+  filterReason: string | null;
+  score: number;
+}
+
+interface ListFilteredInput {
+  filterReason: string;
+  limit: number;
+  productId: string;
 }
 
 interface CreatePendingInput {
@@ -173,6 +184,40 @@ export class SignalGradeRepository {
   ): Promise<boolean> {
     const { count } = await tx.signalGrade.updateMany({ where: { id, gradedAt: null }, data });
     return count > 0;
+  }
+
+  public async reweigh(
+    id: string,
+    data: ReweighedGrade,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await tx.signalGrade.updateMany({ where: { id }, data });
+  }
+
+  public async listByFilterReason(
+    { filterReason, limit, productId }: ListFilteredInput,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<SignalGradeWithSignal[]> {
+    return tx.signalGrade.findMany({
+      where: { filterReason, productId },
+      include: { signal: true },
+      orderBy: { gradedAt: "desc" },
+      take: limit,
+    });
+  }
+
+  public async findQueryId(
+    productId: string,
+    signalId: string,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<string | null> {
+    const [grade] = await tx.signalGrade.findMany({
+      where: { productId, signalId },
+      select: { queryId: true },
+      take: 1,
+    });
+
+    return grade?.queryId ?? null;
   }
 
   public async listUnlinked(

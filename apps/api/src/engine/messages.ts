@@ -23,6 +23,11 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("lead.enrich"), leadId: IdSchema }),
   z.object({ type: z.literal("lead.draft"), leadId: IdSchema }),
+  z.object({
+    type: z.literal("rejection.undone"),
+    leadId: IdSchema,
+    rejectedAt: z.iso.datetime(),
+  }),
   z.object({ type: z.literal("digest.send"), organizationId: IdSchema }),
 ]);
 

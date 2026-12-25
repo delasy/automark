@@ -16,6 +16,7 @@ const {
   mockFinishRemovals,
   mockReleaseOverdueGrades,
   mockReplaceDeadSearches,
+  mockReplaceRejectedSearches,
   mockRestartClocks,
   mockOrganizationPlanBillingService,
 } = vi.hoisted(() => ({
@@ -29,6 +30,7 @@ const {
   mockFinishRemovals: vi.fn(async () => undefined),
   mockReleaseOverdueGrades: vi.fn(async () => undefined),
   mockReplaceDeadSearches: vi.fn(async () => undefined),
+  mockReplaceRejectedSearches: vi.fn(async () => undefined),
   mockRestartClocks: vi.fn(async () => undefined),
   mockOrganizationPlanBillingService: { applyDuePendingChanges: vi.fn(async () => undefined) },
 }));
@@ -47,6 +49,7 @@ vi.mock("../../src/engine/preview/resume-paid-work.js", () => ({
 }));
 vi.mock("../../src/engine/replace-searches.js", () => ({
   replaceDeadSearches: mockReplaceDeadSearches,
+  replaceRejectedSearches: mockReplaceRejectedSearches,
   restartClocks: mockRestartClocks,
 }));
 vi.mock("../../src/engine/signals.js", () => ({ releaseOverdueGrades: mockReleaseOverdueGrades }));
@@ -93,6 +96,7 @@ describe("runCron", () => {
     expect(mockOrganizationPlanBillingService.applyDuePendingChanges).toHaveBeenCalledTimes(1);
     expect(mockDispatchDueQueries).toHaveBeenCalledExactlyOnceWith();
     expect(mockReplaceDeadSearches).toHaveBeenCalledExactlyOnceWith();
+    expect(mockReplaceRejectedSearches).toHaveBeenCalledExactlyOnceWith();
     expect(mockFinishPaidOnboardings).toHaveBeenCalledExactlyOnceWith();
     expect(mockDeleteOldSignals).not.toHaveBeenCalled();
     expect(mockCheckMonitors).not.toHaveBeenCalled();

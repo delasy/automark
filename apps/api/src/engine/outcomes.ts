@@ -110,6 +110,16 @@ async function fillMissing(lead: Lead, entry: Outcome): Promise<RecordedOutcome 
   };
 }
 
+async function forgetRejection({ id, status, statusChangedAt }: Lead): Promise<void> {
+  if (status === "rejected") {
+    await enqueue({
+      type: "rejection.undone",
+      leadId: id,
+      rejectedAt: statusChangedAt.toISOString(),
+    });
+  }
+}
+
 export async function recordOutcome(
   organizationId: string,
   entry: Outcome,
@@ -146,6 +156,7 @@ export async function recordOutcome(
     });
 
     if (moved) {
+      await forgetRejection(lead);
       await repositories.leadEvent.append({ organizationId, leadId, type: outcome, note });
 
       return {
@@ -218,6 +229,7 @@ export async function undoOutcome(
     });
 
     if (undone) {
+      await forgetRejection(lead);
       await continueWork(leadId, status);
       return;
     }

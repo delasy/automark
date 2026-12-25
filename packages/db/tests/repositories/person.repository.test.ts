@@ -46,6 +46,18 @@ describe("PersonRepository on D1", () => {
     await expect(people().findByProfileUrl(ADA)).resolves.toEqual(matched);
   });
 
+  it("lists the people it knows, each once, for more links than one statement can bind", async () => {
+    const grace = "https://forum.example/user/grace";
+    await people().upsert(ADA, MATCH);
+    await people().upsert(grace, NO_MATCH);
+    const unknown = Array.from({ length: 170 }, (_, index) => `${ADA}-${String(index)}`);
+
+    const found = await people().listByProfileUrls([ADA, ...unknown, ADA]);
+
+    expect(found).toMatchObject([{ ...MATCH, profileUrl: ADA }]);
+    await expect(people().listByProfileUrls([])).resolves.toEqual([]);
+  });
+
   it("creates a person once, also when asked several times at once, and changes nothing after", async () => {
     const created = await Promise.all(
       Array.from({ length: 5 }, async () => people().createIfMissing(ADA, NO_MATCH)),

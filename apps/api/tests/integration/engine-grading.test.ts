@@ -245,14 +245,17 @@ describe("grading signals on D1 (integration)", () => {
     await expect(gradedCount()).resolves.toBe(1);
   });
 
-  it("shows the model the product and its last ten accepted and rejected leads", async () => {
+  it("shows the model the product, its last ten accepted leads and why the last ten were rejected", async () => {
     const accepted = ["contacted", "replied", "meeting", "won"] as const;
     const requests = answerGrades();
-    await seedLeads("accepted", 11, (index) => ({ status: accepted[index % accepted.length] }));
+    await seedLeads("accepted", 11, (index) => ({
+      status: accepted[index % accepted.length],
+      ...(index === 9 ? { topSignalId: null } : {}),
+    }));
     await seedLeads("rejected", 11, (index) => ({
       status: "rejected",
-      rejectionReason: index === 0 ? "A student" : null,
-      ...(index === 9 ? { topSignalId: null } : {}),
+      rejectionReason: ["A student", "Too small"][index] ?? (index === 10 ? "Too old" : null),
+      ...(index === 1 ? { topSignalId: null } : {}),
     }));
     await seedLeads("untouched", 1, () => ({ status: "new" }));
 
@@ -266,11 +269,8 @@ describe("grading signals on D1 (integration)", () => {
     expect(requests[0]?.settings).toMatchObject({ model: "deepseek/deepseek-v4.1-flash-1214" });
     expect(requests[0]?.user).toMatchObject({
       product: { ...PROFILE, competitors: ["Orbit"] },
-      accepted: Array.from({ length: 10 }, (_, index) => example(`accepted ${String(index)}`)),
-      rejected: Array.from({ length: 9 }, (_, index) => ({
-        ...example(`rejected ${String(index)}`),
-        reason: index === 0 ? "A student" : null,
-      })),
+      accepted: Array.from({ length: 9 }, (_, index) => example(`accepted ${String(index)}`)),
+      rejected: ["A student", "Too small"],
     });
   });
 
