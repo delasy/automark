@@ -2,6 +2,7 @@ import { type LeadStatus, prisma, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import fc from "fast-check";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { rejectLead, undoOutcome } from "../../src/engine/outcomes.js";
 import { storeSignals } from "../../src/engine/signals.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import type { ToolResult } from "../../src/engine/tools/define-tool.js";
@@ -198,6 +199,83 @@ describe("record_outcomes on D1 (integration)", () => {
     );
   }, 60_000);
 
+  it("has a lead as it was before when its rejection is undone, whatever happened to it", async () => {
+    const product = await seedSubscriber("acme");
+    const history = fc.array(fc.constantFrom<LeadStatus>(...FORWARD, "rejected"), {
+      maxLength: 4,
+    });
+
+    await fc.assert(
+      fc.asyncProperty(history, async (outcomes) => {
+        const { id } = await seedLead(product, { lead: READY });
+        for (const outcome of outcomes) {
+          await record(product, { lead_id: id, outcome, note: "Noted" });
+        }
+        const before = await storedLead(id);
+        fc.pre(before.status !== "rejected");
+        const events = await repositories.leadEvent.listByLeadId(id);
+
+        await rejectLead(product.organizationId, id, "wrong_role");
+        await undoOutcome(product.organizationId, id, "rejected");
+
+        const { statusChangedAt: _changed, updatedAt: _updated, ...lead } = before;
+        await expect(storedLead(id)).resolves.toMatchObject(lead);
+        await expect(repositories.leadEvent.listByLeadId(id)).resolves.toEqual(events);
+      }),
+      { numRuns: 25 },
+    );
+  }, 60_000);
+
+  it("finishes an undo that stopped halfway, and undoes once when two overlap", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, { lead: READY });
+    const undo = async () => undoOutcome(product.organizationId, id, "rejected");
+    await record(
+      product,
+      { lead_id: id, outcome: "contacted" },
+      { lead_id: id, outcome: "rejected", note: "No answer" },
+    );
+    vi.spyOn(repositories.lead, "updateIfOutcomeUnchanged").mockRejectedValueOnce(
+      new Error("D1 lost"),
+    );
+
+    await expect(undo()).rejects.toThrow("D1 lost");
+    await Promise.all([undo(), undo()]);
+
+    await expect(storedLead(id)).resolves.toMatchObject({
+      rejectionReason: null,
+      status: "contacted",
+    });
+    await expect(eventsOf(id)).resolves.toEqual([{ type: "contacted", note: null }]);
+  });
+
+  it("goes back to a rejection with its note when the message sent after it is taken back", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, { lead: READY });
+    await record(
+      product,
+      { lead_id: id, outcome: "rejected", note: "Too small" },
+      { lead_id: id, outcome: "contacted" },
+    );
+
+    await undoOutcome(product.organizationId, id, "contacted");
+
+    await expect(storedLead(id)).resolves.toMatchObject({
+      rejectionReason: "Too small",
+      status: "rejected",
+    });
+  });
+
+  it("fails instead of claiming an undo it could not store in 3 tries", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, { lead: { ...READY, status: "rejected" } });
+    const update = vi.spyOn(repositories.lead, "updateIfOutcomeUnchanged").mockResolvedValue(false);
+
+    await expect(undoOutcome(product.organizationId, id, "rejected")).rejects.toThrow(id);
+
+    expect(update).toHaveBeenCalledTimes(3);
+  });
+
   it("fills in only what is missing from a late report", async () => {
     const product = await seedSubscriber("acme");
     const statusChangedAt = new Date(Date.now() - time.ONE_DAY);
@@ -260,7 +338,7 @@ describe("record_outcomes on D1 (integration)", () => {
     const product = await seedSubscriber("acme");
     const lead = await seedLead(product, { lead: READY });
     const rejected = { lead_id: lead.id, outcome: "rejected" };
-    const asksForReason = expect.stringMatching(/Ask the founder why.*`note`/);
+    const asksForReason = expect.stringMatching(/Ask the founder why.*`reason`.*`note`/);
 
     const first = await record(product, { ...rejected, note: ZERO_WIDTH_SPACE });
     const { statusChangedAt } = await storedLead(lead.id);
@@ -291,6 +369,27 @@ describe("record_outcomes on D1 (integration)", () => {
       sentChannel: "direct",
       statusChangedAt,
     });
+  });
+
+  it("takes one of the three reasons instead of a note, and keeps the first one", async () => {
+    const product = await seedSubscriber("acme");
+    const { id } = await seedLead(product, { lead: READY });
+    const late = await seedLead(product, { lead: { ...READY, status: "rejected" } });
+    const rejected = { outcome: "rejected", reason: "wrong_role" };
+
+    const answer = await record(
+      product,
+      { ...rejected, lead_id: id },
+      { ...rejected, lead_id: late.id },
+      { ...rejected, lead_id: id, reason: "wrong_location" },
+    );
+
+    expect(answer.next_step).toBe("Tell the founder what was recorded.");
+    await expect(storedLead(id)).resolves.toMatchObject({ rejectionCode: "wrong_role" });
+    await expect(storedLead(late.id)).resolves.toMatchObject({ rejectionCode: "wrong_role" });
+    await expect(
+      record(product, { ...rejected, lead_id: id, reason: "too_expensive" }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
   });
 
   it("hands the reason of a rejection to the next grading call, latest rejection first", async () => {

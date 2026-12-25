@@ -3,6 +3,7 @@
 import { Presence } from "@huglead/ui";
 import { useLeads } from "../../hooks/useLeads";
 import { useLeadsView } from "../../hooks/useLeadsView";
+import { useShownLeads } from "../../hooks/useShownLeads";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { LoadErrorRetry } from "../LoadErrorRetry";
 import { AppPage } from "../shell/AppPage";
@@ -14,7 +15,8 @@ import { LockedLeads } from "./LockedLeads";
 function OpenLeads() {
   const { id, slug } = useActiveOrganization();
   const { closeLead, openLead, showStatus, view } = useLeadsView(slug);
-  const { data: list, isError, isPlaceholderData, refetch } = useLeads(id, view);
+  const { data: list, dataUpdatedAt, isError, isPlaceholderData, refetch } = useLeads(id, view);
+  const { onChanged, shown } = useShownLeads(list, dataUpdatedAt, view);
 
   return (
     <>
@@ -26,9 +28,12 @@ function OpenLeads() {
         )
       ) : (
         <LeadList
+          leads={shown}
           list={list}
+          onChanged={onChanged}
           onOpenLead={openLead}
           onShowStatus={showStatus}
+          organizationId={id}
           organizationSlug={slug}
           updating={isPlaceholderData}
           view={view}
@@ -39,9 +44,10 @@ function OpenLeads() {
           <LeadPanel
             key={view.leadId}
             leadId={view.leadId}
+            onChanged={onChanged}
             onClose={closeLead}
             organizationId={id}
-            summary={list?.leads.find((lead) => lead.id === view.leadId)}
+            summary={shown.find((lead) => lead.id === view.leadId)}
           />
         )}
       </Presence>

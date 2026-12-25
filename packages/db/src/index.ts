@@ -33,6 +33,7 @@ export {
   OrganizationSubscriptionStatus,
   ProductQueryOrigin,
   ProductStatus,
+  RejectionCode,
   SignalKind,
   SignalQueryStatus,
   SignalSource,

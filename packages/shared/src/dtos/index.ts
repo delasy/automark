@@ -38,6 +38,8 @@ export {
   LeadResponseSchema,
   LeadStatusSchema,
   MarkLeadSentSchema,
+  RejectLeadSchema,
+  RejectionCodeSchema,
 } from "./lead.dto.js";
 export type {
   LeadActivity,
@@ -52,6 +54,7 @@ export type {
   LeadStatus,
   LeadSummaryDto,
   MessageChannel,
+  RejectionCode,
   SignalKind,
   SignalSource,
 } from "./lead.dto.js";

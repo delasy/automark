@@ -36,5 +36,11 @@ describe("LeadEventRepository on D1", () => {
       { type: "created", note: null, createdAt: earlier },
       { type: "note", note: "Met at a fair", createdAt: later },
     ]);
+
+    const [created] = await events.listByLeadId("l_1");
+    await events.deleteById(created?.id ?? "");
+
+    await expect(events.listByLeadId("l_1")).resolves.toMatchObject([{ type: "note" }]);
+    await expect(events.listByLeadId("l_2")).resolves.toHaveLength(1);
   });
 });

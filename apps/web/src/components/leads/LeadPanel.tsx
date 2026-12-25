@@ -1,11 +1,13 @@
 "use client";
 
-import type { LeadHeadDto } from "@huglead/shared/dtos";
+import type { LeadDetailsDto, LeadHeadDto } from "@huglead/shared/dtos";
 import { Drawer, Text } from "@huglead/ui";
 import { useId } from "react";
+import { useChangeLead } from "../../hooks/useChangeLead";
 import { useLead } from "../../hooks/useLead";
 import { isMissing } from "../../lib/api-response";
 import { LoadErrorRetry } from "../LoadErrorRetry";
+import { LeadDecision } from "./LeadDecision";
 import { LeadFacts } from "./LeadFacts";
 import { LeadMessages } from "./LeadMessages";
 import { LeadPanelHeader } from "./LeadPanelHeader";
@@ -16,13 +18,21 @@ import { LeadWhy } from "./LeadWhy";
 
 interface LeadPanelProps {
   leadId: string;
+  onChanged: (lead: LeadDetailsDto) => void;
   onClose: () => void;
   organizationId: string;
   summary: LeadHeadDto | undefined;
 }
 
-export function LeadPanel({ leadId, onClose, organizationId, summary }: Readonly<LeadPanelProps>) {
+export function LeadPanel({
+  leadId,
+  onChanged,
+  onClose,
+  organizationId,
+  summary,
+}: Readonly<LeadPanelProps>) {
   const titleId = useId();
+  const changeLead = useChangeLead({ leadId, onChanged, organizationId });
   const { data: lead, error, refetch } = useLead(organizationId, leadId);
 
   return (
@@ -34,9 +44,10 @@ export function LeadPanel({ leadId, onClose, organizationId, summary }: Readonly
       ) : (
         <>
           <LeadWhy lead={lead} />
-          <LeadMessages lead={lead} organizationId={organizationId} />
+          <LeadMessages changeLead={changeLead} lead={lead} />
           <LeadSignals signals={lead.signals} />
           <LeadFacts lead={lead} />
+          <LeadDecision changeLead={changeLead} lead={lead} />
         </>
       )}
     </Drawer>

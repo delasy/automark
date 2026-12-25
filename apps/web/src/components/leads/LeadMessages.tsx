@@ -2,19 +2,20 @@
 
 import type { LeadDetailsDto, MessageChannel } from "@huglead/shared/dtos";
 import { Tabs, TabsList, TabsPanel, TabsTab, Text } from "@huglead/ui";
+import type { ChangeLead } from "../../hooks/useChangeLead";
 import { messageChannelLabels } from "../../lib/lead-labels";
 import { LeadMessage } from "./LeadMessage";
 import { LeadPanelSection } from "./LeadPanelSection";
 
 interface LeadMessagesProps {
+  changeLead: ChangeLead;
   lead: LeadDetailsDto;
-  organizationId: string;
 }
 
 const TITLE = "Suggested message";
 
-export function LeadMessages({ lead, organizationId }: Readonly<LeadMessagesProps>) {
-  const { id, messages, status } = lead;
+export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) {
+  const { messages, status } = lead;
   const [best] = messages;
 
   if (best === undefined) {
@@ -32,14 +33,7 @@ export function LeadMessages({ lead, organizationId }: Readonly<LeadMessagesProp
   const messageOf = (channel: MessageChannel) => {
     const message = messages.find((candidate) => candidate.channel === channel) ?? best;
 
-    return (
-      <LeadMessage
-        canMarkSent={status === "ready"}
-        leadId={id}
-        message={message}
-        organizationId={organizationId}
-      />
-    );
+    return <LeadMessage changeLead={changeLead} message={message} status={status} />;
   };
 
   return (
