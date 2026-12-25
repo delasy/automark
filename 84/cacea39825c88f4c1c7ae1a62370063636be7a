@@ -1,0 +1,19 @@
+apps/api/tests/integration/engine-company-facts.test.ts
+  s_c8ce0f90135e56::t_57c2d5c5f733bb 246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "84cacea39825c88f4c1c7ae1a62370063636be7a",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
