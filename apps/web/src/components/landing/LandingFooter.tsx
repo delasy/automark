@@ -26,7 +26,6 @@ const LEGAL_LINKS: readonly SiteNavLink[] = [
 
 const CONTACT_EMAILS = [emails.hello, emails.support] as const;
 
-/** As high as the step between two links, so there is no gap between their tap areas. */
 const linkClassName = cn(
   "inline-flex h-11 items-center rounded-sm text-card/5.75 tracking-landing-ui lg:h-9.25",
   "text-landing-link-footer transition-colors duration-150 ease-quick",
@@ -47,7 +46,6 @@ function FooterColumn({ children, className, id, title }: Readonly<FooterColumnP
   );
 }
 
-/** The landing page's own footer: a night panel in front of the last ridges. */
 export function LandingFooter() {
   return (
     <footer

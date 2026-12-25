@@ -12,7 +12,6 @@ const compactNumber = new Intl.NumberFormat("en-US", {
   roundingMode: "trunc",
 });
 
-/** GitHub was unreachable, refused the request or answered something odd: expected of a public API. */
 export class StarCountUnavailableError extends Error {
   public override readonly name = "StarCountUnavailableError";
 }
@@ -40,7 +39,6 @@ export async function fetchStarCount(): Promise<number> {
   return repository.data.stargazers_count;
 }
 
-/** Throwing on a failed refresh is what makes `unstable_cache` keep serving the last good count. */
 const cachedStarCount = unstable_cache(fetchStarCount, ["github-star-count"], {
   revalidate: REFRESH_SECONDS,
 });

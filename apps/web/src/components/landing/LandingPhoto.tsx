@@ -12,7 +12,6 @@ function widthCandidates(files: LandingPhotoCrop["avif"]): string {
   return files.map(({ src, width }) => `${src} ${width}w`).join(", ");
 }
 
-/** Fills its positioned parent with a prepared photo: the phone crop first, then the desktop crop. */
 export function LandingPhoto({
   alt,
   className,

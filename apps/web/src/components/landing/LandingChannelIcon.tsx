@@ -16,7 +16,6 @@ const icons: Record<LandingChannel, ComponentType<{ className?: string }>> = {
   x: XLogo,
 };
 
-/** Where a lead was found or is written to. */
 export function LandingChannelIcon({ channel, className }: Readonly<LandingChannelIconProps>) {
   const Icon = icons[channel];
 

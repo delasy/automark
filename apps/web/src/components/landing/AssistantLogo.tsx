@@ -17,7 +17,6 @@ const logos: Record<LandingAssistantId, ReactElement> = {
   grok: <GrokMark className="size-full" />,
 };
 
-/** An assistant's mark without a tile, drawn to the edges of the box `className` sizes. */
 export function AssistantLogo({ className, id }: Readonly<AssistantLogoProps>) {
   return (
     <span

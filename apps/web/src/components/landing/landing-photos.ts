@@ -35,7 +35,6 @@ import signalDesktopJpeg from "./photos/signal-desktop.jpg";
 import signalPhone from "./photos/signal-phone.avif";
 import signalPhoneJpeg from "./photos/signal-phone.jpg";
 
-/** Turbopack cannot read an AVIF's size and answers 100x100, so `width` is written out here. */
 interface LandingPhotoFile {
   src: string;
   width: number;
@@ -44,14 +43,12 @@ interface LandingPhotoFile {
 export interface LandingPhotoCrop {
   avif: readonly LandingPhotoFile[];
   jpeg: StaticImageData;
-  /** The width the crop is shown at, as the `sizes` attribute. */
   sizes: string;
 }
 
 export interface LandingPhotoSources {
   desktop: LandingPhotoCrop;
   phone?: LandingPhotoCrop & {
-    /** The widths that get the phone crop. */
     media: string;
   };
 }

@@ -15,7 +15,6 @@ const MENU_GAP = 8;
 const VIEWPORT_MARGIN = 16;
 const HEADER_CLEARANCE = 88;
 
-/** Below the button when the menu fits there, else above it, else below with the page scrolled up. */
 export function menuPlacement({
   buttonBottom,
   buttonTop,
@@ -38,7 +37,6 @@ export function menuPlacement({
   return { scrollBy: Math.min(hiddenBelow, roomAbove), side: "bottom" };
 }
 
-/** The row a menu's arrow, Home and End keys lead to, or null for any other key. */
 export function menuRowAfterKey(key: string, current: number, count: number): number | null {
   switch (key) {
     case "ArrowDown":

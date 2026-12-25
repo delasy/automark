@@ -6,18 +6,15 @@ import { LandingReveal } from "./LandingReveal";
 
 interface LandingValueProps {
   badge?: ReactNode;
-  /** The value's `LandingTile`. */
   children: ReactNode;
   className?: string;
   copy: LandingValueCopy;
   detailClassName?: string;
   headlineClassName?: string;
   id: string;
-  /** Puts the tile left of the text from 1280px. The text always comes first in the HTML. */
   tileLeft?: boolean;
 }
 
-/** One value: its words above its tile, side by side from 1280px. */
 export function LandingValue({
   badge,
   children,

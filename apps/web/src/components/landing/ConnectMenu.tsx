@@ -22,7 +22,6 @@ function isMenuAssistant(assistant: ConnectAssistant): assistant is MenuAssistan
 
 const MENU_ASSISTANTS = CONNECT_ASSISTANTS.filter(isMenuAssistant);
 
-/** "Connect Huglead": a menu of the assistants' steps, and a prompt to copy for any other agent. */
 export function ConnectMenu({ className, surface }: Readonly<ConnectMenuProps>) {
   return (
     <ConnectMenuButton

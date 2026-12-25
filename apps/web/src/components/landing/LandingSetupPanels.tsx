@@ -29,7 +29,6 @@ const lineClassName = cn(
 );
 const messageClassName = cn("text-row/5.25 tracking-landing-copy");
 
-/** From 1280px the three pictures share a row and play one after another, so the last two wait. */
 const SOURCES: readonly SearchedSource[] = [
   {
     channel: "reddit",
@@ -65,7 +64,6 @@ const SOURCES: readonly SearchedSource[] = [
   },
 ];
 
-/** The MCP URL, connected, over a prompt that types itself. */
 export function LandingPromptPanel() {
   return (
     <div className="flex flex-col gap-2.5">
@@ -121,7 +119,6 @@ export function LandingPromptPanel() {
   );
 }
 
-/** Who buys, and the places searched for them. */
 export function LandingSearchPanel() {
   return (
     <div className={tallPanelClassName}>
@@ -154,7 +151,6 @@ export function LandingSearchPanel() {
   );
 }
 
-/** The assistant's answer, which arrives line by line. */
 export function LandingAnswerPanel() {
   const [secondLead] = LANDING_RANKED_LEADS;
 

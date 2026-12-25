@@ -8,10 +8,6 @@ interface LandingLeadHeaderProps {
   detailClassName?: string;
 }
 
-/**
- * The example lead's name on a white card, which has to be `relative`: on phones the Example chip
- * sits in its corner. Under 384px the parts move closer, and under 360px the initials go.
- */
 export function LandingLeadHeader({ detail, detailClassName }: Readonly<LandingLeadHeaderProps>) {
   return (
     <div className="flex items-center gap-3 max-[24rem]:gap-2">

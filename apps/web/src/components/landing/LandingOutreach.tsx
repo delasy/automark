@@ -64,7 +64,6 @@ function MessageCard({ className, iconClassName, message }: Readonly<MessageCard
   );
 }
 
-/** Value 3, not built yet: every card says "Soon" and the cables stay dashed. */
 export function LandingOutreach() {
   const [linkedIn, x, email] = LANDING_OUTREACH_MESSAGES;
 

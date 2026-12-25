@@ -10,7 +10,6 @@ import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { SITE_PRIMARY_LINKS } from "../layouts/site-nav.constant";
 
 interface LandingHeaderMenuProps {
-  /** The header's glass bar has no menu, so forming it closes this one. */
   closed: boolean;
 }
 

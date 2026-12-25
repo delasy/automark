@@ -12,7 +12,6 @@ import { LandingAnswerPanel, LandingPromptPanel, LandingSearchPanel } from "./La
 interface SetupStep {
   copy: keyof typeof LANDING_SETUP_STEPS;
   panel: ReactNode;
-  /** Where this step's window on the ridges starts, so the hills run on from picture to picture. */
   photoClassName: string;
 }
 
@@ -60,7 +59,6 @@ function StepPicture({ children, label, photoClassName }: Readonly<StepPicturePr
   );
 }
 
-/** Three steps: a row from 1280px, a step per row from 768px, stacked on phones. */
 export function LandingSetup() {
   return (
     <section

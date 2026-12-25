@@ -4,7 +4,6 @@ interface WarmEdgeProps {
   className?: string;
 }
 
-/** The warm line on a panel's top edge. Inside `LandingReveal` it draws itself once. */
 export function WarmEdge({ className }: Readonly<WarmEdgeProps>) {
   return (
     <span

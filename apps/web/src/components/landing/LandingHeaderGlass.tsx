@@ -12,11 +12,6 @@ const halfClassName = cn(
   "group-data-bar/header:before:translate-none group-data-bar/header:before:scale-none",
 );
 
-/**
- * The header's glass, which narrows from the whole header to the bar without changing its layout.
- * A clip cuts the pane to size. It would cut the hairline and the shadow off too, so those are two
- * halves that slide together, each longer than its side of the screen and cut off at the middle.
- */
 export function LandingHeaderGlass() {
   return (
     <>

@@ -13,7 +13,6 @@ import { openTab, tab, tabPanel } from "./support/tabs";
 
 const SIGNED_OUT = { cookies: [], origins: [] };
 
-/** The page has two Connect menus, in the hero and at its end. */
 function heroConnectButton(page: Page): Locator {
   return page.getByRole("button", { name: "Connect Huglead" }).first();
 }

@@ -10,10 +10,6 @@ interface LandingTileProps {
   photo: LandingPhotoSources;
 }
 
-/**
- * A value's picture, read as one image. 690x620 from 750px, else as wide as the page up to 440px,
- * where `className` sets the phone height. The phone crop is 440px wide and stays centered.
- */
 export function LandingTile({ children, className, label, photo }: Readonly<LandingTileProps>) {
   return (
     <div

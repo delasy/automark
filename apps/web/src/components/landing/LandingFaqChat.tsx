@@ -9,16 +9,13 @@ import { WarmEdge } from "./WarmEdge";
 export interface LandingFaqEntry {
   answer: string;
   id: string;
-  /** Drawn under the answer. */
   logos: ReactNode;
   question: string;
 }
 
 interface LandingFaqChatProps {
   hint: string;
-  /** The questions the chat starts with. */
   opening: readonly LandingFaqEntry[];
-  /** The questions the reader can ask. */
   waiting: readonly LandingFaqEntry[];
 }
 
@@ -37,7 +34,6 @@ function messageId(id: string): string {
   return `question-${id}`;
 }
 
-/** Glides an element to where it already is, from `x` and `y` pixels away. */
 function glideFrom(element: HTMLElement, x: number, y: number, scale = 1): void {
   element.animate(
     [{ transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transform: "none" }],
@@ -45,7 +41,6 @@ function glideFrom(element: HTMLElement, x: number, y: number, scale = 1): void 
   );
 }
 
-/** A question on the right and its answer on the left. `data-reveal` makes a new one type itself. */
 function FaqMessage({
   entry: { answer, id, logos, question },
   isAsked,
@@ -91,10 +86,6 @@ function FaqMessage({
   );
 }
 
-/**
- * Every answer is in the server's HTML, and without JavaScript all of them show. A question the
- * reader taps moves from the row below into the chat, where its answer types itself.
- */
 export function LandingFaqChat({ hint, opening, waiting }: Readonly<LandingFaqChatProps>) {
   const [askedIds, setAskedIds] = useState<readonly string[]>([]);
   const chatRef = useRef<HTMLUListElement>(null);
@@ -122,7 +113,6 @@ export function LandingFaqChat({ hint, opening, waiting }: Readonly<LandingFaqCh
     const question = chatRef.current?.querySelector<HTMLElement>(
       `#${messageId(id)} [data-question]`,
     );
-    /* The tapped chip is gone. A keyboard reader's page follows the focus, a tapped page stays. */
     (nextChip ?? question)?.focus({ preventScroll: event.detail > 0 });
 
     if (question === null || question === undefined || prefersReducedMotion()) {

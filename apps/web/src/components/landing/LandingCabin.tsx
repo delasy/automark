@@ -6,12 +6,10 @@ import { CABIN_SIGN_OFF, CABIN_WINDOW_OFF } from "./landing-photos";
 import { LandingReveal } from "./LandingReveal";
 
 interface LandingCabinProps {
-  /** The photo with the lights on. */
   children: ReactNode;
   className?: string;
 }
 
-/** `lit` is the photo alone. The patches load in `loading` and cover its lights in `dark`. */
 type CabinStage = "dark" | "lit" | "loading";
 
 interface LightPatch {
@@ -19,7 +17,6 @@ interface LightPatch {
   src: string;
 }
 
-/** Two pieces of the same photo with the lights off. Their edges are soft. */
 const PATCHES: readonly LightPatch[] = [
   {
     className: cn("left-0 w-[48.958%] reveal-shown:duration-250"),
@@ -50,11 +47,6 @@ function isBelowScreen(element: HTMLElement): boolean {
   return element.getBoundingClientRect().top >= window.innerHeight;
 }
 
-/**
- * The cabin whose lights come on, once, when it comes into view: the window, then the sign. They are
- * on in the photo itself, and only a reader who has not reached the section yet gets it dark, so a
- * slow network, reduced motion or no JavaScript simply shows the lit cabin.
- */
 export function LandingCabin({ children, className }: Readonly<LandingCabinProps>) {
   const ref = useRef<HTMLDivElement>(null);
   const loadedPatches = useRef(0);

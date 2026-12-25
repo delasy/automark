@@ -38,7 +38,6 @@ export const LANDING_EXAMPLE = {
 export interface LandingValueCopy {
   detail: string;
   first: string;
-  /** What a screen reader hears in place of the value's picture. */
   pictureLabel: string;
   second: string;
 }
@@ -59,7 +58,6 @@ export interface LandingFeedPost {
   role: string;
 }
 
-/** The posts above and below the lead's own one, which Huglead passes over. */
 export const LANDING_FEED: Record<"after" | "before", LandingFeedPost> = {
   before: {
     initials: "RA",
@@ -95,7 +93,6 @@ export interface LandingRankedLead {
   score: number;
 }
 
-/** The leads after the first one, best first. */
 export const LANDING_RANKED_LEADS: readonly [
   LandingRankedLead,
   LandingRankedLead,

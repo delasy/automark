@@ -1,7 +1,6 @@
 import { HERO_PHOTO } from "./landing-photos";
 import { LandingPhoto } from "./LandingPhoto";
 
-/** The mountain photo between a sky and a fog that ends in the next section's color. */
 export function LandingHeroBackdrop() {
   return (
     <div className="absolute inset-0 overflow-clip bg-linear-to-b from-landing-sky-top to-landing-sky to-40%">

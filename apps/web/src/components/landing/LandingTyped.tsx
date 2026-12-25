@@ -5,7 +5,6 @@ interface LandingTypedProps {
   className?: string;
 }
 
-/** A text that types itself once inside `LandingReveal`. The room it needs is there from the start. */
 export function LandingTyped({ children, className }: Readonly<LandingTypedProps>) {
   return (
     <span

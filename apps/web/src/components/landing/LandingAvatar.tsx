@@ -5,7 +5,6 @@ interface LandingAvatarProps {
   initials: string;
 }
 
-/** An invented person's initials; `className` sizes the circle and its letters. */
 export function LandingAvatar({ className, initials }: Readonly<LandingAvatarProps>) {
   return (
     <Text

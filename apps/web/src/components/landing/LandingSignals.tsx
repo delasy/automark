@@ -40,7 +40,6 @@ function FeedPost({ className, feedPost }: Readonly<FeedPostProps>) {
   );
 }
 
-/** Value 1: a feed that stops at the one post that asks for what you sell. */
 export function LandingSignals() {
   return (
     <LandingValue

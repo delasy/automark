@@ -48,15 +48,6 @@ function isPhoneHeader(): boolean {
   return window.matchMedia(PHONE_HEADER_QUERY).matches;
 }
 
-/**
- * One header in two shapes: a full row at the top of the page and, after 80px of scroll, a small
- * glass bar. The same elements move, so every link exists once. What leaves fades out first
- * (`--fade-delay`), then the rest moves together (`--move-delay`); at the top it plays in reverse.
- *
- * Everything is laid out once, in the bar. At the top the same parts are translated outwards, from
- * the bar's edge (`--bar-side`) to the row's edge (`--top-side`), and `--rise` upwards. Animating
- * the layout instead would count as layout shift on every scroll.
- */
 export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
   const isBar = useScrolledPast(BAR_AFTER_PX);
   const navRef = useRef<HTMLElement>(null);
@@ -185,11 +176,6 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
   );
 }
 
-/**
- * The link is always the row's small button. In the bar a larger face opens over it to fill the bar's
- * right end, and the label grows to 15px. At the top that face is cut to 1px inside the button, so
- * the button's own edges show.
- */
 function LandingHeaderSignup() {
   return (
     <span

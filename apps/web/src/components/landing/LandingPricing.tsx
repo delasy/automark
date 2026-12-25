@@ -18,7 +18,6 @@ import { WarmEdge } from "./WarmEdge";
 
 const HEADING_ID = "price-heading";
 
-/** The ticks draw one after another once the panel has risen. */
 const tickDelayClassNames = [
   cn("reveal-shown:[animation-delay:300ms]"),
   cn("reveal-shown:[animation-delay:420ms]"),
@@ -26,7 +25,6 @@ const tickDelayClassNames = [
   cn("reveal-shown:[animation-delay:660ms]"),
 ];
 
-/** The price over the ridges. They fade into the panel's white, so the photo has no top edge. */
 function PriceHalf() {
   return (
     <div
@@ -133,7 +131,6 @@ function IncludedHalf() {
   );
 }
 
-/** One panel: the price left and what it includes right from 1080px, stacked below that. */
 export function LandingPricing() {
   return (
     <section

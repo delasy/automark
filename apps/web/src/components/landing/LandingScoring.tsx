@@ -47,10 +47,6 @@ const rankClassName = cn("relative reveal-waiting:opacity-0 reveal-shown:animate
 
 const FILL_DELAY_CLASS_NAME = cn("reveal-shown:[animation-delay:400ms]");
 
-/*
- * `--landing-rank-from` is each lead's way from its place in the first, unsorted order: Ines,
- * Hollins & Wray, Tamsin, Osric. `--landing-rank-over` keeps the ones moving up on top.
- */
 const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
   {
     avatar: cn("landing-tile:size-10"),
@@ -173,7 +169,6 @@ function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
   );
 }
 
-/** Value 2: four people rise out of the fog, get their scores and sort themselves. */
 export function LandingScoring() {
   const [second, third, fourth] = LANDING_RANKED_LEADS;
   const [secondClassNames, thirdClassNames, fourthClassNames] = RANKS;

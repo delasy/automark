@@ -15,7 +15,6 @@ const sizeClassNames: Record<LandingHeadlineSize, string> = {
   value: cn("text-landing-value tracking-landing-value"),
 };
 
-/** A section's `h2` on two lines: ink, then the softer blue. */
 export function LandingHeadline({
   className,
   first,

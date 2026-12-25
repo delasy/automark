@@ -32,7 +32,6 @@ interface ConnectMenuRow {
   name: string;
 }
 
-/** What the button lies on. At night its shadow is darker and its focus ring white. */
 export type ConnectMenuSurface = "light" | "night";
 
 interface ConnectMenuButtonProps {
@@ -52,7 +51,6 @@ const outcomeMessages: Record<CopyOutcome, string> = {
   refused: "Your browser blocked copying. The prompt is selected, so copy it by hand.",
 };
 
-/** How much of the bottom of a phone's screen the cookie banner covers (see `CookieConsentPopup`). */
 function cookieBannerHeight(): number {
   const height = getComputedStyle(document.documentElement).getPropertyValue("--consent-height");
 
@@ -63,7 +61,6 @@ function opensNewTab(event: MouseEvent): boolean {
   return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 }
 
-/** A link to the connect page until React answers it, then the button of a menu. */
 export function ConnectMenuButton({
   children,
   className,

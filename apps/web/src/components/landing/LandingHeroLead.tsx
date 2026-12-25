@@ -5,7 +5,6 @@ import { WarmEdge } from "./WarmEdge";
 
 const labelClassName = cn("text-label/5 text-landing-fg-muted");
 
-/** One example lead: a line of glass from 900px, a card below that. */
 export function LandingHeroLead() {
   const { person, post, whyNow } = LANDING_EXAMPLE;
 

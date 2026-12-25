@@ -12,7 +12,6 @@ interface LandingShellProps {
   starCount: number | null;
 }
 
-/** The landing page's own frame. Its sections paint their backgrounds, so `body`'s sky never shows. */
 export function LandingShell({ children, starCount }: Readonly<LandingShellProps>) {
   return (
     <div

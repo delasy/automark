@@ -17,7 +17,6 @@ const surfaceClassNames: Record<LandingChipSurface, string> = {
   white: cn("bg-landing-tint"),
 };
 
-/** The round "Example" and "Soon" marks. `surface` is what an Example chip lies on. */
 export function LandingChip({ className, kind, surface = "white" }: Readonly<LandingChipProps>) {
   return (
     <Chip

@@ -1,17 +1,14 @@
 import { cn } from "@huglead/ui";
 
 interface Cable {
-  /** When the anchor on the card appears, together with the card. */
   anchorDelay: string;
   cableDelay: string;
   cardY: number;
-  /** From the anchor on "What you sell" to a card's left edge. */
   path: string;
 }
 
 interface LandingCableLinkProps {
   className?: string;
-  /** Adds the anchor on the card above, where the cable starts. */
   first?: boolean;
 }
 
@@ -42,10 +39,6 @@ const CABLES: readonly Cable[] = [
 const cableClassName = cn("fill-none stroke-landing-cable stroke-[1.75] [stroke-linecap:round]");
 const anchorClassName = cn("fill-white stroke-landing-cable stroke-[1.75]");
 
-/**
- * The dashed cables of value 3 on its 690x620 tile. A solid copy of each cable in its mask runs out
- * from the start, so the dashes stay in place while they appear.
- */
 export function LandingCables({ className }: Readonly<{ className?: string }>) {
   return (
     <svg
@@ -96,7 +89,6 @@ export function LandingCables({ className }: Readonly<{ className?: string }>) {
   );
 }
 
-/** One gap of the phone's vertical cable, down to the top edge of the next card. */
 export function LandingCableLink({ className, first = false }: Readonly<LandingCableLinkProps>) {
   const length = first ? FIRST_LINK_LENGTH : LINK_LENGTH;
 

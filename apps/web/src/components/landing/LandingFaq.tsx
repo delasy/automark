@@ -33,7 +33,6 @@ const ASSISTANTS: readonly LandingAssistantId[] = [
   "grok",
 ];
 
-/** The answer beside them names each one, so screen readers skip these. */
 function LogoDiscs({ discs }: Readonly<{ discs: readonly LogoDisc[] }>) {
   return (
     <span aria-hidden="true" className="mt-3.5 flex gap-1.5">
@@ -69,7 +68,6 @@ function entry(id: LandingFaqId): LandingFaqEntry {
   return { ...LANDING_FAQ_ANSWERS[id], id, logos: LOGOS[id] };
 }
 
-/** Questions and answers as a chat: three are there, the others join when the reader asks them. */
 export function LandingFaq() {
   return (
     <section

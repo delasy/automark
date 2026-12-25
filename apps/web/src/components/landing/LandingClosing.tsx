@@ -9,10 +9,6 @@ import { LandingPhoto } from "./LandingPhoto";
 
 const HEADING_ID = "closing-heading";
 
-/**
- * The night around the cabin. The cabin stands at 67.66% of the photo: centered up to 1440px, and
- * from there on the photo's right edge stays at the screen's. Phones get only the part they show.
- */
 function ClosingBackdrop() {
   return (
     <div className="absolute inset-0 -z-1 overflow-clip">
