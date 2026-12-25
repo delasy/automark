@@ -1,4 +1,4 @@
-import { Heading, Text } from "@huglead/ui";
+import { cn, Heading, Text } from "@huglead/ui";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 type EmptyStateIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -6,13 +6,25 @@ type EmptyStateIcon = ComponentType<SVGProps<SVGSVGElement>>;
 interface EmptyStateProps {
   action?: ReactNode;
   body: string;
+  framed?: boolean;
   icon: EmptyStateIcon;
   title: string;
 }
 
-export function EmptyState({ action, body, icon: Icon, title }: Readonly<EmptyStateProps>) {
+export function EmptyState({
+  action,
+  body,
+  framed = true,
+  icon: Icon,
+  title,
+}: Readonly<EmptyStateProps>) {
   return (
-    <div className="flex flex-col items-center rounded-panel bg-bg px-6 py-12 text-center shadow-panel">
+    <div
+      className={cn(
+        "flex flex-col items-center px-6 py-12 text-center",
+        framed ? "rounded-panel bg-bg shadow-panel" : "",
+      )}
+    >
       <span className="mb-4.5 flex size-14 items-center justify-center rounded-dialog bg-accent-wash">
         <Icon className="size-6.75 text-accent" />
       </span>

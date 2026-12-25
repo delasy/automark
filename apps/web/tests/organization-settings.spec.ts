@@ -12,8 +12,8 @@ import {
   signUpThrowawayAccount,
   type Colleague,
 } from "./support/colleague";
-import { expectInAppConnectPage } from "./support/connect-page";
 import { seedConsentCookie } from "./support/consent";
+import { expectLeadsPage } from "./support/leads-page";
 import { isOrganizationSeenRequest, recordRequests } from "./support/page-data";
 import { expectHydrated } from "./support/react-hydration";
 import { generalHeading } from "./support/sidebar";
@@ -309,7 +309,7 @@ test.describe("Organization settings page (authenticated)", () => {
         await expect(page.getByText("Organization deleted", { exact: true })).toBeVisible();
       });
 
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
       expect(
         await organizationViaApi(apiRequest, organizationId),
         "the api should no longer list the deleted organization",

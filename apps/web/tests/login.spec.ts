@@ -4,8 +4,8 @@ import type { Locator, Page, Request } from "@playwright/test";
 import * as z from "zod";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { startAssistant, type Assistant, type AssistantProtocol } from "./support/assistant";
-import { expectInAppConnectPage } from "./support/connect-page";
 import { recordHydrationErrors } from "./support/hydration";
+import { expectLeadsPage } from "./support/leads-page";
 import {
   disposeSubjects,
   signUpSubject,
@@ -215,7 +215,7 @@ test.describe("Login page (guest)", () => {
     await test.step("enter the password and sign in", async () => {
       await page.getByLabel("Password", { exact: true }).fill(testUser.password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 

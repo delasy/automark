@@ -23,6 +23,11 @@ export const OrganizationInviteParamsSchema = z.object({
   inviteId: z.uuid(),
 });
 
+export const OrganizationLeadParamsSchema = z.object({
+  organizationId: z.uuid(),
+  leadId: z.uuid(),
+});
+
 export const OrganizationMemberParamsSchema = z.object({
   organizationId: z.uuid(),
   userId: z.string().min(1),
@@ -32,6 +37,11 @@ export const InviteTokenParamsSchema = z.object({
   token: z.string().min(1).max(256),
 });
 
+export const invalidRequestResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Invalid request",
+} as const;
+
 export const organizationNotFoundResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "Organization not found or caller is not a member",
@@ -40,6 +50,16 @@ export const organizationNotFoundResponse = {
 export const organizationRestrictedResponse = {
   content: { "application/json": { schema: ErrorResponseSchema } },
   description: "The organization has no active subscription, and the caller is not its owner",
+} as const;
+
+export const organizationLeadNotFoundResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "Lead or organization not found, or caller is not a member",
+} as const;
+
+export const organizationUnpaidResponse = {
+  content: { "application/json": { schema: ErrorResponseSchema } },
+  description: "The organization has no active subscription",
 } as const;
 
 export const organizationAdminOnlyResponse = {

@@ -14,6 +14,7 @@ import {
 } from "@playwright/test";
 import { apiBaseUrl, expect, test, webOrigin } from "./fixtures";
 import { expectInAppConnectPage } from "./support/connect-page";
+import { expectLeadsPage } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   refuseCheckout,
@@ -225,11 +226,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expectInAppConnectPage(page);
     });
 
-    await test.step("open the app or checkout again, and land on connect", async () => {
-      for (const entry of [routes.dashboard, routes.onboarding]) {
-        await page.goto(entry);
-        await expectInAppConnectPage(page);
-      }
+    await test.step("open the app again on Leads, and checkout again on connect", async () => {
+      await page.goto(routes.dashboard);
+      await expectLeadsPage(page);
+      await page.goto(routes.onboarding);
+      await expectInAppConnectPage(page);
     });
 
     await test.step("once the subscription is over, both lead to billing", async () => {

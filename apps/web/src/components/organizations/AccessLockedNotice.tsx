@@ -3,7 +3,7 @@ import { cn, Heading, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 
 interface AccessLockedNoticeProps {
-  children: ReactNode;
+  children?: ReactNode;
   heading: string;
   reason: ReactNode;
 }

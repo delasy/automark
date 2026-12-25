@@ -7,7 +7,7 @@ import { engineConstants } from "../constants.js";
 import { enqueue } from "../enqueue.js";
 import { lookUpCompany } from "../enrichment/company.js";
 import { findEmployee } from "../enrichment/find-employee.js";
-import { lookUpPerson, type PersonDetails } from "../enrichment/people.js";
+import { type FoundPerson, lookUpPerson, type PersonDetails } from "../enrichment/people.js";
 import { competitorDomain } from "../fingerprint.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey, reportMissingKey } from "../missing-key.js";
@@ -19,7 +19,6 @@ import {
   removedProfilesOf,
   removePerson,
 } from "../person.js";
-import type { VendorSecret } from "../sources/registry.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 
@@ -45,11 +44,7 @@ async function deleteIfRemoved(profileUrl: string): Promise<boolean> {
   return removed;
 }
 
-async function skipOnVendorFailure<T>(
-  leadId: string,
-  secret: VendorSecret,
-  run: () => Promise<T>,
-): Promise<T | null> {
+async function skipOnVendorFailure<T>(leadId: string, run: () => Promise<T>): Promise<T | null> {
   try {
     return await run();
   } catch (err) {
@@ -58,7 +53,7 @@ async function skipOnVendorFailure<T>(
     }
 
     if (isMissingKey(err)) {
-      await reportMissingKey(secret);
+      await reportMissingKey("CONTEXT_DEV_API_KEY");
       return null;
     }
 
@@ -113,6 +108,17 @@ async function linkTo({ id: leadId }: LeadWithContext, { id: personId }: Person)
   await repositories.lead.updateIfStatus(leadId, [LeadStatus.new], { personId });
 }
 
+async function employerIdOf({
+  company,
+  companyDomain,
+}: FoundPerson): Promise<string | null | undefined> {
+  if (companyDomain !== null) {
+    return (await repositories.company.findOrCreate({ domain: companyDomain })).id;
+  }
+
+  return company === null ? undefined : null;
+}
+
 async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise<LookupOutcome> {
   const stored = await repositories.person.findByProfileUrl(profileUrl);
 
@@ -131,16 +137,12 @@ async function refreshPerson(lead: LeadWithContext, profileUrl: string): Promise
     return "removed";
   }
 
-  const employerDomain = found?.companyDomain ?? companyDomainOf(lead);
-  const employer =
-    employerDomain === null
-      ? null
-      : await repositories.company.findOrCreate({ domain: employerDomain });
+  const employerId = found === null ? undefined : await employerIdOf(found);
   const current = await repositories.person.findByProfileUrl(profileUrl);
   const known = current ?? (found === null ? authorOf(lead) : NO_DETAILS);
   const person = await repositories.person.upsert(profileUrl, {
-    company: found?.company ?? known.company,
-    companyId: employer?.id,
+    company: employerId === undefined ? known.company : (found?.company ?? null),
+    companyId: employerId,
     email: found?.email ?? known.email,
     enrichedAt: new Date(),
     location: found?.location ?? known.location,
@@ -176,6 +178,24 @@ async function linkPerson(lead: LeadWithContext, profileUrl: string): Promise<Lo
   }
 }
 
+async function lookUpEmployer(leadId: string): Promise<void> {
+  const lead = await repositories.lead.findById(leadId);
+
+  if (lead === null) {
+    return;
+  }
+
+  try {
+    await lookUpCompany(lead);
+  } catch (err) {
+    if (!(err instanceof VendorError)) {
+      throw err;
+    }
+
+    reportError(err, { extra: { phase: "lead_company", leadId } });
+  }
+}
+
 export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">): Promise<void> {
   const lead = await repositories.lead.findById(leadId);
 
@@ -189,13 +209,11 @@ export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">):
     return;
   }
 
-  const profileUrl = await skipOnVendorFailure(leadId, "CONTEXT_DEV_API_KEY", () =>
-    findProfile(lead),
-  );
+  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead));
 
   if (profileUrl !== null) {
     const [lookup] = await Promise.allSettled([
-      skipOnVendorFailure(leadId, "CONTEXT_DEV_API_KEY", () => linkPerson(lead, profileUrl)),
+      skipOnVendorFailure(leadId, () => linkPerson(lead, profileUrl)),
     ]);
     const removed = await deleteIfRemoved(profileUrl);
     const outcome = settledValue(lookup);
@@ -213,11 +231,6 @@ export async function enrichLeadJob({ leadId }: EngineMessageOf<"lead.enrich">):
     }
   }
 
-  const enriched = await repositories.lead.findById(leadId);
-
-  if (enriched !== null) {
-    await skipOnVendorFailure(leadId, "TREG_TOKEN", () => lookUpCompany(enriched));
-  }
-
+  await lookUpEmployer(leadId);
   await enqueue({ type: "lead.draft", leadId });
 }

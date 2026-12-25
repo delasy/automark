@@ -3,7 +3,7 @@ import { LoginMethodResponseSchema } from "@huglead/shared/dtos";
 import type { Page } from "@playwright/test";
 import * as z from "zod";
 import { expect, test } from "./fixtures";
-import { expectInAppConnectPage } from "./support/connect-page";
+import { expectLeadsPage } from "./support/leads-page";
 import { latestEmailLink } from "./support/mail-outbox";
 import {
   createSubjectOrganization,
@@ -92,9 +92,9 @@ test.describe("Login by emailed link (guest)", () => {
     const loginLink = await test.step("the outbox holds the login link", () =>
       latestEmailLink(apiRequest, subject.email, "magic-link"));
 
-    await test.step("open the link and land signed in on connect", async () => {
+    await test.step("open the link and land signed in on Leads", async () => {
       await page.goto(loginLink);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
 
     await test.step("reopen the used link while signed out", async () => {

@@ -36,6 +36,8 @@ export async function reservedTreg({
   reservation,
 }: ReservedTregInput): Promise<TregClient | null> {
   const now = new Date();
+  const earlier = await repositories.providerUsage.findById(reservation);
+  const mayOweEarlierCall = earlier !== null && earlier.costMicros > 0;
   const isReserved = await repositories.providerUsage.reserveOrganizationCost({
     capMicros: monthlyMaxMicros,
     id: reservation,
@@ -54,8 +56,8 @@ export async function reservedTreg({
 
   const cost = { costMicros: maxCostMicros, units: 0 };
   const treg: TregClient = tregClient(attempt, async ({ costMicros, units }) => {
-    const isPaidNow = costMicros > 0 && !treg.isReplay();
-    cost.costMicros -= isPaidNow ? maxCostMicros / calls - costMicros : 0;
+    const isCostKnown = !treg.isReplay() && (costMicros > 0 || !mayOweEarlierCall);
+    cost.costMicros -= isCostKnown ? maxCostMicros / calls - costMicros : 0;
     cost.units += units;
     await settle(reservation, cost);
   });

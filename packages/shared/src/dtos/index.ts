@@ -32,6 +32,30 @@ export type { ErrorResponse } from "./error-response.dto.js";
 export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
 export type { HealthResponse } from "./health-response.dto.js";
 export {
+  LeadActivitySchema,
+  LeadCountResponseSchema,
+  LeadListResponseSchema,
+  LeadResponseSchema,
+  LeadStatusSchema,
+  MarkLeadSentSchema,
+} from "./lead.dto.js";
+export type {
+  LeadActivity,
+  LeadCountResponse,
+  LeadDetailsDto,
+  LeadHeadDto,
+  LeadListDto,
+  LeadListResponse,
+  LeadMessageDto,
+  LeadResponse,
+  LeadSignalDto,
+  LeadStatus,
+  LeadSummaryDto,
+  MessageChannel,
+  SignalKind,
+  SignalSource,
+} from "./lead.dto.js";
+export {
   AcceptInviteResponseSchema,
   INVITE_RESEND_THROTTLE_MS,
   InviteTokenResponseSchema,

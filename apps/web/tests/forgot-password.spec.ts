@@ -2,8 +2,8 @@ import { httpStatus, routes } from "@huglead/shared/constants";
 import { withReturnPath } from "@huglead/shared/utils";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { expectInAppConnectPage } from "./support/connect-page";
 import { CORS_HEADERS } from "./support/cors";
+import { expectLeadsPage } from "./support/leads-page";
 import { emailsSentTo, latestEmailLink } from "./support/mail-outbox";
 import {
   createSubjectOrganization,
@@ -204,7 +204,7 @@ test.describe("Password reset by email (guest)", () => {
     await test.step("log in with the new password", async () => {
       await page.goto(routes.login);
       await submitLoginForm(page, subject.email, NEW_PASSWORD);
-      await expectInAppConnectPage(page);
+      await expectLeadsPage(page);
     });
   });
 

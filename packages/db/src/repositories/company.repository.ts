@@ -110,6 +110,14 @@ export class CompanyRepository {
       await tx.company.updateMany({ where: { id, linkedinUrl: null }, data: { linkedinUrl } });
     }
 
-    await tx.company.updateMany({ where: { id }, data: { ...facts, enrichedAt } });
+    const sameCompany: Prisma.CompanyWhereInput[] = [
+      ...(domain === null ? [] : [{ domain, enrichedAt: null }]),
+      ...(linkedinUrl === null ? [] : [{ linkedinUrl, enrichedAt: null }]),
+    ];
+
+    await tx.company.updateMany({
+      where: { OR: [{ id }, ...sameCompany] },
+      data: { ...facts, enrichedAt },
+    });
   }
 }

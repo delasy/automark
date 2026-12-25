@@ -7,7 +7,7 @@ import { LogoTile } from "../LogoTile";
 import { CAPPED_PAGE_CLASS } from "../shell/app-page.constant";
 
 const BAR = cn("skeleton rounded-chip");
-const NAV_ROW_WIDTHS = [cn("w-15"), cn("w-16"), cn("w-11")];
+const NAV_ROW_WIDTHS = [cn("w-10"), cn("w-15"), cn("w-16"), cn("w-11")];
 
 export function AppBootSkeleton() {
   const capped = isCappedPage(usePathname());

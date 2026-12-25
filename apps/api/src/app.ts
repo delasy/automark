@@ -57,6 +57,14 @@ import {
   organizationInvitesResendRoute,
   organizationInvitesRevokeHandler,
   organizationInvitesRevokeRoute,
+  organizationLeadsCountHandler,
+  organizationLeadsCountRoute,
+  organizationLeadsGetHandler,
+  organizationLeadsGetRoute,
+  organizationLeadsListHandler,
+  organizationLeadsListRoute,
+  organizationLeadsMarkSentHandler,
+  organizationLeadsMarkSentRoute,
   organizationLogoConfirmHandler,
   organizationLogoConfirmRoute,
   organizationLogoDeleteHandler,
@@ -254,6 +262,10 @@ export const app = baseApp
   )
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
+  .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
+  .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
+  .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)
+  .openapi(organizationLeadsMarkSentRoute, organizationLeadsMarkSentHandler)
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 

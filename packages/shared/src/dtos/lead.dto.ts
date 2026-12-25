@@ -1,0 +1,110 @@
+import {
+  LeadStatusSchema,
+  MessageChannelSchema,
+  SignalKindSchema,
+  SignalSourceSchema,
+} from "@huglead/storage-values";
+import * as z from "zod";
+
+export { LeadStatusSchema } from "@huglead/storage-values";
+export type { LeadStatus, MessageChannel, SignalKind, SignalSource } from "@huglead/storage-values";
+
+export const LeadActivitySchema = z.enum([
+  "not_described",
+  "needs_description",
+  "reading_website",
+  "searching",
+  "watching",
+  "paused",
+]);
+
+export type LeadActivity = z.infer<typeof LeadActivitySchema>;
+
+const LeadHeadSchema = z.object({
+  id: z.uuid(),
+  status: LeadStatusSchema,
+  score: z.int(),
+  foundAt: z.iso.datetime(),
+  name: z.string().nullable(),
+  role: z.string().nullable(),
+  company: z.string().nullable(),
+  whyNow: z.string().nullable(),
+});
+
+export type LeadHeadDto = z.infer<typeof LeadHeadSchema>;
+
+const LeadSummarySchema = LeadHeadSchema.extend({
+  signal: z.object({ kind: SignalKindSchema, source: SignalSourceSchema }).nullable(),
+  signalCount: z.int().nonnegative(),
+});
+
+export type LeadSummaryDto = z.infer<typeof LeadSummarySchema>;
+
+const LeadListSchema = z.object({
+  activity: LeadActivitySchema,
+  counts: z.record(LeadStatusSchema, z.int().nonnegative()),
+  leads: z.array(LeadSummarySchema),
+  page: z.int().positive(),
+  pageSize: z.int().positive(),
+  total: z.int().nonnegative(),
+});
+
+export type LeadListDto = z.infer<typeof LeadListSchema>;
+
+export const LeadListResponseSchema = z.object({
+  success: z.literal(true),
+  data: LeadListSchema,
+});
+
+export type LeadListResponse = z.infer<typeof LeadListResponseSchema>;
+
+export const LeadCountResponseSchema = z.object({
+  success: z.literal(true),
+  data: z.object({ count: z.int().nonnegative() }),
+});
+
+export type LeadCountResponse = z.infer<typeof LeadCountResponseSchema>;
+
+const LeadSignalSchema = z.object({
+  id: z.uuid(),
+  kind: SignalKindSchema,
+  source: SignalSourceSchema,
+  postedAt: z.iso.datetime(),
+  text: z.string().nullable(),
+  url: z.url().nullable(),
+  whyNow: z.string().nullable(),
+});
+
+export type LeadSignalDto = z.infer<typeof LeadSignalSchema>;
+
+const LeadMessageSchema = z.object({
+  channel: MessageChannelSchema,
+  sendTo: z.string().nullable(),
+  sent: z.boolean(),
+  subject: z.string().nullable(),
+  text: z.string(),
+});
+
+export type LeadMessageDto = z.infer<typeof LeadMessageSchema>;
+
+const LeadDetailsSchema = LeadHeadSchema.extend({
+  companyIndustry: z.string().nullable(),
+  companyLocation: z.string().nullable(),
+  companySize: z.string().nullable(),
+  companyWebsite: z.string().nullable(),
+  location: z.string().nullable(),
+  messages: z.array(LeadMessageSchema),
+  profileUrl: z.url().nullable(),
+  signals: z.array(LeadSignalSchema),
+});
+
+export type LeadDetailsDto = z.infer<typeof LeadDetailsSchema>;
+
+export const LeadResponseSchema = z.object({
+  success: z.literal(true),
+  data: LeadDetailsSchema,
+});
+
+export type LeadResponse = z.infer<typeof LeadResponseSchema>;
+
+export const MarkLeadSentSchema = z.object({ channel: MessageChannelSchema });

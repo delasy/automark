@@ -56,17 +56,32 @@ describe("CompanyRepository on D1", () => {
     await expect(companies().findOrCreate({ linkedinUrl: PAGE })).resolves.toMatchObject(stored);
   });
 
-  it("leaves a website with the company that already has it", async () => {
-    const owner = await companies().findOrCreate({ domain: "orbit.example" });
+  it("fills in the row that already has the website, unless it was looked up itself", async () => {
+    const waiting = await companies().findOrCreate({ domain: "orbit.example" });
+    const known = await companies().findOrCreate({ domain: "nova.example" });
+    await companies().saveLookup(known.id, {
+      ...LOOKUP,
+      domain: "nova.example",
+      facts: { ...FACTS, name: "Nova" },
+      linkedinUrl: null,
+    });
     const { id } = await companies().findOrCreate({ linkedinUrl: PAGE });
+    const other = await companies().findOrCreate({ linkedinUrl: `${PAGE}-two` });
 
     await companies().saveLookup(id, LOOKUP);
+    await companies().saveLookup(other.id, {
+      ...LOOKUP,
+      domain: "nova.example",
+      linkedinUrl: null,
+    });
 
     await expect(companies().findById(id)).resolves.toMatchObject({ ...FACTS, domain: null });
-    await expect(companies().findById(owner.id)).resolves.toMatchObject({
+    await expect(companies().findById(waiting.id)).resolves.toMatchObject({
+      ...FACTS,
       domain: "orbit.example",
-      enrichedAt: null,
+      enrichedAt: NOW,
     });
+    await expect(companies().findById(known.id)).resolves.toMatchObject({ name: "Nova" });
   });
 
   it("remembers a lookup that found nothing, and changes nothing else", async () => {

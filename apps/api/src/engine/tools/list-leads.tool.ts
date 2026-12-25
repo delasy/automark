@@ -7,6 +7,7 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { topGradeOf } from "../lead-facts.js";
 import { leadsFound } from "../leads-found.js";
 import { profileConstants } from "../profile/constants.js";
 import {
@@ -26,7 +27,6 @@ import {
   describeSignal,
   LEAD_FIELDS_NOTE,
   LEADS_IN_PREPARATION,
-  topGradeOf,
 } from "./lead-answer.js";
 
 const EXCERPT_MAX_LENGTH = 500;

@@ -18,7 +18,7 @@ export function OrganizationAccessBanner() {
   const billingHref = routes.organizationBilling(slug);
 
   if (onboardingRequired) {
-    return (
+    return pathname === routes.organizationHome(slug) ? null : (
       <AccessNote
         action="Finish setup"
         href={routes.onboardingOrganization(id)}

@@ -8,13 +8,17 @@ import {
 } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
+import { env } from "../../env.js";
 import { claimOnce, releaseClaim } from "../../lib/claims.js";
+import { reportError } from "../../lib/error-reporting.js";
 import { organizationPlanService } from "../../services/organization-plan.service.js";
 import { engineConstants } from "../constants.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
+import { reportMissingKey } from "../missing-key.js";
 import { companyPageUrl } from "../profile/competitors.js";
 import { reservedTreg } from "../reserved-treg.js";
 import { cleanUntrustedField } from "../untrusted-text.js";
+import { VendorError } from "../vendor-error.js";
 import { COST_MICROS_PER_USD } from "../vendors/treg.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 
@@ -65,19 +69,21 @@ const CompanyAnswerSchema = z.object({
 type CompanyAnswer = z.infer<typeof CompanyAnswerSchema>["output"];
 
 export function knownCompanyOf({ person, personKey, topSignal }: LeadCompanyFields): KnownCompany {
-  const domain = competitorDomain(topSignal?.companyDomain ?? "");
+  if (topSignal?.kind === SignalKind.job_change) {
+    const domain = competitorDomain(topSignal.companyDomain ?? "");
+
+    if (domain !== null || topSignal.companyName !== null) {
+      return { domain, id: null, linkedinUrl: null, name: topSignal.companyName };
+    }
+  }
+
   const hiringPage = topSignal?.kind === SignalKind.hiring ? topSignal.parentUrl : null;
-  const linkedinUrl = companyPageUrl(hiringPage) ?? companyPageUrl(personKey);
-  const names = [person?.company ?? null, topSignal?.companyName ?? null];
-  const isNewEmployer =
-    topSignal?.kind === SignalKind.job_change &&
-    (topSignal.companyName !== null || domain !== null);
 
   return {
-    domain,
-    id: isNewEmployer ? null : (person?.companyId ?? null),
-    linkedinUrl,
-    name: (isNewEmployer ? topSignal.companyName : names.find((name) => name !== null)) ?? null,
+    domain: null,
+    id: person?.companyId ?? null,
+    linkedinUrl: companyPageUrl(hiringPage) ?? companyPageUrl(personKey),
+    name: person?.company ?? topSignal?.companyName ?? null,
   };
 }
 
@@ -136,13 +142,10 @@ function answeredDomain({ domain, website }: CompanyAnswer): string | null {
   return competitorDomain(domain ?? "") ?? competitorDomain(website ?? "");
 }
 
-function isAboutAnother(company: Company, answer: CompanyAnswer): boolean {
-  const domain = answeredDomain(answer);
-  const linkedinUrl = companyPageUrl(answer.linkedin_url);
-
+function isAbout(company: Company, answer: CompanyAnswer): boolean {
   return company.domain === null
-    ? linkedinUrl !== null && linkedinUrl !== company.linkedinUrl
-    : domain !== null && domain !== company.domain;
+    ? companyPageUrl(answer.linkedin_url) === company.linkedinUrl
+    : answeredDomain(answer) === company.domain;
 }
 
 function toFacts(answer: CompanyAnswer): CompanyFacts {
@@ -155,6 +158,19 @@ function toFacts(answer: CompanyAnswer): CompanyFacts {
     size: cleanUntrustedField(answer.employees),
     type: cleanUntrustedField(answer.company_type),
   };
+}
+
+async function usableAnswer<T>(company: Company, ask: () => Promise<T>): Promise<T | null> {
+  try {
+    return await ask();
+  } catch (err) {
+    if (!(err instanceof VendorError) || err.code !== "invalid_response" || err.retryable) {
+      throw err;
+    }
+
+    reportError(err, { extra: { phase: "company_answer", companyId: company.id } });
+    return null;
+  }
 }
 
 async function askAbout(company: Company, productId: string): Promise<void> {
@@ -173,20 +189,22 @@ async function askAbout(company: Company, productId: string): Promise<void> {
     return;
   }
 
-  const answer = await treg.request({
-    endpoint: ENDPOINT,
-    method: "POST",
-    params:
-      company.domain === null
-        ? { linkedin_url: company.linkedinUrl ?? "" }
-        : { domain: company.domain },
-    maxCostUsd: maxCostMicros / COST_MICROS_PER_USD,
-    item: "company",
-    route: "flash",
-    schema: CompanyAnswerSchema,
-  });
+  const answer = await usableAnswer(company, () =>
+    treg.request({
+      endpoint: ENDPOINT,
+      method: "POST",
+      params:
+        company.domain === null
+          ? { linkedin_url: company.linkedinUrl ?? "" }
+          : { domain: company.domain },
+      maxCostUsd: maxCostMicros / COST_MICROS_PER_USD,
+      item: "company",
+      route: "flash",
+      schema: CompanyAnswerSchema,
+    }),
+  );
   const output = answer?.output ?? null;
-  const isFound = output !== null && output.name !== null && !isAboutAnother(company, output);
+  const isFound = output !== null && output.name !== null && isAbout(company, output);
 
   await repositories.company.saveLookup(company.id, {
     domain: isFound ? answeredDomain(output) : null,
@@ -204,9 +222,19 @@ export async function lookUpCompany(lead: LeadWithContext): Promise<void> {
   }
 
   const { accessState } = await organizationPlanService.getPlanView(lead.organizationId);
+
+  if (accessState !== "normal") {
+    return;
+  }
+
+  if (env.TREG_TOKEN === undefined) {
+    await reportMissingKey("TREG_TOKEN");
+    return;
+  }
+
   const claimKey = `engine:company:${company.id}`;
 
-  if (accessState !== "normal" || !(await claimOnce(claimKey, time.FIVE_MINUTES))) {
+  if (!(await claimOnce(claimKey, time.FIVE_MINUTES))) {
     return;
   }
 

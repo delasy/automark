@@ -13,5 +13,5 @@ export function landingRoute(
 
   return organization.accessState === "restricted"
     ? routes.organizationBilling(organization.slug)
-    : (returnPath ?? routes.organizationConnect(organization.slug));
+    : (returnPath ?? routes.organizationHome(organization.slug));
 }
