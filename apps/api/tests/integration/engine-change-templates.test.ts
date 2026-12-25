@@ -22,6 +22,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 const { prisma, repositories } = await import("@huglead/db");
+const { claimOnce } = await import("../../src/lib/claims.js");
 const { env } = await import("../../src/env.js");
 const { getTemplatesTool } = await import("../../src/engine/tools/get-templates.tool.js");
 const { updateTemplateTool } = await import("../../src/engine/tools/update-template.tool.js");
@@ -374,6 +375,22 @@ describe("update_template on D1 (integration)", () => {
       preview_lead_id: lead.id,
     });
     await expect(deliverDraft(lead.id)).resolves.toEqual({ retryAfterSeconds: 30 });
+  });
+
+  it("leaves the preview to the job when every writer is busy", async () => {
+    const product = await seedProduct();
+    const lead = await seedReadyLead(product, 90);
+    const calls = serveWriter();
+    const places = Array.from({ length: 8 }, (_, index) => `engine:writer:${String(index + 1)}`);
+    await Promise.all(places.map((place) => claimOnce(place, 60_000)));
+
+    await expect(updateTemplate(product)).resolves.toMatchObject({
+      status: "working",
+      preview_lead_id: lead.id,
+    });
+
+    expect(calls).toEqual([]);
+    expect(sentJobs).toEqual(draftJobs(lead.id));
   });
 
   it("leaves a refused preview to the job, and reports nothing", async () => {

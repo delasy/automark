@@ -2,7 +2,6 @@ import { repositories } from "@huglead/db";
 import { reportMessage } from "../lib/error-reporting.js";
 import { engineConstants } from "./constants.js";
 import { enqueueAll } from "./enqueue.js";
-import { isCompanyKey } from "./person.js";
 
 const { leadsPerTick, minWaitMs } = engineConstants.withoutMessage;
 
@@ -24,9 +23,6 @@ export async function sendLeadsWithoutMessage(now: Date = new Date()): Promise<v
     },
   });
   await enqueueAll(
-    leads.map(({ id: leadId, personKey }) => ({
-      type: isCompanyKey(personKey) ? "lead.draft" : "lead.enrich",
-      leadId,
-    })),
+    leads.map(({ id: leadId }) => ({ type: "lead.enrich", leadId, isRepeat: true })),
   );
 }

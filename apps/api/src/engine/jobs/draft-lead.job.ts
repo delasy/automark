@@ -1,8 +1,8 @@
-import { claimPlaces, releasePlaces } from "../../lib/claim-places.js";
 import { reportMessage } from "../../lib/error-reporting.js";
 import { draftingConstants } from "../drafting/constants.js";
-import { hasNewerTemplate, type LeadDraft, prepareDraft, saveDraft } from "../drafting/draft.js";
-import { writeMessages, type WrittenMessages } from "../drafting/write-messages.js";
+import { hasNewerTemplate, prepareDraft, saveDraft } from "../drafting/draft.js";
+import { writeInTurn } from "../drafting/write-in-turn.js";
+import type { WrittenMessages } from "../drafting/write-messages.js";
 import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
 import { enqueue } from "../enqueue.js";
 import type { UnfinishedJob } from "../handlers.js";
@@ -12,14 +12,8 @@ import { usageRecorder } from "../usage.js";
 
 type DraftMessage = EngineMessageOf<"lead.draft">;
 
-const {
-  longestPlaceWaitSeconds,
-  maxPlaceWaits,
-  placeWaitSeconds,
-  writerPlaces,
-  writerTimeoutMs,
-  writerTries,
-} = draftingConstants;
+const { longestPlaceWaitSeconds, maxPlaceWaits, placeWaitSeconds, writerTimeoutMs, writerTries } =
+  draftingConstants;
 
 async function waitForPlace(message: DraftMessage): Promise<void> {
   const waits = (message.waits ?? 0) + 1;
@@ -28,24 +22,6 @@ async function waitForPlace(message: DraftMessage): Promise<void> {
     const longest = Math.min(placeWaitSeconds * (waits + 1), longestPlaceWaitSeconds);
     const delaySeconds = Math.ceil(longest * (0.5 + Math.random() / 2));
     await enqueue({ ...message, waits }, { delaySeconds });
-  }
-}
-
-async function writeInTurn(draft: LeadDraft, ids: DraftIds): Promise<WrittenMessages | null> {
-  const places = await claimPlaces([writerPlaces], { id: ids.leadId });
-
-  if (places === null) {
-    return null;
-  }
-
-  try {
-    return await writeMessages(draft, {
-      recordUsage: usageRecorder({ productId: ids.productId }),
-      timeoutMs: writerTimeoutMs,
-      tries: writerTries,
-    });
-  } finally {
-    await releasePlaces(places);
   }
 }
 
@@ -73,7 +49,11 @@ export async function draftLeadJob(message: DraftMessage): Promise<UnfinishedJob
   }
 
   const ids: DraftIds = { leadId: draft.lead.id, productId: draft.product.id };
-  const written = await writeInTurn(draft, ids);
+  const written = await writeInTurn(draft, {
+    recordUsage: usageRecorder({ productId: ids.productId }),
+    timeoutMs: writerTimeoutMs,
+    tries: writerTries,
+  });
 
   if (written === null) {
     await waitForPlace(message);

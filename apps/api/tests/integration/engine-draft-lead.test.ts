@@ -1,7 +1,7 @@
 import { httpStatus } from "@huglead/shared/constants";
 import assert from "node:assert/strict";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
+import { jobDelays, respondWith, sentJobs } from "../helpers/cloudflare-workers.js";
 import type { LeadSeed } from "../helpers/engine-leads.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { fails, serveWriter, writes } from "../helpers/lead-writer.js";
@@ -383,6 +383,56 @@ describe("writing a lead's messages on D1 (integration)", () => {
     await expect(storedLead(last)).resolves.toMatchObject({ status: "ready" });
   });
 
+  it("writes a lead once when two jobs for it run together", async () => {
+    const lead = await seedWritableLead();
+    const asked = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const answer = writes([
+      { channel: "reply", text: REPLY },
+      { channel: "direct", text: DIRECT },
+    ]);
+    const calls = serveWriter(async () => {
+      asked.resolve();
+      await release.promise;
+      return answer();
+    });
+
+    const first = deliverDraft(lead.id);
+    await asked.promise;
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
+    release.resolve();
+    await first;
+    await expect(deliverDraft(lead.id, { waits: 1 })).resolves.toBe("acknowledged");
+
+    expect(calls).toHaveLength(1);
+    expect(sentJobs).toEqual([{ type: "lead.draft", leadId: lead.id, waits: 1 }]);
+    await expect(eventsOf(lead.id)).resolves.toEqual(["ready"]);
+  });
+
+  it("saves the messages when its place cannot be given back", async () => {
+    const lead = await seedWritableLead();
+    serveWriter(
+      writes([
+        { channel: "reply", text: REPLY },
+        { channel: "direct", text: DIRECT },
+      ]),
+    );
+    respondWith("CLAIMS", "*", ({ action }) => {
+      if (action === "release") {
+        throw new Error("The claims storage is down");
+      }
+
+      return { claimed: true };
+    });
+
+    await expect(deliverDraft(lead.id)).resolves.toBe("acknowledged");
+
+    await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "ready" });
+    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(expect.any(Error), {
+      extra: { leadId: lead.id, phase: "writer_place" },
+    });
+  });
+
   it("keeps an accepted message when the vendor goes down before the second try", async () => {
     const lead = await seedWritableLead();
     serveWriter(
@@ -631,7 +681,7 @@ describe("leads left without a message on D1 (integration)", () => {
   const FOUND_AT = new Date("2026-12-25T15:34:00.000Z");
   const TRIED_AT = new Date("2026-12-25T15:36:00.000Z");
   const LATER = new Date("2026-12-25T18:00:00.000Z");
-  const stuck = { createdAt: FOUND_AT, updatedAt: TRIED_AT };
+  const stuck = { createdAt: FOUND_AT, statusChangedAt: FOUND_AT, updatedAt: TRIED_AT };
 
   it("sends them through the jobs again until they are written, and reports how many there are", async () => {
     const product = await seedProduct();
@@ -654,8 +704,8 @@ describe("leads left without a message on D1 (integration)", () => {
     expect(sentJobs).toHaveLength(2);
     expect(sentJobs).toEqual(
       expect.arrayContaining([
-        { type: "lead.enrich", leadId: person.id },
-        { type: "lead.draft", leadId: company.id },
+        { type: "lead.enrich", leadId: person.id, isRepeat: true },
+        { type: "lead.enrich", leadId: company.id, isRepeat: true },
       ]),
     );
     expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {

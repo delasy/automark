@@ -7,7 +7,9 @@ import { reportFailure } from "../report-failure.js";
 import { previewConstants } from "./constants.js";
 
 export async function enqueueWaitingLeads(productId: string): Promise<void> {
-  const leadIds = await repositories.lead.listIdsByStatus(productId, [LeadStatus.new]);
+  const { new: waiting } = LeadStatus;
+  const leadIds = await repositories.lead.listIdsByStatus(productId, [waiting]);
+  await repositories.lead.moveStatus(leadIds, { from: waiting, to: waiting });
   await enqueueAll(leadIds.map((leadId) => ({ type: "lead.enrich", leadId })));
 }
 

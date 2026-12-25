@@ -12,7 +12,7 @@ export interface LabelledPost {
   injected?: true;
   label: PostLabel;
   leadWithoutNeed?: true;
-  signal: Omit<GraderSignal, "postedAt">;
+  signal: Omit<GraderSignal, "externalId" | "postedAt">;
 }
 
 export interface LabelledBatch {

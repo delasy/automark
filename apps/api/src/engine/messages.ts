@@ -44,6 +44,7 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("lead.enrich"),
     leadId: IdSchema,
     companyWaits: z.int().nonnegative().optional(),
+    isRepeat: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("lead.draft"),

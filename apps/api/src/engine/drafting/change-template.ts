@@ -4,7 +4,7 @@ import { usageRecorder } from "../usage.js";
 import { leadChannels } from "./channels.js";
 import { draftingConstants } from "./constants.js";
 import { prepareDraft, saveDraft } from "./draft.js";
-import { writeMessages } from "./write-messages.js";
+import { writeInTurn } from "./write-in-turn.js";
 import { reportWriterFailure } from "./writer-failure.js";
 
 export type TemplateChange = Partial<Pick<MessageTemplate, "instructions" | "text">>;
@@ -91,11 +91,15 @@ export async function rewriteNow(leadId: string): Promise<void> {
   }
 
   const { id: productId } = draft.product;
-  const written = await writeMessages(draft, {
+  const written = await writeInTurn(draft, {
     recordUsage: usageRecorder({ productId }),
     timeoutMs: previewTimeoutMs,
     tries: 1,
   });
+
+  if (written === null) {
+    return;
+  }
 
   if (written.failure !== null) {
     await reportWriterFailure(written.failure, { leadId, productId });

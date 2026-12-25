@@ -106,9 +106,10 @@ async function seedLeadOfAnotherProduct(signal: Partial<NewSignal>) {
   return seedLead(signal, await seedSubscriber("enrichment"));
 }
 
-async function enrichLead(leadId: string, attempt = 1) {
+async function enrichLead(leadId: string, attempt = 1, isRepeat?: boolean) {
   const id = randomUUID();
-  await consumeEngineBatch(batchOf(delivery(id, { type: "lead.enrich", leadId }, attempt)));
+  const message = { type: "lead.enrich", leadId, isRepeat };
+  await consumeEngineBatch(batchOf(delivery(id, message, attempt)));
   return outcomes.get(id);
 }
 
@@ -390,6 +391,16 @@ describe("finding a person at a lead's company on D1 (integration)", () => {
     await expect(
       prisma.providerUsage.findFirst({ where: { operation: "people.search" } }),
     ).resolves.toMatchObject({ units: 10, costMicros: 20_000, productId: product.id });
+    expect(sentJobs).toEqual([draftOf(lead)]);
+  });
+
+  it("pays for no second search when a lead comes round again without a message", async () => {
+    const searches = answerSearch([EMPLOYEE]);
+    const lead = await seedLead({ companyDomain: "orbit.example" });
+
+    await enrichLead(lead.id, 1, true);
+
+    expect(searches).toEqual([]);
     expect(sentJobs).toEqual([draftOf(lead)]);
   });
 

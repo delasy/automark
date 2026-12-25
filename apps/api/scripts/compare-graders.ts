@@ -40,7 +40,11 @@ function printCounts(): void {
 }
 
 function toGraderSignal({ daysOld, signal }: LabelledPost, now: Date): GraderSignal {
-  return { ...signal, postedAt: new Date(now.getTime() - daysOld * time.ONE_DAY) };
+  return {
+    ...signal,
+    externalId: signal.id,
+    postedAt: new Date(now.getTime() - daysOld * time.ONE_DAY),
+  };
 }
 
 async function runModel(model: string, now: Date): Promise<ModelRun> {

@@ -300,14 +300,14 @@ describe("LeadRepository.takeWithoutMessage on D1", () => {
   });
 
   it("puts paid leads without a message back to new, best first, and leaves the rest alone", async () => {
-    const untouched = { createdAt: hoursAgo(2), updatedAt: hoursAgo(1) };
+    const untouched = { statusChangedAt: hoursAgo(2), updatedAt: hoursAgo(1) };
     await seedOwnLead("l_ready", { ...untouched, status: "ready", topScore: 70 });
-    await seedOwnLead("l_new", { ...untouched, statusChangedAt: LONG_AGO, topScore: 90 });
+    await seedOwnLead("l_new", { ...untouched, topScore: 90 });
     await seedOwnLead("l_low", { ...untouched, topScore: 60 });
     await seedOwnLead("l_written", { ...untouched, status: "ready", messages: DRAFT });
     await seedOwnLead("l_hidden", { ...untouched, status: "hidden" });
     await seedOwnLead("l_sent", { ...untouched, status: "contacted" });
-    await seedOwnLead("l_fresh", { createdAt: hoursAgo(2), updatedAt: hoursAgo(0.9) });
+    await seedOwnLead("l_fresh", { ...untouched, updatedAt: hoursAgo(0.9) });
     await seedLead(d1.client, "l_unpaid", { organizationId: "t_2", productId: "p_2" }, untouched);
 
     await expect(take(2)).resolves.toEqual(expect.arrayContaining(["l_new", "l_ready"]));
@@ -318,15 +318,16 @@ describe("LeadRepository.takeWithoutMessage on D1", () => {
     });
     await expect(leads().findById("l_new")).resolves.toMatchObject({
       status: "new",
-      statusChangedAt: LONG_AGO,
+      statusChangedAt: hoursAgo(2),
     });
     await expect(take()).resolves.toEqual(["l_low"]);
     await expect(take()).resolves.toEqual([]);
   });
 
-  it("waits as long again as the lead had waited at its last try", async () => {
-    await seedOwnLead("l_due", { createdAt: hoursAgo(16), updatedAt: hoursAgo(8) });
-    await seedOwnLead("l_early", { createdAt: hoursAgo(17), updatedAt: hoursAgo(8) });
+  it("waits as long again as the lead had waited at its last try, however old the lead is", async () => {
+    const old = { createdAt: LONG_AGO, updatedAt: hoursAgo(8) };
+    await seedOwnLead("l_due", { ...old, statusChangedAt: hoursAgo(16) });
+    await seedOwnLead("l_early", { ...old, statusChangedAt: hoursAgo(17) });
 
     await expect(take()).resolves.toEqual(["l_due"]);
   });

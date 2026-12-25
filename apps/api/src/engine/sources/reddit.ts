@@ -1,7 +1,9 @@
 import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import * as z from "zod";
-import { collectUsage } from "../usage.js";
+import { reportError } from "../../lib/error-reporting.js";
+import { engineConstants } from "../constants.js";
+import { collectUsage, type UsageCollector } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import type { NewSignal, PollResult, SignalSourceModule } from "./adapter.js";
@@ -10,6 +12,7 @@ import { matchesPhrase } from "./phrase-match.js";
 
 const OPERATION = "reddit_search";
 const MAX_POSTS = 100;
+const MAX_FIRST_READS = 3;
 
 const RETRYABLE_ERROR_CODES: ReadonlySet<string | null | undefined> = new Set([
   "INTERNAL_ERROR",
@@ -36,8 +39,9 @@ const SearchAnswerSchema = z.object({
 });
 
 type RedditPost = z.infer<typeof PostSchema>;
+type SearchWindow = "day" | "month" | "week";
 
-function searchWindow(since: Date): string {
+function searchWindow(since: Date): SearchWindow {
   const ageMs = Date.now() - since.getTime();
 
   if (ageMs <= time.ONE_DAY) {
@@ -47,21 +51,24 @@ function searchWindow(since: Date): string {
   return ageMs <= time.ONE_WEEK ? "week" : "month";
 }
 
-function searchUrl(phrase: string, since: Date): string {
+function searchUrl(phrase: string, window: SearchWindow): string {
   const params = new URLSearchParams({
     q: phrase,
     type: "link",
     sort: "relevance",
-    t: searchWindow(since),
+    t: window,
   });
 
   return `https://www.reddit.com/search?${params.toString()}`;
 }
 
-function toSignal(
-  { author, body, id, posted_at: postedAt, removed_by: removedBy, title, url }: RedditPost,
-  kind: NewSignal["kind"],
-): NewSignal | null {
+function textOf({ body, title }: RedditPost): string {
+  return body ? `${title}\n\n${body}` : title;
+}
+
+function toSignal(post: RedditPost, kind: NewSignal["kind"]): NewSignal | null {
+  const { author, id, posted_at: postedAt, removed_by: removedBy, url } = post;
+
   if (!author || removedBy !== null) {
     return null;
   }
@@ -76,22 +83,25 @@ function toSignal(
     authorHeadline: null,
     companyName: null,
     companyDomain: null,
-    text: body ? `${title}\n\n${body}` : title,
+    text: textOf(post),
     parentUrl: null,
     postedAt,
   };
 }
 
-async function poll({ kind, spec }: SignalQuery, since: Date): Promise<PollResult> {
+async function readPosts(
+  { spec }: SignalQuery,
+  window: SearchWindow,
+  usage: UsageCollector,
+): Promise<RedditPost[]> {
   const { phrase, unquoted } = contextDevPhrase(spec, OPERATION);
-  const usage = collectUsage("context_dev", OPERATION);
   const { parsed } = await contextDevClient(usage.record).request({
     operation: OPERATION,
     highestCredits: maxCredits.scrape,
     method: "POST",
     path: "/web/scrape",
     body: {
-      url: searchUrl(unquoted, since),
+      url: searchUrl(unquoted, window),
       formats: { parse: true },
       parseParams: { type: "prebuilt", parser: "reddit-search", limit: MAX_POSTS },
       maxAgeMs: 0,
@@ -109,12 +119,35 @@ async function poll({ kind, spec }: SignalQuery, since: Date): Promise<PollResul
     });
   }
 
+  return parsed.data.posts.filter((post) => matchesPhrase(phrase, textOf(post)));
+}
+
+async function readOlderPosts(
+  query: SignalQuery,
+  usage: UsageCollector,
+): Promise<RedditPost[] | null> {
+  try {
+    return await readPosts(query, "month", usage);
+  } catch (err) {
+    reportError(err, { extra: { phase: "reddit_older_posts", queryId: query.id } });
+    return null;
+  }
+}
+
+async function poll(query: SignalQuery, since: Date): Promise<PollResult> {
+  const usage = collectUsage("context_dev", OPERATION);
+  const window = searchWindow(since);
+  const recent = await readPosts(query, window === "month" ? "week" : window, usage);
+  const isSparse = window === "month" && recent.length < engineConstants.enoughRecentPosts;
+  const older = isSparse ? await readOlderPosts(query, usage) : [];
+  const posts = new Map([...recent, ...(older ?? [])].map((post) => [post.id, post]));
+
   return {
-    signals: parsed.data.posts
-      .map((post) => toSignal(post, kind))
-      .filter((signal) => signal !== null)
-      .filter(({ text }) => matchesPhrase(phrase, text)),
+    signals: [...posts.values()]
+      .map((post) => toSignal(post, query.kind))
+      .filter((signal) => signal !== null),
     cursor: null,
+    isPartial: older === null && query.runCount + 1 < MAX_FIRST_READS,
     usage: usage.total(),
   };
 }

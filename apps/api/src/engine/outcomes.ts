@@ -228,7 +228,7 @@ export async function undoOutcome(
     const before = remaining.at(-1);
     const wasSent = remaining.some(({ type }) => FORWARD_STEPS.includes(type));
     const unsent = Object.keys(lead.messages).length === 0 ? "new" : "ready";
-    const status = before?.type ?? unsent;
+    const status = before === undefined || before.type === "ready" ? unsent : before.type;
 
     if (recorded !== undefined) {
       await repositories.leadEvent.deleteById(recorded.id);

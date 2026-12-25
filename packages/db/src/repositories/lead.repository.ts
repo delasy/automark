@@ -97,7 +97,6 @@ const StoredRejectionCodeSchema = RejectionCodeSchema.nullable();
 const WithoutMessageRowSchema = z.object({
   id: z.string(),
   createdAt: z.coerce.date(),
-  personKey: z.string(),
 });
 
 const StatusCountRowSchema = z.object({ status: LeadStatusSchema, leads: z.number() });
@@ -397,11 +396,11 @@ export class LeadRepository {
         WHERE l."status" IN ('new', 'ready') AND l."messages" = '{}' AND ${paysSql}
           AND l."updatedAt" <= ${untouchedSince}
           AND unixepoch(${now}) - unixepoch(l."updatedAt")
-            >= unixepoch(l."updatedAt") - unixepoch(l."createdAt")
+            >= unixepoch(l."updatedAt") - unixepoch(l."statusChangedAt")
         ORDER BY l."topScore" DESC, l."id"
         LIMIT ${limit}
       )
-      RETURNING "id", "createdAt", "personKey"
+      RETURNING "id", "createdAt"
     `);
 
     return parseRawRows("takeWithoutMessage", WithoutMessageRowSchema, taken);

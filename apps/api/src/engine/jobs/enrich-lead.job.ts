@@ -75,7 +75,10 @@ function companyDomainOf({ topSignal }: LeadWithContext): string | null {
   return competitorDomain(topSignal?.companyDomain ?? "");
 }
 
-async function findProfile(lead: LeadWithContext): Promise<string | null> {
+async function findProfile(
+  lead: LeadWithContext,
+  { isRepeat = false }: EngineMessageOf<"lead.enrich">,
+): Promise<string | null> {
   const { person, personKey } = lead;
 
   if (person !== null) {
@@ -87,7 +90,7 @@ async function findProfile(lead: LeadWithContext): Promise<string | null> {
   }
 
   const companyDomain = companyDomainOf(lead);
-  return companyDomain !== null && isCompanyKey(personKey)
+  return companyDomain !== null && isCompanyKey(personKey) && !isRepeat
     ? findEmployee(lead, companyDomain)
     : null;
 }
@@ -236,7 +239,7 @@ export async function enrichLeadJob(message: EngineMessageOf<"lead.enrich">): Pr
     return;
   }
 
-  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead));
+  const profileUrl = await skipOnVendorFailure(leadId, () => findProfile(lead, message));
 
   if (profileUrl !== null) {
     const [lookup] = await Promise.allSettled([
