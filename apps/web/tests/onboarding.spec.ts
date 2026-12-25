@@ -9,10 +9,8 @@ import {
 import {
   BillingResponseSchema,
   OrganizationListResponseSchema,
-  OrganizationProductResponseSchema,
   type BillingAddressDto,
   type OrganizationDto,
-  type ProductDto,
 } from "@huglead/shared/dtos";
 import {
   request,
@@ -44,7 +42,7 @@ import {
   TYPED_COMPANY,
   websiteHeading,
 } from "./support/onboarding";
-import { seedProductViaApi } from "./support/organization-product";
+import { productOf, seedProductViaApi } from "./support/organization-product";
 import {
   refuseCheckout,
   seedOrganizationSubscriptionViaApi,
@@ -118,16 +116,6 @@ function finishSetup(page: Page): Locator {
 async function expectSetupOf(page: Page, organizationId: string): Promise<void> {
   await expectOnboardingStep(page, organizationId, "website");
   await expect(websiteHeading(page)).toBeVisible();
-}
-
-async function productOf(
-  apiRequest: APIRequestContext,
-  organizationId: string,
-): Promise<ProductDto | null> {
-  const response = await apiRequest.get(`/api/organizations/${organizationId}/product`);
-  expect(response.ok(), `reading the product failed: ${await response.text()}`).toBe(true);
-
-  return OrganizationProductResponseSchema.parse(await response.json()).data;
 }
 
 async function listOrganizations(

@@ -10,6 +10,7 @@ import {
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
+import { profileConstants } from "../../src/engine/profile/constants.js";
 import { durableObjectCalls, settleBackgroundWork } from "../helpers/cloudflare-workers.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
 import {
@@ -84,6 +85,10 @@ const TARGETING_DRAFT = {
   targetCompanyTypes: ["Private company"],
   targetCompanySizes: ["1-10", "11-50"],
 };
+
+const SystemMessageSchema = z.object({
+  messages: z.tuple([z.object({ content: z.string() }), z.unknown()]),
+});
 
 const ModelLimitsSchema = z.object({
   max_tokens: z.number(),
@@ -165,6 +170,25 @@ async function stored() {
   return repositories.product.findById(productId);
 }
 
+async function systemMessage(request: Request | undefined): Promise<string> {
+  return SystemMessageSchema.parse(await request?.json()).messages[0].content;
+}
+
+async function withKey(
+  name: "CONTEXT_DEV_API_KEY" | "OPENROUTER_API_KEY",
+  key: string | undefined,
+  work: () => Promise<void>,
+): Promise<void> {
+  const { [name]: usual } = env;
+  env[name] = key;
+
+  try {
+    await work();
+  } finally {
+    env[name] = usual;
+  }
+}
+
 function countCalls(): number {
   return durableObjectCalls.filter(({ namespace }) => namespace === "RATE_LIMITER").length;
 }
@@ -225,6 +249,28 @@ describe("POST /api/organizations/{organizationId}/product/profile-draft (integr
     ]);
   });
 
+  it("lets the website win over the typed description, and sends nothing else that is stored", async () => {
+    await changeProduct({
+      description: "Did the books by hand",
+      industry: "Finance",
+      keyFeatures: ["Paper ledgers"],
+      socialProof: ["12 studios"],
+      url: "https://new.example",
+    });
+    answerScrape(acmePage);
+    const model = answerModel(acmeProfile);
+
+    await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
+
+    await expect(modelInput(model[0]?.clone())).resolves.toEqual({
+      description: DESCRIPTION,
+      founder_details: null,
+      page_text: expect.stringContaining("small studios"),
+      website: "https://new.example",
+    });
+    await expect(systemMessage(model[0])).resolves.toContain(`"page_text" wins over "description"`);
+  });
+
   it("starts from the website alone while the form holds no description", async () => {
     await changeProduct({ description: "Saved, but cleared in the form" });
     answerScrape(acmePage);
@@ -245,8 +291,12 @@ describe("POST /api/organizations/{organizationId}/product/profile-draft (integr
 
     await changeProduct({ url: null });
     await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
-    const inputs = await Promise.all(model.map(async (request) => modelInput(request)));
-    expect(inputs).toMatchObject([{ page_text: null }, { page_text: null, website: null }]);
+    const inputs = await Promise.all(model.map(async (request) => modelInput(request.clone())));
+    expect(inputs).toMatchObject([
+      { description: DESCRIPTION, founder_details: null, page_text: null },
+      { description: DESCRIPTION, founder_details: null, page_text: null, website: null },
+    ]);
+    await expect(systemMessage(model[0])).resolves.not.toContain(`"page_text" wins`);
   });
 
   it("does not guess when the website has no text and nothing is described", async () => {
@@ -255,6 +305,51 @@ describe("POST /api/organizations/{organizationId}/product/profile-draft (integr
 
     await expect(draftProfile(null)).resolves.toEqual(NOT_UNDERSTOOD);
     expect(model).toEqual([]);
+  });
+
+  it.each([httpStatus.UNAUTHORIZED, httpStatus.PAYMENT_REQUIRED])(
+    "does not blame the website when the reader answers %i and nothing is described",
+    async (status) => {
+      routeFetch(SCRAPE_URL, async () => new Response(null, { status }));
+      const model = answerModel(acmeProfile);
+
+      await expect(draftProfile(null)).resolves.toEqual(UNAVAILABLE);
+      expect(model).toEqual([]);
+      expect(reportedErrors()).toContain(`HTTP ${String(status)}`);
+
+      await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
+    },
+  );
+
+  it("does not blame the website when its reader has no key and nothing is described", async () => {
+    const model = answerModel(acmeProfile);
+
+    await withKey("CONTEXT_DEV_API_KEY", undefined, async () => {
+      await expect(draftProfile(null)).resolves.toEqual(UNAVAILABLE);
+      expect(model).toEqual([]);
+      expect(countCalls()).toBe(0);
+
+      await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
+    });
+
+    await settleBackgroundWork();
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
+      extra: { missing: ["CONTEXT_DEV_API_KEY"] },
+    });
+  });
+
+  it.each([
+    ["no key", undefined],
+    ["a key that does not fit in a header", "openrouter-test-key\nrest"],
+  ])("reads no website for a model with %s", async (_case, key) => {
+    const scrapes = answerScrape(acmePage);
+
+    await withKey("OPENROUTER_API_KEY", key, async () => {
+      await expect(draftProfile()).resolves.toEqual(UNAVAILABLE);
+    });
+
+    expect(scrapes).toEqual([]);
+    expect(countCalls()).toBe(0);
   });
 
   it.each([
@@ -364,6 +459,13 @@ describe.each([
     await expectNothingSpent();
   });
 
+  it("writes again once a build has stalled", async () => {
+    const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+    await changeProduct({ status: "building", updatedAt });
+
+    await expect(draft()).resolves.toMatchObject({ status: "written" });
+  });
+
   it("writes five a day for one person, and twenty for one network", async () => {
     for (let count = 0; count < 5; count += 1) {
       await expect(draft()).resolves.toMatchObject({ status: "written" });
@@ -406,16 +508,11 @@ describe.each([
   });
 
   it("is unavailable without a key, and costs no place", async () => {
-    const { OPENROUTER_API_KEY: key } = env;
-    env.OPENROUTER_API_KEY = undefined;
-
-    try {
+    await withKey("OPENROUTER_API_KEY", undefined, async () => {
       for (let count = 0; count < 6; count += 1) {
         await expect(draft()).resolves.toEqual(UNAVAILABLE);
       }
-    } finally {
-      env.OPENROUTER_API_KEY = key;
-    }
+    });
 
     await settleBackgroundWork();
     expect(mockReportMessage).toHaveBeenCalledTimes(1);

@@ -13,6 +13,7 @@ import {
 } from "../../lib/typed-values";
 import { FieldStatus, type FieldNotice, type FieldProblem } from "./FieldStatus";
 import { LabeledGroup } from "./LabeledGroup";
+import { ReadOnlyValues } from "./ReadOnlyValues";
 import { ValueChips } from "./ValueChips";
 
 interface ChipFieldProps {
@@ -24,6 +25,7 @@ interface ChipFieldProps {
   onTextChange: (text: string) => void;
   placeholder: string;
   problem: FieldProblem | null;
+  readOnly?: boolean;
   text: string;
   values: readonly string[];
 }
@@ -37,6 +39,7 @@ export function ChipField({
   onTextChange,
   placeholder,
   problem,
+  readOnly = false,
   text,
   values,
 }: Readonly<ChipFieldProps>) {
@@ -100,6 +103,10 @@ export function ChipField({
     setNotice({ isShown: false, text: `Removed ${values[index] ?? ""}` });
     onChange(values.toSpliced(index, 1));
   };
+
+  if (readOnly) {
+    return <ReadOnlyValues emptyText={emptyText} label={label} values={values} />;
+  }
 
   return (
     <LabeledGroup

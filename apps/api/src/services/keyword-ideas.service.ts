@@ -50,7 +50,7 @@ export class KeywordIdeasService {
     const outcome = await askVendor(request, setup, {
       ask: () => this.deps.writeKeywordIdeas(product),
       name: "keywordIdeas",
-      secret: "OPENROUTER_API_KEY",
+      secrets: ["OPENROUTER_API_KEY"],
     });
 
     return outcome.status === "refused" ? outcome : this.store(product, outcome.answer);

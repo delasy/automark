@@ -10,6 +10,7 @@ export type ProfileDraft = Extract<ProfileDraftDto, { status: "written" }>["draf
 export async function draftProfile(product: Product): Promise<ProfileDraft | null> {
   const pageText = await readSite(product, {
     scrapeMs: profileConstants.draftScrapeMs,
+    throwsRefusedKey: true,
     timeoutMs: profileConstants.draftReadMs,
   });
 
@@ -19,6 +20,7 @@ export async function draftProfile(product: Product): Promise<ProfileDraft | nul
 
   const profile = await writeProfile(product, pageText, {
     ...previewConstants.profileRequest,
+    isRewrite: true,
     sendsMaxPrice: true,
     timeoutMs: profileConstants.draftWriteMs,
   });

@@ -52,7 +52,7 @@ export function CompanyProfileForm({
   const refusal = answer?.status === "refused" ? answer.reason : isError ? "unavailable" : null;
 
   const handleWrite = () => {
-    if (isWriting) {
+    if (isWriting || isSaving) {
       return;
     }
 
@@ -82,6 +82,7 @@ export function CompanyProfileForm({
       {canManage && !isLapsed ? (
         <ProfileDraftPanel
           isMissing={product.description === null}
+          isSaving={isSaving}
           isWriting={isWriting}
           onUndo={before === null ? null : () => handleUndo(before)}
           onWrite={handleWrite}

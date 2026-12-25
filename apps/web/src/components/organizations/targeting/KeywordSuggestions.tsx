@@ -8,12 +8,14 @@ import { LabeledGroup } from "../../forms/LabeledGroup";
 import { SuggestionChips } from "../../forms/SuggestionChips";
 
 interface KeywordSuggestionsProps {
+  askLabel: string;
   ideas: KeywordIdeas | null;
   onAdd: (keyword: string) => void;
   suggestions: readonly string[];
 }
 
 export function KeywordSuggestions({
+  askLabel,
   ideas,
   onAdd,
   suggestions,
@@ -33,7 +35,7 @@ export function KeywordSuggestions({
               softDisabled={ideas.isAsking}
               variant="plain"
             >
-              {ideas.isAsking ? "Finding more\u2026" : "Suggest more"}
+              {ideas.isAsking ? "Suggesting\u2026" : askLabel}
             </Button>
           )
         }

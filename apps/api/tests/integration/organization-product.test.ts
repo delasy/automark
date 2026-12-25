@@ -885,8 +885,11 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
   it("is not blocked by a stalled build, which a description starts again", async () => {
     const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
     const id = await seedProduct({ status: "building", updatedAt: stalledAt });
+    await expect(productOf(await read())).resolves.toMatchObject({ status: "needs_description" });
 
-    expect((await update({ voice: "Calm" })).status).toBe(httpStatus.OK);
+    const kept = await update({ voice: "Calm" });
+    expect(kept.status).toBe(httpStatus.OK);
+    await expect(productOf(kept)).resolves.toMatchObject({ status: "needs_description" });
     await expect(stored(id)).resolves.toMatchObject({
       status: "building",
       updatedAt: stalledAt,
@@ -894,7 +897,10 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     });
     expect(sentJobs).toEqual([]);
 
-    expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
+    const described = await update(DESCRIBE);
+    expect(described.status).toBe(httpStatus.OK);
+    await expect(productOf(described)).resolves.toMatchObject({ status: "building" });
+    await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
     expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
     await expect(stored(id)).resolves.toMatchObject({
       ...DESCRIBE,
@@ -905,6 +911,16 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     });
     await expectRefusedUpdate({ voice: "Warm" }, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
   });
+
+  it.each([{ onboardingStep: "website" }, { previewEndsAt: new Date() }])(
+    "still says that a stalled build runs during onboarding, given %o",
+    async (columns) => {
+      const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
+      await seedProduct({ ...columns, status: "building", updatedAt });
+
+      await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
+    },
+  );
 
   it("answers 404 when a product with a stalled build is deleted just before the change", async () => {
     const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);

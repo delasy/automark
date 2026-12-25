@@ -1,14 +1,8 @@
 import { buyingMoments } from "./buying-moments";
-import type { Targeting, TargetingField } from "./targeting-draft";
+import { targetFields, type Targeting, type TargetingField } from "./targeting-draft";
 import { companySizeLabel } from "./targeting-labels";
 
-const FILTERS: ReadonlySet<TargetingField> = new Set([
-  "targetTitles",
-  "targetIndustries",
-  "targetLocations",
-  "targetCompanyTypes",
-  "targetCompanySizes",
-]);
+const FILTERS: ReadonlySet<TargetingField> = new Set(targetFields);
 
 function namesOf(targeting: Targeting, field: TargetingField): readonly string[] {
   switch (field) {

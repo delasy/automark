@@ -33,7 +33,7 @@ export interface ProductForm<Values extends ProductFormValues> {
   save: (event: SyntheticEvent) => Promise<void>;
 }
 
-const FAILED_TEXTS: StatusMessages = {
+export const SAVE_FAILED_TEXTS: StatusMessages = {
   [httpStatus.CONFLICT]:
     "Your profile is being written right now. Your changes are still here. Try again in a few minutes.",
 };
@@ -83,7 +83,7 @@ export function useProductForm<Values extends ProductFormValues>({
       onSaved?.();
       toast.success("Saved");
     } catch (err) {
-      toast.error(getErrorMessage(err, failedText, FAILED_TEXTS));
+      toast.error(getErrorMessage(err, failedText, SAVE_FAILED_TEXTS));
     }
   });
 

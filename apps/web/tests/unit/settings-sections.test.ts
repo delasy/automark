@@ -20,7 +20,10 @@ function openSections(viewer: Viewer): Array<[string, string[]]> {
   ]);
 }
 
-const FINDING_LEADS: [string, string[]] = ["Finding leads", ["Company profile", "Goals"]];
+const FINDING_LEADS: [string, string[]] = [
+  "Finding leads",
+  ["Company profile", "Goals", "Targeting", "Signals and keywords", "Competitors"],
+];
 
 describe("openSettingsGroups", () => {
   it.each<[string, Viewer, string[]]>([

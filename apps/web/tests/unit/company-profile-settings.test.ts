@@ -186,6 +186,33 @@ describe("CompanyProfileForm", () => {
     expect(field(NAME).value).toBe("Acme Next");
   });
 
+  it("asks for no draft while a save is on its way", async () => {
+    let answer: (product: unknown) => void = () => undefined;
+    const api = openSettings({
+      "PATCH product": () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      "POST profile-draft": async () => ({ draft: DRAFT, status: "written" }),
+    });
+    typeInto(field(NAME), "Acme Next");
+
+    await press("Save");
+    expect(buttonNamed(WRITE).getAttribute("aria-disabled")).toBe("true");
+    await press(WRITE);
+    await act(async () => {
+      answer({ ...PRODUCT, name: "Acme Next" });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(api.names()).toEqual(["PATCH product"]);
+    expect(toast.success).toHaveBeenCalledWith("Saved");
+
+    await press(WRITE);
+
+    expect(field(DESCRIPTION).value).toBe(DRAFT.description);
+  });
+
   it("offers a draft first while nothing is described, and saves it without the rest", async () => {
     const product = { ...PRODUCT, description: null, industry: null, keyFeatures: [] };
     const api = openSettings(

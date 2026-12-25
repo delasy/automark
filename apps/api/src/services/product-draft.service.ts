@@ -1,8 +1,10 @@
 import type { Product } from "@huglead/db";
 import type { ProfileDraftDto, TargetingDraftDto } from "@huglead/shared/dtos";
 import type { DailyCount } from "../engine/preview/daily-counts.js";
+import { isBuildStalled } from "../engine/profile/build-stalled.js";
 import type { ProfileDraft } from "../engine/profile/draft-profile.js";
 import type { CustomerTargets } from "../engine/profile/write-customer.js";
+import type { VendorSecret } from "../engine/sources/registry.js";
 import { askVendor, findSetup, type SetupRefusal, type SetupRequest } from "./setup-request.js";
 
 export interface ProductDraftServiceDeps {
@@ -17,12 +19,13 @@ type DraftOutcome<Draft> =
 interface DraftOrder<Draft> {
   isWritable: (product: Product) => boolean;
   name: Extract<DailyCount, "profileDraft" | "targetingDraft">;
+  secrets: readonly VendorSecret[];
   write: (product: Product) => Promise<Draft | null>;
 }
 
 async function writeDraft<Draft>(
   request: SetupRequest,
-  { isWritable, name, write }: DraftOrder<Draft>,
+  { isWritable, name, secrets, write }: DraftOrder<Draft>,
 ): Promise<DraftOutcome<Draft>> {
   const setup = await findSetup(request);
 
@@ -32,14 +35,16 @@ async function writeDraft<Draft>(
 
   const { product } = setup;
 
-  if (product.status === "building" || !isWritable(product)) {
+  const isBuilding = product.status === "building" && !isBuildStalled(product);
+
+  if (isBuilding || !isWritable(product)) {
     return { reason: "not_ready", status: "refused" };
   }
 
   const outcome = await askVendor(request, setup, {
     ask: () => write(product),
     name,
-    secret: "OPENROUTER_API_KEY",
+    secrets,
   });
 
   if (outcome.status === "refused") {
@@ -61,6 +66,10 @@ export class ProductDraftService {
     return writeDraft(request, {
       isWritable: ({ url }) => url !== null || description !== null,
       name: "profileDraft",
+      secrets:
+        description === null
+          ? ["OPENROUTER_API_KEY", "CONTEXT_DEV_API_KEY"]
+          : ["OPENROUTER_API_KEY"],
       write: (product) => this.deps.draftProfile({ ...product, description }),
     });
   }
@@ -69,6 +78,7 @@ export class ProductDraftService {
     return writeDraft(request, {
       isWritable: ({ description, offer }) => description !== null || offer !== "",
       name: "targetingDraft",
+      secrets: ["OPENROUTER_API_KEY"],
       write: (product) => this.deps.draftTargets(product),
     });
   }

@@ -40,7 +40,9 @@ export function ProductSettingsForm({
                 submitting={isSaving}
               />
               {hint === null ? null : (
-                <Text className="max-w-140 text-dense/4.5 text-fg-muted">{hint}</Text>
+                <Text as="div" className="max-w-140 text-dense/4.5 text-fg-muted">
+                  {hint}
+                </Text>
               )}
             </div>
           ) : null}

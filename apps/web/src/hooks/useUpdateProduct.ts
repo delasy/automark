@@ -26,7 +26,7 @@ export function useUpdateProduct() {
             json: changes,
             param: { organizationId },
           }),
-        "Failed to save the company profile",
+        "Couldn't save your changes. Please try again.",
       );
 
       return body.data;

@@ -2,6 +2,7 @@
 
 import { productLimits } from "@huglead/shared/constants";
 import type { ProductDto } from "@huglead/shared/dtos";
+import { Text } from "@huglead/ui";
 import { useId, useRef, useState } from "react";
 import { useFocusOnProblem } from "../../../hooks/useFocusOnProblem";
 import { useKeepFocusWhenFull } from "../../../hooks/useKeepFocusWhenFull";
@@ -20,17 +21,19 @@ import { CompetitorList } from "./CompetitorList";
 const { MAX_ITEMS } = productLimits.competitors;
 
 interface CompetitorsFieldProps {
+  canSearch?: boolean;
   organizationId: string;
   product: ProductDto | null;
   targeting: TargetingForm;
 }
 
 export function CompetitorsField({
+  canSearch = true,
   organizationId,
   product,
   targeting,
 }: Readonly<CompetitorsFieldProps>) {
-  const { change, problemOf, setTyped, typed, values } = targeting;
+  const { change, isReadOnly, problemOf, setTyped, typed, values } = targeting;
   const { competitors } = values;
   const problem = problemOf("competitors");
   const text = typed.competitors ?? "";
@@ -39,7 +42,7 @@ export function CompetitorsField({
   const inputRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<FieldNotice | null>(null);
   const isFull = competitors.length >= MAX_ITEMS;
-  const isClosed = isFull && text === "";
+  const isClosed = isReadOnly || (isFull && text === "");
   const groupRef = useKeepFocusWhenFull<HTMLDivElement>(isFull, isClosed);
 
   useFocusOnProblem(inputRef, problem);
@@ -70,6 +73,7 @@ export function CompetitorsField({
     >
       {isClosed ? null : (
         <CompanySearchField
+          canSearch={canSearch}
           describedBy={problem === null ? undefined : statusId}
           inputLabel="Company name, website or LinkedIn page"
           isFull={isFull}
@@ -93,9 +97,13 @@ export function CompetitorsField({
         notice={notice}
         problem={problem}
       />
+      {isReadOnly && competitors.length === 0 ? (
+        <Text className="text-fg-muted">No competitors yet.</Text>
+      ) : null}
       {competitors.length === 0 ? null : (
         <CompetitorList
           competitors={competitors}
+          isReadOnly={isReadOnly}
           onLastRemoved={() => inputRef.current?.focus()}
           onRemove={handleRemove}
         />

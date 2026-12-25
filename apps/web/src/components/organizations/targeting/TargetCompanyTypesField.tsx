@@ -14,6 +14,7 @@ export function TargetCompanyTypesField({ targeting }: Readonly<TargetCompanyTyp
       label="Company types"
       onChange={(targetCompanyTypes) => targeting.change({ targetCompanyTypes })}
       options={companyTypes}
+      readOnly={targeting.isReadOnly}
     />
   );
 }
