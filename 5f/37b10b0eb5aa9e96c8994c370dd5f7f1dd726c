@@ -1,0 +1,247 @@
+apps/api/src/routes/organizations-delete.route.ts
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 17,32
+apps/api/src/routes/organization-product-manual.route.ts
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 1-12,14-35,37-55
+  s_c8ce0f90135e56::t_b2f9335dde4145 13,36
+apps/web/src/hooks/useOrganizationProduct.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 1-29
+apps/api/src/engine/profile/constants.ts
+  s_c8ce0f90135e56::t_d792bea1ac5f6c 14,16-17
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_08a7e3cb02912a 25-27
+  s_c8ce0f90135e56::t_9a9c60b48eb1c9 28
+apps/api/src/services/require-public-website.ts
+  s_c8ce0f90135e56::t_962dc91c0f0de7 1-18
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_b14d46416a96a9 87-88,91-92,113-114,244,277-278
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 127-132
+  s_c8ce0f90135e56::t_2cfa4c35f745cb 159-168
+apps/web/src/hooks/useUpdateProduct.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 1-45
+apps/web/tests/unit/onboarding-progress.test.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 7
+apps/api/src/routes/organization-product-analysis.route.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 20,41
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 1-19,21-40,42-68
+apps/web/src/hooks/useOrganizationBilling.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 3,6,10-11,24-31
+apps/web/src/hooks/useSaveOnboardingStep.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 3-5,16,29-35
+  s_c8ce0f90135e56::t_d76d8da11930f2 36-37
+apps/web/src/components/forms/TextListField.tsx
+  s_c8ce0f90135e56::t_400f63e0269e3b 1-109
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 391-398,600-601
+apps/api/src/routes/organization-onboarding-step.route.ts
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 17,40
+packages/shared/src/constants/query-keys.constant.ts
+  s_c8ce0f90135e56::t_f85c015d3f05c7 24-25
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_437c7148ff1c0a 1,12-17,29,34-38,188
+  s_c8ce0f90135e56::t_2cfa4c35f745cb 186-187,189-191
+  s_c8ce0f90135e56::t_194f84d0c21360 39-40,43,144,192-198
+apps/web/src/hooks/useOnboardingFlow.ts
+  s_c8ce0f90135e56::t_f661cc37de85fb 8,17-21,28,31-33,60-62,64-68,70-71,74-80
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 75-79
+  s_c8ce0f90135e56::t_d792bea1ac5f6c 5,15,22,50,54-56,58-71,88-92,98-102,106
+  s_c8ce0f90135e56::t_e9d52fea5010ec 51-53,57
+apps/web/src/components/organizations/OnboardingProgress.tsx
+  s_c8ce0f90135e56::t_400f63e0269e3b 2,5,8-10
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_c8ce0f90135e56::t_23f8913be904cd 69-77
+packages/db/tests/helpers/d1-fixtures.ts
+  s_c8ce0f90135e56::t_437c7148ff1c0a 1,84-90,106
+apps/web/src/lib/onboarding-refusal.ts
+  s_c8ce0f90135e56::t_f85c015d3f05c7 1-8,15-20,57-61
+  s_c8ce0f90135e56::t_f661cc37de85fb 9-14,21-56
+apps/web/src/lib/onboarding-steps.ts
+  s_c8ce0f90135e56::t_f85c015d3f05c7 1-70,75-110
+  s_c8ce0f90135e56::t_55b97e8c58e815 71-74
+  s_c8ce0f90135e56::t_7c3f29bba10338 111
+apps/web/src/lib/company-profile-form.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 95-100,102-104
+  s_c8ce0f90135e56::t_400f63e0269e3b 9,37-38,48-59,63-67
+  s_c8ce0f90135e56::t_f85c015d3f05c7 1-8,10-36,39-47,60-62,68-94,101,105
+packages/storage-values/src/engine.ts
+  s_c8ce0f90135e56::t_62536317d87e77 122
+  s_c8ce0f90135e56::t_0ff0ff43f9a806 120-121,123-134
+packages/shared/tests/constants/query-keys.constant.test.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 25
+packages/ui/src/components/RadioCards.tsx
+  s_c8ce0f90135e56::t_1a7b5b7659e413 1-74
+apps/web/src/hooks/useOnboardingSetup.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 1-79
+apps/web/tests/unit/company-profile-form.test.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 1-12,14-133
+  s_c8ce0f90135e56::t_50d0824daa419b 13
+packages/ui/src/index.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 94-96
+apps/api/tests/integration/onboarding-profile.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 1-22,24-25,27-258,268-388,399-423,454-589,600-729
+  s_c8ce0f90135e56::t_e9d52fea5010ec 259-267
+  s_c8ce0f90135e56::t_ec5c1861b7b8b4 23,26
+  s_c8ce0f90135e56::t_10aa7e3179cc05 424-453,590-599
+  s_c8ce0f90135e56::t_9197b42ab00703 389-398
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_d792bea1ac5f6c 2,11-24,28,31-32,46-53,77,79,81,87-107,109,112,123-128,150-166
+apps/web/src/hooks/useOnboardingStep.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 1-51
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_27b5569443bebf 13
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 3
+  s_c8ce0f90135e56::t_b2f9335dde4145 60
+  s_c8ce0f90135e56::t_e9d52fea5010ec 118-122
+  s_c8ce0f90135e56::t_d792bea1ac5f6c 106
+  s_c8ce0f90135e56::t_962dc91c0f0de7 22,88-89,92,94,111-117,123
+  s_c8ce0f90135e56::t_cc7f55715e10f6 124
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 204-210,602,680-686
+  s_c8ce0f90135e56::t_10aa7e3179cc05 721-755
+apps/api/src/engine/tools/set-product.tool.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 20-22,148-151,167
+  s_c8ce0f90135e56::t_175b9d608d7ff5 16,53-56,81-88,90,117-120,122,165-166
+apps/web/tests/support/product-fixture.ts
+  s_c8ce0f90135e56::t_50d0824daa419b 1-33
+apps/api/src/lib/organization-names.ts
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 1-36
+apps/api/tests/helpers/engine-profile.ts
+  s_c8ce0f90135e56::t_76319e06ef618d 64-67
+  s_c8ce0f90135e56::t_ec5c1861b7b8b4 15
+apps/api/scripts/draft-samples.ts
+  s_c8ce0f90135e56::t_7fdaae5d9b6dbe 89
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_b14d46416a96a9 134
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 91-94,99-102
+apps/web/src/components/forms/OptionalLabel.tsx
+  s_c8ce0f90135e56::t_f661cc37de85fb 1-13
+packages/shared/src/utils/index.ts
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 30
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 1-120
+  s_c8ce0f90135e56::t_a75693051eb65d 121-124
+apps/api/tests/integration/preview-start.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 567,585
+apps/web/tests/unit/company-goals-form.test.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 1-3,5-35
+  s_c8ce0f90135e56::t_50d0824daa419b 4
+apps/web/src/lib/visible-text-list.ts
+  s_c8ce0f90135e56::t_400f63e0269e3b 1-13
+packages/shared/src/utils/own-account.util.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 6-60
+  s_c8ce0f90135e56::t_3ed8266e435dc9 1-5,61
+packages/shared/src/constants/analytics.constant.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 93
+apps/api/src/routes/organization-plan.route.ts
+  s_c8ce0f90135e56::t_175b9d608d7ff5 26
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 120,163,199,237
+packages/shared/src/validators/index.ts
+  s_c8ce0f90135e56::t_6e8e5afe1499b8 35,48,51-63
+apps/web/src/hooks/useOnboardingStepViewed.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 7,14,19
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_6e8e5afe1499b8 131-132,134,139-148
+apps/api/src/engine/drafting/write-messages.ts
+  s_c8ce0f90135e56::t_62536317d87e77 2,36,70,76,136,139
+apps/web/src/components/organizations/OnboardingStepShell.tsx
+  s_c8ce0f90135e56::t_400f63e0269e3b 6,22,43,49
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_bcd185c1f0e760 264-266
+apps/web/src/lib/company-goals-form.ts
+  s_c8ce0f90135e56::t_f85c015d3f05c7 1-3,5-6,8-16,18,22-23
+  s_c8ce0f90135e56::t_400f63e0269e3b 4,7,17,19-21
+apps/web/tests/unit/onboarding-refusal.test.ts
+  s_c8ce0f90135e56::t_68f9da3449300d 1-31
+apps/web/src/hooks/useOnboardingStart.ts
+  s_c8ce0f90135e56::t_400f63e0269e3b 171-192,194-199,203-204
+  s_c8ce0f90135e56::t_f661cc37de85fb 1-170,193,200-202,205-216
+apps/api/tests/unit/lib/organization-names.test.ts
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 1-72
+  s_c8ce0f90135e56::t_1800810266a363 73-75
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 70-74
+apps/web/src/components/organizations/billing/BillingAddressForm.tsx
+  s_c8ce0f90135e56::t_400f63e0269e3b 11,149
+packages/db/src/index.ts
+  s_c8ce0f90135e56::t_62536317d87e77 28
+packages/shared/src/dtos/product.dto.ts
+  s_c8ce0f90135e56::t_6e8e5afe1499b8 14-15
+  s_c8ce0f90135e56::t_6aa6756b07de00 4-6,16,18-19,36-38,60-76,93-95
+apps/web/src/hooks/useOrganizationPlan.ts
+  s_c8ce0f90135e56::t_1a7b5b7659e413 3,6,34-35,48-56
+apps/api/src/services/organization.service.ts
+  s_c8ce0f90135e56::t_08a7e3cb02912a 21,24,30-34,38,60-64,84-88,225,244-293,365-368,370-376
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 369
+  s_c8ce0f90135e56::t_3ec8cd953e4bad 377-378
+apps/api/src/services/product.service.ts
+  s_c8ce0f90135e56::t_b2f9335dde4145 92-97
+  s_c8ce0f90135e56::t_df650c9da45a3d 1-2,5,12,15,17-19,26,29-31,33-34,48-75,77-78,83-86,90-91,98-112,114-130,142-143,150-153,166,172,180,186-188
+  s_c8ce0f90135e56::t_15bdfa0a3d6ddb 41-47,176-178
+  s_c8ce0f90135e56::t_08a7e3cb02912a 87-89,113
+  s_c8ce0f90135e56::t_ad202125b2c338 173
+packages/shared/tests/utils/own-account.util.test.ts
+  s_c8ce0f90135e56::t_23f8913be904cd 1-48
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_10aa7e3179cc05 22
+apps/api/src/routes/organizations-start.route.ts
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 1-50
+apps/api/src/services/preview.service.ts
+  s_c8ce0f90135e56::t_8eb4e3102bdadc 40
+  s_c8ce0f90135e56::t_962dc91c0f0de7 51-62,203
+  s_c8ce0f90135e56::t_dd37ab0878a535 210
+apps/web/src/components/organizations/OnboardingAddressStep.tsx
+  s_c8ce0f90135e56::t_ab12354796138e 5,7,11,14-15,20,23-24,30-36,38
+apps/web/src/components/organizations/OnboardingAnalyzing.tsx
+  s_c8ce0f90135e56::t_6e010be45f77d7 1-40
+apps/web/src/components/organizations/OnboardingFlow.tsx
+  s_c8ce0f90135e56::t_306ced85b549d4 8,15-20,29,35-36,53-54,66-68,82-87,95-96
+apps/web/src/components/organizations/OnboardingGoalsStep.tsx
+  s_c8ce0f90135e56::t_b9dc9a9f867da5 1-131
+apps/web/src/components/organizations/OnboardingNewOrganization.tsx
+  s_c8ce0f90135e56::t_db100f96cdfe24 1-40
+apps/web/src/components/organizations/OnboardingPaymentStep.tsx
+  s_c8ce0f90135e56::t_cfb30830e40e4f 13,27,36,95
+apps/web/src/components/organizations/OnboardingProfileStep.tsx
+  s_c8ce0f90135e56::t_47ddf2f5c7444e 1-179
+apps/web/src/components/organizations/OnboardingSetup.tsx
+  s_c8ce0f90135e56::t_a457592783d1ba 4-6,10,15-16,19-26,37,41,47,52-53,55-58
+apps/web/src/components/organizations/OnboardingSocialAccounts.tsx
+  s_c8ce0f90135e56::t_9da942447609e5 1-57
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_3d8030d5b696ba 1-132
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_d11e44c178f72f 1-161
+packages/db/src/repositories/message-template.repository.ts
+  s_c8ce0f90135e56::t_cd71374e6cb332 22,70-76
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_349cf770c8bf11 1-7,31,39-40,52-55,74,84,96,139-147,154,156-157
+packages/shared/src/constants/error.constant.ts
+  s_c8ce0f90135e56::t_2d4c9617d89d12 27
+packages/shared/src/constants/index.ts
+  s_c8ce0f90135e56::t_8fa6e7fbc8a41a 48
+packages/shared/src/constants/product.constant.ts
+  s_c8ce0f90135e56::t_da16ad5bf5af65 1,5-40,42
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_930600f8e51827 1,22
+packages/shared/src/validators/organization.validator.ts
+  s_c8ce0f90135e56::t_024dc6a40783eb 3,42-56
+packages/shared/src/validators/product.validator.ts
+  s_c8ce0f90135e56::t_09f2682ee3bc2c 1-6,10,17-69,73,83-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f37b10b0eb5aa9e96c8994c370dd5f7f1dd726c",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
