@@ -85,6 +85,7 @@ export class ProductService {
       industry: changes.industry,
       keyFeatures: changes.keyFeatures,
       socialProof: changes.socialProof,
+      trackedEvents: changes.trackedEvents,
     });
   }
 

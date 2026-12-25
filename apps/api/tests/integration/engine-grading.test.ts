@@ -785,6 +785,31 @@ describe("naming the company behind a web lead on D1 (integration)", () => {
     ]);
   });
 
+  it("looks up the website of a company with an open job, whose name is known from the start", async () => {
+    answerCompany("", { intent: 20 });
+    const requests = answerBrand({ domain: "lumen.example", name: "Lumen" });
+    ({ query } = await subscribeProduct(
+      { ...phraseQuery(product, "studio buyer"), source: "linkedin", kind: "hiring" },
+      NOW,
+    ));
+
+    await deliverSignals([
+      newSignal("job", { kind: "hiring", companyName: "Lumen", text: "Lumen is hiring: Buyer." }),
+    ]);
+
+    expect(requests).toHaveLength(1);
+    expect((await storedGrades()).get("job")).toMatchObject({
+      kind: "hiring",
+      whyNow: "Lumen is hiring: Buyer.",
+    });
+    await expect(storedLeads()).resolves.toMatchObject([
+      {
+        personKey: "company:lumen.example",
+        topSignal: { companyDomain: "lumen.example", companyName: "Lumen" },
+      },
+    ]);
+  });
+
   it("filters a competitor's own news once its website is known", async () => {
     answerCompany("Orbit Labs");
     answerBrand({ domain: "orbit.example", name: "Orbit Labs" });

@@ -1,5 +1,5 @@
-import type { ProductCompetitor } from "@huglead/storage-values";
-import { ProductCompetitorSchema } from "@huglead/storage-values";
+import type { BuyingEvent, ProductCompetitor } from "@huglead/storage-values";
+import { BuyingEventSchema, ProductCompetitorSchema } from "@huglead/storage-values";
 import type { Product as ProductRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
@@ -22,6 +22,7 @@ type StringListColumn = (typeof stringListColumns)[number];
 
 interface ProductJsonColumns extends Record<StringListColumn, string[]> {
   competitors: ProductCompetitor[];
+  trackedEvents: BuyingEvent[] | null;
 }
 
 export type Product = Omit<ProductRow, keyof ProductJsonColumns> & ProductJsonColumns;
@@ -32,9 +33,10 @@ export type ProductCreate = Pick<
 > & { id: string; url: string };
 
 export type ProductUpdate = Omit<Prisma.ProductUncheckedUpdateManyInput, keyof ProductJsonColumns> &
-  Partial<ProductJsonColumns>;
+  Partial<Omit<ProductJsonColumns, "trackedEvents">> & { trackedEvents?: BuyingEvent[] };
 
 const CompetitorsSchema = z.array(ProductCompetitorSchema);
+const TrackedEventsSchema = z.array(BuyingEventSchema).nullable();
 
 function decodeCompetitors(value: unknown): ProductCompetitor[] {
   return decodeJsonColumn("product.competitors", CompetitorsSchema, value);
@@ -58,6 +60,11 @@ function toProduct(row: ProductRow): Product {
     targetCompanyTypes: decodeListColumn("targetCompanyTypes", row.targetCompanyTypes),
     targetCompanySizes: decodeListColumn("targetCompanySizes", row.targetCompanySizes),
     keywords: decodeListColumn("keywords", row.keywords),
+    trackedEvents: decodeJsonColumn(
+      "product.trackedEvents",
+      TrackedEventsSchema,
+      row.trackedEvents,
+    ),
   };
 }
 

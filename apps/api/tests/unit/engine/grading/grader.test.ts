@@ -171,9 +171,55 @@ describe("gradeSignals", () => {
 
     await grade();
 
-    for (const kind of Object.values(SignalKind)) {
+    for (const kind of Object.values(SignalKind).filter((name) => name !== "job_change")) {
       expect(requests[0]?.system).toContain(`- ${kind}: `);
     }
+  });
+
+  it.each([
+    [
+      "a new role",
+      {
+        kind: "job_change",
+        text: "Started as Head of Sales at Tern in November 2026.\nTern: Retail.",
+        authorHeadline: "Head of Sales at Tern",
+      },
+      { company: null, whyNow: "Started as Head of Sales at Tern in November 2026." },
+    ],
+    [
+      "an open job",
+      { kind: "hiring", text: "Tern is hiring: Buyer (Porto).", authorHeadline: null },
+      { company: "Tern", whyNow: "Tern is hiring: Buyer (Porto)." },
+    ],
+  ] as const)("gives %s its own words as the reason and keeps its kind", async (...row) => {
+    const [, fact, stated] = row;
+    answerGrades(() => [
+      gradeFor({ ref: 1 }, { fit: 80, intent: 20, kind: "asking", whyNow: "Wants your product." }),
+    ]);
+
+    const grades = await grade([{ ...signal, ...fact }]);
+
+    expect(grades.get("signal-1")).toEqual({
+      ...stated,
+      fit: 80,
+      intent: 20,
+      kind: fact.kind,
+      score: 74,
+    });
+  });
+
+  it("tells the model about stated facts only when it grades some", async () => {
+    const requests = answerGrades();
+
+    await grade();
+    await grade([{ ...signal, source: "web", kind: "hiring" }]);
+    await grade([{ ...signal, kind: "job_change" }]);
+
+    const [engaging, webNews, newRole] = requests.map(({ system }) => system);
+    expect(webNews).toBe(engaging);
+    expect(engaging).not.toContain("job_change");
+    expect(newRole?.startsWith(engaging ?? "missing")).toBe(true);
+    expect(newRole).toContain("job_change");
   });
 
   it("sends an injected instruction only as the text of its own signal", async () => {

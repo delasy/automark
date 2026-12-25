@@ -12,9 +12,20 @@ export const SignalKindSchema = z.enum([
   "hiring",
   "funding",
   "launch",
+  "job_change",
 ]);
 export type SignalKind = z.infer<typeof SignalKindSchema>;
 export const SignalKind = SignalKindSchema.enum;
+
+export const BuyingEventSchema = z.enum([
+  "job_change",
+  "decision_maker",
+  "funding",
+  "job_opening",
+  "hiring_surge",
+]);
+export type BuyingEvent = z.infer<typeof BuyingEventSchema>;
+export const BuyingEvent = BuyingEventSchema.enum;
 
 export const SignalQueryStatusSchema = z.enum(["active", "stopped"]);
 export type SignalQueryStatus = z.infer<typeof SignalQueryStatusSchema>;
