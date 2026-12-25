@@ -1,0 +1,23 @@
+apps/api/src/services/preview.service.ts
+  s_c8ce0f90135e56::t_c87dd0ba7eced8 15,99-117,235,239,246-249,251-253,255,286
+apps/api/src/lib/claim-places.ts
+  s_c8ce0f90135e56::t_c87dd0ba7eced8 26-30,36-42
+apps/api/tests/integration/preview-start.test.ts
+  s_c8ce0f90135e56::t_80cbfa53296644 92-106,150,153-155,157-160,162-185,368-378,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1cfcc752dda96c0a84cc5d3912bfa67941ec014",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
