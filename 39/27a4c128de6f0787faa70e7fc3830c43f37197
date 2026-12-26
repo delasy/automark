@@ -1,0 +1,35 @@
+.claude/guidance/e2e-fixtures.md
+  s_a32929a7168387::t_00b3551e7812ca 11
+Dockerfile.dev
+  s_a32929a7168387::t_bf555d8c1593cd 24
+README.md
+  s_a32929a7168387::t_e318c76882723b 67,71
+apps/web/package.json
+  s_a32929a7168387::t_0f3328dd05f66d 79
+apps/web/playwright.config.ts
+  s_a32929a7168387::t_0f5b9b19f85024 3-9,14-18,45-52
+apps/web/tests/landing.spec.ts
+  s_a32929a7168387::t_0ff53cc8e2e5ac 136-146,148-154,156-169
+apps/web/tests/onboarding.spec.ts
+  s_a32929a7168387::t_9ad5f3d82b3125 360-367,369-373,375-389,391-403,405-413,415-416
+apps/web/tests/organization-settings.spec.ts
+  s_a32929a7168387::t_0bc7801094020d 188-238
+apps/web/tests/support/e2e-env.ts
+  s_a32929a7168387::t_4ac6355e7481ef 7,42-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3927a4c128de6f0787faa70e7fc3830c43f37197",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
