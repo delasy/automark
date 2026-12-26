@@ -27,7 +27,7 @@ The bot shows contributors [this gist](https://gist.github.com/delasy/51804aca5d
 2. Update the gist: `gh gist edit 51804aca5d9768264db9ce5931cfb1dc --filename ICLA.md ICLA.md`.
 3. Check that this prints nothing: `gh gist view 51804aca5d9768264db9ce5931cfb1dc --raw --filename ICLA.md | diff - ICLA.md`.
 
-The bot's `license/cla` check is optional and blocks nothing, so look for a signature or a comment before you merge someone else's pull request. When a company accepts the entity agreement, add its contributors' usernames to the bot's exempt list.
+The bot's `license/cla` check is optional and blocks nothing, so look for a signature or a comment before you merge someone else's pull request. Check the commit authors too: for a commit whose email isn't linked to a GitHub account, the bot goes by the Git author name, which anyone can set. When a company accepts the entity agreement, add its contributors' usernames to the bot's exempt list.
 
 ## License
 

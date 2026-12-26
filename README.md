@@ -33,6 +33,8 @@ cp apps/web/.env.example apps/web/.env
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
 
+Codex's default sign-in works only against production: chatgpt.com refuses the request the local api makes for Codex's client metadata.
+
 The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packages/ui/src/components/`: `apps/web/src/app/icon.svg` and `favicon.ico`, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket. The CDN caches those two for good, so when you replace one, also change its `?v=` in `packages/emails/src/BaseEmailLayout.tsx` or `apps/web/src/lib/site-url.ts`. The share image repeats the landing page's heading.
 
 ## Ports
