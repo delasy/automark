@@ -91,6 +91,12 @@ interface DropClaimedInput {
   queryIds: readonly string[];
 }
 
+interface WantAgainInput {
+  addedAt: Date;
+  productId: string;
+  queryIds: readonly string[];
+}
+
 const ofReadyProductSql = Prisma.sql`EXISTS (
   SELECT 1 FROM "product" p WHERE p."id" = pq."productId" AND p."status" = 'ready'
 )`;
@@ -266,6 +272,20 @@ export class ProductQueryRepository {
     `);
 
     return dropped > 0;
+  }
+
+  public async wantAgain(
+    { addedAt, productId, queryIds }: WantAgainInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(queryIds, async (chunk) => {
+      const { count } = await tx.productQuery.updateMany({
+        where: { productId, queryId: { in: chunk }, droppedAt: { lt: addedAt } },
+        data: { subscribedAt: addedAt },
+      });
+
+      return count;
+    });
   }
 
   public async hasStartedForReadyProduct(

@@ -58,6 +58,41 @@ describe("ProductQueryRepository on D1", () => {
     ]);
   });
 
+  it("remembers that a search is wanted again only when it was dropped before that", async () => {
+    await seedQuery(d1.client, "q_2");
+    await seedQuery(d1.client, "q_3");
+    const dropped = { q_1: FIRST, q_2: THIRD, q_3: null };
+
+    for (const [queryId, droppedAt] of Object.entries(dropped)) {
+      const search = { productId: "p_1", queryId };
+      await subscriptions().subscribe({
+        ...search,
+        organizationId: "t_1",
+        now: FIRST,
+        origin: "keyword",
+      });
+
+      if (droppedAt !== null) {
+        await subscriptions().drop({ ...search, now: droppedAt });
+      }
+    }
+
+    await subscriptions().wantAgain({
+      addedAt: SECOND,
+      productId: "p_1",
+      queryIds: Object.keys(dropped),
+    });
+
+    const rows = await subscriptions().listByProductId("p_1");
+    expect(
+      rows.map(({ droppedAt, queryId, subscribedAt }) => [queryId, droppedAt, subscribedAt]),
+    ).toEqual([
+      ["q_1", FIRST, SECOND],
+      ["q_2", THIRD, FIRST],
+      ["q_3", null, FIRST],
+    ]);
+  });
+
   it("drops a search only while it has the number of leads asked for", async () => {
     await subscriptions().subscribe({
       ...PAIR,
