@@ -1,0 +1,23 @@
+apps/web/src/components/organizations/OrganizationWebsiteForm.tsx
+  s_a32929a7168387::t_bcfd7d2f3b2248 8,27,71,79
+apps/web/src/hooks/useUpdateOrganization.ts
+  s_a32929a7168387::t_70f81573616db4 5,10-11,22,38-41
+apps/web/tests/unit/organization-name-slug-form.test.ts
+  s_a32929a7168387::t_6f35f08150c36c 22,25-28,118-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74efde515f1eea72f2ec4d01f5ec2f4d0b2fcf3f",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
