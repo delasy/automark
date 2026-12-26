@@ -431,6 +431,89 @@ describe("searches with only rejected leads on D1", () => {
   });
 });
 
+describe("searches with hidden leads on D1", () => {
+  const OWNER = { productId: "p_found", organizationId: "t_p_found" };
+
+  interface LinkedPost {
+    gradedAt: Date;
+    postedAt?: Date;
+    queryId: string | null;
+  }
+
+  async function seedLinked(id: string, posts: readonly LinkedPost[]): Promise<void> {
+    await seedLead(d1.client, id, OWNER, { status: "hidden", topSignalId: null });
+
+    for (const [index, { gradedAt, postedAt = FIRST, queryId }] of posts.entries()) {
+      const { id: signalId } = await seedSignal(d1.client, `${id}_${String(index)}`, { postedAt });
+      await d1.client.signalGrade.create({
+        data: { ...OWNER, gradedAt, leadId: id, queryId, signalId },
+      });
+      await d1.client.lead.update({ where: { id }, data: { topSignalId: signalId } });
+    }
+  }
+
+  async function shownCounts() {
+    const [searches, buyerSearches] = await Promise.all([
+      subscriptions().listByProductId(OWNER.productId),
+      subscriptions().listBuyerSearches(OWNER.organizationId),
+    ]);
+    const countsOf = (rows: readonly { leadCount: number; queryId: string }[]) =>
+      Object.fromEntries(rows.map(({ leadCount, queryId }) => [queryId, leadCount]));
+
+    expect(countsOf(buyerSearches)).toEqual(countsOf(searches));
+    return countsOf(searches);
+  }
+
+  beforeEach(async () => {
+    await seedCustomer(OWNER.productId);
+  });
+
+  it("do not count them, on the search whose post made each lead", async () => {
+    await seedJudged("q_first", OWNER.productId, { subscription: { leadCount: 3 } });
+    await seedJudged("q_later", OWNER.productId, { subscription: { leadCount: 1 } });
+    await seedLinked("by_grade", [
+      { gradedAt: SECOND, queryId: "q_first" },
+      { gradedAt: THIRD, queryId: "q_later" },
+    ]);
+    await seedLinked("by_post", [
+      { gradedAt: SECOND, postedAt: FIRST, queryId: "q_first" },
+      { gradedAt: SECOND, postedAt: SECOND, queryId: "q_later" },
+    ]);
+    await seedLinked("without_search", [
+      { gradedAt: SECOND, queryId: null },
+      { gradedAt: THIRD, queryId: "q_later" },
+    ]);
+    await seedLinked("not_linked_yet", []);
+
+    await expect(shownCounts()).resolves.toEqual({ q_first: 1, q_later: 1 });
+  });
+
+  it("may be dropped as searches without leads until one is shown again", async () => {
+    await seedJudged("q_hidden", OWNER.productId, { subscription: { leadCount: 1 } });
+    await seedLinked("l_hidden", [{ gradedAt: SECOND, queryId: "q_hidden" }]);
+    const search = { productId: OWNER.productId, queryId: "q_hidden", now: NOW };
+    const setStatus = async (status: "hidden" | "new") =>
+      d1.client.lead.update({ where: { id: "l_hidden" }, data: { status } });
+
+    await expect(shownCounts()).resolves.toEqual({ q_hidden: 0 });
+
+    await setStatus("new");
+    await expect(shownCounts()).resolves.toEqual({ q_hidden: 1 });
+    await expect(subscriptions().drop({ ...search, leadCount: 0 })).resolves.toBe(false);
+
+    await setStatus("hidden");
+    await expect(subscriptions().drop({ ...search, leadCount: 0 })).resolves.toBe(true);
+    await expect(subscriptions().drop({ ...search, leadCount: 0 })).resolves.toBe(false);
+  });
+
+  it("never count fewer than none", async () => {
+    await seedJudged("q_uncounted", OWNER.productId, {});
+    await seedLinked("l_uncounted", [{ gradedAt: SECOND, queryId: "q_uncounted" }]);
+
+    await expect(shownCounts()).resolves.toEqual({ q_uncounted: 0 });
+  });
+});
+
 describe("searches for buyers on D1", () => {
   it("are the live phrase searches of ready products, with how far each one is", async () => {
     const ran = { lastRunAt: NOW };
