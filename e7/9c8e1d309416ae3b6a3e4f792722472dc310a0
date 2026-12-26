@@ -1,0 +1,27 @@
+apps/api/package.json
+  s_a32929a7168387::t_9b3ed148b5d358 31
+apps/web/package.json
+  s_a32929a7168387::t_7a34bfbf0d199b 16
+bun.lock
+  s_a32929a7168387::t_4ff20b0d556c73 42,102,168-170,172,208,611,613,615,617,619,621,623,625,627,629,1525
+packages/auth/package.json
+  s_a32929a7168387::t_d04cdbf96d1a89 19-21,23
+packages/db/package.json
+  s_a32929a7168387::t_d5baf11962752c 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e79c8e1d309416ae3b6a3e4f792722472dc310a0",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
