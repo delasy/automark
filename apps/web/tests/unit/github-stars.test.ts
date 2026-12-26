@@ -4,7 +4,6 @@ import {
   fetchStarCount,
   formatStarCount,
   loadStarCount,
-  shownStarCount,
   starButtonLabel,
   StarCountUnavailableError,
 } from "../../src/lib/github-stars";
@@ -76,15 +75,6 @@ describe("loadStarCount", () => {
 
 describe("the star button's words", () => {
   it.each([
-    [null, null],
-    [0, null],
-    [99, null],
-    [100, 100],
-  ])("shows a count of %s as %s, since a tiny one says little", (count, shown) => {
-    expect(shownStarCount(count)).toBe(shown);
-  });
-
-  it.each([
     [0, "0"],
     [999, "999"],
     [1000, "1k"],
@@ -98,6 +88,7 @@ describe("the star button's words", () => {
 
   it("names the button, with the count when there is one", () => {
     expect(starButtonLabel(null)).toBe("Star Huglead on GitHub");
+    expect(starButtonLabel(1)).toBe("Star Huglead on GitHub, 1 star");
     expect(starButtonLabel(1250)).toBe("Star Huglead on GitHub, 1.2k stars");
   });
 });

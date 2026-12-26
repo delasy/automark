@@ -9,7 +9,7 @@ import { LandingOutreach } from "../../components/landing/LandingOutreach";
 import { LandingPricing } from "../../components/landing/LandingPricing";
 import { LandingScoring } from "../../components/landing/LandingScoring";
 import { LandingShell } from "../../components/landing/LandingShell";
-import { loadStarCount, shownStarCount } from "../../lib/github-stars";
+import { loadStarCount } from "../../lib/github-stars";
 import { canonicalPageMetadata } from "../../lib/site-url";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   return (
-    <LandingShell starCount={shownStarCount(await loadStarCount())}>
+    <LandingShell starCount={await loadStarCount()}>
       <LandingHero />
       <LandingCompare />
       <LandingFirstLeads />
