@@ -1,0 +1,27 @@
+apps/api/src/engine/drafting/template-messages.ts
+  s_91ca1b21a2b587::t_aa3e651b5c660d 36-37,56-58
+apps/api/tests/unit/engine/drafting/template-messages.test.ts
+  s_91ca1b21a2b587::t_e2e8acf312b9f9 157-181
+apps/web/src/components/organizations/messages/TemplateEditor.tsx
+  s_91ca1b21a2b587::t_c540690410ce93 77-82
+packages/shared/src/utils/message-template.util.ts
+  s_91ca1b21a2b587::t_e219f773307e00 6-10,14,22-32,39,41-44,48-49,53,56-58
+packages/shared/tests/utils/message-template.util.test.ts
+  s_91ca1b21a2b587::t_dfbfdf00f74438 14-17,32-44,71-75,83-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ff2eb01bba0558854dfda903bc22d74bc2e0e60",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
