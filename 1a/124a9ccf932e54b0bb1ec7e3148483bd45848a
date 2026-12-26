@@ -1,0 +1,27 @@
+apps/api/src/engine/jobs/apply-targeting.job.ts
+  s_a32929a7168387::t_06d936208c6194 6,30-37,39
+apps/api/src/engine/profile/keyword-room.ts
+  s_a32929a7168387::t_157eebb5ed5bbf 22,25-30,32-34,38-43,55,57-59
+apps/api/tests/integration/engine-targeted-searches.test.ts
+  s_a32929a7168387::t_438a7efeae4ebc 788-849
+packages/db/src/repositories/product-query.repository.ts
+  s_a32929a7168387::t_422dfa839bde40 94-99,277-290
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_a32929a7168387::t_ad81160ce1e674 61-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a124a9ccf932e54b0bb1ec7e3148483bd45848a",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
