@@ -107,6 +107,58 @@ function OnboardingLeads({ onChanged, organizationId, preview }: Readonly<Onboar
   );
 }
 
+interface OnboardingLeadsActionsProps {
+  isStarting: boolean;
+  onBack: (() => void) | null;
+  onContinue: () => void;
+  onRetry: () => void;
+  outcome: PreviewOutcome | null;
+  retryAt: string | null;
+}
+
+function OnboardingLeadsActions({
+  isStarting,
+  onBack,
+  onContinue,
+  onRetry,
+  outcome,
+  retryAt,
+}: Readonly<OnboardingLeadsActionsProps>) {
+  const isTooEarly = useBeforeDeadline(retryAt);
+  const isOver = outcome !== null && outcome !== "searching";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        className="w-full"
+        color={isOver ? "primary" : "neutral"}
+        onClick={onContinue}
+        size="lg"
+        variant={isOver ? "solid" : "outline"}
+      >
+        Continue to payment
+      </Button>
+      {outcome === "none" && onBack !== null ? (
+        <Button className="w-full" color="neutral" onClick={onBack} size="lg" variant="outline">
+          Change who we look for
+        </Button>
+      ) : null}
+      {retryAt === null || isTooEarly ? null : (
+        <Button
+          className="w-full"
+          color="neutral"
+          disabled={isStarting}
+          onClick={onRetry}
+          size="lg"
+          variant="outline"
+        >
+          {isStarting ? "Starting…" : "Try again"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function OnboardingLeadsStep({
   isStarting,
   onBack,
@@ -117,8 +169,6 @@ export function OnboardingLeadsStep({
 }: Readonly<OnboardingLeadsStepProps>) {
   const queryClient = useQueryClient();
   const { data: preview, isError, refetch } = useLeadPreview(organizationId);
-  const retryAt = preview?.retryAt ?? null;
-  const isTooEarly = useBeforeDeadline(retryAt);
 
   useOnboardingStepViewed("leads", organizationId);
 
@@ -158,34 +208,14 @@ export function OnboardingLeadsStep({
           />
         )}
 
-        <div className="flex flex-col gap-2">
-          <Button
-            className="w-full"
-            color={isOver ? "primary" : "neutral"}
-            onClick={onContinue}
-            size="lg"
-            variant={isOver ? "solid" : "outline"}
-          >
-            Continue to payment
-          </Button>
-          {outcome === "none" && onBack !== null ? (
-            <Button className="w-full" color="neutral" onClick={onBack} size="lg" variant="outline">
-              Change who we look for
-            </Button>
-          ) : null}
-          {retryAt === null || isTooEarly ? null : (
-            <Button
-              className="w-full"
-              color="neutral"
-              disabled={isStarting}
-              onClick={onRetry}
-              size="lg"
-              variant="outline"
-            >
-              {isStarting ? "Starting…" : "Try again"}
-            </Button>
-          )}
-        </div>
+        <OnboardingLeadsActions
+          isStarting={isStarting}
+          onBack={onBack}
+          onContinue={onContinue}
+          onRetry={onRetry}
+          outcome={outcome}
+          retryAt={preview?.retryAt ?? null}
+        />
       </div>
     </OnboardingStepShell>
   );
