@@ -1,0 +1,208 @@
+apps/api/src/engine/vendors/socialdata.ts
+  s_c8ce0f90135e56::t_80129472041bdf 6-11,56,58-60
+apps/api/tests/unit/engine/vendors/openrouter.test.ts
+  s_c8ce0f90135e56::t_d08d1905a3298d 195-211
+  s_c8ce0f90135e56::t_70167392a5d40e 164-194
+apps/web/src/components/leads/LeadList.tsx
+  s_c8ce0f90135e56::t_48144edeb30bfc 14,85,89,140
+  s_c8ce0f90135e56::t_4cc175528f064a 69-70,79
+  s_c8ce0f90135e56::t_c5361cd1ab6285 90-100,102-139
+apps/web/src/hooks/useRetrySetup.ts
+  s_c8ce0f90135e56::t_48144edeb30bfc 1-2,4-5,7-9,12-15,17-34,47
+  s_c8ce0f90135e56::t_cb6a395965d9d8 3,6,10-11,16,35-46
+apps/api/src/engine/vendors/openrouter.ts
+  s_c8ce0f90135e56::t_c5361cd1ab6285 1
+  s_c8ce0f90135e56::t_cb6a395965d9d8 5,196-207
+  s_c8ce0f90135e56::t_80129472041bdf 11,14,32-40,73,98-113,116,125,158,169-172,177-195
+  s_c8ce0f90135e56::t_8bb608eed6ea76 208
+apps/api/src/engine/profile/start-build.ts
+  s_c8ce0f90135e56::t_cb6a395965d9d8 6-10
+apps/api/src/engine/profile/complete-competitors.ts
+  s_c8ce0f90135e56::t_cb6a395965d9d8 2,7,43-48
+  s_c8ce0f90135e56::t_42355f4523e6ef 4,41-42,49-50,54
+apps/api/src/routes/organization-product-setup-retry.route.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 1-52
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_c8ce0f90135e56::t_4aecbc7f900a3f 879,886
+  s_c8ce0f90135e56::t_f2ec29372644b5 163-165,281-283,293-295,308-310,362,380-382,428-430,458-460,512,676,793
+  s_c8ce0f90135e56::t_8461e904c260f2 674-675,677-688
+apps/api/src/routes/organization-route-common.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 108-109
+  s_c8ce0f90135e56::t_b2b634726bc342 107
+apps/web/src/lib/setup-retry.ts
+  s_c8ce0f90135e56::t_48144edeb30bfc 1-6,8-12
+  s_c8ce0f90135e56::t_c5361cd1ab6285 7
+apps/api/src/engine/jobs/build-profile.job.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 251
+  s_c8ce0f90135e56::t_42355f4523e6ef 8-10,15,34,140-142,144-155,161-164,242-250,253-254,292-295
+  s_c8ce0f90135e56::t_cb6a395965d9d8 143
+  s_c8ce0f90135e56::t_f4c926613d5956 252
+  s_c8ce0f90135e56::t_0511b5661480da 255
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_48144edeb30bfc 163,185-186
+  s_c8ce0f90135e56::t_4cc175528f064a 66
+apps/api/src/engine/balance-refusal.ts
+  s_c8ce0f90135e56::t_957825d65aae9b 1-10,17-40,42-50
+  s_c8ce0f90135e56::t_cb6a395965d9d8 11-16,41
+apps/api/tests/recorded/rejected-plan.txt
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 1
+packages/db/src/repositories/message-template.repository.ts
+  s_c8ce0f90135e56::t_d1b8548d48e18b 70,74
+apps/api/tests/integration/engine-linkedin-source.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 319-323
+apps/web/src/components/leads/LeadsEmptyState.tsx
+  s_c8ce0f90135e56::t_8461e904c260f2 142
+  s_c8ce0f90135e56::t_4cc175528f064a 5,11,15-16,23,39,71-104,109,132-137
+  s_c8ce0f90135e56::t_d1b8548d48e18b 65-70
+  s_c8ce0f90135e56::t_ee0e02bdaf97d1 138-141
+apps/api/src/engine/vendors/vendor-request.ts
+  s_c8ce0f90135e56::t_42355f4523e6ef 152-159
+apps/api/src/engine/profile/constants.ts
+  s_c8ce0f90135e56::t_42355f4523e6ef 7-8
+  s_c8ce0f90135e56::t_8b5304e2dd8fde 5
+  s_c8ce0f90135e56::t_80129472041bdf 6
+apps/api/src/engine/profile/store-profile.ts
+  s_c8ce0f90135e56::t_42355f4523e6ef 2-5,71-90,96,104,106-107
+  s_c8ce0f90135e56::t_4cc175528f064a 7,102-103
+  s_c8ce0f90135e56::t_d1b8548d48e18b 6,127,150-157
+  s_c8ce0f90135e56::t_9570951a75de48 105
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 32,57,284,288,294
+apps/api/tests/integration/engine-draft-lead.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 361,494-498
+apps/api/src/engine/profile/plan-events.ts
+  s_c8ce0f90135e56::t_42355f4523e6ef 82
+  s_c8ce0f90135e56::t_80129472041bdf 83
+apps/api/tests/integration/engine-tools.test.ts
+  s_c8ce0f90135e56::t_4aecbc7f900a3f 138,145-148
+packages/db/tests/repositories/product.repository.test.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 377,391,403,410
+apps/web/src/hooks/useOrganizationProduct.ts
+  s_c8ce0f90135e56::t_48144edeb30bfc 10,37-43
+apps/api/src/engine/profile/read-site.ts
+  s_c8ce0f90135e56::t_d1b8548d48e18b 6,26-27,29-33,48-55,82-88
+  s_c8ce0f90135e56::t_4cc175528f064a 7,96-98
+  s_c8ce0f90135e56::t_7b462aa0592f89 89
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_8cfbf7fc4edf28 13,16,91-93,98
+  s_c8ce0f90135e56::t_b2b634726bc342 20,94-96
+  s_c8ce0f90135e56::t_4cc175528f064a 97,102
+apps/api/src/routes/organization-product-get.route.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 10,50
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 404,943-945
+  s_c8ce0f90135e56::t_4aecbc7f900a3f 959-961,967-968,972,984-986
+  s_c8ce0f90135e56::t_f2ec29372644b5 902-904
+packages/db/src/repositories/product.repository.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 209,216-217,219-221
+apps/api/src/engine/preview/setup-failure.ts
+  s_c8ce0f90135e56::t_f4c926613d5956 12,27-30,42-43,48,54
+  s_c8ce0f90135e56::t_957825d65aae9b 2,4,6-7,9-10,13-16,18-22,33-41,44-47,49-53,55-60,63-65,67-69,101
+  s_c8ce0f90135e56::t_4cc175528f064a 1,3,5,17,66,76-100
+  s_c8ce0f90135e56::t_d1b8548d48e18b 23-26,31-32
+  s_c8ce0f90135e56::t_cb6a395965d9d8 70-75
+  s_c8ce0f90135e56::t_f5780d9d0c9721 8,11,61-62
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_c8ce0f90135e56::t_70167392a5d40e 229-271
+  s_c8ce0f90135e56::t_1c49dde2296619 286
+apps/api/src/routes/organization-product-update.route.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 6,62-64
+apps/api/src/engine/consumer.ts
+  s_c8ce0f90135e56::t_957825d65aae9b 9,117-123,129-132
+apps/api/tests/helpers/web-roles.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 41
+apps/api/src/engine/profile/plan-searches.ts
+  s_c8ce0f90135e56::t_80129472041bdf 208
+  s_c8ce0f90135e56::t_42355f4523e6ef 207
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 36,41
+  s_c8ce0f90135e56::t_4cc175528f064a 31,98
+  s_c8ce0f90135e56::t_8cfbf7fc4edf28 2,6-7,13,21,32,37-40,85,102
+  s_c8ce0f90135e56::t_b39e3fc064abc0 86
+apps/api/tests/integration/engine-x-source.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 376,378-390,392
+apps/web/src/components/organizations/product/ProductSettingsPage.tsx
+  s_c8ce0f90135e56::t_48144edeb30bfc 13,65
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_c8ce0f90135e56::t_d1b8548d48e18b 82,85,89-91
+  s_c8ce0f90135e56::t_1b0855eafdfba4 92
+apps/api/src/engine/preview/resume-paid-work.ts
+  s_c8ce0f90135e56::t_f4c926613d5956 82,84-85
+  s_c8ce0f90135e56::t_d1b8548d48e18b 55-58,65,68,121
+  s_c8ce0f90135e56::t_f5780d9d0c9721 10-15,83,86-87,161
+  s_c8ce0f90135e56::t_4cc175528f064a 148,173
+  s_c8ce0f90135e56::t_957825d65aae9b 2-3,44-47,50-54,59-64,66-67,69,72,76-80,90-91,116-120,122-123,127-128,131,135-137,142-147,149-160,162-169,180
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 148-150
+  s_c8ce0f90135e56::t_701d36dfdeeb2b 147
+apps/web/tests/unit/setup-retry.test.ts
+  s_c8ce0f90135e56::t_c55614f88a821f 1-12
+apps/web/src/components/organizations/product/SetupDelayed.tsx
+  s_c8ce0f90135e56::t_1c49dde2296619 4,28
+  s_c8ce0f90135e56::t_c5361cd1ab6285 42-47
+  s_c8ce0f90135e56::t_48144edeb30bfc 1-3,5-27,29-41,48-55
+apps/web/tests/support/product-fixture.ts
+  s_c8ce0f90135e56::t_48144edeb30bfc 8
+apps/api/src/engine/profile/write-profile.ts
+  s_c8ce0f90135e56::t_42355f4523e6ef 80
+  s_c8ce0f90135e56::t_80129472041bdf 38,81
+apps/api/tests/integration/setup-recovery.test.ts
+  s_c8ce0f90135e56::t_8cfbf7fc4edf28 419-480,482-498
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 2-21,23-81,83-123,125-160,163-166,168-169,171-243,258-259,261-314,316,319-326,332-333,336,341-376,378-380,382-399,401-405,407-414,499,502,533-534,536-555,557-559,562-563,565-621
+  s_c8ce0f90135e56::t_f4c926613d5956 124,406,535
+  s_c8ce0f90135e56::t_140ad37262b4a0 244-250,252-257,260
+  s_c8ce0f90135e56::t_aae8cdf79e3bf1 1,82
+  s_c8ce0f90135e56::t_f2ec29372644b5 251
+  s_c8ce0f90135e56::t_8b5304e2dd8fde 315,317-318,327-331,334-335,337-340
+  s_c8ce0f90135e56::t_8461e904c260f2 481,504-532
+  s_c8ce0f90135e56::t_95b2aa8b06aaf6 22,161-162,167,170,377,381,400,415-418,500-501,503,556,560-561,564
+apps/api/tests/integration/engine-grading.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 361-363,649-651
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 118-119,317
+apps/api/tests/recorded/preview-plan.txt
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 1
+packages/shared/src/dtos/product.dto.ts
+  s_c8ce0f90135e56::t_b2b634726bc342 32,134-146,213,219
+apps/api/tests/recorded/profile-plan.txt
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 1
+apps/api/tests/integration/preview-to-paid.test.ts
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 116-119,279,343,385,404,450,495,505,520,546
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_d1b8548d48e18b 3,35-42,141-142
+  s_c8ce0f90135e56::t_b2b634726bc342 26-28
+  s_c8ce0f90135e56::t_4cc175528f064a 5,119,121-122
+  s_c8ce0f90135e56::t_8cfbf7fc4edf28 29
+  s_c8ce0f90135e56::t_6cf4f8a6966cda 22-25
+apps/api/src/engine/sources/provider-switch.ts
+  s_c8ce0f90135e56::t_957825d65aae9b 6,13,67,70,84-85
+apps/web/tests/unit/leads-view.test.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 64
+apps/api/tests/recorded/profile-events.txt
+  s_c8ce0f90135e56::t_2b26bbd5f6f33f 1
+apps/api/src/engine/preview/constants.ts
+  s_c8ce0f90135e56::t_957825d65aae9b 23
+packages/shared/src/dtos/lead.dto.ts
+  s_c8ce0f90135e56::t_4cc175528f064a 31-34,105
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_4aecbc7f900a3f 444-446
+  s_c8ce0f90135e56::t_f2ec29372644b5 443
+apps/api/tests/integration/organization-leads.test.ts
+  s_c8ce0f90135e56::t_61cd817f976347 182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f4a491af94e3d7b4d050c0e0fe7d5cb9fa8832b5",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
