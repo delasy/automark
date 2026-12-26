@@ -116,6 +116,7 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   transpilePackages: ["@huglead/ui", "@huglead/shared"],
   poweredByHeader: false,
+  productionBrowserSourceMaps: true,
   agentRules: false,
   allowedDevOrigins: ["huglead.localhost", "*.huglead.localhost", ...devTunnelOrigins()],
   experimental: {

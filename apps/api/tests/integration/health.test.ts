@@ -12,6 +12,12 @@ afterAll(async () => {
 });
 
 describe("health routes (integration)", () => {
+  it("GET /api/health returns 200 with database:true when the DB is reachable", async () => {
+    const res = await app.request("/api/health");
+    expect(res.status).toBe(httpStatus.OK);
+    expect(await res.json()).toEqual({ success: true, data: { database: true } });
+  });
+
   it("GET /api/ready returns 200 with success", async () => {
     const res = await app.request("/api/ready");
     expect(res.status).toBe(httpStatus.OK);
