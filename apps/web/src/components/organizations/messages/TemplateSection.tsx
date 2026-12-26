@@ -10,7 +10,8 @@ import { useMessagePreview } from "../../../hooks/useMessagePreview";
 import { isMissing } from "../../../lib/api-response";
 import {
   templateCoverage,
-  templateTextProblem,
+  templateFieldProblem,
+  writtenSubject,
   type MessageStyleFormValues,
 } from "../../../lib/message-style";
 import type { ProductSection } from "../product/ProductSettingsPage";
@@ -33,13 +34,21 @@ export function TemplateSection({
 }: Readonly<TemplateSectionProps>) {
   const [leadId, setLeadId] = useState<string | null>(null);
   const { field, fieldState } = useController({ control, name: "text" });
+  const { field: subjectField, fieldState: subjectState } = useController({
+    control,
+    name: "subject",
+  });
+  const subject = useDebouncedValue(subjectField.value, PREVIEW_DELAY_MS);
   const text = useDebouncedValue(field.value, PREVIEW_DELAY_MS).trim();
-  const problem = text === "" ? null : templateTextProblem(text);
+  const subjectProblem = templateFieldProblem("subject", { subject, text });
+  const textProblem = text === "" ? null : templateFieldProblem("text", { subject, text });
+  const problem = textProblem ?? subjectProblem;
   const isReady = canManage && !isLapsed && text !== "" && problem === null;
   const { data, error, refetch } = useMessagePreview({
     isEnabled: isReady,
     leadId,
     organizationId,
+    subject: writtenSubject(subject),
     text,
   });
   const preview = isReady ? data : undefined;
@@ -62,9 +71,11 @@ export function TemplateSection({
       <TemplateEditor
         canManage={canManage}
         coverage={preview === undefined ? null : templateCoverage(preview, style.unsentLeads)}
-        error={fieldState.error?.message ?? problem ?? undefined}
+        error={fieldState.error?.message ?? textProblem ?? undefined}
         field={field}
         style={style}
+        subjectError={subjectState.error?.message ?? subjectProblem ?? undefined}
+        subjectField={subjectField}
       />
       {canManage ? (
         <TemplatePreview

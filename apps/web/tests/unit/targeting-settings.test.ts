@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { time } from "@huglead/shared/constants";
 import type { OrganizationDto, ProductDto } from "@huglead/shared/dtos";
 import { UpdateProductBodySchema } from "@huglead/shared/validators";
 import { act, createElement, type ComponentType } from "react";
@@ -603,7 +604,7 @@ describe("a competitor without an X account", () => {
     await settle();
 
     expect(pageText()).not.toContain("Is @globexhq its X account?");
-    expect(buttonNamed("Find the X account of Globex")).toBeDefined();
+    expect(inputNamed("X account of Globex")).toBeDefined();
   });
 
   it("is looked up only when asked, and takes a typed account instead of the found one", async () => {
@@ -696,6 +697,28 @@ describe("a keyword that a source has no room for", () => {
     click(buttonNamed("Remove unpaid work"));
 
     expect(pageText()).not.toContain("no room left");
+  });
+
+  it("is named soon after it was removed and added again", async () => {
+    const product = { ...OLD_ONBOARDING, keywords: ["late invoice", "unpaid work"] };
+    let waiting: unknown[] = [];
+    open(SignalsForm, {
+      answers: { ...saves(product), "GET keywords-without-room": () => Promise.resolve(waiting) },
+      product,
+    });
+    await settlePage();
+    click(buttonNamed("Remove unpaid work"));
+    click(buttonNamed("Save"));
+    await settlePage();
+    typeInto(inputNamed("Add keyword"), "unpaid work");
+    click(buttonNamed("Save"));
+    await settlePage();
+    expect(pageText()).not.toContain("no room left");
+
+    waiting = [{ keyword: "unpaid work", sources: ["linkedin"] }];
+    await act(() => vi.advanceTimersByTimeAsync(time.FIFTEEN_SECONDS));
+
+    expect(pageText()).toContain("LinkedIn has no room left for these: unpaid work.");
   });
 
   it("is not asked about without a keyword, or while the plan has lapsed", async () => {

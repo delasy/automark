@@ -1,7 +1,7 @@
 import type { OwnAccountName, OwnAccounts } from "@huglead/storage-values";
 import * as z from "zod";
 import { profileHosts } from "../constants/host.constant.js";
-import { hostWithoutWww } from "./host-name.util.js";
+import { hostWithoutWww, isOnDomain } from "./host-name.util.js";
 
 const LINKEDIN_HOST = "linkedin.com";
 const LINKEDIN_PATH = /^\/(company|in)\/([^/]+)/i;
@@ -37,10 +37,6 @@ export function publicHostName(text: string): string | null {
   return z.regexes.hostname.test(host) && PUBLIC_HOST_END.test(host) ? host : null;
 }
 
-function isLinkedin(host: string): boolean {
-  return host === LINKEDIN_HOST || host.endsWith(`.${LINKEDIN_HOST}`);
-}
-
 function linkedinUrl(text: string, page: LinkedinPage): string | null {
   const url = parseAddress(text.trim());
 
@@ -50,7 +46,11 @@ function linkedinUrl(text: string, page: LinkedinPage): string | null {
 
   const [, kind, name] = LINKEDIN_PATH.exec(url.pathname) ?? [];
 
-  if (!isLinkedin(hostWithoutWww(url)) || name === undefined || kind?.toLowerCase() !== page) {
+  if (
+    !isOnDomain(hostWithoutWww(url), LINKEDIN_HOST) ||
+    name === undefined ||
+    kind?.toLowerCase() !== page
+  ) {
     return null;
   }
 
@@ -66,7 +66,7 @@ export function linkedinProfileUrl(text: string): string | null {
 }
 
 function isProfileHost(host: string): boolean {
-  return [...profileHosts].some((known) => host === known || host.endsWith(`.${known}`));
+  return [...profileHosts].some((known) => isOnDomain(host, known));
 }
 
 export function companyAddress(text: string): CompanyAddress | null {

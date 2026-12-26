@@ -1,6 +1,6 @@
 import { type Product, repositories } from "@huglead/db";
 import { defaultTrackedEvents } from "@huglead/shared/constants";
-import type { SetupIssue } from "@huglead/shared/dtos";
+import type { OwnAccountName, SetupIssue } from "@huglead/shared/dtos";
 import * as z from "zod";
 import { setupIssueOf } from "../preview/setup-failure.js";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
@@ -100,6 +100,26 @@ export function wholeProfileOf(product: Product) {
   return { ...companyOf(product), voice: product.voice, ...targetingOf(product) };
 }
 
+const accountFields = {
+  companyLinkedinUrl: "company_linkedin_url",
+  companyXHandle: "company_x_handle",
+  personalLinkedinUrl: "personal_linkedin_url",
+  personalXHandle: "personal_x_handle",
+} as const satisfies Record<OwnAccountName, string>;
+
+function ownAccountsOf({ ownAccounts: { confirmed, ...accounts } }: Product) {
+  return {
+    company_linkedin_url: accounts.companyLinkedinUrl,
+    company_x_handle: accounts.companyXHandle,
+    personal_linkedin_url: accounts.personalLinkedinUrl,
+    personal_x_handle: accounts.personalXHandle,
+    confirmed: confirmed.map((name) => accountFields[name]),
+  };
+}
+
+export const FOUND_ACCOUNTS =
+  "An account in own_accounts that is not in its confirmed list was only found, and is not read until the founder says yes to it: ask, and save it with update_product only then.";
+
 export const NOT_WATCHED =
   "When keywords_without_room is not empty, tell the founder which keywords are not searched for on which source, and that removing another keyword or watched phrase there makes room. A competitor without a linkedin_url is not watched on LinkedIn, and one without an x_handle is not watched on X: ask the founder for its page or account, and never guess it.";
 
@@ -166,8 +186,9 @@ export async function productAnswer(
         product_id,
         website,
         profile: wholeProfileOf(product),
+        own_accounts: ownAccountsOf(product),
         watching: await watchedBy(product, before),
-        next_step: `Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. ${NOT_WATCHED} The first leads come through list_leads.`,
+        next_step: `Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. ${NOT_WATCHED} ${FOUND_ACCOUNTS} The first leads come through list_leads.`,
       };
     case "paused":
       return {

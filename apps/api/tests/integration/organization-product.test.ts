@@ -1052,6 +1052,25 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     await expectRefusedUpdate({ voice: "Warm" }, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
   });
 
+  it("keeps the offer typed during onboarding when a description starts a stalled build again", async () => {
+    const id = await seedProduct({
+      icp: "Typed customer",
+      offer: "Typed offer",
+      onboardingStep: "payment",
+      status: "building",
+      updatedAt: new Date(Date.now() - profileConstants.buildStalledAfterMs),
+    });
+
+    expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
+
+    await expect(stored(id)).resolves.toMatchObject({
+      ...DESCRIBE,
+      icp: "Typed customer",
+      offer: "Typed offer",
+      status: "building",
+    });
+  });
+
   it.each([{ onboardingStep: "website" }, { previewEndsAt: new Date() }])(
     "still says that a stalled build runs during onboarding, given %o",
     async (columns) => {

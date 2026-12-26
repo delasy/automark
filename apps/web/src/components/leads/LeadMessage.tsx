@@ -6,7 +6,9 @@ import { Button, Chip, cn, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { useCopyText, type CopyOutcome } from "../../hooks/useCopyText";
 import { messageLink } from "../../lib/lead-labels";
+import { MarkSentButton } from "./MarkSentButton";
 import { MessageBubble } from "./MessageBubble";
+import { UndoSentRow } from "./UndoSentRow";
 
 interface LeadMessageProps {
   changeLead: ChangeLead;
@@ -36,7 +38,6 @@ export function LeadMessage({
 }: Readonly<LeadMessageProps>) {
   const { channel, sendTo, sent, text } = message;
   const { copy, outcome, textRef } = useCopyText<HTMLDivElement>();
-  const { change, statusOf } = changeLead;
   const link = messageLink(message);
 
   return (
@@ -74,34 +75,11 @@ export function LeadMessage({
           </Chip>
         ) : null}
         {status === "ready" ? (
-          <Button
-            className="ml-auto"
-            color="neutral"
-            failedLabel="Try again"
-            onClick={() => change({ channel, type: "mark_sent" })}
-            status={statusOf("mark_sent")}
-            variant="plain"
-          >
-            Mark as sent
-          </Button>
+          <MarkSentButton changeLead={changeLead} className="ml-auto" message={{ channel, text }} />
         ) : null}
       </div>
 
-      {sent && status === "contacted" ? (
-        <div className="mt-3 flex items-center gap-1 text-dense/4.75 text-fg-muted">
-          Not sent after all?
-          <Button
-            color="neutral"
-            failedLabel="Try again"
-            onClick={() => change({ type: "undo_sent" })}
-            size="xs"
-            status={statusOf("undo_sent")}
-            variant="plain"
-          >
-            Undo
-          </Button>
-        </div>
-      ) : null}
+      {sent && status === "contacted" ? <UndoSentRow changeLead={changeLead} /> : null}
 
       <Text className={cn(outcome === "refused" ? "mt-2 text-fg-soft" : "sr-only")} role="status">
         {copyNote(outcome)}

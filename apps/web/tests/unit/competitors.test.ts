@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   companyPageQuery,
   competitorAddress,
+  competitorKeys,
   foundCompetitor,
   missingLinks,
   typedCompetitor,
@@ -220,6 +221,25 @@ describe("competitorAddress", () => {
     ["a website that is also the name", { ...GLOBEX, name: "Globex.example" }, null],
   ])("shows %s", (_case, competitor, address) => {
     expect(competitorAddress({ ...EMPTY, ...competitor })).toBe(address);
+  });
+});
+
+describe("competitorKeys", () => {
+  it("tells every row apart, and knows a company again once it has its pages", () => {
+    const acme = { ...EMPTY, name: "Acme" };
+    const before = [acme, { ...acme, domain: "acme.example" }, acme];
+    const keys = competitorKeys(before);
+
+    expect(new Set(keys).size).toBe(3);
+    expect(
+      competitorKeys(
+        before.map((row, index) => ({
+          ...row,
+          linkedinUrl: `https://linkedin.com/company/acme-${String(index)}`,
+          xHandle: `acme${String(index)}`,
+        })),
+      ),
+    ).toEqual(keys);
   });
 });
 

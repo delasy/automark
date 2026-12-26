@@ -5,7 +5,7 @@ export const onboardingLeadPreviewEntry: ChangelogItem = {
   title: "See leads before you pay",
   description:
     "Enter your website, check who to look for, and see your first real leads before paying.",
-  version: "1.5.0",
+  version: "0.1.5",
   date: "2026-12-25",
   body: `Setting up a new organization now shows you real people who may need your product before you subscribe.
 

@@ -263,23 +263,6 @@ describe("the daily email on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
-  it("sends the email a message queued before the rename asks for", async () => {
-    const owner = await seedOwner();
-    const product = await seedOwnedProduct("orbit", owner.id);
-    await seedLead(product);
-
-    await consumeEngineBatch(
-      batchOf(delivery("former", { type: "digest.send", teamId: product.organizationId })),
-    );
-
-    expect(outcomes.get("former")).toBe("acknowledged");
-    expect(mockReportMessage).not.toHaveBeenCalled();
-    await expect(onlyEmail()).resolves.toMatchObject({
-      to: owner.email,
-      subject: "1 new lead for orbit",
-    });
-  });
-
   it("names a lead by its company or its source, cuts a long name and copes without a post", async () => {
     const owner = await seedOwner();
     const product = await seedOwnedProduct("orbit", owner.id);

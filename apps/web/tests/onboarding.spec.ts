@@ -357,59 +357,63 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await onlyOrganization(founder.apiRequest);
   });
 
-  test("shows the website being analyzed, fills in the profile from it, and keeps the person's place", async () => {
-    await page.goto(routes.onboarding);
-    await expect(websiteHeading(page)).toBeVisible();
-    const organization = await onlyOrganization(founder.apiRequest);
-    const nameField = page.getByLabel("Company name", { exact: true });
+  test(
+    "shows the website being analyzed, fills in the profile from it, and keeps the person's place",
+    { tag: "@browsers" },
+    async () => {
+      await page.goto(routes.onboarding);
+      await expect(websiteHeading(page)).toBeVisible();
+      const organization = await onlyOrganization(founder.apiRequest);
+      const nameField = page.getByLabel("Company name", { exact: true });
 
-    await test.step("someone who had saved an address in the old checkout starts with the website too", async () => {
-      await saveAddressViaApi(founder.apiRequest, organization.id);
-      await page.goto(`${routes.onboarding}?team=${organization.id}`);
-      await expectSetupOf(page, organization.id);
-    });
-
-    await test.step("reload during the analysis, wait, and get the profile", async () => {
-      await seedProductViaApi(founder.apiRequest, organization.id, "analyzing");
-      await page.clock.install();
-      await page.reload();
-      const status = page.getByRole("status").filter({ hasText: "Analyzing" });
-      await expect(status).toBeVisible();
-      await expect(status).not.toContainText("longer than usual");
-      await page.clock.fastForward(time.THIRTY_SECONDS);
-      await expect(status).toContainText("longer than usual");
-
-      await seedProductViaApi(founder.apiRequest, organization.id, "analyzed");
-      await page.clock.fastForward(time.THIRTY_SECONDS);
-      await expect(nameField).toHaveValue("Seeded product");
-      await expectOnboardingStep(page, organization.id, "profile");
-    });
-
-    await test.step("change it, save it, and find it again after Back and a reload", async () => {
-      await nameField.fill("Edited product");
-      await continueOnboarding(page);
-      await expect(goalsHeading(page)).toBeVisible();
-      await expectSavedStep(founder.apiRequest, organization.id, "goals");
-
-      await page.goBack();
-      await expect(nameField).toHaveValue("Edited product");
-      await expectSavedStep(founder.apiRequest, organization.id, "profile");
-      await page.reload();
-      await expect(nameField).toHaveValue("Edited product");
-      await continueOnboarding(page);
-    });
-
-    await test.step("choose goals, and pass the address that was already saved", async () => {
-      await chooseGoals(page);
-      await fillInCustomerYourself(page);
-      await expect(paymentHeading(page)).toBeVisible();
-      await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
-        campaignGoal: "meetings",
-        name: "Edited product",
-        tone: "direct",
+      await test.step("someone who had saved an address in the old checkout starts with the website too", async () => {
+        await saveAddressViaApi(founder.apiRequest, organization.id);
+        await page.goto(`${routes.onboarding}?organization=${organization.id}`);
+        await expectSetupOf(page, organization.id);
       });
-    });
-  });
+
+      await test.step("reload during the analysis, wait, and get the profile", async () => {
+        await seedProductViaApi(founder.apiRequest, organization.id, "analyzing");
+        await page.clock.install();
+        await page.reload();
+        const status = page.getByRole("status").filter({ hasText: "Analyzing" });
+        await expect(status).toBeVisible();
+        await expect(status).not.toContainText("longer than usual");
+        await page.clock.fastForward(time.THIRTY_SECONDS);
+        await expect(status).toContainText("longer than usual");
+
+        await seedProductViaApi(founder.apiRequest, organization.id, "analyzed");
+        await page.clock.fastForward(time.THIRTY_SECONDS);
+        await expect(nameField).toHaveValue("Seeded product");
+        await expectOnboardingStep(page, organization.id, "profile");
+      });
+
+      await test.step("change it, save it, and find it again after Back and a reload", async () => {
+        await nameField.fill("Edited product");
+        await continueOnboarding(page);
+        await expect(goalsHeading(page)).toBeFocused();
+        await expectSavedStep(founder.apiRequest, organization.id, "goals");
+
+        await page.goBack();
+        await expect(nameField).toHaveValue("Edited product");
+        await expectSavedStep(founder.apiRequest, organization.id, "profile");
+        await page.reload();
+        await expect(nameField).toHaveValue("Edited product");
+        await continueOnboarding(page);
+      });
+
+      await test.step("choose goals, and pass the address that was already saved", async () => {
+        await chooseGoals(page);
+        await fillInCustomerYourself(page);
+        await expect(paymentHeading(page)).toBeVisible();
+        await expect(productOf(founder.apiRequest, organization.id)).resolves.toMatchObject({
+          campaignGoal: "meetings",
+          name: "Edited product",
+          tone: "direct",
+        });
+      });
+    },
+  );
 
   test("goes from the goals to the payment with Continue alone, and changes the choices on the way back", async () => {
     await page.goto(routes.onboarding);
@@ -945,11 +949,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expectSetupOf(page, unpaid.id);
     });
 
-    await test.step("a link from before the rename opens the setup of the same one", async () => {
+    await test.step("a link to the setup of one opens that one, not the last used", async () => {
       const seen = page.waitForResponse((res) => res.url().endsWith(`/${paid.id}/seen`));
       await page.goto(routes.organizationHome(paid.slug));
       await seen;
-      await page.goto(`${routes.onboarding}?team=${unpaid.id}`);
+      await page.goto(`${routes.onboarding}?organization=${unpaid.id}`);
       await expectSetupOf(page, unpaid.id);
     });
   });

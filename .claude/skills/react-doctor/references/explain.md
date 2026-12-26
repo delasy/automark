@@ -21,7 +21,7 @@ Triggers: "why did this rule fire", "I disagree with this rule", "turn this rule
 5. Validate the change did what they wanted:
 
 ```bash
-./dx.sh bun run react-doctor --verbose --scope changed
+./dx.sh bun run react-doctor --verbose --scope changed --include-untracked
 ```
 
 ## Commands

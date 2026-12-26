@@ -38,7 +38,7 @@
     "@huglead/vitest-config": "workspace:*",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^4.1.12",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "eslint": "^10.13.0",
     "fast-check": "^4.10.2",
     "miniflare": "5.20261110.0-beta",

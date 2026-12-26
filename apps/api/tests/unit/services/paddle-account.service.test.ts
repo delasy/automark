@@ -260,6 +260,49 @@ describe("PaddleAccountService.ensureCustomerAndAddress", () => {
     });
   });
 
+  it("creates and stores a new address when Paddle does not know the mapped one", async () => {
+    const paddle = makeProvider();
+    mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
+    paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "buyer@example.com" });
+    paddle.updateAddress.mockResolvedValueOnce(null);
+    paddle.createAddress.mockResolvedValueOnce("add_recreated");
+
+    const result = await new PaddleAccountService(paddle).ensureCustomerAndAddress(
+      buyer,
+      "t_1",
+      baseAddress,
+    );
+
+    expect(result).toEqual({ customerId: "ctm_1", addressId: "add_recreated" });
+    expect(paddle.createAddress).toHaveBeenCalledExactlyOnceWith(
+      "ctm_1",
+      expect.objectContaining({ countryCode: "US", firstLine: "1 Market St" }),
+    );
+    expect(mockRepositories.paddleAddress.set).toHaveBeenCalledExactlyOnceWith(
+      "u_1",
+      "t_1",
+      "add_recreated",
+    );
+  });
+
+  it("maps a Paddle failure while replacing an unknown address to a 502 and keeps the mapping", async () => {
+    const paddle = makeProvider();
+    mockRepositories.user.findById.mockResolvedValueOnce(baseUser);
+    mockRepositories.paddleAddress.findByUserAndOrganization.mockResolvedValueOnce(baseMapping);
+    paddle.getCustomer.mockResolvedValueOnce({ id: "ctm_1", email: "buyer@example.com" });
+    paddle.updateAddress.mockResolvedValueOnce(null);
+    paddle.createAddress.mockRejectedValueOnce(new PaddleProviderError("unavailable", "down"));
+
+    await expect(
+      new PaddleAccountService(paddle).ensureCustomerAndAddress(buyer, "t_1", baseAddress),
+    ).rejects.toMatchObject({
+      status: httpStatus.BAD_GATEWAY,
+      message: errors.PAYMENT_PROVIDER_UNAVAILABLE,
+    });
+    expect(mockRepositories.paddleAddress.set).not.toHaveBeenCalled();
+  });
+
   it("passes the 404 through unchanged when the buyer no longer exists", async () => {
     const paddle = makeProvider();
     mockRepositories.user.findById.mockResolvedValueOnce(null);

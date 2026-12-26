@@ -7,6 +7,7 @@ import { useId } from "react";
 import { useRemovableItems } from "../../../hooks/useRemovableItems";
 import {
   competitorAddress,
+  competitorKeys,
   missingLinks,
   missingLinkText,
   type Competitor,
@@ -45,6 +46,7 @@ export function CompetitorList({
   product,
 }: Readonly<CompetitorListProps>) {
   const listId = useId();
+  const keys = competitorKeys(competitors);
   const { listRef, remove } = useRemovableItems({
     count: competitors.length,
     onLastRemoved,
@@ -61,7 +63,7 @@ export function CompetitorList({
         const missing = missingLinks(competitor, product);
 
         return (
-          <li className="flex min-h-14 items-center gap-3 py-2" key={index}>
+          <li className="flex min-h-14 items-center gap-3 py-2" key={keys[index]}>
             <div className="min-w-0 flex-1">
               <Text className="font-medium wrap-anywhere">{name}</Text>
               {isDescribed ? (
@@ -80,7 +82,6 @@ export function CompetitorList({
                     <CompetitorPage
                       canSearch={canSearch}
                       competitor={competitor}
-                      key={`linkedin-${name}`}
                       onChoose={(company) => onChoosePage(competitor, company)}
                       organizationId={organizationId}
                     />
@@ -90,7 +91,6 @@ export function CompetitorList({
                       canSearch={canSearch}
                       competitor={competitor}
                       isWanted={isXAccountWanted(competitor)}
-                      key={`x-${name}`}
                       onAdd={(handle) => onAddXAccount(competitor, handle)}
                       onTypeIn={() => onTypeXAccount(competitor)}
                       organizationId={organizationId}

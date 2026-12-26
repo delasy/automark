@@ -1,5 +1,5 @@
 import type { Prisma } from "@huglead/db";
-import { httpStatus, time } from "@huglead/shared/constants";
+import { avatarLimits, httpStatus, time } from "@huglead/shared/constants";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SubscribeInput } from "../../src/engine/subscriptions.js";
@@ -183,6 +183,15 @@ function reportedPhases(): unknown[] {
 
 const FINISHED = { isDeleted: true, logoKey: null, status: "canceled" };
 
+function swept(organizationId: string) {
+  return { ...FINISHED, logoKey: `logos/${organizationId}` };
+}
+
+async function outlastUploadLinks(organizationId: string): Promise<void> {
+  const deletedAt = new Date(Date.now() - avatarLimits.SIGNED_PUT_TTL_SECONDS * time.ONE_SECOND);
+  await prisma.organization.update({ where: { id: organizationId }, data: { deletedAt } });
+}
+
 beforeEach(async () => {
   installFetchRoutes();
   mockReportError.mockReset();
@@ -209,19 +218,23 @@ afterAll(async () => {
 });
 
 describe("what follows deleting an organization (integration)", () => {
-  it("cancels the subscription and deletes the logo files at once, and leaves nothing for the next day", async () => {
+  it("cancels the subscription and deletes the logo files at once, and the files once more after every upload link ran out", async () => {
     const { organizationId, owner, subscriptionId } = await seedDeletable();
+    const folder = `logos/${organizationId}`;
 
     await deleteOrganization(owner, organizationId);
 
-    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
+    await expect(stored(organizationId)).resolves.toEqual(swept(organizationId));
     expect(paddleSdk.subscriptions.cancel.mock.calls).toEqual([[subscriptionId, CANCEL_NOW]]);
-    expect(deleteFolder.mock.calls).toEqual([[`logos/${organizationId}`]]);
+    expect(deleteFolder.mock.calls).toEqual([[folder]]);
 
+    await outlastUploadLinks(organizationId);
+    await runMorningCron();
+    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
     await runMorningCron();
 
     expect(paddleSdk.subscriptions.cancel).toHaveBeenCalledOnce();
-    expect(deleteFolder).toHaveBeenCalledOnce();
+    expect(deleteFolder.mock.calls).toEqual([[folder], [folder]]);
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
@@ -245,6 +258,7 @@ describe("what follows deleting an organization (integration)", () => {
       paddleSubscription(subscriptionId, "canceled"),
     );
     deleteFolder.mockResolvedValue(undefined);
+    await outlastUploadLinks(organizationId);
     await runMorningCron();
 
     expect(canceledIds()).toEqual([subscriptionId, subscriptionId, subscriptionId]);
@@ -260,7 +274,7 @@ describe("what follows deleting an organization (integration)", () => {
 
     await deleteOrganization(owner, organizationId);
 
-    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
+    await expect(stored(organizationId)).resolves.toEqual(swept(organizationId));
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
@@ -274,7 +288,7 @@ describe("what follows deleting an organization (integration)", () => {
     await runMorningCron();
 
     expect(canceledIds()).toEqual([subscriptionId]);
-    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
+    await expect(stored(organizationId)).resolves.toEqual(swept(organizationId));
   });
 
   it("keeps the subscription canceled when an older webhook arrives after the cancellation", async () => {
@@ -283,15 +297,18 @@ describe("what follows deleting an organization (integration)", () => {
     await deleteOrganization(owner, organizationId);
 
     await deliverSubscriptionEvent(organizationId, "active", before);
-    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
+    await expect(stored(organizationId)).resolves.toEqual(swept(organizationId));
 
     await deliverSubscriptionEvent(organizationId, "canceled", new Date());
-    await expect(stored(organizationId)).resolves.toEqual(FINISHED);
+    await expect(stored(organizationId)).resolves.toEqual(swept(organizationId));
   });
 
   it("finishes the other organizations when one fails", async () => {
     const failing = await seedDeleted({ updatedAt: new Date(NOW.getTime() - time.ONE_DAY) });
-    const other = await seedDeleted({ logoKey: "logos/invented" });
+    const other = await seedDeleted({
+      deletedAt: new Date(NOW.getTime() - time.ONE_DAY),
+      logoKey: "logos/invented",
+    });
     paddleSdk.subscriptions.cancel.mockImplementation(async (id) => {
       if (id === subscriptionIdOf(failing)) {
         throw PADDLE_DOWN;

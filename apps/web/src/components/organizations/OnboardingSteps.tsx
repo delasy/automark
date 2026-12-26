@@ -22,6 +22,7 @@ import {
   stepAfter,
   stepBefore,
 } from "../../lib/onboarding-steps";
+import { stepHeadingId } from "./onboarding-step.constant";
 import { OnboardingAddressStep } from "./OnboardingAddressStep";
 import { OnboardingCompaniesStep } from "./OnboardingCompaniesStep";
 import { OnboardingCompetitorsStep } from "./OnboardingCompetitorsStep";
@@ -42,6 +43,11 @@ const NO_PREVIEW =
 const LEFT_UNSAVED =
   "The setup moved on, but what you changed isn't saved yet. Go back to save it.";
 
+interface RefusedPreview {
+  hadPreview: boolean;
+  step: OnboardingStep;
+}
+
 interface OnboardingStepsProps {
   address: BillingAddressDto | null;
   onActivationPending: () => void;
@@ -61,7 +67,7 @@ export function OnboardingSteps({
 }: Readonly<OnboardingStepsProps>) {
   const { id: organizationId, name: organizationName } = organization;
   const [unreadWebsite, setUnreadWebsite] = useState<string | null>(null);
-  const [refusedOn, setRefusedOn] = useState<OnboardingStep | null>(null);
+  const [refusedOn, setRefusedOn] = useState<RefusedPreview | null>(null);
   const { fillIn, fillsInCustomer } = useFillsInCustomer(product);
   const facts = useMemo(
     () => ({ fillsInCustomer, hasAddress: address !== null, product }),
@@ -96,6 +102,18 @@ export function OnboardingSteps({
     organizationId,
     returnPath,
   });
+  const shownStep = useRef(step);
+
+  useEffect(() => {
+    if (shownStep.current !== step) {
+      shownStep.current = step;
+
+      if (document.activeElement === document.body) {
+        document.getElementById(stepHeadingId)?.focus({ preventScroll: true });
+      }
+    }
+  }, [step]);
+
   const progress = onboardingProgress(step, onboardingStepsOf(product));
   const previous = stepBefore(step, product);
   const ideas = useKeywordIdeas(organizationId);
@@ -120,7 +138,7 @@ export function OnboardingSteps({
 
   const handleNoPreview = () => {
     const next = stepAfter("leads", facts);
-    setRefusedOn(next);
+    setRefusedOn({ hadPreview: hasPreview(product), step: next });
     goTo(next);
   };
 
@@ -155,7 +173,8 @@ export function OnboardingSteps({
     }
   };
 
-  const notice = step === refusedOn ? NO_PREVIEW : null;
+  const isRefused = step === refusedOn?.step && hasPreview(product) === refusedOn.hadPreview;
+  const notice = isRefused ? NO_PREVIEW : null;
 
   const handleWebsiteRead = () => {
     setUnreadWebsite(product?.description === null ? product.website : null);

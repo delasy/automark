@@ -270,6 +270,28 @@ describe("ProviderUsageRepository.reserveCost on D1", () => {
     await expect(usage().reserveCost(analysis)).resolves.toBeNull();
   });
 
+  it("tells a run that has ended from one that only reached its cap", async () => {
+    await seedPreview("t_open");
+    await seedOrganization(d1.client, "t_ended");
+    await seedProduct(d1.client, "t_ended", "t_ended", { previewEndsAt: NOW });
+    await seedPreview("t_deleted");
+    await d1.client.organization.update({ where: { id: "t_deleted" }, data: { deletedAt: NOW } });
+    await seedOrganization(d1.client, "t_paid");
+    await seedProduct(d1.client, "t_paid", "t_paid");
+    await seedSubscription(d1.client, "t_paid");
+    const isOpen = async (productId: string, kind: CostReservation["kind"] = "preview") =>
+      usage().isUnpaidRunOpen({ kind, now: NOW, productId });
+
+    await expect(usage().reserveCost(costOf("t_open", { maxCostMicros: 101 }))).resolves.toBeNull();
+    await expect(isOpen("t_open")).resolves.toBe(true);
+    await expect(isOpen("t_paid")).resolves.toBe(true);
+    await expect(isOpen("t_open", "analysis")).resolves.toBe(false);
+
+    for (const id of ["t_ended", "t_deleted", "t_unknown"]) {
+      await expect(isOpen(id)).resolves.toBe(false);
+    }
+  });
+
   it.each(["building", "needs_description", "ready"] as const)(
     "opens a setup while onboarding lasts, also when the product is %s",
     async (status) => {

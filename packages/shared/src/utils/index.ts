@@ -23,7 +23,7 @@ export {
 } from "./durable-object-rpc.util.js";
 export type { DurableObjectFetchStub } from "./durable-object-rpc.util.js";
 export { isBrowserFetchFailure } from "./fetch-failure.util.js";
-export { hostWithoutWww } from "./host-name.util.js";
+export { hostWithoutWww, isOnDomain } from "./host-name.util.js";
 export { readJsonBodyOrNull } from "./json-body.util.js";
 export type { JsonBody } from "./json-body.util.js";
 export { containsLink } from "./link-detection.util.js";

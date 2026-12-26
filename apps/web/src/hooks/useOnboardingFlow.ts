@@ -58,8 +58,7 @@ export function useOnboardingFlow(): OnboardingFlowState {
   }, [ensureOrganization, hasNoOrganization, refetchOrganizations]);
 
   const returnPath = safeReturnPath(searchParams.get(authQueryParams.RETURN_PATH));
-  const requestedOrganizationId =
-    searchParams.get(onboardingQueryParams.ORGANIZATION) ?? searchParams.get("team");
+  const requestedOrganizationId = searchParams.get(onboardingQueryParams.ORGANIZATION);
 
   if (landingOrganization === null || landingOrganization === undefined) {
     return ensureFailed || organizationsFailed

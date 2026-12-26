@@ -4,6 +4,7 @@ import * as z from "zod";
 
 const E2eEnvSchema = z.object({
   CI: z.string().optional(),
+  E2E_OTHER_BROWSERS: z.string().optional(),
   E2E_WORKERS: z.string().optional(),
 });
 
@@ -37,6 +38,8 @@ function resolveCiWorkerCount(override: string | undefined): number {
 export const EXPECT_TIMEOUT_MS = time.FIFTEEN_SECONDS;
 
 export const isCI = e2eEnv.CI !== undefined && e2eEnv.CI !== "";
+
+export const runsOtherBrowsers = Boolean(e2eEnv.E2E_OTHER_BROWSERS);
 
 export const maxFailures = isCI ? 10 : 0;
 

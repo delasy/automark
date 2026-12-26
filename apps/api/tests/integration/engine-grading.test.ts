@@ -1,5 +1,6 @@
 import { type Prisma, prisma, repositories, type SignalQuery } from "@huglead/db";
 import { httpStatus, time } from "@huglead/shared/constants";
+import { setTimeout } from "node:timers/promises";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { enqueue } from "../../src/engine/enqueue.js";
@@ -178,9 +179,6 @@ describe("grading signals on D1 (integration)", () => {
         newSignal("own", { companyDomain: "novadesk.example" }),
         newSignal("rival", { authorHeadline: "Sales at Orbit" }),
         newSignal("excluded", { text: "Need help with my homework" }),
-        newSignal("job", {
-          text: `[Hiring] Note taker\n\nLocation: Porto\nType: part-time\nPay: 14 an hour\n\n${"You write down what is said. ".repeat(40)}`,
-        }),
         newSignal("vendor", { text: "Try our notes app, use code NOTES" }),
       ],
       NOW,
@@ -204,25 +202,20 @@ describe("grading signals on D1 (integration)", () => {
     });
     expect(grades.get("weak")).toMatchObject({ intent: 20, fit: 50, score: 32, whyNow: null });
     expect(
-      ["aging", "own", "rival", "excluded", "job", "vendor"].map((id) => grades.get(id)),
+      ["aging", "own", "rival", "excluded", "vendor"].map((id) => grades.get(id)),
     ).toMatchObject(
-      [
-        "too_old",
-        "own_company",
-        "competitor_employee",
-        "excluded_word",
-        "job_ad",
-        "vendor_promotion",
-      ].map((filterReason) => ({
-        filterReason,
-        gradedAt: expect.any(Date),
-        intent: null,
-        score: null,
-      })),
+      ["too_old", "own_company", "competitor_employee", "excluded_word", "vendor_promotion"].map(
+        (filterReason) => ({
+          filterReason,
+          gradedAt: expect.any(Date),
+          intent: null,
+          score: null,
+        }),
+      ),
     );
     expect(requests).toHaveLength(1);
     expect(requests.flatMap(askedTexts).toSorted()).toEqual(["strong", "weak"]);
-    await expect(gradedCount()).resolves.toBe(8);
+    await expect(gradedCount()).resolves.toBe(7);
     await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([
       {
         provider: "openrouter",
@@ -605,6 +598,74 @@ describe("turning grades into leads on D1 (integration)", () => {
     await deliverGradeJobs();
 
     await expect(storedLeads()).resolves.toHaveLength(1);
+  });
+
+  it("makes one lead when a copy is graded while its first post is still being linked", async () => {
+    answerGrades((signals) =>
+      signals.map((signal) =>
+        gradeFor(signal, { intent: signal.untrusted_text.startsWith("Another") ? 100 : 80 }),
+      ),
+    );
+    const words = "any tool that reminds late payers so nobody has to chase them each month";
+    const posted = (id: string, author: string, start: string) =>
+      newSignal(id, {
+        text: `${start}, is there ${words}?`,
+        authorProfileUrl: `https://reddit.com/user/${author}`,
+      });
+    await deliverSignals([posted("better", "robin", "Another month and another unpaid invoice")]);
+    sentJobs.length = 0;
+    await storeSignals(query, [posted("first", "robin", "We are a studio of five")], NOW);
+    await storeSignals(query, [posted("copy", "sam", "We are a studio of five")], NOW);
+    const [firstJob, copyJob] = sentJobs.splice(0);
+    const { signalGrade } = repositories;
+    const linkToLead = signalGrade.linkToLead.bind(signalGrade);
+    let copyDelivery: Promise<void> | undefined;
+    vi.spyOn(signalGrade, "linkToLead").mockImplementationOnce(async (...input) => {
+      copyDelivery = consumeEngineBatch(batchOf(delivery("copy", copyJob)));
+      await Promise.race([copyDelivery, setTimeout(time.ONE_SECOND)]);
+      await linkToLead(...input);
+    });
+
+    await consumeEngineBatch(batchOf(delivery("first", firstJob)));
+    await copyDelivery;
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([{ topSignal: { externalId: "better" } }]);
+    const grades = await storedGrades();
+    expect(["better", "first", "copy"].map((id) => grades.get(id)?.leadId)).toEqual(
+      Array.from({ length: 3 }, () => leads[0]?.id),
+    );
+    expect([outcomes.get("first"), outcomes.get("copy")]).toEqual(["acknowledged", "acknowledged"]);
+  });
+
+  it("makes the lead of a passing grade a day after its job was given up, and asks no model", async () => {
+    const requests = answerGrades();
+    await storeSignals(query, [newSignal("a")], NOW);
+    failNextSend(new Error("queue unavailable"));
+    await deliverGradeJobs();
+    const { gradedAt } = (await storedGrades()).get("a") ?? {};
+    const daysLater = (days: number) => new Date((gradedAt?.getTime() ?? 0) + days * time.ONE_DAY);
+
+    for (const now of [
+      new Date(daysLater(1).getTime() - 1),
+      new Date(daysLater(7).getTime() + 1),
+    ]) {
+      await releaseOverdueGrades(now);
+      expect(sentJobs).toEqual([]);
+    }
+
+    await releaseOverdueGrades(daysLater(1));
+    await expect(gradeJobsOf(product)).resolves.toEqual([["a"]]);
+    await deliverGradeJobs();
+
+    const leads = await storedLeads();
+    expect(leads).toMatchObject([{ topSignal: { externalId: "a" } }]);
+    expect((await storedGrades()).get("a")).toMatchObject({ leadId: leads[0]?.id });
+    expect(sentJobs.splice(0)).toEqual([{ type: "lead.enrich", leadId: leads[0]?.id }]);
+    expect(requests).toHaveLength(1);
+
+    await releaseOverdueGrades(daysLater(2));
+    expect(sentJobs).toEqual([]);
   });
 
   it("sends a lead on after a failed send without asking the model again", async () => {

@@ -18,6 +18,7 @@ import * as z from "zod";
 import { productService } from "../../services/index.js";
 import {
   changeProduct,
+  FOUND_ACCOUNTS,
   NOT_WATCHED,
   productAnswer,
   productIdSchema,
@@ -34,6 +35,15 @@ const CompetitorInputSchema = z.object({
 });
 
 type CompetitorInput = z.output<typeof CompetitorInputSchema>;
+
+const OwnAccountsInputSchema = z.object({
+  company_linkedin_url: z.string().trim().nullable().optional(),
+  company_x_handle: z.string().trim().nullable().optional(),
+  personal_linkedin_url: z.string().trim().nullable().optional(),
+  personal_x_handle: z.string().trim().nullable().optional(),
+});
+
+type OwnAccountsInput = z.output<typeof OwnAccountsInputSchema>;
 
 const changeableFields = {
   name: visibleTextSchema(productLimits.name.MAX_LENGTH).optional().describe("The product's name."),
@@ -114,6 +124,9 @@ const changeableFields = {
     .max(productLimits.competitors.MAX_ITEMS)
     .optional()
     .describe("The full list of competitors. What is left out of a known one is kept."),
+  own_accounts: OwnAccountsInputSchema.optional().describe(
+    "The founder's own company and personal accounts, whose public posts are read for people who react, reply or follow. Give only the ones to change: what is left out is kept, and null removes one. Only send an account the founder named or said yes to.",
+  ),
 };
 
 export const updateProductInput = z
@@ -145,6 +158,17 @@ function withKnownDetails(
   };
 }
 
+function namedAccounts(input: OwnAccountsInput = {}) {
+  const accounts = Object.entries({
+    companyLinkedinUrl: input.company_linkedin_url,
+    companyXHandle: input.company_x_handle,
+    personalLinkedinUrl: input.personal_linkedin_url,
+    personalXHandle: input.personal_x_handle,
+  }).filter(([, account]) => account !== undefined);
+
+  return accounts.length === 0 ? undefined : Object.fromEntries(accounts);
+}
+
 export function toProductChanges(input: ProductInput, product: Product): UpdateProductBody {
   return parseToolInput(UpdateProductBodySchema, {
     name: input.name,
@@ -169,6 +193,7 @@ export function toProductChanges(input: ProductInput, product: Product): UpdateP
     competitors: input.competitors?.map((competitor) =>
       withKnownDetails(competitor, product.competitors),
     ),
+    ownAccounts: namedAccounts(input.own_accounts),
   });
 }
 
@@ -189,7 +214,7 @@ export const updateProductTool = defineTool({
 
       return {
         ...(await productAnswer(product, before)),
-        next_step: `Show the founder the changed profile and confirm that it is right now. When the offer, the ideal customer or the pain points changed, the planned searches that never found a lead are planned again in about ten minutes. ${NOT_WATCHED} Change single searches with update_tracking.`,
+        next_step: `Show the founder the changed profile and confirm that it is right now. When the offer, the ideal customer or the pain points changed, the planned searches that never found a lead are planned again in about ten minutes. ${NOT_WATCHED} ${FOUND_ACCOUNTS} Change single searches with update_tracking.`,
       };
     }),
 });

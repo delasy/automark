@@ -270,6 +270,111 @@ describe("update_product on D1 (integration)", () => {
     ]);
   });
 
+  describe("the founder's own accounts", () => {
+    const FOUND = {
+      companyLinkedinUrl: "https://linkedin.com/company/acme",
+      companyXHandle: "acme",
+      personalLinkedinUrl: null,
+      personalXHandle: "ada",
+      confirmed: ["companyXHandle", "personalXHandle"],
+    } satisfies Product["ownAccounts"];
+    const SYNC = { type: "accounts.sync" };
+
+    beforeEach(async () => {
+      product = await repositories.product.update(product.id, { ownAccounts: FOUND });
+      sentJobs.length = 0;
+    });
+
+    it("are shown with what the founder confirmed, and one is saved without touching the others", async () => {
+      await expect(getProductTool.call(organization, {})).resolves.toMatchObject({
+        own_accounts: {
+          company_linkedin_url: FOUND.companyLinkedinUrl,
+          company_x_handle: "acme",
+          personal_linkedin_url: null,
+          personal_x_handle: "ada",
+          confirmed: ["company_x_handle", "personal_x_handle"],
+        },
+        next_step: expect.stringMatching(/own_accounts.*not read.*founder/u),
+      });
+
+      const answer = await updateProductTool.call(organization, {
+        own_accounts: { personal_linkedin_url: "linkedin.com/in/ada" },
+      });
+
+      await expect(storedProduct()).resolves.toMatchObject({
+        ownAccounts: {
+          ...FOUND,
+          personalLinkedinUrl: "https://linkedin.com/in/ada",
+          confirmed: ["companyXHandle", "personalLinkedinUrl", "personalXHandle"],
+        },
+      });
+      expect(answer).toMatchObject({
+        own_accounts: {
+          company_linkedin_url: FOUND.companyLinkedinUrl,
+          personal_linkedin_url: "https://linkedin.com/in/ada",
+          confirmed: ["company_x_handle", "personal_linkedin_url", "personal_x_handle"],
+        },
+        next_step: expect.stringContaining("own_accounts"),
+      });
+      expect(sentJobs).toEqual([{ ...SYNC, productId: product.id }]);
+    });
+
+    it("are removed one by one with null", async () => {
+      await updateProductTool.call(organization, { own_accounts: { company_x_handle: null } });
+
+      await expect(storedProduct()).resolves.toMatchObject({
+        ownAccounts: { ...FOUND, companyXHandle: null, confirmed: ["personalXHandle"] },
+      });
+      expect(sentJobs).toEqual([{ ...SYNC, productId: product.id }]);
+    });
+
+    it("stay as they are, and nothing is read, when a change names none", async () => {
+      for (const extra of [{}, { own_accounts: {} }, { own_accounts: { x: "evil" } }]) {
+        await updateProductTool.call(organization, { voice: "Calm", ...extra });
+      }
+
+      await expect(storedProduct()).resolves.toMatchObject({ ownAccounts: FOUND, voice: "Calm" });
+      expect(sentJobs).toEqual([]);
+    });
+
+    it.each([
+      { given: "no account", own_accounts: {} },
+      { given: "null for all of them", own_accounts: null },
+      { given: "an empty handle", own_accounts: { company_x_handle: "" } },
+      { given: "an empty page", own_accounts: { company_linkedin_url: " " } },
+      {
+        given: "a profile as the company page",
+        own_accounts: { company_linkedin_url: "linkedin.com/in/ada" },
+      },
+      {
+        given: "one account that is wrong beside a right one",
+        own_accounts: { company_x_handle: "acme_hq", personal_linkedin_url: "ada" },
+      },
+    ])("are not changed or read given $given", async ({ own_accounts }) => {
+      await expect(updateProductTool.call(organization, { own_accounts })).rejects.toMatchObject({
+        code: "invalid_input",
+      });
+
+      await expect(storedProduct()).resolves.toEqual(product);
+      expect(sentJobs).toEqual([]);
+    });
+
+    it("are changed by an owner or admin, as on the website, and never by a member", async () => {
+      const input = { own_accounts: { personal_x_handle: null } };
+
+      await expect(
+        updateProductTool.call({ ...organization, role: "member" }, input),
+      ).rejects.toMatchObject({ code: "not_allowed" });
+      await expect(storedProduct()).resolves.toEqual(product);
+      expect(sentJobs).toEqual([]);
+
+      await updateProductTool.call({ ...organization, role: "admin" }, input);
+      await expect(storedProduct()).resolves.toMatchObject({
+        ownAccounts: { ...FOUND, personalXHandle: null, confirmed: ["companyXHandle"] },
+      });
+    });
+  });
+
   it.each([
     { given: "nothing", input: {} },
     { given: "only a product", input: { product_id: "any" } },

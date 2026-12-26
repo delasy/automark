@@ -98,6 +98,48 @@ describe("the daily cleanup on D1 (integration)", () => {
   );
 });
 
+describe("deleting people without a lead on D1 (integration)", () => {
+  it("deletes someone untouched for more than 90 days once their last lead is gone", async () => {
+    const { id: productId, organizationId } = await seedSubscriber("finder");
+    const other = await seedSubscriber("other");
+    const longAgo = new Date(NOW.getTime() - 90 * time.ONE_DAY - 1);
+    const justInTime = new Date(NOW.getTime() - 90 * time.ONE_DAY);
+    const urlOf = (id: string) => `https://linkedin.com/in/${id}`;
+    await prisma.person.createMany({
+      data: ["gone", "led", "shared", "young"].map((id) => ({
+        id,
+        profileUrl: urlOf(id),
+        email: `${id}@tern.example`,
+        updatedAt: id === "young" ? justInTime : longAgo,
+      })),
+    });
+    const lead = { topScore: 80, messages: {} };
+    await prisma.lead.createMany({
+      data: [
+        { ...lead, organizationId, productId, personKey: "company:a.example", personId: "gone" },
+        { ...lead, organizationId, productId, personKey: urlOf("shared"), personId: "shared" },
+        ...["led", "shared"].map((id) => ({
+          ...lead,
+          organizationId: other.organizationId,
+          productId: other.id,
+          personKey: urlOf(id),
+          personId: id === "shared" ? id : null,
+        })),
+      ],
+    });
+    const storedIds = async () =>
+      (await prisma.person.findMany({ orderBy: { id: "asc" } })).map(({ id }) => id);
+
+    await deleteOldSignals(NOW);
+    await expect(storedIds()).resolves.toEqual(["gone", "led", "shared", "young"]);
+
+    await prisma.organization.delete({ where: { id: organizationId } });
+    await deleteOldSignals(NOW);
+    await expect(storedIds()).resolves.toEqual(["led", "shared", "young"]);
+    await expect(prisma.lead.count()).resolves.toBe(2);
+  });
+});
+
 describe("finishing removals on D1 (integration)", () => {
   const KEPT = "https://linkedin.com/in/sam-example";
   const REMOVED = {

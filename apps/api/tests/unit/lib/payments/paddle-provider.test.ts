@@ -333,6 +333,14 @@ describe("PaddleProvider.updateAddress", () => {
     );
   });
 
+  it("returns null when Paddle does not know the address", async () => {
+    mockClient.addresses.update.mockRejectedValueOnce(
+      makeApiError({ type: "request", code: "entity_not_found" }),
+    );
+
+    await expect(makeProvider().updateAddress("ctm_1", "add_1", address)).resolves.toBeNull();
+  });
+
   it("wraps an SDK failure as a provider error", async () => {
     mockClient.addresses.update.mockRejectedValueOnce(
       makeApiError({ type: "request", code: "bad_request" }),

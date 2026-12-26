@@ -82,6 +82,7 @@ export const engineConstants = {
   dropQueryAfterMs: time.ONE_WEEK,
   sourceSilentAfterMs: 3 * time.ONE_DAY,
   gradeOverdueAfterMs: time.ONE_DAY,
+  leadRetriedForMs: time.ONE_WEEK,
   productReplansPerTick: 2,
   withoutMessage: { leadsPerTick: 20, minWaitMs: time.ONE_HOUR },
   digestLeadCount: 3,

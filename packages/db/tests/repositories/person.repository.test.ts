@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import fc from "fast-check";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PersonRepository, type PersonData } from "../../src/repositories/person.repository.js";
 import {
   seedLead,
@@ -11,6 +12,7 @@ import { useScratchPrisma } from "../helpers/scratch-d1.js";
 
 const d1 = useScratchPrisma();
 
+const PROPERTY_TIMEOUT_MS = 60_000;
 const ADA = "https://forum.example/user/ada";
 const NO_MATCH: PersonData = {
   company: null,
@@ -156,6 +158,124 @@ describe("PersonRepository on D1", () => {
     await expect(d1.client.person.findMany()).resolves.toMatchObject([{ id: "bo" }]);
     await expect(d1.client.lead.findUniqueOrThrow({ where: { id: "l_1" } })).resolves.toMatchObject(
       { personId: null },
+    );
+  });
+
+  describe("deleting people without a lead", () => {
+    const CUTOFF = new Date("2026-06-01T00:00:00.000Z");
+    const OLD = new Date(CUTOFF.getTime() - 1);
+
+    beforeEach(async () => {
+      for (const [organizationId, productId] of [
+        ["t_1", "p_1"],
+        ["t_2", "p_2"],
+      ] as const) {
+        await seedOrganization(d1.client, organizationId);
+        await seedProduct(d1.client, productId, organizationId);
+      }
+    });
+
+    async function storedIds(): Promise<string[]> {
+      const stored = await d1.client.person.findMany({ orderBy: { id: "asc" } });
+      return stored.map(({ id }) => id);
+    }
+
+    it("deletes only who is old and behind no lead of any organization, oldest first", async () => {
+      await seedPerson(d1.client, "older", { updatedAt: new Date(OLD.getTime() - 1) });
+      await seedPerson(d1.client, "old", { ...MATCH, updatedAt: OLD });
+      await seedPerson(d1.client, "young", { updatedAt: CUTOFF });
+      await seedPerson(d1.client, "linked", { updatedAt: OLD });
+      await seedPerson(d1.client, "keyed", { updatedAt: OLD });
+      await seedPerson(d1.client, "shared", { updatedAt: OLD });
+      const first = { organizationId: "t_1", productId: "p_1" };
+      const second = { organizationId: "t_2", productId: "p_2" };
+      await seedLead(d1.client, "l_1", first, { personId: "linked", status: "rejected" });
+      await seedLead(d1.client, "l_2", first, { personKey: "https://forum.example/user/keyed" });
+      await seedLead(d1.client, "l_3", first, { personId: "shared" });
+      await seedLead(d1.client, "l_4", second, { personId: "shared", status: "hidden" });
+
+      await expect(people().deleteWithoutLead(CUTOFF, 1)).resolves.toBe(1);
+      await expect(storedIds()).resolves.toEqual(["keyed", "linked", "old", "shared", "young"]);
+      await expect(people().deleteWithoutLead(CUTOFF, 10)).resolves.toBe(1);
+      await expect(storedIds()).resolves.toEqual(["keyed", "linked", "shared", "young"]);
+
+      await d1.client.organization.delete({ where: { id: "t_1" } });
+
+      await expect(people().deleteWithoutLead(CUTOFF, 10)).resolves.toBe(2);
+      await expect(storedIds()).resolves.toEqual(["shared", "young"]);
+      await expect(
+        d1.client.lead.findMany({ select: { id: true, personId: true } }),
+      ).resolves.toEqual([{ id: "l_4", personId: "shared" }]);
+    });
+
+    it("keeps an old person who was found again just now and has no lead yet", async () => {
+      await seedPerson(d1.client, "ada", { profileUrl: ADA, updatedAt: OLD });
+
+      await people().createIfMissing(ADA, NO_MATCH);
+
+      await expect(people().deleteWithoutLead(CUTOFF, 10)).resolves.toBe(0);
+    });
+
+    it(
+      "never deletes a person behind a lead, whatever the leads and the dates",
+      async () => {
+        const ids = ["a", "b", "c", "d"];
+        const lead = fc.record({
+          by: fc.constantFrom("id", "key"),
+          organization: fc.constantFrom("1", "2"),
+          person: fc.constantFrom(...ids),
+        });
+
+        await fc.assert(
+          fc.asyncProperty(
+            fc.array(lead, { maxLength: 6 }),
+            fc.array(fc.integer({ min: -2, max: 2 }), { minLength: 4, maxLength: 4 }),
+            async (seeded, ages) => {
+              await d1.client.lead.deleteMany();
+              await d1.client.person.deleteMany();
+              const updatedAt = (index: number) =>
+                new Date(CUTOFF.getTime() + (ages[index] ?? 0) * 60_000);
+              const urlOf = (id: string) => `https://forum.example/user/${id}`;
+
+              for (const [index, id] of ids.entries()) {
+                await seedPerson(d1.client, id, { updatedAt: updatedAt(index) });
+              }
+
+              for (const [index, { by, organization, person }] of seeded.entries()) {
+                const owner = {
+                  organizationId: `t_${organization}`,
+                  productId: `p_${organization}`,
+                };
+                const id = `l_${String(index)}`;
+                await d1.client.lead.deleteMany({
+                  where: { personKey: urlOf(person), productId: owner.productId },
+                });
+                await seedLead(
+                  d1.client,
+                  id,
+                  owner,
+                  by === "id" ? { personId: person } : { personKey: urlOf(person) },
+                );
+              }
+
+              const leads = await d1.client.lead.findMany();
+              const kept = ids.filter(
+                (id, index) =>
+                  updatedAt(index) >= CUTOFF ||
+                  leads.some(
+                    ({ personId, personKey }) => personId === id || personKey === urlOf(id),
+                  ),
+              );
+              await people().deleteWithoutLead(CUTOFF, 10);
+
+              await expect(storedIds()).resolves.toEqual(kept);
+              await expect(d1.client.lead.count()).resolves.toBe(leads.length);
+            },
+          ),
+          { numRuns: 25 },
+        );
+      },
+      PROPERTY_TIMEOUT_MS,
     );
   });
 });

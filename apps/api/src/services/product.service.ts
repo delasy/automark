@@ -96,8 +96,9 @@ async function owesBuild(product: Product, { description }: UpdateProductBody): 
   );
 }
 
-function buildChanges({ status }: Product): ProductUpdate {
-  return { status: "building", ...(status === "building" ? { offer: "", icp: "" } : {}) };
+function buildChanges(product: Product): ProductUpdate {
+  const isRewritten = product.status === "building" && !isOnboarding(product);
+  return { status: "building", ...(isRewritten ? { offer: "", icp: "" } : {}) };
 }
 
 export class ProductService {

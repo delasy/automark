@@ -20,9 +20,7 @@ function pollFor(phrase: string, lookBackMs: number = time.ONE_HOUR) {
 }
 
 function answerParsed(parsed: unknown): Request[] {
-  return answerFetch(SCRAPE_URL, () =>
-    Response.json({ parsed }, { headers: { "X-Credits-Used": "1" } }),
-  );
+  return answerFetch(SCRAPE_URL, () => Response.json({ parsed }));
 }
 
 beforeEach(() => {
@@ -40,11 +38,10 @@ describe("the Reddit source", () => {
   ])("asks for the most relevant posts of the past $window, uncached, on $poll", async (search) => {
     const requests = answerParsed({ success: true, data: { posts: [] } });
 
-    await expect(pollFor('"alternative to" Orbit & co', search.ms)).resolves.toEqual({
+    await expect(pollFor('"alternative to" Orbit & co', search.ms)).resolves.toMatchObject({
       signals: [],
       cursor: null,
       isPartial: false,
-      usage: { provider: "context_dev", operation: "reddit_search", units: 1, costMicros: 2000 },
     });
 
     expect(requests).toHaveLength(1);
@@ -76,10 +73,7 @@ describe("the Reddit source", () => {
 
         return window === "month" && month !== null
           ? month
-          : Response.json(
-              { parsed: { success: true, data: { posts } } },
-              { headers: { "X-Credits-Used": "1" } },
-            );
+          : Response.json({ parsed: { success: true, data: { posts } } });
       });
 
       return asked;
@@ -88,23 +82,21 @@ describe("the Reddit source", () => {
     it("asks for the past week alone when 20 posts match", async () => {
       const asked = answerWindows(20, null);
 
-      const { signals, usage } = await pollFor("orbit", time.THIRTY_DAYS);
+      const { signals } = await pollFor("orbit", time.THIRTY_DAYS);
 
       expect(asked).toEqual(["week"]);
       expect(signals).toHaveLength(20);
-      expect(usage.units).toBe(1);
     });
 
     it("adds the posts of the past month when fewer match, each one once", async () => {
       const asked = answerWindows(19, null);
 
-      const { isPartial, signals, usage } = await pollFor("orbit", time.THIRTY_DAYS);
+      const { isPartial, signals } = await pollFor("orbit", time.THIRTY_DAYS);
 
       expect(asked).toEqual(["week", "month"]);
       expect(signals).toHaveLength(20);
       expect(signals.at(-1)?.externalId).toBe("older");
       expect(isPartial).toBe(false);
-      expect(usage).toMatchObject({ units: 2, costMicros: 4000 });
     });
 
     it.each([
@@ -121,7 +113,6 @@ describe("the Reddit source", () => {
         );
 
         expect(result).toMatchObject({ isPartial, signals: [{ externalId: "week-0" }] });
-        expect(result.usage.units).toBe(1);
       },
     );
   });

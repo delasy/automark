@@ -62,7 +62,7 @@ check_version() {
   local mine theirs
   git diff --quiet --diff-filter=A "origin/main...$head" -- "$CHANGELOG_DIR" && return 0
   mine=$(git show "$head:package.json" | jq -r .version)
-  theirs=$(git show origin/main:package.json | jq -r .version)
+  theirs=$(git show origin/main:package.json | jq -r .version | sed -E 's/^([1-9][0-9]*)\.([0-9]+)\.[0-9]+$/0.\1.\2/')
   if [ "$mine" = "$theirs" ] || [ "$(printf '%s\n%s\n' "$mine" "$theirs" | sort -V | tail -1)" != "$mine" ]; then
     echo "FAIL: version $mine taken — origin/main is at $theirs; sync, re-run release-feature, wait for CI"
     exit 1

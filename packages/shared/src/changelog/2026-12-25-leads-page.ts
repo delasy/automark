@@ -5,7 +5,7 @@ export const leadsPageEntry: ChangelogItem = {
   title: "Your leads, in the app",
   description:
     "See everyone Huglead found, why each person fits, and a message you can copy and send.",
-  version: "1.4.0",
+  version: "0.1.4",
   date: "2026-12-25",
   body: `Open your organization to see every lead Huglead found, with the best match first.
 

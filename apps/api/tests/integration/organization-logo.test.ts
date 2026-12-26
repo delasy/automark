@@ -13,7 +13,7 @@ import type {
   UpdateOrganizationBody,
 } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   endPlan,
   removeSeededOrganizations,
@@ -40,7 +40,7 @@ vi.mock("../../src/lib/error-reporting.js", async (importOriginal) => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@huglead/db");
+const { prisma, repositories } = await import("@huglead/db");
 const { publicImageUrl } = await import("../../src/services/public-images.service.js");
 const { storageService } = await import("../../src/services/storage.service.js");
 
@@ -293,6 +293,54 @@ describe("POST /api/organizations/{organizationId}/logo (integration)", () => {
       await expect(storedLogo()).resolves.toBe(second);
       expect(remove.mock.calls).toEqual([[first]]);
     }
+  });
+
+  it("deletes the file of a logo that another confirm stored meanwhile", async () => {
+    const { organizationId } = organization;
+    const first = await setLogo(organization);
+    const [second, third] = [logoKey(organizationId), logoKey(organizationId)];
+    head.mockImplementationOnce(async () => {
+      await expect(logoUrlOf(await confirm(second))).resolves.toBe(publicImageUrl(second));
+      return STORED_PNG;
+    });
+
+    await expect(logoUrlOf(await confirm(third))).resolves.toBe(publicImageUrl(third));
+
+    await expect(storedLogo()).resolves.toBe(third);
+    expect(remove.mock.calls).toEqual([[first], [second]]);
+  });
+
+  it("stores and deletes nothing once the organization is deleted, whose folder is deleted as a whole", async () => {
+    await setLogo(organization);
+    const folder = `logos/${organization.organizationId}`;
+    head.mockImplementationOnce(async () => {
+      await prisma.organization.update({
+        where: { id: organization.organizationId },
+        data: { deletedAt: new Date(), logoKey: folder },
+      });
+      return STORED_PNG;
+    });
+
+    await expectError(
+      await confirm(logoKey(organization.organizationId)),
+      httpStatus.NOT_FOUND,
+      errors.NOT_FOUND,
+    );
+
+    await expect(storedLogo()).resolves.toBe(folder);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("fails and deletes nothing while the logo keeps changing", async () => {
+    const current = await setLogo(organization);
+    const replaceSpy = vi.spyOn(repositories.organization, "replaceLogo").mockResolvedValue(false);
+    onTestFinished(() => replaceSpy.mockRestore());
+
+    const res = await confirm(logoKey(organization.organizationId));
+
+    expect(res.status).toBe(httpStatus.INTERNAL_SERVER_ERROR);
+    await expect(storedLogo()).resolves.toBe(current);
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("refuses the file of another organization, even to an admin of both", async () => {

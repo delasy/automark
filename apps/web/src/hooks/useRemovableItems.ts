@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 interface UseRemovableItemsOptions {
   count: number;
@@ -19,17 +19,29 @@ export function useRemovableItems({
   onRemove,
 }: UseRemovableItemsOptions): RemovableItems {
   const listRef = useRef<HTMLUListElement>(null);
+  const removedIndex = useRef<number | null>(null);
+
+  const removeButtonAt = (index: number) =>
+    listRef.current?.querySelectorAll<HTMLButtonElement>("[data-remove]")[index];
+
+  useLayoutEffect(() => {
+    if (removedIndex.current !== null) {
+      removeButtonAt(removedIndex.current)?.focus();
+      removedIndex.current = null;
+    }
+  }, [count]);
 
   const remove = (index: number) => {
     if (index === count - 1) {
-      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-remove]");
-      const previous = buttons?.[index - 1];
+      const previous = removeButtonAt(index - 1);
 
       if (previous === undefined) {
         onLastRemoved();
       } else {
         previous.focus();
       }
+    } else {
+      removedIndex.current = index;
     }
 
     onRemove(index);

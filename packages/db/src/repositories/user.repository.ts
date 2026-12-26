@@ -34,6 +34,16 @@ export class UserRepository {
     return tx.user.update({ where: { id }, data: { image } });
   }
 
+  public async replaceImage(
+    id: string,
+    from: string | null,
+    to: string | null,
+    tx: UserRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.user.updateMany({ where: { id, image: from }, data: { image: to } });
+    return count === 1;
+  }
+
   public async updateLastOrganization(
     id: string,
     organizationId: string | null,

@@ -2,10 +2,10 @@ import type { ChangelogItem } from "./index.js";
 
 export const landingReworkEntry: ChangelogItem = {
   id: "landing-rework",
-  title: "A landing page that shows what you get",
+  title: "A clearer landing page",
   description:
     "See how the same person looks on a contact list and in Huglead, and what the plan gives you.",
-  version: "1.10.0",
+  version: "0.1.10",
   date: "2026-12-26",
   body: `The [landing page](/) now says first what Huglead does: it finds people asking for what you sell.
 

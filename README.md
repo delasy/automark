@@ -33,6 +33,8 @@ cp apps/web/.env.example apps/web/.env
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
 
+Codex's default sign-in works only against production: chatgpt.com refuses the request the local api makes for Codex's client metadata.
+
 The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packages/ui/src/components/`: `apps/web/src/app/icon.svg` and `favicon.ico`, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket. The CDN caches those two for good, so when you replace one, also change its `?v=` in `packages/emails/src/BaseEmailLayout.tsx` or `apps/web/src/lib/site-url.ts`. The share image repeats the landing page's heading.
 
 ## Ports
@@ -56,9 +58,11 @@ The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packag
 ./dx.sh bun run lint
 ./dx.sh bun run --cwd apps/api test
 ./dx.sh bun run test:e2e
+./dx.sh bun run --cwd apps/web test:e2e:browsers
 ./dx.sh terraform -chdir=packages/iac/environments/dev init -backend=false
 ```
 
+- `test:e2e:browsers` runs the few flows tagged `@browsers` in Firefox and WebKit. CI runs Chromium only. Install the two browsers once with `./dx.sh bun run --cwd apps/web playwright install firefox webkit`.
 - The container runs as your UID with host networking, and the repo is mounted at the same path as on the host. It exists for reproducibility and resource caps. It is not a sandbox.
 - Each checkout gets its own Compose project: `huglead-main` for the main checkout and `huglead-<name>` for a worktree. The named volumes `huglead-bun-cache`, `huglead-pw-browsers` and `huglead-tf-plugin-cache` are shared between checkouts.
 - `dx.sh` exports `WEB_PORT`, `API_PORT` and `STATE_PORT`, but it execs without a shell, so a `$VAR` in your arguments expands on the host. Pass literal values instead, for example `./dx.sh agent-browser open http://localhost:26440`.
@@ -80,7 +84,7 @@ A worktree lives in `.worktrees/<name>` on branch `worktree-<name>`. It gets its
 - Pull requests run `.github/workflows/ci.yml`: type-check, lint, the unit tests the diff affects, and Terraform validation. They also run `e2e.yml` (Playwright, sharded) when the PR carries the `e2e` label. CI skips draft PRs. `scripts/ci-scope.sh` decides from the diff whether unit tests, e2e and the deploy need to run.
 - A push to `main` runs `main.yml`. Unless the push is docs- or tooling-only, it reuses or reruns CI and e2e, then:
   1. points the Worker bindings at the real D1 database and KV namespace;
-  2. builds the Workers;
+  2. builds the Workers, and uploads the browser and api source maps to PostHog so error reports show the original code (a failed upload never stops the deploy);
   3. deploys the state Worker;
   4. applies D1 migrations;
   5. deploys the api Worker, then the web Worker, each tagged with the git SHA;
@@ -102,10 +106,12 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    Use the sandbox (`paddle_environment = "sandbox"`) only for a first test deploy, with the vendor keys left empty. It accepts Paddle's test cards and sign-ups are open from the first deploy, so anyone can get full access without paying. To go live:
    - repeat this step in the live Paddle account, and put its values and `paddle_environment = "production"` in `terraform.tfvars`;
    - apply and deploy again;
-   - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
+   - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription; DELETE FROM paddle_address;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
 
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
-6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
+6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off. For readable stack traces, let the deploy upload source maps; it signs in with GitHub's OIDC token, so you store no key:
+   - put your PostHog host and project ID in `posthog.json`;
+   - in the PostHog project settings, under **Trusted workloads**, add a GitHub Actions workload for this repository with the deployment environment `production` and the scope `error_tracking:write`.
 7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
 8. **GitHub.** Create an environment named `production` in the repository settings and limit its deployments to the `main` branch; the deploy job runs in it. Then create a token that can manage the repository's Actions variables and that environment's secrets.
 9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. The example's `paddle_environment` is `production`. For a first test deploy, set it to `sandbox` and leave the vendor keys empty (step 4). Then run:

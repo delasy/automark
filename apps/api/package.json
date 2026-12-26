@@ -28,7 +28,7 @@
     "@modelcontextprotocol/server": "2.6.0",
     "@paddle/paddle-node-sdk": "^3.10.0",
     "agents": "0.38.1",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "hono": "^4.13.14",
     "hono-rate-limiter": "^0.5.4",
     "zod": "^4.6.7"
@@ -61,8 +61,6 @@
     "grade:compare": "tsx --env-file=.env scripts/compare-graders.ts",
     "lint": "bun lint --no-script",
     "person:remove": "tsx scripts/remove-person.ts",
-    "posthog:sourcemaps:inject": "bunx hog@1.3.2 error-tracking inject .wrangler/deploy-bundle",
-    "posthog:sourcemaps:upload": "bunx hog@1.3.2 error-tracking upload .wrangler/deploy-bundle",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "type-check": "bun check --no-script"
