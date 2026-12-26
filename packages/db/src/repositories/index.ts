@@ -110,7 +110,6 @@ export {
 export {
   OrganizationRepository,
   type OrganizationAccessProjection,
-  type OrganizationCapAccessProjection,
   type OrganizationCreate,
   type OrganizationMembershipAccess,
   type OrganizationsWithViewerAccess,

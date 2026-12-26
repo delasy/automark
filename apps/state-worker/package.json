@@ -35,7 +35,6 @@
   },
   "scripts": {
     "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental false",
-    "cf:deploy": "wrangler deploy",
     "dev": "wrangler dev --persist-to ../../.wrangler/state --port $((${WEB_PORT:-26440} + 2000)) --inspector-port $((${WEB_PORT:-26440} + 4000))",
     "lint": "bun lint --no-script",
     "test": "vitest run --coverage",

@@ -7,8 +7,6 @@ import { useScratchPrisma } from "../helpers/scratch-d1.js";
 const d1 = useScratchPrisma();
 
 const PROPERTY_TIMEOUT_MS = 60_000;
-const TRIAL_STARTED_AT = new Date("2026-05-01T00:00:00.000Z");
-const LATER_TRIAL_AT = new Date("2026-06-01T00:00:00.000Z");
 const DELETED_AT = new Date("2026-04-01T00:00:00.000Z");
 function users(): UserRepository {
   return new UserRepository(d1.client);
@@ -117,19 +115,5 @@ describe("UserRepository on D1", () => {
 
     await users().setEmailVerified("u_1", true);
     await expect(users().findById("u_1")).resolves.toMatchObject({ emailVerified: true });
-  });
-
-  it("records a trial once, accepting a redelivery of the same trial, and spots an earlier one", async () => {
-    await seedUser(d1.client, "u_1");
-    await seedUser(d1.client, "u_fresh");
-
-    await expect(users().markTrialUsed("u_1", TRIAL_STARTED_AT)).resolves.toBe(true);
-    await expect(users().markTrialUsed("u_1", TRIAL_STARTED_AT)).resolves.toBe(true);
-    await expect(users().markTrialUsed("u_1", LATER_TRIAL_AT)).resolves.toBe(false);
-    await expect(users().findById("u_1")).resolves.toMatchObject({ trialUsedAt: TRIAL_STARTED_AT });
-
-    await expect(users().usedTrialBefore("u_1", LATER_TRIAL_AT)).resolves.toBe(true);
-    await expect(users().usedTrialBefore("u_1", TRIAL_STARTED_AT)).resolves.toBe(false);
-    await expect(users().usedTrialBefore("u_fresh", LATER_TRIAL_AT)).resolves.toBe(false);
   });
 });

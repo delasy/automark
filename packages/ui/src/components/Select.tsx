@@ -1,6 +1,6 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { CheckIcon, ChevronDownIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { cn } from "../utils.js";
 import { Chip } from "./Chip.js";
 
@@ -210,15 +210,3 @@ export function Select({
     </BaseSelect.Root>
   );
 }
-
-export type SelectRootProps = ComponentPropsWithoutRef<typeof BaseSelect.Root>;
-export const SelectRoot = BaseSelect.Root;
-export const SelectTrigger = BaseSelect.Trigger;
-export const SelectValue = BaseSelect.Value;
-export const SelectIcon = BaseSelect.Icon;
-export const SelectPortal = BaseSelect.Portal;
-export const SelectPositioner = BaseSelect.Positioner;
-export const SelectPopup = BaseSelect.Popup;
-export const SelectItem = BaseSelect.Item;
-export const SelectItemText = BaseSelect.ItemText;
-export const SelectItemIndicator = BaseSelect.ItemIndicator;

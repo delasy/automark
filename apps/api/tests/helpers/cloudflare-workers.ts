@@ -66,11 +66,6 @@ export async function settleBackgroundWork(): Promise<void> {
   }
 }
 
-export async function drainBackground(): Promise<void> {
-  await settleBackgroundWork();
-  await settleBackgroundWork();
-}
-
 export const waitUntilThrows = { value: false };
 
 function namespaceStub(namespace: string, name: string): DurableObjectStub {

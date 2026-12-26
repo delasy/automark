@@ -45,19 +45,3 @@ export function Fieldset({
     />
   );
 }
-
-export function Legend({
-  className,
-  ...props
-}: ComponentPropsWithoutRef<typeof BaseFieldset.Legend>) {
-  return (
-    <BaseFieldset.Legend
-      className={cn("text-base/6 font-semibold tracking-snug text-fg", className)}
-      {...props}
-    />
-  );
-}
-
-export function FieldGroup({ className, ...props }: ComponentPropsWithoutRef<"div">) {
-  return <div className={cn("flex flex-col gap-4", className)} {...props} />;
-}

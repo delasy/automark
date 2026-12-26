@@ -1,6 +1,5 @@
 import type { OrganizationMember as OrganizationMemberRow, OrganizationRole } from "@prisma/client";
 import { Prisma } from "@prisma/client";
-import { collectChunked } from "../d1-columns.js";
 
 export type OrganizationMember = OrganizationMemberRow;
 
@@ -74,13 +73,6 @@ export class OrganizationMemberRepository {
     return row;
   }
 
-  public async countForOrganization(
-    organizationId: string,
-    tx: OrganizationMemberRepositoryParams = this.prisma,
-  ): Promise<number> {
-    return tx.organizationMember.count({ where: { organizationId } });
-  }
-
   public async findByOrganizationAndUser(
     organizationId: string,
     userId: string,
@@ -103,20 +95,6 @@ export class OrganizationMemberRepository {
     });
 
     return owner ?? null;
-  }
-
-  public async findTrialEligibleOrganizationIds(
-    organizationIds: string[],
-    tx: OrganizationMemberRepositoryParams = this.prisma,
-  ): Promise<Set<string>> {
-    const rows = await collectChunked(organizationIds, async (chunk) =>
-      tx.organizationMember.findMany({
-        where: { organizationId: { in: chunk }, role: "owner", user: { trialUsedAt: null } },
-        select: { organizationId: true },
-      }),
-    );
-
-    return new Set(rows.map((row) => row.organizationId));
   }
 
   public async findOwnerWithUser(

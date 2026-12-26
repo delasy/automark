@@ -19,7 +19,6 @@ const builtKey = fc
 const organizationScopedKeys = (organization: string, slug: string): (readonly unknown[])[] => [
   queryKeys.billing(organization),
   queryKeys.companySearch(organization, slug),
-  queryKeys.onboardingState(organization),
   queryKeys.organizationLast(organization),
   queryKeys.organizationMembers(organization),
   queryKeys.organizationPlan(organization),

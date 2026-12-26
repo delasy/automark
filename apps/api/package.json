@@ -55,7 +55,6 @@
   "scripts": {
     "build": "rm -rf dist *.tsbuildinfo && tsc -p tsconfig.build.json --composite false --incremental false",
     "cf:bundle": "rm -rf .wrangler/deploy-bundle && wrangler deploy --dry-run --upload-source-maps --outdir .wrangler/deploy-bundle",
-    "cf:deploy": "wrangler deploy",
     "check:lazy-runtime": "wrangler deploy --dry-run --outdir .wrangler/lazy-runtime --metafile .wrangler/lazy-runtime/meta.json && tsx scripts/check-lazy-runtime.ts .wrangler/lazy-runtime/meta.json",
     "dev": "wrangler dev --env-file .env --persist-to ../../.wrangler/state --port $((${WEB_PORT:-26440} + 1000)) --inspector-port $((${WEB_PORT:-26440} + 3000))",
     "draft:samples": "tsx --env-file=.env scripts/draft-samples.ts",
