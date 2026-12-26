@@ -1,0 +1,45 @@
+apps/api/src/engine/jobs/plan-events.job.ts
+  s_a32929a7168387::t_58b5c83ce4499b 25-27,35-36,55-60,71,74-76,93,114,118,121-122
+apps/api/src/engine/lead-messages.ts
+  s_a32929a7168387::t_f6bd4bdfa66115 11,57-60,67-70,76,114
+apps/api/src/engine/messages.ts
+  s_a32929a7168387::t_97100cad58d3e0 1,31-35
+apps/api/src/engine/missing-events.ts
+  s_a32929a7168387::t_24c2290eb31563 1,3-4,6-14,18,21-24,28
+apps/api/src/mcp/handler.ts
+  s_a32929a7168387::t_232f22204f7029 1,15
+apps/api/tests/integration/engine-buying-events.test.ts
+  s_a32929a7168387::t_931c7d0ad2c9da 878-908
+apps/api/tests/integration/mcp.test.ts
+  s_a32929a7168387::t_846dddb42e5dac 8,437-446
+apps/api/tests/integration/organization-message-style.test.ts
+  s_a32929a7168387::t_3c8b72ba2720bf 246-264
+apps/web/src/components/leads/LeadMessages.tsx
+  s_a32929a7168387::t_27c8d4a7287528 82-84
+apps/web/tests/unit/lead-messages.test.ts
+  s_a32929a7168387::t_df899b8070918d 1-71
+packages/db/src/repositories/product-query.repository.ts
+  s_a32929a7168387::t_d226dbb231434d 153-154
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_a32929a7168387::t_233f9af0eef00a 478-483,530-544
+packages/shared/src/changelog/index.ts
+  s_a32929a7168387::t_fcc3037965bc62 49-52
+packages/shared/tests/changelog/index.test.ts
+  s_a32929a7168387::t_06cd2aa513105c 2,4,9,132-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2dbab6634da18e3724aae28af0e0ebf3e8d5ae6a",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
