@@ -1,0 +1,39 @@
+apps/web/src/components/landing/LandingClosing.tsx
+  s_a32929a7168387::t_c4a300176c137a 1-2,84
+apps/web/src/components/landing/LandingFaq.tsx
+  s_a32929a7168387::t_ceafe84878a122 91
+apps/web/src/components/landing/LandingFaqChat.tsx
+  s_a32929a7168387::t_a2de63e0feb92a 172
+apps/web/src/components/landing/LandingFirstLeads.tsx
+  s_a32929a7168387::t_2a9a0973847b6f 84
+apps/web/src/components/landing/LandingHeader.tsx
+  s_a32929a7168387::t_96eb213a27adb2 43,58,61-65,76-77,138,153,160
+apps/web/src/components/landing/LandingHero.tsx
+  s_a32929a7168387::t_0ae8871a24910e 2,14-15,20-35,38-39,56
+apps/web/src/components/landing/LandingSignupButton.tsx
+  s_a32929a7168387::t_3e6d2035e96859 26
+apps/web/src/content/marketing-copy.ts
+  s_a32929a7168387::t_4e4105b7ed90aa 34,54-55,57,59,61,65,251
+apps/web/src/lib/brand.ts
+  s_a32929a7168387::t_8a5b4aa17b1ce9 6
+apps/web/tests/landing.spec.ts
+  s_a32929a7168387::t_26fc2e3e6bec75 33-39,66,68,70,72-75,78-79,149,155-157,161,170,199,315,343
+packages/shared/src/changelog/2026-12-26-landing-rework.ts
+  s_a32929a7168387::t_6b9f75e2246b64 7,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "187b52ede47c448a6e377077573758e214a3dfc9",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
