@@ -7,6 +7,7 @@ import * as z from "zod";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
 import { startEventRead } from "../../src/engine/event-read.js";
 import { statedDetails } from "../../src/engine/grading/stated-details.js";
+import { planMissingEvents } from "../../src/engine/missing-events.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
 import { reportError, reportMessage } from "../../src/lib/error-reporting.js";
@@ -846,6 +847,35 @@ describe("switching events on and off on D1 (integration)", () => {
 
     expect(plans).toBe(1);
     await expect(liveSearches()).resolves.toHaveLength(1);
+  });
+
+  it("are planned again the next day only for a paying product that misses a search it chose", async () => {
+    const seedTracking = async (name: string, ...trackedEvents: BuyingEvent[]) => {
+      const seeded = await seedReadySubscriber(name);
+      return prisma.product.update({ where: { id: seeded.id }, data: { trackedEvents } });
+    };
+    await track("job_change", "funding");
+    const complete = await seedTracking("complete", "job_change");
+    await subscribeProduct({
+      product: complete,
+      source: "linkedin",
+      kind: "job_change",
+      spec: peopleSpec({ productId: complete.id }),
+    });
+    const unpaid = await seedTracking("unpaid", "job_change");
+    await prisma.organizationSubscription.update({
+      where: { organizationId: unpaid.organizationId },
+      data: { status: "canceled" },
+    });
+    const paused = await seedTracking("paused", "job_change");
+    await prisma.product.update({ where: { id: paused.id }, data: { status: "paused" } });
+    await seedTracking("none");
+    await seedReadySubscriber("undecided");
+    sentJobs.length = 0;
+
+    await planMissingEvents();
+
+    expect(sentJobs).toEqual([{ type: "events.plan", productId: product.id }]);
   });
 
   it("plans nothing for a product that is not ready", async () => {

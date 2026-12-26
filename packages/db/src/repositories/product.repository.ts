@@ -206,6 +206,20 @@ export class ProductRepository {
     return rows.map(toProduct);
   }
 
+  public async listPayingWithChosenEvents(
+    tx: ProductRepositoryParams = this.prisma,
+  ): Promise<Product[]> {
+    const rows = await tx.product.findMany({
+      where: {
+        organization: payingOrganization,
+        status: ProductStatus.ready,
+        trackedEvents: { not: Prisma.DbNull },
+      },
+    });
+
+    return rows.map(toProduct);
+  }
+
   public async listPaidUnfinished(
     { limit, untouchedSince }: PaidOnboardingInput,
     tx: ProductRepositoryParams = this.prisma,
