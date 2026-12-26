@@ -1,0 +1,408 @@
+apps/api/tests/integration/avatar.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 53,244-285
+  s_a32929a7168387::t_d23594c3723e13 286
+packages/shared/src/dtos/lead.dto.ts
+  s_a32929a7168387::t_4f1d4613c02912 9,11,192-199
+apps/web/src/hooks/useOnboardingFlow.ts
+  s_a32929a7168387::t_4f1d4613c02912 61
+README.md
+  s_a32929a7168387::t_4f1d4613c02912 36-37,61,65,109
+apps/api/tests/unit/cron.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 18,35,56-58,131
+packages/shared/src/constants/product.constant.ts
+  s_a32929a7168387::t_4f1d4613c02912 52,56
+apps/web/src/components/leads/LeadMessages.tsx
+  s_a32929a7168387::t_4f1d4613c02912 13,15,62-65,82-84
+apps/web/tests/onboarding.spec.ts
+  s_a32929a7168387::t_4f1d4613c02912 360-367,369-373,375-389,391-403,405-413,415-416,952,956
+apps/api/tests/unit/engine/sources/web.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 28,64
+apps/api/tests/integration/organization-product.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1055-1073
+apps/web/src/components/leads/LeadMessage.tsx
+  s_a32929a7168387::t_4f1d4613c02912 9,11,78,82
+apps/web/src/hooks/useRemovableItems.ts
+  s_a32929a7168387::t_4f1d4613c02912 3,22-32,36,43-44
+apps/web/src/components/leads/UndoSentRow.tsx
+  s_a32929a7168387::t_4f1d4613c02912 1-26
+apps/web/src/components/organizations/OnboardingSetupSkeleton.tsx
+  s_a32929a7168387::t_4f1d4613c02912 8
+apps/web/tests/unit/onboarding-targeting-steps.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 432-464
+packages/db/src/repositories/provider-usage.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 5,44-45,87-94,122,184,192-197
+  s_a32929a7168387::t_065ee209a85336 198-199
+packages/db/tests/repositories/signal-grade.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 265-296
+packages/emails/src/blocks.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-3,19-22
+  s_a32929a7168387::t_bd3cf18f5e571b 23
+apps/web/playwright.config.ts
+  s_a32929a7168387::t_4f1d4613c02912 3-9,14-18,45-52
+packages/emails/tests/blocks.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-58
+apps/api/src/engine/signals.ts
+  s_a32929a7168387::t_4f1d4613c02912 103-113,115-118
+packages/iac/environments/prod/variables.tf
+  s_a32929a7168387::t_4f1d4613c02912 198
+packages/shared/src/changelog/2026-12-22-initial-release.ts
+  s_a32929a7168387::t_4f1d4613c02912 7
+apps/web/src/components/auth/GoogleAuthButton.tsx
+  s_a32929a7168387::t_4f1d4613c02912 8,31
+  s_a32929a7168387::t_fe1a7613483c07 32
+apps/api/tests/integration/mcp-setup.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 941-954
+packages/shared/src/changelog/2026-12-24-launch-check.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+packages/shared/src/changelog/2026-12-25-move-mcp-subdomain.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+packages/shared/tests/changelog/index.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,4,9,24,95,99,132-138
+  s_a32929a7168387::t_695222c965cce4 139-141
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 23,41,76,85,94
+apps/api/tests/integration/engine-cleanup.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 101-142
+apps/api/src/engine/preview/unpaid-run.ts
+  s_a32929a7168387::t_4f1d4613c02912 22,46-57,88,102,104
+  s_a32929a7168387::t_66d686c820d298 103,105
+apps/api/src/engine/missing-events.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-29
+apps/api/src/engine/sources/web-monitor-check.ts
+  s_a32929a7168387::t_4f1d4613c02912 22-26,31,39,76-104,179
+  s_a32929a7168387::t_72c7d509574586 180
+.claude/skills/react-doctor/SKILL.md
+  s_a32929a7168387::t_4f1d4613c02912 12,34-41
+apps/web/tests/unit/onboarding-steps-page.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-150
+apps/api/src/engine/tools/update-product.tool.ts
+  s_a32929a7168387::t_4f1d4613c02912 21,39-47,127-129,161-171,196,217
+packages/shared/src/utils/link-rel.util.ts
+  s_a32929a7168387::t_4f1d4613c02912 2
+apps/api/src/mcp/handler.ts
+  s_a32929a7168387::t_4f1d4613c02912 1,15
+apps/api/src/engine/cleanup.ts
+  s_a32929a7168387::t_4f1d4613c02912 9,15-16,19-23
+packages/db/tests/repositories/product.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 415-437
+packages/shared/src/changelog/2026-12-25-leads-page.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+apps/api/tests/integration/engine-web.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 126-139
+apps/web/src/hooks/useKeywordsWithoutRoom.ts
+  s_a32929a7168387::t_4f1d4613c02912 5-6,25,27,46-59
+  s_a32929a7168387::t_835a65944e0c02 60
+apps/api/tests/integration/organization-logo.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 16,43,298-344
+  s_a32929a7168387::t_53d0a9c9bc3df9 345
+apps/web/src/components/organizations/targeting/CompetitorList.tsx
+  s_a32929a7168387::t_4f1d4613c02912 10,49,66
+apps/web/tests/organization-settings.spec.ts
+  s_a32929a7168387::t_4f1d4613c02912 188-238
+apps/api/src/services/avatar.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 2-8,10,38-43,82-103,122-123,196-197
+apps/api/tests/unit/services/paddle-account.service.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 263-305
+apps/api/tests/unit/engine/drafting/template-messages.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 62,158-206,220-225,229
+apps/web/src/hooks/useMessageStyleForm.ts
+  s_a32929a7168387::t_4f1d4613c02912 31,33,43,45-49
+apps/web/tests/unit/use-connect-google.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-37
+packages/shared/src/validators/message-style.validator.ts
+  s_a32929a7168387::t_4f1d4613c02912 6-23,27-31,38
+apps/api/tests/integration/engine-targeted-searches.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 788-849
+packages/shared/src/dtos/message-style.dto.ts
+  s_a32929a7168387::t_4f1d4613c02912 11
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_a32929a7168387::t_4f1d4613c02912 233
+packages/shared/src/changelog/index.ts
+  s_a32929a7168387::t_4f1d4613c02912 49-52
+apps/api/src/engine/jobs/apply-targeting.job.ts
+  s_a32929a7168387::t_4f1d4613c02912 6,30-37,39
+apps/api/src/engine/drafting/own-template.ts
+  s_a32929a7168387::t_4f1d4613c02912 6,16-21,45-47
+packages/shared/src/changelog/2026-12-25-message-style.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+packages/db/src/repositories/product-query.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 85,94-99,150-177,255-259,261-288,312-313,325-326,462,471-488,490-494
+packages/db/src/repositories/product.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 209-222
+packages/shared/src/constants/query-keys.constant.ts
+  s_a32929a7168387::t_4f1d4613c02912 25-30
+package.json
+  s_a32929a7168387::t_4f1d4613c02912 3
+apps/api/src/services/message-style.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 3,19,131,143,151,188,200-201,203
+apps/web/src/components/organizations/OnboardingStepShell.tsx
+  s_a32929a7168387::t_4f1d4613c02912 9-15,60,63,65
+apps/api/tests/integration/emulators/r2.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1,225,232,245-250
+packages/db/src/repositories/organization.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 393-406,457,461
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 604-610,869-891
+  s_a32929a7168387::t_340a35cde314c6 892-893
+apps/api/tests/integration/engine-reddit.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1,48-57,115-116,123-146
+apps/api/package.json
+  s_a32929a7168387::t_4f1d4613c02912 31
+packages/shared/src/utils/host-name.util.ts
+  s_a32929a7168387::t_4f1d4613c02912 4-7
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_a32929a7168387::t_4f1d4613c02912 4,9,13,80,88-95
+apps/api/tests/unit/services/avatar.service.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 18,79,133,143,155,172,188,202,236,238,258,260,280,282,337,345-363,901-905,915,928-932,946-950
+apps/web/src/hooks/useMessagePreview.ts
+  s_a32929a7168387::t_4f1d4613c02912 15,23,30,35
+apps/api/src/services/organization-logo.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,4,10-35,50-51,55,57-58,64-65,67-69,73-74,76
+apps/web/src/components/leads/MarkSentButton.tsx
+  s_a32929a7168387::t_4f1d4613c02912 1-30
+packages/emails/vitest.config.ts
+  s_a32929a7168387::t_4f1d4613c02912 3-6
+apps/api/tests/unit/lib/payments/paddle-provider.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 336-343
+apps/api/src/engine/grading/free-filters.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,75,157-158
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_a32929a7168387::t_4f1d4613c02912 25,46-50,70,105-116,141,176-177
+apps/web/src/components/organizations/OnboardingLeadsStep.tsx
+  s_a32929a7168387::t_4f1d4613c02912 110-161,211-218
+packages/db/src/repositories/signal-grade.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 52-58,70-75,165,266-279
+  s_a32929a7168387::t_3f717be1e564a1 280-281
+apps/web/src/components/organizations/OrganizationWebsiteForm.tsx
+  s_a32929a7168387::t_4f1d4613c02912 8,27,71,79
+apps/api/tests/integration/organization-deletion.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,186-194,221,223,227,229,231-233,237,261,277,291,300,303,308-311
+packages/db/tests/repositories/person.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-2,15,163-278
+  s_a32929a7168387::t_b491d31af1f369 279-280
+.claude/skills/react-doctor/references/explain.md
+  s_a32929a7168387::t_4f1d4613c02912 24
+apps/api/src/engine/sources/own-page-followers.ts
+  s_a32929a7168387::t_4f1d4613c02912 26-30,67,87-91,104-110,115,117-120,127-149,152,183,224,325-341,357-358,372,376
+apps/api/src/services/product.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 99-101
+packages/db/tests/repositories/organization.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 694-715,784,786,790-791,798
+Dockerfile.dev
+  s_a32929a7168387::t_4f1d4613c02912 24
+packages/shared/tests/utils/host-name.util.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-14
+apps/api/src/engine/profile/organization-product.ts
+  s_a32929a7168387::t_4f1d4613c02912 3,103-122,189,191
+apps/api/src/engine/messages.ts
+  s_a32929a7168387::t_4f1d4613c02912 1,9,31-35
+apps/api/tests/integration/organization-message-style.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 9,12,108,180,217-263
+  s_a32929a7168387::t_cb8db64ec203d2 264
+packages/shared/src/dtos/index.ts
+  s_a32929a7168387::t_4f1d4613c02912 63
+apps/api/src/routes/health.route.ts
+  s_a32929a7168387::t_8b4326b6b23cad 24
+apps/api/src/engine/drafting/template-messages.ts
+  s_a32929a7168387::t_4f1d4613c02912 8,11,30-33,35-36,46-66,69,75-77,84,103-108
+apps/web/src/hooks/useKeywordIdeas.ts
+  s_a32929a7168387::t_4f1d4613c02912 44-48
+apps/web/tests/unit/organization-name-slug-form.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 22,25-28,118-133
+  s_a32929a7168387::t_ad68630d84a6cc 134
+.claude/skills/release-feature/SKILL.md
+  s_a32929a7168387::t_4f1d4613c02912 20
+apps/api/tests/integration/organization-leads.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 12-18,53,106-109,111-117,156,595-652
+  s_a32929a7168387::t_ab02a0a6bff190 653
+apps/api/tests/unit/index.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 87
+packages/emails/src/index.ts
+  s_a32929a7168387::t_4f1d4613c02912 1
+apps/web/src/hooks/useChangeLead.ts
+  s_a32929a7168387::t_4f1d4613c02912 4,19,39
+packages/shared/src/changelog/2026-12-24-fix-first-lead-yield.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+apps/web/tests/unit/competitors.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 8,227-242
+  s_a32929a7168387::t_8036f34e55630b 243-245
+packages/db/src/repositories/person.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 133-152
+apps/api/tests/integration/engine-grading.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 3,205,207-214,218,603-669
+  s_a32929a7168387::t_8817e4e4c23c86 670
+apps/api/tests/integration/engine-buying-events.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 10,852-909
+  s_a32929a7168387::t_6316b8c8e519b5 910
+apps/web/tests/landing.spec.ts
+  s_a32929a7168387::t_4f1d4613c02912 136-146,148-154,156-169
+apps/api/src/engine/sources/reddit.ts
+  s_a32929a7168387::t_4f1d4613c02912 7,15-20,100,104,131,133,145,147,156
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 556-575
+apps/web/package.json
+  s_a32929a7168387::t_4f1d4613c02912 16,74
+apps/api/src/services/paddle-account.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 113-118,121-123
+apps/api/tests/unit/services/health.service.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 25,30
+packages/db/src/repositories/index.ts
+  s_a32929a7168387::t_4f1d4613c02912 89
+apps/api/src/engine/tools/record-outcomes.tool.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,9
+packages/db/migrations/0010_founder_email_subject.sql
+  s_a32929a7168387::t_4f1d4613c02912 1-2
+apps/api/src/lib/payments/paddle-provider.ts
+  s_a32929a7168387::t_4f1d4613c02912 266,273-276
+packages/shared/src/changelog/2026-12-23-restyle-and-logo.ts
+  s_a32929a7168387::t_4f1d4613c02912 7
+packages/shared/src/changelog/2026-12-25-landing-feedback.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+apps/web/src/hooks/useUpdateOrganization.ts
+  s_a32929a7168387::t_4f1d4613c02912 5,10-11,22,38-40
+  s_a32929a7168387::t_99114376a4bdd5 41
+CONTRIBUTING.md
+  s_a32929a7168387::t_4f1d4613c02912 30
+apps/api/src/engine/lead-messages.ts
+  s_a32929a7168387::t_4f1d4613c02912 11,57-60,67-70,76,108,114
+apps/api/src/engine/sources/web-page.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,19
+apps/api/src/engine/tools/set-product.tool.ts
+  s_a32929a7168387::t_4f1d4613c02912 1,67-74,97
+apps/web/tests/unit/message-style.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 8,14,26-33,37-42,45-50,52,56-61,63,67,69-71,75,77-82
+packages/shared/src/utils/own-account.util.ts
+  s_a32929a7168387::t_4f1d4613c02912 4,49-53,69
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 594-595,598-603
+  s_a32929a7168387::t_515b083954f936 604
+apps/api/tests/integration/mcp.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 8,437-444
+  s_a32929a7168387::t_981b4315e913f1 445-446
+apps/web/src/lib/message-style.ts
+  s_a32929a7168387::t_4f1d4613c02912 6-10,30-39,44-46,54-56,60-65
+packages/db/package.json
+  s_a32929a7168387::t_4f1d4613c02912 41
+apps/api/tests/integration/engine-own-page-followers.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 29,55,57-59,116-120,149,234-277,280,282
+  s_a32929a7168387::t_f0cf4b63e49b45 278-279,281,283
+apps/api/src/engine/constants.ts
+  s_a32929a7168387::t_4f1d4613c02912 85
+apps/api/src/cron.ts
+  s_a32929a7168387::t_4f1d4613c02912 5,74-76
+  s_a32929a7168387::t_7075a26096cd31 77
+apps/api/tests/integration/organization-plan.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 515-536
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 18-19,72,75,78-79,92
+apps/api/src/engine/profile/keyword-room.ts
+  s_a32929a7168387::t_4f1d4613c02912 22,25-30,32-34,38-43,55,57-59
+packages/shared/src/utils/message-template.util.ts
+  s_a32929a7168387::t_4f1d4613c02912 6-10,14,22-32,39,41-44,48-49,53,56-58
+apps/api/src/routes/organization-leads-mark-sent.route.ts
+  s_a32929a7168387::t_4f1d4613c02912 44,48
+apps/web/src/components/organizations/onboarding-step.constant.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-14
+apps/web/tests/support/e2e-env.ts
+  s_a32929a7168387::t_4f1d4613c02912 7,42
+  s_a32929a7168387::t_aec7f55df832ef 43
+scripts/pr.sh
+  s_a32929a7168387::t_4f1d4613c02912 65
+apps/web/src/content/legal/privacy.ts
+  s_a32929a7168387::t_4f1d4613c02912 58,98
+packages/db/prisma/schema/lead.prisma
+  s_a32929a7168387::t_4f1d4613c02912 18
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 273-294
+packages/db/prisma/schema/message-template.prisma
+  s_a32929a7168387::t_4f1d4613c02912 7
+packages/db/tests/repositories/lead.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 154-163
+apps/api/tests/helpers/web-monitors.ts
+  s_a32929a7168387::t_4f1d4613c02912 22-28,30,110-114,117
+apps/web/src/lib/competitors.ts
+  s_a32929a7168387::t_4f1d4613c02912 3-8,110,191-199
+  s_a32929a7168387::t_1e4c56bb47dc16 200-201
+apps/api/tests/integration/engine-web-monitors.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 395-434
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 253-256,259-260,262-263
+apps/web/src/components/organizations/OnboardingWebsiteForm.tsx
+  s_a32929a7168387::t_4f1d4613c02912 1-127
+apps/web/src/components/organizations/messages/TemplateSection.tsx
+  s_a32929a7168387::t_4f1d4613c02912 13-14,37-41,43-45,51,74,77-78
+apps/web/tests/unit/use-keyword-ideas.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 85-98
+apps/web/tests/unit/targeting-settings.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,607,702-721
+  s_a32929a7168387::t_2238f0d4166c8b 722-723
+apps/api/src/engine/grading/create-leads.ts
+  s_a32929a7168387::t_4f1d4613c02912 21-22,71-74,77,79-94,97-98,100,103-108,128-140
+  s_a32929a7168387::t_7c9e9b4c5fee54 141
+packages/db/src/repositories/message-template.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 11-12,95,100
+.claude/guidance/e2e-fixtures.md
+  s_a32929a7168387::t_4f1d4613c02912 11
+packages/db/tests/repositories/product-query.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 61-95,271,419-429,469-568
+  s_a32929a7168387::t_a3031772c3388b 569-570
+packages/shared/src/utils/index.ts
+  s_a32929a7168387::t_4f1d4613c02912 26
+apps/api/tests/integration/engine-corrections.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 273-377
+apps/api/src/engine/jobs/plan-events.job.ts
+  s_a32929a7168387::t_4f1d4613c02912 25-27,35-36,55-60,71,74-76,93,114,118,121-122
+apps/api/src/engine/sources/web.ts
+  s_a32929a7168387::t_4f1d4613c02912 3,12-17,40-43,45,62
+packages/db/src/repositories/user.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 37-46
+packages/shared/src/changelog/2026-12-25-landing-first-light.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+apps/api/src/engine/person.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,51
+apps/api/src/services/lead.service.ts
+  s_a32929a7168387::t_4f1d4613c02912 23,232,240-245
+apps/web/src/hooks/useConnectGoogle.ts
+  s_a32929a7168387::t_4f1d4613c02912 8,20
+  s_a32929a7168387::t_deaf8980a022f8 21
+apps/api/src/engine/targeting/mismatch.ts
+  s_a32929a7168387::t_4f1d4613c02912 2,96
+packages/shared/src/changelog/2026-12-25-onboarding-lead-preview.ts
+  s_a32929a7168387::t_4f1d4613c02912 8
+packages/db/tests/repositories/user.repository.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 42-58
+packages/shared/tests/utils/message-template.util.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 14-17,32-44,71-75,83-88,94,99-110
+  s_a32929a7168387::t_ff2df8840d9418 111
+apps/web/tests/unit/lead-messages.test.ts
+  s_a32929a7168387::t_4f1d4613c02912 1-71
+apps/web/src/components/organizations/RestrictedOrganizationAccess.tsx
+  s_a32929a7168387::t_4f1d4613c02912 8,38,41
+packages/db/src/repositories/lead.repository.ts
+  s_a32929a7168387::t_4f1d4613c02912 270
+packages/auth/package.json
+  s_a32929a7168387::t_4f1d4613c02912 19-21,23
+apps/web/src/components/organizations/messages/TemplateEditor.tsx
+  s_a32929a7168387::t_4f1d4613c02912 6,10,14,16,24-25,34-35,38-39,42-43,45-49,51-53,59-84,93,112-116
+  s_a32929a7168387::t_a21ca4d556c3ef 117
+apps/api/tests/helpers/engine-leads.ts
+  s_a32929a7168387::t_4f1d4613c02912 36-38
+bun.lock
+  s_a32929a7168387::t_f194c0b705f0da 42,102,166-168,170,206,609,611,613,615,617,619,621,623,625,627,1523
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "498ae72db176b4e2d8783774847c7fc56fe6ba8a",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
