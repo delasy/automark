@@ -1,0 +1,35 @@
+apps/web/src/components/landing/LandingClosing.tsx
+  s_c8ce0f90135e56::t_c608d43ffd575a 2,84-88
+apps/web/src/components/landing/LandingFirstLeads.tsx
+  s_c8ce0f90135e56::t_5519489790de24 3,48,52-53,56-57,84-88
+apps/web/src/components/landing/LandingHero.tsx
+  s_c8ce0f90135e56::t_2f6a2280d6bf55 56
+apps/web/src/components/landing/LandingOutreach.tsx
+  s_c8ce0f90135e56::t_1f763fabb25bb9 101
+apps/web/src/components/landing/LandingSignupButton.tsx
+  s_c8ce0f90135e56::t_374c52e45c96c4 9,16,28
+apps/web/src/content/marketing-copy.ts
+  s_c8ce0f90135e56::t_5d6324ef5e6dbf 22,35,68,70,88,99,161,186,191,231,233,248,252,300
+apps/web/src/lib/brand.ts
+  s_c8ce0f90135e56::t_7d614156a5e82c 6
+apps/web/tests/landing.spec.ts
+  s_c8ce0f90135e56::t_211ccad0d4cd0a 33-39,54,317
+packages/shared/src/changelog/2026-12-26-landing-rework.ts
+  s_c8ce0f90135e56::t_c4f560a9366047 7,12-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a6c7499d3015fecfb1bd10a3137532f6d0d2f74",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
