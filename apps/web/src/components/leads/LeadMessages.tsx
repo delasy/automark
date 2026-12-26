@@ -79,6 +79,9 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
           />
         )}
       </MessageTabs>
+      {status === "contacted" && !messages.some(({ sent }) => sent) ? (
+        <UndoSentRow changeLead={changeLead} />
+      ) : null}
     </LeadPanelSection>
   );
 }

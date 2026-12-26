@@ -150,8 +150,8 @@ function decidedLeadsSql(ofSearch: Prisma.Sql): Prisma.Sql {
 const creatingQueryIdSql = Prisma.sql`(
   SELECT g."queryId" FROM "signal_grade" g
   JOIN "signal" s ON s."id" = g."signalId"
-  WHERE g."leadId" = l."id"
-  ORDER BY g."gradedAt" ASC, s."postedAt" ASC
+  WHERE g."leadId" = l."id" AND g."gradedAt" <= l."createdAt"
+  ORDER BY g."gradedAt" DESC, s."postedAt" ASC
   LIMIT 1
 )`;
 

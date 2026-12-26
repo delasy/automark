@@ -875,7 +875,37 @@ describe("switching events on and off on D1 (integration)", () => {
 
     await planMissingEvents();
 
-    expect(sentJobs).toEqual([{ type: "events.plan", productId: product.id }]);
+    expect(sentJobs).toEqual([
+      { type: "events.plan", events: ["job_change", "funding"], productId: product.id },
+    ]);
+  });
+
+  it("are not planned again the next day for funding news that was stopped, other events are", async () => {
+    answerPlan();
+    await track("funding");
+    const stopped = await subscribeProduct({
+      product,
+      ...news,
+      spec: { type: "phrase", phrase: "studio raises funding" },
+    });
+    await prisma.productQuery.updateMany({
+      where: { productId: product.id, queryId: stopped.query.id },
+      data: { droppedAt: NOW },
+    });
+    sentJobs.length = 0;
+
+    await planMissingEvents();
+    expect(sentJobs).toEqual([]);
+
+    await track("funding", "job_change");
+    await planMissingEvents();
+    const messages = sentJobs.splice(0);
+    await consumeEngineBatch(
+      batchOf(...messages.map((message) => delivery(randomUUID(), message))),
+    );
+
+    expect(messages).toHaveLength(1);
+    await expect(liveSearches()).resolves.toMatchObject([{ spec: { event: "job_change" } }]);
   });
 
   it("plans nothing for a product that is not ready", async () => {

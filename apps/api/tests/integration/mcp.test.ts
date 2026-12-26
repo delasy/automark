@@ -5,6 +5,7 @@ import fc from "fast-check";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
 import {
@@ -431,6 +432,16 @@ describe("an assistant at the MCP address (integration)", () => {
 
     expect(TOOL_NAMES).toEqual(expect.arrayContaining(toolsNamedIn(guidance)));
     expect(hintsOf("probe_input")).toEqual({ readOnlyHint: false, destructiveHint: true });
+  });
+
+  it("introduces itself with the version of the product", async () => {
+    const manifest: unknown = JSON.parse(
+      readFileSync(new URL("../../../../package.json", import.meta.url), "utf8"),
+    );
+    const { version } = z.object({ version: z.string() }).parse(manifest);
+    const { session } = await paidFounder();
+
+    expect(session.client.getServerVersion()).toMatchObject({ name: "huglead", version });
   });
 
   it("tells an assistant that keeps 512 characters of instructions what matters", async () => {

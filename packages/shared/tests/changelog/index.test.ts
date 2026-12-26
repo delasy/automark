@@ -1,9 +1,12 @@
 import fc from "fast-check";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import * as z from "zod";
 import {
   changelogCards,
   changelogItems,
   compareChangelogItemsDesc,
+  productVersion,
   type ChangelogItem,
 } from "../../src/changelog/index.js";
 
@@ -123,6 +126,16 @@ describe("changelogItems", () => {
         expect(href.startsWith("//")).toBe(false);
       }
     }
+  });
+});
+
+describe("productVersion", () => {
+  it("is the version in the root package.json", () => {
+    const manifest: unknown = JSON.parse(
+      readFileSync(new URL("../../../../package.json", import.meta.url), "utf8"),
+    );
+
+    expect(z.object({ version: z.string() }).parse(manifest).version).toBe(productVersion);
   });
 });
 

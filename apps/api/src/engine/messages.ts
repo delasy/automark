@@ -1,3 +1,4 @@
+import { BuyingEvent } from "@huglead/db";
 import * as z from "zod";
 import { profileConstants } from "./profile/constants.js";
 
@@ -27,7 +28,11 @@ export const EngineMessageSchema = z.discriminatedUnion("type", [
     productId: IdSchema,
     changedAt: z.iso.datetime(),
   }),
-  z.object({ type: z.literal("events.plan"), productId: IdSchema }),
+  z.object({
+    type: z.literal("events.plan"),
+    productId: IdSchema,
+    events: z.array(z.enum(BuyingEvent)).min(1).optional(),
+  }),
   z.object({ type: z.literal("accounts.sync"), productId: IdSchema }),
   z.object({
     type: z.literal("targeting.apply"),

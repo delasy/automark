@@ -243,6 +243,25 @@ describe("choosing how messages are written (integration)", () => {
     await expect(subjectsOf()).resolves.toMatchObject({ email: null });
   });
 
+  it("keeps the subject on the lead's email once it is marked as sent", async () => {
+    const lead = await seedFromLinkedIn({
+      lead: { status: "ready" },
+      person: { email: "robin@orbit.example" },
+    });
+    await save({ mode: "template", subject: "Late payers", text: PLAIN });
+
+    const sent = await changeLead("PUT", lead.id, "/sent", { channel: "email", text: PLAIN });
+
+    expect(sent.messages).toContainEqual(
+      expect.objectContaining({
+        channel: "email",
+        sent: true,
+        subject: "Late payers",
+        text: PLAIN,
+      }),
+    );
+  });
+
   it("goes on with Huglead's messages while no template is written", async () => {
     const lead = await seedReady();
     await repositories.product.saveMessageMode(product.id, "template");

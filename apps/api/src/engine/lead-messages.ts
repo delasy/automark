@@ -8,7 +8,7 @@ import {
 import type { TemplateIssueDto } from "@huglead/shared/dtos";
 import { leadChannels } from "./drafting/channels.js";
 import { type OwnTemplate, ownTemplateOf } from "./drafting/own-template.js";
-import { templateMessagesOf } from "./drafting/template-messages.js";
+import { type TemplateMessage, templateMessagesOf } from "./drafting/template-messages.js";
 import { companiesOf } from "./enrichment/company.js";
 
 export interface ChannelMessage {
@@ -54,20 +54,26 @@ export function isUsed({
   return sentChannel !== null || USED.has(status);
 }
 
-function sentMessageOf(lead: LeadWithContext): ChannelMessage[] {
+function sentMessageOf(
+  lead: LeadWithContext,
+  written: readonly TemplateMessage[],
+): ChannelMessage[] {
   const { messages, sentChannel, sentText } = lead;
 
   if (sentChannel === null || sentText === null) {
     return [];
   }
 
-  const stored = messages[sentChannel];
+  const known = [
+    messages[sentChannel],
+    written.find(({ channel }) => channel === sentChannel),
+  ].find((message) => message?.text === sentText);
 
   return [
     {
       channel: sentChannel,
       sendTo: addressesOf(lead).get(sentChannel) ?? null,
-      subject: stored?.text === sentText ? stored.subject : null,
+      subject: known?.subject ?? null,
       templateVersion: null,
       text: sentText,
     },
@@ -105,7 +111,7 @@ export function messagesInUse(
     bestChannel: written[0]?.channel ?? null,
     isDisclosureAdded,
     issue,
-    messages: [...sentMessageOf(lead), ...unsent],
+    messages: [...sentMessageOf(lead, written), ...unsent],
   };
 }
 

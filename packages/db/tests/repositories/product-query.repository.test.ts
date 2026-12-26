@@ -475,8 +475,12 @@ describe("searches with hidden leads on D1", () => {
     queryId: string | null;
   }
 
-  async function seedLinked(id: string, posts: readonly LinkedPost[]): Promise<void> {
-    await seedLead(d1.client, id, OWNER, { status: "hidden", topSignalId: null });
+  async function seedLinked(
+    id: string,
+    posts: readonly LinkedPost[],
+    createdAt = SECOND,
+  ): Promise<void> {
+    await seedLead(d1.client, id, OWNER, { createdAt, status: "hidden", topSignalId: null });
 
     for (const [index, { gradedAt, postedAt = FIRST, queryId }] of posts.entries()) {
       const { id: signalId } = await seedSignal(d1.client, `${id}_${String(index)}`, { postedAt });
@@ -521,6 +525,21 @@ describe("searches with hidden leads on D1", () => {
     await seedLinked("not_linked_yet", []);
 
     await expect(shownCounts()).resolves.toEqual({ q_first: 1, q_later: 1 });
+  });
+
+  it("do not count them on the search of an older post that was linked afterwards", async () => {
+    await seedJudged("q_older", OWNER.productId, { subscription: { leadCount: 1 } });
+    await seedJudged("q_creating", OWNER.productId, { subscription: { leadCount: 1 } });
+    await seedLinked(
+      "l_relinked",
+      [
+        { gradedAt: FIRST, queryId: "q_older" },
+        { gradedAt: SECOND, queryId: "q_creating" },
+      ],
+      new Date(SECOND.getTime() + 1000),
+    );
+
+    await expect(shownCounts()).resolves.toEqual({ q_creating: 0, q_older: 1 });
   });
 
   it("may be dropped as searches without leads until one is shown again", async () => {
