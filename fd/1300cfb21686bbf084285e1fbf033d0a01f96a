@@ -1,0 +1,21 @@
+apps/api/src/engine/sources/own-page-followers.ts
+  s_91ca1b21a2b587::t_09d96158dbf5bd 26-30,67,87-91,104-110,115,117-120,127-149,152,183,224,325-341,357-358,372,376
+apps/api/tests/integration/engine-own-page-followers.test.ts
+  s_91ca1b21a2b587::t_edab2fb3bc2276 29,55,57-59,116-120,149,234-283
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd1300cfb21686bbf084285e1fbf033d0a01f96a",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
