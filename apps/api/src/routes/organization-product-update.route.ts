@@ -1,7 +1,12 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { ErrorResponseSchema, ProductResponseSchema, type ProductDto } from "@huglead/shared/dtos";
+import {
+  ErrorResponseSchema,
+  ProductResponseSchema,
+  toProductDto,
+  type ProductDto,
+} from "@huglead/shared/dtos";
 import { UpdateProductBodySchema, type UpdateProductBody } from "@huglead/shared/validators";
 import { isSetupDelayed } from "../engine/preview/setup-failure.js";
 import { requireUser } from "../lib/context.js";
@@ -15,7 +20,6 @@ import {
   organizationProductBuildingResponse,
   organizationProductMissingResponse,
   organizationRestrictedResponse,
-  toViewerProductDto,
 } from "./organization-route-common.js";
 
 export const organizationProductUpdateRoute = createRoute({
@@ -61,7 +65,7 @@ export async function updateOrganizationProduct(
 
   const product = await productService.updateOfOrganization(organizationId, body);
 
-  return toViewerProductDto(product, await isSetupDelayed(product));
+  return toProductDto(product, await isSetupDelayed(product));
 }
 
 export const organizationProductUpdateHandler: RouteHandler<

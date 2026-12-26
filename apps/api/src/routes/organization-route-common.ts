@@ -1,19 +1,12 @@
-import type {
-  Organization,
-  OrganizationRole,
-  OrganizationWithViewerAccess,
-  Product,
-} from "@huglead/db";
+import type { Organization, OrganizationRole, OrganizationWithViewerAccess } from "@huglead/db";
 import {
   ErrorResponseSchema,
   type OrganizationDto,
   type ProductAnalysisDto,
-  type ProductDto,
   toOrganizationDto,
   toProductDto,
 } from "@huglead/shared/dtos";
 import * as z from "zod";
-import { shownStatus } from "../engine/profile/build-stalled.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
 import {
   organizationNeedsOnboarding,
@@ -104,16 +97,11 @@ export function withLoggedRefusal<T extends { reason?: string; status: string }>
   return outcome;
 }
 
-export function toViewerProductDto(product: Product, isSetupDelayed = false): ProductDto {
-  const status = isSetupDelayed ? product.status : shownStatus(product);
-  return toProductDto({ ...product, status }, isSetupDelayed);
-}
-
 export function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
   withLoggedRefusal(outcome);
 
   return outcome.status === "started"
-    ? { status: outcome.status, product: toViewerProductDto(outcome.product) }
+    ? { status: outcome.status, product: toProductDto(outcome.product) }
     : outcome;
 }
 
