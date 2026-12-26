@@ -1,4 +1,5 @@
 import type { Company, Person, Product } from "@huglead/db";
+import { isOnDomain } from "@huglead/shared/utils";
 import { competitorDomain } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { ANY_COMPANY_TYPE, companyTypesMeant, sizeRange } from "./company-facts.js";
@@ -77,10 +78,6 @@ function isExcluded({ domain, name }: CompanyFacts, { exclusions }: TargetedProd
   return isExcludedWebsite(domain, exclusions) || isExcludedCompany(name, exclusions);
 }
 
-function isWithin(host: string, domain: string): boolean {
-  return `.${host}`.endsWith(`.${domain}`);
-}
-
 export function isOwnEmployee(
   { company, person }: EmployerFacts,
   { name, ownAccounts, url }: Pick<Product, "name" | "ownAccounts" | "url">,
@@ -96,7 +93,7 @@ export function isOwnEmployee(
 
   return ownDomain === null || domain === null
     ? isSameCompanyName(employer, name)
-    : isWithin(domain, ownDomain) || isWithin(ownDomain, domain);
+    : isOnDomain(domain, ownDomain) || isOnDomain(ownDomain, domain);
 }
 
 export function isMismatch(facts: LookedUpFacts, product: TargetedProduct): boolean {

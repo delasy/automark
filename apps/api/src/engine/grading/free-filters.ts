@@ -1,4 +1,5 @@
 import { type Product, type Signal, SignalKind, type SignalSource } from "@huglead/db";
+import { isOnDomain } from "@huglead/shared/utils";
 import { competitorDomain, containsPhrase, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
 import { BUYER_KINDS, BUYER_SOURCES } from "../profile/searches.js";
@@ -103,7 +104,7 @@ const MIN_JOB_AD_LENGTH = 1000;
 
 function isWithinDomain(value: string | null, domain: string | null): boolean {
   const host = competitorDomain(value);
-  return host !== null && domain !== null && `.${host}`.endsWith(`.${domain}`);
+  return host !== null && domain !== null && isOnDomain(host, domain);
 }
 
 function isNamed(companyName: string | null, name: readonly string[]): boolean {

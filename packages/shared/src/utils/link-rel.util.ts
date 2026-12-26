@@ -1,4 +1,5 @@
 import { HUGLEAD_LINK_DOMAIN, partnerLinkDomains } from "../constants/link-rel.constant.js";
+import { isOnDomain } from "./host-name.util.js";
 
 const PARTNER_REL = "noopener";
 const EXTERNAL_REL = "nofollow noopener noreferrer";
@@ -10,10 +11,6 @@ const PROBE_BASES = ["https://a.relative.invalid/", "https://b.relative.invalid/
 
 function parseUrl(href: string, base?: string): URL | null {
   return URL.canParse(href, base) ? new URL(href, base) : null;
-}
-
-function isOnDomain(hostname: string, domain: string): boolean {
-  return hostname === domain || hostname.endsWith(`.${domain}`);
 }
 
 function hasNonHttpScheme(href: string): boolean {
