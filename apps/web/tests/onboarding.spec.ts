@@ -365,7 +365,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
 
     await test.step("someone who had saved an address in the old checkout starts with the website too", async () => {
       await saveAddressViaApi(founder.apiRequest, organization.id);
-      await page.goto(`${routes.onboarding}?team=${organization.id}`);
+      await page.goto(`${routes.onboarding}?organization=${organization.id}`);
       await expectSetupOf(page, organization.id);
     });
 
@@ -945,11 +945,11 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expectSetupOf(page, unpaid.id);
     });
 
-    await test.step("a link from before the rename opens the setup of the same one", async () => {
+    await test.step("a link to the setup of one opens that one, not the last used", async () => {
       const seen = page.waitForResponse((res) => res.url().endsWith(`/${paid.id}/seen`));
       await page.goto(routes.organizationHome(paid.slug));
       await seen;
-      await page.goto(`${routes.onboarding}?team=${unpaid.id}`);
+      await page.goto(`${routes.onboarding}?organization=${unpaid.id}`);
       await expectSetupOf(page, unpaid.id);
     });
   });

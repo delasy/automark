@@ -31,10 +31,6 @@ describe("EngineMessageSchema", () => {
     };
 
     expect(EngineMessageSchema.parse(change)).toEqual(change);
-    expect(EngineMessageSchema.parse({ type: "digest.send", teamId: id })).toEqual({
-      type: "digest.send",
-      organizationId: id,
-    });
   });
 
   it("refuses an empty id", () => {

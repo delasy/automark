@@ -5,7 +5,7 @@ export const MAX_SIGNALS_PER_GRADE = 20;
 
 const IdSchema = z.string().min(1);
 
-const CurrentMessageSchema = z.discriminatedUnion("type", [
+export const EngineMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("profile.build"),
     productId: IdSchema,
@@ -60,12 +60,6 @@ const CurrentMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rejection.changed"), leadId: IdSchema }),
   z.object({ type: z.literal("digest.send"), organizationId: IdSchema }),
 ]);
-
-const FormerDigestMessageSchema = z
-  .object({ type: z.literal("digest.send"), teamId: IdSchema })
-  .transform(({ teamId, type }) => ({ type, organizationId: teamId }));
-
-export const EngineMessageSchema = z.union([CurrentMessageSchema, FormerDigestMessageSchema]);
 
 export type EngineMessage = z.infer<typeof EngineMessageSchema>;
 export type EngineMessageType = EngineMessage["type"];
