@@ -1,0 +1,23 @@
+package.json
+  s_a32929a7168387::t_d4efd4766dacfa 3
+packages/shared/src/changelog/2026-12-26-landing-rework.ts
+  s_a32929a7168387::t_70cc9ef5ef8f9d 1-17
+packages/shared/src/changelog/index.ts
+  s_a32929a7168387::t_6db8d76290e224 11,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03b5eec543028bb76f842698c5914ccbb85428a0",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
