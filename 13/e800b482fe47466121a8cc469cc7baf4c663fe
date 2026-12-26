@@ -1,0 +1,29 @@
+apps/web/src/components/forms/TextListField.tsx
+  s_c8ce0f90135e56::t_358c47b26c30ea 22,35,69,80
+apps/web/src/components/organizations/accounts/SocialAccountFields.tsx
+  s_c8ce0f90135e56::t_6942186bea5bd7 28
+apps/web/src/components/organizations/goals/CompanyGoalsFields.tsx
+  s_c8ce0f90135e56::t_afc80d7b5f4723 48,73,89
+apps/web/src/components/organizations/profile/CompanyProfileFields.tsx
+  s_c8ce0f90135e56::t_ad2dbf019820b0 29-34,36,46-51,61,87,90,122,136
+apps/web/src/components/organizations/targeting/ExclusionsField.tsx
+  s_c8ce0f90135e56::t_1fa1f8ef0327b1 14
+apps/web/tests/unit/targeting-settings.test.ts
+  s_c8ce0f90135e56::t_179eaf4161ba17 746
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13e800b482fe47466121a8cc469cc7baf4c663fe",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
