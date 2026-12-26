@@ -1,0 +1,23 @@
+packages/ui/src/components/Field.tsx
+  s_c8ce0f90135e56::t_907358160fcbb7 16-24
+packages/ui/src/components/LabeledField.tsx
+  s_c8ce0f90135e56::t_6955a70ba117ee 2,10,20,24-27
+packages/ui/src/components/RadioCards.tsx
+  s_c8ce0f90135e56::t_507c5acf8892af 7,21,31,38-43,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21db2a16e072309bdea93ad4bc7536ba7b80d625",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}

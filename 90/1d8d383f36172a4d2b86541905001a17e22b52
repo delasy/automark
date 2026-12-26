@@ -1,0 +1,33 @@
+.claude/skills/worktree/SKILL.md
+  s_c8ce0f90135e56::t_1ecf00d11f2ba0 12
+README.md
+  s_c8ce0f90135e56::t_fc10e9dc583f12 50,82-83
+docker-compose.external.yml
+  s_c8ce0f90135e56::t_a5c28c509796e3 1-7
+dx.sh
+  s_c8ce0f90135e56::t_e7ea5bfa3c767f 23,30-38,53-54,56-60,93,119,138
+scripts/ci-scope.sh
+  s_c8ce0f90135e56::t_2acbd829092025 20,57
+scripts/ci-test-select.ts
+  s_c8ce0f90135e56::t_e94f5f2950b1c2 40
+scripts/port-offset.sh
+  s_c8ce0f90135e56::t_c20668f9630a0b 10-14,28-44,55-60,84-88
+scripts/worktree.sh
+  s_c8ce0f90135e56::t_eb25f81e921a46 622-627,766-796,805-809
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "901d8d383f36172a4d2b86541905001a17e22b52",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
