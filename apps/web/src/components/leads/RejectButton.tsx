@@ -4,7 +4,7 @@ import type { ChangeLead } from "../../hooks/useChangeLead";
 
 interface RejectButtonProps {
   changeLead: ChangeLead;
-  name: string | null;
+  name: string;
   onRejected: () => void;
   size?: ButtonProps["size"];
 }
@@ -27,7 +27,7 @@ export function RejectButton({
     >
       <XMarkIcon aria-hidden="true" data-slot="icon" />
       Reject
-      {name === null ? null : <span className="sr-only"> {name}</span>}
+      <span className="sr-only"> {name}</span>
     </Button>
   );
 }

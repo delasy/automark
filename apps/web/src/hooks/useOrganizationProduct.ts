@@ -11,17 +11,19 @@ const DELAYED_POLL_MS = 15 * time.ONE_SECOND;
 const FOLLOW_POLL_MS = 5 * time.ONE_SECOND;
 
 interface UseOrganizationProductOptions {
+  enabled?: boolean;
   followsChanges?: boolean;
 }
 
 export function useOrganizationProduct(
   organizationId: string,
-  { followsChanges = false }: UseOrganizationProductOptions = {},
+  { enabled = true, followsChanges = false }: UseOrganizationProductOptions = {},
 ) {
   const apiClient = useApiClient();
   const idlePollMs = followsChanges ? FOLLOW_POLL_MS : false;
 
   return useQuery<ProductDto | null>({
+    enabled,
     queryKey: queryKeys.organizationProduct(organizationId),
     queryFn: async () => {
       const body = await unwrapJson(

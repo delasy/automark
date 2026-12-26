@@ -1,12 +1,14 @@
 import { ArrowUpRightIcon } from "@heroicons/react/24/outline";
 import { MCP_URL } from "@huglead/shared/constants";
 import { cn, Text } from "@huglead/ui";
+import type { ReactNode } from "react";
 import { type ConnectAssistant, FIRST_PROMPT } from "../../content/connect-assistants";
 import { CopyField } from "../CopyField";
 import { ConnectMarkdown, NewTabAnchor } from "./ConnectMarkdown";
 
 interface ConnectAssistantStepsProps {
   assistant: ConnectAssistant;
+  prompt?: ReactNode;
 }
 
 const stepClassName = cn(
@@ -24,7 +26,7 @@ const asideClassName = cn(
   "text-row/5.5 text-fg-muted [&_p]:my-1.5 [&_strong]:font-medium [&_strong]:text-fg-soft",
 );
 
-export function ConnectAssistantSteps({ assistant }: Readonly<ConnectAssistantStepsProps>) {
+export function ConnectAssistantSteps({ assistant, prompt }: Readonly<ConnectAssistantStepsProps>) {
   const { firstPrompt = FIRST_PROMPT, guide, limits, note, steps } = assistant;
 
   return (
@@ -43,12 +45,9 @@ export function ConnectAssistantSteps({ assistant }: Readonly<ConnectAssistantSt
 
         <li className={stepClassName}>
           <Text className={stepTextClassName}>Then ask it:</Text>
-          <CopyField
-            className={copyFieldClassName}
-            subject="prompt"
-            text={firstPrompt}
-            variant="secondary"
-          />
+          <div className={copyFieldClassName}>
+            {prompt ?? <CopyField subject="prompt" text={firstPrompt} variant="secondary" />}
+          </div>
         </li>
       </ol>
 

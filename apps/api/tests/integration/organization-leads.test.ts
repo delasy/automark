@@ -193,6 +193,7 @@ describe("listing an organization's leads (integration)", () => {
           name: "Robin Orbit",
           role: "Head of Ops",
           company: "Orbit Labs",
+          lacksContact: false,
           whyNow: "Their tool lost data",
           rejectionCode: null,
           lacksMessage: true,
@@ -204,9 +205,10 @@ describe("listing an organization's leads (integration)", () => {
           status: "new",
           score: 80,
           foundAt: unknown.createdAt.toISOString(),
-          name: null,
+          name: "Unnamed lead",
           role: null,
           company: null,
+          lacksContact: false,
           whyNow: null,
           rejectionCode: null,
           lacksMessage: false,
@@ -226,6 +228,39 @@ describe("listing an organization's leads (integration)", () => {
     const { leads } = await readList();
 
     expect(leads).toMatchObject([{ name: "robin_o", role: "Ops at a studio", company: null }]);
+  });
+
+  it.each([
+    {
+      known: "a page without a company",
+      name: "Page on news.orbit.example",
+      signal: { source: "web", url: "https://www.news.orbit.example/opening" },
+      personKey: "https://news.orbit.example/opening",
+      lacksContact: true,
+    },
+    {
+      known: "a company's website",
+      name: "nova.example",
+      signal: { companyDomain: "nova.example", kind: "job_change", source: "web" },
+      personKey: "nova.example",
+      lacksContact: true,
+    },
+    {
+      known: "a post without an author",
+      name: "Someone on Reddit",
+      signal: { source: "reddit" },
+      personKey: "a post nobody signed",
+      lacksContact: false,
+    },
+  ] as const)("calls a lead $name when all it has is $known", async (lead) => {
+    await seedLead(product, {
+      lead: { personKey: lead.personKey, status: "ready" },
+      signal: { authorHandle: null, authorHeadline: null, authorName: null, ...lead.signal },
+    });
+
+    await expect(readList()).resolves.toMatchObject({
+      leads: [{ name: lead.name, lacksContact: lead.lacksContact }],
+    });
   });
 
   it.each([
@@ -372,7 +407,7 @@ describe("one lead (integration)", () => {
         kind: "engaging",
         postedAt: new Date("2026-12-05T10:00:00Z"),
         source: "x",
-        text: "Started following @nova",
+        text: "Reacted (LIKE) to a post by Nova",
         url: "javascript:alert(1)",
       },
     });
@@ -394,6 +429,7 @@ describe("one lead (integration)", () => {
       name: "Robin Orbit",
       role: lead.topSignal?.authorHeadline ?? null,
       company: "Orbit",
+      lacksContact: false,
       whyNow: "Their tool lost data",
       rejectionCode: null,
       companyIndustry: null,
@@ -424,7 +460,7 @@ describe("one lead (integration)", () => {
           kind: "engaging",
           source: "x",
           postedAt: "2026-12-05T10:00:00.000Z",
-          text: "Started following @nova",
+          text: "Reacted to a post by Nova",
           url: null,
           whyNow: null,
         },
@@ -455,9 +491,10 @@ describe("one lead (integration)", () => {
     });
 
     await expect(readLead(id)).resolves.toMatchObject({
-      name: null,
+      name: "Orbit",
       role: null,
       company: "Orbit",
+      lacksContact: true,
       profileUrl: "https://linkedin.com/company/orbit",
       messages: [{ channel: "direct", sendTo: null, text: "Hi there" }],
     });

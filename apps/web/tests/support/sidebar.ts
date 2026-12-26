@@ -14,8 +14,8 @@ export function settingsLinks(page: Page): Locator {
   return page.getByRole("navigation", { name: "Settings", exact: true }).getByRole("link");
 }
 
-export function generalHeading(page: Page): Locator {
-  return page.getByRole("heading", { level: 1, name: "General", exact: true });
+export function organizationSettingsHeading(page: Page): Locator {
+  return page.getByRole("heading", { level: 1, name: "Organization settings", exact: true });
 }
 
 function isPage(scope: Page | Locator): scope is Page {

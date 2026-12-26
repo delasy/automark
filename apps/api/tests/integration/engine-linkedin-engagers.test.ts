@@ -158,7 +158,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
           authorName: "Sam Example",
           authorProfileUrl: "https://linkedin.com/in/ACoAAExampleSam",
           authorMemberUrl: "https://linkedin.com/in/ACoAAExampleSam",
-          text: `Reacted (LIKE) to ${quote}`,
+          text: `Reacted to ${quote}`,
           parentUrl: postUrl("71"),
           postedAt: new Date(daysAgo(3)),
         },

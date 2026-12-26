@@ -5,7 +5,8 @@ import { Chip, cn, Link } from "@huglead/ui";
 import { useChangeLead } from "../../hooks/useChangeLead";
 import { useKeepFocus } from "../../hooks/useKeepFocus";
 import { canReject } from "../../lib/changed-leads";
-import { signalLabel, UNKNOWN } from "../../lib/lead-labels";
+import { signalLabel } from "../../lib/lead-labels";
+import { isCompanyLead, leadPosition } from "../../lib/lead-position";
 import { HumanDateText } from "../HumanDate";
 import {
   LEAD_ACTION_CLASS,
@@ -18,7 +19,6 @@ import {
   LEAD_SCORE_CLASS,
 } from "./lead-list-styles";
 import { LeadStatusChip } from "./LeadStatusChip";
-import { MaybeUnknown } from "./MaybeUnknown";
 import { RejectButton } from "./RejectButton";
 import { RejectionAnswer } from "./RejectionAnswer";
 
@@ -36,7 +36,7 @@ function LeadReason({ lacksMessage, signal, signalCount, whyNow }: Readonly<Lead
   return (
     <div className={LEAD_REASON_CLASS}>
       <span className="line-clamp-2 text-sm/5 wrap-anywhere text-fg md:line-clamp-1">
-        {whyNow ?? label ?? UNKNOWN}
+        {whyNow ?? label}
       </span>
 
       <span className="flex min-w-0 items-center gap-1.5 text-dense/4.75 text-fg-muted">
@@ -55,6 +55,8 @@ function LeadReason({ lacksMessage, signal, signalCount, whyNow }: Readonly<Lead
 
 export function LeadRow({ href, lead, onChanged, onOpen, organizationId }: Readonly<LeadRowProps>) {
   const { company, foundAt, id, name, role, score, status } = lead;
+  const isCompany = isCompanyLead(lead);
+  const subtitle = role ?? (isCompany ? "Company" : null);
   const { keepFocus, ref } = useKeepFocus<HTMLLIElement>();
   const changeLead = useChangeLead({ leadId: id, onChanged, organizationId });
 
@@ -82,13 +84,17 @@ export function LeadRow({ href, lead, onChanged, onOpen, organizationId }: Reado
           prefetch={false}
           scroll={false}
         >
-          {name ?? UNKNOWN}
+          {name}
         </Link>
-        <MaybeUnknown className="truncate text-dense/4.75 text-fg-muted" value={role} />
+        {subtitle === null ? null : (
+          <span className="truncate text-dense/4.75 text-fg-muted">{subtitle}</span>
+        )}
       </div>
 
       <div className={LEAD_COMPANY_CLASS}>
-        <MaybeUnknown className="truncate" value={company} />
+        <span className={cn("truncate", leadPosition(lead) === role ? "max-md:hidden" : null)}>
+          {isCompany ? null : company}
+        </span>
       </div>
 
       <LeadReason {...lead} />
@@ -99,7 +105,7 @@ export function LeadRow({ href, lead, onChanged, onOpen, organizationId }: Reado
       </div>
 
       <div className="flex justify-end md:justify-start">
-        <LeadStatusChip status={status} />
+        <LeadStatusChip lead={lead} />
       </div>
 
       <div className={LEAD_FOUND_CLASS}>

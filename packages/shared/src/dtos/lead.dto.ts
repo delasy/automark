@@ -37,9 +37,10 @@ const LeadHeadSchema = z.object({
   status: LeadStatusSchema,
   score: z.int(),
   foundAt: z.iso.datetime(),
-  name: z.string().nullable(),
+  name: z.string(),
   role: z.string().nullable(),
   company: z.string().nullable(),
+  lacksContact: z.boolean(),
   whyNow: z.string().nullable(),
   rejectionCode: RejectionCodeSchema.nullable(),
 });

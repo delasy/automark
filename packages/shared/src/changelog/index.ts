@@ -19,6 +19,7 @@ export interface ChangelogItem {
 }
 
 export interface ChangelogCard {
+  date: string;
   id: string;
   title: string;
   description: string;
@@ -47,4 +48,4 @@ export const changelogItems: ChangelogItem[] = [
 
 export const changelogCards: ChangelogCard[] = changelogItems
   .slice(0, MAX_CHANGELOG_CARDS)
-  .map(({ description, id, title }) => ({ id, title, description }));
+  .map(({ date, description, id, title }) => ({ date, id, title, description }));

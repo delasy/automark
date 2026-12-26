@@ -26,7 +26,7 @@ export function RejectionAnswer({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div aria-label={`Why ${name ?? "this lead"} is not a fit`} className="contents" role="group">
+      <div aria-label={`Why ${name} is not a fit`} className="contents" role="group">
         {RejectionCodeSchema.options.map((reason) => {
           const Icon = REASON_ICONS[reason];
           const isChosen = reason === chosen;
