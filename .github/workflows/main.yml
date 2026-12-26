@@ -112,6 +112,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     env:
       WORKER_VAR_APP_URL: ${{ vars.WORKER_VAR_APP_URL }}
       WORKER_VAR_BASE_URL: ${{ vars.WORKER_VAR_BASE_URL }}
@@ -180,6 +183,24 @@ jobs:
           NEXT_PUBLIC_R2_BUCKETS: ${{ vars.NEXT_PUBLIC_R2_BUCKETS }}
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
 
+      - name: Bundle the api worker
+        run: bun run --cwd apps/api cf:bundle
+
+      - name: Install the PostHog CLI
+        if: vars.NEXT_PUBLIC_POSTHOG_KEY != ''
+        continue-on-error: true
+        uses: PostHog/setup-hog@e31a1c5c2685a85f04962b72063ac704c4f65948 # v1.0.1
+        with:
+          version: 1.3.4
+          sha256: 3317cd6594995044719d79beb50a6dd5fa0464a0a5f0eaf20f1ed2751240c4ca
+          cache: false
+
+      - name: Upload the browser and api source maps to PostHog
+        if: vars.NEXT_PUBLIC_POSTHOG_KEY != ''
+        continue-on-error: true
+        timeout-minutes: 5
+        run: hog error-tracking process apps/api/.wrangler/deploy-bundle apps/web/.open-next/assets/_next/static
+
       - name: Keep browser source maps out of the deployed web assets
         run: find apps/web/.open-next/assets -name '*.map' -type f -delete
 
@@ -229,7 +250,8 @@ jobs:
           packageManager: bun
           workingDirectory: apps/api
           command: >-
-            deploy
+            deploy .wrangler/deploy-bundle/index.js
+            --no-bundle
             --secrets-file ${{ steps.api-secrets.outputs.path }}
             --var APP_ENV:production
             --var APP_URL:${{ env.WORKER_VAR_APP_URL }}

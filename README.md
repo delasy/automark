@@ -80,7 +80,7 @@ A worktree lives in `.worktrees/<name>` on branch `worktree-<name>`. It gets its
 - Pull requests run `.github/workflows/ci.yml`: type-check, lint, the unit tests the diff affects, and Terraform validation. They also run `e2e.yml` (Playwright, sharded) when the PR carries the `e2e` label. CI skips draft PRs. `scripts/ci-scope.sh` decides from the diff whether unit tests, e2e and the deploy need to run.
 - A push to `main` runs `main.yml`. Unless the push is docs- or tooling-only, it reuses or reruns CI and e2e, then:
   1. points the Worker bindings at the real D1 database and KV namespace;
-  2. builds the Workers;
+  2. builds the Workers, and uploads the browser and api source maps to PostHog so error reports show the original code (a failed upload never stops the deploy);
   3. deploys the state Worker;
   4. applies D1 migrations;
   5. deploys the api Worker, then the web Worker, each tagged with the git SHA;
@@ -105,7 +105,9 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
 
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
-6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.
+6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off. For readable stack traces, let the deploy upload source maps; it signs in with GitHub's OIDC token, so you store no key:
+   - put your PostHog host and project ID in `posthog.json`;
+   - in the PostHog project settings, under **Trusted workloads**, add a GitHub Actions workload for this repository with the deployment environment `production` and the scope `error_tracking:write`.
 7. **Vendor keys** (optional). Create API keys for context.dev, SocialData, treg, OpenRouter and Apify. They go in `terraform.tfvars` as `context_dev_api_key`, `socialdata_api_key`, `treg_token`, `openrouter_api_key` and `apify_token`. A missing key only turns its source off. It never stops the Worker or a deploy. To add one later, apply and deploy again.
 8. **GitHub.** Create an environment named `production` in the repository settings and limit its deployments to the `main` branch; the deploy job runs in it. Then create a token that can manage the repository's Actions variables and that environment's secrets.
 9. **Apply.** Copy `packages/iac/environments/prod/terraform.tfvars.example` to `terraform.tfvars` and fill it in. The example's `paddle_environment` is `production`. For a first test deploy, set it to `sandbox` and leave the vendor keys empty (step 4). Then run:

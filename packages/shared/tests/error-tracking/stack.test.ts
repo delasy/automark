@@ -66,6 +66,20 @@ describe("parseStackFrames", () => {
     expect(parseStackFrames(stack).map((frame) => frame.function)).toEqual(["?", "?"]);
   });
 
+  it("leaves async out of the filename of an anonymous V8 frame", () => {
+    const stack = [
+      "    at async https://app.huglead.com/a.js:1:2",
+      "    at async load (https://app.huglead.com/b.js:3:4)",
+    ].join("\n");
+
+    expect(
+      parseStackFrames(stack).map((frame) => ({ filename: frame.filename, fn: frame.function })),
+    ).toEqual([
+      { filename: "https://app.huglead.com/b.js", fn: "async load" },
+      { filename: "https://app.huglead.com/a.js", fn: "?" },
+    ]);
+  });
+
   it("marks dependency, Node built-in and native frames as not in the app", () => {
     const stack = [
       "    at mine (file:///app/dist/index.js:1:1)",
