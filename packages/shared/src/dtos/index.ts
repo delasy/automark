@@ -58,6 +58,7 @@ export type {
   LeadSignalDto,
   LeadStatus,
   LeadSummaryDto,
+  MarkLeadSentBody,
   MessageChannel,
   PreviewLeadDto,
   RejectionCode,

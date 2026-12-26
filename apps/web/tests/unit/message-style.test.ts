@@ -5,12 +5,13 @@ import {
   MessageStyleFormSchema,
   styleSaveHint,
   templateCoverage,
-  templateTextProblem,
+  templateFieldProblem,
   toMessageStyleFormValues,
 } from "../../src/lib/message-style";
 
 const AI_STYLE: MessageStyleDto = {
   mode: "ai",
+  subject: null,
   text: null,
   senderName: "Ada Lovelace",
   checkedLeads: 40,
@@ -22,47 +23,63 @@ const REACH = { checkedLeads: 40, missing: [], reachedLeads: 40, tooLongLeads: 0
 
 describe("the message style form", () => {
   it("starts from what is saved", () => {
-    expect(toMessageStyleFormValues(AI_STYLE)).toStrictEqual({ mode: "ai", text: "" });
-    expect(
-      toMessageStyleFormValues({ ...AI_STYLE, mode: "template", text: "Hi {first_name}" }),
-    ).toStrictEqual({ mode: "template", text: "Hi {first_name}" });
+    expect(toMessageStyleFormValues(AI_STYLE)).toStrictEqual({
+      mode: "ai",
+      subject: "",
+      text: "",
+    });
+
+    const saved = { mode: "template", subject: "A question", text: "Hi {first_name}" } as const;
+    expect(toMessageStyleFormValues({ ...AI_STYLE, ...saved })).toStrictEqual(saved);
   });
 
   it("sends the text only with the template, so an unfinished one never blocks the AI choice", () => {
-    expect(MessageStyleFormSchema.parse({ mode: "ai", text: "Hi {oops" })).toStrictEqual({
-      mode: "ai",
-    });
-    expect(MessageStyleFormSchema.parse({ mode: "template", text: " Hi " })).toStrictEqual({
-      mode: "template",
-      text: "Hi",
-    });
+    expect(
+      MessageStyleFormSchema.parse({ mode: "ai", subject: "{", text: "Hi {oops" }),
+    ).toStrictEqual({ mode: "ai" });
+    expect(
+      MessageStyleFormSchema.parse({ mode: "template", subject: " ", text: " Hi " }),
+    ).toStrictEqual({ mode: "template", subject: null, text: "Hi" });
   });
 
-  it("puts a broken template's problem on the text field", () => {
-    const { error } = MessageStyleFormSchema.safeParse({ mode: "template", text: "Hi {signal}" });
+  it("puts a problem on the field that has it", () => {
+    const { error } = MessageStyleFormSchema.safeParse({
+      mode: "template",
+      subject: "Your {signal}",
+      text: "Hi {signal}",
+    });
 
-    expect(error?.issues.map(({ path }) => path)).toStrictEqual([["text"]]);
+    expect(error?.issues.map(({ path }) => path).toSorted()).toStrictEqual([["subject"], ["text"]]);
   });
 
   it.each([
-    ["another choice", { mode: "template", text: "" }, true],
-    ["text typed and left behind for the AI choice", { mode: "ai", text: "Hi" }, false],
+    ["another choice", { mode: "template", subject: "", text: "" }, true],
+    [
+      "text typed and left behind for the AI choice",
+      { mode: "ai", subject: "Hi", text: "Hi" },
+      false,
+    ],
   ] as const)("knows whether %s is a change", (_case, typed, isChanged) => {
-    expect(isStyleChanged({ mode: "ai", text: "" }, typed)).toBe(isChanged);
+    expect(isStyleChanged({ mode: "ai", subject: "", text: "" }, typed)).toBe(isChanged);
   });
 
   it("counts other words as a change of the template, and spaces around them as none", () => {
-    const saved = { mode: "template", text: "Hi" } as const;
+    const saved = { mode: "template", subject: "", text: "Hi" } as const;
 
-    expect(isStyleChanged(saved, { mode: "template", text: "Hey" })).toBe(true);
-    expect(isStyleChanged(saved, { mode: "template", text: " Hi " })).toBe(false);
+    expect(isStyleChanged(saved, { ...saved, text: "Hey" })).toBe(true);
+    expect(isStyleChanged(saved, { ...saved, subject: "Hey" })).toBe(true);
+    expect(isStyleChanged(saved, { ...saved, subject: " ", text: " Hi " })).toBe(false);
   });
 });
 
-describe("templateTextProblem", () => {
+describe("templateFieldProblem", () => {
   it("names an unknown variable and accepts a known one", () => {
-    expect(templateTextProblem("Hi {signal}")).toContain("{signal}");
-    expect(templateTextProblem("Hi {first_name}")).toBeNull();
+    const typed = { subject: "Hi {firstname}", text: "Hi {signal}" };
+
+    expect(templateFieldProblem("subject", typed)).toContain("{firstname}");
+    expect(templateFieldProblem("text", typed)).toContain("{signal}");
+    expect(templateFieldProblem("text", { ...typed, text: "Hi {first_name}" })).toBeNull();
+    expect(templateFieldProblem("subject", { ...typed, subject: "" })).toBeNull();
   });
 });
 

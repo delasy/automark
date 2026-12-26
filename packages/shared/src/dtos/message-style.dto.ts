@@ -8,6 +8,7 @@ const LeadCountSchema = z.int().nonnegative();
 
 const MessageStyleSchema = z.object({
   mode: MessageModeSchema,
+  subject: z.string().nullable(),
   text: z.string().nullable(),
   senderName: z.string().nullable(),
   checkedLeads: LeadCountSchema,

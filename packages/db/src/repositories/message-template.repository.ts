@@ -8,6 +8,8 @@ export type MessageTemplateCreate = Pick<
   "channel" | "instructions" | "productId" | "organizationId" | "text"
 >;
 
+export type FixedTemplate = Pick<MessageTemplate, "fixedSubject"> & { fixedText: string };
+
 interface UpdateIfVersionInput {
   channel: MessageChannel;
   instructions: string;
@@ -90,12 +92,12 @@ export class MessageTemplateRepository {
 
   public async saveFixedText(
     productId: string,
-    fixedText: string,
+    { fixedSubject, fixedText }: FixedTemplate,
     tx: MessageTemplateRepositoryParams = this.prisma,
   ): Promise<boolean> {
     const { count } = await tx.messageTemplate.updateMany({
       where: { productId },
-      data: { fixedText },
+      data: { fixedSubject, fixedText },
     });
 
     return count > 0;

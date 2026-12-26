@@ -99,7 +99,7 @@ export function messagesInUse(
   } = templateMessagesOf(lead, company, template);
   const unsent = written
     .filter(({ channel }) => channel !== lead.sentChannel)
-    .map((message) => ({ ...message, subject: null, templateVersion: null }));
+    .map((message) => ({ ...message, templateVersion: null }));
 
   return {
     bestChannel: written[0]?.channel ?? null,

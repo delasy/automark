@@ -4,7 +4,6 @@ import {
   type LeadStatus,
   LeadStatus as leadStatuses,
   type LeadWithContext,
-  type MessageChannel,
   MessageChannel as messageChannels,
   type Product,
   type RejectionCode,
@@ -21,6 +20,7 @@ import type {
   LeadMessageDto,
   LeadSignalDto,
   LeadSummaryDto,
+  MarkLeadSentBody,
 } from "@huglead/shared/dtos";
 import { HTTPException } from "hono/http-exception";
 import { type OwnTemplate, ownTemplateOf } from "../engine/drafting/own-template.js";
@@ -229,7 +229,7 @@ export class LeadService {
   public async markSent(
     organizationId: string,
     leadId: string,
-    channel: MessageChannel,
+    { channel, text }: MarkLeadSentBody,
   ): Promise<LeadDetailsDto> {
     const lead = await this.find(organizationId, leadId);
 
@@ -237,7 +237,12 @@ export class LeadService {
       return lead;
     }
 
-    await recordOutcome(organizationId, { channel, leadId, outcome: "contacted" });
+    await recordOutcome(organizationId, {
+      channel,
+      leadId,
+      outcome: "contacted",
+      sentText: text,
+    });
     return this.find(organizationId, leadId);
   }
 
