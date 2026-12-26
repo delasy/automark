@@ -33,8 +33,8 @@ export function templateMessagesOf(
 ): TemplateMessages {
   const values = templateValuesOf(lead, company, senderName);
   const missing = new Set<TemplateVariable>();
-  const filled = fillTemplate(template, (variable) => {
-    const value = values[variable];
+  const filled = fillTemplate(template, (variable, fallback) => {
+    const value = values[variable] ?? fallback;
 
     if (value === null) {
       missing.add(variable);
@@ -53,7 +53,9 @@ export function templateMessagesOf(
   }
 
   const disclosure = disclosureFor(
-    fillTemplate(template, () => VALUE_PLACE),
+    fillTemplate(template, (variable, fallback) =>
+      values[variable] === null && fallback !== null ? fallback : VALUE_PLACE,
+    ),
     product,
   );
   const written = inOrder(leadChannels(lead)).map(({ channel, maxLength, sendTo }) => ({

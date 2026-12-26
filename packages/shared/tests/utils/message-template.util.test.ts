@@ -11,6 +11,10 @@ import { SaveMessageStyleBodySchema } from "../../src/validators/index.js";
 
 const variable = fc.constantFrom(...templateVariables);
 const words = fc.string().filter((text) => !/[{}[\]]/.test(text));
+const fallback = words
+  .filter((text) => !text.includes("|"))
+  .map((text) => text.trim())
+  .filter((text) => text !== "");
 const template = fc.array(fc.oneof(words, variable.map(templateToken)), { minLength: 1 });
 
 describe("message templates", () => {
@@ -21,6 +25,19 @@ describe("message templates", () => {
         const tokens = new Set(templateVariables.map(templateToken));
 
         expect(filled).toBe(parts.map((part) => (tokens.has(part) ? value : part)).join(""));
+      }),
+    );
+  });
+
+  it("give the words after | to whoever fills them in, and accept them", () => {
+    fc.assert(
+      fc.property(variable, fallback, words, (name, instead, before) => {
+        const text = `${before}{${name}|${instead}}`;
+
+        expect(fillTemplate(text, (_, given) => given ?? "")).toBe(`${before}${instead}`);
+        expect(fillTemplate(text, (filled) => filled)).toBe(`${before}${name}`);
+        expect(templateVariablesIn(text)).toStrictEqual([name]);
+        expect(templateProblem(text)).toBeNull();
       }),
     );
   });
@@ -51,11 +68,22 @@ describe("message templates", () => {
     ["Hi {{first_name}}", "{{first_name}}"],
     ["Hi {first_name", "{ }"],
     ["Hi there :]", "[ ]"],
+    ["Hi {first_name|}", "{first_name|}"],
+    ["Hi {first_name| }", "{first_name| }"],
+    ["Hi {first_name|there|you}", "{first_name|there|you}"],
+    ["Hi {firstname|there}", "{firstname|there}"],
+    ["Hi [first_name|there]", "[first_name|there]"],
   ])("refuse %s, and show what is wrong", (text, shown) => {
     const parsed = SaveMessageStyleBodySchema.safeParse({ mode: "template", text });
 
     expect(templateProblem(text)).toContain(shown);
     expect(parsed.error?.issues[0]?.message).toBe(templateProblem(text));
+  });
+
+  it("refuse a fallback that is empty once invisible characters are gone", () => {
+    const text = "Hi {first_name|\u200B}";
+
+    expect(SaveMessageStyleBodySchema.safeParse({ mode: "template", text }).success).toBe(false);
   });
 
   it("keep line breaks and drop invisible characters when they are saved", () => {

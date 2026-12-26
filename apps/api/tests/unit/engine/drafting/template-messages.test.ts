@@ -154,6 +154,31 @@ describe("templateMessagesOf", () => {
     });
   });
 
+  it("uses the words after | only for a value that is unknown", () => {
+    const template = ownTemplate("Hi {first_name|there}, how is {company|your team} doing?");
+    const text = "Hi Robin, how is your team doing?";
+
+    expect(textsOf({}, template)).toStrictEqual({ direct: text, reply: text });
+    expect(
+      templateMessagesOf(leadWith({}), undefined, ownTemplate("{company|You}, {company}")),
+    ).toMatchObject({ issue: { missing: ["company"] }, messages: [] });
+  });
+
+  it.each(["Acme", "https://tools.example.com/x"])(
+    "says whose product it is when the words after | are %s, and only where they are used",
+    (words) => {
+      const template = ownTemplate(`How does {company|${words}} handle this?`);
+
+      expect(textsOf({}, template)).toStrictEqual({
+        direct: `How does ${words} handle this?`,
+        reply: `How does ${words} handle this?\n\nDisclosure: Acme is my product.`,
+      });
+      expect(textsOf({ person: { company: "Orbit" } }, template).reply).toBe(
+        "How does Orbit handle this?",
+      );
+    },
+  );
+
   it("writes to each channel that is long enough, private message first", () => {
     const text = `Hi {first_name}! ${"a".repeat(191)}`;
 

@@ -74,6 +74,12 @@ export function TemplateEditor({
         </Text>
       </div>
 
+      {canManage ? (
+        <Text className="text-dense/4.5 text-fg-muted">
+          Write {"{first_name|there}"} to say “there” when the first name is unknown.
+        </Text>
+      ) : null}
+
       {coverage === null ? null : <TemplateCoverageNote coverage={coverage} />}
     </div>
   );
