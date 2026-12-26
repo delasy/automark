@@ -28,8 +28,9 @@ export function useMessageStyleForm(organizationId: string, style: MessageStyleD
   });
   const { control, getValues, handleSubmit } = form;
   const mode = useWatch({ control, name: "mode" });
+  const subject = useWatch({ control, name: "subject" });
   const text = useWatch({ control, name: "text" });
-  const isChanged = isStyleChanged(saved, { mode, text });
+  const isChanged = isStyleChanged(saved, { mode, subject, text });
 
   useUnsavedChanges(isChanged);
 
@@ -39,14 +40,13 @@ export function useMessageStyleForm(organizationId: string, style: MessageStyleD
     const sent = getValues();
 
     try {
-      const { mode: savedMode, text: savedText } = toMessageStyleFormValues(
-        await saveStyle(changes),
-      );
+      const savedNow = toMessageStyleFormValues(await saveStyle(changes));
       fill(
-        refreshedFields(sent, getValues(), {
-          mode: savedMode,
-          text: changes.mode === "template" ? savedText : sent.text,
-        }),
+        refreshedFields(
+          sent,
+          getValues(),
+          changes.mode === "template" ? savedNow : { ...sent, mode: savedNow.mode },
+        ),
       );
       toast.success("Saved");
     } catch (err) {

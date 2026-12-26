@@ -3,15 +3,17 @@
 import { productLimits, type TemplateVariable } from "@huglead/shared/constants";
 import type { MessageStyleDto } from "@huglead/shared/dtos";
 import { templateToken } from "@huglead/shared/utils";
-import { LabeledField, Text, Textarea } from "@huglead/ui";
+import { Input, LabeledField, Text, Textarea } from "@huglead/ui";
 import { useRef } from "react";
 import type { ControllerRenderProps } from "react-hook-form";
 import type { MessageStyleFormValues, TemplateCoverage } from "../../../lib/message-style";
+import { OptionalLabel } from "../../forms/OptionalLabel";
 import { Note } from "../../Note";
 import { InsertVariableMenu } from "./InsertVariableMenu";
 
+const SUBJECT_ID = "message-subject";
 const TEXT_ID = "message-template";
-const { MAX_LENGTH } = productLimits.messageTemplate;
+const { MAX_LENGTH, SUBJECT_MAX_LENGTH } = productLimits.messageTemplate;
 
 interface TemplateEditorProps {
   canManage: boolean;
@@ -19,6 +21,8 @@ interface TemplateEditorProps {
   error: string | undefined;
   field: ControllerRenderProps<MessageStyleFormValues, "text">;
   style: MessageStyleDto;
+  subjectError: string | undefined;
+  subjectField: ControllerRenderProps<MessageStyleFormValues, "subject">;
 }
 
 export function TemplateEditor({
@@ -27,26 +31,57 @@ export function TemplateEditor({
   error,
   field,
   style,
+  subjectError,
+  subjectField,
 }: Readonly<TemplateEditorProps>) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const hasCaret = useRef(false);
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const lastFocused = useRef<"subject" | "text" | null>(null);
 
   const insert = (variable: TemplateVariable) => {
-    const textarea = textareaRef.current;
+    const isSubject = lastFocused.current === "subject";
+    const input = isSubject ? subjectRef.current : textareaRef.current;
 
-    if (textarea !== null) {
-      const { selectionEnd, selectionStart, value } = textarea;
-      const start = hasCaret.current ? selectionStart : value.length;
-      const end = hasCaret.current ? selectionEnd : value.length;
+    if (input !== null) {
+      const { length } = input.value;
+      const hasCaret = lastFocused.current !== null;
+      const start = hasCaret ? (input.selectionStart ?? length) : length;
+      const end = hasCaret ? (input.selectionEnd ?? length) : length;
 
-      textarea.focus();
-      textarea.setRangeText(templateToken(variable), start, end, "end");
-      field.onChange(textarea.value);
+      input.focus();
+      input.setRangeText(templateToken(variable), start, end, "end");
+      (isSubject ? subjectField : field).onChange(input.value);
     }
   };
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      <LabeledField
+        error={subjectError}
+        htmlFor={SUBJECT_ID}
+        label={<OptionalLabel>Email subject</OptionalLabel>}
+      >
+        <Input
+          id={SUBJECT_ID}
+          maxLength={SUBJECT_MAX_LENGTH}
+          name={subjectField.name}
+          onBlur={subjectField.onBlur}
+          onChange={subjectField.onChange}
+          onFocus={() => {
+            lastFocused.current = "subject";
+          }}
+          placeholder="Late payments at {company}"
+          ref={(input) => {
+            subjectRef.current = input;
+            subjectField.ref(input);
+          }}
+          value={subjectField.value}
+        />
+        <Text className="text-dense/4.5 text-fg-muted">
+          If a detail in it is unknown, the email has no subject.
+        </Text>
+      </LabeledField>
+
       <LabeledField error={error} htmlFor={TEXT_ID} label="Your template">
         <Textarea
           id={TEXT_ID}
@@ -55,7 +90,7 @@ export function TemplateEditor({
           onBlur={field.onBlur}
           onChange={field.onChange}
           onFocus={() => {
-            hasCaret.current = true;
+            lastFocused.current = "text";
           }}
           placeholder="Hey, saw your post about this. How are you handling it today?"
           ref={(textarea) => {

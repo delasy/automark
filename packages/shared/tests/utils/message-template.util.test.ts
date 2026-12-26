@@ -91,9 +91,23 @@ describe("message templates", () => {
 
     expect(SaveMessageStyleBodySchema.parse({ mode: "template", text })).toStrictEqual({
       mode: "template",
+      subject: null,
       text: "Hi {first_name},\n\nworth a look?",
     });
   });
+
+  it.each(["", " \u200B ", "Two\nlines", "Hi {signal}", "a".repeat(101)])(
+    "refuse the email subject %j",
+    (subject) => {
+      const parsed = SaveMessageStyleBodySchema.safeParse({
+        mode: "template",
+        subject,
+        text: "Hi",
+      });
+
+      expect(parsed.error?.issues.map(({ path }) => path)).toStrictEqual([["subject"]]);
+    },
+  );
 
   it.each(["", " \u200B ", "a".repeat(1001)])("are 1 to 1000 visible characters long", (text) => {
     expect(SaveMessageStyleBodySchema.safeParse({ mode: "template", text }).success).toBe(false);

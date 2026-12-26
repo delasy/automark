@@ -1,5 +1,6 @@
 import {
   type Company,
+  type FixedTemplate,
   isOnboarding,
   MessageMode,
   type Product,
@@ -15,6 +16,7 @@ import { draftingConstants } from "../engine/drafting/constants.js";
 import { owesMessage, queueOwedMessages } from "../engine/drafting/owed-messages.js";
 import {
   type OwnTemplate,
+  savedTemplateSubject,
   savedTemplateText,
   senderNameOf,
   usesOwnTemplate,
@@ -126,6 +128,7 @@ export class MessageStyleService {
 
     return {
       mode: usesOwnTemplate(product, templates) ? MessageMode.template : MessageMode.ai,
+      subject: savedTemplateSubject(templates),
       text: savedTemplateText(templates),
       senderName: plainValue(senderName),
       checkedLeads: leads.length,
@@ -137,7 +140,7 @@ export class MessageStyleService {
 
   public async preview(
     organizationId: string,
-    { leadId, text }: PreviewMessageTemplateBody,
+    { leadId, subject, text }: PreviewMessageTemplateBody,
   ): Promise<MessagePreviewDto> {
     const product = await productOf(organizationId);
     const [leads, senderName] = await Promise.all([
@@ -145,7 +148,7 @@ export class MessageStyleService {
       senderNameOf(organizationId),
     ]);
     const companies = await companiesOf(leads);
-    const template: OwnTemplate = { product, senderName, text };
+    const template: OwnTemplate = { product, senderName, subject, text };
     const written = leads.map((lead): WrittenLead => {
       const company = companies.get(lead.id);
       const { issue, messages } = templateMessagesOf(lead, company, template);
@@ -182,7 +185,7 @@ export class MessageStyleService {
     }
 
     if (style.mode === MessageMode.template) {
-      await this.saveTemplate(product, style.text);
+      await this.saveTemplate(product, { fixedSubject: style.subject, fixedText: style.text });
     }
 
     const isSwitched = await repositories.product.saveMessageMode(product.id, style.mode);
@@ -194,10 +197,10 @@ export class MessageStyleService {
     return this.find(organizationId);
   }
 
-  private async saveTemplate(product: Product, text: string): Promise<void> {
-    if (!(await repositories.messageTemplate.saveFixedText(product.id, text))) {
+  private async saveTemplate(product: Product, template: FixedTemplate): Promise<void> {
+    if (!(await repositories.messageTemplate.saveFixedText(product.id, template))) {
       await createTemplates(product);
-      await repositories.messageTemplate.saveFixedText(product.id, text);
+      await repositories.messageTemplate.saveFixedText(product.id, template);
     }
   }
 }

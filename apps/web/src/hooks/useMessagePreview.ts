@@ -12,6 +12,7 @@ interface MessagePreviewOptions {
   isEnabled: boolean;
   leadId: string | null;
   organizationId: string;
+  subject: string | null;
   text: string;
 }
 
@@ -19,18 +20,19 @@ export function useMessagePreview({
   isEnabled,
   leadId,
   organizationId,
+  subject,
   text,
 }: MessagePreviewOptions) {
   const apiClient = useApiClient();
 
   return useQuery<MessagePreviewDto>({
     enabled: isEnabled,
-    queryKey: queryKeys.messagePreview(organizationId, text, leadId),
+    queryKey: queryKeys.messagePreview(organizationId, subject, text, leadId),
     queryFn: async () => {
       const body = await unwrapJson(
         () =>
           apiClient.api.organizations[":organizationId"].messages.preview.$post({
-            json: { leadId, text },
+            json: { leadId, subject, text },
             param: { organizationId },
           }),
         "Failed to load the preview",

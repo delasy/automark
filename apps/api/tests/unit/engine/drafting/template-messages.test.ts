@@ -59,6 +59,7 @@ function ownTemplate(text: string, template: Partial<OwnTemplate> = {}): OwnTemp
   return {
     product: { name: "Acme", url: "https://acme.example" },
     senderName: "Sam Founder",
+    subject: null,
     text,
     ...template,
   };
@@ -164,6 +165,30 @@ describe("templateMessagesOf", () => {
     ).toMatchObject({ issue: { missing: ["company"] }, messages: [] });
   });
 
+  it("gives the subject to the email only, and none when a value in it is unknown", () => {
+    const person = { email: "robin@orbit.example", name: "Robin Vale" };
+    const subjectsFor = (subject: string) => {
+      const template = ownTemplate("How do you handle this?", { subject });
+      const { issue, messages } = templateMessagesOf(leadWith({ person }), undefined, template);
+
+      return { issue, subjects: messages.map(({ channel, subject: shown }) => [channel, shown]) };
+    };
+    const withEmail = (subject: string | null) => ({
+      issue: null,
+      subjects: [
+        ["direct", null],
+        ["reply", null],
+        ["email", subject],
+      ],
+    });
+
+    expect(subjectsFor("A question, {first_name}")).toStrictEqual(withEmail("A question, Robin"));
+    expect(subjectsFor("Invoices at {company}")).toStrictEqual(withEmail(null));
+    expect(subjectsFor("Invoices at {company|your team}")).toStrictEqual(
+      withEmail("Invoices at your team"),
+    );
+  });
+
   it.each(["Acme", "https://tools.example.com/x"])(
     "says whose product it is when the words after | are %s, and only where they are used",
     (words) => {
@@ -192,10 +217,16 @@ describe("templateMessagesOf", () => {
       isDisclosureAdded: false,
       issue: { missing: [], tooLong: [{ channel: "direct", length: 201, maxLength: 200 }] },
       messages: [
-        { channel: "reply", sendTo: POST, text: text.replace("{first_name}", "Robin") },
+        {
+          channel: "reply",
+          sendTo: POST,
+          subject: null,
+          text: text.replace("{first_name}", "Robin"),
+        },
         {
           channel: "email",
           sendTo: "robin@orbit.example",
+          subject: null,
           text: text.replace("{first_name}", "Robin"),
         },
       ],
