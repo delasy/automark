@@ -1,0 +1,41 @@
+apps/api/src/engine/tools/record-outcomes.tool.ts
+  s_a32929a7168387::t_bf7c6794f5b8e3 2,9
+apps/api/src/routes/organization-leads-mark-sent.route.ts
+  s_a32929a7168387::t_ec6d5f85dba1d1 44,48
+apps/api/src/services/lead.service.ts
+  s_a32929a7168387::t_c56ce7bf243a69 23,232,240-245
+apps/api/tests/integration/organization-leads.test.ts
+  s_a32929a7168387::t_927f61efd063a4 12-18,53,106-109,111-117,156,595-653
+apps/web/src/components/leads/LeadMessage.tsx
+  s_a32929a7168387::t_36ba674791b079 9,11,78,82
+apps/web/src/components/leads/LeadMessages.tsx
+  s_a32929a7168387::t_4662725098cbe4 13,15,62-65
+apps/web/src/components/leads/MarkSentButton.tsx
+  s_a32929a7168387::t_61d64dc3bb6545 1-30
+apps/web/src/components/leads/UndoSentRow.tsx
+  s_a32929a7168387::t_348a068dd80161 1-26
+apps/web/src/hooks/useChangeLead.ts
+  s_a32929a7168387::t_521650917f9b94 4,19,39
+packages/shared/src/constants/product.constant.ts
+  s_a32929a7168387::t_b9dd93414b342f 56
+packages/shared/src/dtos/index.ts
+  s_a32929a7168387::t_17a6834e1d0ed9 63
+packages/shared/src/dtos/lead.dto.ts
+  s_a32929a7168387::t_44cf58e4c06e48 9,11,192-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d843d959afed8e37bc1d6be571177dd459f0fe1",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
