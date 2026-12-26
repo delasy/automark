@@ -1,6 +1,6 @@
 import type { SignalKind, SignalQuery } from "@huglead/db";
 import * as z from "zod";
-import { collectUsage } from "../usage.js";
+import { usageRecorder } from "../usage.js";
 import { contextDevClient } from "../vendors/context-dev.js";
 import type { PollResult, SignalSourceModule } from "./adapter.js";
 import { contextDevPhrase } from "./context-dev-phrase.js";
@@ -9,6 +9,12 @@ import { collectRun, startMonitor, stopMonitor } from "./web-monitor.js";
 import { EXCLUDED_DOMAINS, toSignal, VendorDateSchema } from "./web-page.js";
 
 const OPERATION = "web_search";
+const ALREADY_RECORDED = {
+  provider: "context_dev",
+  operation: OPERATION,
+  units: 0,
+  costMicros: 0,
+} as const;
 const MAX_RESULTS = 20;
 const NEWS_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>(["funding", "launch"]);
 
@@ -31,10 +37,12 @@ function searchIndex(kind: SignalKind, since: Date) {
     : { id: "web", date, excludeDomains: EXCLUDED_DOMAINS };
 }
 
-async function poll({ cursor, kind, spec }: SignalQuery, since: Date): Promise<PollResult> {
+async function poll(
+  { cursor, id: queryId, kind, spec }: SignalQuery,
+  since: Date,
+): Promise<PollResult> {
   const { phrase, unquoted } = contextDevPhrase(spec, OPERATION);
-  const usage = collectUsage("context_dev", OPERATION);
-  const { results } = await contextDevClient(usage.record).request({
+  const { results } = await contextDevClient(usageRecorder({ queryId })).request({
     operation: OPERATION,
     method: "POST",
     path: "/search",
@@ -51,7 +59,7 @@ async function poll({ cursor, kind, spec }: SignalQuery, since: Date): Promise<P
       )
       .filter((signal) => signal !== null),
     cursor,
-    usage: usage.total(),
+    usage: ALREADY_RECORDED,
   };
 }
 
