@@ -5,6 +5,7 @@ import { Input, LabeledField } from "@huglead/ui";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "../../hooks/useUnsavedChanges";
+import { useIsUpdatingOrganization } from "../../hooks/useUpdateOrganization";
 import { useUpdateProduct } from "../../hooks/useUpdateProduct";
 import { getErrorMessage } from "../../lib/api-response";
 import { onboardingRefusalOf, websiteIssueHelp } from "../../lib/website-issue";
@@ -23,6 +24,7 @@ export function OrganizationWebsiteForm({
   website: savedWebsite,
 }: Readonly<OrganizationWebsiteFormProps>) {
   const updateProduct = useUpdateProduct();
+  const isLocked = useIsUpdatingOrganization() || updateProduct.isPending;
   const [typed, setTyped] = useState<string | null>(null);
   const text = typed ?? savedWebsite;
   const website = text.trim();
@@ -66,7 +68,7 @@ export function OrganizationWebsiteForm({
           maxLength={productLimits.website.MAX_LENGTH}
           onChange={(event) => handleChange(event.target.value)}
           placeholder="yourcompany.com"
-          readOnly={updateProduct.isPending}
+          readOnly={isLocked}
           spellCheck={false}
           type="text"
           value={text}
@@ -74,7 +76,7 @@ export function OrganizationWebsiteForm({
       </LabeledField>
 
       <FormSubmitRow
-        disabled={updateProduct.isPending || !isChanged}
+        disabled={isLocked || !isChanged}
         invalid={false}
         label="Save"
         pendingLabel="Saving…"
