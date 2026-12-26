@@ -1,0 +1,37 @@
+apps/api/src/engine/grading/free-filters.ts
+  s_91ca1b21a2b587::t_e94119e1d8a7cf 2,107
+apps/api/src/engine/person.ts
+  s_91ca1b21a2b587::t_a19898c8a30b32 2,51
+apps/api/src/engine/sources/web-page.ts
+  s_91ca1b21a2b587::t_81470f0f4b714b 2,19
+apps/api/src/engine/targeting/mismatch.ts
+  s_91ca1b21a2b587::t_f596c114917f67 2,96
+apps/web/src/lib/competitors.ts
+  s_91ca1b21a2b587::t_5c9f8982a96319 3-8,110
+packages/shared/src/utils/host-name.util.ts
+  s_91ca1b21a2b587::t_58a49bfbc6c42b 4-7
+packages/shared/src/utils/index.ts
+  s_91ca1b21a2b587::t_d5b2957626531c 26
+packages/shared/src/utils/link-rel.util.ts
+  s_91ca1b21a2b587::t_12f4c987ee6b7b 2
+packages/shared/src/utils/own-account.util.ts
+  s_91ca1b21a2b587::t_08831824cb1314 4,49-53,69
+packages/shared/tests/utils/host-name.util.test.ts
+  s_91ca1b21a2b587::t_4eec90ff6e82c9 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "772c718f1a2a895760bc8d3e639c1ba2cd9ed0de",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
