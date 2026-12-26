@@ -1,0 +1,21 @@
+.claude/skills/release-feature/SKILL.md
+  s_a32929a7168387::t_caa26de4624dc4 20
+scripts/pr.sh
+  s_a32929a7168387::t_4eff082f82b152 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0be606e5e2ee5afdbcdf5de6cf3046cba991a3f5",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
