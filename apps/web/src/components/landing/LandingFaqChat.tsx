@@ -169,8 +169,7 @@ export function LandingFaqChat({ hint, opening, waiting }: Readonly<LandingFaqCh
           <ul
             className={cn(
               "flex flex-wrap gap-2.5 max-sm:flex-col max-sm:items-end sm:gap-3",
-              "landing-panel:flex-nowrap",
-              askedIds.length === 0 ? "landing-panel:justify-between" : "landing-panel:gap-x-8.5",
+              "landing-panel:flex-nowrap landing-panel:gap-x-8.5",
             )}
           >
             {unasked.map(({ id, question }) => (

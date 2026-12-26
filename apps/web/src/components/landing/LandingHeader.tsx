@@ -20,7 +20,6 @@ const BAR_AFTER_PX = 80;
 const PHONE_HEADER_QUERY = "(width < 64rem)";
 
 const TOP_PART = "top";
-const BAR_PART = "bar";
 const PHONE_BAR_PART = "phone-bar";
 
 const linkFocusClassName = cn(
@@ -40,12 +39,8 @@ const topPartClassName = cn(
   "group-data-bar/header:invisible group-data-bar/header:opacity-0",
 );
 
-const barFadeClassName = cn(
-  "[transition:opacity_300ms_var(--ease-quick)_var(--move-delay),visibility_300ms_linear_var(--move-delay)]",
-);
-
 const phoneBarPartClassName = cn(
-  barFadeClassName,
+  "[transition:opacity_300ms_var(--ease-quick)_var(--move-delay),visibility_300ms_linear_var(--move-delay)]",
   "max-lg:invisible max-lg:opacity-0",
   "max-lg:group-data-bar/header:visible max-lg:group-data-bar/header:opacity-100",
 );
@@ -60,13 +55,14 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
   const homeRef = useRef<HTMLAnchorElement>(null);
 
   useLayoutEffect(() => {
+    const leavingPart = isBar ? TOP_PART : PHONE_BAR_PART;
     const focused = document.activeElement;
-    const part = focused?.closest<HTMLElement>("[data-header-part]")?.dataset.headerPart;
-    const isLeaving = isBar
-      ? part === TOP_PART
-      : part === BAR_PART || (part === PHONE_BAR_PART && isPhoneHeader());
 
-    if (navRef.current?.contains(focused) === true && isLeaving) {
+    if (
+      navRef.current?.contains(focused) === true &&
+      focused?.closest(`[data-header-part=${leavingPart}]`) &&
+      (isBar || isPhoneHeader())
+    ) {
       homeRef.current?.focus({ preventScroll: true });
     }
   }, [isBar]);
@@ -77,8 +73,8 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
         aria-label="Primary"
         className={cn(
           "group/header pointer-events-auto mx-auto flex items-center",
-          "mt-3 h-14 w-[min(370px,100%-20px)] pl-5 max-[22.5rem]:pl-3.5 sm:mt-4 sm:w-104.5",
-          "[--bar-side:max(10px,50cqw-185px)] sm:[--bar-side:calc(50cqw_-_--spacing(52.25))]",
+          "mt-3 h-14 w-[min(350px,100%-20px)] pl-5 max-[22.5rem]:pl-3.5 sm:mt-4 sm:w-104.5",
+          "[--bar-side:max(10px,50cqw-175px)] sm:[--bar-side:calc(50cqw_-_--spacing(52.25))]",
           "[--top-side:0px] lg:[--top-side:--spacing(10)]",
           "xl:[--top-side:calc(50cqw_-_--spacing(150))]",
           "[--slide:calc(var(--bar-side)-var(--top-side))]",
@@ -139,20 +135,7 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
           ))}
         </ul>
 
-        <Link
-          className={cn(
-            textLinkClassName,
-            barFadeClassName,
-            "invisible relative mr-3.5 ml-auto opacity-0 sm:mr-6",
-            "group-data-bar/header:visible group-data-bar/header:opacity-100",
-          )}
-          data-header-part={BAR_PART}
-          href={routes.pricing}
-        >
-          {LANDING_COPY.pricingLabel}
-        </Link>
-
-        <div className="flex items-center lg:relative">
+        <div className="ml-auto flex items-center lg:relative">
           <div
             className={cn(
               topPartClassName,
@@ -167,14 +150,14 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
           <div
             className={cn(
               phoneBarPartClassName,
-              "flex items-center gap-3.5 max-[24rem]:gap-0 sm:gap-6",
+              "flex items-center gap-4.5 max-[22.5rem]:gap-3 sm:gap-6",
             )}
             data-header-part={PHONE_BAR_PART}
           >
             <span
               className={cn(
                 travelClassName,
-                "relative flex transition-[translate] max-[24rem]:hidden",
+                "relative flex transition-[translate]",
                 "translate-x-(--slide) -translate-y-(--rise)",
                 "lg:translate-x-[calc(var(--slide)_+_--spacing(6.25))]",
                 "group-data-bar/header:translate-none",

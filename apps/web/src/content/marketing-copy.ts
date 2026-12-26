@@ -20,10 +20,8 @@ export const LOGIN_CTA_LABEL = "Log in";
 export const LANDING_COPY = {
   connectLabel: "Connect Huglead",
   loginLabel: "Sign in",
-  pricingLabel: "Pricing",
   poweredByLabel: "Powered by",
   poweredByName: "Context.dev",
-  findLeadsLabel: "Find my first leads",
   signupLabel: "Get started",
 } as const;
 
@@ -33,10 +31,8 @@ export type LandingPortrait = "bakery" | "greg" | "megan" | "rachel";
 
 export const LANDING_HERO = {
   description:
-    "Stop guessing from contact lists. Huglead reads Reddit, X, LinkedIn and the news every day, and brings you a reason to write and a message to send. For founders who do their own sales.",
+    "Huglead reads Reddit, X, LinkedIn and the news every day, and brings you a reason to write and a message to send. For founders who do their own sales.",
 } as const;
-
-export const LANDING_FREE_LEADS_NOTE = `See up to five real leads free, no card. Written messages come with the ${PLAN_PRICE} plan.`;
 
 export const LANDING_WHY_NOW_LABEL = "Why now";
 
@@ -55,18 +51,18 @@ export interface LandingValueCopy {
 }
 
 export const LANDING_FIRST_LEADS = {
-  first: "See who is asking",
-  second: "before you pay",
+  first: "Start with your website,",
+  second: "see who to write to",
   detail:
-    "Sign up and tell Huglead your website. It works out who buys from you and spends a few minutes looking. You see up to five real people and the reason each one is there.",
+    "Huglead works out who buys from you and looks for them every day. You see each person and why now is a good time to write.",
   after:
-    "Subscribe if you like what you see. Each lead then gets a written message, and new ones show up in the app and in your AI assistant.",
+    "Each lead comes with a written message. New ones show up in the app and in your AI assistant.",
   pictureLabel:
-    "Example: Huglead reads yourwebsite.com, works out that small delivery teams buy from it, and lists three first leads",
+    "Example: Huglead reads yourwebsite.com, works out that small delivery teams buy from it, and lists three leads",
   website: { label: "Your website", text: FIRST_PROMPT_WEBSITE },
   buyers: { label: "Who buys from you", text: "Small delivery teams" },
   jobTitles: { label: "Job titles", titles: ["Operations manager", "Owner", "Dispatcher"] },
-  leadsLabel: "Your first leads",
+  leadsLabel: "Your leads",
 } as const;
 
 export interface LandingFirstLead {
@@ -252,7 +248,7 @@ interface LandingFaqCopy {
 }
 
 export type LandingFaqId =
-  "assistants" | "cost" | "difference" | "license" | "messages" | "preview" | "sources";
+  "assistants" | "cost" | "difference" | "license" | "messages" | "sources";
 
 export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
   difference: {
@@ -269,11 +265,6 @@ export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
     question: "Does Huglead send messages for me?",
     answer:
       "You press send. Huglead writes the message and links to the person. An assistant that can use your browser can also send it when you ask.",
-  },
-  preview: {
-    question: "Can I see leads before I pay?",
-    answer:
-      "Yes. You get one free search of Reddit, X and LinkedIn, with up to five leads and no card. It can come back empty, and on busy days it may be unavailable. Messages are written once you subscribe.",
   },
   assistants: {
     question: "Which assistants can I use?",

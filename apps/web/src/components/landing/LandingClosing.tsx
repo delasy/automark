@@ -1,9 +1,5 @@
-import { cn, Heading, Text } from "@huglead/ui";
-import {
-  LANDING_CLOSING,
-  LANDING_COPY,
-  LANDING_FREE_LEADS_NOTE,
-} from "../../content/marketing-copy";
+import { cn, Heading } from "@huglead/ui";
+import { LANDING_CLOSING } from "../../content/marketing-copy";
 import { ConnectMenu } from "./ConnectMenu";
 import { HOUSE_PHOTO } from "./landing-photos";
 import { LandingPhoto } from "./LandingPhoto";
@@ -83,21 +79,9 @@ export function LandingClosing() {
         <span className="block">{LANDING_CLOSING.first}</span>{" "}
         <span className="block">{LANDING_CLOSING.second}</span>
       </Heading>
-      <Text
-        className={cn(
-          "mt-4 text-lead/6.25 tracking-landing-copy text-balance text-landing-fg-night",
-          "sm:mt-5 sm:text-lg/6.75",
-        )}
-      >
-        {LANDING_FREE_LEADS_NOTE}
-      </Text>
 
       <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row">
-        <LandingSignupButton
-          label={LANDING_COPY.findLeadsLabel}
-          location="landing_closing"
-          variant="marketing-night"
-        />
+        <LandingSignupButton location="landing_closing" variant="marketing-night" />
         <ConnectMenu surface="night" />
       </div>
     </section>

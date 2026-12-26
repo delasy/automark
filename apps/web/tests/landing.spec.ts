@@ -30,13 +30,13 @@ test.describe("landing page", () => {
       "href",
       "https://context.dev",
     );
-    for (const [region, button] of [
-      ["See who is asking before you pay", "Find my first leads"],
-      ["One plan, no limit on leads", "Get started"],
-      ["See who is asking for what you sell", "Find my first leads"],
-    ] as const) {
-      const section = main.getByRole("region", { name: region });
-      await expect(section.getByRole("link", { name: button })).toHaveAttribute(
+    for (const name of [
+      "Start with your website, see who to write to",
+      "One plan, no limit on leads",
+      "See who is asking for what you sell",
+    ]) {
+      const section = main.getByRole("region", { name });
+      await expect(section.getByRole("link", { name: "Get started" })).toHaveAttribute(
         "href",
         routes.signup,
       );
@@ -62,21 +62,21 @@ test.describe("landing page", () => {
 
     const faq = page.getByRole("region", { name: "Questions to ask before you sign up" });
     const chat = faq.getByRole("list").first();
-    const preview = faq.getByRole("button", { name: "Can I see leads before I pay?" });
     const assistants = faq.getByRole("button", { name: "Which assistants can I use?" });
+    const cost = faq.getByRole("button", { name: "What does it cost?" });
     await expect(chat.getByRole("heading")).toHaveCount(3);
-    await expectHydrated(preview, "the first question to ask");
+    await expectHydrated(assistants, "the first question to ask");
 
-    await preview.click();
+    await assistants.click();
     await expect(chat.getByRole("heading")).toHaveCount(4);
-    await expect(chat.getByRole("heading").last()).toHaveText("Can I see leads before I pay?");
-    await expect(chat.getByText("You get one free search")).toBeVisible();
-    await expect(preview).toHaveCount(0);
-    await expect(assistants).toBeFocused();
+    await expect(chat.getByRole("heading").last()).toHaveText("Which assistants can I use?");
+    await expect(chat.getByText("Claude, ChatGPT, the Gemini app")).toBeVisible();
+    await expect(assistants).toHaveCount(0);
+    await expect(cost).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await expect(chat.getByRole("heading").last()).toHaveText("Which assistants can I use?");
-    await expect(faq.getByRole("button", { name: "What does it cost?" })).toBeFocused();
+    await expect(chat.getByRole("heading").last()).toHaveText("What does it cost?");
+    await expect(faq.getByRole("button", { name: "Is Huglead open source?" })).toBeFocused();
   });
 
   test("gives every element its own id, so each logo finds its own mask", async ({ page }) => {
@@ -146,36 +146,29 @@ test.describe("landing page", () => {
     );
   });
 
-  test("the header keeps only the home, pricing and auth links once the page scrolls", async ({
-    page,
-  }) => {
+  test("the header keeps only the home and auth links once the page scrolls", async ({ page }) => {
     await page.goto(routes.home);
 
     const header = page.getByRole("navigation", { name: "Primary" });
     const pricing = header.getByRole("link", { name: "Pricing" });
-    const connect = header.getByRole("link", { name: "Connect" });
     const stars = header.getByRole("link", { name: "Star Huglead on GitHub" });
-    await expect(connect).toBeVisible();
-    await expectHydrated(connect, "the header");
-    await connect.focus();
+    await expect(pricing).toBeVisible();
+    await expectHydrated(pricing, "the header");
+    await pricing.focus();
 
     await test.step("scroll down", async () => {
       await page.mouse.wheel(0, 600);
-      await expect(connect).toHaveCount(0);
+      await expect(pricing).toHaveCount(0);
       await expect(stars).toHaveCount(0);
       await expect(header.getByRole("link", { name: "Huglead home" })).toBeFocused();
-      await expect(pricing).toHaveCount(1);
-      await expect(pricing).toBeVisible();
       await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
       await expect(header.getByRole("link", { name: "Get started" })).toBeVisible();
     });
 
     await test.step("scroll back to the top", async () => {
-      await pricing.focus();
       await page.mouse.wheel(0, -600);
-      await expect(connect).toBeVisible();
+      await expect(pricing).toBeVisible();
       await expect(stars).toBeVisible();
-      await expect(header.getByRole("link", { name: "Huglead home" })).toBeFocused();
     });
   });
 
@@ -203,7 +196,7 @@ test.describe("landing page", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("main").getByText("five real leads free").first().click();
+    await page.getByRole("main").click({ position: { x: 195, y: 700 } });
     await expect(pricing).toHaveCount(0);
     await expect(menuButton).toBeFocused();
 
@@ -319,7 +312,7 @@ test.describe("landing page", () => {
   test("sends the hero call to action to the signup page", async ({ page }) => {
     await page.goto(routes.home);
 
-    await page.getByRole("main").getByRole("link", { name: "Find my first leads" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Get started" }).first().click();
 
     await expect(page).toHaveURL(routes.signup);
   });
@@ -347,7 +340,7 @@ test.describe("landing page without JavaScript", () => {
 
     const faq = page.getByRole("region", { name: "Questions to ask before you sign up" });
     const answered = faq.getByRole("listitem").filter({ has: page.getByRole("heading") });
-    await expect(answered).toHaveCount(7);
+    await expect(answered).toHaveCount(6);
     for (const entry of await answered.all()) {
       await expect(entry.getByRole("paragraph")).toBeVisible();
     }

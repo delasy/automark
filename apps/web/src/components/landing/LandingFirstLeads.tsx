@@ -1,6 +1,5 @@
 import { Chip, cn, Text } from "@huglead/ui";
 import {
-  LANDING_COPY,
   LANDING_FIRST_LEADS,
   LANDING_FIRST_LEADS_FOUND,
   type LandingFirstLead,
@@ -82,11 +81,7 @@ export function LandingFirstLeads() {
         >
           {LANDING_FIRST_LEADS.detail}
         </Text>
-        <LandingSignupButton
-          className="mt-6 w-full sm:mt-7 sm:w-auto"
-          label={LANDING_COPY.findLeadsLabel}
-          location="landing_setup"
-        />
+        <LandingSignupButton className="mt-6 w-full sm:mt-7 sm:w-auto" location="landing_setup" />
 
         <div
           className={cn(
