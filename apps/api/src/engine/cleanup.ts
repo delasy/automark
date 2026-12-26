@@ -6,15 +6,21 @@ const {
   cleanupBatchesPerRun,
   cleanupBatchSize,
   lowGradeRetentionMs,
+  personRefreshMs,
   removalSweepMs,
   removalSweepPageSize,
 } = engineConstants;
 
 export async function deleteOldSignals(now: Date = new Date()): Promise<void> {
-  const before = new Date(now.getTime() - lowGradeRetentionMs);
+  const findingsBefore = new Date(now.getTime() - lowGradeRetentionMs);
+  const peopleBefore = new Date(now.getTime() - personRefreshMs);
   let batchesLeft = cleanupBatchesPerRun;
 
-  for (const repository of [repositories.signal, repositories.signalGrade]) {
+  for (const [repository, before] of [
+    [repositories.signal, findingsBefore],
+    [repositories.signalGrade, findingsBefore],
+    [repositories.person, peopleBefore],
+  ] as const) {
     let deleted: number = cleanupBatchSize;
 
     while (deleted === cleanupBatchSize && batchesLeft > 0) {

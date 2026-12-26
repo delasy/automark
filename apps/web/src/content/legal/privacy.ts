@@ -55,7 +55,7 @@ We delete the data. We keep only a one-way fingerprint of each profile address w
 ## How long we keep data
 
 - **Findings that led nowhere** are deleted after 30 days.
-- **Profile details** older than 90 days are refreshed before use.
+- **Profile details** older than 90 days are refreshed before use. Profile details of people who are no longer a lead are deleted after 90 days.
 - **Leads and other customer data** are kept while the customer's account exists, and then as the law requires.
 - **What limits free use:** what you can do before you pay is limited, so that nobody can use it without end. For that we keep a one-way fingerprint of your email address for up to a year, also after your account is deleted. We also keep the website you asked us to read for up to 30 days, and your IP address for up to a day.
 
