@@ -1,0 +1,29 @@
+apps/api/src/engine/sources/reddit.ts
+  s_91ca1b21a2b587::t_4e710853189e59 7,15-20,100,104,131,133,145,147,156
+apps/api/src/engine/sources/web.ts
+  s_91ca1b21a2b587::t_f0a2cd6e2bed46 3,12-17,40-43,45,62
+apps/api/tests/integration/engine-reddit.test.ts
+  s_91ca1b21a2b587::t_3cd4406b36e561 1,48-57,115-116,123-146
+apps/api/tests/integration/engine-web.test.ts
+  s_91ca1b21a2b587::t_bb1b65e53d8185 126-139
+apps/api/tests/unit/engine/sources/reddit.test.ts
+  s_91ca1b21a2b587::t_6c3d9db7eb8d7a 23,41,76,85,94
+apps/api/tests/unit/engine/sources/web.test.ts
+  s_91ca1b21a2b587::t_15e3405237e475 28,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "99aebf0cd6f2814231d4308137e8c94d631330e8",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
