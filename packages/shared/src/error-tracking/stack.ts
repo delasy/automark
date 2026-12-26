@@ -16,7 +16,7 @@ const MAX_STACK_LINES = 60;
 
 const ANONYMOUS_FUNCTION = "?";
 
-const V8_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/;
+const V8_FRAME = /^\s*at (?:(.+?) \(|async )?(.+?):(\d+):(\d+)\)?\s*$/;
 
 const GECKO_FRAME = /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/;
 

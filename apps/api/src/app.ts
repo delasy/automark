@@ -30,6 +30,8 @@ import {
   avatarConfirmRoute,
   avatarDeleteRoute,
   avatarPresignRoute,
+  healthHandler,
+  healthRoute,
   invitesAcceptHandler,
   invitesAcceptRoute,
   invitesPreviewHandler,
@@ -261,6 +263,7 @@ const organizationBillingDeps = { organizationBillingService };
 const organizationPlanDeps = { organizationPlanService, organizationPlanBillingService };
 
 export const app = baseApp
+  .openapi(healthRoute, healthHandler)
   .openapi(readyRoute, readyHandler)
   .openapi(loginMethodRoute, makeLoginMethodHandler(accountDeps))
   .openapi(accountPasswordSetRoute, makeAccountPasswordSetHandler(accountDeps))
