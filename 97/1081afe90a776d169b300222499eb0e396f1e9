@@ -1,0 +1,25 @@
+apps/api/src/engine/tools/set-product.tool.ts
+  s_a32929a7168387::t_21318e35cf047f 1,67-74,97
+apps/api/src/services/product.service.ts
+  s_a32929a7168387::t_33c1c3f0126397 99-101
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_a32929a7168387::t_39f3052d668218 862-886
+apps/api/tests/integration/organization-product.test.ts
+  s_a32929a7168387::t_e6f7053256ab1a 1055-1073
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "971081afe90a776d169b300222499eb0e396f1e9",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
