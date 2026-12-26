@@ -18,6 +18,8 @@ interface CreateLeadsInput {
   signalIds: readonly string[];
 }
 
+type MakeLeadsInput = Pick<CreateLeadsInput, "now" | "productId">;
+
 interface GradedLead {
   grade: ScoredGradeWithSignal;
   isNew: boolean;
@@ -66,53 +68,44 @@ async function upsertLead(grade: ScoredGradeWithSignal, now: Date): Promise<Grad
   return graded;
 }
 
-async function upsertLeads(
-  grades: readonly ScoredGradeWithSignal[],
-  { now, productId }: Pick<CreateLeadsInput, "now" | "productId">,
-): Promise<GradedLead[]> {
-  const hasPosts = grades.some(({ signal }) => postKeyOf(signal) !== null);
-  const upsertAll = async () => {
-    const upserted: GradedLead[] = [];
-    const posted = hasPosts ? await leadsByPost(productId, now) : new Map<string, LeadText>();
-
-    for (const grade of grades.toSorted(oldestFirst)) {
-      const { signal } = grade;
-      const key = postKeyOf(signal);
-      const known = key === null ? undefined : posted.get(key);
-      const isCopy = known !== undefined && known.personKey !== personKey(signal);
-      const graded = isCopy
-        ? { grade, isNew: false, leadId: known.leadId }
-        : await upsertLead(grade, now);
-
-      if (key !== null && !isCopy) {
-        const { kind, source, text } = signal;
-        const { leadId } = graded;
-        posted.set(key, { kind, leadId, personKey: personKey(signal), source, text });
-      }
-
-      upserted.push(graded);
-    }
-
-    return upserted;
-  };
-
-  return hasPosts ? inTurnOf(productId, upsertAll) : upsertAll();
+function hasPost(grades: readonly ScoredGradeWithSignal[]): boolean {
+  return grades.some(({ signal }) => postKeyOf(signal) !== null);
 }
 
-export async function createLeads({ now, productId, signalIds }: CreateLeadsInput): Promise<void> {
-  const grades = await repositories.signalGrade.listUnlinked({
-    minScore: engineConstants.leadScoreThreshold,
-    productId,
-    signalIds,
-  });
-  const signals = grades.map(({ signal }) => signal);
-  const removedBefore = await removedAuthorsOf(signals);
-  const [upserted] = await Promise.allSettled([
-    upsertLeads(
-      grades.filter((grade) => !isBy(grade, removedBefore)),
-      { now, productId },
-    ),
-  ]);
+async function upsertLeads(
+  grades: readonly ScoredGradeWithSignal[],
+  { now, productId }: MakeLeadsInput,
+): Promise<GradedLead[]> {
+  const upserted: GradedLead[] = [];
+  const posted = hasPost(grades) ? await leadsByPost(productId, now) : new Map<string, LeadText>();
+
+  for (const grade of grades.toSorted(oldestFirst)) {
+    const { signal } = grade;
+    const key = postKeyOf(signal);
+    const known = key === null ? undefined : posted.get(key);
+    const isCopy = known !== undefined && known.personKey !== personKey(signal);
+    const graded = isCopy
+      ? { grade, isNew: false, leadId: known.leadId }
+      : await upsertLead(grade, now);
+
+    if (key !== null && !isCopy) {
+      const { kind, source, text } = signal;
+      const { leadId } = graded;
+      posted.set(key, { kind, leadId, personKey: personKey(signal), source, text });
+    }
+
+    upserted.push(graded);
+  }
+
+  return upserted;
+}
+
+async function makeLeads(
+  wanted: readonly ScoredGradeWithSignal[],
+  signals: ReadonlyArray<ScoredGradeWithSignal["signal"]>,
+  input: MakeLeadsInput,
+): Promise<void> {
+  const [upserted] = await Promise.allSettled([upsertLeads(wanted, input)]);
   const removed = await removedAuthorsOf(signals);
   await Promise.all([...removed].map((url) => removePerson(url)));
 
@@ -131,4 +124,18 @@ export async function createLeads({ now, productId, signalIds }: CreateLeadsInpu
       ),
     ),
   );
+}
+
+export async function createLeads({ now, productId, signalIds }: CreateLeadsInput): Promise<void> {
+  const grades = await repositories.signalGrade.listUnlinked({
+    minScore: engineConstants.leadScoreThreshold,
+    productId,
+    signalIds,
+  });
+  const signals = grades.map(({ signal }) => signal);
+  const removedBefore = await removedAuthorsOf(signals);
+  const wanted = grades.filter((grade) => !isBy(grade, removedBefore));
+  const make = async () => makeLeads(wanted, signals, { now, productId });
+
+  await (hasPost(wanted) ? inTurnOf(productId, make) : make());
 }

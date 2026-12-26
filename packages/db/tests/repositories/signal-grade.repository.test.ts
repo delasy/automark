@@ -262,6 +262,38 @@ describe("SignalGradeRepository on D1", () => {
     ]);
   });
 
+  it("lists passing grades of any product that got no lead in time, oldest first", async () => {
+    await subscribe("p_1", "t_1");
+    await subscribe("p_2", "t_2");
+    const ids = ["s_1", "s_2", "s_3", "s_4", "s_5", "s_6"];
+    await seedLinkedSignals(ids);
+    await grades().createPending(PENDING);
+    await seedLead(d1.client, "l_1", { organizationId: "t_1", productId: "p_1" });
+    const results = [
+      ["p_1", "s_1", { gradedAt: LATER, score: 70 }],
+      ["p_2", "s_1", { gradedAt: NOW, score: 90 }],
+      ["p_1", "s_2", { gradedAt: NOW, score: 69 }],
+      ["p_1", "s_3", { gradedAt: NOW, score: 90, leadId: "l_1" }],
+      ["p_1", "s_4", { gradedAt: NOW, filterReason: "job_ad" }],
+      ["p_1", "s_5", { gradedAt: new Date(LATER.getTime() + 1), score: 90 }],
+      ["p_1", "s_6", { gradedAt: new Date(NOW.getTime() - 1), score: 90 }],
+    ] as const;
+
+    for (const [productId, signalId, result] of results) {
+      await grades().complete(await gradeId(productId, signalId), result);
+    }
+
+    const list = async (limit: number) =>
+      grades().listWithoutLead({ gradedAfter: NOW, gradedBefore: LATER, limit, minScore: 70 });
+    const [older, newer] = [
+      { id: await gradeId("p_2", "s_1"), productId: "p_2", signalId: "s_1" },
+      { id: await gradeId("p_1", "s_1"), productId: "p_1", signalId: "s_1" },
+    ];
+
+    await expect(list(10)).resolves.toEqual([older, newer]);
+    await expect(list(1)).resolves.toEqual([older]);
+  });
+
   it("counts what a product found, what is graded and what still has to become a lead", async () => {
     await subscribe("p_1", "t_1");
     await subscribe("p_2", "t_2");
