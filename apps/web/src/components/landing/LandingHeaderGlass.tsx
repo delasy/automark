@@ -18,7 +18,7 @@ export function LandingHeaderGlass() {
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute inset-x-(--top-side) top-0 h-18 landing-glass opacity-0",
+          "pointer-events-none absolute inset-x-(--top-side) top-0 h-18 bg-bg opacity-0",
           "[transition:opacity_300ms_var(--ease-quick)_var(--move-delay),clip-path_300ms_var(--ease-travel)_var(--move-delay)]",
           "[clip-path:inset(0_0_--spacing(2)_round_var(--radius-landing-panel))]",
           "lg:[clip-path:inset(0_round_var(--radius-landing-panel))]",

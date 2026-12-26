@@ -5,7 +5,6 @@ import { SIGNAL_PHOTO } from "./landing-photos";
 import { LandingLeadHeader } from "./LandingLeadHeader";
 import { LandingTile } from "./LandingTile";
 import { LandingValue } from "./LandingValue";
-import { WarmEdge } from "./WarmEdge";
 
 export function LandingSignals() {
   return (
@@ -42,7 +41,6 @@ export function LandingSignals() {
             >
               “{LANDING_EXAMPLE.post}”
             </Text>
-            <WarmEdge className="inset-x-4.5 reveal-shown:[animation-delay:1100ms]" />
           </div>
 
           <div

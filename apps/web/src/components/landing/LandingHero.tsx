@@ -1,62 +1,60 @@
 import { cn, ContextDevLogo, Heading, Link, Text } from "@huglead/ui";
-import { LANDING_COPY } from "../../content/marketing-copy";
+import { LANDING_COPY, LANDING_HERO } from "../../content/marketing-copy";
 import { brandHeadline } from "../../lib/brand";
 import { ConnectMenu } from "./ConnectMenu";
 import { LandingHeroBackdrop } from "./LandingHeroBackdrop";
-import { LandingHeroDescription } from "./LandingHeroDescription";
 import { LandingSignupButton } from "./LandingSignupButton";
 
 const CONTEXT_DEV_URL = "https://context.dev";
 
 export function LandingHero() {
   return (
-    <section className="relative isolate z-1 flex min-h-218 flex-col sm:min-h-215">
+    <section
+      className={cn(
+        "relative isolate z-1 flex flex-col items-center px-5 pt-23 pb-56 text-center sm:px-6",
+        "sm:pb-70 lg:pt-31",
+      )}
+    >
       <LandingHeroBackdrop />
 
-      <div
+      <Link
         className={cn(
-          "relative z-1 flex grow flex-col items-center px-5 pt-23 pb-12 text-center lg:pt-31",
+          "flex h-9 shrink-0 items-center gap-2 rounded-full bg-white/50 px-4 text-label/5 font-medium",
+          "text-landing-fg-badge inset-ring inset-ring-white/55",
+          "transition-colors duration-200 ease-quick hover:bg-white hover:text-accent hover:no-underline",
+          "focus-visible:bg-white focus-visible:text-accent focus-visible:outline-2",
+          "focus-visible:outline-offset-2 focus-visible:outline-accent",
+        )}
+        href={CONTEXT_DEV_URL}
+        rel="noopener"
+        target="_blank"
+      >
+        {LANDING_COPY.poweredByLabel} <ContextDevLogo className="h-4 w-auto shrink-0" />
+        {LANDING_COPY.poweredByName}
+      </Link>
+
+      <Heading
+        className={cn(
+          "mt-4.5 max-w-300 font-landing-light text-landing-hero font-light",
+          "tracking-landing-hero text-balance sm:mt-5.5",
+        )}
+        level={1}
+      >
+        {brandHeadline}
+      </Heading>
+
+      <Text
+        className={cn(
+          "mt-4 max-w-172 text-base/6 tracking-snug text-balance text-landing-fg-sky",
+          "sm:text-lg/6.75 sm:tracking-landing-copy",
         )}
       >
-        <Link
-          className={cn(
-            "flex h-9 shrink-0 items-center gap-2 rounded-full bg-white/50 px-4 text-label/5 font-medium",
-            "text-landing-fg-badge inset-ring inset-ring-white/55",
-            "transition-colors duration-200 ease-quick hover:bg-white hover:text-accent hover:no-underline",
-            "focus-visible:bg-white focus-visible:text-accent focus-visible:outline-2",
-            "focus-visible:outline-offset-2 focus-visible:outline-accent",
-          )}
-          href={CONTEXT_DEV_URL}
-          rel="noopener"
-          target="_blank"
-        >
-          {LANDING_COPY.poweredByLabel} <ContextDevLogo className="h-4 w-auto shrink-0" />
-          {LANDING_COPY.poweredByName}
-        </Link>
+        {LANDING_HERO.description}
+      </Text>
 
-        <Heading
-          className={cn(
-            "mt-4.5 max-w-240 font-landing-light text-landing-hero font-light",
-            "tracking-landing-hero text-pretty min-[26rem]:max-xl:text-balance sm:mt-5.5",
-          )}
-          level={1}
-        >
-          {brandHeadline}
-        </Heading>
-
-        <Text
-          className={cn(
-            "mt-4 max-w-180 text-lead/6.25 tracking-landing-copy text-balance text-landing-fg-sky",
-            "sm:mt-5 sm:text-lg/6.75",
-          )}
-        >
-          <LandingHeroDescription />
-        </Text>
-
-        <div className="mt-6 flex w-full flex-col gap-3 sm:mt-7 sm:w-auto sm:flex-row">
-          <LandingSignupButton location="landing_hero" />
-          <ConnectMenu />
-        </div>
+      <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-7">
+        <LandingSignupButton label={LANDING_COPY.findLeadsLabel} location="landing_hero" />
+        <ConnectMenu className="max-sm:hidden" />
       </div>
     </section>
   );

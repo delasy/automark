@@ -17,22 +17,22 @@ const FIRST_LINK_LENGTH = 28;
 
 const CABLES: readonly Cable[] = [
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1050ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:800ms]"),
-    cardY: 104,
-    path: "M234 196Q292 176 312 104",
+    anchorDelay: cn("reveal-shown:[animation-delay:250ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:0ms]"),
+    cardY: 128,
+    path: "M234 218Q292 196 312 128",
   },
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1200ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:950ms]"),
-    cardY: 246,
-    path: "M234 196Q268 238 312 246",
+    anchorDelay: cn("reveal-shown:[animation-delay:400ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:150ms]"),
+    cardY: 273,
+    path: "M234 218Q268 264 312 273",
   },
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1350ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:1100ms]"),
-    cardY: 408,
-    path: "M234 196Q246 340 312 408",
+    anchorDelay: cn("reveal-shown:[animation-delay:550ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:300ms]"),
+    cardY: 429,
+    path: "M234 218Q246 362 312 429",
   },
 ];
 
@@ -50,12 +50,12 @@ export function LandingCables({ className }: Readonly<{ className?: string }>) {
       {CABLES.map(({ anchorDelay, cableDelay, cardY, path }) => (
         <g key={cardY}>
           <mask
-            height="330"
+            height="335"
             id={`landing-cable-${cardY}`}
             maskUnits="userSpaceOnUse"
             width="100"
             x="225"
-            y="90"
+            y="105"
           >
             <path
               className={cn(
@@ -84,7 +84,7 @@ export function LandingCables({ className }: Readonly<{ className?: string }>) {
           />
         </g>
       ))}
-      <circle className={anchorClassName} cx="234" cy="196" r="5" />
+      <circle className={anchorClassName} cx="234" cy="218" r="5" />
     </svg>
   );
 }

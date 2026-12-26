@@ -1,3 +1,4 @@
+import { FIRST_PROMPT_WEBSITE } from "./connect-assistants";
 import {
   FIRST_PAYMENT_REFUND_DAYS,
   PLAN_MONTHLY_PRICE,
@@ -18,22 +19,30 @@ export const LOGIN_CTA_LABEL = "Log in";
 
 export const LANDING_COPY = {
   connectLabel: "Connect Huglead",
+  findLeadsLabel: "Find my first leads",
   loginLabel: "Sign in",
   poweredByLabel: "Powered by",
   poweredByName: "Context.dev",
   signupLabel: "Get started",
 } as const;
 
+export type LandingChannel = "email" | "linkedin" | "news" | "reddit" | "x";
+
+export type LandingPortrait = "bakery" | "greg" | "megan" | "rachel";
+
+export const LANDING_HERO = {
+  description:
+    "Huglead reads social media and the news to find them, then drafts a message for you to send. For founders who do their own sales.",
+} as const;
+
 export const LANDING_EXAMPLE = {
   company: "Brindlewick Cargo",
-  message:
-    "Hi Tamsin, I saw your post about the route spreadsheet. We make a route planner for small delivery teams. Want to see it?",
-  person: "Tamsin Vellacourt",
-  portrait: "tamsin",
-  post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What do small teams use instead?",
-  question: "What do small teams use instead?",
+  person: "Rachel Bennett",
+  portrait: "rachel",
+  post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What can replace it?",
+  question: "What can replace our route spreadsheet?",
   source: "Found in a public LinkedIn post",
-  whyNow: "She is asking for a replacement and has not named one yet.",
+  whyNow: "Needs a replacement and has not picked one yet.",
 } as const;
 
 export interface LandingValueCopy {
@@ -45,33 +54,78 @@ export interface LandingValueCopy {
 
 export const LANDING_SIGNALS: LandingValueCopy = {
   first: "We find your clients",
-  second: "at the right moment",
+  second: "and draft your message",
   detail:
-    "Huglead looks every day for people who ask for what you sell, and tells you why now is the time to write.",
+    "Huglead finds people who need what you sell, tells you why now is a good time to write, and drafts a message for you.",
   pictureLabel:
-    "Example: Huglead finds a public LinkedIn post by Tamsin Vellacourt, who asks for a replacement for her route spreadsheet",
+    "Example: Huglead finds a public LinkedIn post by Rachel Bennett, who asks what can replace her route spreadsheet",
 };
+
+export const LANDING_FIRST_LEADS = {
+  first: "Start with your website,",
+  second: "see who to write to",
+  detail:
+    "Add your website. Huglead learns who buys from you, finds those people and drafts a message to each one.",
+  pictureLabel:
+    "Example: Huglead reads yourwebsite.com, learns that small delivery teams buy from it, and lists three leads",
+  website: { label: "Your website", text: FIRST_PROMPT_WEBSITE },
+  buyers: { label: "Who buys from you", text: "Small delivery teams" },
+  jobTitles: { label: "Job titles", titles: ["Operations manager", "Owner", "Dispatcher"] },
+  leadsLabel: "Your leads",
+} as const;
+
+export interface LandingFirstLead {
+  channel: LandingChannel;
+  name: string;
+  reason: string;
+  role?: string;
+}
+
+export const LANDING_FIRST_LEADS_FOUND: readonly LandingFirstLead[] = [
+  {
+    channel: "linkedin",
+    name: "Greg Sullivan",
+    reason: "Plans 12 deliveries a day by hand and wants an easier way.",
+    role: "Owner, Fennimore Flowers",
+  },
+  {
+    channel: "reddit",
+    name: "u/example_dispatcher",
+    reason: "Wants to stop texting each driver their stops every morning.",
+  },
+  {
+    channel: "x",
+    name: "Megan Walsh",
+    reason: "Their courier app doubled its price, so they want a new one.",
+    role: "Courier, self-employed",
+  },
+];
 
 export const LANDING_SCORING: LandingValueCopy = {
-  first: "The right ones",
-  second: "rise to the top",
+  first: "Start with the person",
+  second: "most likely to buy",
   detail:
-    "Each person is scored on intent and fit, so your list starts with the one most likely to buy.",
-  pictureLabel: "Example: four leads ranked by score. Tamsin Vellacourt is first with 94",
+    "Each lead gets a priority. 3 is high: write to them now. 2 is medium. 1 is low and can wait.",
+  pictureLabel:
+    "Example: four leads in order of priority. Rachel Bennett is first with priority 3, high",
 };
 
-export const LANDING_TOP_SCORE = { fit: 92, intent: 96, total: 94 } as const;
+export type LandingPriority = 1 | 2 | 3;
 
-export type LandingChannel = "email" | "linkedin" | "news" | "reddit" | "x";
+export const LANDING_PRIORITY_NAMES: Record<LandingPriority, string> = {
+  1: "Low",
+  2: "Medium",
+  3: "High",
+};
 
-export type LandingPortrait = "bakery" | "ines" | "osric" | "tamsin";
+export const LANDING_TOP_PRIORITY = { label: "High priority", value: 3 } as const;
 
 export interface LandingRankedLead {
   channel: LandingChannel;
   name: string;
   portrait: LandingPortrait;
+  priority: LandingPriority;
   reason: string;
-  score: number;
 }
 
 export const LANDING_RANKED_LEADS: readonly [
@@ -80,35 +134,34 @@ export const LANDING_RANKED_LEADS: readonly [
   LandingRankedLead,
 ] = [
   {
-    channel: "reddit",
-    name: "Osric Penhallow",
-    portrait: "osric",
-    reason: "Is there a simple way to plan twelve drops a day?",
-    score: 89,
+    channel: "linkedin",
+    name: "Greg Sullivan",
+    portrait: "greg",
+    priority: 3,
+    reason: "Is there an easy way to plan 12 deliveries a day?",
   },
   {
     channel: "x",
-    name: "Ines Quarrington",
-    portrait: "ines",
+    name: "Megan Walsh",
+    portrait: "megan",
+    priority: 2,
     reason: "Our courier app doubled its price. Open to ideas.",
-    score: 84,
   },
   {
     channel: "news",
-    name: "Hollins & Wray Bakery",
+    name: "Cooper & Lane Bakery",
     portrait: "bakery",
-    reason: "Opens a second depot and hires a dispatcher",
-    score: 74,
+    priority: 1,
+    reason: "Is hiring a dispatcher for a second depot",
   },
 ];
 
 export const LANDING_OUTREACH: LandingValueCopy = {
-  first: "Multi-channel outreach",
-  second: "powered by your AI agent",
-  detail:
-    "Soon your agent will reach out on LinkedIn, X and email. Today you do it, or an assistant that can use your browser does.",
+  first: "Your agent reaches out",
+  second: "on your behalf",
+  detail: "It sends each person the message written for them. You take over when they answer.",
   pictureLabel:
-    "Example, coming soon: your agent writes to three leads by LinkedIn message, X reply and email",
+    "Example, marked Soon: your agent writes to three leads by LinkedIn message, X reply and email",
 };
 
 export const LANDING_OFFER = {
@@ -130,68 +183,38 @@ export const LANDING_OUTREACH_MESSAGES: readonly [
 ] = [
   {
     channel: "linkedin",
-    text: LANDING_EXAMPLE.message,
-    title: "LinkedIn message to Tamsin",
+    text: "Hi Greg, I saw your post about planning 12 deliveries. We make a route planner for small delivery teams. Want to see it?",
+    title: "LinkedIn message to Greg",
   },
   {
     channel: "x",
-    text: "If you are replacing that courier app, our route planner may fit. Want a look?",
-    title: "Reply to Ines on X",
+    text: "If you need a new courier app, our route planner could help. Want to see it?",
+    title: "Reply to Megan on X",
   },
   {
     channel: "email",
     subject: "Your second depot",
     text: "Congratulations on the second depot. We make a route planner for small delivery teams. Could it help your new dispatcher?",
-    title: "Email to Hollins & Wray",
+    title: "Email to Cooper & Lane",
   },
 ];
 
-interface LandingSetupStepCopy {
-  detail: string;
-  pictureLabel: string;
-  title: string;
-}
-
-export const LANDING_SETUP = {
-  first: "One prompt to set up,",
-  second: "live in minutes",
-} as const;
-
-export const LANDING_SETUP_STEPS: Record<"answer" | "prompt" | "search", LandingSetupStepCopy> = {
-  prompt: {
-    title: "Enter your website",
-    detail: "Connect your assistant once, then send one prompt.",
-    pictureLabel:
-      "Example: the Huglead URL is connected and the prompt says Set up Huglead for yourwebsite.com",
-  },
-  search: {
-    title: "Your agent finds your buyers",
-    detail: "Huglead works out who buys from you. With a plan, it searches every day.",
-    pictureLabel: "Example: Huglead searches Reddit, X, LinkedIn and news for small delivery teams",
-  },
-  answer: {
-    title: "Leads land in your assistant",
-    detail: "Each one comes with a message. Send the ones you like.",
-    pictureLabel: "Example: the assistant lists two new leads, best first",
-  },
-};
-
 export const LANDING_PRICING = {
-  first: "One flat price,",
-  second: "nothing to compare",
-  includedLabel: "Everything you need is included",
+  first: "One plan,",
+  second: "no limit on leads",
+  includedLabel: "What you get",
 } as const;
 
 export const LANDING_PRICING_INCLUDED: readonly string[] = [
-  "Leads from Reddit, X, LinkedIn and news",
-  "A written message for each lead",
-  "Works inside the AI assistant you already use",
-  "One product, with no limit on leads",
+  "No more searching four places by hand every day",
+  "You know why each person is worth a message",
+  "You start from a written message, in the app or in your AI assistant",
+  "Covers one product you sell",
 ];
 
 export const LANDING_FAQ = {
-  first: "Good questions,",
-  second: "short answers",
+  first: "Questions to ask",
+  second: "before you sign up",
   hint: "Tap a question to ask it",
 } as const;
 
@@ -201,36 +224,32 @@ interface LandingFaqCopy {
 }
 
 export type LandingFaqId =
-  "assistants" | "cost" | "license" | "messages" | "ranking" | "setup" | "sources";
+  "assistants" | "cost" | "difference" | "license" | "messages" | "sources";
 
 export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
+  difference: {
+    question: "How is this different from Apollo and other lead lists?",
+    answer:
+      "Lead lists give you names and emails, and they can be out of date. Huglead looks for people who need something like yours now, most often because of something they recently posted in public. It shows you why now is a good time to write and drafts a message for you.",
+  },
   sources: {
     question: "Where does Huglead find leads?",
     answer:
-      "Reddit, X, LinkedIn and the news. It searches every day for people who ask for what you sell.",
-  },
-  assistants: {
-    question: "Which AI assistants does it work with?",
-    answer:
-      "Claude, ChatGPT, the Gemini app, Antigravity and Grok, if your plan and region allow connectors. You add one URL, once.",
+      "Reddit, X, LinkedIn and the news. Most leads are people who wrote a public post. Some are companies in the news, such as one that is hiring for the job you help with.",
   },
   messages: {
     question: "Does Huglead send messages for me?",
     answer:
-      "No. It writes a message for each lead. You send it, or an assistant that can use your browser does when you ask it to.",
+      "You press send. Huglead writes the message and links to the person. An assistant that can use your browser can also send it when you ask.",
   },
-  ranking: {
-    question: "How does it choose who comes first?",
-    answer: "Each person is scored on intent and fit. The best ones are at the top of your list.",
-  },
-  setup: {
-    question: "How long does setup take?",
+  assistants: {
+    question: "Which assistants can I use?",
     answer:
-      "A few minutes. Give your assistant your website, and Huglead works out your customer, offer and competitors.",
+      "Claude, ChatGPT, the Gemini app, Antigravity and Grok. Some only work on certain plans or in certain countries. The Connect page shows you how to connect each one.",
   },
   cost: {
     question: "What does it cost?",
-    answer: `${PLAN_PRICE} ${PLAN_PER_INTERVAL} for everything. You can cancel any time, and your first payment can be refunded for ${FIRST_PAYMENT_REFUND_DAYS} days.`,
+    answer: `${PLAN_PRICE} ${PLAN_PER_INTERVAL} for everything. You can cancel any time. You can also get your first payment back if you ask within ${FIRST_PAYMENT_REFUND_DAYS} days.`,
   },
   license: {
     question: "Is Huglead open source?",
@@ -239,15 +258,14 @@ export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
 };
 
 export const LANDING_CLOSING = {
-  first: "Someone is asking",
+  first: "See who is asking",
   second: "for what you sell",
-  detail: "Connect your assistant and find out who.",
   photoAlt:
     "A wooden house at night, with warm light in its tall windows and a glowing Huglead sign",
 } as const;
 
 export const LANDING_FOOTER = {
-  pitch: "Huglead finds people who show in public that they want what you sell.",
+  pitch: "Huglead finds people who ask in public for what you sell.",
   license: "Open source under AGPL-3.0",
 } as const;
 
@@ -279,6 +297,6 @@ export const PRICING_INCLUDED: readonly string[] = [
   "No limit on leads",
 ];
 
-export const PRICING_TERMS = "Cancel any time. Tax may be added at checkout.";
+export const PRICING_TERMS = "Cancel any time. Taxes may apply.";
 
 export const PRICING_REFUND = `${FIRST_PAYMENT_REFUND_DAYS}-day refund on your first payment`;

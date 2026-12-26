@@ -7,7 +7,6 @@ import { CopyrightYear } from "../CopyrightYear";
 import { HoverPrefetchLink } from "../HoverPrefetchLink";
 import { SITE_PRIMARY_LINKS, type SiteNavLink } from "../layouts/site-nav.constant";
 import { LandingReveal } from "./LandingReveal";
-import { WarmEdge } from "./WarmEdge";
 
 interface FooterColumnProps {
   children: ReactNode;
@@ -137,7 +136,6 @@ export function LandingFooter() {
           <Text className="border-t border-white/14 pt-6 text-label/5 text-landing-link-footer">
             © <CopyrightYear /> Huglead · {LANDING_FOOTER.license}
           </Text>
-          <WarmEdge className="inset-x-5 sm:inset-x-6" />
         </div>
       </LandingReveal>
     </footer>

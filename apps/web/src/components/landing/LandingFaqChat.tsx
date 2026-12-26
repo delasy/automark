@@ -4,7 +4,6 @@ import { Button, cn, Heading, prefersReducedMotion, Text } from "@huglead/ui";
 import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { LandingTyped } from "./LandingTyped";
-import { WarmEdge } from "./WarmEdge";
 
 export interface LandingFaqEntry {
   answer: string;
@@ -64,9 +63,6 @@ function FaqMessage({
         <Heading className="text-lead/6.25 font-medium tracking-snug sm:text-lg/6.75" level={3}>
           {question}
         </Heading>
-        {isNewest ? (
-          <WarmEdge className="inset-x-5 noscript:hidden reveal-shown:[animation-delay:350ms]" />
-        ) : null}
       </div>
 
       <div className="max-w-155">
@@ -94,7 +90,7 @@ export function LandingFaqChat({ hint, opening, waiting }: Readonly<LandingFaqCh
   const shownIds = new Set([...opening.map(({ id }) => id), ...askedIds]);
   const asked = askedIds.flatMap((id) => waiting.filter((entry) => entry.id === id));
   const unasked = waiting.filter(({ id }) => !shownIds.has(id));
-  const newestId = askedIds.at(-1) ?? opening.at(-1)?.id;
+  const newestId = askedIds.at(-1);
 
   const ask = (id: string, event: MouseEvent<HTMLButtonElement>) => {
     const chip = event.currentTarget;
@@ -173,8 +169,7 @@ export function LandingFaqChat({ hint, opening, waiting }: Readonly<LandingFaqCh
           <ul
             className={cn(
               "flex flex-wrap gap-2.5 max-sm:flex-col max-sm:items-end sm:gap-3",
-              "landing-panel:flex-nowrap",
-              askedIds.length === 0 ? "landing-panel:justify-between" : "landing-panel:gap-x-8.5",
+              "landing-panel:flex-nowrap landing-panel:gap-x-8.5",
             )}
           >
             {unasked.map(({ id, question }) => (

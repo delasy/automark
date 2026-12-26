@@ -42,10 +42,8 @@
   --color-landing-soon-ink: #1d3f70;
   --color-landing-why: #fff1e6;
   --color-landing-why-ink: #573a28;
-  --color-landing-connected: #e0f4e9;
   --color-landing-line: #dfe9f4;
   --color-landing-line-list: #e3ebf4;
-  --color-landing-track: #d6e5f5;
   --color-landing-warm: #f2a477;
   --color-landing-bolt: #b5602e;
   --color-landing-cable: #141e2c;
@@ -92,37 +90,20 @@
   --shadow-landing-rank-2: 0 20px 40px -20px #14305c57;
   --shadow-landing-rank-3: 0 16px 32px -20px #14305c33;
   --shadow-landing-reach: 0 1px 2px #143c780f, 0 24px 48px -24px #10203a99;
-  --shadow-landing-setup: 0 1px 2px #143c780f, 0 24px 48px -24px #102a5c8c;
   --shadow-landing-price: 0 1px 2px #143c780f, 0 40px 80px -32px #143c7857;
   --shadow-landing-question: 0 1px 2px #143c780f, 0 20px 40px -24px #143c7857;
   --shadow-landing-footer: 0 40px 80px -32px #000000b3;
 
-  --animate-landing-draw: landing-draw 700ms var(--ease-travel) both;
   --animate-landing-fog: landing-fog 30s ease-in-out infinite alternate;
-
   --animate-landing-feed: landing-feed 900ms var(--ease-travel) backwards;
   --animate-landing-lift: landing-lift 700ms var(--ease-arrival) 700ms backwards;
   --animate-landing-tuck: landing-tuck 500ms var(--ease-arrival) 1200ms backwards;
-  --animate-landing-rank:
-    landing-emerge 500ms var(--ease-arrival) backwards,
-    landing-rank 500ms var(--ease-travel) 1100ms backwards;
-  --animate-landing-count: landing-count 600ms ease-out 400ms backwards;
-  --animate-landing-counted: landing-counted 600ms 400ms backwards;
-  --animate-landing-glide: landing-glide 1000ms var(--ease-arrival) backwards;
-  --animate-landing-fill: landing-fill 600ms var(--ease-travel) backwards;
+  --animate-landing-rank: landing-rank 500ms var(--ease-travel) 200ms backwards;
   --animate-landing-type: landing-type 900ms steps(36) backwards;
   --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
   --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
+  --animate-landing-settle: landing-settle 500ms var(--ease-arrival) backwards;
   --animate-landing-tick: landing-tick 350ms var(--ease-travel) backwards;
-
-  @keyframes landing-draw {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
 
   @keyframes landing-fog {
     to {
@@ -151,13 +132,6 @@
     }
   }
 
-  @keyframes landing-emerge {
-    from {
-      opacity: 0;
-      transform: translateY(2.5rem);
-    }
-  }
-
   @keyframes landing-rank {
     from {
       translate: 0 var(--landing-rank-from);
@@ -169,36 +143,6 @@
     91%,
     to {
       z-index: 0;
-    }
-  }
-
-  @keyframes landing-count {
-    from {
-      --landing-count: 0;
-      visibility: visible;
-    }
-    to {
-      --landing-count: var(--landing-count-to);
-      visibility: visible;
-    }
-  }
-
-  @keyframes landing-counted {
-    from,
-    to {
-      -webkit-text-fill-color: transparent;
-    }
-  }
-
-  @keyframes landing-glide {
-    from {
-      transform: translateX(5%) scale(1.1);
-    }
-  }
-
-  @keyframes landing-fill {
-    from {
-      transform: scaleX(0);
     }
   }
 
@@ -225,18 +169,18 @@
     }
   }
 
+  @keyframes landing-settle {
+    from {
+      transform: translate(var(--landing-arrive-x, 0), var(--landing-arrive-y, 0));
+    }
+  }
+
   @keyframes landing-arrive {
     from {
       opacity: 0;
       transform: translate(var(--landing-arrive-x, 0), var(--landing-arrive-y, 0));
     }
   }
-}
-
-@property --landing-count {
-  syntax: "<integer>";
-  inherits: false;
-  initial-value: 0;
 }
 
 @custom-variant reveal-waiting {
@@ -255,16 +199,6 @@
   }
 }
 
-@utility landing-glass {
-  background-color: rgb(255 255 255 / 0.62);
-  backdrop-filter: blur(20px);
-
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--color-landing-mist);
-    backdrop-filter: none;
-  }
-}
-
 @utility landing-sky-veil {
   background-image: linear-gradient(
     in oklab,
@@ -272,30 +206,6 @@
     var(--color-landing-sky) 387px
   );
   mask-image: linear-gradient(black 75%, transparent);
-}
-
-@utility landing-warm-edge {
-  background-image: linear-gradient(
-    in oklab 90deg,
-    transparent,
-    var(--color-landing-warm) 30%,
-    var(--color-landing-warm) 70%,
-    transparent
-  );
-}
-
-@utility landing-counter {
-  position: relative;
-
-  &::before {
-    position: absolute;
-    inset: 0;
-    --tw-content: counter(landing-count);
-    content: var(--tw-content);
-    counter-reset: landing-count var(--landing-count);
-    visibility: hidden;
-    -webkit-text-fill-color: currentcolor;
-  }
 }
 
 @utility landing-typed {

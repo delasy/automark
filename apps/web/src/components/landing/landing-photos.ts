@@ -14,12 +14,12 @@ import housePhone from "./photos/house-phone.avif";
 import housePhoneJpeg from "./photos/house-phone.jpg";
 import portraitBakery from "./photos/portrait-bakery.avif";
 import portraitBakeryJpeg from "./photos/portrait-bakery.jpg";
-import portraitInes from "./photos/portrait-ines.avif";
-import portraitInesJpeg from "./photos/portrait-ines.jpg";
-import portraitOsric from "./photos/portrait-osric.avif";
-import portraitOsricJpeg from "./photos/portrait-osric.jpg";
-import portraitTamsin from "./photos/portrait-tamsin.avif";
-import portraitTamsinJpeg from "./photos/portrait-tamsin.jpg";
+import portraitGreg from "./photos/portrait-greg.avif";
+import portraitGregJpeg from "./photos/portrait-greg.jpg";
+import portraitMegan from "./photos/portrait-megan.avif";
+import portraitMeganJpeg from "./photos/portrait-megan.jpg";
+import portraitRachel from "./photos/portrait-rachel.avif";
+import portraitRachelJpeg from "./photos/portrait-rachel.jpg";
 import pricingDesktop from "./photos/pricing-desktop.avif";
 import pricingDesktopJpeg from "./photos/pricing-desktop.jpg";
 import pricingPhone from "./photos/pricing-phone.avif";
@@ -148,13 +148,13 @@ export const HOUSE_PHOTO: LandingPhotoSources = {
       { src: houseDesktop3008.src, width: 3008 },
     ],
     jpeg: houseDesktopJpeg,
-    sizes: "max(100vw, min(990px + (100vw - 390px) * 0.919, 1955px))",
+    sizes: "max(100vw, 770px + (100vw - 390px) * 0.638)",
   },
   phone: {
     avif: [{ src: housePhone.src, width: 1280 }],
     jpeg: housePhoneJpeg,
     media: UNDER_SM,
-    sizes: "calc(517px + (100vw - 390px) * 0.4795)",
+    sizes: "max(100.2vw, calc(402px + (100vw - 390px) * 0.333))",
   },
 };
 
@@ -164,7 +164,7 @@ function portraitPhoto(avif: StaticImageData, jpeg: StaticImageData): LandingPho
 
 export const PORTRAIT_PHOTOS: Record<LandingPortrait, LandingPhotoSources> = {
   bakery: portraitPhoto(portraitBakery, portraitBakeryJpeg),
-  ines: portraitPhoto(portraitInes, portraitInesJpeg),
-  osric: portraitPhoto(portraitOsric, portraitOsricJpeg),
-  tamsin: portraitPhoto(portraitTamsin, portraitTamsinJpeg),
+  greg: portraitPhoto(portraitGreg, portraitGregJpeg),
+  megan: portraitPhoto(portraitMegan, portraitMeganJpeg),
+  rachel: portraitPhoto(portraitRachel, portraitRachelJpeg),
 };

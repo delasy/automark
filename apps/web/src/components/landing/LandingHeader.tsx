@@ -154,24 +154,24 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
             )}
             data-header-part={PHONE_BAR_PART}
           >
-            <span
-              className={cn(
-                travelClassName,
-                "relative flex transition-[translate]",
-                "translate-x-(--slide) -translate-y-(--rise)",
-                "lg:translate-x-[calc(var(--slide)_+_--spacing(6.25))]",
-                "group-data-bar/header:translate-none",
-              )}
-            >
-              <VisitorSwitch
-                signedIn={null}
-                signedOut={
+            <VisitorSwitch
+              signedIn={null}
+              signedOut={
+                <span
+                  className={cn(
+                    travelClassName,
+                    "relative flex transition-[translate]",
+                    "translate-x-(--slide) -translate-y-(--rise)",
+                    "lg:translate-x-[calc(var(--slide)_+_--spacing(6.25))]",
+                    "group-data-bar/header:translate-none",
+                  )}
+                >
                   <Link className={textLinkClassName} href={routes.login}>
                     {LANDING_COPY.loginLabel}
                   </Link>
-                }
-              />
-            </span>
+                </span>
+              }
+            />
             <VisitorSwitch
               signedIn={<LandingHeaderButton href={routes.account} label="Account" />}
               signedOut={

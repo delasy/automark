@@ -87,8 +87,8 @@ export function LandingFaq() {
         />
         <LandingFaqChat
           hint={LANDING_FAQ.hint}
-          opening={[entry("sources"), entry("assistants"), entry("messages")]}
-          waiting={[entry("ranking"), entry("setup"), entry("cost"), entry("license")]}
+          opening={[entry("difference"), entry("sources"), entry("messages")]}
+          waiting={[entry("assistants"), entry("cost"), entry("license")]}
         />
       </div>
     </section>

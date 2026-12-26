@@ -1,41 +1,25 @@
 import { cn, Text } from "@huglead/ui";
-import type { CSSProperties } from "react";
 import {
   LANDING_EXAMPLE,
+  LANDING_PRIORITY_NAMES,
   LANDING_RANKED_LEADS,
   LANDING_SCORING,
-  LANDING_TOP_SCORE,
+  LANDING_TOP_PRIORITY,
   type LandingRankedLead,
 } from "../../content/marketing-copy";
 import { SCORE_PHOTO } from "./landing-photos";
 import { LandingAvatar } from "./LandingAvatar";
 import { LandingChannelIcon } from "./LandingChannelIcon";
 import { LandingLeadHeader } from "./LandingLeadHeader";
-import { LandingMeter } from "./LandingMeter";
 import { LandingTile } from "./LandingTile";
 import { LandingValue } from "./LandingValue";
-import { WarmEdge } from "./WarmEdge";
-
-type CountStyle = CSSProperties & Record<"--landing-count-to", number>;
-
-interface ScoreProps {
-  className?: string;
-  value: number;
-}
-
-interface FactorProps {
-  fillClassName: string;
-  label: string;
-  value: number;
-}
 
 interface RankClassNames {
   avatar: string;
   icon: string;
   name: string;
-  reason: string;
+  priority: string;
   row: string;
-  score: string;
 }
 
 interface RankedLeadProps {
@@ -43,84 +27,47 @@ interface RankedLeadProps {
   lead: LandingRankedLead;
 }
 
-const rankClassName = cn("relative reveal-waiting:opacity-0 reveal-shown:animate-landing-rank");
-
-const FILL_DELAY_CLASS_NAME = cn("reveal-shown:[animation-delay:400ms]");
+const rankClassName = cn(
+  "relative reveal-waiting:translate-y-(--landing-rank-from) reveal-shown:animate-landing-rank",
+);
 
 const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
   {
     avatar: cn("landing-tile:size-10"),
     icon: cn("size-3.75"),
-    name: cn("text-card/5"),
-    reason: cn("landing-tile:text-row/5"),
+    name: cn("text-lead/5.5"),
+    priority: cn("landing-tile:text-3xl/7.5"),
     row: cn(
-      "mx-6 mt-2.75 h-20 bg-white/90 pr-4 shadow-landing-rank-2 [--landing-rank-from:10.375rem]",
-      "[--landing-rank-over:1] max-[24rem]:mx-4.5 landing-tile:mx-16 landing-tile:h-19",
-      "landing-tile:[--landing-rank-from:9.25rem] reveal-shown:[animation-delay:360ms,1100ms]",
+      "mx-6 mt-2.75 h-21 bg-white/90 pr-4 shadow-landing-rank-2 [--landing-rank-from:11.5rem]",
+      "[--landing-rank-over:1] max-[24rem]:mx-3.5 landing-tile:mx-16 landing-tile:h-19",
+      "landing-tile:[--landing-rank-from:9.25rem]",
     ),
-    score: cn("landing-tile:text-3xl/8.5"),
   },
   {
     avatar: cn("landing-tile:size-9"),
     icon: cn("size-3.25"),
-    name: cn("text-row/5"),
-    reason: cn("landing-tile:text-sm/5"),
+    name: cn("text-base/5.5"),
+    priority: cn("landing-tile:text-page/6.5"),
     row: cn(
-      "mx-7.5 mt-2 h-19.5 bg-white/72 pr-3.5 shadow-landing-rank-3",
-      "[--landing-rank-from:-20.625rem] max-[24rem]:mx-5.5 landing-tile:mx-22 landing-tile:h-17",
-      "landing-tile:[--landing-rank-from:-17.125rem] reveal-shown:[animation-delay:240ms,1100ms]",
+      "mx-7.5 mt-2 h-21 bg-white/72 pr-3.5 shadow-landing-rank-3",
+      "[--landing-rank-from:-20.5rem] max-[24rem]:mx-4 landing-tile:mx-20 landing-tile:h-17",
+      "landing-tile:[--landing-rank-from:-17rem]",
     ),
-    score: cn("landing-tile:text-page/8.5"),
   },
   {
     avatar: cn("landing-tile:size-8"),
     icon: cn("size-4 text-landing-fg-sky"),
-    name: cn("text-label/5"),
-    reason: cn("landing-tile:text-dense/5"),
+    name: cn("text-base/5.5"),
+    priority: cn("landing-tile:text-landing-21/6"),
     row: cn(
-      "mx-9 mt-2 h-18 bg-white/56 pr-3 [--landing-rank-from:-20.625rem] max-[24rem]:mx-6.5",
-      "landing-tile:mx-28 landing-tile:h-15 landing-tile:[--landing-rank-from:-17.125rem]",
+      "mx-9 mt-2 h-21 bg-white/56 pr-3 [--landing-rank-from:-20.5rem] max-[24rem]:mx-4.5",
+      "landing-tile:mx-24 landing-tile:h-15 landing-tile:[--landing-rank-from:-17rem]",
     ),
-    score: cn("landing-tile:text-landing-21/8.5"),
   },
 ];
 
-function Score({ className, value }: Readonly<ScoreProps>) {
-  const style: CountStyle = { "--landing-count-to": value };
-
-  return (
-    <Text
-      as="span"
-      className={cn(
-        "landing-counter block shrink-0 font-landing-light font-light",
-        "reveal-shown:animate-landing-counted reveal-shown:before:animate-landing-count",
-        className,
-      )}
-      style={style}
-    >
-      {value}
-    </Text>
-  );
-}
-
-function Factor({ fillClassName, label, value }: Readonly<FactorProps>) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 landing-tile:flex-none">
-      <div className="flex justify-between gap-1">
-        <Text as="span" className="text-label/4.5 text-landing-fg-muted">
-          {label}
-        </Text>
-        <Text as="span" className="text-label/4.5 font-medium">
-          {value}
-        </Text>
-      </div>
-      <LandingMeter fillClassName={cn(FILL_DELAY_CLASS_NAME, fillClassName)} />
-    </div>
-  );
-}
-
 function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
-  const { channel, name, portrait, reason, score } = lead;
+  const { channel, name, portrait, priority, reason } = lead;
 
   return (
     <div
@@ -128,18 +75,19 @@ function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
         rankClassName,
         "flex items-center gap-2.75 rounded-landing-panel pl-3.5 max-[24rem]:gap-2",
         "landing-tile:mt-2.5 landing-tile:gap-3.25 landing-tile:pr-5.5 landing-tile:pl-4.5",
-        "max-[24rem]:px-3",
+        "max-[24rem]:px-2.5",
         classNames.row,
       )}
     >
       <LandingAvatar
-        className={cn("size-9 max-[22.5rem]:hidden", classNames.avatar)}
+        className={cn("size-9 max-sm:hidden", classNames.avatar)}
         portrait={portrait}
       />
       <div className="flex min-w-0 grow flex-col gap-px">
         <Text
           className={cn(
             "flex items-center gap-1.75 font-medium tracking-landing-ui whitespace-nowrap",
+            "max-[24rem]:gap-1 max-[22.5rem]:text-sm/5",
             classNames.name,
           )}
         >
@@ -148,20 +96,26 @@ function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
         </Text>
         <Text
           className={cn(
-            "text-label/4.5 tracking-landing-ui text-landing-fg-row",
-            classNames.reason,
+            "text-base/5.5 tracking-landing-ui text-landing-fg-row max-[22.5rem]:text-sm/5",
           )}
         >
           {reason}
         </Text>
       </div>
-      <Score
-        className={cn(
-          "w-8.5 text-right text-heading-26/8.5 tracking-tighter max-[24rem]:w-7.5 landing-tile:w-10",
-          classNames.score,
-        )}
-        value={score}
-      />
+      <Text
+        as="span"
+        className="flex w-13 shrink-0 flex-col items-center text-sm/4.5 text-landing-fg-row"
+      >
+        <span
+          className={cn(
+            "font-landing-light text-heading-26/6.5 font-light tracking-tighter text-fg",
+            classNames.priority,
+          )}
+        >
+          {priority}
+        </span>
+        {LANDING_PRIORITY_NAMES[priority]}
+      </Text>
     </div>
   );
 }
@@ -181,10 +135,9 @@ export function LandingScoring() {
           className={cn(
             rankClassName,
             "mx-4 flex flex-col gap-4 rounded-landing-panel bg-bg p-5 shadow-landing-rank-1",
-            "[--landing-rank-from:10.375rem] [--landing-rank-over:2] max-[24rem]:mx-3",
+            "[--landing-rank-from:11.5rem] [--landing-rank-over:2] max-[24rem]:mx-3",
             "max-[24rem]:px-4 landing-tile:mx-8 landing-tile:flex-row landing-tile:gap-0",
             "landing-tile:p-6 landing-tile:[--landing-rank-from:9.25rem]",
-            "reveal-shown:[animation-delay:120ms,1100ms]",
           )}
         >
           <div
@@ -192,7 +145,7 @@ export function LandingScoring() {
               "flex grow flex-col justify-between gap-3.5 landing-tile:gap-4 landing-tile:pr-6",
             )}
           >
-            <LandingLeadHeader detail={LANDING_EXAMPLE.company} detailClassName="text-sm/5" />
+            <LandingLeadHeader detail={LANDING_EXAMPLE.company} detailClassName="text-base/5.5" />
             <Text
               className={cn(
                 "text-xl/6.75 tracking-landing-quote",
@@ -207,21 +160,23 @@ export function LandingScoring() {
             className={cn(
               "flex items-center gap-4 border-t border-landing-line pt-4 max-[24rem]:gap-3",
               "landing-tile:w-43.25 landing-tile:shrink-0 landing-tile:flex-col",
-              "landing-tile:items-stretch landing-tile:gap-2.5 landing-tile:border-t-0",
-              "landing-tile:border-l landing-tile:pt-0 landing-tile:pl-6",
+              "landing-tile:items-start landing-tile:justify-center landing-tile:gap-2.5",
+              "landing-tile:border-t-0 landing-tile:border-l landing-tile:pt-0 landing-tile:pl-6",
             )}
           >
-            <Score
+            <Text
+              as="span"
               className={cn(
-                "w-15.5 text-heading-54/11.5 tracking-landing-score",
-                "landing-tile:w-auto landing-tile:text-landing-score/14",
+                "font-landing-light text-heading-54/11.5 font-light tracking-landing-score",
+                "landing-tile:text-landing-score/14",
               )}
-              value={LANDING_TOP_SCORE.total}
-            />
-            <Factor fillClassName="w-24/25" label="Intent" value={LANDING_TOP_SCORE.intent} />
-            <Factor fillClassName="w-23/25" label="Fit" value={LANDING_TOP_SCORE.fit} />
+            >
+              {LANDING_TOP_PRIORITY.value}
+            </Text>
+            <Text as="span" className="text-base/5.5 font-medium">
+              {LANDING_TOP_PRIORITY.label}
+            </Text>
           </div>
-          <WarmEdge className="inset-x-4.5 reveal-shown:[animation-delay:1600ms]" />
         </div>
 
         <RankedLead classNames={secondClassNames} lead={second} />

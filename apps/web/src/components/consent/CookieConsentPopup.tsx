@@ -11,7 +11,7 @@ interface CookieConsentPopupProps {
 }
 
 const CONSENT_HEIGHT_PROPERTY = "--consent-height";
-const ACTION_CLASS = cn("min-h-11 sm:min-h-0");
+const ACTION_CLASS = cn("min-h-11 md:min-h-0");
 
 function preloadPreferencesModal(): void {
   void import("./CookiePreferencesModal");
@@ -62,25 +62,21 @@ export function CookieConsentPopup({
       className={cn(
         "fixed inset-x-0 bottom-0 z-50 bg-bg shadow-popover",
         "px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
-        "sm:inset-x-auto sm:right-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))]",
-        "sm:w-95 sm:rounded-dialog sm:p-5",
-        "flex flex-col gap-3.5",
+        "md:inset-x-auto md:right-4 md:bottom-[max(1rem,env(safe-area-inset-bottom))]",
+        "md:w-164 md:rounded-dialog md:px-5 md:py-3.5",
+        "flex flex-col gap-3.5 md:flex-row md:items-center md:gap-5",
         "motion-safe:animate-consent-in",
       )}
     >
-      <div className="flex flex-col gap-1">
-        <span className="text-prose/5.5 font-semibold text-fg">Cookies</span>
+      <Text className="text-fg-muted md:min-w-0 md:flex-1">
+        We use cookies for analytics and to remember your preferences. See our{" "}
+        <Link className="font-medium" href={routes.privacy}>
+          privacy policy
+        </Link>
+        .
+      </Text>
 
-        <Text className="text-fg-muted">
-          We use cookies for analytics and to remember your preferences. See our{" "}
-          <Link className="font-medium" href={routes.privacy}>
-            privacy policy
-          </Link>
-          .
-        </Text>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 md:flex-nowrap">
         <Button
           className={cn("mr-auto -ml-3", ACTION_CLASS)}
           color="neutral"

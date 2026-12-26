@@ -13,7 +13,6 @@ import { LandingHeadline } from "./LandingHeadline";
 import { LandingPhoto } from "./LandingPhoto";
 import { LandingReveal } from "./LandingReveal";
 import { LandingSignupButton } from "./LandingSignupButton";
-import { WarmEdge } from "./WarmEdge";
 
 const HEADING_ID = "price-heading";
 
@@ -95,7 +94,7 @@ function IncludedHalf() {
         {LANDING_PRICING_INCLUDED.map((line, index) => (
           <li
             className={cn(
-              "flex min-h-18 items-center gap-3.5 border-landing-line-list not-last:border-b",
+              "flex min-h-18 items-center gap-3.5 border-landing-line-list py-3 not-last:border-b",
               "sm:min-h-20.5",
             )}
             key={line}
@@ -111,7 +110,7 @@ function IncludedHalf() {
             />
             <Text
               as="span"
-              className="text-base/5.75 tracking-landing-copy text-landing-fg-sky sm:text-lead/6.25"
+              className="text-base/5.75 tracking-landing-copy text-pretty text-landing-fg-sky sm:text-lead/6.25"
             >
               {line}
             </Text>
@@ -145,16 +144,10 @@ export function LandingPricing() {
           className={cn(
             "relative mx-auto max-w-124.5 rounded-landing-panel bg-bg shadow-landing-price",
             "sm:rounded-landing-tile landing-panel:flex landing-panel:max-w-249",
-            "reveal-waiting:translate-y-4 reveal-waiting:opacity-60",
-            "reveal-shown:transition-[opacity,translate] reveal-shown:duration-600",
-            "reveal-shown:ease-arrival",
           )}
         >
           <PriceHalf />
           <IncludedHalf />
-          <WarmEdge
-            className={cn("inset-x-5 sm:inset-x-6", "reveal-shown:[animation-delay:200ms]")}
-          />
         </div>
       </LandingReveal>
     </section>

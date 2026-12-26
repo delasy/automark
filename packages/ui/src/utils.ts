@@ -69,7 +69,6 @@ const twMerge = extendTailwindMerge({
         "landing-rank-2",
         "landing-rank-3",
         "landing-reach",
-        "landing-setup",
         "landing-price",
         "landing-question",
         "landing-footer",
