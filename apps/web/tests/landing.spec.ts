@@ -71,6 +71,18 @@ test.describe("landing page", () => {
     await expect(faq.getByRole("button", { name: "What does it cost?" })).toBeFocused();
   });
 
+  test("gives every element its own id, so each logo finds its own mask", async ({ page }) => {
+    await page.goto(routes.home);
+    await expect(heroConnectButton(page)).toBeVisible();
+
+    const repeated = await page.locator("[id]").evaluateAll((elements) => {
+      const ids = elements.map(({ id }) => id);
+
+      return ids.filter((id, index) => ids.indexOf(id) !== index);
+    });
+    expect(repeated).toEqual([]);
+  });
+
   test("links the header to pricing, connect, the changelog, GitHub and the auth pages", async ({
     page,
   }) => {

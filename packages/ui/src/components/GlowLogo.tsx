@@ -1,3 +1,5 @@
+"use client";
+
 import { type ReactElement, useId } from "react";
 import type { LogoProps } from "./Logo.js";
 
