@@ -1,0 +1,23 @@
+apps/web/src/components/organizations/targeting/SignalsField.tsx
+  s_c8ce0f90135e56::t_410fbf93506761 8,24,33,38-46
+apps/web/src/components/signals/signal-icons.ts
+  s_c8ce0f90135e56::t_831d099a847385 1-38
+apps/web/tests/unit/signal-icons.test.ts
+  s_c8ce0f90135e56::t_89091db4f86fb8 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fead30c4e58e67d092a6d54cbbacea0ae0a9e37",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
