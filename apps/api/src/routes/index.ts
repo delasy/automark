@@ -15,7 +15,6 @@ export {
   makeAvatarDeleteHandler,
   makeAvatarPresignHandler,
 } from "./avatar.route.js";
-export { healthHandler, healthRoute } from "./health.route.js";
 export { invitesAcceptHandler, invitesAcceptRoute } from "./invites-accept.route.js";
 export { invitesPreviewHandler, invitesPreviewRoute } from "./invites-preview.route.js";
 export {
