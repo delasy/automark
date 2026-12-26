@@ -1,0 +1,16 @@
+packages/db/src/repositories/product-query.repository.ts
+  h_7a810244f30886 396
+packages/db/tests/repositories/product-query.repository.test.ts
+  h_7a810244f30886 236,384-394
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0e9603252ef3e0ba7db706652c37b29a82f34c12",
+  "prompts": {},
+  "humans": {
+    "h_7a810244f30886": {
+      "author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
