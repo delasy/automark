@@ -19,7 +19,7 @@ export interface PricedCall {
   provider: UsageProvider;
 }
 
-type BudgetRefusal = "busy" | "over_limit" | "unknown_cost";
+type BudgetRefusal = "busy" | "ended" | "over_limit" | "unknown_cost";
 
 export class BudgetRefusedError extends Error {
   public override readonly name = "BudgetRefusedError";
@@ -41,6 +41,18 @@ export async function inUnpaidRun<T>(run: UnpaidRun, work: () => Promise<T>): Pr
 
 export function currentUnpaidRun(): UnpaidRun | undefined {
   return runs.getStore();
+}
+
+async function refusalOf(run: UnpaidRun, now: Date): Promise<BudgetRefusal> {
+  const { reservedMicros } = await repositories.providerUsage.costOfUnpaidRun(run);
+
+  if (reservedMicros > 0) {
+    return "busy";
+  }
+
+  const { kind, productId } = run;
+  const isOpen = await repositories.providerUsage.isUnpaidRunOpen({ kind, now, productId });
+  return isOpen ? "over_limit" : "ended";
 }
 
 export async function reserveCost(call: PricedCall): Promise<string | undefined> {
@@ -73,8 +85,7 @@ export async function reserveCost(call: PricedCall): Promise<string | undefined>
   });
 
   if (reservation === null) {
-    const { reservedMicros } = await repositories.providerUsage.costOfUnpaidRun(run);
-    throw new BudgetRefusedError(run, reservedMicros > 0 ? "busy" : "over_limit", call);
+    throw new BudgetRefusedError(run, await refusalOf(run, now), call);
   }
 
   return reservation;
@@ -85,6 +96,10 @@ export async function reportBudgetRefusal(err: BudgetRefusedError): Promise<void
 
   if (err.reason === "unknown_cost") {
     reportError(err, { extra: { phase: "engine_unknown_cost", productId } });
+    return;
+  }
+
+  if (err.reason === "ended") {
     return;
   }
 
