@@ -1,0 +1,205 @@
+apps/api/src/services/lead.service.ts
+  s_c8ce0f90135e56::t_5ccb899919fbd8 28-35,90-93
+  s_c8ce0f90135e56::t_b9b644e621c518 41-42,128-129,135
+  s_c8ce0f90135e56::t_830c6438af56fe 127
+apps/api/src/engine/tools/lead-answer.ts
+  s_c8ce0f90135e56::t_b9b644e621c518 8-9,14,50,54-55,61
+apps/web/src/components/organizations/messages/TemplatePreview.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 5,24
+apps/api/scripts/labelled-posts.ts
+  s_c8ce0f90135e56::t_b9b644e621c518 335,347
+apps/api/tests/integration/engine-linkedin-engagers.test.ts
+  s_c8ce0f90135e56::t_c69dadf46c9f49 161
+apps/web/src/components/leads/RejectionAnswer.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 29
+apps/web/tests/unit/changed-leads.test.ts
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 19
+apps/api/src/engine/sources/linkedin-engager.ts
+  s_c8ce0f90135e56::t_b9b644e621c518 74,106,121,150,156
+apps/web/tests/organization-settings.spec.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 26,148,151,373,388,685,837
+apps/web/src/components/shell/SidebarUpdateCards.tsx
+  s_c8ce0f90135e56::t_41708c11160281 9,44,77,81-83
+  s_c8ce0f90135e56::t_14f2244995737c 10
+apps/web/src/components/pricing/PricingPlanCard.tsx
+  s_c8ce0f90135e56::t_c20582c3dbddaf 13,17-18,41-58
+apps/web/src/components/connect/OrganizationPrompt.tsx
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 1-11,17-30
+  s_c8ce0f90135e56::t_cb283634cf55b6 12-16
+apps/api/tests/unit/engine/grading/headline-jobs.test.ts
+  s_c8ce0f90135e56::t_c69dadf46c9f49 10,35
+packages/emails/tests/render.test.ts
+  s_c8ce0f90135e56::t_d1b2b14655d55a 178,180,191,199-211,302-303,311,318-320,322,328
+  s_c8ce0f90135e56::t_8a3f2acff91831 306
+apps/web/src/components/leads/RejectButton.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 7,30
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_830c6438af56fe 57
+  s_c8ce0f90135e56::t_c3f4c7390e2a36 659,665
+  s_c8ce0f90135e56::t_ca3634862bcd7a 231,233,903,942-944
+apps/web/tests/unit/unpaid-access.test.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 14
+apps/web/tests/unit/settings-sections.test.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 16,23,39-41,45,48,51,54
+packages/shared/src/changelog/index.ts
+  s_c8ce0f90135e56::t_41708c11160281 22,51
+apps/web/src/components/landing/LandingHeaderMenu.tsx
+  s_c8ce0f90135e56::t_5ba31a0ff63825 11,63-98
+apps/web/src/lib/connect-prompt.ts
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 1-22
+apps/web/src/components/organizations/OrganizationSettingsPage.tsx
+  s_c8ce0f90135e56::t_ca3634862bcd7a 20
+packages/emails/src/styles.ts
+  s_c8ce0f90135e56::t_c69dadf46c9f49 136-141,195-198
+  s_c8ce0f90135e56::t_d51d42e77230cd 179
+  s_c8ce0f90135e56::t_052744c57a5644 199
+packages/shared/src/dtos/lead.dto.ts
+  s_c8ce0f90135e56::t_5ccb899919fbd8 36,39
+apps/web/src/lib/settings-sections.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 15,28,32,37,40-41,46,49,51-52
+apps/web/tests/unit/lead-position.test.ts
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 1-6,17-32
+  s_c8ce0f90135e56::t_830c6438af56fe 7-10,12-15
+  s_c8ce0f90135e56::t_cb283634cf55b6 11
+  s_c8ce0f90135e56::t_d2fd03a25b05f4 16
+apps/web/src/components/shell/SidebarSettingsNav.tsx
+  s_c8ce0f90135e56::t_ca3634862bcd7a 31,43,52-54
+  s_c8ce0f90135e56::t_4d189cb3f6657a 55
+apps/api/src/engine/jobs/send-digest.job.ts
+  s_c8ce0f90135e56::t_5ccb899919fbd8 1-6,8-9,15-16,25-26,40-44,48,65-74,85-88,99-101
+apps/web/src/components/leads/LeadSignals.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 8,78-81,84-88
+apps/web/tests/unit/organization-name-slug-form.test.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 22,86,104
+apps/web/src/lib/lead-preview.ts
+  s_c8ce0f90135e56::t_5fb588d4e0b6fb 28
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 3,55
+  s_c8ce0f90135e56::t_830c6438af56fe 56
+  s_c8ce0f90135e56::t_74810ce7c41da2 40,42,44
+packages/shared/tests/changelog/index.test.ts
+  s_c8ce0f90135e56::t_41708c11160281 130,134
+apps/web/tests/unit/changelog-news.test.ts
+  s_c8ce0f90135e56::t_14f2244995737c 1-8,15
+  s_c8ce0f90135e56::t_830c6438af56fe 9-14
+apps/api/tests/integration/organization-leads.test.ts
+  s_c8ce0f90135e56::t_5f78f3a39ab517 236
+  s_c8ce0f90135e56::t_e2265684f50b11 195,207,233-235,238-243,245-250,252-255,257-264,409,431,462,493,496
+  s_c8ce0f90135e56::t_c7efd0cc789d03 210
+  s_c8ce0f90135e56::t_8a3f2acff91831 237,244,251,256
+  s_c8ce0f90135e56::t_a0661d47b55a2d 232
+apps/api/tests/integration/engine-digest.test.ts
+  s_c8ce0f90135e56::t_2bfa519dc0eb20 78-82,260,292,301
+  s_c8ce0f90135e56::t_8a3f2acff91831 84
+  s_c8ce0f90135e56::t_830c6438af56fe 277-280,329-332
+  s_c8ce0f90135e56::t_d1b2b14655d55a 248,250
+apps/api/tests/integration/organization-message-style.test.ts
+  s_c8ce0f90135e56::t_e2265684f50b11 426
+apps/web/src/components/leads/LeadWhy.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 3,12-16,20
+apps/api/src/engine/lead-facts.ts
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 62
+  s_c8ce0f90135e56::t_830c6438af56fe 37-39,50
+  s_c8ce0f90135e56::t_b141fa22a4f972 1-11,14-36,40-49,51-61,63
+  s_c8ce0f90135e56::t_450494e8715480 64
+apps/api/src/engine/grading/headline-jobs.ts
+  s_c8ce0f90135e56::t_830c6438af56fe 105-106
+  s_c8ce0f90135e56::t_c69dadf46c9f49 35-38
+apps/api/tests/unit/services/email.service.test.ts
+  s_c8ce0f90135e56::t_5444081bfcf7e4 283,290-291
+apps/web/src/lib/lead-position.ts
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 1,3-7,10-11,16-30,32-41
+  s_c8ce0f90135e56::t_cb283634cf55b6 2,8-9,13
+  s_c8ce0f90135e56::t_dadbf4c436ec52 12,14-15,31
+apps/api/src/engine/sources/engagement.ts
+  s_c8ce0f90135e56::t_b9b644e621c518 12,26-27
+  s_c8ce0f90135e56::t_91489b7771baec 28-29
+apps/web/src/components/landing/LandingHeader.tsx
+  s_c8ce0f90135e56::t_e7373385d4aaeb 8,203
+  s_c8ce0f90135e56::t_5ba31a0ff63825 11,166-173,175-178,183-187,205,246
+  s_c8ce0f90135e56::t_74810ce7c41da2 179-182,202,204,208,224,227
+  s_c8ce0f90135e56::t_bb054161dd30d7 206-207
+apps/web/src/components/leads/LeadStatusChip.tsx
+  s_c8ce0f90135e56::t_830c6438af56fe 9
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 1,6,10-13
+apps/web/src/lib/changelog-news.ts
+  s_c8ce0f90135e56::t_14f2244995737c 1-7
+apps/web/src/hooks/useOrganizationProduct.ts
+  s_c8ce0f90135e56::t_cb283634cf55b6 13,19,25
+apps/web/tests/unit/connect-prompt.test.ts
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 1-24
+packages/shared/src/dtos/message-style.dto.ts
+  s_c8ce0f90135e56::t_1fd5c37ca3e047 30
+apps/web/src/components/shell/AppSidebar.tsx
+  s_c8ce0f90135e56::t_ca3634862bcd7a 8,38
+packages/emails/src/templates/NewLeads.tsx
+  s_c8ce0f90135e56::t_c69dadf46c9f49 5,13-14,17,23,25-26,88-91,103,105
+apps/api/src/services/message-style.service.ts
+  s_c8ce0f90135e56::t_5ccb899919fbd8 2,29,67-77,150-152
+apps/web/src/components/shell/SidebarNav.tsx
+  s_c8ce0f90135e56::t_ca3634862bcd7a 7,46
+apps/web/src/components/connect/ConnectAssistantSteps.tsx
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 4,11,48-50
+  s_c8ce0f90135e56::t_830c6438af56fe 29
+apps/web/src/app/(public)/pricing/page.tsx
+  s_c8ce0f90135e56::t_5ba31a0ff63825 4-7,24-25
+apps/api/src/lib/organization-names.ts
+  s_c8ce0f90135e56::t_74810ce7c41da2 14
+apps/web/tests/unit/setup-prompt.test.ts
+  s_c8ce0f90135e56::t_74810ce7c41da2 12-13
+apps/web/src/components/leads/LeadFacts.tsx
+  s_c8ce0f90135e56::t_72d848e27d7c1c 3,10-11,13,16-17,19-31,35-39,44-57
+apps/web/src/components/leads/LeadRow.tsx
+  s_c8ce0f90135e56::t_27340613a7cc18 9,95-97
+  s_c8ce0f90135e56::t_72d848e27d7c1c 58-59,89-90
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 8,39,87,91,108
+apps/web/tests/support/lead-preview-fixture.ts
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 10
+apps/web/src/lib/setup-prompt.ts
+  s_c8ce0f90135e56::t_74810ce7c41da2 2,4,6,8
+apps/web/src/components/leads/LeadPanelHeader.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 3,14-15,20,25-27,29
+apps/web/src/components/connect/ConnectCard.tsx
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 2,11-15,38
+apps/web/src/components/leads/LeadMessages.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 8,67-74
+apps/web/src/app/(organization)/[organizationSlug]/connect/page.tsx
+  s_c8ce0f90135e56::t_3cfc06fb6e42b0 2,9
+packages/emails/src/index.ts
+  s_c8ce0f90135e56::t_d1b2b14655d55a 24,28
+  s_c8ce0f90135e56::t_c69dadf46c9f49 276-277,317,322,324,330,333,338
+apps/web/src/components/leads/LeadMessage.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 14,31-36,47
+apps/web/tests/landing.spec.ts
+  s_c8ce0f90135e56::t_830c6438af56fe 449-451
+  s_c8ce0f90135e56::t_5ba31a0ff63825 438-448,452-453
+apps/web/src/components/organizations/OnboardingAgentPanel.tsx
+  s_c8ce0f90135e56::t_830c6438af56fe 28-31
+apps/web/tests/unit/lead-preview.test.ts
+  s_c8ce0f90135e56::t_5fb588d4e0b6fb 45-48
+  s_c8ce0f90135e56::t_74810ce7c41da2 39-44,80-83,92
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 106
+apps/web/tests/support/sidebar.ts
+  s_c8ce0f90135e56::t_ca3634862bcd7a 17-18
+apps/web/src/components/leads/PreviewLeadRow.tsx
+  s_c8ce0f90135e56::t_9f6d4aff94fb4d 8,33,46
+apps/web/src/hooks/useSessionUser.ts
+  s_c8ce0f90135e56::t_41708c11160281 11,25,60-66
+packages/shared/src/changelog/2026-12-23-restyle-and-logo.ts
+  s_c8ce0f90135e56::t_41708c11160281 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea0547c8289fe8b463a997c429dea9b9ec59912b",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
