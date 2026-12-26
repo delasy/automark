@@ -32,3 +32,4 @@
 - Take expected values from the spec or contract, never the code's output; assert an observable result, never only mock calls, copy, constants or library behavior.
 - Test each behavior once per layer, at the cheapest layer that proves it reliably; close coverage gaps likewise or by deleting dead code, never filler.
 - Cover a round-trip, invariant, idempotency or equivalence with a `fast-check` property test, not a table of hand-picked examples.
+- Release (version bump plus changelog entry) only changes product users benefit from, visual ones included; never changes serving only the company, like the landing page's.
