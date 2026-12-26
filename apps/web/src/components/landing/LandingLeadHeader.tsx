@@ -7,6 +7,7 @@ interface LandingLeadHeaderProps {
   channel?: LandingChannel;
   className?: string;
   detail: string;
+  detailClassName?: string;
   name: string;
   nameClassName?: string;
   portrait: LandingPortrait;
@@ -16,6 +17,7 @@ export function LandingLeadHeader({
   channel,
   className,
   detail,
+  detailClassName,
   name,
   nameClassName,
   portrait,
@@ -27,7 +29,12 @@ export function LandingLeadHeader({
         <Text className={cn("text-lead/5.75 font-medium tracking-snug", nameClassName)}>
           {name}
         </Text>
-        <Text className="flex items-center gap-1.75 text-sm/5 text-balance text-landing-fg-muted">
+        <Text
+          className={cn(
+            "flex items-center gap-1.75 text-sm/5 text-balance text-landing-fg-muted",
+            detailClassName,
+          )}
+        >
           {channel === undefined ? null : (
             <LandingChannelIcon channel={channel} className="size-3.75" />
           )}

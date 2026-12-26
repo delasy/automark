@@ -130,13 +130,13 @@ export const HOUSE_PHOTO: LandingPhotoSources = {
       { src: houseDesktop3008.src, width: 3008 },
     ],
     jpeg: houseDesktopJpeg,
-    sizes: "max(100vw, min(990px + (100vw - 390px) * 0.919, 1955px))",
+    sizes: "max(100vw, 770px + (100vw - 390px) * 0.638)",
   },
   phone: {
     avif: [{ src: housePhone.src, width: 1280 }],
     jpeg: housePhoneJpeg,
     media: UNDER_SM,
-    sizes: "calc(517px + (100vw - 390px) * 0.4795)",
+    sizes: "calc(402px + (100vw - 390px) * 0.333)",
   },
 };
 

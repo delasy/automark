@@ -5,6 +5,8 @@ import * as z from "zod";
 const REPOSITORY_API_URL = `https://api.github.com/repos/${GITHUB_REPOSITORY}`;
 const REFRESH_SECONDS = time.ONE_HOUR / time.ONE_SECOND;
 
+const LEAST_SHOWN_STARS = 100;
+
 const repositorySchema = z.object({ stargazers_count: z.int().nonnegative() });
 
 const compactNumber = new Intl.NumberFormat("en-US", {
@@ -55,6 +57,10 @@ export async function loadStarCount(): Promise<number | null> {
   }
 }
 
+export function shownStarCount(count: number | null): number | null {
+  return count === null || count < LEAST_SHOWN_STARS ? null : count;
+}
+
 export function formatStarCount(count: number): string {
   return compactNumber.format(count).toLowerCase();
 }
@@ -62,7 +68,5 @@ export function formatStarCount(count: number): string {
 export function starButtonLabel(count: number | null): string {
   const action = "Star Huglead on GitHub";
 
-  return count === null
-    ? action
-    : `${action}, ${formatStarCount(count)} ${count === 1 ? "star" : "stars"}`;
+  return count === null ? action : `${action}, ${formatStarCount(count)} stars`;
 }

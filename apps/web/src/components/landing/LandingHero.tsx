@@ -1,5 +1,5 @@
 import { cn, ContextDevLogo, Heading, Link, Text } from "@huglead/ui";
-import { LANDING_COPY, LANDING_HERO } from "../../content/marketing-copy";
+import { LANDING_COPY, LANDING_FREE_LEADS_NOTE, LANDING_HERO } from "../../content/marketing-copy";
 import { brandHeadline } from "../../lib/brand";
 import { ConnectMenu } from "./ConnectMenu";
 import { LandingHeroBackdrop } from "./LandingHeroBackdrop";
@@ -30,7 +30,7 @@ export function LandingHero() {
 
       <Text
         className={cn(
-          "mt-4 max-w-172 text-base/6 tracking-snug text-pretty text-landing-fg-sky",
+          "mt-4 max-w-172 text-base/6 tracking-snug text-balance text-landing-fg-sky",
           "sm:text-lg/6.75 sm:tracking-landing-copy",
         )}
       >
@@ -38,11 +38,13 @@ export function LandingHero() {
       </Text>
 
       <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-7">
-        <LandingSignupButton location="landing_hero" />
+        <LandingSignupButton label={LANDING_COPY.findLeadsLabel} location="landing_hero" />
         <ConnectMenu className="max-sm:hidden" />
       </div>
 
-      <Text className="mt-3.5 text-sm/5 text-balance text-landing-fg-sky">{LANDING_HERO.note}</Text>
+      <Text className="mt-3.5 text-sm/5 text-balance text-landing-fg-sky">
+        {LANDING_FREE_LEADS_NOTE}
+      </Text>
 
       <LandingHeroLead className="mt-5.5 landing-tile:mt-9" />
 

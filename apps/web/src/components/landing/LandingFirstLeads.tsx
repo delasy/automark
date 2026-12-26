@@ -1,5 +1,6 @@
 import { Chip, cn, Text } from "@huglead/ui";
 import {
+  LANDING_COPY,
   LANDING_FIRST_LEADS,
   LANDING_FIRST_LEADS_FOUND,
   type LandingFirstLead,
@@ -14,24 +15,18 @@ import { LandingWindow } from "./LandingWindow";
 
 const HEADING_ID = "first-leads-heading";
 
+const factClassName = cn("mt-1 text-xl/6.75 tracking-landing-quote landing-tile:text-2xl/8.25");
+
 function WebsiteHalf() {
   const { buyers, jobTitles, website } = LANDING_FIRST_LEADS;
 
   return (
     <div className="flex h-full flex-col justify-between gap-5 landing-tile:gap-7">
       <LandingField label={website.label}>
-        <Text
-          className={cn(
-            "mt-2 rounded-landing-control border border-landing-line bg-bg px-4 py-3 text-base/6",
-          )}
-        >
-          {website.text}
-        </Text>
+        <Text className={factClassName}>{website.text}</Text>
       </LandingField>
       <LandingField label={buyers.label}>
-        <Text className="mt-1 text-xl/6.75 tracking-landing-quote landing-tile:text-2xl/8.25">
-          {buyers.text}
-        </Text>
+        <Text className={factClassName}>{buyers.text}</Text>
       </LandingField>
       <LandingField label={jobTitles.label}>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -55,7 +50,7 @@ function FoundLead({
   return (
     <div className="border-landing-line py-4 not-last:border-b last:pb-0">
       <Text className="text-lead/5.75 font-medium tracking-snug">{name}</Text>
-      <Text className="text-sm/5 text-landing-fg-muted">{role}</Text>
+      {role === undefined ? null : <Text className="text-sm/5 text-landing-fg-muted">{role}</Text>}
       <Text className="mt-1.5 text-base/6 text-pretty">{reason}</Text>
       <Text className="mt-1.5 flex items-center gap-1.75 text-sm/5 text-landing-fg-muted">
         <LandingChannelIcon channel={channel} className="size-3.75" />
@@ -69,10 +64,7 @@ export function LandingFirstLeads() {
   return (
     <section
       aria-labelledby={HEADING_ID}
-      className={cn(
-        "bg-linear-to-b from-landing-fog from-55% to-landing-mist px-5 py-18 text-center sm:px-6",
-        "landing-tile:py-24 xl:px-10",
-      )}
+      className={cn("px-5 py-18 text-center sm:px-6 landing-tile:py-24 xl:px-10")}
       id="first-leads"
     >
       <div className="mx-auto flex max-w-300 flex-col items-center">
@@ -90,7 +82,11 @@ export function LandingFirstLeads() {
         >
           {LANDING_FIRST_LEADS.detail}
         </Text>
-        <LandingSignupButton className="mt-6 w-full sm:mt-7 sm:w-auto" location="landing_setup" />
+        <LandingSignupButton
+          className="mt-6 w-full sm:mt-7 sm:w-auto"
+          label={LANDING_COPY.findLeadsLabel}
+          location="landing_setup"
+        />
 
         <div
           className={cn(

@@ -1,4 +1,4 @@
-import { Chip, cn, Text } from "@huglead/ui";
+import { cn, Text } from "@huglead/ui";
 import {
   LANDING_OFFER,
   LANDING_OUTREACH,
@@ -51,13 +51,13 @@ function MessageCard({ className, iconClassName, message }: Readonly<MessageCard
     >
       <div className="flex items-center gap-2.25 max-[24rem]:gap-1.75">
         <LandingChannelIcon channel={channel} className={iconClassName} />
-        <Text className="grow text-row/5.5 font-medium tracking-landing-ui">{title}</Text>
+        <Text className="grow text-base/5.5 font-medium tracking-landing-ui">{title}</Text>
       </div>
       <div className="flex flex-col gap-0.5">
         {subject === undefined ? null : (
-          <Text className="text-row/5.25 font-medium tracking-landing-ui">{subject}</Text>
+          <Text className="text-base/5.75 font-medium tracking-landing-ui">{subject}</Text>
         )}
-        <Text className="text-row/5.25 tracking-landing-ui text-landing-fg-muted">{text}</Text>
+        <Text className="text-base/5.75 tracking-landing-ui text-landing-fg-muted">{text}</Text>
       </div>
     </div>
   );
@@ -68,15 +68,7 @@ export function LandingOutreach() {
 
   return (
     <LandingValue
-      badge={
-        <Chip
-          className={cn(
-            "h-7 rounded-full bg-landing-soon px-3 text-label/5 tracking-normal text-landing-soon-ink",
-          )}
-        >
-          Soon
-        </Chip>
-      }
+      badge="Soon"
       className="bg-linear-to-b from-landing-mist from-70% to-landing-dawn"
       copy={LANDING_OUTREACH}
       detailClassName="landing-tile:max-w-112 landing-tile:text-wrap"
@@ -91,10 +83,10 @@ export function LandingOutreach() {
           className={cn(
             cardClassName,
             "flex flex-col gap-1.5 pt-4.5 pr-2.5 pb-5 pl-5 max-[24rem]:pl-4",
-            "landing-tile:top-31.5 landing-tile:left-7 landing-tile:w-51.5 landing-tile:pr-4",
+            "landing-tile:top-37 landing-tile:left-7 landing-tile:w-51.5 landing-tile:pr-4",
           )}
         >
-          <Text className="text-label/5 text-landing-fg-muted">{LANDING_OFFER.label}</Text>
+          <Text className="text-sm/5 text-landing-fg-muted">{LANDING_OFFER.label}</Text>
           <Text
             className={cn("text-base/5.75 font-medium tracking-tight landing-tile:text-lg/6.25")}
           >
@@ -106,7 +98,7 @@ export function LandingOutreach() {
         <MessageCard
           className={cn(
             LINKEDIN_DELAY,
-            "landing-tile:top-8.5 landing-tile:[--landing-arrive-x:-1.5rem]",
+            "landing-tile:top-10 landing-tile:[--landing-arrive-x:-1.5rem]",
             "landing-tile:[--landing-arrive-y:0.75rem]",
           )}
           iconClassName="size-4"
@@ -116,7 +108,7 @@ export function LandingOutreach() {
         <MessageCard
           className={cn(
             X_DELAY,
-            "landing-tile:top-47 landing-tile:[--landing-arrive-x:-1.5rem]",
+            "landing-tile:top-54.5 landing-tile:[--landing-arrive-x:-1.5rem]",
             "landing-tile:[--landing-arrive-y:-0.5rem]",
           )}
           iconClassName="size-3.75"
@@ -126,7 +118,7 @@ export function LandingOutreach() {
         <MessageCard
           className={cn(
             EMAIL_DELAY,
-            "landing-tile:top-80 landing-tile:[--landing-arrive-x:-1.5rem]",
+            "landing-tile:top-87.5 landing-tile:[--landing-arrive-x:-1.5rem]",
             "landing-tile:[--landing-arrive-y:-1rem]",
           )}
           iconClassName="size-4.5 text-landing-fg-muted"

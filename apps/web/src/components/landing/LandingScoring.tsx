@@ -32,7 +32,6 @@ interface RankClassNames {
   avatar: string;
   icon: string;
   name: string;
-  reason: string;
   row: string;
   score: string;
 }
@@ -50,11 +49,10 @@ const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
   {
     avatar: cn("landing-tile:size-10"),
     icon: cn("size-3.75"),
-    name: cn("text-card/5"),
-    reason: cn("landing-tile:text-row/5"),
+    name: cn("text-lead/5.5"),
     row: cn(
-      "mx-6 mt-2.75 h-20 bg-white/90 pr-4 shadow-landing-rank-2 [--landing-rank-from:10.375rem]",
-      "[--landing-rank-over:1] max-[24rem]:mx-4.5 landing-tile:mx-16 landing-tile:h-19",
+      "mx-6 mt-2.75 h-21 bg-white/90 pr-4 shadow-landing-rank-2 [--landing-rank-from:11.5rem]",
+      "[--landing-rank-over:1] max-[24rem]:mx-3.5 landing-tile:mx-16 landing-tile:h-19",
       "landing-tile:[--landing-rank-from:9.25rem]",
     ),
     score: cn("landing-tile:text-3xl/8.5"),
@@ -62,23 +60,21 @@ const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
   {
     avatar: cn("landing-tile:size-9"),
     icon: cn("size-3.25"),
-    name: cn("text-row/5"),
-    reason: cn("landing-tile:text-sm/5"),
+    name: cn("text-base/5.5"),
     row: cn(
-      "mx-7.5 mt-2 h-19.5 bg-white/72 pr-3.5 shadow-landing-rank-3",
-      "[--landing-rank-from:-20.625rem] max-[24rem]:mx-5.5 landing-tile:mx-22 landing-tile:h-17",
-      "landing-tile:[--landing-rank-from:-17.125rem]",
+      "mx-7.5 mt-2 h-21 bg-white/72 pr-3.5 shadow-landing-rank-3",
+      "[--landing-rank-from:-20.5rem] max-[24rem]:mx-4 landing-tile:mx-20 landing-tile:h-17",
+      "landing-tile:[--landing-rank-from:-17rem]",
     ),
     score: cn("landing-tile:text-page/8.5"),
   },
   {
     avatar: cn("landing-tile:size-8"),
     icon: cn("size-4 text-landing-fg-sky"),
-    name: cn("text-label/5"),
-    reason: cn("landing-tile:text-dense/5"),
+    name: cn("text-base/5.5"),
     row: cn(
-      "mx-9 mt-2 h-18 bg-white/56 pr-3 [--landing-rank-from:-20.625rem] max-[24rem]:mx-6.5",
-      "landing-tile:mx-28 landing-tile:h-15 landing-tile:[--landing-rank-from:-17.125rem]",
+      "mx-9 mt-2 h-21 bg-white/56 pr-3 [--landing-rank-from:-20.5rem] max-[24rem]:mx-4.5",
+      "landing-tile:mx-24 landing-tile:h-15 landing-tile:[--landing-rank-from:-17rem]",
     ),
     score: cn("landing-tile:text-landing-21/8.5"),
   },
@@ -106,10 +102,10 @@ function Factor({ fillClassName, label, value }: Readonly<FactorProps>) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5 landing-tile:flex-none">
       <div className="flex justify-between gap-1">
-        <Text as="span" className="text-label/4.5 text-landing-fg-muted">
+        <Text as="span" className="text-base/5.5 text-landing-fg-muted">
           {label}
         </Text>
-        <Text as="span" className="text-label/4.5 font-medium">
+        <Text as="span" className="text-base/5.5 font-medium">
           {value}
         </Text>
       </div>
@@ -127,32 +123,26 @@ function RankedLead({ classNames, lead }: Readonly<RankedLeadProps>) {
         rankClassName,
         "flex items-center gap-2.75 rounded-landing-panel pl-3.5 max-[24rem]:gap-2",
         "landing-tile:mt-2.5 landing-tile:gap-3.25 landing-tile:pr-5.5 landing-tile:pl-4.5",
-        "max-[24rem]:px-3",
+        "max-[24rem]:px-2.5",
         classNames.row,
       )}
     >
       <LandingAvatar
-        className={cn("size-9 max-[22.5rem]:hidden", classNames.avatar)}
+        className={cn("size-9 max-sm:hidden", classNames.avatar)}
         portrait={portrait}
       />
       <div className="flex min-w-0 grow flex-col gap-px">
         <Text
           className={cn(
             "flex items-center gap-1.75 font-medium tracking-landing-ui whitespace-nowrap",
+            "max-[24rem]:gap-1",
             classNames.name,
           )}
         >
           {name}
           <LandingChannelIcon channel={channel} className={classNames.icon} />
         </Text>
-        <Text
-          className={cn(
-            "text-label/4.5 tracking-landing-ui text-landing-fg-row",
-            classNames.reason,
-          )}
-        >
-          {reason}
-        </Text>
+        <Text className="text-base/5.5 tracking-landing-ui text-landing-fg-row">{reason}</Text>
       </div>
       <Score
         className={cn(
@@ -180,7 +170,7 @@ export function LandingScoring() {
           className={cn(
             rankClassName,
             "mx-4 flex flex-col gap-4 rounded-landing-panel bg-bg p-5 shadow-landing-rank-1",
-            "[--landing-rank-from:10.375rem] [--landing-rank-over:2] max-[24rem]:mx-3",
+            "[--landing-rank-from:11.5rem] [--landing-rank-over:2] max-[24rem]:mx-3",
             "max-[24rem]:px-4 landing-tile:mx-8 landing-tile:flex-row landing-tile:gap-0",
             "landing-tile:p-6 landing-tile:[--landing-rank-from:9.25rem]",
           )}
@@ -193,6 +183,7 @@ export function LandingScoring() {
             <LandingLeadHeader
               channel="linkedin"
               detail={LANDING_EXAMPLE.company}
+              detailClassName="text-base/5.5"
               name={LANDING_EXAMPLE.person}
               nameClassName="landing-tile:text-heading-19/6.5"
               portrait={LANDING_EXAMPLE.portrait}

@@ -1,4 +1,4 @@
-import { cn, Link, RedditLogo, Text } from "@huglead/ui";
+import { cn, Link, LinkedInLogo, Text } from "@huglead/ui";
 import {
   LANDING_COMPARE,
   LANDING_COMPARE_PERSON,
@@ -51,7 +51,7 @@ function LeadCard() {
       <Text className="text-sm/5 text-landing-fg-muted">{leadLabel}</Text>
       <LandingLeadHeader className="mt-4" detail={role} name={name} portrait={portrait} />
       <div className="mt-4.5 flex gap-2.5 landing-tile:gap-3">
-        <RedditLogo className="mt-1 size-5 shrink-0 landing-tile:mt-1.5" />
+        <LinkedInLogo className="mt-1 size-5 shrink-0 landing-tile:mt-1.5" />
         <Text className="text-xl/6.75 tracking-landing-quote text-pretty landing-tile:text-2xl/8.25">
           {post}
         </Text>
@@ -72,29 +72,31 @@ export function LandingCompare() {
   return (
     <section
       aria-labelledby={HEADING_ID}
-      className="px-5 py-18 sm:px-6 landing-tile:py-24"
+      className={cn(
+        "bg-linear-to-b from-landing-fog from-55% to-landing-mist px-5 py-18 sm:px-6",
+        "landing-tile:py-24",
+      )}
       id="compare"
     >
       <div className="mx-auto max-w-249">
-        <div className={cn(pairClassName, "gap-4 landing-tile:items-end")}>
-          <LandingHeadline
-            first={LANDING_COMPARE.first}
-            id={HEADING_ID}
-            second={LANDING_COMPARE.second}
-            size="section"
-          />
-          <Text
-            className={cn(
-              "text-lead/6.25 tracking-landing-copy text-pretty text-landing-fg-muted sm:text-lg/6.75",
-            )}
-          >
-            {before}
-            <Link className={sourceLinkClassName} href={claimUrl} rel="noopener" target="_blank">
-              {claim}
-            </Link>
-            {after}
-          </Text>
-        </div>
+        <LandingHeadline
+          first={LANDING_COMPARE.first}
+          id={HEADING_ID}
+          second={LANDING_COMPARE.second}
+          size="section"
+        />
+        <Text
+          className={cn(
+            "mt-4 max-w-155 text-lead/6.25 tracking-landing-copy text-pretty text-landing-fg-muted",
+            "sm:mt-5 sm:text-lg/6.75",
+          )}
+        >
+          {before}
+          <Link className={sourceLinkClassName} href={claimUrl} rel="noopener" target="_blank">
+            {claim}
+          </Link>
+          {after}
+        </Text>
 
         <div
           aria-label={LANDING_COMPARE.pictureLabel}

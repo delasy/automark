@@ -20,8 +20,10 @@ export const LOGIN_CTA_LABEL = "Log in";
 export const LANDING_COPY = {
   connectLabel: "Connect Huglead",
   loginLabel: "Sign in",
+  pricingLabel: "Pricing",
   poweredByLabel: "Powered by",
   poweredByName: "Context.dev",
+  findLeadsLabel: "Find my first leads",
   signupLabel: "Get started",
 } as const;
 
@@ -31,9 +33,10 @@ export type LandingPortrait = "bakery" | "greg" | "megan" | "rachel";
 
 export const LANDING_HERO = {
   description:
-    "For founders who do their own sales. Contact lists leave you guessing who needs you. Huglead searches Reddit, X, LinkedIn and the news every day and shows you the post where someone asks, with a message ready to send.",
-  note: "See up to five real leads before you pay. No card needed.",
+    "Stop guessing from contact lists. Huglead reads Reddit, X, LinkedIn and the news every day, and brings you a reason to write and a message to send. For founders who do their own sales.",
 } as const;
+
+export const LANDING_FREE_LEADS_NOTE = `See up to five real leads free, no card. Written messages come with the ${PLAN_PRICE} plan.`;
 
 export const LANDING_WHY_NOW_LABEL = "Why now";
 
@@ -67,9 +70,9 @@ export const LANDING_FIRST_LEADS = {
   first: "See who is asking",
   second: "before you pay",
   detail:
-    "Type in your website. Huglead reads it, works out who buys from you, and spends a few minutes looking. You see up to five real people and the reason each one is there.",
+    "Sign up and tell Huglead your website. It works out who buys from you and spends a few minutes looking. You see up to five real people and the reason each one is there.",
   after:
-    "Subscribe if you like what you see. New leads then show up in the app and in your AI assistant.",
+    "Subscribe if you like what you see. Each lead then gets a written message, and new ones show up in the app and in your AI assistant.",
   pictureLabel:
     "Example: Huglead reads yourwebsite.com, works out that small delivery teams buy from it, and lists three first leads",
   website: { label: "Your website", text: FIRST_PROMPT_WEBSITE },
@@ -82,23 +85,22 @@ export interface LandingFirstLead {
   channel: LandingChannel;
   name: string;
   reason: string;
-  role: string;
+  role?: string;
   source: string;
 }
 
 export const LANDING_FIRST_LEADS_FOUND: readonly LandingFirstLead[] = [
   {
     channel: "linkedin",
-    name: LANDING_EXAMPLE.person,
-    reason: LANDING_EXAMPLE.whyNow,
-    role: LANDING_EXAMPLE.role,
+    name: "Greg Sullivan",
+    reason: "Plans twelve drops a day by hand and wants something simpler.",
+    role: "Owner, Fennimore Flowers",
     source: "Asked on LinkedIn",
   },
   {
     channel: "reddit",
-    name: "Greg Sullivan",
-    reason: "Plans twelve drops a day by hand and wants something simpler.",
-    role: "Owner, Fennimore Flowers",
+    name: "u/example_dispatcher",
+    reason: "Wants to stop texting each driver their stops every morning.",
     source: "Asked on Reddit",
   },
   {
@@ -110,14 +112,17 @@ export const LANDING_FIRST_LEADS_FOUND: readonly LandingFirstLead[] = [
   },
 ];
 
+const LANDING_GREG_POST = "Is there a simple way to plan twelve drops a day?";
+
 export const LANDING_COMPARE = {
-  first: "On a contact list,",
-  second: "and in Huglead",
+  first: "A list gives you a name.",
+  second: "Huglead gives you a reason to write.",
   detail: {
     before: "Contact databases are big. ",
     claim: "Apollo advertises more than 240 million contacts",
     claimUrl: "https://www.apollo.io/",
-    after: ". Huglead starts from what someone wrote in public, so you know what to say to them.",
+    after:
+      ". Huglead starts from something recent, most often a public post, so you know what to say.",
   },
   pictureLabel:
     "Example: the same person as a row in a contact list, and as a lead in Huglead with the post they wrote",
@@ -130,14 +135,15 @@ export const LANDING_COMPARE_PERSON = {
   listLabel: "On a contact list",
   name: "Greg Sullivan",
   portrait: "greg",
-  post: "Is there a simple way to plan twelve drops a day?",
+  post: LANDING_GREG_POST,
   role: "Owner, Fennimore Flowers",
   whyNow: "Has outgrown planning by hand and is asking what to use.",
 } as const;
 
 export const LANDING_REPLY_RATE = {
   closing: "Huglead is new, so we have no reply rate of our own to show yet.",
-  quote: "“The overall average reply rate is 3.43%.”",
+  quote:
+    "“The overall average reply rate is 3.43% with top-performers of users exceeding 10% reply rates (2-4x higher)”",
   rate: "3.43%",
   sentence: "is the average reply rate for cold email sent through Instantly in 2025.",
   source: "Instantly, Cold Email Benchmark Report 2026",
@@ -168,10 +174,10 @@ export const LANDING_RANKED_LEADS: readonly [
   LandingRankedLead,
 ] = [
   {
-    channel: "reddit",
+    channel: "linkedin",
     name: "Greg Sullivan",
     portrait: "greg",
-    reason: "Is there a simple way to plan twelve drops a day?",
+    reason: LANDING_GREG_POST,
     score: 89,
   },
   {
@@ -185,7 +191,7 @@ export const LANDING_RANKED_LEADS: readonly [
     channel: "news",
     name: "Cooper & Lane Bakery",
     portrait: "bakery",
-    reason: "Opens a second depot and hires a dispatcher",
+    reason: "Opens a second depot, hires a dispatcher",
     score: 74,
   },
 ];
@@ -217,8 +223,8 @@ export const LANDING_OUTREACH_MESSAGES: readonly [
 ] = [
   {
     channel: "linkedin",
-    text: LANDING_EXAMPLE.message,
-    title: "LinkedIn message to Rachel",
+    text: "Hi Greg, I saw your post about planning twelve drops a day. We make a route planner for small delivery teams. Want to see it?",
+    title: "LinkedIn message to Greg",
   },
   {
     channel: "x",
@@ -240,10 +246,10 @@ export const LANDING_PRICING = {
 } as const;
 
 export const LANDING_PRICING_INCLUDED: readonly string[] = [
-  "A search of Reddit, X, LinkedIn and the news every day",
-  "The reason to write and a first message for each lead",
-  "Works in the app and in your AI assistant",
-  "One product for each plan",
+  "No more searching four places by hand every day",
+  "You know why each person is worth a message",
+  "You start from a written message, in the app or in your AI assistant",
+  "Covers one product you sell",
 ];
 
 export const LANDING_FAQ = {
@@ -264,7 +270,7 @@ export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
   difference: {
     question: "How is this different from a contact list?",
     answer:
-      "A contact list tells you who exists. Huglead finds people who asked for something like yours in the last 30 days, and shows you what they wrote.",
+      "A contact list tells you who exists. Huglead starts from something recent, most often a public post asking for something like yours, and shows you what it found.",
   },
   sources: {
     question: "Where does Huglead find leads?",
@@ -297,9 +303,8 @@ export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
 };
 
 export const LANDING_CLOSING = {
-  first: "Enter your website,",
-  second: "see who is asking",
-  detail: "Up to five real leads before you pay.",
+  first: "See who is asking",
+  second: "for what you sell",
   photoAlt:
     "A wooden house at night, with warm light in its tall windows and a glowing Huglead sign",
 } as const;

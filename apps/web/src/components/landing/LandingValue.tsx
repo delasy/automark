@@ -1,16 +1,15 @@
-import { cn, Text } from "@huglead/ui";
+import { Chip, cn, Text } from "@huglead/ui";
 import type { ReactNode } from "react";
 import type { LandingValueCopy } from "../../content/marketing-copy";
 import { LandingHeadline } from "./LandingHeadline";
 import { LandingReveal } from "./LandingReveal";
 
 interface LandingValueProps {
-  badge?: ReactNode;
+  badge?: string;
   children: ReactNode;
   className?: string;
   copy: LandingValueCopy;
   detailClassName?: string;
-  headlineClassName?: string;
   id: string;
   tileLeft?: boolean;
 }
@@ -21,7 +20,6 @@ export function LandingValue({
   className,
   copy: { detail, first, second },
   detailClassName,
-  headlineClassName,
   id,
   tileLeft = false,
 }: Readonly<LandingValueProps>) {
@@ -46,11 +44,17 @@ export function LandingValue({
             tileLeft ? "xl:pl-12" : "",
           )}
         >
-          {badge}
+          {badge === undefined ? null : (
+            <span aria-hidden="true" className="flex">
+              <Chip className="h-7 rounded-full bg-landing-soon px-3 text-label/5 tracking-normal text-landing-soon-ink">
+                {badge}
+              </Chip>
+            </span>
+          )}
           <LandingHeadline
-            className={headlineClassName}
             first={first}
             id={headingId}
+            prefix={badge}
             second={second}
             size="value"
           />

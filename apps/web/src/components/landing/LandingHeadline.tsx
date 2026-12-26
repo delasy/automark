@@ -6,6 +6,7 @@ interface LandingHeadlineProps {
   className?: string;
   first: string;
   id: string;
+  prefix?: string;
   second: string;
   size: LandingHeadlineSize;
 }
@@ -19,6 +20,7 @@ export function LandingHeadline({
   className,
   first,
   id,
+  prefix,
   second,
   size,
 }: Readonly<LandingHeadlineProps>) {
@@ -28,6 +30,7 @@ export function LandingHeadline({
       id={id}
       level={2}
     >
+      {prefix === undefined ? null : <span className="sr-only">{prefix}: </span>}
       <span className="block">{first}</span>{" "}
       <span className="block text-landing-headline-soft">{second}</span>
     </Heading>

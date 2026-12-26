@@ -211,16 +211,6 @@
   }
 }
 
-@utility landing-glass {
-  background-color: rgb(255 255 255 / 0.62);
-  backdrop-filter: blur(20px);
-
-  @media (prefers-reduced-transparency: reduce) {
-    background-color: var(--color-landing-mist);
-    backdrop-filter: none;
-  }
-}
-
 @utility landing-sky-veil {
   background-image: linear-gradient(
     in oklab,

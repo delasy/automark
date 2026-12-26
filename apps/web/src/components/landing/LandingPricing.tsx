@@ -110,7 +110,7 @@ function IncludedHalf() {
             />
             <Text
               as="span"
-              className="text-base/5.75 tracking-landing-copy text-landing-fg-sky sm:text-lead/6.25"
+              className="text-base/5.75 tracking-landing-copy text-pretty text-landing-fg-sky sm:text-lead/6.25"
             >
               {line}
             </Text>
