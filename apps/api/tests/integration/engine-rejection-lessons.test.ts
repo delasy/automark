@@ -595,6 +595,13 @@ describe("what rejected leads tell the models on D1 (integration)", () => {
         lead: { status: "hidden" },
         signal: { authorHeadline: role, text: `Hidden post ${String(index)}` },
       });
+      await repositories.productQuery.recordGrades({
+        graded: 0,
+        leads: 1,
+        now: NOW,
+        productId: product.id,
+        queryId: query.id,
+      });
     }
 
     await expect(plannerInput(product)).resolves.toEqual(planned);
