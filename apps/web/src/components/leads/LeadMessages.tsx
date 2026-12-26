@@ -60,7 +60,7 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
           <TemplateIssueNote issue={templateIssue} />
         )}
         {status === "ready" ? (
-          <MarkSentButton changeLead={changeLead} className="mt-3" message={{}} />
+          <MarkSentButton changeLead={changeLead} className="mt-1.5 -ml-3.5" message={{}} />
         ) : null}
         {status === "contacted" ? <UndoSentRow changeLead={changeLead} /> : null}
       </LeadPanelSection>
