@@ -62,14 +62,14 @@ export function CookieConsentPopup({
       className={cn(
         "fixed inset-x-0 bottom-0 z-50 bg-bg shadow-popover",
         "px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
-        "sm:inset-x-auto sm:right-6 sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))]",
-        "sm:w-95 sm:rounded-dialog sm:p-5",
-        "flex flex-col gap-3.5",
+        "sm:inset-x-auto sm:right-4 sm:bottom-[max(1rem,env(safe-area-inset-bottom))]",
+        "sm:w-148 sm:rounded-dialog sm:px-5 sm:py-3.5",
+        "flex flex-col gap-3.5 sm:flex-row sm:items-center sm:gap-5",
         "motion-safe:animate-consent-in",
       )}
     >
-      <div className="flex flex-col gap-1">
-        <span className="text-prose/5.5 font-semibold text-fg">Cookies</span>
+      <div className="flex flex-col gap-1 sm:min-w-0 sm:flex-1">
+        <span className="text-prose/5.5 font-semibold text-fg sm:hidden">Cookies</span>
 
         <Text className="text-fg-muted">
           We use cookies for analytics and to remember your preferences. See our{" "}
@@ -80,7 +80,7 @@ export function CookieConsentPopup({
         </Text>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap">
         <Button
           className={cn("mr-auto -ml-3", ACTION_CLASS)}
           color="neutral"
