@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
-import { ErrorMessage, Field, labelStyles, RequiredMark } from "./Field.js";
+import { Field, FieldError, labelStyles, RequiredMark } from "./Field.js";
 
 interface LabeledFieldProps {
   children: ReactNode;
   error?: string;
+  errorAction?: ReactNode;
   errorId?: string;
   htmlFor: string;
+  info?: ReactNode;
   label: ReactNode;
   required?: boolean;
   status?: ReactNode;
@@ -14,8 +16,10 @@ interface LabeledFieldProps {
 export function LabeledField({
   children,
   error,
+  errorAction,
   errorId,
   htmlFor,
+  info,
   label,
   required = false,
   status,
@@ -29,20 +33,21 @@ export function LabeledField({
 
   return (
     <Field invalid={error !== undefined}>
-      {status === undefined ? (
+      {info === undefined && status === undefined ? (
         labelNode
       ) : (
         <div className="flex items-center justify-between gap-3">
-          {labelNode}
+          <div className="flex min-w-0 items-center gap-1.5">
+            {labelNode}
+            {info}
+          </div>
           {status}
         </div>
       )}
       {children}
-      {error !== undefined ? (
-        <ErrorMessage id={errorId} match>
-          {error}
-        </ErrorMessage>
-      ) : null}
+      <FieldError action={errorAction} id={errorId}>
+        {error}
+      </FieldError>
     </Field>
   );
 }

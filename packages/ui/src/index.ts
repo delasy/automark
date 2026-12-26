@@ -29,7 +29,14 @@ export { Wordmark } from "./components/Wordmark.js";
 export type { WordmarkProps } from "./components/Wordmark.js";
 export { XLogo } from "./components/XLogo.js";
 
-export { Description, ErrorMessage, Field, Fieldset, Label } from "./components/Field.js";
+export {
+  Description,
+  ErrorMessage,
+  Field,
+  Fieldset,
+  Label,
+  RequiredMark,
+} from "./components/Field.js";
 
 export { Input } from "./components/Input.js";
 export type { InputProps } from "./components/Input.js";
@@ -60,6 +67,9 @@ export { UiScopeProvider, useUiScope } from "./components/UiScope.js";
 export type { UiScope } from "./components/UiScope.js";
 
 export { ActionHint } from "./components/ActionHint.js";
+
+export { InfoHint } from "./components/InfoHint.js";
+export type { InfoHintProps } from "./components/InfoHint.js";
 
 export { LabeledField } from "./components/LabeledField.js";
 

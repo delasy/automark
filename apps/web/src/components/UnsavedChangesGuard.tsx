@@ -6,7 +6,9 @@ import { useEffect, useId, useRef } from "react";
 import { useStore } from "zustand";
 import { useIsAskingToLeave } from "../hooks/useUnsavedChanges";
 import {
+  guardClosing,
   guardLeaving,
+  hasUnfinishedSaves,
   hasUnsavedChanges,
   leavePage,
   stayOnPage,
@@ -18,7 +20,10 @@ import { DIALOG_WIDTH } from "./dialog-width";
 export function UnsavedChangesGuard() {
   const router = useRouter();
   const isGuarding = useStore(unsavedChangesStore, hasUnsavedChanges);
+  const isSaving = useStore(unsavedChangesStore, hasUnfinishedSaves);
   const isAsking = useIsAskingToLeave();
+
+  useEffect(() => (isSaving ? guardClosing() : undefined), [isSaving]);
 
   useEffect(
     () => (isGuarding ? guardLeaving((href) => router.push(href)) : undefined),

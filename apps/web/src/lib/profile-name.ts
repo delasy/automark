@@ -1,7 +1,7 @@
 import { ApiError } from "./api-response";
 import { updateUser } from "./auth-client";
 
-export const PROFILE_NAME_SAVE_FAILED = "Couldn't update your name. Try again.";
+export const PROFILE_NAME_SAVE_FAILED = "Couldn't update your name.";
 
 export async function saveProfileName(name: string): Promise<string> {
   const { error } = await updateUser({ name });

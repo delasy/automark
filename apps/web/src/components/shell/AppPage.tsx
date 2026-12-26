@@ -12,9 +12,16 @@ interface AppPageProps {
   capped?: boolean;
   children: ReactNode;
   title: string;
+  titleInfo?: ReactNode;
 }
 
-export function AppPage({ action, capped = false, children, title }: Readonly<AppPageProps>) {
+export function AppPage({
+  action,
+  capped = false,
+  children,
+  title,
+  titleInfo,
+}: Readonly<AppPageProps>) {
   const { attachTrigger, collapsed, expanded, toggle, toggleShortcut } = useAppFrame();
 
   return (
@@ -42,9 +49,12 @@ export function AppPage({ action, capped = false, children, title }: Readonly<Ap
           </ButtonIcon>
         </ActionHint>
 
-        <Heading className="min-w-0 flex-1 truncate text-title lg:text-page" level={1}>
-          {title}
-        </Heading>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <Heading className="min-w-0 truncate text-title lg:text-page" level={1}>
+            {title}
+          </Heading>
+          {titleInfo}
+        </div>
 
         {action}
       </header>

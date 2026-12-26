@@ -2,7 +2,7 @@
 
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { cn } from "@huglead/ui";
-import type { AutosavePhase } from "../../hooks/useAutosave";
+import type { AutosavePhase } from "../../lib/autosave";
 
 const SAVING_LABEL = "Saving…";
 

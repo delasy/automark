@@ -613,7 +613,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         page.getByRole("heading", { name: "Hand the setup to your AI agent", exact: true }),
       ).toBeVisible();
       await page.getByRole("button", { name: "Copy prompt" }).click();
-      await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Copied" })).toHaveCount(1);
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
         `Set up Huglead for me: read ${SETUP_GUIDE_URL} and follow it.`,
       );

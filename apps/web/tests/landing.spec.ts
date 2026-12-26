@@ -333,7 +333,7 @@ test.describe("connect page, signed out", () => {
       await expectHydrated(copy, "the Copy URL button");
       await copy.click();
 
-      await expect(step.getByRole("button", { name: "Copied" })).toBeVisible();
+      await expect(step.getByRole("status")).toHaveText("Copied");
       expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(MCP_URL);
     });
   });

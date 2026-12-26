@@ -2,20 +2,33 @@ import { createStore } from "zustand/vanilla";
 
 type Leave = () => void;
 
-interface UnsavedChangesState {
+type FinishSave = () => Promise<void>;
+
+interface UnsavedForms {
   forms: number;
   isReleased: boolean;
   leave: Leave | null;
 }
 
-const NOTHING_UNSAVED: UnsavedChangesState = { forms: 0, isReleased: false, leave: null };
+interface UnsavedChangesState extends UnsavedForms {
+  saves: readonly FinishSave[];
+}
 
-export const unsavedChangesStore = createStore<UnsavedChangesState>()(() => NOTHING_UNSAVED);
+const NOTHING_UNSAVED: UnsavedForms = { forms: 0, isReleased: false, leave: null };
+
+export const unsavedChangesStore = createStore<UnsavedChangesState>()(() => ({
+  ...NOTHING_UNSAVED,
+  saves: [],
+}));
 
 const { getState, setState } = unsavedChangesStore;
 
 export function hasUnsavedChanges({ forms, isReleased }: UnsavedChangesState): boolean {
   return forms > 0 && !isReleased;
+}
+
+export function hasUnfinishedSaves({ saves }: UnsavedChangesState): boolean {
+  return saves.length > 0;
 }
 
 export function hasSeveralUnsavedForms({ forms }: UnsavedChangesState): boolean {
@@ -30,6 +43,17 @@ export function trackUnsavedForm(): () => void {
   setState(({ forms }) => ({ forms: forms + 1 }));
 
   return () => setState(({ forms }) => (forms === 1 ? NOTHING_UNSAVED : { forms: forms - 1 }));
+}
+
+// A change that saves itself, from the edit until the answer. Only closing the tab can lose it.
+export function trackSave(finish: FinishSave): () => void {
+  setState(({ saves }) => ({ saves: [...saves, finish] }));
+
+  return () => setState(({ saves }) => ({ saves: saves.filter((save) => save !== finish) }));
+}
+
+export async function finishSaves(): Promise<void> {
+  await Promise.all(getState().saves.map((finish) => finish()));
 }
 
 export function stayOnPage(): void {
@@ -88,6 +112,15 @@ function linkOut(event: MouseEvent): string | null {
   return link === null || opensElsewhere(event, link) || isCurrentPage(link)
     ? null
     : `${link.pathname}${link.search}${link.hash}`;
+}
+
+export function guardClosing(): () => void {
+  const listeners = new AbortController();
+  window.addEventListener("beforeunload", (event) => event.preventDefault(), {
+    signal: listeners.signal,
+  });
+
+  return () => listeners.abort();
 }
 
 export function guardLeaving(open: (href: string) => void): () => void {

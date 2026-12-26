@@ -1,6 +1,6 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
-import type { ComponentPropsWithoutRef } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "../utils.js";
 
 export function Field({ className, ...props }: ComponentPropsWithoutRef<typeof BaseField.Root>) {
@@ -40,6 +40,33 @@ export function ErrorMessage({
       className={cn("animate-swap-in text-dense/4.5 text-danger", className)}
       {...props}
     />
+  );
+}
+
+interface FieldErrorProps {
+  action?: ReactNode;
+  children: string | undefined;
+  id?: string;
+}
+
+export function FieldError({ action, children, id }: Readonly<FieldErrorProps>) {
+  if (children === undefined) {
+    return null;
+  }
+
+  const message = (
+    <ErrorMessage id={id} match>
+      {children}
+    </ErrorMessage>
+  );
+
+  return action === undefined ? (
+    message
+  ) : (
+    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      {message}
+      {action}
+    </div>
   );
 }
 

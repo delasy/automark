@@ -23,12 +23,14 @@ interface ProductSettingsPageProps {
   children: (section: ProductSection) => ReactNode;
   skeleton: ReactNode;
   title: string;
+  titleInfo?: ReactNode;
 }
 
 export function ProductSettingsPage({
   children,
   skeleton,
   title,
+  titleInfo,
 }: Readonly<ProductSettingsPageProps>) {
   const { accessState, id, slug, viewerRole } = useActiveOrganization();
   const { data: product, isPending, refetch } = useOrganizationProduct(id);
@@ -37,7 +39,7 @@ export function ProductSettingsPage({
 
   if (isPending) {
     return (
-      <AppPage capped title={title}>
+      <AppPage capped title={title} titleInfo={titleInfo}>
         {skeleton}
       </AppPage>
     );
@@ -45,7 +47,7 @@ export function ProductSettingsPage({
 
   if (product === undefined) {
     return (
-      <AppPage capped title={title}>
+      <AppPage capped title={title} titleInfo={titleInfo}>
         <LoadErrorRetry message="We couldn't load this page." onRetry={() => void refetch()} />
       </AppPage>
     );
@@ -53,7 +55,7 @@ export function ProductSettingsPage({
 
   if (product === null) {
     return (
-      <AppPage capped title={title}>
+      <AppPage capped title={title} titleInfo={titleInfo}>
         <ProductMissingEmptyState organizationSlug={slug} />
       </AppPage>
     );
@@ -61,14 +63,14 @@ export function ProductSettingsPage({
 
   if (product.status === "building") {
     return (
-      <AppPage capped title={title}>
+      <AppPage capped title={title} titleInfo={titleInfo}>
         {product.isSetupDelayed ? <SetupDelayed as="page" /> : <ProductBuildingState />}
       </AppPage>
     );
   }
 
   return (
-    <AppPage capped title={title}>
+    <AppPage capped title={title} titleInfo={titleInfo}>
       <div className="flex flex-col gap-3.5">
         {canManage ? null : (
           <Note tone="neutral">Only owners and admins can change these settings.</Note>

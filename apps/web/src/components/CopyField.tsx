@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, cn, Text } from "@huglead/ui";
+import { ClipboardDocumentIcon } from "@heroicons/react/24/outline";
+import { ActionHint, Button, cn, Text } from "@huglead/ui";
 import { useCopyText, type CopyOutcome } from "../hooks/useCopyText";
 
 interface CopyFieldProps {
@@ -10,12 +11,10 @@ interface CopyFieldProps {
   variant?: "secondary" | "solid";
 }
 
-const COPIED_LABEL = "Copied";
-
 function outcomeMessage(outcome: CopyOutcome, subject: string): string {
   switch (outcome) {
     case "copied":
-      return COPIED_LABEL;
+      return "Copied";
     case "idle":
       return "";
     case "refused":
@@ -46,16 +45,19 @@ export function CopyField({
           {text}
         </span>
 
-        <Button
-          className="w-23"
-          doneLabel={COPIED_LABEL}
-          onClick={() => void copy(text)}
-          size="sm"
-          status={outcome === "copied" ? "success" : "idle"}
-          variant={variant}
-        >
-          Copy <span className="sr-only">{subject}</span>
-        </Button>
+        <ActionHint className="shrink-0" hint="Copy">
+          <Button
+            aria-label={`Copy ${subject}`}
+            className="size-8 px-0"
+            doneLabel=""
+            onClick={() => void copy(text)}
+            size="sm"
+            status={outcome === "copied" ? "success" : "idle"}
+            variant={variant}
+          >
+            <ClipboardDocumentIcon />
+          </Button>
+        </ActionHint>
       </div>
 
       <Text className={cn(outcome === "refused" ? "mt-2 text-fg-soft" : "sr-only")} role="status">

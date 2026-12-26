@@ -32,5 +32,6 @@ export function useSaveMessageStyle(organizationId: string) {
       queryClient.removeQueries({ queryKey: queryKeys.leadDetails(organizationId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.leadLists(organizationId) });
     },
+    scope: { id: `message-style:${organizationId}` },
   });
 }

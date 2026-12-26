@@ -41,5 +41,7 @@ export function useUpdateProduct() {
         void queryClient.invalidateQueries({ queryKey: queryKeys.organizations(userId) });
       }
     },
+    // One line for all organizations: which one it is comes only with the request.
+    scope: { id: "product" },
   });
 }

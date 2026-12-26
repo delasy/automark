@@ -1,8 +1,9 @@
 "use client";
 
-import { ErrorMessage, Field, Input, Label } from "@huglead/ui";
-import type { KeyboardEvent } from "react";
+import { Input, LabeledField } from "@huglead/ui";
+import { useId, useRef, type KeyboardEvent } from "react";
 import type { Autosave } from "../../hooks/useAutosave";
+import { AutosaveRetry } from "./AutosaveRetry";
 import { AutosaveStatus } from "./AutosaveStatus";
 
 interface AutosaveTextFieldProps {
@@ -16,7 +17,9 @@ export function AutosaveTextField({
   autosave,
   label,
 }: Readonly<AutosaveTextFieldProps>) {
-  const { change, error, flush, status, value } = autosave;
+  const { change, error, flush, leave, status, value } = autosave;
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && !event.nativeEvent.isComposing) {
@@ -26,22 +29,24 @@ export function AutosaveTextField({
   };
 
   return (
-    <Field invalid={error !== null}>
-      <div className="flex items-center justify-between gap-3">
-        <Label>{label}</Label>
-        <AutosaveStatus status={status} />
-      </div>
-
-      <Input
-        autoComplete={autoComplete}
-        onBlur={flush}
-        onChange={(event) => change(event.target.value)}
-        onKeyDown={handleKeyDown}
-        type="text"
-        value={value}
-      />
-
-      {error === null ? null : <ErrorMessage match>{error}</ErrorMessage>}
-    </Field>
+    <div onBlur={leave}>
+      <LabeledField
+        error={error ?? undefined}
+        errorAction={<AutosaveRetry autosave={autosave} fieldRef={inputRef} />}
+        htmlFor={id}
+        label={label}
+        status={<AutosaveStatus status={status} />}
+      >
+        <Input
+          autoComplete={autoComplete}
+          id={id}
+          onChange={(event) => change(event.target.value)}
+          onKeyDown={handleKeyDown}
+          ref={inputRef}
+          type="text"
+          value={value}
+        />
+      </LabeledField>
+    </div>
   );
 }
