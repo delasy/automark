@@ -5,6 +5,7 @@ import { withReturnPath } from "@huglead/shared/utils";
 import { Button, GoogleLogo } from "@huglead/ui";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { useAfterPageRestore } from "../../hooks/useAfterPageRestore";
 import { useAuthRedirect } from "../../hooks/useAuthRedirect";
 import { getReadableMessage } from "../../lib/api-response";
 import { signIn } from "../../lib/auth-client";
@@ -26,6 +27,8 @@ export function GoogleAuthButton({
 }: Readonly<GoogleAuthButtonProps>) {
   const { redirectTo, returnPath } = useAuthRedirect();
   const [isRedirecting, setRedirecting] = useState(false);
+
+  useAfterPageRestore(useCallback(() => setRedirecting(false), []));
 
   const handleClick = useCallback(async () => {
     setRedirecting(true);
