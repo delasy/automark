@@ -14,12 +14,12 @@ import housePhone from "./photos/house-phone.avif";
 import housePhoneJpeg from "./photos/house-phone.jpg";
 import portraitBakery from "./photos/portrait-bakery.avif";
 import portraitBakeryJpeg from "./photos/portrait-bakery.jpg";
-import portraitInes from "./photos/portrait-ines.avif";
-import portraitInesJpeg from "./photos/portrait-ines.jpg";
-import portraitOsric from "./photos/portrait-osric.avif";
-import portraitOsricJpeg from "./photos/portrait-osric.jpg";
-import portraitTamsin from "./photos/portrait-tamsin.avif";
-import portraitTamsinJpeg from "./photos/portrait-tamsin.jpg";
+import portraitGreg from "./photos/portrait-greg.avif";
+import portraitGregJpeg from "./photos/portrait-greg.jpg";
+import portraitMegan from "./photos/portrait-megan.avif";
+import portraitMeganJpeg from "./photos/portrait-megan.jpg";
+import portraitRachel from "./photos/portrait-rachel.avif";
+import portraitRachelJpeg from "./photos/portrait-rachel.jpg";
 import pricingDesktop from "./photos/pricing-desktop.avif";
 import pricingDesktopJpeg from "./photos/pricing-desktop.jpg";
 import pricingPhone from "./photos/pricing-phone.avif";
@@ -34,10 +34,6 @@ import scorePhone from "./photos/score-phone.avif";
 import scorePhoneJpeg from "./photos/score-phone.jpg";
 import setup from "./photos/setup.avif";
 import setupJpeg from "./photos/setup.jpg";
-import signalDesktop from "./photos/signal-desktop.avif";
-import signalDesktopJpeg from "./photos/signal-desktop.jpg";
-import signalPhone from "./photos/signal-phone.avif";
-import signalPhoneJpeg from "./photos/signal-phone.jpg";
 
 interface LandingPhotoFile {
   src: string;
@@ -78,20 +74,6 @@ export const HERO_PHOTO: LandingPhotoSources = {
     jpeg: heroPhoneJpeg,
     media: UNDER_SM,
     sizes: "640px",
-  },
-};
-
-export const SIGNAL_PHOTO: LandingPhotoSources = {
-  desktop: {
-    avif: [{ src: signalDesktop.src, width: 1380 }],
-    jpeg: signalDesktopJpeg,
-    sizes: "690px",
-  },
-  phone: {
-    avif: [{ src: signalPhone.src, width: 815 }],
-    jpeg: signalPhoneJpeg,
-    media: UNDER_TILE,
-    sizes: "440px",
   },
 };
 
@@ -164,7 +146,7 @@ function portraitPhoto(avif: StaticImageData, jpeg: StaticImageData): LandingPho
 
 export const PORTRAIT_PHOTOS: Record<LandingPortrait, LandingPhotoSources> = {
   bakery: portraitPhoto(portraitBakery, portraitBakeryJpeg),
-  ines: portraitPhoto(portraitInes, portraitInesJpeg),
-  osric: portraitPhoto(portraitOsric, portraitOsricJpeg),
-  tamsin: portraitPhoto(portraitTamsin, portraitTamsinJpeg),
+  greg: portraitPhoto(portraitGreg, portraitGregJpeg),
+  megan: portraitPhoto(portraitMegan, portraitMeganJpeg),
+  rachel: portraitPhoto(portraitRachel, portraitRachelJpeg),
 };

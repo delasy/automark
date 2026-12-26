@@ -10,8 +10,8 @@ interface LandingRevealProps {
   className?: string;
 }
 
-const SHARE_IN_VIEW = 0.4;
-const SHARE_OF_VIEWPORT = 0.6;
+const SHARE_IN_VIEW = 0.15;
+const SHARE_OF_VIEWPORT = 0.2;
 const THRESHOLDS = Array.from({ length: 51 }, (_, step) => step / 100);
 
 function isInView({

@@ -31,9 +31,9 @@ test.describe("landing page", () => {
       "https://context.dev",
     );
     for (const name of [
-      "One prompt to set up",
-      "One flat price, nothing to compare",
-      "Someone is asking for what you sell",
+      "See who is asking before you pay",
+      "One plan, no limit on leads",
+      "Enter your website, see who is asking",
     ]) {
       const section = main.getByRole("region", { name });
       await expect(section.getByRole("link", { name: "Get started" })).toHaveAttribute(
@@ -52,23 +52,23 @@ test.describe("landing page", () => {
   }) => {
     await page.goto(routes.home);
 
-    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const faq = page.getByRole("region", { name: "Questions to ask before you sign up" });
     const chat = faq.getByRole("list").first();
-    const setup = faq.getByRole("button", { name: "How long does setup take?" });
-    const cost = faq.getByRole("button", { name: "What does it cost?" });
+    const preview = faq.getByRole("button", { name: "Can I see leads before I pay?" });
+    const assistants = faq.getByRole("button", { name: "Which assistants can I use?" });
     await expect(chat.getByRole("heading")).toHaveCount(3);
-    await expectHydrated(setup, "the first question to ask");
+    await expectHydrated(preview, "the first question to ask");
 
-    await setup.click();
+    await preview.click();
     await expect(chat.getByRole("heading")).toHaveCount(4);
-    await expect(chat.getByRole("heading").last()).toHaveText("How long does setup take?");
-    await expect(chat.getByText("A few minutes.")).toBeVisible();
-    await expect(setup).toHaveCount(0);
-    await expect(cost).toBeFocused();
+    await expect(chat.getByRole("heading").last()).toHaveText("Can I see leads before I pay?");
+    await expect(chat.getByText("You get one free search")).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    await expect(assistants).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await expect(chat.getByRole("heading").last()).toHaveText("What does it cost?");
-    await expect(faq.getByRole("button", { name: "Is Huglead open source?" })).toBeFocused();
+    await expect(chat.getByRole("heading").last()).toHaveText("Which assistants can I use?");
+    await expect(faq.getByRole("button", { name: "What does it cost?" })).toBeFocused();
   });
 
   test("links the header to pricing, connect, the changelog, GitHub and the auth pages", async ({
@@ -157,7 +157,7 @@ test.describe("landing page", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("main").getByRole("paragraph").first().click();
+    await page.getByRole("main").getByText("No card needed").first().click();
     await expect(pricing).toHaveCount(0);
     await expect(menuButton).toBeFocused();
 
@@ -299,7 +299,7 @@ test.describe("landing page without JavaScript", () => {
   test("shows every question with its answer", async ({ page }) => {
     await page.goto(routes.home);
 
-    const faq = page.getByRole("region", { name: "Good questions, short answers" });
+    const faq = page.getByRole("region", { name: "Questions to ask before you sign up" });
     const answered = faq.getByRole("listitem").filter({ has: page.getByRole("heading") });
     await expect(answered).toHaveCount(7);
     for (const entry of await answered.all()) {

@@ -30,7 +30,7 @@ export function LandingValue({
   return (
     <section
       aria-labelledby={headingId}
-      className={cn("px-5 py-18 sm:px-6 landing-tile:py-24 xl:px-10 xl:py-28", className)}
+      className={cn("px-5 py-18 sm:px-6 landing-tile:py-24 xl:px-10", className)}
       id={id}
     >
       <div

@@ -9,9 +9,7 @@ import { REACH_PHOTO } from "./landing-photos";
 import { LandingCableLink, LandingCables } from "./LandingCables";
 import { LandingChannelIcon } from "./LandingChannelIcon";
 import { LandingTile } from "./LandingTile";
-import { LandingTyped } from "./LandingTyped";
 import { LandingValue } from "./LandingValue";
-import { WarmEdge } from "./WarmEdge";
 
 interface MessageCardProps {
   className: string;
@@ -24,13 +22,19 @@ const cardClassName = cn(
   "landing-tile:absolute landing-tile:mx-0",
 );
 
-const arriveClassName = cn("reveal-waiting:opacity-0 reveal-shown:animate-landing-arrive");
+const settleClassName = cn(
+  "reveal-waiting:[transform:translate(var(--landing-arrive-x,0),var(--landing-arrive-y,0))]",
+  "reveal-shown:animate-landing-settle",
+);
 
-const linkClassName = cn("ml-11 max-[24rem]:ml-10 landing-tile:hidden", arriveClassName);
+const linkClassName = cn(
+  "ml-11 max-[24rem]:ml-10 landing-tile:hidden reveal-waiting:opacity-0",
+  "reveal-shown:animate-landing-arrive",
+);
 
-const LINKEDIN_DELAY = cn("reveal-shown:[animation-delay:1050ms]");
-const X_DELAY = cn("reveal-shown:[animation-delay:1200ms]");
-const EMAIL_DELAY = cn("reveal-shown:[animation-delay:1350ms]");
+const LINKEDIN_DELAY = cn("reveal-shown:[animation-delay:250ms]");
+const X_DELAY = cn("reveal-shown:[animation-delay:400ms]");
+const EMAIL_DELAY = cn("reveal-shown:[animation-delay:550ms]");
 
 function MessageCard({ className, iconClassName, message }: Readonly<MessageCardProps>) {
   const { channel, subject, text, title } = message;
@@ -39,7 +43,7 @@ function MessageCard({ className, iconClassName, message }: Readonly<MessageCard
     <div
       className={cn(
         cardClassName,
-        arriveClassName,
+        settleClassName,
         "flex flex-col gap-2 pt-4 pr-4.5 pb-4.5 pl-5 [--landing-arrive-y:-1rem]",
         "max-[24rem]:pr-3.5 max-[24rem]:pl-4 landing-tile:left-78 landing-tile:w-87.5",
         className,
@@ -73,9 +77,9 @@ export function LandingOutreach() {
           Soon
         </Chip>
       }
+      className="bg-linear-to-b from-landing-mist from-70% to-landing-dawn"
       copy={LANDING_OUTREACH}
       detailClassName="landing-tile:max-w-112 landing-tile:text-wrap"
-      headlineClassName="whitespace-nowrap xl:w-123"
       id="outreach"
     >
       <LandingTile
@@ -94,9 +98,8 @@ export function LandingOutreach() {
           <Text
             className={cn("text-base/5.75 font-medium tracking-tight landing-tile:text-lg/6.25")}
           >
-            <LandingTyped>{LANDING_OFFER.text}</LandingTyped>
+            {LANDING_OFFER.text}
           </Text>
-          <WarmEdge className="inset-x-4" />
         </div>
 
         <LandingCableLink className={cn(linkClassName, LINKEDIN_DELAY)} first />
@@ -104,7 +107,7 @@ export function LandingOutreach() {
           className={cn(
             LINKEDIN_DELAY,
             "landing-tile:top-8.5 landing-tile:[--landing-arrive-x:-1.5rem]",
-            "landing-tile:[--landing-arrive-y:1.5rem]",
+            "landing-tile:[--landing-arrive-y:0.75rem]",
           )}
           iconClassName="size-4"
           message={linkedIn}
@@ -124,7 +127,7 @@ export function LandingOutreach() {
           className={cn(
             EMAIL_DELAY,
             "landing-tile:top-80 landing-tile:[--landing-arrive-x:-1.5rem]",
-            "landing-tile:[--landing-arrive-y:-1.5rem]",
+            "landing-tile:[--landing-arrive-y:-1rem]",
           )}
           iconClassName="size-4.5 text-landing-fg-muted"
           message={email}

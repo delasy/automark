@@ -25,11 +25,9 @@ export interface ConnectAssistant {
 
 export const DEFAULT_CONNECT_ASSISTANT: ConnectAssistantId = "claude";
 
-export const FIRST_PROMPT_REQUEST = "Set up Huglead for";
-
 export const FIRST_PROMPT_WEBSITE = "yourwebsite.com";
 
-export const FIRST_PROMPT = `${FIRST_PROMPT_REQUEST} ${FIRST_PROMPT_WEBSITE}.`;
+export const FIRST_PROMPT = `Set up Huglead for ${FIRST_PROMPT_WEBSITE}.`;
 
 export const OTHER_AGENT_PROMPT = `Set up Huglead for me. It finds people who ask in public for what I sell.
 

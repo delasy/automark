@@ -14,7 +14,6 @@ import { LandingLeadHeader } from "./LandingLeadHeader";
 import { LandingMeter } from "./LandingMeter";
 import { LandingTile } from "./LandingTile";
 import { LandingValue } from "./LandingValue";
-import { WarmEdge } from "./WarmEdge";
 
 type CountStyle = CSSProperties & Record<"--landing-count-to", number>;
 
@@ -43,9 +42,9 @@ interface RankedLeadProps {
   lead: LandingRankedLead;
 }
 
-const rankClassName = cn("relative reveal-waiting:opacity-0 reveal-shown:animate-landing-rank");
-
-const FILL_DELAY_CLASS_NAME = cn("reveal-shown:[animation-delay:400ms]");
+const rankClassName = cn(
+  "relative reveal-waiting:translate-y-(--landing-rank-from) reveal-shown:animate-landing-rank",
+);
 
 const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
   {
@@ -56,7 +55,7 @@ const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
     row: cn(
       "mx-6 mt-2.75 h-20 bg-white/90 pr-4 shadow-landing-rank-2 [--landing-rank-from:10.375rem]",
       "[--landing-rank-over:1] max-[24rem]:mx-4.5 landing-tile:mx-16 landing-tile:h-19",
-      "landing-tile:[--landing-rank-from:9.25rem] reveal-shown:[animation-delay:360ms,1100ms]",
+      "landing-tile:[--landing-rank-from:9.25rem]",
     ),
     score: cn("landing-tile:text-3xl/8.5"),
   },
@@ -68,7 +67,7 @@ const RANKS: readonly [RankClassNames, RankClassNames, RankClassNames] = [
     row: cn(
       "mx-7.5 mt-2 h-19.5 bg-white/72 pr-3.5 shadow-landing-rank-3",
       "[--landing-rank-from:-20.625rem] max-[24rem]:mx-5.5 landing-tile:mx-22 landing-tile:h-17",
-      "landing-tile:[--landing-rank-from:-17.125rem] reveal-shown:[animation-delay:240ms,1100ms]",
+      "landing-tile:[--landing-rank-from:-17.125rem]",
     ),
     score: cn("landing-tile:text-page/8.5"),
   },
@@ -114,7 +113,7 @@ function Factor({ fillClassName, label, value }: Readonly<FactorProps>) {
           {value}
         </Text>
       </div>
-      <LandingMeter fillClassName={cn(FILL_DELAY_CLASS_NAME, fillClassName)} />
+      <LandingMeter fillClassName={fillClassName} />
     </div>
   );
 }
@@ -184,7 +183,6 @@ export function LandingScoring() {
             "[--landing-rank-from:10.375rem] [--landing-rank-over:2] max-[24rem]:mx-3",
             "max-[24rem]:px-4 landing-tile:mx-8 landing-tile:flex-row landing-tile:gap-0",
             "landing-tile:p-6 landing-tile:[--landing-rank-from:9.25rem]",
-            "reveal-shown:[animation-delay:120ms,1100ms]",
           )}
         >
           <div
@@ -192,7 +190,13 @@ export function LandingScoring() {
               "flex grow flex-col justify-between gap-3.5 landing-tile:gap-4 landing-tile:pr-6",
             )}
           >
-            <LandingLeadHeader detail={LANDING_EXAMPLE.company} detailClassName="text-sm/5" />
+            <LandingLeadHeader
+              channel="linkedin"
+              detail={LANDING_EXAMPLE.company}
+              name={LANDING_EXAMPLE.person}
+              nameClassName="landing-tile:text-heading-19/6.5"
+              portrait={LANDING_EXAMPLE.portrait}
+            />
             <Text
               className={cn(
                 "text-xl/6.75 tracking-landing-quote",
@@ -218,10 +222,9 @@ export function LandingScoring() {
               )}
               value={LANDING_TOP_SCORE.total}
             />
-            <Factor fillClassName="w-24/25" label="Intent" value={LANDING_TOP_SCORE.intent} />
+            <Factor fillClassName="w-24/25" label="Need" value={LANDING_TOP_SCORE.need} />
             <Factor fillClassName="w-23/25" label="Fit" value={LANDING_TOP_SCORE.fit} />
           </div>
-          <WarmEdge className="inset-x-4.5 reveal-shown:[animation-delay:1600ms]" />
         </div>
 
         <RankedLead classNames={secondClassNames} lead={second} />

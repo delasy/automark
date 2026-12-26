@@ -17,20 +17,20 @@ const FIRST_LINK_LENGTH = 28;
 
 const CABLES: readonly Cable[] = [
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1050ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:800ms]"),
+    anchorDelay: cn("reveal-shown:[animation-delay:250ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:0ms]"),
     cardY: 104,
     path: "M234 196Q292 176 312 104",
   },
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1200ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:950ms]"),
+    anchorDelay: cn("reveal-shown:[animation-delay:400ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:150ms]"),
     cardY: 246,
     path: "M234 196Q268 238 312 246",
   },
   {
-    anchorDelay: cn("reveal-shown:[animation-delay:1350ms]"),
-    cableDelay: cn("reveal-shown:[animation-delay:1100ms]"),
+    anchorDelay: cn("reveal-shown:[animation-delay:550ms]"),
+    cableDelay: cn("reveal-shown:[animation-delay:300ms]"),
     cardY: 408,
     path: "M234 196Q246 340 312 408",
   },
