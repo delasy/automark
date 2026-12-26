@@ -1,0 +1,19 @@
+apps/api/tests/integration/engine-month.test.ts
+  s_91ca1b21a2b587::t_9ff73e0774ef50 36,38-39,106,169,171,175-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "83c5a5943e28506c2571940e4b4409be0dc6f573",
+  "prompts": {},
+  "sessions": {
+    "s_91ca1b21a2b587": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72792b95-9b16-4c2d-972e-a5c386b7e5df",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
