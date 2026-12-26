@@ -8,7 +8,7 @@ import {
   type ProductDto,
   toProductDto,
 } from "@huglead/shared/dtos";
-import { isSetupDelayed } from "../engine/preview/setup-failure.js";
+import { setupIssueOf } from "../engine/preview/setup-failure.js";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
@@ -47,7 +47,7 @@ export async function getOrganizationProduct(
   await requireOrganizationActionOf("readProduct", organizationId, userId);
   const product = await repositories.product.findByOrganizationId(organizationId);
 
-  return product === null ? null : toProductDto(product, await isSetupDelayed(product));
+  return product === null ? null : toProductDto(product, await setupIssueOf(product));
 }
 
 export const organizationProductGetHandler: RouteHandler<

@@ -11,6 +11,7 @@ import * as z from "zod";
 import { leadPreview } from "../constants/lead-preview.constant.js";
 import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
+import type { SetupIssue } from "./lead.dto.js";
 
 export type {
   CampaignGoal,
@@ -30,6 +31,7 @@ export const ProductSchema = z.object({
   website: z.url().nullable(),
   status: ProductStatusSchema,
   isSetupDelayed: z.boolean(),
+  isWebsiteUnread: z.boolean(),
   description: z.string().nullable(),
   offer: z.string(),
   idealCustomer: z.string(),
@@ -240,13 +242,14 @@ function previewOf(product: Product): ProductDto["preview"] {
   return isPlanningPreview(product) ? "planning" : "started";
 }
 
-export function toProductDto(product: Product, isSetupDelayed = false): ProductDto {
+export function toProductDto(product: Product, setupIssue: SetupIssue | null = null): ProductDto {
   return {
     id: product.id,
     name: product.name,
     website: product.url,
     status: product.status,
-    isSetupDelayed,
+    isSetupDelayed: setupIssue === "delayed",
+    isWebsiteUnread: setupIssue === "unreadable_website",
     description: product.description,
     offer: product.offer,
     idealCustomer: product.icp,

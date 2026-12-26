@@ -16,12 +16,13 @@ import {
   deliverBuildJobs,
   failedOutput,
   modelInput,
+  SCRAPE_URL,
   storedProducts,
   vendorFailure,
   whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
 import { resetEngine, seedOrganization } from "../helpers/engine-source.js";
-import { installFetchRoutes } from "../helpers/fetch-routes.js";
+import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 
 type MockLookup = (hostname: string) => Promise<LookupAddress[]>;
 
@@ -684,6 +685,30 @@ describe("building a profile on D1 (integration)", () => {
     sentJobs.push(...jobs);
     await deliverBuildJobs();
     await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
+  });
+
+  it("reads a page that was not ready in time once more, and only then blames the website", async () => {
+    const slow = failedOutput("REQUEST_TIMEOUT");
+    const pages: object[] = [slow, acmePage];
+    const scrapes = answerFetch(SCRAPE_URL, () => Response.json(pages.shift() ?? slow));
+    answerModel({ ...acmeProfile, competitors: [] });
+    await setProduct();
+    await deliverBuildJobs();
+
+    expect(scrapes).toHaveLength(2);
+    await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
+
+    await prisma.product.updateMany({ data: { offer: "", status: "building" } });
+    const { id: productId } = await storedProduct();
+    sentJobs.push({ type: "profile.build", productId });
+    await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
+
+    expect(scrapes).toHaveLength(4);
+    await expect(getProduct()).resolves.toMatchObject({ status: "needs_description" });
+
+    await setProduct({ description: DESCRIPTION });
+    await deliverBuildJobs();
+    expect(scrapes).toHaveLength(5);
   });
 
   it("never sends an address to the vendor that stopped being public", async () => {
