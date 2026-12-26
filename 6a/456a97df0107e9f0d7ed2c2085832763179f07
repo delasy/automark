@@ -1,0 +1,19 @@
+apps/web/src/components/consent/CookieConsentPopup.tsx
+  s_a32929a7168387::t_658df1a1d0f6c1 65-67,71-72,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6a456a97df0107e9f0d7ed2c2085832763179f07",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
