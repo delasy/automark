@@ -19,8 +19,8 @@ const CABLES: readonly Cable[] = [
   {
     anchorDelay: cn("reveal-shown:[animation-delay:250ms]"),
     cableDelay: cn("reveal-shown:[animation-delay:0ms]"),
-    cardY: 118,
-    path: "M234 218Q292 196 312 118",
+    cardY: 128,
+    path: "M234 218Q292 196 312 128",
   },
   {
     anchorDelay: cn("reveal-shown:[animation-delay:400ms]"),

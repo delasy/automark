@@ -230,7 +230,7 @@ export const LANDING_FAQ_ANSWERS: Record<LandingFaqId, LandingFaqCopy> = {
   difference: {
     question: "How is this different from Apollo and other lead lists?",
     answer:
-      "Lead lists give you names and emails, and they can be out of date. Huglead looks for people who need something like yours now, most often because they recently asked for it in public. It shows you what they wrote and drafts a message for you.",
+      "Lead lists give you names and emails, and they can be out of date. Huglead looks for people who need something like yours now, most often because of something they recently posted in public. It shows you why now is a good time to write and drafts a message for you.",
   },
   sources: {
     question: "Where does Huglead find leads?",
