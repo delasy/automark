@@ -12,8 +12,6 @@ interface SignalLabelInput {
   source: SignalSource;
 }
 
-export const UNKNOWN = "Unknown";
-
 export const sourceNames: Record<SignalSource, string> = {
   linkedin: "LinkedIn",
   reddit: "Reddit",

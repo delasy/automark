@@ -32,6 +32,10 @@ const TITLE_TERMS = termSet(
     "researcher specialist associate representative rep executive recruiter marketer writer " +
     "advocate intern ae sdr bdr csm pm",
 );
+const JOB_NOUNS = termSet(
+  "administrator assistant buyer consultant controller coordinator copywriter counsel editor " +
+    "officer planner producer strategist",
+);
 const FUNCTION_NAMES = termSet(
   "sales marketing product growth engineering design support success operations ops finance",
 );
@@ -98,7 +102,8 @@ export function isStaffOf(headline: string | null, company: readonly string[]): 
 function isStatedJob(job: readonly string[]): boolean {
   return (
     hasNoneOf(job, NO_JOB_TERMS) &&
-    (job.some((term) => TITLE_TERMS.has(term)) || job.slice(-1).some(isWorkTerm))
+    (job.some((term) => TITLE_TERMS.has(term)) ||
+      job.slice(-1).some((term) => isWorkTerm(term) || JOB_NOUNS.has(term)))
   );
 }
 

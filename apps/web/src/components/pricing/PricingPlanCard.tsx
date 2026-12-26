@@ -10,8 +10,11 @@ import {
 import { PLAN_PRICE } from "../../content/plan-price";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { BluePanel } from "../BluePanel";
+import { VisitorSwitch } from "../layouts/VisitorSwitch";
 import { marketingPhoneTargetClassName } from "../marketing/marketing-layout.constant";
 import { marketingInverseLinkClassName } from "../marketing/marketing-type.constant";
+
+const ctaClassName = cn("mt-7 w-full md:mt-8.5");
 
 export function PricingPlanCard() {
   return (
@@ -35,15 +38,24 @@ export function PricingPlanCard() {
           </span>
         </Heading>
 
-        <Button
-          className="mt-7 w-full md:mt-8.5"
-          href={routes.signup}
-          size="lg"
-          variant="inverse"
-          {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card" })}
-        >
-          {SIGNUP_CTA_LABEL}
-        </Button>
+        <VisitorSwitch
+          signedIn={
+            <Button className={ctaClassName} href={routes.dashboard} size="lg" variant="inverse">
+              Open Huglead
+            </Button>
+          }
+          signedOut={
+            <Button
+              className={ctaClassName}
+              href={routes.signup}
+              size="lg"
+              variant="inverse"
+              {...analyticsCtaAttributes({ cta: "sign_up", location: "pricing_plan_card" })}
+            >
+              {SIGNUP_CTA_LABEL}
+            </Button>
+          }
+        />
 
         <Text className="mt-4 text-center text-balance text-accent-fg">{PRICING_TERMS}</Text>
         <Link

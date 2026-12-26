@@ -280,13 +280,15 @@ describe("EmailService constructor", () => {
       method: "sendNewLeads",
       render: mockRenderNewLeadsEmail,
       recipient: "owner@huglead.com",
-      typed: ["owner@huglead.com", "Ada Invented"],
+      typed: ["owner@huglead.com", "Ada Invented", "Kilnhouse"],
       send: (service: EmailServiceInstance) =>
         service.sendNewLeads({
           toEmail: "owner@huglead.com",
           idempotencyKey: "engine:digest:t_1:2026-06-20",
           count: 1,
           leads: [{ name: "Ada Invented", source: "Reddit", url: null, whyNow: null }],
+          leadsUrl: "https://huglead.com/kilnhouse",
+          organizationName: "Kilnhouse",
           unsubscribeUrl: "https://api.huglead.com/api/email/unsubscribe/u_1?token=t",
         }),
     },

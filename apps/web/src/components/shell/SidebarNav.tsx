@@ -4,7 +4,7 @@ import { Cog6ToothIcon, InboxIcon, LinkIcon } from "@heroicons/react/24/outline"
 import { routes } from "@huglead/shared/constants";
 import type { OrganizationDto } from "@huglead/shared/dtos";
 import { usePathname } from "next/navigation";
-import { canOpenGeneral } from "../../lib/settings-sections";
+import { canOpenSettings } from "../../lib/settings-sections";
 import { SidebarNavItem } from "./SidebarNavItem";
 
 interface SidebarNavProps {
@@ -43,7 +43,7 @@ export function SidebarNav({ activeOrganization, onNavigate }: Readonly<SidebarN
         onClick={onNavigate}
         tone={pathname === connectHref ? "active" : "default"}
       />
-      {canOpenGeneral(activeOrganization) ? (
+      {canOpenSettings(activeOrganization) ? (
         <SidebarNavItem
           href={routes.organizationSettings(activeOrganization.slug)}
           icon={SETTINGS_ICON}

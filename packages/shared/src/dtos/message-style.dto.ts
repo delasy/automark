@@ -27,7 +27,7 @@ export type MessageStyleResponse = z.infer<typeof MessageStyleResponseSchema>;
 
 const PreviewChoiceSchema = z.object({
   id: z.uuid(),
-  name: z.string().nullable(),
+  name: z.string(),
   source: SignalSourceSchema.nullable(),
   isReached: z.boolean(),
 });

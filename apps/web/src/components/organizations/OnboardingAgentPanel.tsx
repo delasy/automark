@@ -18,7 +18,6 @@ export function OnboardingAgentPanel({
 }: Readonly<OnboardingAgentPanelProps>) {
   const { data: organizations = [] } = useOrganizations();
   const organization = organizations.find(({ id }) => id === organizationId);
-  const slug = organizations.length > 1 ? organization?.slug : undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -26,7 +25,10 @@ export function OnboardingAgentPanel({
         <Text className="text-prose/5.75 text-fg-soft">
           Give this to Claude Code, Codex, Cursor or another agent:
         </Text>
-        <CopyField subject="prompt" text={setupPrompt(slug)} />
+        <CopyField
+          subject="prompt"
+          text={setupPrompt(organizations.length > 1 ? organization : undefined)}
+        />
       </div>
 
       <Text className="text-prose/5.75 text-pretty text-fg-soft">

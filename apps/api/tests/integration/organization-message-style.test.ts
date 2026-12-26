@@ -423,7 +423,7 @@ describe("previewing a template (integration)", () => {
       ],
       choices: [
         { id: known.id, isReached: true, name: "Robin Vale", source: "linkedin" },
-        { id: unknown.id, isReached: false, name: null, source: "reddit" },
+        { id: unknown.id, isReached: false, name: "Someone on Reddit", source: "reddit" },
         { id: tooFar.id, isReached: false },
       ],
       lead: {

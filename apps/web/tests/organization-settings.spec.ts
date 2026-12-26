@@ -23,7 +23,7 @@ import { productOf, seedProductViaApi } from "./support/organization-product";
 import { isOrganizationSeenRequest, recordRequests } from "./support/page-data";
 import { expectHydrated } from "./support/react-hydration";
 import {
-  generalHeading,
+  organizationSettingsHeading,
   organizationSwitcherButton,
   settingsLinks,
   sidebarLinks,
@@ -145,10 +145,10 @@ test.describe("Organization settings page (authenticated)", () => {
       await test.step("the owner opens settings from Connect", async () => {
         await page.goto(routes.organizationConnect(slug));
         await sidebarLinks(page).filter({ hasText: "Settings" }).click();
-        await expect(generalHeading(page)).toBeVisible();
+        await expect(organizationSettingsHeading(page)).toBeVisible();
         await expect(settingsLinks(page)).toHaveText([
           "Back",
-          "General",
+          "Organization settings",
           "Members",
           "Billing",
           "Company profile",
@@ -370,7 +370,7 @@ test.describe("Organization settings page (authenticated)", () => {
         );
       });
 
-      await expect(generalHeading(page)).toBeVisible();
+      await expect(organizationSettingsHeading(page)).toBeVisible();
       await expect(nameInput).toHaveValue("Slug Save Organization v2");
       await expect(slugInput).toHaveValue(nextSlug);
       await expect(leaveDialog(page), "the page's own move should not ask").toHaveCount(0);
@@ -385,7 +385,7 @@ test.describe("Organization settings page (authenticated)", () => {
     }
   });
 
-  test("an uploaded logo shows on General and in the switcher, and removing it brings back the initial", async ({
+  test("an uploaded logo shows on Organization settings and in the switcher, and removing it brings back the initial", async ({
     apiRequest,
     page,
   }) => {
@@ -682,7 +682,7 @@ test.describe("Organization settings page (authenticated)", () => {
       });
 
       await test.step("the owner returns to the saved name, and leaves without a question", async () => {
-        await settingsLinks(page).filter({ hasText: "General" }).click();
+        await settingsLinks(page).filter({ hasText: "Organization settings" }).click();
         await expect(nameInput).toHaveValue("Unsaved Organization");
         await members.click();
         await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
@@ -834,7 +834,7 @@ test.describe("Organization settings page (member)", () => {
       await test.step("the member opens organization settings", async () => {
         await page.goto(routes.organizationSettings(slug));
 
-        await expect(generalHeading(page)).toBeVisible();
+        await expect(organizationSettingsHeading(page)).toBeVisible();
         await expect(main.getByText("Member View Organization", { exact: true })).toBeVisible();
         await expect(main.getByText(slug, { exact: true })).toBeVisible();
         await expect(

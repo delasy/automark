@@ -9,6 +9,7 @@ interface Engagement {
 }
 
 const OWN_WORDS = /^(?:comment|mention|reply):/;
+const RAW_REACTION = /^Reacted \([A-Z_]+\) to /;
 const PARAGRAPH = "\n\n";
 const YOUR_POST = `${PARAGRAPH}Your post: `;
 const ELLIPSIS = "\u2026";
@@ -20,6 +21,10 @@ export function hasOwnWords({ externalId }: Pick<Signal, "externalId">): boolean
 
 export function ownExternalId(id: string, productId: string): string {
   return `${id}:own:${productId}`;
+}
+
+export function shownSignalText({ text }: Pick<Signal, "text">, maxLength: number): string {
+  return cleanUntrustedText(text, maxLength).replace(RAW_REACTION, "Reacted to ");
 }
 
 export function describeEngagement({ did, post = "", words = "" }: Engagement): string {

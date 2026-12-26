@@ -9,10 +9,10 @@ export type SettingsSectionId =
   | "accounts"
   | "billing"
   | "competitors"
-  | "general"
   | "goals"
   | "members"
   | "messages"
+  | "organization"
   | "profile"
   | "signals"
   | "targeting";
@@ -25,31 +25,31 @@ export interface SettingsSection {
 }
 
 export interface SettingsGroup {
-  label: string;
+  label: string | null;
   sections: ReadonlyArray<SettingsSection>;
 }
 
-export function canOpenGeneral({ accessState, viewerRole }: SettingsViewer): boolean {
+export function canOpenSettings({ accessState, viewerRole }: SettingsViewer): boolean {
   return viewerRole === "owner" || accessState === "normal";
 }
 
 function canOpenAfterOnboarding(viewer: SettingsViewer): boolean {
-  return !viewer.onboardingRequired && canOpenGeneral(viewer);
+  return !viewer.onboardingRequired && canOpenSettings(viewer);
 }
 
-function canOpenBilling({ accessState, viewerRole }: SettingsViewer): boolean {
-  return viewerRole === "owner" || (accessState === "normal" && canManageOrganization(viewerRole));
+function canOpenBilling(viewer: SettingsViewer): boolean {
+  return canOpenAfterOnboarding(viewer) && canManageOrganization(viewer.viewerRole);
 }
 
 const settingsGroups: ReadonlyArray<SettingsGroup> = [
   {
-    label: "Organization",
+    label: null,
     sections: [
       {
-        canOpen: canOpenGeneral,
+        canOpen: canOpenSettings,
         href: routes.organizationSettings,
-        id: "general",
-        label: "General",
+        id: "organization",
+        label: "Organization settings",
       },
       {
         canOpen: canOpenAfterOnboarding,

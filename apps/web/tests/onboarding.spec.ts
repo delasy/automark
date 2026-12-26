@@ -53,8 +53,8 @@ import {
   seedPlanActivationPending,
 } from "./support/organization-subscription";
 import {
-  generalHeading,
   organizationSettingsGear,
+  organizationSettingsHeading,
   organizationSwitcherButton,
   organizationSwitcherRow,
   settingsLinks,
@@ -228,9 +228,9 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       await expect(websiteHeading(page)).toBeVisible();
     });
 
-    await test.step("before paying, General opens too, and every other page leads to the setup", async () => {
+    await test.step("before paying, Organization settings opens too, and every other page leads to the setup", async () => {
       await page.goto(routes.organizationSettings(organization.slug));
-      await expect(generalHeading(page)).toBeVisible();
+      await expect(organizationSettingsHeading(page)).toBeVisible();
 
       for (const path of [
         routes.organizationHome(organization.slug),
@@ -656,13 +656,13 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     const first = await createSubjectOrganization(founder, founder.tag, { label: "First" });
     await page.goto(routes.onboardingNewOrganization);
     await handToAgent(page).click();
-    await expect(page.getByText("Set up org-")).toBeVisible();
+    await expect(page.getByText("Set up Untitled (org-")).toBeVisible();
 
     const organizations = await listOrganizations(founder.apiRequest);
     const started = organizations.find(({ id }) => id !== first.id);
     await expect(
       page.getByText(
-        `Set up ${started?.slug} on Huglead for me: read ${SETUP_GUIDE_URL} and follow it.`,
+        `Set up Untitled (${started?.slug}) on Huglead for me: read ${SETUP_GUIDE_URL} and follow it.`,
         { exact: true },
       ),
     ).toBeVisible();
@@ -900,7 +900,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
         "true",
       );
       await organizationSettingsGear(page, paid.name).click();
-      await expect(generalHeading(page)).toBeVisible();
+      await expect(organizationSettingsHeading(page)).toBeVisible();
 
       await settingsLinks(page).filter({ hasText: "Members" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible();
@@ -939,8 +939,9 @@ test.describe("Paying for a new account (throwaway founder)", () => {
       );
       await expectInAppConnectPage(page);
       await sidebarLinks(page).filter({ hasText: "Settings" }).click();
-      await expect(generalHeading(page)).toBeVisible();
-      await settingsLinks(page).filter({ hasText: "Billing" }).click();
+      await expect(organizationSettingsHeading(page)).toBeVisible();
+      await expect(settingsLinks(page)).toHaveText(["Back", "Organization settings"]);
+      await finishSetup(page).click();
       await expectSetupOf(page, unpaid.id);
     });
 

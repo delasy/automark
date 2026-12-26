@@ -1,4 +1,5 @@
 import { cn, TabsList, TabsPanel, TabsTab } from "@huglead/ui";
+import type { ReactNode } from "react";
 import { CONNECT_ASSISTANTS, DEFAULT_CONNECT_ASSISTANT } from "../../content/connect-assistants";
 import { marketingSurfaceClassName } from "../marketing/marketing-surface.constant";
 import { ConnectAssistantLogo } from "./ConnectAssistantLogo";
@@ -7,7 +8,11 @@ import { ConnectTabs } from "./ConnectTabs";
 
 const ASSISTANT_IDS = CONNECT_ASSISTANTS.map(({ id }) => id);
 
-export function ConnectCard() {
+interface ConnectCardProps {
+  prompt?: ReactNode;
+}
+
+export function ConnectCard({ prompt }: Readonly<ConnectCardProps>) {
   return (
     <ConnectTabs
       className={cn(marketingSurfaceClassName, "w-full")}
@@ -30,7 +35,7 @@ export function ConnectCard() {
           key={assistant.id}
           value={assistant.id}
         >
-          <ConnectAssistantSteps assistant={assistant} />
+          <ConnectAssistantSteps assistant={assistant} prompt={prompt} />
         </TabsPanel>
       ))}
     </ConnectTabs>

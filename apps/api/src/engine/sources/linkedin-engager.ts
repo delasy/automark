@@ -44,7 +44,6 @@ export const LinkedInCommentSchema = z.object({
 });
 
 export const LinkedInReactionSchema = z.object({
-  reactionType: z.string().min(1),
   actor: ActorSchema,
 });
 
@@ -72,7 +71,7 @@ interface PostWording {
   comment: (commentary: string) => string;
   externalId: (id: string) => string;
   kind: SignalKind;
-  reaction: (reactionType: string) => string;
+  reaction: string;
 }
 
 type Person = z.infer<typeof PersonSchema>;
@@ -104,7 +103,7 @@ export function competitorWording({ author, content }: CompetitorPost): PostWord
     comment: (commentary) => `${commentary}\n\nOn ${quote}`,
     externalId: (id) => id,
     kind: "engaging",
-    reaction: (reactionType) => `Reacted (${reactionType}) to ${quote}`,
+    reaction: `Reacted to ${quote}`,
   };
 }
 
@@ -119,7 +118,7 @@ export function ownWording(
     comment: (words) => describeEngagement({ did: `Commented on ${name}`, post, words }),
     externalId: (id) => ownExternalId(id, productId),
     kind: "engaging_own",
-    reaction: () => describeEngagement({ did: `Reacted to ${name}`, post }),
+    reaction: describeEngagement({ did: `Reacted to ${name}`, post }),
   };
 }
 
@@ -148,13 +147,13 @@ export function toEngagingSignals(
     }
   }
 
-  for (const { actor, reactionType } of reactions) {
+  for (const { actor } of reactions) {
     if (actor !== null && !signals.has(actor.id)) {
       const signal = engagingSignal(actor, {
         externalId: wording.externalId(`reaction:${id}:${actor.id}`),
         kind,
         url: linkedinUrl,
-        text: wording.reaction(reactionType),
+        text: wording.reaction,
         parentUrl: linkedinUrl,
         postedAt: postedAt.timestamp,
       });

@@ -16,6 +16,7 @@ function lead(id: string, status: LeadStatus = "ready"): LeadSummaryDto {
     company: null,
     foundAt: "2026-12-25T08:00:00.000Z",
     id,
+    lacksContact: false,
     lacksMessage: false,
     name: id,
     rejectionCode: null,

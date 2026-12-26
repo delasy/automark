@@ -8,6 +8,7 @@ import { LANDING_COPY } from "../../content/marketing-copy";
 import { useMenu } from "../../hooks/useMenu";
 import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { SITE_PRIMARY_LINKS } from "../layouts/site-nav.constant";
+import { VisitorSwitch } from "../layouts/VisitorSwitch";
 
 interface LandingHeaderMenuProps {
   closed: boolean;
@@ -59,25 +60,42 @@ export function LandingHeaderMenu({ closed }: Readonly<LandingHeaderMenuProps>) 
         </ul>
 
         <div className="mt-2 flex gap-2 border-t border-landing-line px-2 pt-4 pb-2">
-          <Button
-            className="flex-1"
-            href={routes.login}
-            onClick={close}
-            size="marketing"
-            variant="marketing-tint"
-          >
-            {LANDING_COPY.loginLabel}
-          </Button>
-          <Button
-            className="flex-1"
-            href={routes.signup}
-            onClick={close}
-            size="marketing"
-            variant="marketing-flat"
-            {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_header" })}
-          >
-            {LANDING_COPY.signupLabel}
-          </Button>
+          <VisitorSwitch
+            signedIn={
+              <Button
+                className="flex-1"
+                href={routes.account}
+                onClick={close}
+                size="marketing"
+                variant="marketing-tint"
+              >
+                Account
+              </Button>
+            }
+            signedOut={
+              <>
+                <Button
+                  className="flex-1"
+                  href={routes.login}
+                  onClick={close}
+                  size="marketing"
+                  variant="marketing-tint"
+                >
+                  {LANDING_COPY.loginLabel}
+                </Button>
+                <Button
+                  className="flex-1"
+                  href={routes.signup}
+                  onClick={close}
+                  size="marketing"
+                  variant="marketing-flat"
+                  {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_header" })}
+                >
+                  {LANDING_COPY.signupLabel}
+                </Button>
+              </>
+            }
+          />
         </div>
       </MenuPanel>
     </div>
