@@ -110,13 +110,16 @@ export class PaddleAccountService {
       organizationId,
     );
 
-    if (mapping === null) {
-      const paddleAddressId = await this.paddle.createAddress(customerId, input);
-      await repositories.paddleAddress.set(userId, organizationId, paddleAddressId);
-      return paddleAddressId;
+    if (mapping !== null) {
+      const updated = await this.paddle.updateAddress(customerId, mapping.paddleAddressId, input);
+
+      if (updated !== null) {
+        return mapping.paddleAddressId;
+      }
     }
 
-    await this.paddle.updateAddress(customerId, mapping.paddleAddressId, input);
-    return mapping.paddleAddressId;
+    const paddleAddressId = await this.paddle.createAddress(customerId, input);
+    await repositories.paddleAddress.set(userId, organizationId, paddleAddressId);
+    return paddleAddressId;
   }
 }
