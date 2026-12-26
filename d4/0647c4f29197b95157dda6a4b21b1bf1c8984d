@@ -1,0 +1,27 @@
+apps/api/tests/integration/engine-unpaid-spend.test.ts
+  s_a32929a7168387::t_4409e246377984 556-575
+apps/api/src/engine/jobs/enrich-lead.job.ts
+  s_a32929a7168387::t_5e92d364bb13d3 233
+apps/api/src/engine/preview/unpaid-run.ts
+  s_a32929a7168387::t_79a62704beb740 22,46-57,88,102-105
+packages/db/src/repositories/provider-usage.repository.ts
+  s_a32929a7168387::t_f2e35650d19a27 5,44-45,87-94,122,184,192-199
+packages/db/tests/repositories/provider-usage.repository.test.ts
+  s_a32929a7168387::t_95958f5c458d02 273-294
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d40647c4f29197b95157dda6a4b21b1bf1c8984d",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
