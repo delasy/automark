@@ -1,13 +1,15 @@
 "use client";
 
+import { queryKeys } from "@huglead/shared/constants";
 import type { ProfileDraftDto } from "@huglead/shared/dtos";
 import type { WriteProfileDraftBody } from "@huglead/shared/validators";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
 export function useProfileDraft(organizationId: string) {
   const apiClient = useApiClient();
+  const queryClient = useQueryClient();
 
   return useMutation<ProfileDraftDto, Error, WriteProfileDraftBody>({
     mutationFn: async (written) => {
@@ -22,5 +24,7 @@ export function useProfileDraft(organizationId: string) {
 
       return body.data;
     },
+    onSuccess: async () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.organizationProduct(organizationId) }),
   });
 }

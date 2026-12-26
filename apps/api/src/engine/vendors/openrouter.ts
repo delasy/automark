@@ -179,13 +179,13 @@ export async function completeStructured<T>(
   request: StructuredCompletionRequest<T>,
   recordUsage: RecordUsage,
 ): Promise<T> {
-  const { maxTokensWhenCutOff } = request;
+  const { maxTokens, maxTokensWhenCutOff = maxTokens } = request;
 
   try {
     return await askModel(request, recordUsage);
   } catch (err) {
     if (
-      maxTokensWhenCutOff === undefined ||
+      maxTokensWhenCutOff <= maxTokens ||
       currentUnpaidRun() !== undefined ||
       !(err instanceof CutOffError)
     ) {

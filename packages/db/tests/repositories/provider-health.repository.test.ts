@@ -45,4 +45,26 @@ describe("ProviderHealthRepository on D1", () => {
     await expect(health().find("socialdata")).resolves.toMatchObject({ suspendedUntil: null });
     await expect(suspend(NOW, until)).resolves.toBe(true);
   });
+
+  it("keeps a suspension that started after the answered call was made", async () => {
+    const provider = "openrouter";
+    await health().suspend({ now: HOUR_LATER, provider, until: TWO_HOURS_LATER });
+
+    await health().recordSuccess(provider, NOW);
+    await expect(health().find(provider)).resolves.toMatchObject({
+      suspendedUntil: TWO_HOURS_LATER,
+    });
+
+    await health().recordSuccess(provider, HOUR_LATER);
+    await expect(health().find(provider)).resolves.toMatchObject({ suspendedUntil: null });
+  });
+
+  it("remembers since when a provider answers, not each answer after that", async () => {
+    await health().recordSuccess("openrouter");
+    const first = await health().find("openrouter");
+    expect(first).toMatchObject({ failureCount: 0, suspendedUntil: null });
+
+    await health().recordSuccess("openrouter");
+    await expect(health().find("openrouter")).resolves.toEqual(first);
+  });
 });

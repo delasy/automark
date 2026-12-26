@@ -18,6 +18,7 @@ import {
   answerScrape,
   deliverBuildJobs,
   deliverJobs,
+  failedOutput,
   questionsIn,
   vendorFailure,
 } from "../helpers/engine-profile.js";
@@ -64,6 +65,7 @@ const { previewConstants } = await import("../../src/engine/preview/constants.js
 const { finishPaidOnboardings, resumePaidWork } =
   await import("../../src/engine/preview/resume-paid-work.js");
 const { profileConstants } = await import("../../src/engine/profile/constants.js");
+const { draftProfile } = await import("../../src/engine/profile/draft-profile.js");
 const { getProductTool } = await import("../../src/engine/tools/get-product.tool.js");
 const { getStarted } = await import("../../src/engine/tools/get-started.tool.js");
 const { listLeadsTool } = await import("../../src/engine/tools/list-leads.tool.js");
@@ -158,6 +160,13 @@ function caller() {
     role: "owner",
     userId: organization.owner.id,
   } as const;
+}
+
+async function isWebsiteUnread(): Promise<boolean | undefined> {
+  const path = `/organizations/${organization.organizationId}/product`;
+  const response = await web(organization.owner, "GET", path);
+
+  return OrganizationProductResponseSchema.parse(await response.json()).data?.isWebsiteUnread;
 }
 
 async function shownStates(user: SessionTestUser = organization.owner) {
@@ -473,6 +482,7 @@ describe("what the founder sees and can do while setup is delayed (integration)"
         leads: { activity: "needs_description", setupIssue },
         product: false,
       });
+      await expect(isWebsiteUnread()).resolves.toBe(setupIssue !== null);
       await expect(getProductTool.call(caller(), {})).resolves.toMatchObject({
         status: "needs_description",
         next_step: expect.stringMatching(told),
@@ -485,6 +495,16 @@ describe("what the founder sees and can do while setup is delayed (integration)"
       }
 
       answerModel(acmeProfile, acmePlan);
+
+      for (const [page, isUnread] of [
+        [acmePage, false],
+        [failedOutput("REQUEST_TIMEOUT"), true],
+      ] as const) {
+        answerScrape(page);
+        await draftProfile(await stored(id));
+        await expect(isWebsiteUnread()).resolves.toBe(isUnread);
+      }
+
       const described = await web(
         organization.owner,
         "PATCH",
