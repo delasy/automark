@@ -1,0 +1,87 @@
+apps/api/tests/unit/engine/profile/own-accounts.test.ts
+  s_c8ce0f90135e56::t_09eebd06aaa176 1-75
+apps/web/src/components/combobox/ComboboxShell.tsx
+  s_c8ce0f90135e56::t_33f950962edb9e 5,21,31-32,38,43,56,72-76
+apps/web/src/components/organizations/OnboardingAccountsStep.tsx
+  s_c8ce0f90135e56::t_3ee7ebb0c1e6d7 1-70
+apps/web/src/components/organizations/OnboardingAddressStep.tsx
+  s_c8ce0f90135e56::t_2e210b74f2d6d2 31-32
+apps/web/src/components/organizations/OnboardingCompaniesStep.tsx
+  s_c8ce0f90135e56::t_87828852189134 16,18
+apps/web/src/components/organizations/OnboardingCompetitorsStep.tsx
+  s_c8ce0f90135e56::t_a98fccdf811b47 13
+apps/web/src/components/organizations/OnboardingCustomerStep.tsx
+  s_c8ce0f90135e56::t_e56277a5171e68 52-59,63-65
+apps/web/src/components/organizations/OnboardingExclusionsStep.tsx
+  s_c8ce0f90135e56::t_86c0106829edba 11
+apps/web/src/components/organizations/OnboardingGoalsStep.tsx
+  s_c8ce0f90135e56::t_556b3ce73c27b4 48-49
+apps/web/src/components/organizations/OnboardingKeywordsStep.tsx
+  s_c8ce0f90135e56::t_1361a6f89ff0e4 14
+apps/web/src/components/organizations/OnboardingLeadsStep.tsx
+  s_c8ce0f90135e56::t_2e636a110b0440 48,53,57-58
+apps/web/src/components/organizations/OnboardingPaymentStep.tsx
+  s_c8ce0f90135e56::t_84bb65c8a2afd1 87-88
+apps/web/src/components/organizations/OnboardingProfileStep.tsx
+  s_c8ce0f90135e56::t_cf3de555479cb1 3-4,25-38,42,53,68,75-80,84-85
+apps/web/src/components/organizations/OnboardingReviewStep.tsx
+  s_c8ce0f90135e56::t_3e3b3ef219d479 44
+apps/web/src/components/organizations/OnboardingSignalsStep.tsx
+  s_c8ce0f90135e56::t_b6cb6910cbe4b7 12
+apps/web/src/components/organizations/OnboardingStepShell.tsx
+  s_c8ce0f90135e56::t_5237f495077c92 72
+apps/web/src/components/organizations/OnboardingSteps.tsx
+  s_c8ce0f90135e56::t_571d22eb34ea03 26,47-50,73,75,83,98,100,216,220-223,232-244
+apps/web/src/components/organizations/OnboardingTitlesStep.tsx
+  s_c8ce0f90135e56::t_e4c78bf4f721b8 11
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_c8ce0f90135e56::t_093556a789395f 43-44,50,55
+apps/web/src/components/organizations/billing/BillingAddressForm.tsx
+  s_c8ce0f90135e56::t_75b00f23b2a64e 95-100,102,112-117,119,139,147-152,154,166,183,186,200,213
+apps/web/src/components/organizations/billing/CountryCombobox.tsx
+  s_c8ce0f90135e56::t_b3fc4b35233daf 27,40,72
+apps/web/src/hooks/useOnboardingForms.ts
+  s_c8ce0f90135e56::t_3d68deff7174b0 8-9,23-28,38-46,53,58,61-63,66,68-69,71-72,76,78,81-85,89-108
+apps/web/src/hooks/useOnboardingStart.ts
+  s_c8ce0f90135e56::t_e1204eb04d85be 48,113,232-233,239
+apps/web/src/lib/company-profile-form.ts
+  s_c8ce0f90135e56::t_1112c18d4dcd8f 43,65
+apps/web/src/lib/social-accounts-form.ts
+  s_c8ce0f90135e56::t_6737d2e9725aa8 39,41,81,90-93
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_fda689d34860fd 30,98,102,298,407-408,418-430,478-479,602
+apps/web/tests/organization-billing.spec.ts
+  s_c8ce0f90135e56::t_755ee99bc70fe0 224
+apps/web/tests/support/onboarding.ts
+  s_c8ce0f90135e56::t_a2c6f409c1ab1e 18-21,23,31,62-63
+apps/web/tests/support/product-api.ts
+  s_c8ce0f90135e56::t_fa68a7ee3cc6a4 23-26
+apps/web/tests/unit/company-profile-form.test.ts
+  s_c8ce0f90135e56::t_63c30d8f10d17d 34-35,66
+apps/web/tests/unit/onboarding-steps-page.test.ts
+  s_c8ce0f90135e56::t_aad2a0023cb30f 3-4,8-9,67,76-83,90,94-98,145,153,162,176,179-348
+apps/web/tests/unit/onboarding-steps.test.ts
+  s_c8ce0f90135e56::t_065caba1682531 257-265
+apps/web/tests/unit/use-onboarding-forms.test.ts
+  s_c8ce0f90135e56::t_223e77db072a37 30,44-50,82-92,96-97,100-105,112-113
+packages/shared/src/constants/route.constant.ts
+  s_c8ce0f90135e56::t_d6d5e9e2244d6c 4
+packages/ui/src/components/Select.tsx
+  s_c8ce0f90135e56::t_e561d6222adc39 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b3f33964bbfd799ccb2458506713e3c86b4100c",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
