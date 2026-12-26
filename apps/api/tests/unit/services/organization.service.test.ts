@@ -74,8 +74,6 @@ const baseOrganization: Organization = {
   id: "t_1",
   name: "Alpha",
   slug: "alpha",
-  onboardingPlan: null,
-  onboardingBillingInterval: null,
   logoKey: null,
   previewUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
@@ -95,7 +93,6 @@ const baseUser: User = {
   image: null,
   lastOrganizationId: "t_1",
   paddleCustomerId: null,
-  trialUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 };

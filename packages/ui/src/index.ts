@@ -29,18 +29,10 @@ export { Wordmark } from "./components/Wordmark.js";
 export type { WordmarkProps } from "./components/Wordmark.js";
 export { XLogo } from "./components/XLogo.js";
 
-export {
-  Description,
-  ErrorMessage,
-  Field,
-  FieldGroup,
-  Fieldset,
-  Label,
-  Legend,
-} from "./components/Field.js";
+export { Description, ErrorMessage, Field, Fieldset, Label } from "./components/Field.js";
 
-export { Input, InputGroup } from "./components/Input.js";
-export type { InputGroupProps, InputProps } from "./components/Input.js";
+export { Input } from "./components/Input.js";
+export type { InputProps } from "./components/Input.js";
 
 export { PlainInput } from "./components/PlainInput.js";
 export type { PlainInputProps } from "./components/PlainInput.js";
@@ -48,19 +40,7 @@ export type { PlainInputProps } from "./components/PlainInput.js";
 export { Textarea } from "./components/Textarea.js";
 export type { TextareaProps } from "./components/Textarea.js";
 
-export {
-  Select,
-  SelectIcon,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectPopup,
-  SelectPortal,
-  SelectPositioner,
-  SelectRoot,
-  SelectTrigger,
-  SelectValue,
-} from "./components/Select.js";
+export { Select } from "./components/Select.js";
 export type { SelectOption, SelectProps } from "./components/Select.js";
 
 export { Heading, Subheading } from "./components/Heading.js";

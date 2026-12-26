@@ -17,8 +17,6 @@ export const TEST_USERS = [
   { email: "e2e-user-16@example.com", password: "PASSword1234!", name: "E2E User 16" },
 ] as const;
 
-export type TestUser = (typeof TEST_USERS)[number];
-
 export const ONBOARDING_TEST_USER = {
   email: "e2e-onboarding@example.com",
   password: "PASSword1234!",

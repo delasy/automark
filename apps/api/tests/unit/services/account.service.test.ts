@@ -67,7 +67,6 @@ function makeUser(overrides: Partial<UserWithAccounts> = {}): UserWithAccounts {
     image: null,
     lastOrganizationId: null,
     paddleCustomerId: null,
-    trialUsedAt: null,
     createdAt: TIMESTAMP,
     updatedAt: TIMESTAMP,
     accounts: [],
