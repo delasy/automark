@@ -1,0 +1,61 @@
+apps/web/src/app/(public)/page.tsx
+  s_a32929a7168387::t_5978cc6f685830 12,21,24
+apps/web/src/components/landing/LandingCables.tsx
+  s_a32929a7168387::t_b040b39e6bcb07 22-23,28-29,34-35,53,58,87
+apps/web/src/components/landing/LandingClosing.tsx
+  s_a32929a7168387::t_fc9ec1db01a5be 2-6,21,56,70,91,95-99
+apps/web/src/components/landing/LandingCompare.tsx
+  s_a32929a7168387::t_bf35da2d7626cf 1,54,75-78,82-99
+apps/web/src/components/landing/LandingFirstLeads.tsx
+  s_a32929a7168387::t_033e1c9216c6a2 3,18-19,26,29,53,67,85-89
+apps/web/src/components/landing/LandingHeader.tsx
+  s_a32929a7168387::t_355211ea5bf4a3 23,43,45-48,64-67,69,80-81,142-155,170,177
+apps/web/src/components/landing/LandingHeaderGlass.tsx
+  s_a32929a7168387::t_3edd21bf39bfb9 21
+apps/web/src/components/landing/LandingHeadline.tsx
+  s_a32929a7168387::t_dbc6d22696f9d3 9,23,33
+apps/web/src/components/landing/LandingHero.tsx
+  s_a32929a7168387::t_c2f075d5cc97f0 2,33,41,45-47
+apps/web/src/components/landing/LandingLeadHeader.tsx
+  s_a32929a7168387::t_0a2d5c7e1a52cb 10,20,32-37
+apps/web/src/components/landing/LandingOutreach.tsx
+  s_a32929a7168387::t_a78d30ff44a2dc 1,54,58,60,71,86,89,101,111,121
+apps/web/src/components/landing/LandingPricing.tsx
+  s_a32929a7168387::t_80b2a2f923bf63 113
+apps/web/src/components/landing/LandingScoring.tsx
+  s_a32929a7168387::t_a60d8562cf4ca6 52,54-55,63,65-67,74,76-77,105,108,126,131,138,145,173,186
+apps/web/src/components/landing/LandingSignupButton.tsx
+  s_a32929a7168387::t_d4f954fd3aef12 9,16,28
+apps/web/src/components/landing/LandingValue.tsx
+  s_a32929a7168387::t_7c592cbeb4a48d 1,8,47-53,57
+apps/web/src/components/landing/landing-photos.ts
+  s_a32929a7168387::t_e710484adec1f5 133,139
+apps/web/src/content/marketing-copy.ts
+  s_a32929a7168387::t_efbbcc9e398cae 23,26,36,39-40,73,75,88,95-97,102-103,115-116,118-119,124-125,138,145-146,177,180,194,226-227,249-252,273,306-307
+apps/web/src/lib/brand.ts
+  s_a32929a7168387::t_ff9fda8060b0a0 6
+apps/web/src/lib/github-stars.ts
+  s_a32929a7168387::t_6d14e6e9b53d38 8-9,60-63,71
+apps/web/tests/landing.spec.ts
+  s_a32929a7168387::t_10afa7a12206f1 33-39,50-57,130-132,137,139-141,145,148-149,155,157,159,187,303
+apps/web/tests/unit/github-stars.test.ts
+  s_a32929a7168387::t_c180cb00462e48 7,78-86
+packages/shared/src/changelog/2026-12-26-landing-rework.ts
+  s_a32929a7168387::t_d42f0e8e0e7204 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb710bc1f46801ca273557e13ca06a881d31395a",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
