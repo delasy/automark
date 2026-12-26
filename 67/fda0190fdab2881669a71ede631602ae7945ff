@@ -1,0 +1,182 @@
+apps/web/tests/unit/unsaved-changes.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 13,168-180,231,234,239
+packages/shared/src/validators/index.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 61,72
+apps/web/src/lib/company-search.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1,5,7-8,11,13-52,60-74,82,87-99
+apps/web/src/components/shell/SidebarAccount.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 16,51,53
+apps/api/src/mcp/call-tool.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 143-146
+apps/web/src/lib/unsaved-changes.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 50-57
+apps/web/tests/unit/keyword-room.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-30
+apps/api/src/engine/profile/keyword-room.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-71
+apps/api/src/mcp/handler.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 26
+apps/api/src/engine/profile/draft-profile.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 33
+apps/web/src/components/organizations/accounts/SocialAccountFields.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6,12
+apps/api/tests/integration/organization-product.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 3-8,22,56,461-509
+  s_c8ce0f90135e56::t_3e28f270c55f11 510-511
+apps/web/src/components/organizations/targeting/SignalsForm.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 4,6,8,21-22,36-38
+apps/api/scripts/check-lazy-runtime.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 17-18,105-110,112
+apps/api/tests/integration/organization-product-drafts.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 77,291-293,296
+apps/web/src/lib/keyword-room.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-27
+apps/api/tests/integration/engine-read-leads.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 432
+apps/api/wrangler.jsonc
+  s_c8ce0f90135e56::t_7cc3093afdaeac 8
+apps/api/src/engine/profile/phrase-room.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-62
+apps/api/src/services/index.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 24-25
+apps/web/src/components/organizations/profile/CompanyProfileForm.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 83
+apps/web/tests/unit/targeting-effects.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 107-118,126,144,148
+packages/shared/src/validators/product.validator.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 101-110,113
+apps/api/src/routes/index.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 31-34,143-146
+apps/web/src/lib/lead-labels.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 15
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 8,28-32,52,55-56,74-75,99,138-187,193,198
+apps/web/src/components/organizations/accounts/SocialAccountsForm.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 9,11,19
+apps/api/tests/integration/onboarding-setup.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6-7,24,39,137-149,172-177,664-799
+  s_c8ce0f90135e56::t_f6dc2ce3f51dc0 800-801
+packages/db/src/local-d1.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-81
+apps/api/src/services/company-search.service.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6,10,12,16,19,23-34,38-39,53-54,60,63-67,69-78,80-84,86-90,92-93,95-105,108-109,111-122,124
+apps/api/tests/integration/mcp-setup.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1110-1116,1153,1167,1169-1184
+apps/web/src/components/organizations/targeting/CompetitorList.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 4-5,8-15,18,21-26,29-31,35,38-40,43-45,57,59,61,67-70,72-99,104,106
+apps/web/src/hooks/useKeywordsWithoutRoom.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-44
+apps/web/src/lib/social-accounts-form.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 47-75
+packages/db/tests/local-d1.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-60
+apps/web/tests/unit/profile-draft.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 20,31
+packages/shared/src/constants/query-keys.constant.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 7-8,11-12
+packages/db/tests/node.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 3,5-6,10,13-14,27,29,54,71-74,78,84,97,105,116
+apps/api/src/engine/profile/change-tracking.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 15-21,81,88,205,208,211,220,225,229,238-240,243
+apps/api/src/routes/organization-product-keywords-without-room.route.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-54
+apps/web/src/lib/competitors.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 4,14-15,17,88-101,116,129-132,135-137,142-162,187-225
+apps/web/src/components/organizations/targeting/CompetitorXAccount.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-127
+packages/db/package.json
+  s_c8ce0f90135e56::t_7cc3093afdaeac 44
+apps/api/tests/integration/onboarding-profile.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1153-1157,1159
+apps/api/tests/integration/mcp.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 5,102-109,833-843,858-861
+apps/web/src/hooks/useLookupOnce.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-25
+apps/api/src/mcp/setup/set-up-product.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 67,172-173,185
+apps/api/tests/integration/engine-corrections.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 18,215-247,479-503
+packages/shared/src/dtos/product.dto.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 99-103,106,118-144,172
+apps/api/src/engine/profile/keyword-searches.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6,30,32-33
+apps/api/tests/integration/engine-targeted-searches.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 19,636-642,679-685,703
+apps/api/src/engine/grading/free-filters.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 152,154-157
+apps/web/src/components/organizations/targeting/PastedLinkField.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-78
+packages/db/src/node.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 7,11-18
+apps/web/src/components/organizations/targeting/CompetitorsField.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 4,14,16,25-31,53,60,62,64,68-101,123,128,147,150-154,157-161
+apps/web/src/components/organizations/targeting/KeywordsField.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 5,14,20-25,47
+apps/api/src/engine/tools/list-leads.tool.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 121
+apps/api/src/engine/tools/update-product.tool.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 19-24,191-192
+apps/web/src/components/organizations/targeting/KeywordRoom.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-17
+apps/api/package.json
+  s_c8ce0f90135e56::t_7cc3093afdaeac 20
+apps/web/src/hooks/useCompanyXAccount.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-42
+apps/web/src/components/organizations/profile/ProfileDraftPanel.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 13,24,63
+apps/web/tests/unit/company-search.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 3,6,8,35-39,41,56-82
+apps/api/tests/unit/engine/grading/free-filters.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 134,151
+apps/api/tests/helpers/web-roles.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 18,26
+apps/web/src/components/organizations/OnboardingProfileStep.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 16,18
+apps/web/src/components/organizations/targeting/CompetitorPage.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-116
+apps/api/src/engine/tools/update-tracking.tool.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6,74-76
+  s_c8ce0f90135e56::t_3715a496287197 77
+apps/web/src/lib/targeting-effects.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 90-91,95-100,103-104,106-109,113,115,120,145
+apps/web/tests/unit/competitors.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 6,9,13-14,105,140-170,225-294
+apps/web/tests/unit/targeting-settings.test.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 5,19,397,437,446-711
+  s_c8ce0f90135e56::t_31737b7f12022e 712
+packages/shared/src/dtos/index.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 155,157,173-174,177-178
+apps/api/src/routes/organization-company-x-account.route.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 1-50
+apps/api/src/app.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 57-58,116-117,310-313,324
+apps/api/src/engine/profile/organization-product.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 7-14,87-96,99,117-120,141,159-160,168
+apps/api/src/engine/targeting/send-change.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 4,177-196
+  s_c8ce0f90135e56::t_ac2ee1da296b52 197-198
+apps/web/src/hooks/useCompanySearch.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 5-9,12,32-33,35,55
+apps/web/src/components/StatusDot.tsx
+  s_c8ce0f90135e56::t_7cc3093afdaeac 3
+apps/api/src/engine/tools/get-started.tool.ts
+  s_c8ce0f90135e56::t_7cc3093afdaeac 37,66
+bun.lock
+  s_c8ce0f90135e56::t_893a989a40135e 31,211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "67fda0190fdab2881669a71ede631602ae7945ff",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
