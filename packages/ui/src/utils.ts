@@ -64,6 +64,7 @@ const twMerge = extendTailwindMerge({
         "landing-bar",
         "landing-strip",
         "landing-lead",
+        "landing-note",
         "landing-rank-1",
         "landing-rank-2",
         "landing-rank-3",

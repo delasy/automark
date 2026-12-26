@@ -1,43 +1,31 @@
-import { cn, Text } from "@huglead/ui";
-import type { LandingChannel, LandingPortrait } from "../../content/marketing-copy";
+import { cn, LinkedInLogo, Text } from "@huglead/ui";
+import { LANDING_EXAMPLE } from "../../content/marketing-copy";
 import { LandingAvatar } from "./LandingAvatar";
-import { LandingChannelIcon } from "./LandingChannelIcon";
 
 interface LandingLeadHeaderProps {
-  channel?: LandingChannel;
-  className?: string;
   detail: string;
   detailClassName?: string;
-  name: string;
-  nameClassName?: string;
-  portrait: LandingPortrait;
 }
 
-export function LandingLeadHeader({
-  channel,
-  className,
-  detail,
-  detailClassName,
-  name,
-  nameClassName,
-  portrait,
-}: Readonly<LandingLeadHeaderProps>) {
+export function LandingLeadHeader({ detail, detailClassName }: Readonly<LandingLeadHeaderProps>) {
   return (
-    <div className={cn("flex items-center gap-3 max-[24rem]:gap-2.5", className)}>
-      <LandingAvatar className="size-10 landing-tile:size-12" portrait={portrait} />
+    <div className="flex items-center gap-3 max-[24rem]:gap-2">
+      <LandingAvatar className="size-10 landing-tile:size-12" portrait={LANDING_EXAMPLE.portrait} />
       <div className="flex min-w-0 grow flex-col gap-px">
-        <Text className={cn("text-lead/5.75 font-medium tracking-snug", nameClassName)}>
-          {name}
+        <Text
+          className={cn(
+            "text-lead/5.75 font-medium tracking-snug landing-tile:text-heading-19/6.5",
+          )}
+        >
+          {LANDING_EXAMPLE.person}
         </Text>
         <Text
           className={cn(
-            "flex items-center gap-1.75 text-sm/5 text-balance text-landing-fg-muted",
+            "flex items-center gap-1.75 text-label/5 text-landing-fg-muted",
             detailClassName,
           )}
         >
-          {channel === undefined ? null : (
-            <LandingChannelIcon channel={channel} className="size-3.75" />
-          )}
+          <LinkedInLogo className="size-3.75 shrink-0" />
           {detail}
         </Text>
       </div>

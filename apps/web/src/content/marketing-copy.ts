@@ -34,13 +34,14 @@ export const LANDING_HERO = {
     "Huglead reads Reddit, X, LinkedIn and the news every day, and brings you a reason to write and a message to send. For founders who do their own sales.",
 } as const;
 
-export const LANDING_WHY_NOW_LABEL = "Why now";
-
 export const LANDING_EXAMPLE = {
   company: "Brindlewick Cargo",
   person: "Rachel Bennett",
   portrait: "rachel",
+  post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What can replace it?",
   question: "What can replace our route spreadsheet?",
+  source: "Found in a public LinkedIn post",
+  whyNow: "Needs a replacement and has not picked one yet.",
 } as const;
 
 export interface LandingValueCopy {
@@ -49,6 +50,15 @@ export interface LandingValueCopy {
   pictureLabel: string;
   second: string;
 }
+
+export const LANDING_SIGNALS: LandingValueCopy = {
+  first: "We find your clients",
+  second: "and draft your message",
+  detail:
+    "Huglead finds people who need what you sell, tells you why now is a good time to write, and drafts a message for you.",
+  pictureLabel:
+    "Example: Huglead finds a public LinkedIn post by Rachel Bennett, who asks what can replace her route spreadsheet",
+};
 
 export const LANDING_FIRST_LEADS = {
   first: "Start with your website,",
@@ -97,42 +107,6 @@ export const LANDING_FIRST_LEADS_FOUND: readonly LandingFirstLead[] = [
 ];
 
 const LANDING_GREG_POST = "Is there a simple way to plan twelve drops a day?";
-
-export const LANDING_COMPARE = {
-  first: "A list gives you a name.",
-  second: "Huglead gives you a reason to write.",
-  detail: {
-    before: "Contact databases are big. ",
-    claim: "Apollo advertises more than 240 million contacts",
-    claimUrl: "https://www.apollo.io/",
-    after:
-      ". Huglead starts from something recent, most often a public post, so you know what to say.",
-  },
-  pictureLabel:
-    "Example: the same person as a row in a contact list, and as a lead in Huglead with the post they wrote",
-} as const;
-
-export const LANDING_COMPARE_PERSON = {
-  email: "greg@fennimoreflowers.example",
-  firm: "Retail, 11 to 50 employees",
-  leadLabel: "In Huglead",
-  listLabel: "On a contact list",
-  name: "Greg Sullivan",
-  portrait: "greg",
-  post: LANDING_GREG_POST,
-  role: "Owner, Fennimore Flowers",
-  whyNow: "Has outgrown planning by hand and is asking what to use.",
-} as const;
-
-export const LANDING_REPLY_RATE = {
-  closing: "Huglead is new, so we have no reply rate of our own to show yet.",
-  quote:
-    "“The overall average reply rate is 3.43% with top-performers of users exceeding 10% reply rates (2-4x higher)”",
-  rate: "3.43%",
-  sentence: "is the average reply rate for cold email sent through Instantly in 2025.",
-  source: "Instantly, Cold Email Benchmark Report 2026",
-  sourceUrl: "https://instantly.ai/cold-email-benchmark-report-2026",
-} as const;
 
 export const LANDING_SCORING: LandingValueCopy = {
   first: "Start with the person",

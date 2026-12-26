@@ -34,6 +34,10 @@ import scorePhone from "./photos/score-phone.avif";
 import scorePhoneJpeg from "./photos/score-phone.jpg";
 import setup from "./photos/setup.avif";
 import setupJpeg from "./photos/setup.jpg";
+import signalDesktop from "./photos/signal-desktop.avif";
+import signalDesktopJpeg from "./photos/signal-desktop.jpg";
+import signalPhone from "./photos/signal-phone.avif";
+import signalPhoneJpeg from "./photos/signal-phone.jpg";
 
 interface LandingPhotoFile {
   src: string;
@@ -74,6 +78,20 @@ export const HERO_PHOTO: LandingPhotoSources = {
     jpeg: heroPhoneJpeg,
     media: UNDER_SM,
     sizes: "640px",
+  },
+};
+
+export const SIGNAL_PHOTO: LandingPhotoSources = {
+  desktop: {
+    avif: [{ src: signalDesktop.src, width: 1380 }],
+    jpeg: signalDesktopJpeg,
+    sizes: "690px",
+  },
+  phone: {
+    avif: [{ src: signalPhone.src, width: 815 }],
+    jpeg: signalPhoneJpeg,
+    media: UNDER_TILE,
+    sizes: "440px",
   },
 };
 

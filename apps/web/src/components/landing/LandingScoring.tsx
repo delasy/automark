@@ -180,14 +180,7 @@ export function LandingScoring() {
               "flex grow flex-col justify-between gap-3.5 landing-tile:gap-4 landing-tile:pr-6",
             )}
           >
-            <LandingLeadHeader
-              channel="linkedin"
-              detail={LANDING_EXAMPLE.company}
-              detailClassName="text-base/5.5"
-              name={LANDING_EXAMPLE.person}
-              nameClassName="landing-tile:text-heading-19/6.5"
-              portrait={LANDING_EXAMPLE.portrait}
-            />
+            <LandingLeadHeader detail={LANDING_EXAMPLE.company} detailClassName="text-base/5.5" />
             <Text
               className={cn(
                 "text-xl/6.75 tracking-landing-quote",
