@@ -1,0 +1,21 @@
+apps/web/tests/landing.spec.ts
+  s_a32929a7168387::t_553f692c856268 74-85
+packages/ui/src/components/GlowLogo.tsx
+  s_a32929a7168387::t_8760685f00f8e6 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "30911dd1f71fe50a92dc7872f168bf4f0f58ce97",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
