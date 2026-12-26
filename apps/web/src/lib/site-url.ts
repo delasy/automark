@@ -4,7 +4,7 @@ import { brandHeadline, brandName } from "./brand";
 
 const trailingSlashesRegex = /\/+$/;
 
-const OG_IMAGE_PATH = "/images/og.jpg?v=20261224";
+const OG_IMAGE_PATH = "/images/og.jpg?v=20261226";
 
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
