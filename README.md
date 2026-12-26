@@ -33,6 +33,8 @@ cp apps/web/.env.example apps/web/.env
 
 The comments in each `.env.example` explain what each key does. To try billing, email or Google sign-in locally, fill in sandbox or test credentials. Each `./dx.sh` run appends any key a newer `.env.example` adds and never touches existing lines. `scripts/sync-env.sh` runs the same check by hand. Rerun `db:migrate:dev` after pulling new migrations.
 
+Codex's default sign-in works only against production: chatgpt.com refuses the request the local api makes for Codex's client metadata.
+
 The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packages/ui/src/components/`: `apps/web/src/app/icon.svg` and `favicon.ico`, plus `packages/iac/assets/email/logo.png` and `packages/iac/assets/images/og.jpg`, which Terraform uploads to the CDN bucket. The CDN caches those two for good, so when you replace one, also change its `?v=` in `packages/emails/src/BaseEmailLayout.tsx` or `apps/web/src/lib/site-url.ts`. The share image repeats the landing page's heading.
 
 ## Ports
@@ -102,7 +104,7 @@ Wrangler owns the Worker scripts and their bindings (`apps/*/wrangler.jsonc`). T
    Use the sandbox (`paddle_environment = "sandbox"`) only for a first test deploy, with the vendor keys left empty. It accepts Paddle's test cards and sign-ups are open from the first deploy, so anyone can get full access without paying. To go live:
    - repeat this step in the live Paddle account, and put its values and `paddle_environment = "production"` in `terraform.tfvars`;
    - apply and deploy again;
-   - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
+   - right after that deploy, before anyone has paid, run `DELETE FROM organization_subscription; DELETE FROM paddle_address;` once in the console of the `huglead` D1 database in the Cloudflare dashboard. Sandbox subscriptions would otherwise keep their access and block a real checkout.
 
 5. **Google OAuth.** Create a web client with the redirect URI `https://api.huglead.com/api/auth/callback/google`. For local sign-in, also add `http://localhost:27440/api/auth/callback/google`.
 6. **PostHog** (optional). Copy the project token. Leaving it empty keeps analytics and error tracking off.

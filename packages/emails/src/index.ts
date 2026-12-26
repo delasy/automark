@@ -1,4 +1,4 @@
-import { keepBlocks } from "./blocks.js";
+import { keepBlocks, replaceTokens, type Replacement } from "./blocks.js";
 import {
   changeEmailConfirmationHtml,
   changeEmailConfirmationText,
@@ -38,15 +38,6 @@ export interface RenderedEmail {
   subject: string;
   html: string;
   text: string;
-}
-
-type Replacement = readonly [token: string, value: string];
-
-const TOKEN_PATTERN = /\{\{\w+\}\}/g;
-
-function replaceTokens(input: string, replacements: readonly Replacement[]): string {
-  const values = new Map<string, string>(replacements);
-  return input.replace(TOKEN_PATTERN, (token) => values.get(token) ?? token);
 }
 
 function escapeHtml(value: string): string {

@@ -29,7 +29,6 @@ interface TableRow {
 }
 
 const GUEST_ROUTES: Readonly<Record<string, string>> = {
-  "GET /api/health": "the liveness probe",
   "GET /api/ping": "the web's connection probe, which proves only that the api answers",
   "GET /api/ready": "the readiness probe",
   "POST /api/login-method": "the sign-in form asks which method an email signs in with",

@@ -22,12 +22,12 @@ beforeEach(() => {
   mockReportError.mockReset();
 });
 
-describe("HealthService.check", () => {
+describe("HealthService.checkReadiness", () => {
   it("returns { database: false } and reports the error to error tracking when the query fails", async () => {
     const err = new Error("connection refused");
     mockPrisma.$queryRaw.mockRejectedValueOnce(err);
 
-    const result = await new HealthService().check();
+    const result = await new HealthService().checkReadiness();
 
     expect(result).toEqual({ database: false });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(err, {
