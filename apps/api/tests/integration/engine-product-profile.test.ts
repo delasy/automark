@@ -1,5 +1,5 @@
 import type { Product } from "@huglead/db";
-import { emails, httpStatus, time } from "@huglead/shared/constants";
+import { defaultTrackedEvents, httpStatus, routes, time } from "@huglead/shared/constants";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
@@ -108,7 +108,7 @@ async function expectAnotherRefused(
   for (const part of [
     "nothing was added",
     "own organization with its own subscription",
-    emails.support,
+    routes.onboardingNewOrganization,
     ...names.map((name) => `"${name}"`),
   ]) {
     expect(refusal).toHaveProperty("message", expect.stringContaining(part));
@@ -124,7 +124,11 @@ beforeEach(async () => {
   mockReportError.mockClear();
   installFetchRoutes();
   await resetEngine();
-  organization = { organizationId: await seedOrganization("founder"), userId: "user-1" };
+  organization = {
+    organizationId: await seedOrganization("founder"),
+    role: "owner",
+    userId: "user-1",
+  };
 });
 
 afterEach(() => {
@@ -156,7 +160,9 @@ describe("set_product on D1 (integration)", () => {
         status: "building",
       },
     ]);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expect(getProduct()).resolves.toEqual(answer);
   });
 
@@ -272,7 +278,9 @@ describe("set_product on D1 (integration)", () => {
     const products = await storedProducts(organization);
     expect(products).toMatchObject([{ url: WEBSITE, status: "building" }]);
     expect(answer).toMatchObject({ status: "working", product_id: products[0]?.id });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: products[0]?.id, startedAt: expect.any(String) },
+    ]);
   });
 
   it("refuses when another call adds another website between the read and the insert", async () => {
@@ -282,7 +290,9 @@ describe("set_product on D1 (integration)", () => {
 
     const products = await storedProducts(organization);
     expect(products).toMatchObject([{ url: "https://other.example", status: "building" }]);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: products[0]?.id, startedAt: expect.any(String) },
+    ]);
   });
 
   it.each([
@@ -295,7 +305,9 @@ describe("set_product on D1 (integration)", () => {
 
     const products = await storedProducts(organization);
     expect(products).toHaveLength(1);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: products[0]?.id, startedAt: expect.any(String) },
+    ]);
     expect(results.filter(({ status }) => status === "fulfilled")).toEqual(
       Array.from({ length: given.answered }, () => ({
         status: "fulfilled",
@@ -347,7 +359,7 @@ describe("set_product on D1 (integration)", () => {
     await expect(storedProducts(organization)).resolves.toMatchObject([
       { url: WEBSITE, status: "building" },
     ]);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId }]);
+    expect(sentJobs).toEqual([{ type: "profile.build", productId, startedAt: expect.any(String) }]);
   });
 
   it("adds the product again when the one to build again is deleted first", async () => {
@@ -365,7 +377,9 @@ describe("set_product on D1 (integration)", () => {
       { url: WEBSITE, status: "building", description: DESCRIPTION },
     ]);
     expect(answer).toMatchObject({ status: "working", product_id: products[0]?.id });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: products[0]?.id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: products[0]?.id, startedAt: expect.any(String) },
+    ]);
   });
 
   it("refuses when the product to build again is given another website first", async () => {
@@ -411,7 +425,9 @@ describe("set_product on D1 (integration)", () => {
           status: "building",
         },
       ]);
-      expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+      expect(sentJobs).toEqual([
+        { type: "profile.build", productId: id, startedAt: expect.any(String) },
+      ]);
     },
   );
 
@@ -439,7 +455,9 @@ describe("set_product on D1 (integration)", () => {
     await expect(storedProducts(organization)).resolves.toMatchObject([
       { id, url: "https://first.example", status: "building" },
     ]);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
   });
 
   it("gives up without a job when the product keeps changing", async () => {
@@ -491,7 +509,7 @@ describe("set_product on D1 (integration)", () => {
     await expect(getProduct()).resolves.toEqual({
       status: "delayed",
       product_id: productId,
-      next_step: expect.stringContaining("set_product"),
+      next_step: expect.stringContaining("goes on by itself"),
     });
 
     await expect(setProduct()).resolves.toMatchObject({ status: "working" });
@@ -522,20 +540,6 @@ describe("get_product on D1 (integration)", () => {
       status: "no_product",
       next_step: expect.stringContaining("set_product"),
     });
-  });
-
-  it("asks for the website of a delayed product without one", async () => {
-    const id = await seedProduct();
-    await changeProducts(organization, { updatedAt: minutesAgo(10) });
-
-    const delayed = await getProduct();
-
-    expect(delayed).toEqual({
-      status: "delayed",
-      product_id: id,
-      next_step: expect.stringMatching(/website.*"Acme".*set_product/),
-    });
-    expect(delayed.next_step).not.toMatch(/null|same website/);
   });
 
   it("answers for another organization's product as for one that does not exist", async () => {
@@ -569,6 +573,19 @@ describe("building a profile on D1 (integration)", () => {
       website: WEBSITE,
       profile: {
         name: "Acme",
+        industry: null,
+        description: null,
+        key_features: [],
+        social_proof: [],
+        campaign_goal: null,
+        tone: null,
+        target_titles: [],
+        target_industries: [],
+        target_locations: [],
+        target_company_types: [],
+        target_company_sizes: [],
+        tracked_events: defaultTrackedEvents,
+        keywords: [],
         offer: "Reminds late payers so you do not have to",
         ideal_customer: "Owners of small design studios who wait weeks for payment",
         pain_points: ["clients pay late", "chasing invoices is awkward"],
@@ -652,6 +669,21 @@ describe("building a profile on D1 (integration)", () => {
     });
     await expect(getProduct()).resolves.toMatchObject({ status: "ready", product_id: id });
     expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it("reads the page again when the reader itself failed, instead of blaming the website", async () => {
+    answerScrape(failedOutput("INTERNAL_ERROR"));
+    answerModel({ ...acmeProfile, competitors: [] });
+    await setProduct();
+    const jobs = [...sentJobs];
+
+    await expect(deliverBuildJobs()).resolves.toEqual([{ retryAfterSeconds: 30 }]);
+    await expect(getProduct()).resolves.toMatchObject({ status: "working" });
+
+    answerScrape(acmePage);
+    sentJobs.push(...jobs);
+    await deliverBuildJobs();
+    await expect(getProduct()).resolves.toMatchObject({ status: "ready" });
   });
 
   it("never sends an address to the vendor that stopped being public", async () => {
@@ -758,7 +790,7 @@ describe("building a profile on D1 (integration)", () => {
     answerModel(acmeProfile);
     await setProduct();
     const typed = { name: "Studio Ledger", offer: "Keeps the books of small studios" };
-    await changeProducts(organization, typed);
+    await repositories.product.saveProgress(await storedProduct(), typed);
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
@@ -844,14 +876,14 @@ describe("building a profile on D1 (integration)", () => {
   });
 
   it("asks for a description at once after a lasting vendor failure, and reports it", async () => {
-    answerScrape(vendorFailure(httpStatus.UNAUTHORIZED, "UNAUTHORIZED"));
+    answerScrape(vendorFailure(httpStatus.BAD_REQUEST, "WEBSITE_ACCESS_ERROR"));
     await setProduct();
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
 
     await expect(getProduct()).resolves.toMatchObject({ status: "needs_description" });
     expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ code: "UNAUTHORIZED" }),
+      expect.objectContaining({ code: "WEBSITE_ACCESS_ERROR" }),
       expect.anything(),
     );
   });

@@ -1,6 +1,11 @@
 import type { Prisma } from "@huglead/db";
 import { errors, httpStatus, productLimits } from "@huglead/shared/constants";
-import { ProductResponseSchema, type ErrorResponse, type ProductDto } from "@huglead/shared/dtos";
+import {
+  KeywordsWithoutRoomResponseSchema,
+  ProductResponseSchema,
+  type ErrorResponse,
+  type ProductDto,
+} from "@huglead/shared/dtos";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
@@ -14,7 +19,7 @@ import {
   deliverBuildJobs,
   whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
-import { resetEngine } from "../helpers/engine-source.js";
+import { memorySource, resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import {
   endPlan,
@@ -48,6 +53,7 @@ const { resumePaidWork } = await import("../../src/engine/preview/resume-paid-wo
 const { prisma, repositories } = await import("@huglead/db");
 const { setProductTool } = await import("../../src/engine/tools/set-product.tool.js");
 const { profileConstants } = await import("../../src/engine/profile/constants.js");
+const { subscribeProduct } = await import("../../src/engine/subscriptions.js");
 
 const web = sessionClient(app, mockGetSession);
 const INVISIBLE = "\u200B\u202E";
@@ -287,9 +293,9 @@ describe("who may read and change the product of an organization (integration)",
 });
 
 describe("PUT /api/organizations/{organizationId}/onboarding-step (integration)", () => {
-  async function save(user: SessionTestUser, step = "payment"): Promise<Response> {
+  async function save(user: SessionTestUser, step = "payment", seen?: string): Promise<Response> {
     const path = `/organizations/${organization.organizationId}/onboarding-step`;
-    return web(user, "PUT", path, { step });
+    return web(user, "PUT", path, { seen, step });
   }
 
   it("saves the step of an owner who has not paid, and leaves the build it may race alone", async () => {
@@ -303,11 +309,28 @@ describe("PUT /api/organizations/{organizationId}/onboarding-step (integration)"
     await expect(stored(id)).resolves.toEqual({ ...before, onboardingStep: "payment" });
   });
 
+  it("saves nothing over a step the page has not seen yet", async () => {
+    const id = await seedProduct({ onboardingStep: "customer", status: "building" });
+    const before = await stored(id);
+
+    await expectError(
+      await save(organization.owner, "profile", "goals"),
+      httpStatus.CONFLICT,
+      errors.CONFLICT,
+    );
+    await expect(stored(id)).resolves.toEqual(before);
+
+    expect((await save(organization.owner, "customer", "goals")).status).toBe(httpStatus.OK);
+    expect((await save(organization.owner, "profile", "customer")).status).toBe(httpStatus.OK);
+    await expect(stored(id)).resolves.toEqual({ ...before, onboardingStep: "profile" });
+  });
+
   it("has nothing to save without a product, or once onboarding is over", async () => {
     expect((await save(organization.owner)).status).toBe(httpStatus.OK);
 
     const id = await seedProduct();
     expect((await save(organization.owner)).status).toBe(httpStatus.OK);
+    expect((await save(organization.owner, "payment", "address")).status).toBe(httpStatus.OK);
     await expect(stored(id)).resolves.toMatchObject({ onboardingStep: null });
   });
 
@@ -384,6 +407,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         id,
         name: "Acme",
         website: null,
+        isSetupDelayed: false,
         status: "ready",
         description: "Reminds late payers",
         offer: "Chases invoices",
@@ -402,6 +426,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
           companyXHandle: null,
           personalLinkedinUrl: null,
           personalXHandle: null,
+          confirmed: [],
         },
         onboardingStep: null,
         preview: null,
@@ -431,6 +456,57 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
 
     expect(res.status).toBe(httpStatus.OK);
     expect(await res.json()).toEqual({ success: true, data: null });
+  });
+});
+
+describe("GET /api/organizations/{organizationId}/product/keywords-without-room (integration)", () => {
+  async function readWithoutRoom(user: SessionTestUser): Promise<Response> {
+    return web(user, "GET", `${productPath(organization.organizationId)}/keywords-without-room`);
+  }
+
+  async function listed(user: SessionTestUser) {
+    return KeywordsWithoutRoomResponseSchema.parse(await (await readWithoutRoom(user)).json()).data;
+  }
+
+  it("tells a member which keywords a full source is not searched for", async () => {
+    const product = await stored(await seedProduct({ keywords: ["late invoices"] }));
+    await expect(listed(organization.member)).resolves.toEqual([]);
+
+    for (let index = 0; index < profileConstants.trackingLimits.linkedin; index += 1) {
+      const spec = { type: "phrase", phrase: `planned phrase ${String(index)}` } as const;
+      await subscribeProduct(
+        { product, source: "linkedin", kind: "asking", spec, origin: "planned" },
+        new Date(),
+        memorySource().sources,
+      );
+    }
+
+    await expect(listed(organization.member)).resolves.toEqual([
+      { keyword: "late invoices", sources: ["linkedin"] },
+    ]);
+  });
+
+  it("lists nothing without a ready product", async () => {
+    await expect(listed(organization.owner)).resolves.toEqual([]);
+
+    await seedProduct({ keywords: ["late invoices"], status: "building" });
+
+    await expect(listed(organization.owner)).resolves.toEqual([]);
+  });
+
+  it("answers no stranger, and nobody once the plan has ended", async () => {
+    await expectError(
+      await readWithoutRoom(stranger.owner),
+      httpStatus.NOT_FOUND,
+      errors.NOT_FOUND,
+    );
+    await endPlan(organization);
+
+    await expectError(
+      await readWithoutRoom(organization.owner),
+      httpStatus.PAYMENT_REQUIRED,
+      errors.ORGANIZATION_ACCESS_RESTRICTED,
+    );
   });
 });
 
@@ -564,6 +640,55 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       id,
       trackedEvents: [],
     });
+  });
+
+  it("changes only the accounts it is sent, and confirms no other", async () => {
+    const stored = {
+      companyLinkedinUrl: "https://linkedin.com/company/acme",
+      companyXHandle: "acme",
+      personalLinkedinUrl: null,
+      personalXHandle: "ada",
+    };
+    await seedProduct({
+      ownAccounts: { ...stored, confirmed: ["companyXHandle", "personalXHandle"] },
+    });
+
+    await expect(
+      productOf(
+        await update({
+          ownAccounts: { companyXHandle: null, personalLinkedinUrl: "linkedin.com/in/ada" },
+        }),
+      ),
+    ).resolves.toMatchObject({
+      ownAccounts: {
+        ...stored,
+        companyXHandle: null,
+        personalLinkedinUrl: "https://linkedin.com/in/ada",
+        confirmed: ["personalLinkedinUrl", "personalXHandle"],
+      },
+    });
+  });
+
+  it("has the searches follow every change of the accounts, but not before onboarding ends", async () => {
+    const id = await seedProduct();
+    const accounts = {
+      companyLinkedinUrl: null,
+      companyXHandle: "acme",
+      personalLinkedinUrl: null,
+      personalXHandle: null,
+    };
+
+    await update({ ownAccounts: accounts });
+    await update({ ownAccounts: { ...accounts, companyXHandle: null } });
+    expect(sentJobs).toEqual([
+      { type: "accounts.sync", productId: id },
+      { type: "accounts.sync", productId: id },
+    ]);
+
+    sentJobs.length = 0;
+    await prisma.product.update({ where: { id }, data: { onboardingStep: "payment" } });
+    await update({ ownAccounts: accounts });
+    expect(sentJobs).toEqual([]);
   });
 
   it("stores who to look for and the competitors, and answers with them", async () => {
@@ -739,7 +864,7 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     const id = await seedProduct({ status: "needs_description", offer: "" });
     const { url } = await stored(id);
     await setProductTool.call(
-      { organizationId: organization.organizationId, userId: organization.owner.id },
+      { organizationId: organization.organizationId, role: "owner", userId: organization.owner.id },
       { website: url },
     );
     await expect(stored(id)).resolves.toMatchObject({ status: "building" });
@@ -800,7 +925,11 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       expect((await update(changes)).status).toBe(httpStatus.OK);
 
       await setProductTool.call(
-        { organizationId: organization.organizationId, userId: organization.owner.id },
+        {
+          organizationId: organization.organizationId,
+          role: "owner",
+          userId: organization.owner.id,
+        },
         { website, description: "Reminds late payers" },
       );
       await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
@@ -827,7 +956,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       ...DESCRIBE,
       status: "building",
     });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expectRefusedUpdate(DESCRIBE, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
@@ -866,7 +997,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       data: { status: "active" },
     });
     await resumePaidWork(organization.organizationId);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expect(stored(id)).resolves.toMatchObject({ status: "building" });
   });
 
@@ -880,17 +1013,20 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     await expect(stored(id)).resolves.toEqual({ ...before, updatedAt: expect.any(Date) });
 
     expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
   });
 
   it("is not blocked by a stalled build, which a description starts again", async () => {
     const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
     const id = await seedProduct({ status: "building", updatedAt: stalledAt });
-    await expect(productOf(await read())).resolves.toMatchObject({ status: "needs_description" });
+    const delayed = { isSetupDelayed: true, status: "building" };
+    await expect(productOf(await read())).resolves.toMatchObject(delayed);
 
     const kept = await update({ voice: "Calm" });
     expect(kept.status).toBe(httpStatus.OK);
-    await expect(productOf(kept)).resolves.toMatchObject({ status: "needs_description" });
+    await expect(productOf(kept)).resolves.toMatchObject(delayed);
     await expect(stored(id)).resolves.toMatchObject({
       status: "building",
       updatedAt: stalledAt,
@@ -902,7 +1038,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     expect(described.status).toBe(httpStatus.OK);
     await expect(productOf(described)).resolves.toMatchObject({ status: "building" });
     await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expect(stored(id)).resolves.toMatchObject({
       ...DESCRIBE,
       icp: "",

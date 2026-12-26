@@ -32,6 +32,10 @@ const TITLE_TERMS = termSet(
     "researcher specialist associate representative rep executive recruiter marketer writer " +
     "advocate intern ae sdr bdr csm pm",
 );
+const JOB_NOUNS = termSet(
+  "administrator assistant buyer consultant controller coordinator copywriter counsel editor " +
+    "officer planner producer strategist",
+);
 const FUNCTION_NAMES = termSet(
   "sales marketing product growth engineering design support success operations ops finance",
 );
@@ -45,6 +49,10 @@ const NO_EMPLOYER_TERMS = termSet(
     "various",
 );
 const NO_EMPLOYER_NAMES = new Set(["all costs", "heart", "home", "large", "night", "scale"]);
+const COMPANY_END = /[()[\]/:;–—]|\s[-+]\s/;
+const STAFF_PHRASES = ["at", "building", "ceo of", "cto of", "founder of", "owner of"].map(
+  textTerms,
+);
 const NAME_WORD = String.raw`(?=[\p{N}&'’+-]*\p{L})[\p{Lu}\p{Lo}\p{N}][\p{L}\p{M}\p{N}&'’+-]*(?:\.[\p{L}\p{N}]+)*`;
 const JOB_AT_EMPLOYER = new RegExp(
   String.raw`^(?<job>[^@]*?)(?:\s[Aa]t\s+|\s*@\s*)` +
@@ -75,10 +83,27 @@ export function jobsIn(headline: string | null, termsOf: (piece: string) => stri
     });
 }
 
+export function isStaffOf(headline: string | null, company: readonly string[]): boolean {
+  const name = company.join(" ");
+  const endings = STAFF_PHRASES.map((phrase) => ` ${[...phrase, name].join(" ")}`);
+
+  return piecesOf(headline)
+    .flatMap((piece) => piece.split(COMPANY_END))
+    .map((piece) => textTerms(piece.replaceAll("@", " at ")))
+    .filter((terms) => hasNoneOf(terms, NOT_STAFF_TERMS))
+    .map((terms) => terms.join(" "))
+    .some(
+      (text) =>
+        text === name ||
+        (!NO_EMPLOYER_NAMES.has(name) && endings.some((ending) => ` ${text}`.endsWith(ending))),
+    );
+}
+
 function isStatedJob(job: readonly string[]): boolean {
   return (
     hasNoneOf(job, NO_JOB_TERMS) &&
-    (job.some((term) => TITLE_TERMS.has(term)) || job.slice(-1).some(isWorkTerm))
+    (job.some((term) => TITLE_TERMS.has(term)) ||
+      job.slice(-1).some((term) => isWorkTerm(term) || JOB_NOUNS.has(term)))
   );
 }
 

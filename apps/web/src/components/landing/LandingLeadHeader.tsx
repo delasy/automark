@@ -1,7 +1,6 @@
 import { cn, LinkedInLogo, Text } from "@huglead/ui";
 import { LANDING_EXAMPLE } from "../../content/marketing-copy";
 import { LandingAvatar } from "./LandingAvatar";
-import { LandingChip } from "./LandingChip";
 
 interface LandingLeadHeaderProps {
   detail: string;
@@ -11,12 +10,7 @@ interface LandingLeadHeaderProps {
 export function LandingLeadHeader({ detail, detailClassName }: Readonly<LandingLeadHeaderProps>) {
   return (
     <div className="flex items-center gap-3 max-[24rem]:gap-2">
-      <LandingAvatar
-        className={cn(
-          "size-10 text-sm/5.5 max-[22.5rem]:hidden landing-tile:size-12 landing-tile:text-base/5.5",
-        )}
-        initials={LANDING_EXAMPLE.initials}
-      />
+      <LandingAvatar className="size-10 landing-tile:size-12" portrait={LANDING_EXAMPLE.portrait} />
       <div className="flex min-w-0 grow flex-col gap-px">
         <Text
           className={cn(
@@ -35,13 +29,6 @@ export function LandingLeadHeader({ detail, detailClassName }: Readonly<LandingL
           {detail}
         </Text>
       </div>
-      <LandingChip
-        className={cn(
-          "max-landing-tile:absolute max-landing-tile:top-4 max-landing-tile:right-4",
-          "max-[24rem]:right-3",
-        )}
-        kind="example"
-      />
     </div>
   );
 }

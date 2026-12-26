@@ -18,7 +18,7 @@ const NOTHING = {
 };
 
 async function getReport({ organizationId }: Subscriber, input: object = {}): Promise<ToolResult> {
-  return getReportTool.call({ organizationId, userId: "user-1" }, input);
+  return getReportTool.call({ organizationId, role: "owner", userId: "user-1" }, input);
 }
 
 async function seedQuery(source: SignalSource, spec: object): Promise<string> {
@@ -197,6 +197,38 @@ describe("get_report on D1 (integration)", () => {
     await expect(getReport(product)).resolves.toMatchObject({
       by_signal: [{ source: "x", kind: "engaging", found: 1 }],
       by_search: [{ source: "x", search: "new X followers of rival.example", found: 1 }],
+    });
+  });
+
+  it.each([
+    {
+      search: "people engaging with your own LinkedIn posts",
+      source: "linkedin",
+      spec: { type: "own_posts", linkedinUrl: "https://linkedin.com/in/ada" },
+    },
+    {
+      search: "followers of your company page on LinkedIn",
+      source: "linkedin",
+      spec: { type: "own_page_followers", linkedinUrl: "https://linkedin.com/company/acme" },
+    },
+    {
+      search: "replies to and mentions of @acme on X",
+      source: "x",
+      spec: { type: "own_mentions", xHandle: "acme" },
+    },
+    {
+      search: "new X followers of @acme",
+      source: "x",
+      spec: { type: "own_followers", xHandle: "acme" },
+    },
+  ] as const)("names the search for $search", async ({ search, source, spec }) => {
+    const product = await seedSubscriber("acme");
+    const queryId = await seedQuery(source, { ...spec, productId: product.id });
+    await seedLead(product, { grade: { kind: "engaging_own", queryId }, signal: { source } });
+
+    await expect(getReport(product)).resolves.toMatchObject({
+      by_signal: [{ source, kind: "engaging_own", found: 1 }],
+      by_search: [{ source, search, found: 1 }],
     });
   });
 

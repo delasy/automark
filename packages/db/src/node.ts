@@ -1,37 +1,21 @@
-import type { D1Database } from "@cloudflare/workers-types";
 import { onceRefreshable } from "@huglead/async-utils";
 import { PrismaD1 } from "@prisma/adapter-d1";
 import path from "node:path";
 import { useD1Source, type D1Adapter } from "./d1-client.js";
 import { env } from "./env.js";
 import { prisma } from "./index.js";
-
-interface LocalD1 {
-  database: D1Database;
-  dispose: () => Promise<void>;
-}
-
-async function connectLocalD1(): Promise<LocalD1> {
-  const { getPlatformProxy } = await import("wrangler");
-
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({
-    configPath: path.join(import.meta.dirname, "..", "wrangler.jsonc"),
-    persist: {
-      path:
-        env.LOCAL_D1_PERSIST_PATH ??
-        path.join(import.meta.dirname, "..", "..", "..", ".wrangler", "state", "v3"),
-    },
-  });
-
-  return {
-    database: proxy.env.DB,
-    dispose: () => proxy.dispose(),
-  };
-}
+import { openLocalD1 } from "./local-d1.js";
 
 export const remoteDatabaseId: string | null = env.CLOUDFLARE_DATABASE_ID ?? null;
 
-const localD1 = onceRefreshable(() => connectLocalD1());
+const localD1 = onceRefreshable(() =>
+  openLocalD1({
+    databaseId: "00000000-0000-0000-0000-000000000000",
+    persistPath:
+      env.LOCAL_D1_PERSIST_PATH ??
+      path.join(import.meta.dirname, "..", "..", "..", ".wrangler", "state", "v3"),
+  }),
+);
 
 async function resolveAdapter(): Promise<D1Adapter> {
   const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_TOKEN, CLOUDFLARE_DATABASE_ID } = env;

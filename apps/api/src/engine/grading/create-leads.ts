@@ -10,6 +10,7 @@ import { engineConstants } from "../constants.js";
 import { enqueueAll } from "../enqueue.js";
 import { authorProfileUrlOf, personKey, removedAuthorsOf, removePerson } from "../person.js";
 import { inTurnOf, leadsByPost, postKeyOf } from "./copied-posts.js";
+import { knownPersonKey } from "./known-lead.js";
 
 interface CreateLeadsInput {
   now: Date;
@@ -50,7 +51,7 @@ async function recordCreated({ grade, leadId }: GradedLead, now: Date): Promise<
 async function upsertLead(grade: ScoredGradeWithSignal, now: Date): Promise<GradedLead> {
   const { productId, score, signal, organizationId } = grade;
   const { created, lead } = await repositories.lead.upsertForPerson({
-    personKey: personKey(signal),
+    personKey: await knownPersonKey(productId, signal),
     productId,
     organizationId,
     topScore: score,

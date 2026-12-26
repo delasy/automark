@@ -423,7 +423,7 @@ describe("previewing a template (integration)", () => {
       ],
       choices: [
         { id: known.id, isReached: true, name: "Robin Vale", source: "linkedin" },
-        { id: unknown.id, isReached: false, name: null, source: "reddit" },
+        { id: unknown.id, isReached: false, name: "Someone on Reddit", source: "reddit" },
         { id: tooFar.id, isReached: false },
       ],
       lead: {
@@ -497,7 +497,10 @@ describe("previewing a template (integration)", () => {
 
 describe("the founder's own template in the assistant's tools (integration)", () => {
   async function call(tool: typeof getLeadTool, input: object) {
-    return tool.call({ organizationId: organization.organizationId, userId: "user-1" }, input);
+    return tool.call(
+      { organizationId: organization.organizationId, role: "owner", userId: "user-1" },
+      input,
+    );
   }
 
   it("gives the message of the template, and names what is missing instead of asking to write", async () => {

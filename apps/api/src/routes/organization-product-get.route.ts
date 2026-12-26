@@ -6,16 +6,17 @@ import {
   ErrorResponseSchema,
   OrganizationProductResponseSchema,
   type ProductDto,
+  toProductDto,
 } from "@huglead/shared/dtos";
+import { isSetupDelayed } from "../engine/preview/setup-failure.js";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requireOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requireOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
-  toViewerProductDto,
 } from "./organization-route-common.js";
 
 export const organizationProductGetRoute = createRoute({
@@ -43,10 +44,10 @@ export async function getOrganizationProduct(
   userId: string,
   organizationId: string,
 ): Promise<ProductDto | null> {
-  await requireOrganizationMembershipOf(organizationId, userId);
+  await requireOrganizationActionOf("readProduct", organizationId, userId);
   const product = await repositories.product.findByOrganizationId(organizationId);
 
-  return product === null ? null : toViewerProductDto(product);
+  return product === null ? null : toProductDto(product, await isSetupDelayed(product));
 }
 
 export const organizationProductGetHandler: RouteHandler<

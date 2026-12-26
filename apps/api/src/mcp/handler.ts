@@ -9,9 +9,10 @@ import { env } from "../env.js";
 import { reportError } from "../lib/error-reporting.js";
 import { callTool } from "./call-tool.js";
 import { MCP_INSTRUCTIONS } from "./instructions.js";
+import type { McpCaller } from "./setup/setup-call.js";
 
 const SERVER_INFO = { name: "huglead", title: "Huglead", version: "1.0.0" };
-const API_HOSTNAME = new URL(env.BASE_URL).hostname;
+const MCP_HOSTNAME = new URL(env.MCP_BASE_URL).hostname;
 
 const BATCH_REFUSAL = {
   jsonrpc: "2.0",
@@ -22,10 +23,10 @@ const BATCH_REFUSAL = {
 function listedInput(input: z.ZodObject): StandardSchemaWithJSON {
   const { jsonSchema, vendor, version } = input["~standard"];
 
-  return { "~standard": { jsonSchema, vendor, version, validate: (value) => ({ value }) } };
+  return { "~standard": { jsonSchema, vendor, version, validate: (value = {}) => ({ value }) } };
 }
 
-async function createServer(userId: string): Promise<McpServer> {
+async function createServer(caller: McpCaller): Promise<McpServer> {
   const server = new McpServer(SERVER_INFO, {
     capabilities: { tools: { listChanged: false } },
     instructions: MCP_INSTRUCTIONS,
@@ -42,14 +43,14 @@ async function createServer(userId: string): Promise<McpServer> {
         inputSchema: listedInput(input),
         annotations: { readOnlyHint: hints.readOnly, destructiveHint: hints.destructive },
       },
-      async (args) => callTool(tool, userId, args),
+      async (args) => callTool(tool, caller, args),
     );
   }
 
   return server;
 }
 
-export async function answerMcpRequest(request: Request, userId: string): Promise<Response> {
+export async function answerMcpRequest(request: Request, caller: McpCaller): Promise<Response> {
   const parsedBody = request.method === "POST" ? await readJsonBodyOrNull(request) : undefined;
 
   if (Array.isArray(parsedBody)) {
@@ -57,8 +58,8 @@ export async function answerMcpRequest(request: Request, userId: string): Promis
   }
 
   const problems: Error[] = [];
-  const handler = createMcpHandler(async () => createServer(userId), {
-    allowedHostnames: [API_HOSTNAME],
+  const handler = createMcpHandler(async () => createServer(caller), {
+    allowedHostnames: [MCP_HOSTNAME],
     allowedOriginHostnames: "*",
     corsOptions: false,
     legacy: "stateless",

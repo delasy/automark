@@ -21,6 +21,8 @@ import { ProductService } from "./product.service.js";
 import { storageService } from "./storage.service.js";
 
 export const companySearchService = new CompanySearchService({
+  lookUpXAccount: async (company, productId) =>
+    (await import("../engine/profile/competitors.js")).lookUpXAccount(company, productId),
   searchCompanies: async (query, productId) =>
     (await import("../engine/profile/company-search.js")).searchCompanies(query, productId),
 });

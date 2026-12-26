@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import fc from "fast-check";
 import assert from "node:assert/strict";
 import { beforeEach, describe, expect, it } from "vitest";
+import { D1_MAX_BOUND_PARAMETERS } from "../../src/d1-columns.js";
 import { LeadRepository, type LeadUpsert } from "../../src/repositories/lead.repository.js";
 import {
   seedLead,
@@ -633,11 +634,43 @@ describe("LeadRepository reads on D1", () => {
     await expect(leads().listHidden("p_2")).resolves.toEqual([]);
   });
 
+  it("lists a product's leads of one person, by any of many profiles or by name", async () => {
+    await seedPerson(d1.client, "ada", { profileUrl: ADA });
+    await seedPerson(d1.client, "cy", { name: "Cy Example" });
+    await seedSignal(d1.client, "s_named", { authorName: "Cy Example" });
+    await seedOwnLead("l_person", { personId: "ada" });
+    await seedOwnLead("l_key", { personKey: "https://forum.example/user/bo" });
+    await seedOwnLead("l_named", { personId: "cy" });
+    await seedOwnLead("l_author", { topSignalId: "s_named" });
+    await seedOwnLead("l_unnamed", { topSignalId: "s_1" });
+    await seedLead(
+      d1.client,
+      "l_other",
+      { organizationId: "t_2", productId: "p_2" },
+      { personId: "ada" },
+    );
+    const strangers = Array.from({ length: D1_MAX_BOUND_PARAMETERS }, (_, index) => `x-${index}`);
+
+    const ofPerson = (name: string | null) =>
+      leads().listByIdentity({
+        name,
+        productId: "p_1",
+        profileUrls: [ADA, ...strangers, "https://forum.example/user/bo"],
+      });
+
+    expect(idsOf(await ofPerson(null)).toSorted()).toEqual(["l_key", "l_person"]);
+    expect(new Set(idsOf(await ofPerson("Cy Example")))).toEqual(
+      new Set(["l_author", "l_key", "l_named", "l_person"]),
+    );
+  });
+
   it("counts a product's leads without the rejected, the hidden and those found by engagement", async () => {
     await seedSignal(d1.client, "s_engaging", { kind: "engaging" });
+    await seedSignal(d1.client, "s_engaging_own", { kind: "engaging_own" });
     await seedOwnLead("l_asking", { topSignalId: "s_1" });
     await seedOwnLead("l_without_signal", { status: "won" });
     await seedOwnLead("l_engaging", { topSignalId: "s_engaging" });
+    await seedOwnLead("l_engaging_own", { topSignalId: "s_engaging_own" });
     await seedOwnLead("l_rejected", { status: "rejected", topSignalId: "s_1" });
     await seedOwnLead("l_hidden", { status: "hidden", topSignalId: "s_1" });
     await seedLead(d1.client, "l_other", { organizationId: "t_2", productId: "p_2" });

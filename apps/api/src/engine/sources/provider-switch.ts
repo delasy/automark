@@ -3,20 +3,15 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { env } from "../../env.js";
 import { claimOnce } from "../../lib/claims.js";
 import { reportMessage } from "../../lib/error-reporting.js";
+import { isBalanceRefusal, reportEmptyBalance } from "../balance-refusal.js";
 import { canonicalProfileUrl, profileHash, removePerson } from "../person.js";
 import { VendorError } from "../vendor-error.js";
 import type { VendorSecret } from "./registry.js";
 
 const FAILURES_BEFORE_SUSPENSION = 3;
 const SUSPENSION_MS = time.ONE_HOUR;
+const EMPTY_BALANCE_SUSPENSION_MS = 6 * time.ONE_HOUR;
 const LINKEDIN_PERSON_PREFIX = "https://linkedin.com/in/";
-
-const EMPTY_BALANCE_CODES: ReadonlySet<string | null> = new Set([
-  "insufficient_balance",
-  "funds_required",
-  "member_spend_cap_reached",
-  "platform_daily_cap_reached",
-]);
 
 const OUTAGE_STATUSES: ReadonlySet<number> = new Set([
   httpStatus.UNAUTHORIZED,
@@ -58,17 +53,6 @@ async function isSuspended(provider: UsageProvider): Promise<boolean> {
   return until !== null && until > new Date();
 }
 
-async function reportEmptyBalance(
-  { primary, source }: SourceProviders,
-  { code }: VendorError,
-): Promise<void> {
-  if (await claimOnce(`engine:empty-balance:${primary}`, time.ONE_DAY)) {
-    reportMessage("Signal provider has an empty balance", "warning", {
-      extra: { source, provider: primary, code },
-    });
-  }
-}
-
 async function reportBackupOff({ backupSecret, source }: SourceProviders): Promise<void> {
   if (await claimOnce(`engine:backup-off:${source}`, time.ONE_DAY)) {
     reportMessage("Signal source has no backup: a secret is missing", "warning", {
@@ -80,10 +64,10 @@ async function reportBackupOff({ backupSecret, source }: SourceProviders): Promi
 async function suspendAfter(error: VendorError, providers: SourceProviders): Promise<void> {
   const { backupSecret, primary, source } = providers;
   const { code, status } = error;
-  const isBalanceEmpty = EMPTY_BALANCE_CODES.has(code);
+  const isBalanceEmpty = isBalanceRefusal(error);
 
   if (isBalanceEmpty) {
-    await reportEmptyBalance(providers, error);
+    await reportEmptyBalance(error);
   } else if (
     !isOutage(error) ||
     (await repositories.providerHealth.recordFailure(primary)) < FAILURES_BEFORE_SUSPENSION
@@ -97,7 +81,8 @@ async function suspendAfter(error: VendorError, providers: SourceProviders): Pro
   }
 
   const now = new Date();
-  const until = new Date(now.getTime() + SUSPENSION_MS);
+  const suspensionMs = isBalanceEmpty ? EMPTY_BALANCE_SUSPENSION_MS : SUSPENSION_MS;
+  const until = new Date(now.getTime() + suspensionMs);
   const isFirst = await repositories.providerHealth.suspend({ now, provider: primary, until });
 
   if (isFirst && !isBalanceEmpty) {

@@ -4,8 +4,6 @@ import {
   type ProductQueryWithQuery,
   repositories,
 } from "@huglead/db";
-import { time } from "@huglead/shared/constants";
-import { claimOnce, releaseClaim } from "../../lib/claims.js";
 import { enqueue } from "../enqueue.js";
 import type { QueryDescription } from "../fingerprint.js";
 import type { EngineMessageOf } from "../messages.js";
@@ -16,9 +14,7 @@ import { liveOf } from "../profile/searches.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { haveSameTargets } from "../targeting/targets.js";
-
-const CLAIM_TTL_MS = time.FIVE_MINUTES;
-const CLAIMED_DELAY_SECONDS = time.ONE_MINUTE / time.ONE_SECOND;
+import { CLAIMED_DELAY_SECONDS, runClaimed } from "./run-claimed.js";
 
 interface TrackedProduct {
   live: ProductQueryWithQuery[];
@@ -115,16 +111,8 @@ export async function planEventsJob(
   sources: SignalSources = signalSources,
 ): Promise<void> {
   const { productId } = message;
-  const claimKey = `engine:plan-events:${productId}`;
 
-  if (!(await claimOnce(claimKey, CLAIM_TTL_MS))) {
-    await enqueue(message, { delaySeconds: CLAIMED_DELAY_SECONDS });
-    return;
-  }
-
-  try {
-    await matchSearches(productId, sources);
-  } finally {
-    await releaseClaim(claimKey);
-  }
+  await runClaimed(`engine:plan-events:${productId}`, message, async () =>
+    matchSearches(productId, sources),
+  );
 }

@@ -5,7 +5,7 @@ import { LeadResponseSchema } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requirePaidOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -35,7 +35,7 @@ export const organizationLeadsGetHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { leadId, organizationId } = c.req.valid("param");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  await requirePaidOrganizationActionOf("readLeads", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await leadService.find(organizationId, leadId) },

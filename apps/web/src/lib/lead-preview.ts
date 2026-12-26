@@ -1,5 +1,6 @@
 import type { LeadHeadDto, LeadPreviewDto, PreviewLeadDto } from "@huglead/shared/dtos";
 import { sourceNameList } from "./lead-labels";
+import { leadPosition } from "./lead-position";
 import type { ProgressLine, ProgressLineState } from "./progress-line";
 
 export type PreviewOutcome = "failed" | "found" | "none" | "searching";
@@ -24,6 +25,7 @@ export function previewLines({
   posts,
   searches: { done, planning, sources, total },
 }: Pick<LeadPreviewDto, "posts" | "searches">): ProgressLine[] {
+  const isChoosing = planning && total === 0 && posts.found === 0;
   const isSearching = planning || done < total;
   const isReading = isSearching || posts.read < posts.found;
   const stateOf = (hasStarted: boolean, isRunning: boolean): ProgressLineState => {
@@ -35,11 +37,11 @@ export function previewLines({
   };
 
   return [
-    { label: "Choosing where to search", state: stateOf(true, planning) },
+    { label: "Choosing where to search", state: stateOf(true, isChoosing) },
     {
-      detail: progressOf(done, total),
+      detail: planning ? undefined : progressOf(done, total),
       label: sources.length === 0 ? "Searching for posts" : `Searching ${sourceNameList(sources)}`,
-      state: stateOf(!planning, isSearching),
+      state: stateOf(!isChoosing, isSearching),
     },
     {
       detail: progressOf(posts.read, posts.found),
@@ -50,13 +52,8 @@ export function previewLines({
   ];
 }
 
-export function previewLeadSubtitle({
-  company,
-  location,
-  role,
-}: Pick<PreviewLeadDto, "company" | "location" | "role">): string {
-  const work = role !== null && company !== null ? `${role} at ${company}` : (role ?? company);
-  return [work, location].filter((part) => part !== null).join("\u00a0\u00b7 ");
+export function previewLeadSubtitle(lead: PreviewLeadDto): string {
+  return [leadPosition(lead), lead.location].filter((part) => part !== null).join("\u00a0\u00b7 ");
 }
 
 export function withDecision(

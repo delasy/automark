@@ -5,6 +5,7 @@ import type { LeadDetailsDto, LeadStatus, TemplateIssueDto } from "@huglead/shar
 import { Link, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { messageChannelLabels } from "../../lib/lead-labels";
+import { noRecipientNote } from "../../lib/lead-position";
 import { templateIssueLines } from "../../lib/template-labels";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { LeadMessage } from "./LeadMessage";
@@ -21,7 +22,7 @@ const TITLE = "Suggested message";
 function noMessageNote(status: LeadStatus): string {
   switch (status) {
     case "hidden":
-      return "This lead doesn't match your targeting, so there is no message.";
+      return "This lead works at your company or doesn't match your targeting, so there is no message.";
     case "new":
       return "Huglead is writing it. This usually takes a minute. If it takes longer, Huglead keeps trying.";
     default:
@@ -63,7 +64,14 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
   return (
     <LeadPanelSection title={messages.length === 1 ? messageChannelLabels[best.channel] : TITLE}>
       <MessageTabs messages={messages}>
-        {(message) => <LeadMessage changeLead={changeLead} message={message} status={status} />}
+        {(message) => (
+          <LeadMessage
+            changeLead={changeLead}
+            message={message}
+            noRecipientNote={noRecipientNote(lead)}
+            status={status}
+          />
+        )}
       </MessageTabs>
     </LeadPanelSection>
   );

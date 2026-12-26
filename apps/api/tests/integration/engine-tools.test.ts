@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { profileConstants } from "../../src/engine/profile/constants.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
+import type { ToolOrganization } from "../../src/engine/tools/define-tool.js";
 import { getStarted } from "../../src/engine/tools/get-started.tool.js";
 import { manageBilling } from "../../src/engine/tools/manage-billing.tool.js";
 import { env } from "../../src/env.js";
@@ -13,12 +14,7 @@ const { prisma } = await import("@huglead/db");
 
 const TAG = `engine-tools-${randomUUID().slice(0, 8)}`;
 
-interface SeededOrganization {
-  organizationId: string;
-  userId: string;
-}
-
-async function paidOrganization(): Promise<SeededOrganization> {
+async function paidOrganization(): Promise<ToolOrganization> {
   const [organizationId, userId] = [randomUUID(), randomUUID()];
   await prisma.user.create({
     data: { id: userId, name: TAG, email: `${userId}@${TAG}.example`, emailVerified: true },
@@ -39,11 +35,11 @@ async function paidOrganization(): Promise<SeededOrganization> {
     },
   });
 
-  return { organizationId, userId };
+  return { organizationId, role: "owner", userId };
 }
 
 async function addProduct(
-  { organizationId }: SeededOrganization,
+  { organizationId }: Pick<ToolOrganization, "organizationId">,
   name: string,
   status: ProductStatus,
 ) {
@@ -61,7 +57,7 @@ async function addProduct(
 }
 
 async function addLeads(
-  { organizationId }: SeededOrganization,
+  { organizationId }: Pick<ToolOrganization, "organizationId">,
   productId: string,
   statuses: LeadStatus[],
 ): Promise<void> {
@@ -91,6 +87,7 @@ describe("get_started (integration)", () => {
   it("asks for a website when the organization has no product", async () => {
     await expect(getStarted.call(await paidOrganization(), {})).resolves.toEqual({
       plan: "active",
+      role: "owner",
       products: [],
       leads_ready: 0,
       next_step: expect.stringMatching(/website.*set_product/u),
@@ -131,21 +128,24 @@ describe("get_started (integration)", () => {
 
     await expect(getStarted.call(organization, {})).resolves.toEqual({
       plan: "active",
+      role: "owner",
       products: [{ product_id: id, name, website: url, status }],
       leads_ready: leadStatuses.filter((leadStatus) => leadStatus === "ready").length,
       next_step: expect.stringMatching(nextStep),
     });
   });
 
-  it("asks for a description once a build has stalled", async () => {
+  it("says that setup is delayed once a build has stalled, and asks for no description", async () => {
     const organization = await paidOrganization();
     const { id } = await addProduct(organization, "acme", "building");
     const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
     await prisma.product.update({ where: { id }, data: { updatedAt } });
 
     await expect(getStarted.call(organization, {})).resolves.toMatchObject({
-      products: [{ product_id: id, status: "needs_description" }],
-      next_step: expect.stringContaining("description"),
+      products: [{ product_id: id, status: "building" }],
+      next_step: expect.stringMatching(
+        /taking longer than it should.*Do not ask for a description/u,
+      ),
     });
   });
 
@@ -172,17 +172,6 @@ describe("get_started (integration)", () => {
     await expectStep(
       /nobody else was found asking.*on Reddit in the last 30 days.*update_tracking/u,
     );
-  });
-
-  it("asks for a description when a build has stalled, as set_product then starts it again", async () => {
-    const organization = await paidOrganization();
-    const { id } = await addProduct(organization, "stalled", "building");
-    const updatedAt = new Date(Date.now() - 10 * time.ONE_MINUTE);
-    await prisma.product.update({ where: { id }, data: { updatedAt } });
-
-    await expect(getStarted.call(organization, {})).resolves.toMatchObject({
-      next_step: expect.stringMatching(/https:\/\/stalled\.example.*set_product.*same website/u),
-    });
   });
 
   it("asks for a website by the name of a product that has none", async () => {
@@ -226,7 +215,7 @@ describe("manage_billing (integration)", () => {
     const [mine, theirs] = [await paidOrganization(), await paidOrganization()];
 
     await expect(
-      manageBilling.call({ organizationId: theirs.organizationId, userId: mine.userId }, {}),
+      manageBilling.call({ ...mine, organizationId: theirs.organizationId }, {}),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 });

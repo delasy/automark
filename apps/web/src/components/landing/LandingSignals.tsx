@@ -1,44 +1,11 @@
 import { BoltIcon } from "@heroicons/react/24/outline";
 import { cn, Text } from "@huglead/ui";
-import {
-  LANDING_EXAMPLE,
-  LANDING_FEED,
-  LANDING_SIGNALS,
-  type LandingFeedPost,
-} from "../../content/marketing-copy";
+import { LANDING_EXAMPLE, LANDING_SIGNALS } from "../../content/marketing-copy";
 import { SIGNAL_PHOTO } from "./landing-photos";
-import { LandingAvatar } from "./LandingAvatar";
 import { LandingLeadHeader } from "./LandingLeadHeader";
 import { LandingTile } from "./LandingTile";
 import { LandingValue } from "./LandingValue";
 import { WarmEdge } from "./WarmEdge";
-
-interface FeedPostProps {
-  className?: string;
-  feedPost: LandingFeedPost;
-}
-
-function FeedPost({ className, feedPost }: Readonly<FeedPostProps>) {
-  const { initials, person, post, role } = feedPost;
-
-  return (
-    <div className={cn("flex flex-col gap-2.5 rounded-landing-panel p-4", className)}>
-      <div className="flex items-center gap-3">
-        <LandingAvatar
-          className={cn(
-            "size-9 bg-white/60 text-dense/4.5 text-landing-fg-dusk max-[22.5rem]:hidden",
-          )}
-          initials={initials}
-        />
-        <div className="min-w-0">
-          <Text className="text-label/4.5 font-medium text-landing-fg-sky">{person}</Text>
-          <Text className="text-dense/4.25 text-landing-fg-dusk">{role} · Example</Text>
-        </div>
-      </div>
-      <Text className="text-row/5.25 tracking-landing-ui text-landing-fg-sky">{post}</Text>
-    </div>
-  );
-}
 
 export function LandingSignals() {
   return (
@@ -48,24 +15,16 @@ export function LandingSignals() {
       id="signals"
     >
       <LandingTile
-        className="min-h-141 bg-landing-photo-signal"
+        className="min-h-124 bg-landing-photo-signal"
         label={LANDING_SIGNALS.pictureLabel}
         photo={SIGNAL_PHOTO}
       >
         <div
           className={cn(
-            "relative flex grow flex-col pt-28.5 landing-tile:pt-25.75",
+            "relative flex grow flex-col justify-center py-16 landing-tile:pt-0 landing-tile:pb-14",
             "reveal-waiting:translate-y-75 reveal-shown:animate-landing-feed",
           )}
         >
-          <FeedPost
-            className={cn(
-              "absolute inset-x-8 top-25.5 -translate-y-full bg-white/50 max-[24rem]:inset-x-6",
-              "landing-tile:inset-x-26.25 landing-tile:top-21.25",
-            )}
-            feedPost={LANDING_FEED.before}
-          />
-
           <div
             className={cn(
               "relative z-1 mx-4 flex flex-col gap-3.5 rounded-landing-panel bg-bg px-5 pt-5 pb-5.5",
@@ -101,15 +60,6 @@ export function LandingSignals() {
               <Text className="text-prose/5.75 font-medium tracking-landing-copy">
                 {LANDING_EXAMPLE.whyNow}
               </Text>
-            </div>
-          </div>
-
-          <div className="mt-auto pt-7">
-            <div className="h-20 landing-tile:h-26.75">
-              <FeedPost
-                className={cn("mx-8 bg-white/82 max-[24rem]:mx-6 landing-tile:mx-26.25")}
-                feedPost={LANDING_FEED.after}
-              />
             </div>
           </div>
         </div>

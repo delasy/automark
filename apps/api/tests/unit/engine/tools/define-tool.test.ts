@@ -6,7 +6,11 @@ import {
   type ToolResult,
 } from "../../../../src/engine/tools/define-tool.js";
 
-const organization: ToolOrganization = { organizationId: "organization-1", userId: "user-1" };
+const organization: ToolOrganization = {
+  organizationId: "organization-1",
+  role: "owner",
+  userId: "user-1",
+};
 const answer: ToolResult = { leads: [], next_step: "Add a product first." };
 
 const InputSchema = z.object({
@@ -20,12 +24,12 @@ const handler =
   >();
 
 const tool = defineTool({
+  action: null,
   name: "find_leads",
   title: "Find leads",
   description: "Finds leads.",
   input: InputSchema,
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler,
 });
 

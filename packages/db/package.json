@@ -41,6 +41,7 @@
     "better-auth": "1.7.31",
     "eslint": "^10.13.0",
     "fast-check": "^4.10.2",
+    "miniflare": "5.20261110.0-beta",
     "prisma": "7.10.1",
     "tsx": "^4.23.15",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

@@ -5,16 +5,21 @@ import {
   repositories,
   type UnpaidRunKind,
 } from "@huglead/db";
+import { time } from "@huglead/shared/constants";
+import { claimOnce, releaseClaim } from "../../lib/claims.js";
+import { isBalanceRefusal } from "../balance-refusal.js";
 import { enqueue } from "../enqueue.js";
 import type { EngineMessageOf } from "../messages.js";
 import { hasTimeToSearch, previewConstants } from "../preview/constants.js";
 import { enqueueWaitingLeads, resumePaidWork } from "../preview/resume-paid-work.js";
+import { recordSetupFailure } from "../preview/setup-failure.js";
 import { BudgetRefusedError, currentUnpaidRun } from "../preview/unpaid-run.js";
 import { missingEvents } from "../profile/buying-events.js";
 import { completeCompetitors } from "../profile/complete-competitors.js";
 import { profileConstants } from "../profile/constants.js";
 import { startKeywordSearches } from "../profile/keyword-searches.js";
 import { createTemplates } from "../profile/message-templates.js";
+import { ownSearches } from "../profile/own-searches.js";
 import { planSearches } from "../profile/plan-searches.js";
 import {
   competitorKey,
@@ -26,6 +31,7 @@ import {
   watchedCompetitor,
 } from "../profile/searches.js";
 import { findBuilding, isStillCurrent, storeProfile } from "../profile/store-profile.js";
+import { reportFailure } from "../report-failure.js";
 import { gradeStoredSignals } from "../signals.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
@@ -131,11 +137,31 @@ async function queueSecondRound(product: Product): Promise<void> {
   }
 }
 
+async function sendPreviewLeads(productId: string): Promise<void> {
+  const claimKey = `engine:preview-leads:${productId}`;
+
+  if (!(await claimOnce(claimKey, time.ONE_YEAR))) {
+    return;
+  }
+
+  try {
+    await releaseHiddenLeads(productId);
+    await enqueueWaitingLeads(productId);
+  } catch (err) {
+    await releaseClaim(claimKey);
+    throw err;
+  }
+}
+
 async function finishPaidBuild(
   described: Product,
   hadCompetitors: boolean,
   sources: SignalSources,
 ): Promise<void> {
+  if (isOnboarding(described)) {
+    await sendPreviewLeads(described.id);
+  }
+
   const isIncomplete = hadCompetitors && isOnboarding(described);
   const product = isIncomplete ? await completeCompetitors(described) : described;
 
@@ -152,8 +178,6 @@ async function finishPaidBuild(
   await queueSecondRound(product);
 
   if (isOnboarding(product)) {
-    await releaseHiddenLeads(product.id);
-    await enqueueWaitingLeads(product.id);
     await sendMissedChanges(product, product.updatedAt);
   }
 
@@ -167,6 +191,10 @@ async function finishPaidBuild(
 
   if (choseBeforePaying || missingEvents(product, []).length > 0) {
     await enqueue({ type: "events.plan", productId: product.id });
+  }
+
+  if (ownSearches(product).length > 0) {
+    await enqueue({ type: "accounts.sync", productId: product.id });
   }
 }
 
@@ -211,6 +239,20 @@ async function stopBuild({ productId, startedAt }: BuildMessage): Promise<void> 
   }
 }
 
+async function recordFailedSetup({ productId, startedAt }: BuildMessage, err: unknown) {
+  const isForBalance = isBalanceRefusal(err);
+
+  if (!isForBalance && (!(err instanceof VendorError) || err.retryable)) {
+    return;
+  }
+
+  const product = await findBuilding(productId, startedAt);
+
+  if (product !== null) {
+    await recordSetupFailure(product, isForBalance ? "free" : "counted");
+  }
+}
+
 async function build(
   found: Product,
   startedAt: string | undefined,
@@ -247,6 +289,10 @@ export async function buildProfileJob(
   try {
     await build(found, startedAt, sources);
   } catch (err) {
+    if (currentUnpaidRun() === undefined) {
+      await reportFailure("engine_setup_failure", async () => recordFailedSetup(message, err));
+    }
+
     if (endsBuild(err)) {
       await stopBuild(message);
 

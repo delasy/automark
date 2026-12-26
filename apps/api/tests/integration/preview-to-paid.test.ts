@@ -113,6 +113,10 @@ async function stored({ id }: Product) {
   return repositories.product.findById(id);
 }
 
+function buildOf({ id: productId }: Product) {
+  return { type: "profile.build", productId, startedAt: expect.any(String) };
+}
+
 function sentTypes(): EngineMessageType[] {
   return [...new Set(sentJobs.map(({ type }) => type))].toSorted();
 }
@@ -272,7 +276,7 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
     await subscribePaying(product.organizationId);
     await resumePaidWork(product.organizationId);
 
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
     await expect(stored(product)).resolves.toMatchObject({ status: "building" });
 
     await deliverBuildJobs({
@@ -336,7 +340,7 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
 
       await expect(deliverBuild(product, sources)).resolves.toEqual(["acknowledged"]);
 
-      expect(sentJobs).toContainEqual({ type: "profile.build", productId: product.id });
+      expect(sentJobs).toContainEqual(buildOf(product));
       await expect(stored(product)).resolves.toMatchObject({ status: "building" });
 
       answerModel(acmeProfile, widePlan);
@@ -378,7 +382,7 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
 
     await expect(deliverBuild(product)).resolves.toEqual(["acknowledged"]);
 
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
   });
 
   it("starts the full plan of a typed description whose preview got no answer", async () => {
@@ -397,7 +401,7 @@ describe("from the analysis to the first payment, on D1 (integration)", () => {
     await subscribePaying(product.organizationId);
     await resumePaidWork(product.organizationId);
 
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
   });
 
   it("leaves a product alone that finished while the build was refused", async () => {
@@ -443,7 +447,7 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
 
     await resumePaidWork(product.organizationId);
 
-    expect(sentJobs).toEqual(isStarted ? [{ type: "profile.build", productId: product.id }] : []);
+    expect(sentJobs).toEqual(isStarted ? [buildOf(product)] : []);
   });
 
   it("catches up on the events chosen while the organization did not pay", async () => {
@@ -453,6 +457,25 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
     await resumePaidWork(product.organizationId);
 
     expect(sentJobs).toEqual([{ type: "events.plan", productId: product.id }]);
+  });
+
+  it.each([
+    ["at once for a finished product", null],
+    ["after the full plan", "payment"],
+  ])("starts reading the accounts saved before payment, %s", async (_case, onboardingStep) => {
+    const product = await seedPaid({
+      onboardingStep,
+      ownAccounts: { companyXHandle: "acme", confirmed: ["companyXHandle"] },
+    });
+    const { id: productId } = product;
+    answerProfile();
+
+    await resumePaidWork(product.organizationId);
+    await deliverBuildJobs({
+      "profile.build": async () => (message) => buildProfileJob(message, memorySource().sources),
+    });
+
+    expect(sentJobs).toContainEqual({ type: "accounts.sync", productId });
   });
 
   it("puts the product back when the queue is down, and the five-minute job repairs it", async () => {
@@ -469,7 +492,7 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
 
     await finishPaidOnboardings();
     await finishPaidOnboardings();
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
   });
 
   it("repairs waiting leads the queue did not take, with the five-minute job", async () => {
@@ -479,7 +502,7 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
     await expect(resumePaidWork(product.organizationId)).rejects.toThrow("queue unavailable");
 
     await finishPaidOnboardings();
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
 
     answerProfile();
     await deliverBuildJobs({
@@ -494,7 +517,7 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
 
     await resumePaidWork(product.organizationId);
 
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
     await expect(stored(product)).resolves.toMatchObject({
       onboardingStep: "payment",
       status: "building",
@@ -520,7 +543,7 @@ describe("resumePaidWork and finishPaidOnboardings, on D1 (integration)", () => 
       resumePaidWork(product.organizationId),
     ]);
 
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: product.id }]);
+    expect(sentJobs).toEqual([buildOf(product)]);
   });
 
   it("does nothing for an organization that has not paid", async () => {

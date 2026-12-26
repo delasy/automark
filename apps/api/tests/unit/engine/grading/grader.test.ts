@@ -246,7 +246,9 @@ describe("gradeSignals", () => {
 
     await grade();
 
-    for (const kind of Object.values(SignalKind).filter((name) => name !== "job_change")) {
+    for (const kind of Object.values(SignalKind).filter(
+      (name) => !["engaging_own", "job_change"].includes(name),
+    )) {
       expect(requests[0]?.system).toContain(`- ${kind}: `);
     }
   });
@@ -403,6 +405,24 @@ describe("gradeSignals", () => {
       ]);
 
       expect(grades.get("signal-1")).toMatchObject({ fit: 70, intent: 20, kind, score });
+    },
+  );
+
+  it.each([
+    ["reaction:1:2", "Reacted to your LinkedIn post", "asking", "engaging_own"],
+    ["comment:1", "Commented on your LinkedIn post", "engaging", "engaging_own"],
+    ["comment:1", "Commented on your LinkedIn post", "asking", "asking"],
+  ] as const)(
+    "says itself what %s with an own account was, and grades it as %s answered %s: %s",
+    async (externalId, did, kind, graded) => {
+      const invented = "Wants to buy the product this week";
+      answerGrades(() => [gradeFor({ ref: 1 }, { intent: 90, kind, whyNow: invented })]);
+
+      const grades = await grade([
+        { ...signal, externalId: `${externalId}:own:p`, kind: "engaging_own", text: did },
+      ]);
+
+      expect(grades.get("signal-1")).toMatchObject({ kind: graded, whyNow: did });
     },
   );
 

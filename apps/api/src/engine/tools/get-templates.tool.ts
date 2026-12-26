@@ -22,6 +22,7 @@ function nextStep(ownTemplate: string | null, templateCount: number): string {
 }
 
 export const getTemplatesTool = defineTool({
+  action: "readMessages",
   name: "get_templates",
   title: "Get the message templates",
   description:
@@ -30,7 +31,6 @@ export const getTemplatesTool = defineTool({
     product_id: productIdSchema,
   }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { product_id: productId }) => {
     const [product, stored] = await Promise.all([
       productOf(organizationId, productId),

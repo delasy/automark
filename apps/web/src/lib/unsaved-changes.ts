@@ -47,6 +47,14 @@ export function leavePage(): void {
   leave?.();
 }
 
+export function leaveOnceSure(leave: Leave): void {
+  if (hasUnsavedChanges(getState())) {
+    setState({ leave });
+  } else {
+    leave();
+  }
+}
+
 function askBeforeLeaving(event: Event, leave: Leave): void {
   if (hasUnsavedChanges(getState())) {
     event.preventDefault();

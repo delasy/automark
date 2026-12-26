@@ -73,6 +73,7 @@ function nextStep(recorded: readonly RecordedOutcome[]): string {
 }
 
 export const recordOutcomesTool = defineTool({
+  action: "decideLeads",
   name: "record_outcomes",
   title: "Record what happened",
   description:
@@ -85,7 +86,6 @@ export const recordOutcomesTool = defineTool({
       .describe(`What happened, 1 to ${String(MAX_OUTCOMES)} entries.`),
   }),
   hints: { readOnly: false, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { outcomes }) => {
     const entries = outcomes.map(toOutcome);
     const recorded: RecordedOutcome[] = [];

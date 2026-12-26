@@ -62,7 +62,7 @@ const WatchingSchema = z.object({
 let organization: ToolOrganization;
 
 async function newOrganization(name: string): Promise<ToolOrganization> {
-  return { organizationId: await seedOrganization(name), userId: "user-1" };
+  return { organizationId: await seedOrganization(name), role: "owner", userId: "user-1" };
 }
 
 async function startBuild(
@@ -337,8 +337,9 @@ describe("planning searches on D1 (integration)", () => {
       ],
     });
     await startBuild();
-    const { id } = await storedProduct();
-    await prisma.product.update({ where: { id }, data: { trackedEvents: events } });
+    const product = await storedProduct();
+    const { id } = product;
+    await repositories.product.saveProgress(product, { trackedEvents: events });
 
     await expect(deliverBuild()).resolves.toEqual(["acknowledged"]);
 
@@ -446,7 +447,7 @@ describe("planning searches on D1 (integration)", () => {
 
   it("plans only into the room left, sees what earlier phrases brought, and never takes back a dropped phrase", async () => {
     answerModel(acmeProfile);
-    const jobs = await startBuild();
+    await startBuild();
     await deliverBuild();
     const { id: productId } = await storedProduct();
     const dropped = (await liveSearches()).filter(({ kind }) =>
@@ -478,7 +479,9 @@ describe("planning searches on D1 (integration)", () => {
       web: [],
     }));
     answerModel(acmeProfile, plan);
-    await expect(redeliver(jobs)).resolves.toEqual(["acknowledged"]);
+    await expect(redeliver([{ type: "profile.build", productId }])).resolves.toEqual([
+      "acknowledged",
+    ]);
 
     expect(dropped).toHaveLength(2);
     expect(plan).toHaveBeenCalledExactlyOnceWith(

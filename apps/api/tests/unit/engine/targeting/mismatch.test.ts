@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   isMismatch,
+  isOwnEmployee,
   type LookedUpFacts,
   type TargetedProduct,
 } from "../../../../src/engine/targeting/mismatch.js";
@@ -43,6 +44,45 @@ const fitting = facts(
   },
   "Berlin, Germany",
 );
+
+describe("isOwnEmployee", () => {
+  const product = {
+    name: "Nova Desk",
+    ownAccounts: {
+      companyLinkedinUrl: "https://www.linkedin.com/company/nova-desk",
+      companyXHandle: null,
+      personalLinkedinUrl: null,
+      personalXHandle: null,
+      confirmed: [],
+    },
+    url: "https://www.novadesk.example/pricing",
+  };
+  const employed = (
+    company: { domain?: string; linkedinUrl?: string; name?: string } | undefined,
+    stated: string | null = null,
+  ) =>
+    isOwnEmployee(
+      {
+        company: company && { domain: null, linkedinUrl: null, name: null, ...company },
+        person: { company: stated },
+      },
+      product,
+    );
+
+  it("knows a colleague by the website, the LinkedIn page or the name of the employer", () => {
+    expect(employed({ domain: "novadesk.example", name: "ND Holding" })).toBe(true);
+    expect(employed({ domain: "careers.novadesk.example" })).toBe(true);
+    expect(employed({ linkedinUrl: "https://linkedin.com/company/Nova-Desk/" })).toBe(true);
+    expect(employed({ name: "Nova Desk Ltd" })).toBe(true);
+    expect(employed(undefined, "Nova Desk")).toBe(true);
+  });
+
+  it("takes nobody else for one, not even at a namesake with another website", () => {
+    expect(employed({ domain: "novadesk-studio.example", name: "Nova Desk" })).toBe(false);
+    expect(employed({ domain: "orbit.example", name: "Orbit" })).toBe(false);
+    expect(employed(undefined)).toBe(false);
+  });
+});
 
 describe("isMismatch", () => {
   it.each<{ facts: LookedUpFacts; what: string }>([

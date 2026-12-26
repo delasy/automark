@@ -14,7 +14,7 @@ import {
 
 const MAX_SIGNALS = 5;
 const HIDDEN_LEAD =
-  "Tell the founder that this person does not match who they look for, so Huglead writes no message. The lead comes back when what the founder looks for or excludes changes and it fits.";
+  "Tell the founder that this person works at their own company or does not match who they look for, so Huglead writes no message. The lead comes back when what the founder looks for or excludes changes and it fits.";
 
 function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): string {
   switch (status) {
@@ -37,12 +37,12 @@ function nextStep(status: LeadStatus, bestChannel: MessageChannel | undefined): 
 }
 
 export const getLeadTool = defineTool({
+  action: "readLeads",
   name: "get_lead",
   title: "Get one lead",
   description: `Gives everything known about one lead: who it is, every post, reaction or follow that counts for it, the message for each channel with the best one first, what was sent, and its history. Call it when the founder wants to know more about a lead from list_leads or to use another channel. ${LEAD_FIELDS_NOTE}`,
   input: z.object({ lead_id: z.string().describe("The lead_id from list_leads.") }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { lead_id: leadId }) => {
     const [lead, product, templates] = await Promise.all([
       repositories.lead.findByIdAndOrganizationId(leadId, organizationId),

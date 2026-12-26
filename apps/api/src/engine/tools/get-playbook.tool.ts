@@ -10,6 +10,7 @@ import {
 } from "./playbook.js";
 
 export const getPlaybookTool = defineTool({
+  action: null,
   name: "get_playbook",
   title: "How to send, or schedule a daily run",
   description:
@@ -28,7 +29,6 @@ export const getPlaybookTool = defineTool({
       ),
   }),
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   sameForEveryOrganization: true,
   handler: async (_organization, { assistant, topic }) => {
     if (topic === "daily_run") {

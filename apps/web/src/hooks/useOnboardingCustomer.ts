@@ -9,6 +9,7 @@ import { useStartCustomer, useStopCustomer } from "./useCustomerJob";
 import { useSaveOnboardingStep } from "./useSaveOnboardingStep";
 
 interface UseOnboardingCustomerOptions {
+  isAskedFor: boolean;
   onFillIn: () => void;
   organizationId: string;
   product: ProductDto | null;
@@ -22,20 +23,21 @@ export interface OnboardingCustomer {
 }
 
 export function useOnboardingCustomer({
+  isAskedFor,
   onFillIn,
   organizationId,
   product,
 }: UseOnboardingCustomerOptions): OnboardingCustomer {
   const isBuilding = product?.status === "building";
-  const [wasBuilding] = useState(isBuilding);
+  const [startsItself] = useState(isAskedFor && !isBuilding);
   const [shownWhenLeft, setShownWhenLeft] = useState<Pick<OnboardingCustomer, "problem"> | null>(
     null,
   );
-  const hasStarted = useRef(wasBuilding);
+  const hasStarted = useRef(!startsItself);
   const { data: answer, isIdle, isPending, mutate: start } = useStartCustomer(organizationId);
   const { mutateAsync: stop } = useStopCustomer(organizationId);
   const { mutateAsync: saveStep } = useSaveOnboardingStep();
-  const isRunning = isBuilding || isPending || (isIdle && !wasBuilding);
+  const isRunning = isBuilding || isPending || (isIdle && startsItself);
   const problem = isRunning ? null : customerProblemOf(answer);
 
   useEffect(() => {

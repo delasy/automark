@@ -81,7 +81,8 @@ function openStep(
   let stored = product;
   const api = createProductApi(product, {
     [SAVE]: (body) => {
-      stored = { ...stored, ...UpdateProductBodySchema.parse(body) };
+      const { ownAccounts: _ownAccounts, ...changes } = UpdateProductBodySchema.parse(body);
+      stored = { ...stored, ...changes };
       return Promise.resolve(stored);
     },
     ...answers,

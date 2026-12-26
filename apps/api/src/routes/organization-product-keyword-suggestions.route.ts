@@ -1,7 +1,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { KeywordSuggestionsResponseSchema } from "@huglead/shared/dtos";
+import { KeywordSuggestionsResponseSchema, toProductDto } from "@huglead/shared/dtos";
 import { keepAlive } from "../lib/background.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
@@ -12,7 +12,6 @@ import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationRestrictedResponse,
-  toViewerProductDto,
   withLoggedRefusal,
 } from "./organization-route-common.js";
 import { requireSetupRequest } from "./organization-setup-request.js";
@@ -43,9 +42,7 @@ export const organizationProductKeywordSuggestionsHandler: RouteHandler<
   const request = await requireSetupRequest(c, organizationId);
   const outcome = withLoggedRefusal(await keepAlive(keywordIdeasService.suggest(request)));
   const data =
-    outcome.status === "found"
-      ? { ...outcome, product: toViewerProductDto(outcome.product) }
-      : outcome;
+    outcome.status === "found" ? { ...outcome, product: toProductDto(outcome.product) } : outcome;
 
   return c.json({ success: true, data }, httpStatus.OK);
 };

@@ -1,12 +1,13 @@
+import type { SignalKind } from "@huglead/db";
 import * as z from "zod";
 import { linkedInMemberUrl } from "../person.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { OptionalTextSchema } from "../vendors/vendor-answer.js";
 import type { NewSignal } from "./adapter.js";
+import { describeEngagement, ownExternalId } from "./engagement.js";
 import { LinkedInPostSchema, TimestampSchema } from "./linkedin-post.js";
 
 const POST_QUOTE_LENGTH = 500;
-const COMMENT_ID = "comment:";
 
 const OptionalCountSchema = z.number().nullable().catch(null);
 
@@ -43,10 +44,14 @@ export const LinkedInCommentSchema = z.object({
 });
 
 export const LinkedInReactionSchema = z.object({
-  reactionType: z.string().min(1),
   actor: ActorSchema,
 });
 
+export const OwnPostSchema = CompetitorPostSchema.extend({
+  author: LinkedInPostSchema.shape.author.extend({ profileId: OptionalTextSchema }),
+});
+
+export type OwnPost = z.infer<typeof OwnPostSchema>;
 export type CompetitorPost = z.infer<typeof CompetitorPostSchema>;
 export type LinkedInComment = z.infer<typeof LinkedInCommentSchema>;
 export type LinkedInReaction = z.infer<typeof LinkedInReactionSchema>;
@@ -62,12 +67,18 @@ export interface PostEngagers {
   reactions: readonly LinkedInReaction[];
 }
 
-export function isComment({ externalId }: Pick<NewSignal, "externalId">): boolean {
-  return externalId.startsWith(COMMENT_ID);
+interface PostWording {
+  comment: (commentary: string) => string;
+  externalId: (id: string) => string;
+  kind: SignalKind;
+  reaction: string;
 }
 
 type Person = z.infer<typeof PersonSchema>;
-type Engagement = Pick<NewSignal, "externalId" | "parentUrl" | "postedAt" | "text" | "url">;
+type Engagement = Pick<
+  NewSignal,
+  "externalId" | "kind" | "parentUrl" | "postedAt" | "text" | "url"
+>;
 
 function engagingSignal(
   { id, linkedinUrl, name, position }: Person,
@@ -75,7 +86,6 @@ function engagingSignal(
 ): NewSignal {
   return {
     ...engagement,
-    kind: "engaging",
     authorName: name,
     authorHandle: null,
     authorProfileUrl: linkedinUrl,
@@ -86,11 +96,38 @@ function engagingSignal(
   };
 }
 
-export function toEngagingSignals(
-  { author, content, id, linkedinUrl, postedAt }: CompetitorPost,
-  { comments, reactions }: PostEngagers,
-): NewSignal[] {
+export function competitorWording({ author, content }: CompetitorPost): PostWording {
   const quote = `a post by ${author.name}: ${cleanUntrustedText(content, POST_QUOTE_LENGTH)}`;
+
+  return {
+    comment: (commentary) => `${commentary}\n\nOn ${quote}`,
+    externalId: (id) => id,
+    kind: "engaging",
+    reaction: `Reacted to ${quote}`,
+  };
+}
+
+export function ownWording(
+  { content }: OwnPost,
+  { isPersonal, productId }: { isPersonal: boolean; productId: string },
+): PostWording {
+  const name = isPersonal ? "your LinkedIn post" : "your company's LinkedIn post";
+  const post = cleanUntrustedText(content, POST_QUOTE_LENGTH);
+
+  return {
+    comment: (words) => describeEngagement({ did: `Commented on ${name}`, post, words }),
+    externalId: (id) => ownExternalId(id, productId),
+    kind: "engaging_own",
+    reaction: describeEngagement({ did: `Reacted to ${name}`, post }),
+  };
+}
+
+export function toEngagingSignals(
+  { id, linkedinUrl, postedAt }: CompetitorPost,
+  { comments, reactions }: PostEngagers,
+  wording: PostWording,
+): NewSignal[] {
+  const { kind } = wording;
   const signals = new Map<string, NewSignal>();
   const oldestFirst = comments.toSorted(
     (left, right) => left.createdAtTimestamp.getTime() - right.createdAtTimestamp.getTime(),
@@ -99,9 +136,10 @@ export function toEngagingSignals(
   for (const { actor, commentary, createdAtTimestamp, ...comment } of oldestFirst) {
     if (actor !== null && !signals.has(actor.id)) {
       const signal = engagingSignal(actor, {
-        externalId: `${COMMENT_ID}${comment.id}`,
+        externalId: wording.externalId(`comment:${comment.id}`),
+        kind,
         url: comment.linkedinUrl,
-        text: `${commentary}\n\nOn ${quote}`,
+        text: wording.comment(commentary),
         parentUrl: linkedinUrl,
         postedAt: createdAtTimestamp,
       });
@@ -109,12 +147,13 @@ export function toEngagingSignals(
     }
   }
 
-  for (const { actor, reactionType } of reactions) {
+  for (const { actor } of reactions) {
     if (actor !== null && !signals.has(actor.id)) {
       const signal = engagingSignal(actor, {
-        externalId: `reaction:${id}:${actor.id}`,
+        externalId: wording.externalId(`reaction:${id}:${actor.id}`),
+        kind,
         url: linkedinUrl,
-        text: `Reacted (${reactionType}) to ${quote}`,
+        text: wording.reaction,
         parentUrl: linkedinUrl,
         postedAt: postedAt.timestamp,
       });

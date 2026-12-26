@@ -112,9 +112,20 @@ export function isOnboarding({
   return onboardingStep !== null || previewEndsAt !== null;
 }
 
+export function isSetUp(
+  product: Pick<Product, "offer" | "onboardingStep" | "previewEndsAt">,
+): boolean {
+  return product.offer !== "" && !isOnboarding(product);
+}
+
 interface PaidOnboardingInput {
   limit: number;
   untouchedSince: Date;
+}
+
+interface OnboardingStepSave {
+  seen?: string;
+  step: string;
 }
 
 export interface ProductDelegate {
@@ -195,20 +206,19 @@ export class ProductRepository {
     return rows.map(toProduct);
   }
 
-  public async listPaidInOnboarding(
+  public async listPaidUnfinished(
     { limit, untouchedSince }: PaidOnboardingInput,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product[]> {
     const rows = await tx.product.findMany({
       where: {
         organization: payingOrganization,
-        AND: [
-          { OR: [{ onboardingStep: { not: null } }, { previewEndsAt: { not: null } }] },
+        OR: [
+          { status: "building", updatedAt: { lt: untouchedSince } },
           {
-            OR: [
-              { status: "ready" },
-              { status: "needs_description", offer: { not: "" } },
-              { status: "building", updatedAt: { lt: untouchedSince } },
+            AND: [
+              { OR: [{ onboardingStep: { not: null } }, { previewEndsAt: { not: null } }] },
+              { OR: [{ status: "ready" }, { status: "needs_description", offer: { not: "" } }] },
             ],
           },
         ],
@@ -230,13 +240,19 @@ export class ProductRepository {
 
   public async saveOnboardingStep(
     organizationId: string,
-    step: string,
+    { seen, step }: OnboardingStepSave,
     tx: ProductRepositoryParams = this.prisma,
-  ): Promise<void> {
-    await tx.$executeRaw(Prisma.sql`
+  ): Promise<boolean> {
+    const isAsSeen =
+      seen === undefined
+        ? Prisma.sql`"onboardingStep" IS NOT NULL`
+        : Prisma.sql`"onboardingStep" IN (${seen}, ${step})`;
+    const saved = await tx.$executeRaw(Prisma.sql`
       UPDATE "product" SET "onboardingStep" = ${step}
-      WHERE "organizationId" = ${organizationId} AND "onboardingStep" IS NOT NULL
+      WHERE "organizationId" = ${organizationId} AND ${isAsSeen}
     `);
+
+    return saved > 0;
   }
 
   public async saveMessageMode(

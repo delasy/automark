@@ -26,6 +26,10 @@ test.describe("landing page", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
     const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "Powered by Context.dev" })).toHaveAttribute(
+      "href",
+      "https://context.dev",
+    );
     for (const name of [
       "One prompt to set up",
       "One flat price, nothing to compare",
@@ -153,7 +157,7 @@ test.describe("landing page", () => {
     await expect(menuButton).toBeFocused();
 
     await menuButton.click();
-    await page.getByRole("blockquote").first().click();
+    await page.getByRole("main").getByRole("paragraph").first().click();
     await expect(pricing).toHaveCount(0);
     await expect(menuButton).toBeFocused();
 
@@ -431,15 +435,20 @@ test.describe("public pages, signed in", () => {
     });
   });
 
-  test("the changelog shows Account in place of Log in and Sign up", async ({ page }) => {
-    await page.goto(routes.changelog);
+  for (const path of [routes.home, routes.pricing, routes.changelog]) {
+    test(`the header of ${path} shows Account in place of the links to log in and sign up`, async ({
+      page,
+    }) => {
+      await page.goto(path);
 
-    const header = page.getByRole("navigation", { name: "Primary" });
-    await expect(header.getByRole("link", { name: "Account" })).toHaveAttribute(
-      "href",
-      routes.account,
-    );
-    await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
-  });
+      const header = page.getByRole("navigation", { name: "Primary" });
+      await expect(header.getByRole("link", { name: "Account" })).toHaveAttribute(
+        "href",
+        routes.account,
+      );
+      await expect(
+        header.getByRole("link", { name: /^(?:log in|sign in|sign up|get started)$/iu }),
+      ).toHaveCount(0);
+    });
+  }
 });

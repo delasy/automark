@@ -2,6 +2,7 @@ import { type OrganizationWithViewerAccess, type Product, repositories } from "@
 import * as z from "zod";
 import { type Tool, ToolError, type ToolResult } from "../engine/tools/define-tool.js";
 import { organizationPlanService } from "../services/index.js";
+import { isOrganizationOwner, resolveViewerRole } from "../services/organization.service.js";
 
 export type OrganizationChoice =
   { organization: OrganizationWithViewerAccess } | { question: ToolResult };
@@ -14,11 +15,17 @@ const NamedLeadSchema = z.object({ lead_id: z.string() });
 const NamedLeadsSchema = z.object({ outcomes: z.array(NamedLeadSchema).min(1) });
 
 const ASK_THE_FOUNDER = "Ask the founder when it is not clear which one that is.";
+const ANOTHER_ACCOUNT =
+  "If the founder expects another one, they signed in here with a different Huglead account than on the website.";
 const NOBODY_THERE =
   "When nobody is there to ask, make this call for each organization whose plan is active.";
 
 function hasPlan(organization: OrganizationWithViewerAccess): boolean {
   return organizationPlanService.resolveAccessState(organization) === "normal";
+}
+
+function isOwn(organization: OrganizationWithViewerAccess): boolean {
+  return isOrganizationOwner(resolveViewerRole(organization));
 }
 
 function namedOrganization(input: unknown): string | undefined {
@@ -29,6 +36,16 @@ function namedOrganization(input: unknown): string | undefined {
   }
 
   return parsed.data.organization?.trim().toLowerCase();
+}
+
+export function askForAnotherAccount(input: unknown): ToolResult | null {
+  return namedOrganization(input) === undefined
+    ? null
+    : {
+        status: "unknown_organization",
+        organizations: [],
+        next_step: `This account has no organization yet. ${ANOTHER_ACCOUNT} Otherwise make the call again without \`organization\`.`,
+      };
 }
 
 async function ownersOfNamedRecords(input: unknown): Promise<string[] | null> {
@@ -83,7 +100,7 @@ async function askWhich(
       ),
       next_step:
         status === "unknown_organization"
-          ? `This account has no organization with that slug, only those listed. ${callAgain}`
+          ? `This account has no organization with that slug, only those listed. ${ANOTHER_ACCOUNT} ${callAgain}`
           : `This account has several organizations, one for each product. ${callAgain}${hints.readOnly ? ` ${NOBODY_THERE}` : ""}`,
     },
   };
@@ -115,7 +132,9 @@ export async function chooseOrganization(
   }
 
   if (tool.sameForEveryOrganization === true) {
-    return { organization: organizations.find(hasPlan) ?? first };
+    return {
+      organization: organizations.find(hasPlan) ?? organizations.find(isOwn) ?? first,
+    };
   }
 
   const parsed = tool.input.safeParse(input);

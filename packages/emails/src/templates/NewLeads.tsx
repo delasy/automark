@@ -2,23 +2,28 @@ import type { ReactNode } from "react";
 import { Link, Section, Text } from "react-email";
 import { BaseEmailLayout } from "../BaseEmailLayout.js";
 import { blockEnd, blockStart } from "../blocks.js";
+import { EmailButton } from "../EmailButton.js";
 import {
   footerLink,
-  footerText,
   leadName,
   leadSource,
   leadWhyNow,
   moreLeads,
   nextRow,
-  nextStep,
+  organizationLine,
+  strong,
   textLink,
   topLeadName,
+  turnOff,
 } from "../styles.js";
 
 export { CDN_URL_TOKEN } from "../BaseEmailLayout.js";
 
 export const APP_URL_TOKEN = "{{appUrl}}";
+export const LEADS_URL_TOKEN = "{{leadsUrl}}";
 export const MORE_COUNT_TOKEN = "{{moreCount}}";
+export const NEW_LEADS_TOKEN = "{{newLeads}}";
+export const ORGANIZATION_NAME_TOKEN = "{{organizationName}}";
 export const UNSUBSCRIBE_URL_TOKEN = "{{unsubscribeUrl}}";
 
 interface OptionalProps {
@@ -80,6 +85,10 @@ export function NewLeads(): React.ReactElement {
       footerLinkLabel="huglead.com"
       preview="Who they are, and why now"
     >
+      <Text style={organizationLine}>
+        {NEW_LEADS_TOKEN} for <strong style={strong}>{ORGANIZATION_NAME_TOKEN}</strong>
+      </Text>
+
       <Optional block="lead1">
         <Lead nameStyle={topLeadName} slot="1" />
       </Optional>
@@ -91,9 +100,9 @@ export function NewLeads(): React.ReactElement {
           <Text style={moreLeads}>And {MORE_COUNT_TOKEN} more</Text>
         </Optional>
 
-        <Text style={nextStep}>Ask your assistant for today&apos;s leads.</Text>
+        <EmailButton href={LEADS_URL_TOKEN} label="Open your leads" />
 
-        <Text style={footerText}>
+        <Text style={turnOff}>
           <Link href={UNSUBSCRIBE_URL_TOKEN} style={footerLink}>
             Turn off this email
           </Link>

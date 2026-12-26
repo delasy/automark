@@ -1,5 +1,8 @@
 import type { Company, Person, Product } from "@huglead/db";
+import { competitorDomain } from "../fingerprint.js";
+import { canonicalProfileUrl } from "../person.js";
 import { ANY_COMPANY_TYPE, companyTypesMeant, sizeRange } from "./company-facts.js";
+import { isSameCompanyName } from "./company-name.js";
 import { countryOfField, countryOfPlace, isTargetedCountry } from "./countries.js";
 import { isExcludedCompany, isExcludedWebsite } from "./exclusions.js";
 import { ANY_INDUSTRY, industriesMeant } from "./industries.js";
@@ -15,6 +18,11 @@ type CompanyFacts = Pick<
 export interface LookedUpFacts {
   company: CompanyFacts | undefined;
   person: Pick<Person, "location"> | null;
+}
+
+interface EmployerFacts {
+  company: Pick<Company, "domain" | "linkedinUrl" | "name"> | undefined;
+  person: Pick<Person, "company"> | null;
 }
 
 function countryOfCompany({ country, location }: CompanyFacts): string | null {
@@ -67,6 +75,28 @@ function isOtherSize({ size }: CompanyFacts, { targetCompanySizes }: TargetedPro
 
 function isExcluded({ domain, name }: CompanyFacts, { exclusions }: TargetedProduct): boolean {
   return isExcludedWebsite(domain, exclusions) || isExcludedCompany(name, exclusions);
+}
+
+function isWithin(host: string, domain: string): boolean {
+  return `.${host}`.endsWith(`.${domain}`);
+}
+
+export function isOwnEmployee(
+  { company, person }: EmployerFacts,
+  { name, ownAccounts, url }: Pick<Product, "name" | "ownAccounts" | "url">,
+): boolean {
+  const ownDomain = competitorDomain(url);
+  const domain = competitorDomain(company?.domain ?? null);
+  const page = canonicalProfileUrl(company?.linkedinUrl ?? "");
+  const employer = company?.name ?? person?.company ?? "";
+
+  if (page !== null && page === canonicalProfileUrl(ownAccounts.companyLinkedinUrl ?? "")) {
+    return true;
+  }
+
+  return ownDomain === null || domain === null
+    ? isSameCompanyName(employer, name)
+    : isWithin(domain, ownDomain) || isWithin(ownDomain, domain);
 }
 
 export function isMismatch(facts: LookedUpFacts, product: TargetedProduct): boolean {

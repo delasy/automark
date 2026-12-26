@@ -1,11 +1,12 @@
-import { isOnboarding, type Product, type ProductUpdate, repositories } from "@huglead/db";
+import { isOnboarding, isSetUp, type Product, type ProductUpdate, repositories } from "@huglead/db";
 import { errors, httpStatus, type OnboardingStep, toneVoices } from "@huglead/shared/constants";
 import { isPlanningPreview } from "@huglead/shared/dtos";
-import type { UpdateProductBody } from "@huglead/shared/validators";
+import type { SaveOnboardingStepBody, UpdateProductBody } from "@huglead/shared/validators";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import { enqueue } from "../engine/enqueue.js";
 import { isBuildStalled, needsDescription } from "../engine/profile/build-stalled.js";
+import { savedAccounts } from "../engine/profile/own-accounts.js";
 import { startBuild } from "../engine/profile/start-build.js";
 import {
   isNamedAfterHost,
@@ -102,8 +103,19 @@ function buildChanges({ status }: Product): ProductUpdate {
 export class ProductService {
   public constructor(private readonly deps: ProductServiceDeps) {}
 
-  public async saveOnboardingStep(organizationId: string, step: OnboardingStep): Promise<void> {
-    await repositories.product.saveOnboardingStep(organizationId, step);
+  public async saveOnboardingStep(
+    organizationId: string,
+    save: SaveOnboardingStepBody,
+  ): Promise<void> {
+    if (await repositories.product.saveOnboardingStep(organizationId, save)) {
+      return;
+    }
+
+    const product = await repositories.product.findByOrganizationId(organizationId);
+
+    if (product !== null && product.onboardingStep !== null) {
+      throw new HTTPException(httpStatus.CONFLICT, { message: errors.CONFLICT });
+    }
   }
 
   public async startManually(
@@ -134,7 +146,7 @@ export class ProductService {
         continue;
       }
 
-      const isFinished = product.offer !== "" && !isOnboarding(product);
+      const isFinished = isSetUp(product);
 
       const isOtherCompany =
         product.previewEndsAt !== null && product.url !== manualUrl(product, site);
@@ -144,10 +156,12 @@ export class ProductService {
       }
 
       const changes = manualChanges(product, site);
-      const started =
-        Object.keys(changes).length === 0
-          ? product
-          : await repositories.product.updateIfUnchanged(product, changes);
+
+      if (Object.keys(changes).length === 0) {
+        return product;
+      }
+
+      const started = await repositories.product.updateIfUnchanged(product, changes);
 
       if (started !== null) {
         return started;
@@ -182,6 +196,10 @@ export class ProductService {
 
         if (changes.trackedEvents !== undefined) {
           await enqueue({ type: "events.plan", productId: updated.id });
+        }
+
+        if (changes.ownAccounts !== undefined && !isOnboarding(updated)) {
+          await enqueue({ type: "accounts.sync", productId: updated.id });
         }
 
         if (isSettingUp && changes.name !== undefined) {
@@ -225,7 +243,10 @@ export class ProductService {
       socialProof: changes.socialProof,
       campaignGoal: changes.campaignGoal,
       tone,
-      ownAccounts: changes.ownAccounts,
+      ownAccounts:
+        changes.ownAccounts === undefined
+          ? undefined
+          : savedAccounts(product.ownAccounts, changes.ownAccounts),
       trackedEvents: changes.trackedEvents,
       targetTitles: changes.targetTitles,
       targetIndustries: changes.targetIndustries,

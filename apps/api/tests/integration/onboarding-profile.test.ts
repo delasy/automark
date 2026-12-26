@@ -29,6 +29,7 @@ import {
   SCRAPE_URL,
   takeJobs,
   vendorFailure,
+  whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
@@ -314,6 +315,7 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
         ...NO_ACCOUNTS,
         companyLinkedinUrl: "https://linkedin.com/company/acme",
         companyXHandle: "acme",
+        confirmed: [],
       },
       onboardingStep: "website",
       status: "ready",
@@ -384,7 +386,12 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
       campaignGoal: "meetings",
       industry: "Design",
       keyFeatures: ["reminders"],
-      ownAccounts: { ...NO_ACCOUNTS, companyXHandle: "acme", personalXHandle: "ada" },
+      ownAccounts: {
+        ...NO_ACCOUNTS,
+        companyXHandle: "acme",
+        personalXHandle: "ada",
+        confirmed: ["companyXHandle", "personalXHandle"],
+      },
       socialProof: ["500 studios"],
       tone: "direct",
       voice: toneVoices.direct,
@@ -396,7 +403,7 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
         description: null,
         industry: null,
         keyFeatures: [],
-        ownAccounts: { ...NO_ACCOUNTS, personalXHandle: "ada" },
+        ownAccounts: { ...NO_ACCOUNTS, personalXHandle: "ada", confirmed: ["personalXHandle"] },
         painPoints: [],
         socialProof: [],
         tone: "direct",
@@ -481,6 +488,7 @@ describe("POST /api/organizations/{organizationId}/product/analysis (integration
 
 describe("POST /api/organizations/{organizationId}/product/customer (integration)", () => {
   const UNWRITTEN = { offer: "", icp: "", onboardingStep: "goals" };
+  const STARTED_UNWRITTEN = { ...UNWRITTEN, onboardingStep: "customer" };
   const NOTHING_CHOSEN = {
     targetTitles: [],
     targetIndustries: [],
@@ -551,7 +559,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...WRITTEN_TARGETS,
       ...WRITTEN_WORDS,
       description: "Reminds late payers",
-      onboardingStep: "goals",
+      onboardingStep: "customer",
       status: "ready",
     });
     await expect(modelInput(model[1])).resolves.toEqual({
@@ -781,6 +789,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
       ...columns,
       exclusions: ["agencies"],
       keywordSuggestions: [],
+      onboardingStep: "customer",
       status: "ready",
       targetTitles: ["Bookkeeper"],
     });
@@ -881,7 +890,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it.each([
@@ -895,7 +904,7 @@ describe("POST /api/organizations/{organizationId}/product/customer (integration
     await expect(deliverJobs(await startCustomer())).resolves.toEqual(["acknowledged"]);
 
     await expect(questionsIn(model)).resolves.toEqual(["product_profile"]);
-    await expect(stored()).resolves.toMatchObject({ ...UNWRITTEN, status: "ready" });
+    await expect(stored()).resolves.toMatchObject({ ...STARTED_UNWRITTEN, status: "ready" });
   });
 
   it("leaves the choices and the new website of the owner alone", async () => {
@@ -1138,6 +1147,16 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
     const [first, second] = await Promise.all([startByHand(), startByHand()]);
 
     expect(first?.id).toBe(second?.id);
+  });
+
+  it("starts from what another request stored at the same moment", async () => {
+    const id = await seedProduct({ description: null, offer: "", icp: "", status: "building" });
+    const description = "Sends reminders to late payers";
+    whileNextProductIsChanged(async () =>
+      prisma.product.update({ where: { id }, data: { description } }),
+    );
+
+    await expect(startByHand()).resolves.toMatchObject({ description, status: "ready" });
   });
 
   it("stops a running analysis, whose late answer changes nothing", async () => {
@@ -1389,6 +1408,7 @@ describe("saving the profile during onboarding (integration)", () => {
         companyXHandle: "acme",
         personalLinkedinUrl: null,
         personalXHandle: "ada",
+        confirmed: ["companyLinkedinUrl", "companyXHandle", "personalXHandle"],
       },
       tone: "direct",
       voice: toneVoices.direct,

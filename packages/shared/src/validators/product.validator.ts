@@ -2,7 +2,7 @@ import {
   BuyingEventSchema,
   CampaignGoalSchema,
   MessageToneSchema,
-  type OwnAccounts,
+  type OwnAccountName,
 } from "@huglead/storage-values";
 import * as z from "zod";
 import { industries, productLimits } from "../constants/product.constant.js";
@@ -18,7 +18,10 @@ import { searchWordStarts } from "../utils/search-words.util.js";
 import { cleanUntrustedText } from "../utils/untrusted-text.util.js";
 import { visibleTextListSchema, visibleTextSchema } from "./visible-text.validator.js";
 
-export const SaveOnboardingStepBodySchema = z.object({ step: z.enum(onboardingSteps) });
+export const SaveOnboardingStepBodySchema = z.object({
+  seen: z.enum(onboardingSteps).optional(),
+  step: z.enum(onboardingSteps),
+});
 
 export type SaveOnboardingStepBody = z.infer<typeof SaveOnboardingStepBodySchema>;
 
@@ -84,18 +87,30 @@ export const ownAccountSchemas = {
     "Use a profile, such as linkedin.com/in/jane-doe",
   ),
   personalXHandle: accountSchema(xHandle, "Use a handle, such as @janedoe"),
-} as const satisfies Record<keyof OwnAccounts, z.ZodType<string, string>>;
+} as const satisfies Record<OwnAccountName, z.ZodType<string, string>>;
 
-const UpdateOwnAccountsSchema = z.object({
-  companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
-  companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
-  personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
-  personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
+const UpdateOwnAccountsSchema = z
+  .object({
+    companyLinkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
+    companyXHandle: ownAccountSchemas.companyXHandle.nullable(),
+    personalLinkedinUrl: ownAccountSchemas.personalLinkedinUrl.nullable(),
+    personalXHandle: ownAccountSchemas.personalXHandle.nullable(),
+  })
+  .partial();
+
+const CompanyWebsiteSchema = accountSchema(publicHostName, "Use a website, such as acme.com");
+
+export const CompanyXAccountQuerySchema = z.object({
+  name: visibleTextSchema(productLimits.name.MAX_LENGTH),
+  domain: CompanyWebsiteSchema.optional(),
+  linkedinUrl: ownAccountSchemas.companyLinkedinUrl.optional(),
 });
+
+export type CompanyXAccountQuery = z.infer<typeof CompanyXAccountQuerySchema>;
 
 const CompetitorSchema = z.object({
   name: visibleTextSchema(productLimits.name.MAX_LENGTH),
-  domain: accountSchema(publicHostName, "Use a website, such as acme.com").nullable(),
+  domain: CompanyWebsiteSchema.nullable(),
   linkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
   xHandle: ownAccountSchemas.companyXHandle.nullable(),
 });

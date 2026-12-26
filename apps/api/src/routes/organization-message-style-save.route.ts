@@ -6,7 +6,7 @@ import { SaveMessageStyleBodySchema } from "@huglead/shared/validators";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requireOrganizationAdminOf } from "../middlewares/organization.middleware.js";
+import { requireOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { messageStyleService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -46,7 +46,7 @@ export const organizationMessageStyleSaveHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
-  await requireOrganizationAdminOf(organizationId, requireUser(c).id);
+  await requireOrganizationActionOf("changeMessages", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await messageStyleService.save(organizationId, c.req.valid("json")) },

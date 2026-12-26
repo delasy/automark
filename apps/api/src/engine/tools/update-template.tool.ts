@@ -95,6 +95,7 @@ async function storedPreview(leadId: string, template: MessageTemplate) {
 }
 
 export const updateTemplateTool = defineTool({
+  action: "changeMessages",
   name: "update_template",
   title: "Change a message template",
   description:
@@ -116,7 +117,6 @@ export const updateTemplateTool = defineTool({
       ),
   }),
   hints: { readOnly: false, destructive: true },
-  requiresPlan: true,
   handler: async ({ organizationId }, { channel, instructions, product_id: productId, text }) => {
     const product = await findOrganizationProduct(organizationId, productId);
     const change = checkedChange(channel, { instructions, text });

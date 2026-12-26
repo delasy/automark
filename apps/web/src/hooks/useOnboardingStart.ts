@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { getErrorMessage, unwrapJson } from "../lib/api-response";
 import { onboardingHref } from "../lib/onboarding-steps";
+import { pushHref } from "../lib/push-href";
 import { onboardingRefusalOf, type OnboardingRefusal } from "../lib/website-issue";
 import { useApiClient } from "../providers/ApiClientProvider";
 import { organizationBillingQueryOptions } from "./useOrganizationBilling";
@@ -16,7 +17,9 @@ import { updateCachedOrganizationList } from "./useOrganizations";
 import { useSessionUser } from "./useSessionUser";
 
 type StartRequest =
-  { kind: "analysis"; website: string } | { kind: "manual"; website?: string | null };
+  | { kind: "agent" }
+  | { kind: "analysis"; website: string }
+  | { kind: "manual"; website?: string | null };
 
 interface StartVars {
   organizationId: string | null;
@@ -42,6 +45,8 @@ export interface OnboardingStart {
   analyzing: boolean;
   fillIn: (website?: string | null) => void;
   filledIn: boolean;
+  handedOver: boolean;
+  handOver: () => void;
   pending: boolean;
   refusal: OnboardingRefusal | null;
   website: string | null;
@@ -68,6 +73,10 @@ async function startProduct(
 ): Promise<StartAnswer> {
   const { product } = apiClient.api.organizations[":organizationId"];
   const param = { organizationId };
+
+  if (request.kind === "agent") {
+    return { product: null, refusal: null };
+  }
 
   if (request.kind === "manual") {
     const { website } = request;
@@ -186,7 +195,7 @@ export function useOnboardingStart({
             if (currentId === null) {
               window.history.replaceState(null, "", href);
             } else if (isFilledIn) {
-              window.history.pushState(null, "", href);
+              pushHref(href);
             }
           },
         },
@@ -202,16 +211,21 @@ export function useOnboardingStart({
     [start],
   );
 
+  const handOver = useCallback(() => start({ kind: "agent" }), [start]);
+
   const isCurrent = (data?.organizationId ?? variables?.organizationId ?? null) === currentId;
   const request = isCurrent ? variables?.request : undefined;
+  const refusal = isCurrent ? (data?.refusal ?? null) : null;
 
   return {
     analyze,
     analyzing: isPending && request?.kind === "analysis",
     fillIn,
     filledIn: status !== "error" && request?.kind === "manual",
+    handedOver: status === "success" && refusal === null && request?.kind === "agent",
+    handOver,
     pending: isPending,
-    refusal: isCurrent ? (data?.refusal ?? null) : null,
-    website: request?.website ?? null,
+    refusal,
+    website: request === undefined || request.kind === "agent" ? null : (request.website ?? null),
   };
 }

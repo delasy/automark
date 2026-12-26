@@ -9,10 +9,14 @@ import {
   toBillingDto,
 } from "@huglead/shared/dtos";
 import { UpdateBillingAddressBodySchema } from "@huglead/shared/validators";
+import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { addRequestLineFields } from "../lib/request-timing.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requireOrganizationAdmin } from "../middlewares/organization.middleware.js";
+import {
+  requireOrganizationActionOf,
+  requireOrganizationAdmin,
+} from "../middlewares/organization.middleware.js";
 import type { OrganizationBillingService } from "../services/organization-billing.service.js";
 import {
   OrganizationIdParamsSchema,
@@ -49,7 +53,7 @@ export function makeOrganizationBillingGetHandler(
   return async (c) => {
     const { organizationId } = c.req.valid("param");
     addRequestLineFields({ organizationId });
-    await requireOrganizationAdmin(c, organizationId);
+    await requireOrganizationActionOf("readBilling", organizationId, requireUser(c).id);
 
     const billing = await deps.organizationBillingService.getBilling(organizationId);
     return c.json({ success: true as const, data: toBillingDto(billing) }, httpStatus.OK);

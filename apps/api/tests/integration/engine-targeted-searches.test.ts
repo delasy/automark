@@ -16,6 +16,7 @@ import type { EngineMessage, EngineMessageOf } from "../../src/engine/messages.j
 import { previewConstants } from "../../src/engine/preview/constants.js";
 import { changeTracking } from "../../src/engine/profile/change-tracking.js";
 import { profileConstants } from "../../src/engine/profile/constants.js";
+import { keywordsWithoutRoom } from "../../src/engine/profile/keyword-room.js";
 import { rememberRejected } from "../../src/engine/rejected-searches.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { sendTargetingChange } from "../../src/engine/targeting/send-change.js";
@@ -632,6 +633,13 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
     );
   }
 
+  async function withoutRoom({ id }: Product) {
+    const product = await repositories.product.findById(id);
+    assert.ok(product !== null);
+
+    return keywordsWithoutRoom(product, await repositories.productQuery.listByProductId(id));
+  }
+
   async function dropForRejections(product: Product, phrase: string, source: SignalSource) {
     const search = (await searchesOf(product)).find(
       ({ query }) =>
@@ -668,9 +676,13 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
       await subscribe(start, phrase, "planned", "linkedin");
     }
 
-    const full = await saveAndApply(await saveAndApply(start, { keywords: first }), {
-      keywords: chosen,
-    });
+    const some = await saveAndApply(start, { keywords: first });
+    await expect(withoutRoom(some)).resolves.toEqual([]);
+    const full = await save(some, { keywords: chosen });
+    const waiting = second.map((keyword) => ({ keyword, sources: ["linkedin"] }));
+    await expect(withoutRoom(full)).resolves.toEqual(waiting);
+    await applyTargetingJob(takeChange(), sources);
+    await expect(withoutRoom(full)).resolves.toEqual(waiting);
     await expect(phrasesOf(start, "keyword")).resolves.toEqual({
       linkedin: first,
       reddit: chosen,
@@ -688,6 +700,7 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
     await expect(phrasesOf(start, "planned")).resolves.toMatchObject({
       linkedin: { length: trackingLimits.linkedin - first.length },
     });
+    await expect(withoutRoom(full)).resolves.toEqual([]);
   });
 
   it("does not bring back a keyword search whose leads were rejected, on any other change", async () => {

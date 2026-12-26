@@ -3,11 +3,15 @@ import { UpdateProductBodySchema } from "@huglead/shared/validators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
+  companyPageQuery,
   competitorAddress,
   foundCompetitor,
+  missingLinks,
   typedCompetitor,
   withCompetitor,
   withTypedCompetitor,
+  withXAccount,
+  xAccountQuery,
   type Competitor,
   type OwnCompany,
 } from "../../src/lib/competitors";
@@ -25,6 +29,7 @@ const OWN: OwnCompany = {
     companyXHandle: null,
     personalLinkedinUrl: null,
     personalXHandle: null,
+    confirmed: [],
   },
   website: "https://www.fernstudio.example/",
 };
@@ -97,6 +102,7 @@ describe("withCompetitor", () => {
       competitors: [GLOBEX, { ...EMPTY, ...found }],
       name: "Hooli",
       problem: null,
+      type: "company",
     });
     expect(withCompetitor([], GLOBEX, null).competitors).toEqual([GLOBEX]);
   });
@@ -131,9 +137,37 @@ describe("withCompetitor", () => {
     expect(added(delta === undefined ? [] : [delta], "linkedin.com/company/delta-co")).toBeNull();
   });
 
-  it("takes the same name for a repeat when only one of the two has the address", () => {
-    expect(added([GLOBEX], "linkedin.com/company/globex")).toBe(
-      `You already have "${GLOBEX.name}".`,
+  it("completes the company of the same name with a page", () => {
+    const page = "https://linkedin.com/company/globex";
+
+    expect(withCompetitor([INITECH, GLOBEX], typedCompetitor(page), OWN)).toEqual({
+      competitors: [INITECH, { ...GLOBEX, linkedinUrl: page }],
+      name: GLOBEX.name,
+      problem: null,
+      type: "page",
+    });
+  });
+
+  it("completes the company that a page was chosen for, whatever the page is called", () => {
+    const found = foundCompetitor({
+      linkedinUrl: "https://linkedin.com/company/globex-hq",
+      name: "Globex Worldwide",
+    });
+
+    expect(withCompetitor([INITECH, GLOBEX], found, OWN, GLOBEX).competitors).toEqual([
+      INITECH,
+      { ...GLOBEX, linkedinUrl: found.linkedinUrl },
+    ]);
+  });
+
+  it("gives no company the page of another one, or the own page", () => {
+    const own = { linkedinUrl: "https://linkedin.com/company/fern-studio", name: "Fern" };
+
+    expect(withCompetitor([GLOBEX, INITECH], INITECH, OWN, GLOBEX).problem).toBe(
+      `You already have "${INITECH.name}".`,
+    );
+    expect(withCompetitor([GLOBEX], foundCompetitor(own), OWN, GLOBEX).problem).toBe(
+      "That's your own company.",
     );
   });
 
@@ -186,5 +220,75 @@ describe("competitorAddress", () => {
     ["a website that is also the name", { ...GLOBEX, name: "Globex.example" }, null],
   ])("shows %s", (_case, competitor, address) => {
     expect(competitorAddress({ ...EMPTY, ...competitor })).toBe(address);
+  });
+});
+
+describe("companyPageQuery", () => {
+  it.each([
+    ["Globex, Inc.", "globex.example", "Globex, Inc."],
+    ["Initech", null, "Initech"],
+    ["globex.example", "globex.example", "globex"],
+    ["globex.example", "globex", "globex"],
+    ["app.globex.co.uk", "app.globex.co.uk", "globex"],
+  ])("looks for %j at %j by %j", (name, domain, query) => {
+    expect(companyPageQuery({ ...EMPTY, domain, name })).toBe(query);
+  });
+});
+
+describe("xAccountQuery", () => {
+  it("names what is known of the company", () => {
+    expect(xAccountQuery(GLOBEX)).toEqual({ domain: "globex.example", name: "Globex, Inc." });
+    expect(xAccountQuery(INITECH)).toEqual({
+      linkedinUrl: "https://linkedin.com/company/initech",
+      name: "Initech",
+    });
+  });
+});
+
+describe("withXAccount", () => {
+  it("gives the account to that competitor only", () => {
+    expect(withXAccount([INITECH, GLOBEX], GLOBEX, "globex", OWN)).toEqual({
+      competitors: [INITECH, { ...GLOBEX, xHandle: "globex" }],
+      name: GLOBEX.name,
+      problem: null,
+      type: "account",
+    });
+    expect(withXAccount([GLOBEX], GLOBEX, "globex", null).problem).toBeNull();
+  });
+
+  it("refuses the account of another competitor, in any letters", () => {
+    const taken = { ...INITECH, xHandle: "Initech" };
+
+    expect(withXAccount([taken, GLOBEX], GLOBEX, "initech", OWN)).toEqual({
+      competitors: null,
+      problem: 'That\'s the X account of "Initech".',
+    });
+  });
+
+  it.each(["companyXHandle", "personalXHandle"])("refuses the own account in %s", (name) => {
+    const own = { ...OWN, ownAccounts: { ...OWN.ownAccounts, [name]: "FernStudio" } };
+
+    expect(withXAccount([GLOBEX], GLOBEX, "fernstudio", own).problem).toBe(
+      "That's your own X account.",
+    );
+  });
+});
+
+describe("missingLinks", () => {
+  const settled = { onboardingStep: null };
+  const setup = { onboardingStep: "competitors" } as const;
+
+  it("tells which link a competitor is not watched without", () => {
+    expect(missingLinks(GLOBEX, settled)).toEqual(["linkedin", "x"]);
+    expect(missingLinks({ ...GLOBEX, xHandle: "globex" }, settled)).toEqual(["linkedin"]);
+    expect(missingLinks(INITECH, settled)).toEqual(["x"]);
+    expect(missingLinks({ ...INITECH, xHandle: "initech" }, settled)).toEqual([]);
+  });
+
+  it("leaves out companies whose links are looked up by their website after onboarding", () => {
+    expect(missingLinks(GLOBEX, setup)).toEqual([]);
+    expect(missingLinks(GLOBEX, null)).toEqual([]);
+    expect(missingLinks({ ...EMPTY, name: "Hooli" }, setup)).toEqual(["linkedin", "x"]);
+    expect(missingLinks({ ...GLOBEX, linkedinUrl: INITECH.linkedinUrl }, setup)).toEqual(["x"]);
   });
 });

@@ -6,7 +6,7 @@ import { PreviewMessageTemplateBodySchema } from "@huglead/shared/validators";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationAdminOf } from "../middlewares/organization.middleware.js";
+import { requirePaidOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { messageStyleService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -48,7 +48,7 @@ export const organizationMessagePreviewHandler: RouteHandler<
   AppEnv
 > = async (c) => {
   const { organizationId } = c.req.valid("param");
-  await requirePaidOrganizationAdminOf(organizationId, requireUser(c).id);
+  await requirePaidOrganizationActionOf("changeMessages", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await messageStyleService.preview(organizationId, c.req.valid("json")) },

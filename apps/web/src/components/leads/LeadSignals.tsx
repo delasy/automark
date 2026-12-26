@@ -5,7 +5,7 @@ import type { LeadSignalDto } from "@huglead/shared/dtos";
 import { Button, cn, Link, Text } from "@huglead/ui";
 import { useState } from "react";
 import { useTruncatedText } from "../../hooks/useTruncatedText";
-import { signalLabel, sourceLinkLabel, UNKNOWN } from "../../lib/lead-labels";
+import { signalLabel, sourceLinkLabel } from "../../lib/lead-labels";
 import { HumanDate } from "../HumanDate";
 import { LeadPanelSection } from "./LeadPanelSection";
 
@@ -75,17 +75,17 @@ function SignalItem({ kind, postedAt, source, text, url }: Readonly<LeadSignalDt
 }
 
 export function LeadSignals({ signals }: Readonly<LeadSignalsProps>) {
+  if (signals.length === 0) {
+    return null;
+  }
+
   return (
     <LeadPanelSection title={signals.length > 1 ? `${String(signals.length)} signals` : "Signal"}>
-      {signals.length === 0 ? (
-        <Text className="text-fg-muted">{UNKNOWN}</Text>
-      ) : (
-        <ul className="flex flex-col gap-4">
-          {signals.map((signal) => (
-            <SignalItem key={signal.id} {...signal} />
-          ))}
-        </ul>
-      )}
+      <ul className="flex flex-col gap-4">
+        {signals.map((signal) => (
+          <SignalItem key={signal.id} {...signal} />
+        ))}
+      </ul>
     </LeadPanelSection>
   );
 }

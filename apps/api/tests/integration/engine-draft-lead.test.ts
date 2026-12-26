@@ -358,7 +358,7 @@ describe("writing a lead's messages on D1 (integration)", () => {
 
     await expect(deliverDraft(lead.id)).resolves.toEqual({ retryAfterSeconds: 90 });
     await expect(deliverDraft(lead.id)).resolves.toEqual(RETRY);
-    expect(mockReportError).toHaveBeenCalledTimes(2);
+    expect(mockReportError).toHaveBeenCalledTimes(1);
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "new", messages: {} });
     await expect(eventsOf(lead.id)).resolves.toEqual([]);
 
@@ -491,9 +491,11 @@ describe("writing a lead's messages on D1 (integration)", () => {
 
     expect(calls).toHaveLength(1);
     await expect(storedLead(lead.id)).resolves.toMatchObject({ status: "new", messages: {} });
-    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ status: httpStatus.PAYMENT_REQUIRED }),
-      { extra: { attempt: 1, leadId: lead.id, type: "lead.draft" } },
+    expect(mockReportError).not.toHaveBeenCalled();
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("Add money"),
+      "error",
+      expect.anything(),
     );
   });
 

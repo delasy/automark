@@ -35,7 +35,7 @@ export interface WrittenProfile extends Pick<
 
 interface WriteOptions extends Pick<
   StructuredCompletionRequest<unknown>,
-  "maxTokens" | "reasoningEffort" | "sendsMaxPrice" | "timeoutMs"
+  "maxTokens" | "maxTokensWhenCutOff" | "reasoningEffort" | "sendsMaxPrice" | "timeoutMs"
 > {
   isRewrite: boolean;
 }
@@ -77,7 +77,8 @@ const { templateInstructionsMaxLength, templateTextMaxLength } = profileConstant
 
 const BUILD_OPTIONS: WriteOptions = {
   isRewrite: false,
-  maxTokens: profileConstants.modelMaxTokens,
+  maxTokens: profileConstants.writeMaxTokens,
+  maxTokensWhenCutOff: profileConstants.maxTokensWhenCutOff,
   timeoutMs: profileConstants.modelTimeoutMs,
 };
 

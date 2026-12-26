@@ -12,9 +12,7 @@ interface SignalLabelInput {
   source: SignalSource;
 }
 
-export const UNKNOWN = "Unknown";
-
-const sourceNames: Record<SignalSource, string> = {
+export const sourceNames: Record<SignalSource, string> = {
   linkedin: "LinkedIn",
   reddit: "Reddit",
   web: "the web",
@@ -48,6 +46,7 @@ const signalKindLabels: Record<SignalKind, string> = {
   complaining: "Complained",
   describing: "Described the problem",
   engaging: "Engaged with a competitor",
+  engaging_own: "Engaged with you",
   hiring: "Hiring",
   funding: "Raised funding",
   launch: "Launched something new",

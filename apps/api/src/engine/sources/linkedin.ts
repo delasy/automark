@@ -1,12 +1,17 @@
 import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
-import * as z from "zod";
-import { reportError, reportMessage } from "../../lib/error-reporting.js";
+import { reportMessage } from "../../lib/error-reporting.js";
 import { usageRecorder } from "../usage.js";
 import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
+import { readDuePosts } from "./due-posts.js";
 import { apifyEngagerReader, searchLinkedInThroughApify } from "./linkedin-apify.js";
-import { type CompetitorPost, type EngagerReader, toEngagingSignals } from "./linkedin-engager.js";
+import {
+  type CompetitorPost,
+  competitorWording,
+  type EngagerReader,
+  toEngagingSignals,
+} from "./linkedin-engager.js";
 import { pollJobs } from "./linkedin-jobs.js";
 import { pollPeople } from "./linkedin-people.js";
 import { type LinkedInSearch, toLinkedInSignal } from "./linkedin-post.js";
@@ -15,20 +20,13 @@ import {
   searchLinkedInThroughTreg,
   tregEngagerReader,
 } from "./linkedin-treg.js";
+import { collectOwnPageFollowers, pollOwnPageFollowers } from "./own-page-followers.js";
+import { pollOwnPosts } from "./own-posts.js";
 import { searchWords } from "./phrase-check.js";
 import { matchesPhrase } from "./phrase-match.js";
 import { type SourceProviders, switchProviders } from "./provider-switch.js";
 
-const POST_MIN_AGE_MS = 2 * time.ONE_DAY;
-const POST_MAX_AGE_MS = time.ONE_WEEK;
-const MAX_POSTS_PER_POLL = 10;
 const MAX_BACKUP_POSTS_PER_POLL = 3;
-
-const PublishedAtCursorSchema = z.iso
-  .datetime()
-  .transform((value) => new Date(value))
-  .nullable()
-  .catch(null);
 
 const ALREADY_RECORDED = {
   provider: "treg",
@@ -47,7 +45,7 @@ interface ReadPost {
   usedBackup: boolean;
 }
 
-type LinkedInPoll = Pick<PollResult, "cursor" | "signals">;
+type LinkedInPoll = Pick<PollResult, "collectNext" | "cursor" | "signals">;
 
 const providers: SourceProviders = {
   source: "linkedin",
@@ -81,24 +79,6 @@ async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Prom
     .map((post) => toLinkedInSignal(post, query.kind));
 }
 
-function duePosts(posts: readonly CompetitorPost[], cursor: string | null): CompetitorPost[] {
-  const now = Date.now();
-  const latest = new Date(now - POST_MIN_AGE_MS);
-  const earliest = new Date(now - POST_MAX_AGE_MS);
-  const lastFinished = PublishedAtCursorSchema.parse(cursor);
-
-  return posts
-    .filter(({ postedAt: { timestamp }, repostedBy }) => {
-      const isRepost = repostedBy !== undefined && repostedBy !== null;
-      const isNew = lastFinished === null || timestamp > lastFinished;
-      return !isRepost && isNew && timestamp >= earliest && timestamp <= latest;
-    })
-    .toSorted(
-      (left, right) => left.postedAt.timestamp.getTime() - right.postedAt.timestamp.getTime(),
-    )
-    .slice(0, MAX_POSTS_PER_POLL);
-}
-
 async function readEngagers(
   post: CompetitorPost,
   { backup, isReplay, primary }: EngagerReaders,
@@ -122,7 +102,7 @@ async function readEngagers(
     reactions: likes === 0 ? [] : await ask(async (reader) => reader.reactions(post)),
   };
 
-  return { signals: toEngagingSignals(post, engagers), usedBackup };
+  return { signals: toEngagingSignals(post, engagers, competitorWording(post)), usedBackup };
 }
 
 async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<LinkedInPoll> {
@@ -140,38 +120,14 @@ async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<
     isReplay: readers.isReplay,
     linkedinUrl,
   });
-  const signals: NewSignal[] = [];
-  let { cursor } = query;
-  let finishedPosts = 0;
   let backupPosts = 0;
 
-  for (const post of duePosts(posts, query.cursor)) {
-    let engagers: ReadPost;
+  return readDuePosts(query, posts, async (post) => {
+    const { signals, usedBackup } = await readEngagers(post, readers);
+    backupPosts += usedBackup ? 1 : 0;
 
-    try {
-      engagers = await readEngagers(post, readers);
-    } catch (err) {
-      if (finishedPosts === 0) {
-        throw err;
-      }
-
-      reportError(err, {
-        extra: { phase: "linkedin_next_post", queryId: query.id, finishedPosts },
-      });
-      break;
-    }
-
-    signals.push(...engagers.signals);
-    cursor = post.postedAt.timestamp.toISOString();
-    finishedPosts += 1;
-    backupPosts += engagers.usedBackup ? 1 : 0;
-
-    if (backupPosts === MAX_BACKUP_POSTS_PER_POLL) {
-      break;
-    }
-  }
-
-  return { cursor, signals };
+    return { isLast: backupPosts === MAX_BACKUP_POSTS_PER_POLL, signals };
+  });
 }
 
 async function pollSpec(query: SignalQuery, since: Date): Promise<LinkedInPoll> {
@@ -186,15 +142,38 @@ async function pollSpec(query: SignalQuery, since: Date): Promise<LinkedInPoll> 
       return pollPeople(query, spec);
     case "jobs":
       return pollJobs(query, spec);
+    case "own_posts":
+      return pollOwnPosts({ ...query, spec });
+    case "own_page_followers":
+      return pollOwnPageFollowers({ ...query, spec });
     case "followers":
-      reportMessage("LinkedIn query skipped: it asks for followers on X", "warning", {
+    case "own_followers":
+    case "own_mentions":
+      reportMessage("LinkedIn query skipped: it asks for X", "warning", {
         extra: { queryId: id },
       });
       return { cursor, signals: [] };
   }
 }
 
+async function collectSpec(query: SignalQuery, runId: string): Promise<LinkedInPoll | null> {
+  const { id: queryId, spec } = query;
+
+  if (spec.type === "own_page_followers") {
+    return collectOwnPageFollowers({ ...query, spec }, runId);
+  }
+
+  reportMessage("LinkedIn collect skipped: its search runs no job", "warning", {
+    extra: { queryId },
+  });
+  return null;
+}
+
 export const adapter: SignalSourceAdapter = {
   source: "linkedin",
   poll: async (query, since) => ({ ...(await pollSpec(query, since)), usage: ALREADY_RECORDED }),
+  collect: async (query, runId) => {
+    const collected = await collectSpec(query, runId);
+    return collected === null ? null : { ...collected, usage: ALREADY_RECORDED };
+  },
 };

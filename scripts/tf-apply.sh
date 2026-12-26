@@ -42,6 +42,7 @@ cd "$root" || fail "cd $root"
 
 tfvars="$main/$ENV_DIR/terraform.tfvars"
 [ -r "$tfvars" ] || fail "no credentials file at $tfvars"
+[ -n "${AWS_PROFILE:-}" ] || fail "AWS_PROFILE is not set: pass the ~/.aws/credentials profile that holds the Terraform state bucket's keys (README, Production checklist, step 2); found: $(sed -nE 's/^\[(.+)\]$/\1/p' ~/.aws/credentials 2>/dev/null | paste -sd, - | sed 's/,/, /g')"
 
 exec 9>"$common/factory-terraform.lock"
 flock -w 1800 9 || fail "another tf-apply held the lock for 30 minutes"
@@ -82,7 +83,6 @@ trap 'exit 130' INT TERM HUP
 git archive "$sha" packages/iac | tar -x -C "$tmp" || fail "git archive $short"
 
 tf() { ./dx.sh terraform -chdir="$tmp/$ENV_DIR" "$@" 9>&-; }
-# A required variable missing from the tfvars names each one (names only, never values), so the fix is plain.
 why() {
   local missing
   missing=$(grep -oE 'input variable "[A-Za-z0-9_-]+" is not set' "$tmp/log" | cut -d'"' -f2 | sort -u | paste -sd, - | sed 's/,/, /g')

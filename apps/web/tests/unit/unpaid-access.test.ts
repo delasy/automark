@@ -11,7 +11,7 @@ const segments = fc.array(
 );
 
 describe("opensWithoutPlan", () => {
-  it("opens Connect to everyone, and Leads and General to the owner alone", () => {
+  it("opens Connect to everyone, and Leads and the organization settings to the owner alone", () => {
     fc.assert(
       fc.property(slug, viewerRole, (own, role) => {
         const organization = { slug: own, viewerRole: role };

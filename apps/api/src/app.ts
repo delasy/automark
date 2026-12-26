@@ -16,7 +16,8 @@ import { applyErrorHandler } from "./lib/error-handler.js";
 import { factory, type AppEnv } from "./lib/factory.js";
 import { once } from "./lib/once.js";
 import { validationDefaultHook } from "./lib/validation-hook.js";
-import { authLimiter, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
+import { authLimiter, clientIp, ipLimiter, userLimiter } from "./middlewares/limiter.middleware.js";
+import { separateMcpHost } from "./middlewares/mcp-host.middleware.js";
 import { requireMcpToken } from "./middlewares/mcp-token.middleware.js";
 import { requestLog } from "./middlewares/request-log.middleware.js";
 import { attachSession } from "./middlewares/session.middleware.js";
@@ -53,6 +54,8 @@ import {
   organizationBillingGetRoute,
   organizationCompaniesSearchHandler,
   organizationCompaniesSearchRoute,
+  organizationCompanyXAccountHandler,
+  organizationCompanyXAccountRoute,
   organizationInvitesCreateHandler,
   organizationInvitesCreateRoute,
   organizationInvitesResendHandler,
@@ -110,10 +113,14 @@ import {
   organizationProductGetRoute,
   organizationProductKeywordSuggestionsHandler,
   organizationProductKeywordSuggestionsRoute,
+  organizationProductKeywordsWithoutRoomHandler,
+  organizationProductKeywordsWithoutRoomRoute,
   organizationProductManualHandler,
   organizationProductManualRoute,
   organizationProductProfileDraftHandler,
   organizationProductProfileDraftRoute,
+  organizationProductSetupRetryHandler,
+  organizationProductSetupRetryRoute,
   organizationProductTargetingDraftHandler,
   organizationProductTargetingDraftRoute,
   organizationProductUpdateHandler,
@@ -180,6 +187,7 @@ const baseApp = new OpenAPIHono<AppEnv>({ defaultHook: validationDefaultHook });
 baseApp.use("*", requestId());
 baseApp.use("*", requestLog);
 baseApp.use("*", secureHeaders());
+baseApp.use("*", separateMcpHost);
 baseApp.use(
   "*",
   except(
@@ -233,7 +241,7 @@ baseApp.all(
   userLimiter(time.ONE_MINUTE, MCP_LIMIT_PER_MINUTE),
   async (c) => {
     const answerMcpRequest = await loadMcp();
-    return answerMcpRequest(c.req.raw, requireUser(c).id);
+    return answerMcpRequest(c.req.raw, { ipAddress: clientIp(c), user: requireUser(c) });
   },
 );
 baseApp.openapi(pingRoute, pingHandler);
@@ -301,6 +309,10 @@ export const app = baseApp
   )
   .openapi(organizationOnboardingStepRoute, organizationOnboardingStepHandler)
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
+  .openapi(
+    organizationProductKeywordsWithoutRoomRoute,
+    organizationProductKeywordsWithoutRoomHandler,
+  )
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
   .openapi(organizationProductCustomerRoute, organizationProductCustomerHandler)
@@ -310,7 +322,9 @@ export const app = baseApp
   .openapi(organizationProductManualRoute, organizationProductManualHandler)
   .openapi(organizationProductProfileDraftRoute, organizationProductProfileDraftHandler)
   .openapi(organizationProductTargetingDraftRoute, organizationProductTargetingDraftHandler)
+  .openapi(organizationProductSetupRetryRoute, organizationProductSetupRetryHandler)
   .openapi(organizationCompaniesSearchRoute, organizationCompaniesSearchHandler)
+  .openapi(organizationCompanyXAccountRoute, organizationCompanyXAccountHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
   .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)
@@ -324,7 +338,7 @@ export const app = baseApp
   .openapi(invitesPreviewRoute, invitesPreviewHandler)
   .openapi(invitesAcceptRoute, invitesAcceptHandler);
 
-app.get("/robots.txt", (c) => c.text("User-agent: *\nDisallow: /\n"));
+app.get(httpRequest.ROBOTS_PATH, (c) => c.text("User-agent: *\nDisallow: /\n"));
 
 applyErrorHandler(app);
 

@@ -5,7 +5,7 @@ import { LeadResponseSchema, MarkLeadSentSchema } from "@huglead/shared/dtos";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
-import { requirePaidOrganizationMembershipOf } from "../middlewares/organization.middleware.js";
+import { requirePaidOrganizationActionOf } from "../middlewares/organization.middleware.js";
 import { leadService } from "../services/index.js";
 import {
   invalidRequestResponse,
@@ -42,7 +42,7 @@ export const organizationLeadsMarkSentHandler: RouteHandler<
 > = async (c) => {
   const { leadId, organizationId } = c.req.valid("param");
   const { channel } = c.req.valid("json");
-  await requirePaidOrganizationMembershipOf(organizationId, requireUser(c).id);
+  await requirePaidOrganizationActionOf("decideLeads", organizationId, requireUser(c).id);
 
   return c.json(
     { success: true, data: await leadService.markSent(organizationId, leadId, channel) },

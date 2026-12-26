@@ -6,6 +6,8 @@ import { routes } from "@huglead/shared/constants";
 import { ActionHint, ButtonIcon, cn, Link } from "@huglead/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useChangelogDismissed } from "../../hooks/useChangelogDismissed";
+import { useSessionUser } from "../../hooks/useSessionUser";
+import { isChangedAfter } from "../../lib/changelog-news";
 
 interface SidebarUpdateCardsProps {
   cards: ReadonlyArray<ChangelogCard>;
@@ -39,6 +41,7 @@ function SidebarCardLink({ card }: Readonly<SidebarCardLinkProps>) {
 
 export function SidebarUpdateCards({ cards, collapsed }: Readonly<SidebarUpdateCardsProps>) {
   const { dismiss, dismissedIds } = useChangelogDismissed();
+  const user = useSessionUser();
   const [leavingId, setLeavingId] = useState<string | null>(null);
   const [risesIn, setRisesIn] = useState(false);
   const leaveTimer = useRef<number | null>(null);
@@ -71,11 +74,13 @@ export function SidebarUpdateCards({ cards, collapsed }: Readonly<SidebarUpdateC
     [dismiss],
   );
 
-  if (collapsed || dismissedIds === null) {
+  if (collapsed || dismissedIds === null || user === null) {
     return null;
   }
 
-  const topCard = cards.find((card) => !dismissedIds.has(card.id));
+  const topCard = cards.find(
+    (card) => !dismissedIds.has(card.id) && isChangedAfter(card, user.createdAt),
+  );
 
   if (topCard === undefined) {
     return null;

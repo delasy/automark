@@ -12,7 +12,12 @@ import { leadPreview } from "../constants/lead-preview.constant.js";
 import { defaultTrackedEvents } from "../constants/product.constant.js";
 import { onboardingSteps } from "../constants/route.constant.js";
 
-export type { CampaignGoal, MessageTone, OwnAccounts } from "@huglead/storage-values";
+export type {
+  CampaignGoal,
+  MessageTone,
+  OwnAccountName,
+  OwnAccounts,
+} from "@huglead/storage-values";
 export { CampaignGoalSchema, MessageToneSchema };
 
 const StoredOnboardingStepSchema = z.enum(onboardingSteps).nullable();
@@ -24,6 +29,7 @@ export const ProductSchema = z.object({
   name: z.string(),
   website: z.url().nullable(),
   status: ProductStatusSchema,
+  isSetupDelayed: z.boolean(),
   description: z.string().nullable(),
   offer: z.string(),
   idealCustomer: z.string(),
@@ -91,12 +97,14 @@ export const CompanyMatchSchema = z.object({
 
 export type CompanyMatchDto = z.infer<typeof CompanyMatchSchema>;
 
+const CompanyRefusalSchema = z.object({
+  status: z.literal("refused"),
+  reason: z.enum(["limit_reached", "not_allowed", "unavailable"]),
+});
+
 export const CompanySearchSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("found"), companies: z.array(CompanyMatchSchema) }),
-  z.object({
-    status: z.literal("refused"),
-    reason: z.enum(["limit_reached", "not_allowed", "unavailable"]),
-  }),
+  CompanyRefusalSchema,
 ]);
 
 export type CompanySearchDto = z.infer<typeof CompanySearchSchema>;
@@ -107,6 +115,33 @@ export const CompanySearchResponseSchema = z.object({
 });
 
 export type CompanySearchResponse = z.infer<typeof CompanySearchResponseSchema>;
+
+export const CompanyXAccountSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("found"), xHandle: z.string().nullable() }),
+  CompanyRefusalSchema,
+]);
+
+export type CompanyXAccountDto = z.infer<typeof CompanyXAccountSchema>;
+
+export const CompanyXAccountResponseSchema = z.object({
+  success: z.literal(true),
+  data: CompanyXAccountSchema,
+});
+
+export type CompanyXAccountResponse = z.infer<typeof CompanyXAccountResponseSchema>;
+
+export const KeywordsWithoutRoomSchema = z.array(
+  z.object({ keyword: z.string(), sources: z.array(z.enum(["reddit", "x", "linkedin"])) }),
+);
+
+export type KeywordsWithoutRoomDto = z.infer<typeof KeywordsWithoutRoomSchema>;
+
+export const KeywordsWithoutRoomResponseSchema = z.object({
+  success: z.literal(true),
+  data: KeywordsWithoutRoomSchema,
+});
+
+export type KeywordsWithoutRoomResponse = z.infer<typeof KeywordsWithoutRoomResponseSchema>;
 
 export const KeywordSuggestionsSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("found"), product: ProductSchema, added: z.int().nonnegative() }),
@@ -125,6 +160,19 @@ export const KeywordSuggestionsResponseSchema = z.object({
 
 export type KeywordSuggestionsResponse = z.infer<typeof KeywordSuggestionsResponseSchema>;
 
+export const SetupRetrySchema = z.object({
+  status: z.enum(["finished", "limit_reached", "running", "started"]),
+});
+
+export type SetupRetryDto = z.infer<typeof SetupRetrySchema>;
+
+export const SetupRetryResponseSchema = z.object({
+  success: z.literal(true),
+  data: SetupRetrySchema,
+});
+
+export type SetupRetryResponse = z.infer<typeof SetupRetryResponseSchema>;
+
 const DraftRefusalSchema = z.object({
   status: z.literal("refused"),
   reason: z.enum(["limit_reached", "not_allowed", "not_ready", "not_understood", "unavailable"]),
@@ -135,6 +183,7 @@ export const ProfileDraftSchema = z.discriminatedUnion("status", [
     status: z.literal("written"),
     draft: ProductSchema.pick({ keyFeatures: true, socialProof: true }).extend({
       description: z.string(),
+      fromWebsite: z.boolean(),
       industry: z.string(),
     }),
   }),
@@ -191,12 +240,13 @@ function previewOf(product: Product): ProductDto["preview"] {
   return isPlanningPreview(product) ? "planning" : "started";
 }
 
-export function toProductDto(product: Product): ProductDto {
+export function toProductDto(product: Product, isSetupDelayed = false): ProductDto {
   return {
     id: product.id,
     name: product.name,
     website: product.url,
     status: product.status,
+    isSetupDelayed,
     description: product.description,
     offer: product.offer,
     idealCustomer: product.icp,

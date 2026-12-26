@@ -13,36 +13,45 @@ const admin: Viewer = { ...paidOwner, viewerRole: "admin" };
 const member: Viewer = { ...paidOwner, viewerRole: "member" };
 const ended: Pick<Viewer, "accessState"> = { accessState: "restricted" };
 
-function openSections(viewer: Viewer): Array<[string, string[]]> {
+function openSections(viewer: Viewer): Array<[string | null, string[]]> {
   return openSettingsGroups(viewer).map(({ label, sections }) => [
     label,
     sections.map((section) => section.label),
   ]);
 }
 
+const ORGANIZATION = "Organization settings";
 const FINDING_LEADS: [string, string[]] = [
   "Finding leads",
-  ["Company profile", "Goals", "Messages", "Targeting", "Signals and keywords", "Competitors"],
+  [
+    "Company profile",
+    "Social accounts",
+    "Goals",
+    "Messages",
+    "Targeting",
+    "Signals and keywords",
+    "Competitors",
+  ],
 ];
 
 describe("openSettingsGroups", () => {
   it.each<[string, Viewer, string[]]>([
-    ["the owner", paidOwner, ["General", "Members", "Billing"]],
-    ["an admin", admin, ["General", "Members", "Billing"]],
-    ["a member, without billing", member, ["General", "Members"]],
+    ["the owner", paidOwner, [ORGANIZATION, "Members", "Billing"]],
+    ["an admin", admin, [ORGANIZATION, "Members", "Billing"]],
+    ["a member, without billing", member, [ORGANIZATION, "Members"]],
     [
       "the owner after the plan ended",
       { ...paidOwner, ...ended },
-      ["General", "Members", "Billing"],
+      [ORGANIZATION, "Members", "Billing"],
     ],
   ])("lists what opens for %s", (_viewer, viewer, sections) => {
-    expect(openSections(viewer)).toEqual([["Organization", sections], FINDING_LEADS]);
+    expect(openSections(viewer)).toEqual([[null, sections], FINDING_LEADS]);
   });
 
-  it("lists neither members nor the product before the first payment", () => {
+  it("lists nothing but the organization itself before the first payment", () => {
     const unpaidOwner: Viewer = { ...paidOwner, ...ended, onboardingRequired: true };
 
-    expect(openSections(unpaidOwner)).toEqual([["Organization", ["General", "Billing"]]]);
+    expect(openSections(unpaidOwner)).toEqual([[null, [ORGANIZATION]]]);
   });
 
   it.each<[string, Viewer]>([

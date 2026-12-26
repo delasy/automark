@@ -5,9 +5,10 @@ import { Button, cn, Link, Wordmark } from "@huglead/ui";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { LANDING_COPY } from "../../content/marketing-copy";
 import { useScrolledPast } from "../../hooks/useScrolledPast";
-import { analyticsCtaAttributes } from "../../lib/analytics-cta";
+import { analyticsCtaAttributes, type AnalyticsCtaAttributes } from "../../lib/analytics-cta";
 import { SITE_PRIMARY_LINKS } from "../layouts/site-nav.constant";
 import { SiteNavLinkItem } from "../layouts/SiteNavLinkItem";
+import { VisitorSwitch } from "../layouts/VisitorSwitch";
 import { LandingHeaderGlass } from "./LandingHeaderGlass";
 import { LandingHeaderMenu } from "./LandingHeaderMenu";
 
@@ -108,7 +109,12 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
           href={routes.home}
           ref={homeRef}
         >
-          <Wordmark className="h-8 text-fg" />
+          <Wordmark
+            className={cn(
+              travelClassName,
+              "h-8 text-fg transition-[height] group-data-bar/header:h-6",
+            )}
+          />
         </Link>
 
         <ul
@@ -157,11 +163,28 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
                 "group-data-bar/header:translate-none",
               )}
             >
-              <Link className={textLinkClassName} href={routes.login}>
-                {LANDING_COPY.loginLabel}
-              </Link>
+              <VisitorSwitch
+                signedIn={null}
+                signedOut={
+                  <Link className={textLinkClassName} href={routes.login}>
+                    {LANDING_COPY.loginLabel}
+                  </Link>
+                }
+              />
             </span>
-            <LandingHeaderSignup />
+            <VisitorSwitch
+              signedIn={<LandingHeaderButton href={routes.account} label="Account" />}
+              signedOut={
+                <LandingHeaderButton
+                  ctaAttributes={analyticsCtaAttributes({
+                    cta: "sign_up",
+                    location: "landing_header",
+                  })}
+                  href={routes.signup}
+                  label={LANDING_COPY.signupLabel}
+                />
+              }
+            />
           </div>
         </div>
 
@@ -176,7 +199,13 @@ export function LandingHeader({ stars }: Readonly<LandingHeaderProps>) {
   );
 }
 
-function LandingHeaderSignup() {
+interface LandingHeaderButtonProps {
+  ctaAttributes?: AnalyticsCtaAttributes;
+  href: string;
+  label: string;
+}
+
+function LandingHeaderButton({ ctaAttributes, href, label }: Readonly<LandingHeaderButtonProps>) {
   return (
     <span
       className={cn(
@@ -192,10 +221,10 @@ function LandingHeaderSignup() {
     >
       <Button
         className="static isolate group-data-bar/header:focus-visible:outline-none"
-        href={routes.signup}
+        href={href}
         size="marketing-sm"
         variant="marketing-flat"
-        {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_header" })}
+        {...ctaAttributes}
       >
         <span
           aria-hidden="true"
@@ -214,7 +243,7 @@ function LandingHeaderSignup() {
             "group-data-bar/header:scale-[calc(15/14)] max-lg:scale-[calc(15/14)]",
           )}
         >
-          {LANDING_COPY.signupLabel}
+          {label}
         </span>
       </Button>
     </span>

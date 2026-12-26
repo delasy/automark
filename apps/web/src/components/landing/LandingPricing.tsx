@@ -1,19 +1,18 @@
 import { CheckIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
-import { Button, cn, Heading, Link, Text } from "@huglead/ui";
+import { cn, Heading, Link, Text } from "@huglead/ui";
 import {
-  LANDING_COPY,
   LANDING_PRICING,
   LANDING_PRICING_INCLUDED,
   PRICING_REFUND,
   PRICING_TERMS,
 } from "../../content/marketing-copy";
 import { PLAN_PER_INTERVAL, PLAN_PRICE } from "../../content/plan-price";
-import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 import { PRICING_PHOTO } from "./landing-photos";
 import { LandingHeadline } from "./LandingHeadline";
 import { LandingPhoto } from "./LandingPhoto";
 import { LandingReveal } from "./LandingReveal";
+import { LandingSignupButton } from "./LandingSignupButton";
 import { WarmEdge } from "./WarmEdge";
 
 const HEADING_ID = "price-heading";
@@ -57,15 +56,7 @@ function PriceHalf() {
         </span>
       </Text>
 
-      <Button
-        className="mt-6 sm:mt-8 sm:self-start"
-        href={routes.signup}
-        size="marketing"
-        variant="marketing"
-        {...analyticsCtaAttributes({ cta: "sign_up", location: "landing_pricing" })}
-      >
-        {LANDING_COPY.signupLabel}
-      </Button>
+      <LandingSignupButton className="mt-6 sm:mt-8 sm:self-start" location="landing_pricing" />
 
       <Text
         className={cn(

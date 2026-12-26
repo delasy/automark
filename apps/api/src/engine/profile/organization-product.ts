@@ -1,9 +1,18 @@
 import { type Product, repositories } from "@huglead/db";
+import { defaultTrackedEvents } from "@huglead/shared/constants";
+import type { SetupIssue } from "@huglead/shared/dtos";
 import * as z from "zod";
+import { setupIssueOf } from "../preview/setup-failure.js";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
-import { isBuildStalled } from "./build-stalled.js";
 import { profileConstants } from "./constants.js";
-import { competitorKey, liveOf, watchedCompetitor } from "./searches.js";
+import { keywordsWithoutRoom } from "./keyword-room.js";
+import {
+  competitorKey,
+  isBuyerSearch,
+  isChosenKeyword,
+  liveOf,
+  watchedCompetitor,
+} from "./searches.js";
 
 export const productIdSchema = z
   .string()
@@ -17,20 +26,52 @@ export const NO_PRODUCT = {
   next_step: "Ask the founder for the website of their product, then call set_product with it.",
 } as const;
 
-export function askForDescription({ name, url }: Product): string {
+const COULD_NOT_READ =
+  "Huglead could not read the website: it may be offline or block visitors. Say so to the founder.";
+const KNOWS_TOO_LITTLE = "Huglead does not know enough about the product yet.";
+
+export const SETUP_DELAYED_STEP =
+  "Tell the founder that setup is taking longer than it should, that the problem is on Huglead's side and not with their details, and that it goes on by itself. Do not ask for a description. Check again in an hour.";
+
+function askForDescription({ name, url }: Product): string {
   return url === null
     ? `Ask the founder for the website of the product "${name}", then call set_product with it. If there is none, ask what the product does, who it is for and what people use today, then call set_product with only that description.`
     : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
 }
 
-export function profileOf(product: Product) {
+function whyDescribe(issue: SetupIssue | null): string {
+  return issue === "unreadable_website" ? COULD_NOT_READ : KNOWS_TOO_LITTLE;
+}
+
+export function askWithReason(product: Product, issue: SetupIssue | null): string {
+  return `${whyDescribe(issue)} ${askForDescription(product)}`;
+}
+
+export function companyOf(product: Product) {
   return {
     name: product.name,
+    industry: product.industry,
+    description: product.description,
+    key_features: product.keyFeatures,
+    social_proof: product.socialProof,
+    pain_points: product.painPoints,
+    campaign_goal: product.campaignGoal,
+    tone: product.tone,
+  };
+}
+
+export function targetingOf(product: Product) {
+  return {
     offer: product.offer,
     ideal_customer: product.icp,
-    pain_points: product.painPoints,
+    target_titles: product.targetTitles,
+    target_industries: product.targetIndustries,
+    target_locations: product.targetLocations,
+    target_company_types: product.targetCompanyTypes,
+    target_company_sizes: product.targetCompanySizes,
     exclusions: product.exclusions,
-    voice: product.voice,
+    tracked_events: product.trackedEvents ?? defaultTrackedEvents,
+    keywords: product.keywords,
     competitors: product.competitors.map(({ domain, linkedinUrl, name, xHandle }) => ({
       name,
       domain,
@@ -40,10 +81,38 @@ export function profileOf(product: Product) {
   };
 }
 
-async function watchedBy({ competitors, id }: Product) {
-  const live = liveOf(await repositories.productQuery.listByProductId(id));
+export function profileOf(product: Product) {
+  const { competitors, exclusions, ideal_customer, offer } = targetingOf(product);
+  const { name, pain_points } = companyOf(product);
 
   return {
+    name,
+    offer,
+    ideal_customer,
+    pain_points,
+    exclusions,
+    voice: product.voice,
+    competitors,
+  };
+}
+
+export function wholeProfileOf(product: Product) {
+  return { ...companyOf(product), voice: product.voice, ...targetingOf(product) };
+}
+
+export const NOT_WATCHED =
+  "When keywords_without_room is not empty, tell the founder which keywords are not searched for on which source, and that removing another keyword or watched phrase there makes room. A competitor without a linkedin_url is not watched on LinkedIn, and one without an x_handle is not watched on X: ask the founder for its page or account, and never guess it.";
+
+async function watchedBy(product: Product, before: Product) {
+  const { competitors, id } = product;
+  const subscriptions = (await repositories.productQuery.listByProductId(id)).filter(
+    ({ query }) =>
+      !isBuyerSearch(query) || !isChosenKeyword(before, query) || isChosenKeyword(product, query),
+  );
+  const live = liveOf(subscriptions);
+
+  return {
+    keywords_without_room: await keywordsWithoutRoom(product, subscriptions),
     phrases: live.flatMap(({ leadCount, query: { kind, source, spec } }) =>
       spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
     ),
@@ -61,18 +130,15 @@ async function watchedBy({ competitors, id }: Product) {
   };
 }
 
-export async function productAnswer(product: Product): Promise<ToolResult> {
+export async function productAnswer(
+  product: Product,
+  before: Product = product,
+): Promise<ToolResult> {
   const { id: product_id, status, url: website } = product;
+  const issue = await setupIssueOf(product);
 
-  if (isBuildStalled(product)) {
-    return {
-      status: "delayed",
-      product_id,
-      next_step:
-        website === null
-          ? `This is taking too long. ${askForDescription(product)}`
-          : "This is taking too long. Ask the founder for a short description of the product, then call set_product again with the same website and that description.",
-    };
+  if (issue === "delayed") {
+    return { status: issue, product_id, next_step: SETUP_DELAYED_STEP };
   }
 
   switch (status) {
@@ -82,7 +148,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         product_id,
         check_again_in_seconds: profileConstants.checkAgainSeconds,
         next_step:
-          "Tell the founder that reading the website takes a minute or two, then call get_product.",
+          "Tell the founder that writing the profile takes a minute or two, then call get_product.",
       };
     case "needs_description":
       return {
@@ -91,26 +157,25 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         website,
         next_step:
           website === null
-            ? `Huglead does not know enough about the product yet. ${askForDescription(product)}`
-            : "Huglead does not know enough about the product yet. Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.",
+            ? askWithReason(product, issue)
+            : `${whyDescribe(issue)} Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.`,
       };
     case "ready":
       return {
         status,
         product_id,
         website,
-        profile: profileOf(product),
-        watching: await watchedBy(product),
-        next_step:
-          "Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. The first leads come through list_leads.",
+        profile: wholeProfileOf(product),
+        watching: await watchedBy(product, before),
+        next_step: `Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. ${NOT_WATCHED} The first leads come through list_leads.`,
       };
     case "paused":
       return {
         status,
         product_id,
         website,
-        profile: profileOf(product),
-        watching: await watchedBy(product),
+        profile: wholeProfileOf(product),
+        watching: await watchedBy(product, before),
         next_step: "Tell the founder that no new leads arrive while the product is paused.",
       };
   }

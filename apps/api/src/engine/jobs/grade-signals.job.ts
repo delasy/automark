@@ -7,9 +7,10 @@ import {
 } from "@huglead/db";
 import { engineConstants } from "../constants.js";
 import { createLeads } from "../grading/create-leads.js";
-import { findFilterReason } from "../grading/free-filters.js";
+import { type FilterProfile, findFilterReason } from "../grading/free-filters.js";
 import { type GradeExample, gradeSignals, type ModelGrade } from "../grading/grader.js";
 import { companyLookup, nameCompany } from "../grading/name-company.js";
+import { ownPeopleOf } from "../grading/own-people.js";
 import {
   type DecidedLeads,
   decidedLeadsOf,
@@ -37,7 +38,7 @@ interface GradingContext {
   decided: DecidedLeads;
   learned: RejectionLessons;
   now: Date;
-  product: Product;
+  product: Product & FilterProfile;
 }
 
 const { gradeExamplesPerOutcome } = engineConstants;
@@ -57,7 +58,7 @@ async function storeGrades(updates: readonly GradeUpdate[]): Promise<SignalGrade
 }
 
 async function applyFreeFilters(
-  product: Product,
+  product: FilterProfile,
   pending: readonly SignalGradeWithSignal[],
   now: Date,
 ): Promise<FilteredBatch> {
@@ -162,11 +163,13 @@ export async function gradeSignalsJob({
   signalIds,
 }: EngineMessageOf<"signals.grade">): Promise<void> {
   const now = new Date();
-  const product = await repositories.product.findById(productId);
+  const found = await repositories.product.findById(productId);
 
-  if (product === null || product.status === "paused") {
+  if (found === null || found.status === "paused") {
     return;
   }
+
+  const product = { ...found, ownPeople: await ownPeopleOf(found) };
 
   const pending = await repositories.signalGrade.listUngraded(productId, signalIds);
   const { filtered, passed } = await applyFreeFilters(product, pending, now);

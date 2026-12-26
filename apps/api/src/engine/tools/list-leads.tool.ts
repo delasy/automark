@@ -10,13 +10,14 @@ import * as z from "zod";
 import { topGradeOf } from "../lead-facts.js";
 import { type MessagesInUse, messagesInUseOf } from "../lead-messages.js";
 import { leadsFound } from "../leads-found.js";
-import { isBuildStalled, needsDescription } from "../profile/build-stalled.js";
+import { setupIssueOf } from "../preview/setup-failure.js";
 import { profileConstants } from "../profile/constants.js";
 import {
-  askForDescription,
+  askWithReason,
   NO_PRODUCT,
   productIdSchema,
   productOf,
+  SETUP_DELAYED_STEP,
 } from "../profile/organization-product.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
@@ -87,12 +88,18 @@ async function describeSituation({
   status,
   organizationId,
 }: Situation): Promise<ToolResult> {
-  if (!found && needsDescription(product)) {
-    return { status: "no_leads", next_step: askForDescription(product) };
+  const issue = found ? null : await setupIssueOf(product);
+
+  if (issue === "delayed") {
+    return { status: "no_leads", next_step: SETUP_DELAYED_STEP };
+  }
+
+  if (!found && product.status === "needs_description") {
+    return { status: "no_leads", next_step: askWithReason(product, issue) };
   }
 
   const people = leadsFound(counts);
-  const building = product.status === "building" && !isBuildStalled(product);
+  const building = product.status === "building";
   const shortOfLeads =
     status === "ready" && people < profileConstants.leadGoal && product.status === "ready";
   const moreComing = shortOfLeads && searching;
@@ -118,7 +125,7 @@ async function describeSituation({
     return {
       ...LEADS_IN_PREPARATION,
       next_step:
-        "Tell the founder that Huglead is still reading the website, and call list_leads again in a minute.",
+        "Tell the founder that Huglead is still writing the profile, and call list_leads again in a minute.",
     };
   }
 
@@ -143,35 +150,37 @@ async function describeSituation({
   };
 }
 
+export const listLeadsInput = z.object({
+  product_id: productIdSchema,
+  status: z
+    .enum(LeadStatus)
+    .default("ready")
+    .describe(
+      "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for, or is the founder's own.",
+    ),
+  days: z
+    .int()
+    .min(1)
+    .max(90)
+    .optional()
+    .describe(
+      "Only leads whose status changed in the last so many days. For ready leads that is when they became ready, so 1 shows what is new since yesterday.",
+    ),
+  limit: z.int().min(1).max(25).default(10).describe("How many leads to return."),
+  skip: z
+    .int()
+    .min(0)
+    .default(0)
+    .describe("How many leads to pass over, for the pages after the first."),
+});
+
 export const listLeadsTool = defineTool({
+  action: "readLeads",
   name: "list_leads",
   title: "List leads",
   description: `Lists people who showed in public that they may need the founder's product, best score first. Each lead has the link to the post or page behind it, why now, who it is, and a message ready to send. Call it first in a session about leads; one call is enough to show leads. When \`more\` is true, raise \`skip\` for the next page. \`preparing\` counts the leads still being looked up or written. When a lead's \`message\` is null, call get_lead for what to do. ${LEAD_FIELDS_NOTE}`,
-  input: z.object({
-    product_id: productIdSchema,
-    status: z
-      .enum(LeadStatus)
-      .default("ready")
-      .describe(
-        "Leads in this status. ready: not contacted yet, with a message to send. new: still being prepared. hidden: set aside because their company or country clearly does not match who the founder looks for.",
-      ),
-    days: z
-      .int()
-      .min(1)
-      .max(90)
-      .optional()
-      .describe(
-        "Only leads whose status changed in the last so many days. For ready leads that is when they became ready, so 1 shows what is new since yesterday.",
-      ),
-    limit: z.int().min(1).max(25).default(10).describe("How many leads to return."),
-    skip: z
-      .int()
-      .min(0)
-      .default(0)
-      .describe("How many leads to pass over, for the pages after the first."),
-  }),
+  input: listLeadsInput,
   hints: { readOnly: true, destructive: false },
-  requiresPlan: true,
   handler: async ({ organizationId }, { days, limit, product_id: productId, skip, status }) => {
     const [product, leads, templates, counts, searching] = await Promise.all([
       productOf(organizationId, productId),

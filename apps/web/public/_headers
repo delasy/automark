@@ -2,5 +2,9 @@
 # apps/web/wrangler.jsonc sets no assets.run_worker_first: headers() in next.config.ts and
 # src/proxy.ts never reach those paths, so set their headers here.
 
+/setup.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=300
+
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable

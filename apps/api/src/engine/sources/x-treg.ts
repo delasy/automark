@@ -28,6 +28,7 @@ const PostSchema = z
     bio: post.authorBio,
     text: post.text,
     parentId: post.inReplyToId,
+    parentHandle: null,
     postedAt: post.createdUtc,
   }));
 

@@ -6,6 +6,16 @@ import { env } from "../../src/env.js";
 import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
 import { resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
+import {
+  answerPeople,
+  comment,
+  commentUrl,
+  daysAgo,
+  person,
+  postUrl,
+  reaction,
+  tregPage,
+} from "../helpers/linkedin-answers.js";
 
 const { mockReportError } = vi.hoisted(() => ({ mockReportError: vi.fn() }));
 
@@ -19,20 +29,6 @@ const NOW = new Date("2026-12-24T12:00:00.000Z");
 const PAGE_URL = "https://www.linkedin.com/company/orbit-example";
 const CONTENT = "Orbit now plans your week.";
 
-type PeopleList = "comments" | "reactions";
-
-function daysAgo(days: number): number {
-  return NOW.getTime() - days * time.ONE_DAY;
-}
-
-function postUrl(id: string): string {
-  return `https://www.linkedin.com/posts/orbit-example_week-activity-${id}-AbCd`;
-}
-
-function commentUrl(id: string): string {
-  return `https://www.linkedin.com/feed/update/urn:li:activity:71?commentUrn=${id}`;
-}
-
 function post(id: string, publishedAt: number, data: object = {}) {
   return {
     id,
@@ -43,38 +39,6 @@ function post(id: string, publishedAt: number, data: object = {}) {
     engagement: { likes: 12, comments: 3 },
     ...data,
   };
-}
-
-function person(name: string, data: object = {}) {
-  return {
-    id: `ACoAAExample${name}`,
-    name: `${name} Example`,
-    linkedinUrl: `https://www.linkedin.com/in/${name}-example`,
-    position: "Operations lead at Example Works",
-    ...data,
-  };
-}
-
-function comment(id: string, actor: object, data: object = {}) {
-  return {
-    id,
-    linkedinUrl: commentUrl(id),
-    commentary: "We just moved away from this.",
-    createdAtTimestamp: daysAgo(2),
-    actor: { type: "profile", author: false, ...actor },
-    ...data,
-  };
-}
-
-function reaction(actor: object) {
-  return { id: "urn:li:fsd_reaction:example", reactionType: "LIKE", actor };
-}
-
-function tregPage(elements: object[]): Response {
-  return Response.json(
-    { elements, status: httpStatus.OK },
-    { headers: { "X-Treg-Cost-Micro": "4000" } },
-  );
 }
 
 function replayedPage(elements: object[]): Response {
@@ -98,18 +62,6 @@ function answerPosts(answer: () => Response, company = PAGE_URL): Request[] {
   const params = new URLSearchParams({ company, page: "1" });
   return answerFetch(
     `https://treg.to/call/harvestapi.linkedin.company.posts?${params.toString()}`,
-    answer,
-  );
-}
-
-function answerPeople(list: PeopleList, id: string, answer: () => Response): Request[] {
-  const params = new URLSearchParams({
-    post: postUrl(id),
-    ...(list === "comments" && { sortBy: "date" }),
-    page: "1",
-  });
-  return answerFetch(
-    `https://treg.to/call/harvestapi.linkedin.post.${list}?${params.toString()}`,
     answer,
   );
 }
@@ -206,7 +158,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
           authorName: "Sam Example",
           authorProfileUrl: "https://linkedin.com/in/ACoAAExampleSam",
           authorMemberUrl: "https://linkedin.com/in/ACoAAExampleSam",
-          text: `Reacted (LIKE) to ${quote}`,
+          text: `Reacted to ${quote}`,
           parentUrl: postUrl("71"),
           postedAt: new Date(daysAgo(3)),
         },
@@ -231,15 +183,15 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
 
   it("reads each post once, when it is two days old", async () => {
     const query = await subscribeCompetitor();
-    answerPosts(() =>
-      tregPage([
-        post("75", daysAgo(2) + 1, { repostedBy: null }),
-        post("74", daysAgo(4), { repostedBy: { name: "Orbit" } }),
-        post("73", daysAgo(2), { content: null, engagement: { likes: 1, comments: 0 } }),
-        post("72", daysAgo(7), { engagement: { likes: 0 } }),
-        post("71", daysAgo(7) - 1),
-      ]),
-    );
+    const twoDaysAgo = daysAgo(2);
+    const posts = [
+      post("75", twoDaysAgo + 1, { repostedBy: null }),
+      post("74", daysAgo(4), { repostedBy: { name: "Orbit" } }),
+      post("73", twoDaysAgo, { content: null, engagement: { likes: 1, comments: 0 } }),
+      post("72", daysAgo(7), { engagement: { likes: 0 } }),
+      post("71", daysAgo(7) - 1),
+    ];
+    answerPosts(() => tregPage(posts));
     const [, reactions73 = []] = answerPost("73");
     const [comments72 = []] = answerPost("72");
 
@@ -247,7 +199,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
     await expect(storedIds()).resolves.toEqual(["comment:c72", "reaction:73:ACoAAExampleSam"]);
     await expect(prisma.providerUsage.count()).resolves.toBe(3);
     await expect(storedQuery(query)).resolves.toMatchObject({
-      cursor: new Date(daysAgo(2)).toISOString(),
+      cursor: new Date(twoDaysAgo).toISOString(),
     });
 
     vi.setSystemTime(NOW.getTime() + 1);
@@ -259,7 +211,7 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(later.map((requests) => requests.length)).toEqual([1, 1]);
     await expect(storedQuery(query)).resolves.toMatchObject({
-      cursor: new Date(daysAgo(2) + 1).toISOString(),
+      cursor: new Date(twoDaysAgo + 1).toISOString(),
       runCount: 3,
     });
   });

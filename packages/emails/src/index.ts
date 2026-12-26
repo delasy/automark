@@ -21,9 +21,11 @@ const TOKENS = {
   approveUrl: "{{approveUrl}}",
   cdnUrl: "{{cdnUrl}}",
   inviterName: "{{inviterName}}",
+  leadsUrl: "{{leadsUrl}}",
   loginUrl: "{{loginUrl}}",
   moreCount: "{{moreCount}}",
   newEmail: "{{newEmail}}",
+  newLeads: "{{newLeads}}",
   resetUrl: "{{resetUrl}}",
   role: "{{role}}",
   supportEmail: "{{supportEmail}}",
@@ -271,6 +273,8 @@ export interface RenderNewLeadsParams {
   cdnUrl: string;
   count: number;
   leads: readonly NewLead[];
+  leadsUrl: string;
+  organizationName: string;
   unsubscribeUrl: string;
 }
 
@@ -310,23 +314,28 @@ function leadReplacements(
 export function renderNewLeadsEmail(params: RenderNewLeadsParams): RenderedEmail {
   const leads = params.leads.slice(0, LEAD_SLOTS);
   const moreCount = params.count - leads.length;
+  const newLeads = params.count === 1 ? "1 new lead" : `${String(params.count)} new leads`;
   const blocks = new Set([...leads.flatMap(leadBlocks), ...(moreCount > 0 ? ["more"] : [])]);
   const replacements: readonly Replacement[] = [
     [TOKENS.appUrl, params.appUrl],
     [TOKENS.cdnUrl, params.cdnUrl],
+    [TOKENS.leadsUrl, params.leadsUrl],
     [TOKENS.moreCount, String(moreCount)],
+    [TOKENS.newLeads, newLeads],
     [TOKENS.unsubscribeUrl, params.unsubscribeUrl],
   ];
   const showInHtml = (value: string): string => escapeHtml(onOneLine(value));
 
   return {
-    subject: params.count === 1 ? "1 new lead" : `${String(params.count)} new leads`,
+    subject: `${newLeads} for ${onOneLine(params.organizationName)}`,
     html: replaceTokens(keepBlocks(newLeadsHtml, blocks), [
       ...replacements,
+      [TOKENS.organizationName, showInHtml(params.organizationName)],
       ...leads.flatMap((lead, index) => leadReplacements(lead, index, showInHtml)),
     ]),
     text: replaceTokens(keepBlocks(newLeadsText, blocks).replace(EXTRA_BLANK_LINES, "\n\n"), [
       ...replacements,
+      [TOKENS.organizationName, onOneLine(params.organizationName)],
       ...leads.flatMap((lead, index) => leadReplacements(lead, index, onOneLine)),
     ]),
   };

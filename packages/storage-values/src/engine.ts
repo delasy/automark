@@ -9,6 +9,7 @@ export const SignalKindSchema = z.enum([
   "complaining",
   "describing",
   "engaging",
+  "engaging_own",
   "hiring",
   "funding",
   "launch",
@@ -115,6 +116,26 @@ export const SignalQuerySpecSchema = z.discriminatedUnion("type", [
     search: z.string().min(1),
     location: z.string().min(1).nullable(),
   }),
+  z.object({
+    type: z.literal("own_posts"),
+    productId: z.string().min(1),
+    linkedinUrl: z.url(),
+  }),
+  z.object({
+    type: z.literal("own_mentions"),
+    productId: z.string().min(1),
+    xHandle: XHandleSchema,
+  }),
+  z.object({
+    type: z.literal("own_followers"),
+    productId: z.string().min(1),
+    xHandle: XHandleSchema,
+  }),
+  z.object({
+    type: z.literal("own_page_followers"),
+    productId: z.string().min(1),
+    linkedinUrl: z.url(),
+  }),
 ]);
 export type SignalQuerySpec = z.infer<typeof SignalQuerySpecSchema>;
 
@@ -137,11 +158,20 @@ export const MessageModeSchema = z.enum(["ai", "template"]);
 export type MessageMode = z.infer<typeof MessageModeSchema>;
 export const MessageMode = MessageModeSchema.enum;
 
-export const OwnAccountsSchema = z.object({
+const accountShape = {
   companyLinkedinUrl: z.url().nullable().default(null),
   companyXHandle: XHandleSchema.nullable().default(null),
   personalLinkedinUrl: z.url().nullable().default(null),
   personalXHandle: XHandleSchema.nullable().default(null),
+};
+
+const OwnAccountNameSchema = z.object(accountShape).keyof();
+export type OwnAccountName = z.infer<typeof OwnAccountNameSchema>;
+export const ownAccountNames = OwnAccountNameSchema.options;
+
+export const OwnAccountsSchema = z.object({
+  ...accountShape,
+  confirmed: z.array(OwnAccountNameSchema).default([]),
 });
 export type OwnAccounts = z.infer<typeof OwnAccountsSchema>;
 

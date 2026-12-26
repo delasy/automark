@@ -121,6 +121,7 @@ jobs:
       WORKER_VAR_CORS_ORIGIN: ${{ vars.WORKER_VAR_CORS_ORIGIN }}
       WORKER_VAR_E2E: ${{ vars.WORKER_VAR_E2E }}
       WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID }}
+      WORKER_VAR_MCP_BASE_URL: ${{ vars.WORKER_VAR_MCP_BASE_URL }}
       WORKER_VAR_NODE_ENV: ${{ vars.WORKER_VAR_NODE_ENV }}
       WORKER_VAR_PADDLE_ENVIRONMENT: ${{ vars.WORKER_VAR_PADDLE_ENVIRONMENT }}
       WORKER_VAR_PADDLE_ORGANIZATION_PLAN_PRODUCT_ID: ${{ vars.WORKER_VAR_PADDLE_TEAM_PLAN_PRODUCT_ID }}
@@ -239,6 +240,7 @@ jobs:
             --var CORS_ORIGIN:${{ env.WORKER_VAR_CORS_ORIGIN }}
             --var E2E:${{ env.WORKER_VAR_E2E }}
             --var GOOGLE_OAUTH_CLIENT_ID:${{ env.WORKER_VAR_GOOGLE_OAUTH_CLIENT_ID }}
+            --var MCP_BASE_URL:${{ env.WORKER_VAR_MCP_BASE_URL }}
             --var NODE_ENV:${{ env.WORKER_VAR_NODE_ENV }}
             --var PADDLE_ENVIRONMENT:${{ env.WORKER_VAR_PADDLE_ENVIRONMENT }}
             --var PADDLE_ORGANIZATION_PLAN_PRODUCT_ID:${{ env.WORKER_VAR_PADDLE_ORGANIZATION_PLAN_PRODUCT_ID }}
@@ -269,7 +271,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          for url in "$API_URL/api/ready" "$API_URL/api/auth/get-session" "$APP_URL/api/ready"; do
+          for url in "$API_URL/api/ready" "$API_URL/api/auth/get-session" "$APP_URL/api/ready" "$WORKER_VAR_MCP_BASE_URL/.well-known/oauth-protected-resource/mcp"; do
             echo "GET $url"
             curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "$url" > /dev/null
           done

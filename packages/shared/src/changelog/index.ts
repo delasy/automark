@@ -2,9 +2,11 @@ import { initialReleaseEntry } from "./2026-12-22-initial-release.js";
 import { restyleAndLogoEntry } from "./2026-12-23-restyle-and-logo.js";
 import { fixFirstLeadYieldEntry } from "./2026-12-24-fix-first-lead-yield.js";
 import { launchCheckEntry } from "./2026-12-24-launch-check.js";
+import { landingFeedbackEntry } from "./2026-12-25-landing-feedback.js";
 import { landingFirstLightEntry } from "./2026-12-25-landing-first-light.js";
 import { leadsPageEntry } from "./2026-12-25-leads-page.js";
 import { messageStyleEntry } from "./2026-12-25-message-style.js";
+import { moveMcpSubdomainEntry } from "./2026-12-25-move-mcp-subdomain.js";
 import { onboardingLeadPreviewEntry } from "./2026-12-25-onboarding-lead-preview.js";
 
 export interface ChangelogItem {
@@ -17,6 +19,7 @@ export interface ChangelogItem {
 }
 
 export interface ChangelogCard {
+  date: string;
   id: string;
   title: string;
   description: string;
@@ -39,8 +42,10 @@ export const changelogItems: ChangelogItem[] = [
   onboardingLeadPreviewEntry,
   landingFirstLightEntry,
   messageStyleEntry,
+  moveMcpSubdomainEntry,
+  landingFeedbackEntry,
 ].sort(compareChangelogItemsDesc);
 
 export const changelogCards: ChangelogCard[] = changelogItems
   .slice(0, MAX_CHANGELOG_CARDS)
-  .map(({ description, id, title }) => ({ id, title, description }));
+  .map(({ date, description, id, title }) => ({ date, id, title, description }));

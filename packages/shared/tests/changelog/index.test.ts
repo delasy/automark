@@ -127,11 +127,11 @@ describe("changelogItems", () => {
 });
 
 describe("changelogCards", () => {
-  it("mirrors the newest entries as slim id/title/description cards", () => {
+  it("mirrors the newest entries as slim cards with their date", () => {
     expect(changelogCards).toEqual(
       changelogItems
         .slice(0, changelogCards.length)
-        .map(({ description, id, title }) => ({ id, title, description })),
+        .map(({ date, description, id, title }) => ({ date, id, title, description })),
     );
   });
 
@@ -144,7 +144,6 @@ describe("changelogCards", () => {
     for (const card of changelogCards) {
       expect(card).not.toHaveProperty("body");
       expect(card).not.toHaveProperty("version");
-      expect(card).not.toHaveProperty("date");
     }
   });
 });

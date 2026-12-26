@@ -11,7 +11,7 @@ const WWW_PREFIX = /\bwww\./gi;
 
 const DOMAIN_ENDING = /(?<=[\p{L}\p{N}])(?:\.\p{L}{2,})+/gu;
 
-export const STARTED_ORGANIZATION_NAME = "New organization";
+export const STARTED_ORGANIZATION_NAME = "Untitled";
 
 const TRAILING_HALF_CHARACTER = /[\uD800-\uDBFF]$/u;
 

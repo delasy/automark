@@ -62,6 +62,7 @@ export function toolInputs({ leadId, phrase, product, spellings }: ToolWorkspace
     set_product: { website: spellings[0], description: "Reminds late payers." },
     get_product: { product_id: id },
     update_product: { product_id: id, voice: "Calm" },
+    confirm_setup: { confirmation: "of-an-earlier-answer" },
     list_leads: { product_id: id },
     get_lead: { lead_id: leadId },
     get_templates: { product_id: id },
@@ -72,3 +73,5 @@ export function toolInputs({ leadId, phrase, product, spellings }: ToolWorkspace
     get_playbook: { topic: "reply" },
   } satisfies Record<string, Record<string, unknown>>;
 }
+
+export type ToolName = keyof ReturnType<typeof toolInputs>;

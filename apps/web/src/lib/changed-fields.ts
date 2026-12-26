@@ -10,7 +10,7 @@ function isSameValue(left: FieldValue, right: FieldValue): boolean {
   return writtenText(left) === writtenText(right);
 }
 
-function pickFields<Values extends Record<keyof Values, FieldValue>>(
+export function pickFields<Values extends object>(
   values: Values,
   isPicked: (name: Extract<keyof Values, string>) => boolean,
 ): Partial<Values> {

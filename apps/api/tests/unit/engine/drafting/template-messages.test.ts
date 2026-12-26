@@ -45,6 +45,7 @@ function leadWith({ person = null, personKey = PROFILE, signal = {} }: LeadParts
             authorName: "Robin Vale",
             companyDomain: null,
             companyName: null,
+            externalId: "post:1",
             kind: "asking",
             parentUrl: null,
             source: "linkedin",

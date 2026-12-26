@@ -25,13 +25,21 @@ import type {
 import { HTTPException } from "hono/http-exception";
 import { type OwnTemplate, ownTemplateOf } from "../engine/drafting/own-template.js";
 import { companiesOf, knownCompanyOf } from "../engine/enrichment/company.js";
-import { profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
+import {
+  lacksContact,
+  leadCompanyOf,
+  leadTitleOf,
+  profileUrlOf,
+  topGradeOf,
+  whyNowOf,
+} from "../engine/lead-facts.js";
 import { type MessagesInUse, messagesInUse } from "../engine/lead-messages.js";
 import { leadsFound } from "../engine/leads-found.js";
 import { recordOutcome, rejectLead, undoOutcome } from "../engine/outcomes.js";
-import { needsDescription } from "../engine/profile/build-stalled.js";
+import { setupIssueOf } from "../engine/preview/setup-failure.js";
 import { areFirstSearchesRunning } from "../engine/profile/searches.js";
-import { cleanUntrustedField, cleanUntrustedText } from "../engine/untrusted-text.js";
+import { shownSignalText } from "../engine/sources/engagement.js";
+import { cleanUntrustedField } from "../engine/untrusted-text.js";
 import { parseWebUrl } from "../engine/web-url.js";
 
 const PAGE_SIZE = 25;
@@ -54,7 +62,7 @@ function activityOf(product: Product | null, searching: boolean): LeadActivity {
     return "not_described";
   }
 
-  if (needsDescription(product)) {
+  if (product.status === "needs_description") {
     return "needs_description";
   }
 
@@ -74,17 +82,15 @@ function toLeadHead(
   grades: readonly SignalGradeWithSignal[],
   company: Company | undefined,
 ): LeadHeadDto {
-  const { person, topSignal } = lead;
-  const known = knownCompanyOf(lead);
-
   return {
     id: lead.id,
     status: lead.status,
     score: lead.topScore,
     foundAt: lead.createdAt.toISOString(),
-    name: cleanUntrustedField(person?.name ?? topSignal?.authorName ?? topSignal?.authorHandle),
-    role: cleanUntrustedField(person?.role ?? topSignal?.authorHeadline),
-    company: cleanUntrustedField(known.name ?? company?.name ?? known.domain),
+    name: leadTitleOf(lead, company),
+    role: cleanUntrustedField(lead.person?.role ?? lead.topSignal?.authorHeadline),
+    company: leadCompanyOf(lead, company),
+    lacksContact: lacksContact(lead),
     whyNow: whyNowOf(lead, grades),
     rejectionCode: lead.rejectionCode,
   };
@@ -118,16 +124,15 @@ function webHref(url: string | null): string | null {
   return parseWebUrl(url ?? "")?.href ?? null;
 }
 
-function toLeadSignal(
-  { id, kind, postedAt, source, text, url }: Signal,
-  grade?: SignalGradeWithSignal,
-): LeadSignalDto {
+function toLeadSignal(signal: Signal, grade?: SignalGradeWithSignal): LeadSignalDto {
+  const { id, kind, postedAt, source, url } = signal;
+
   return {
     id,
     kind: grade?.kind ?? kind,
     source,
     postedAt: postedAt.toISOString(),
-    text: cleanUntrustedText(text, SIGNAL_TEXT_MAX_LENGTH) || null,
+    text: shownSignalText(signal, SIGNAL_TEXT_MAX_LENGTH) || null,
     url: webHref(url),
     whyNow: grade?.whyNow ?? null,
   };
@@ -281,15 +286,17 @@ export class LeadService {
       skip: (shownPage - 1) * PAGE_SIZE,
       statuses: status === null ? foundLeadStatuses : [status],
     });
-    const [grades, companies, template] = await Promise.all([
+    const [grades, companies, template, setupIssue] = await Promise.all([
       repositories.signalGrade.listByLeadIds(leads.map(({ id }) => id)),
       companiesOf(leads),
       ownTemplateOf(product),
+      product === null ? null : setupIssueOf(product),
     ]);
     const gradesOf = Map.groupBy(grades, ({ leadId }) => leadId);
 
     return {
       activity: activityOf(product, searching),
+      setupIssue,
       counts,
       leads: leads.map((lead) =>
         toLeadSummary(lead, gradesOf.get(lead.id) ?? [], companies.get(lead.id), template),

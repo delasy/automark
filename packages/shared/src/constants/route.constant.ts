@@ -37,12 +37,15 @@ export const routes = {
   onboardingNewOrganization: "/onboarding?new=true",
   onboardingOrganization: (organizationId: string) =>
     `/onboarding?organization=${encodeURIComponent(organizationId)}`,
+  onboardingPayment: (organizationId: string) =>
+    `/onboarding?organization=${encodeURIComponent(organizationId)}&step=payment`,
   pricing: "/pricing",
   privacy: "/privacy",
   refunds: "/refunds",
   resetPassword: "/reset-password",
   signup: "/signup",
   sitemapXml: "/sitemap.xml",
+  organizationAccounts: (organizationSlug: string) => `/${organizationSlug}/settings/accounts`,
   organizationBilling: (organizationSlug: string) => `/${organizationSlug}/settings/billing`,
   organizationCompetitors: (organizationSlug: string) =>
     `/${organizationSlug}/settings/competitors`,
