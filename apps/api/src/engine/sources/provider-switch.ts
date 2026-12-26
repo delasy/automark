@@ -3,14 +3,15 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { env } from "../../env.js";
 import { claimOnce } from "../../lib/claims.js";
 import { reportMessage } from "../../lib/error-reporting.js";
-import { isBalanceRefusal, reportEmptyBalance } from "../balance-refusal.js";
+import { BALANCE_RETRY_MS, isBalanceRefusal, reportEmptyBalance } from "../balance-refusal.js";
 import { canonicalProfileUrl, profileHash, removePerson } from "../person.js";
+import { currentUnpaidRun } from "../preview/unpaid-run.js";
 import { VendorError } from "../vendor-error.js";
 import type { VendorSecret } from "./registry.js";
 
 const FAILURES_BEFORE_SUSPENSION = 3;
 const SUSPENSION_MS = time.ONE_HOUR;
-const EMPTY_BALANCE_SUSPENSION_MS = 6 * time.ONE_HOUR;
+const PREVIEW_KEEPS_BACKUP_MS = 6 * time.ONE_HOUR;
 const LINKEDIN_PERSON_PREFIX = "https://linkedin.com/in/";
 
 const OUTAGE_STATUSES: ReadonlySet<number> = new Set([
@@ -49,8 +50,13 @@ function isOptOut(err: unknown): boolean {
 }
 
 async function isSuspended(provider: UsageProvider): Promise<boolean> {
-  const until = (await repositories.providerHealth.find(provider))?.suspendedUntil ?? null;
-  return until !== null && until > new Date();
+  const { failureCount = 0, suspendedUntil = null } =
+    (await repositories.providerHealth.find(provider)) ?? {};
+  const waitsForPaidSearch =
+    currentUnpaidRun() !== undefined && failureCount < FAILURES_BEFORE_SUSPENSION;
+  const keepsBackupMs = waitsForPaidSearch ? PREVIEW_KEEPS_BACKUP_MS : 0;
+
+  return suspendedUntil !== null && suspendedUntil.getTime() + keepsBackupMs > Date.now();
 }
 
 async function reportBackupOff({ backupSecret, source }: SourceProviders): Promise<void> {
@@ -81,7 +87,7 @@ async function suspendAfter(error: VendorError, providers: SourceProviders): Pro
   }
 
   const now = new Date();
-  const suspensionMs = isBalanceEmpty ? EMPTY_BALANCE_SUSPENSION_MS : SUSPENSION_MS;
+  const suspensionMs = isBalanceEmpty ? BALANCE_RETRY_MS : SUSPENSION_MS;
   const until = new Date(now.getTime() + suspensionMs);
   const isFirst = await repositories.providerHealth.suspend({ now, provider: primary, until });
 

@@ -89,7 +89,15 @@ interface UnsentLeadsInput {
 interface WithoutMessageInput {
   limit: number;
   now: Date;
+  refusedBefore: Date;
   untouchedSince: Date;
+}
+
+interface TakenLeads {
+  isDue: Prisma.Sql;
+  limit: number;
+  now: Date;
+  order: Prisma.Sql;
 }
 
 export type LeadWithoutMessage = z.infer<typeof WithoutMessageRowSchema>;
@@ -547,8 +555,34 @@ export class LeadRepository {
   }
 
   public async takeWithoutMessage(
-    { limit, now, untouchedSince }: WithoutMessageInput,
+    { limit, now, refusedBefore, untouchedSince }: WithoutMessageInput,
     tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithoutMessage[]> {
+    const isDue = Prisma.sql`(
+      l."updatedAt" <= ${refusedBefore} OR (
+        l."updatedAt" <= ${untouchedSince}
+        AND unixepoch(${now}) - unixepoch(l."updatedAt")
+          >= unixepoch(l."updatedAt") - unixepoch(l."statusChangedAt")
+      )
+    )`;
+
+    return this.takeUnwritten({ isDue, limit, now, order: Prisma.sql`l."topScore" DESC` }, tx);
+  }
+
+  public async takeLongestWithoutTry(
+    { now, untouchedSince }: Pick<WithoutMessageInput, "now" | "untouchedSince">,
+    tx: LeadRepositoryParams = this.prisma,
+  ): Promise<LeadWithoutMessage | null> {
+    const isDue = Prisma.sql`l."updatedAt" <= ${untouchedSince}`;
+    const order = Prisma.sql`l."updatedAt"`;
+    const [lead = null] = await this.takeUnwritten({ isDue, limit: 1, now, order }, tx);
+
+    return lead;
+  }
+
+  private async takeUnwritten(
+    { isDue, limit, now, order }: TakenLeads,
+    tx: LeadRepositoryParams,
   ): Promise<LeadWithoutMessage[]> {
     const taken = await tx.$queryRaw(Prisma.sql`
       UPDATE "lead"
@@ -559,10 +593,8 @@ export class LeadRepository {
         JOIN "organization" o ON o."id" = l."organizationId" AND o."deletedAt" IS NULL
         WHERE l."status" IN ('new', 'ready') AND l."messages" = '{}' AND ${paysSql}
           AND NOT (l."status" = 'ready' AND ${usesOwnTemplateSql})
-          AND l."updatedAt" <= ${untouchedSince}
-          AND unixepoch(${now}) - unixepoch(l."updatedAt")
-            >= unixepoch(l."updatedAt") - unixepoch(l."statusChangedAt")
-        ORDER BY l."topScore" DESC, l."id"
+          AND ${isDue}
+        ORDER BY ${order}, l."id"
         LIMIT ${limit}
       )
       RETURNING "id", "createdAt"

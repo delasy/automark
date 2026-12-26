@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftedFields } from "../../src/lib/profile-draft";
+import { draftedFields, profileDraftNote } from "../../src/lib/profile-draft";
 
 const HELD = {
   description: "We do invoices",
@@ -32,6 +32,38 @@ describe("draftedFields", () => {
       ...draft,
       keyFeatures: HELD.keyFeatures,
       socialProof: HELD.socialProof,
+    });
+  });
+});
+
+describe("profileDraftNote", () => {
+  const state = { host: "acme.example", isUnread: false, isWriting: false, refusal: null };
+  const OFFER = "Huglead can read acme.example";
+  const UNREAD = "We couldn't read acme.example";
+
+  it.each([
+    { isProblem: false, starts: OFFER, when: {} },
+    { isProblem: false, starts: "Reading acme.example", when: { isUnread: true, isWriting: true } },
+    { isProblem: true, starts: UNREAD, when: { isUnread: true } },
+    {
+      isProblem: true,
+      starts: UNREAD,
+      when: { isUnread: true, refusal: "not_understood" as const },
+    },
+    {
+      isProblem: true,
+      starts: "You've reached today's limit",
+      when: { isUnread: true, refusal: "limit_reached" as const },
+    },
+    {
+      isProblem: true,
+      starts: "Your website doesn't say clearly",
+      when: { refusal: "not_understood" as const },
+    },
+  ])("says $starts for $when", ({ isProblem, starts, when }) => {
+    expect(profileDraftNote({ ...state, ...when })).toEqual({
+      isProblem,
+      text: expect.stringMatching(`^${starts}`),
     });
   });
 });

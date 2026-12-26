@@ -8,7 +8,7 @@ import {
   type ProductDto,
 } from "@huglead/shared/dtos";
 import { UpdateProductBodySchema, type UpdateProductBody } from "@huglead/shared/validators";
-import { isSetupDelayed } from "../engine/preview/setup-failure.js";
+import { setupIssueOf } from "../engine/preview/setup-failure.js";
 import { requireUser } from "../lib/context.js";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
@@ -65,7 +65,7 @@ export async function updateOrganizationProduct(
 
   const product = await productService.updateOfOrganization(organizationId, body);
 
-  return toProductDto(product, await isSetupDelayed(product));
+  return toProductDto(product, await setupIssueOf(product));
 }
 
 export const organizationProductUpdateHandler: RouteHandler<

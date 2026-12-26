@@ -3,6 +3,7 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enqueue } from "../../src/engine/enqueue.js";
 import { profileHash, removePerson } from "../../src/engine/person.js";
+import { inUnpaidRun } from "../../src/engine/preview/unpaid-run.js";
 import { type SourceProviders, switchProviders } from "../../src/engine/sources/provider-switch.js";
 import type { SubscribeInput } from "../../src/engine/subscriptions.js";
 import { VendorError } from "../../src/engine/vendor-error.js";
@@ -245,6 +246,20 @@ describe("polling X on D1 (integration)", () => {
 });
 
 describe("switching X to its backup on D1 (integration)", () => {
+  const providers: SourceProviders = {
+    source: "x",
+    primary: "socialdata",
+    backupSecret: "TREG_TOKEN",
+  };
+  const ask = async () =>
+    switchProviders(providers, {
+      primary: async () => "primary",
+      backup: async () => "backup",
+      empty: "",
+    });
+  const askInPreview = async () =>
+    inUnpaidRun({ kind: "preview", productId: "p_1", since: NOW }, ask);
+
   it("serves the third failure in a row, and the next hour, from the backup", async () => {
     const query = await subscribeX();
     const { nextRunAt } = await storedQuery(query);
@@ -373,7 +388,7 @@ describe("switching X to its backup on D1 (integration)", () => {
       httpStatus.PAYMENT_REQUIRED,
       "alternative to orbit since_id:999",
     );
-    vi.setSystemTime(NOW.getTime() + 6 * time.ONE_HOUR - 1);
+    vi.setSystemTime(NOW.getTime() + time.FIFTEEN_MINUTES - 1);
     await expect(poll(query)).resolves.toBe("acknowledged");
     expect(stillEmpty).toEqual([]);
 
@@ -389,10 +404,36 @@ describe("switching X to its backup on D1 (integration)", () => {
       },
     );
 
-    vi.setSystemTime(NOW.getTime() + 6 * time.ONE_HOUR);
+    vi.setSystemTime(NOW.getTime() + time.FIFTEEN_MINUTES);
     answerSocialData("alternative to orbit since_id:999", [tweet("1000")]);
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual(["1000", "999"]);
+  });
+
+  it("leaves it to a paid search, for six hours, to find out that an empty balance is back", async () => {
+    const until = new Date(NOW.getTime() + time.FIFTEEN_MINUTES);
+    const suspend = async () =>
+      repositories.providerHealth.suspend({ now: new Date(), provider: "socialdata", until });
+
+    await suspend();
+    vi.setSystemTime(until);
+    await expect(askInPreview()).resolves.toBe("backup");
+    await expect(ask()).resolves.toBe("primary");
+    await expect(askInPreview()).resolves.toBe("primary");
+
+    await suspend();
+    vi.setSystemTime(until.getTime() + 6 * time.ONE_HOUR);
+    await expect(askInPreview()).resolves.toBe("primary");
+  });
+
+  it("ends an outage's hour for a preview as for a paid search", async () => {
+    const query = await subscribeX();
+    failSocialData(httpStatus.BAD_GATEWAY);
+    answerTreg([]);
+    await pollTimes(3, query);
+
+    vi.setSystemTime(NOW.getTime() + time.ONE_HOUR);
+    await expect(askInPreview()).resolves.toBe("primary");
   });
 
   it("keeps failing on the primary without the backup's key, reported once a day", async () => {
@@ -491,6 +532,9 @@ describe("a provider that refuses for an opt-out, on D1 (integration)", () => {
     await expect(
       switchProviders(linkedin, { ...call, primary: vi.fn().mockRejectedValue(failure) }),
     ).rejects.toBe(failure);
-    await expect(repositories.providerHealth.find("treg")).resolves.toBeNull();
+    await expect(repositories.providerHealth.find("treg")).resolves.toMatchObject({
+      failureCount: 0,
+      suspendedUntil: null,
+    });
   });
 });

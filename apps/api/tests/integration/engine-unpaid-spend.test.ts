@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import * as z from "zod";
 import { engineConstants } from "../../src/engine/constants.js";
 import { consumeEngineBatch } from "../../src/engine/consumer.js";
+import { gradeSignals } from "../../src/engine/grading/grader.js";
 import type { EngineMessage } from "../../src/engine/messages.js";
 import { previewConstants } from "../../src/engine/preview/constants.js";
 import {
@@ -20,11 +21,12 @@ import { completeStructured } from "../../src/engine/vendors/openrouter.js";
 import { searchTweets } from "../../src/engine/vendors/socialdata.js";
 import { tregClient } from "../../src/engine/vendors/treg.js";
 import { batchOf, delivery, outcomes } from "../helpers/engine-batch.js";
-import { resetEngine } from "../helpers/engine-source.js";
+import { newSignal, resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import { costRows, previewTimes, seedUnpaid } from "../helpers/preview.js";
 import { redditPost } from "../helpers/reddit-answers.js";
 import { signalQuery } from "../helpers/signal-query.js";
+import { NO_TARGETS } from "../helpers/targets.js";
 
 const { mockReportError, mockReportMessage } = vi.hoisted(() => {
   process.env.CONTEXT_DEV_API_KEY = "context-test-key";
@@ -267,6 +269,32 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
 
     const sent = await Promise.all(requests.map(async (request) => request.json()));
     expect(sent).toMatchObject([{ max_tokens: profileConstants.planMaxTokens }]);
+  });
+
+  it("gives grading room for its longest answer, since it is asked once", async () => {
+    const run = await openPreview();
+    const product = await prisma.product.findUniqueOrThrow({ where: { id: run.productId } });
+    const post = { ...newSignal("post-1"), id: "signal-1", source: "reddit" } as const;
+    answerAll(() => Response.json(completion));
+
+    await inUnpaidRun(run, async () => {
+      await expect(
+        gradeSignals(
+          {
+            accepted: [],
+            now: new Date(),
+            product: { ...product, ...NO_TARGETS, competitors: [], exclusions: [], painPoints: [] },
+            rejected: [],
+            signals: [post],
+            turnedDownFor: [],
+          },
+          { model: engineConstants.graderModel, recordUsage },
+        ),
+      ).rejects.toMatchObject({ code: "invalid_response" });
+    });
+
+    const sent = await Promise.all(requests.map(async (request) => request.json()));
+    expect(sent).toMatchObject([{ max_tokens: 16_000 }]);
   });
 
   it("leaves room for two more tries of the largest model request after one that failed", async () => {
