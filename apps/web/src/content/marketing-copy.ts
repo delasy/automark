@@ -106,24 +106,31 @@ export const LANDING_FIRST_LEADS_FOUND: readonly LandingFirstLead[] = [
   },
 ];
 
-const LANDING_GREG_POST = "Is there a simple way to plan twelve drops a day?";
-
 export const LANDING_SCORING: LandingValueCopy = {
   first: "Start with the person",
   second: "most likely to buy",
   detail:
-    "Everyone gets a score from 0 to 100 for how much they need something like yours and how well they fit your customer. Anyone below 70 stays off your list.",
-  pictureLabel: "Example: four leads in order of score. Rachel Bennett is first with 94",
+    "Each lead gets a priority. 3 is high: write to them now. 2 is medium. 1 is low and can wait.",
+  pictureLabel:
+    "Example: four leads in order of priority. Rachel Bennett is first with priority 3, high",
 };
 
-export const LANDING_TOP_SCORE = { fit: 92, need: 96, total: 94 } as const;
+export type LandingPriority = 1 | 2 | 3;
+
+export const LANDING_PRIORITY_NAMES: Record<LandingPriority, string> = {
+  1: "Low",
+  2: "Medium",
+  3: "High",
+};
+
+export const LANDING_TOP_PRIORITY = { label: "High priority", value: 3 } as const;
 
 export interface LandingRankedLead {
   channel: LandingChannel;
   name: string;
   portrait: LandingPortrait;
+  priority: LandingPriority;
   reason: string;
-  score: number;
 }
 
 export const LANDING_RANKED_LEADS: readonly [
@@ -135,22 +142,22 @@ export const LANDING_RANKED_LEADS: readonly [
     channel: "linkedin",
     name: "Greg Sullivan",
     portrait: "greg",
-    reason: LANDING_GREG_POST,
-    score: 89,
+    priority: 3,
+    reason: "Is there an easy way to plan 12 deliveries a day?",
   },
   {
     channel: "x",
     name: "Megan Walsh",
     portrait: "megan",
+    priority: 2,
     reason: "Our courier app doubled its price. Open to ideas.",
-    score: 84,
   },
   {
     channel: "news",
     name: "Cooper & Lane Bakery",
     portrait: "bakery",
-    reason: "Opens a second depot, hires a dispatcher",
-    score: 74,
+    priority: 1,
+    reason: "Is hiring a dispatcher for a second depot",
   },
 ];
 

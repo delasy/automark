@@ -44,7 +44,6 @@
   --color-landing-why-ink: #573a28;
   --color-landing-line: #dfe9f4;
   --color-landing-line-list: #e3ebf4;
-  --color-landing-track: #d6e5f5;
   --color-landing-warm: #f2a477;
   --color-landing-bolt: #b5602e;
   --color-landing-cable: #141e2c;
@@ -100,9 +99,6 @@
   --animate-landing-lift: landing-lift 700ms var(--ease-arrival) 700ms backwards;
   --animate-landing-tuck: landing-tuck 500ms var(--ease-arrival) 1200ms backwards;
   --animate-landing-rank: landing-rank 500ms var(--ease-travel) 200ms backwards;
-  --animate-landing-count: landing-count 600ms ease-out backwards;
-  --animate-landing-counted: landing-counted 600ms backwards;
-  --animate-landing-fill: landing-fill 600ms var(--ease-travel) backwards;
   --animate-landing-type: landing-type 900ms steps(36) backwards;
   --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
   --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
@@ -150,30 +146,6 @@
     }
   }
 
-  @keyframes landing-count {
-    from {
-      --landing-count: 0;
-      visibility: visible;
-    }
-    to {
-      --landing-count: var(--landing-count-to);
-      visibility: visible;
-    }
-  }
-
-  @keyframes landing-counted {
-    from,
-    to {
-      -webkit-text-fill-color: transparent;
-    }
-  }
-
-  @keyframes landing-fill {
-    from {
-      transform: scaleX(0);
-    }
-  }
-
   @keyframes landing-type {
     from {
       background-size: 0 100%;
@@ -211,12 +183,6 @@
   }
 }
 
-@property --landing-count {
-  syntax: "<integer>";
-  inherits: false;
-  initial-value: 0;
-}
-
 @custom-variant reveal-waiting {
   @media screen and (prefers-reduced-motion: no-preference) {
     &:is([data-reveal="waiting"] *) {
@@ -240,20 +206,6 @@
     var(--color-landing-sky) 387px
   );
   mask-image: linear-gradient(black 75%, transparent);
-}
-
-@utility landing-counter {
-  position: relative;
-
-  &::before {
-    position: absolute;
-    inset: 0;
-    --tw-content: counter(landing-count);
-    content: var(--tw-content);
-    counter-reset: landing-count var(--landing-count);
-    visibility: hidden;
-    -webkit-text-fill-color: currentcolor;
-  }
 }
 
 @utility landing-typed {
