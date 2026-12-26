@@ -1,0 +1,21 @@
+apps/api/tests/unit/index.test.ts
+  s_a32929a7168387::t_33592e0384987c 87
+apps/api/tests/unit/services/health.service.test.ts
+  s_a32929a7168387::t_fa0452e495994a 25,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c211aea7c755aea61ac4d76c44bb399e2e1586d9",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
