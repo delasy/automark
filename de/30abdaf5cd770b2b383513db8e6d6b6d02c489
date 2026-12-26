@@ -1,0 +1,33 @@
+apps/api/src/engine/profile/competitors.ts
+  s_c8ce0f90135e56::t_7fa6156dff2834 52,55-56,74-75,99,168-178,198
+apps/api/tests/integration/onboarding-setup.test.ts
+  s_c8ce0f90135e56::t_7fa6156dff2834 172,174,771-775
+  s_c8ce0f90135e56::t_30d6a9e2fb5485 776-778
+apps/web/src/components/organizations/targeting/CompetitorsField.tsx
+  s_c8ce0f90135e56::t_01eb19728260cc 157-159
+apps/web/src/components/organizations/targeting/CompetitorList.tsx
+  s_c8ce0f90135e56::t_0bfa6c78f1e75f 57,59,67-70,72,104
+  s_c8ce0f90135e56::t_01eb19728260cc 29,43,73,77-100
+apps/web/tests/unit/targeting-settings.test.ts
+  s_c8ce0f90135e56::t_0bfa6c78f1e75f 397
+  s_c8ce0f90135e56::t_01eb19728260cc 591-608
+apps/web/src/components/organizations/targeting/CompetitorXAccount.tsx
+  s_c8ce0f90135e56::t_0bfa6c78f1e75f 4,49-54
+  s_c8ce0f90135e56::t_01eb19728260cc 16,25,42-46,86,107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de30abdaf5cd770b2b383513db8e6d6b6d02c489",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
