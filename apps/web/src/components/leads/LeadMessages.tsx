@@ -10,7 +10,9 @@ import { templateIssueLines } from "../../lib/template-labels";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { LeadMessage } from "./LeadMessage";
 import { LeadPanelSection } from "./LeadPanelSection";
+import { MarkSentButton } from "./MarkSentButton";
 import { MessageTabs } from "./MessageTabs";
+import { UndoSentRow } from "./UndoSentRow";
 
 interface LeadMessagesProps {
   changeLead: ChangeLead;
@@ -57,6 +59,10 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
         ) : (
           <TemplateIssueNote issue={templateIssue} />
         )}
+        {status === "ready" ? (
+          <MarkSentButton changeLead={changeLead} className="mt-3" message={{}} />
+        ) : null}
+        {status === "contacted" ? <UndoSentRow changeLead={changeLead} /> : null}
       </LeadPanelSection>
     );
   }

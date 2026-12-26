@@ -53,6 +53,7 @@ export const productLimits = {
   name: { MAX_LENGTH: 80 },
   offer: { MAX_LENGTH: 300 },
   painPoints: { ITEM_MAX_LENGTH: 160, MAX_ITEMS: 10 },
+  sentText: { MAX_LENGTH: 5000 },
   socialProof: { ITEM_MAX_LENGTH: 160, MAX_ITEMS: 10 },
   targetIndustries: { MAX_ITEMS: industries.length },
   targetLocations: { MAX_ITEMS: 20 },

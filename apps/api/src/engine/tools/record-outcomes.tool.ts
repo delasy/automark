@@ -1,11 +1,12 @@
 import { MessageChannel, RejectionCode } from "@huglead/db";
+import { productLimits } from "@huglead/shared/constants";
 import * as z from "zod";
 import { type Outcome, type RecordedOutcome, recordOutcome } from "../outcomes.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
 const MAX_OUTCOMES = 50;
-const SENT_TEXT_MAX_LENGTH = 5000;
+const SENT_TEXT_MAX_LENGTH = productLimits.sentText.MAX_LENGTH;
 const NOTE_MAX_LENGTH = 300;
 const OutcomeSchema = z.object({
   lead_id: z.string().describe("The lead_id from list_leads."),
