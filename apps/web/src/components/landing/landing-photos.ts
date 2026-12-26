@@ -136,7 +136,7 @@ export const HOUSE_PHOTO: LandingPhotoSources = {
     avif: [{ src: housePhone.src, width: 1280 }],
     jpeg: housePhoneJpeg,
     media: UNDER_SM,
-    sizes: "calc(402px + (100vw - 390px) * 0.333)",
+    sizes: "max(100.2vw, calc(402px + (100vw - 390px) * 0.333))",
   },
 };
 

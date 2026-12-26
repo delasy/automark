@@ -91,6 +91,25 @@ test.describe("landing page", () => {
     expect(repeated).toEqual([]);
   });
 
+  for (const width of [430, 600]) {
+    test(`the closing photo reaches both edges of a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(routes.home);
+
+      const closing = page.getByRole("region", { name: "See who is asking for what you sell" });
+      const { left, right } = await closing
+        .getByRole("img")
+        .first()
+        .evaluate((photo) => {
+          const box = photo.getBoundingClientRect();
+
+          return { left: box.left, right: box.right };
+        });
+      expect(left).toBeLessThanOrEqual(0);
+      expect(right).toBeGreaterThanOrEqual(width);
+    });
+  }
+
   test("links the header to pricing, connect, the changelog, GitHub and the auth pages", async ({
     page,
   }) => {

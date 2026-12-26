@@ -68,6 +68,7 @@ export function LandingClosing() {
       className={cn(
         "relative isolate z-1 flex flex-col items-center bg-landing-night px-5 text-center sm:px-6",
         "pb-[calc(var(--house-width)*0.3)] [--house-width:max(100vw,770px+(100vw-390px)*0.638)]",
+        "max-sm:[--house-width:max(192vw,770px+(100vw-390px)*0.638)]",
         "pt-[clamp(72px,72px+(100vw-390px)*0.0229,96px)]",
       )}
       id="get-started"
