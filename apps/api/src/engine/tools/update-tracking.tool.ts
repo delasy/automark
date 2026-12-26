@@ -3,6 +3,7 @@ import * as z from "zod";
 import { changeTracking, type SkippedItem } from "../profile/change-tracking.js";
 import { profileConstants } from "../profile/constants.js";
 import { changeProduct, productAnswer, productIdSchema } from "../profile/organization-product.js";
+import { startWaitingKeywords } from "../targeting/send-change.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { defineTool } from "./define-tool.js";
 
@@ -69,6 +70,10 @@ export const updateTrackingTool = defineTool({
         removeCompetitors: input.remove_competitors ?? [],
         removePhrases: input.remove_phrases ?? [],
       });
+
+      if (input.remove_phrases !== undefined && input.remove_phrases.length > 0) {
+        await startWaitingKeywords(changed);
+      }
 
       return { ...(await productAnswer(changed)), skipped, next_step: nextStep(skipped) };
     }),

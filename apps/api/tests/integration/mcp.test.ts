@@ -2,6 +2,7 @@ import type { Product } from "@huglead/db";
 import { httpStatus, routes, time } from "@huglead/shared/constants";
 import { ErrorScope } from "@huglead/shared/error-tracking";
 import fc from "fast-check";
+import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,6 +97,14 @@ const probeTools = [
     input: z.object({}),
     handler: async () => {
       throw new ToolError("not_found", "Lead 42 belongs to another organization.");
+    },
+  }),
+  defineTool({
+    ...PROBE,
+    name: "probe_deleted",
+    input: z.object({}),
+    handler: async () => {
+      throw new HTTPException(httpStatus.NOT_FOUND, { message: "Not found" });
     },
   }),
   defineTool({
@@ -821,6 +830,17 @@ describe("what a tool sees and says (integration)", () => {
     await expect(session.answer("probe_organization")).resolves.toEqual(UNFINISHED_ANSWER);
   });
 
+  it("answers a call that leaves out the arguments", async () => {
+    const person = await founder();
+    const organizationId = await ownOrganization(person);
+    await pay(organizationId);
+    const call = { ...PROBE_CALL, params: { name: "probe_organization" } };
+
+    const res = await mcp.post(bearer(await tokenOf(person)), JSON.stringify(call));
+
+    expect(await res.text()).toContain(organizationId);
+  });
+
   it("parses an input once, so a tool may transform it", async () => {
     const { session } = await paidFounder();
 
@@ -835,10 +855,10 @@ describe("what a tool sees and says (integration)", () => {
 
     expect(wrongInput.isError).toBe(true);
     expect(wrongInput.text).toMatch(/expected string.*words/isu);
-    await expect(session.reply("probe_unknown_id")).resolves.toEqual({
-      isError: true,
-      text: "not found",
-    });
+    for (const tool of ["probe_unknown_id", "probe_deleted"]) {
+      await expect(session.reply(tool)).resolves.toEqual({ isError: true, text: "not found" });
+    }
+
     expect(mockReportError).not.toHaveBeenCalled();
 
     await expect(session.reply("probe_failure")).resolves.toEqual({

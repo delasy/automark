@@ -140,6 +140,10 @@ export async function callTool(
       return refuseWith(err.code === "not_found" ? NOT_FOUND_MESSAGE : err.message);
     }
 
+    if (err instanceof HTTPException && err.status === httpStatus.NOT_FOUND) {
+      return refuseWith(NOT_FOUND_MESSAGE);
+    }
+
     if (err instanceof HTTPException && err.status === httpStatus.CONFLICT) {
       return refuseWith(CONFLICT_MESSAGE);
     }

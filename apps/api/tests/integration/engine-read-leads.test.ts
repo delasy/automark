@@ -429,7 +429,7 @@ describe("list_leads on D1 (integration)", () => {
       leads: [],
       more: false,
       preparing: 0,
-      next_step: expect.stringMatching(/still reading the website.*list_leads again in a minute/),
+      next_step: expect.stringMatching(/still writing the profile.*list_leads again in a minute/),
     };
     const asksWhatItSells = {
       status: "no_leads",

@@ -1,6 +1,6 @@
 import { cn } from "@huglead/ui";
 
-type StatusTone = "danger" | "neutral" | "success" | "warning";
+type StatusTone = "success" | "warning";
 
 export interface StatusDisplay {
   label: string;
@@ -12,8 +12,6 @@ interface StatusDotProps {
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {
-  danger: cn("bg-danger"),
-  neutral: cn("bg-fg-subtle"),
   success: cn("bg-success-dot"),
   warning: cn("bg-warning"),
 };

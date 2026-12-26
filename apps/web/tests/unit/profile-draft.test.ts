@@ -17,7 +17,7 @@ describe("draftedFields", () => {
       socialProof: ["500 studios"],
     };
 
-    expect(draftedFields(HELD, draft)).toEqual(draft);
+    expect(draftedFields(HELD, { ...draft, fromWebsite: true })).toEqual(draft);
   });
 
   it("keeps a list the website says nothing about", () => {
@@ -28,7 +28,7 @@ describe("draftedFields", () => {
       socialProof: [],
     };
 
-    expect(draftedFields(HELD, draft)).toEqual({
+    expect(draftedFields(HELD, { ...draft, fromWebsite: true })).toEqual({
       ...draft,
       keyFeatures: HELD.keyFeatures,
       socialProof: HELD.socialProof,

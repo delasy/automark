@@ -5,6 +5,7 @@
   "compatibility_date": "2026-07-28",
   "compatibility_flags": ["nodejs_compat"],
   "minify": true,
+  "alias": { "@aws-sdk/xml-builder": "@aws-sdk/xml-builder/dist-cjs/index.js" },
   "workers_dev": false,
   "preview_urls": false,
   "observability": {

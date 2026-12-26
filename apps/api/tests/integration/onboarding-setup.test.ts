@@ -3,6 +3,8 @@ import { errors, httpStatus, productLimits, time } from "@huglead/shared/constan
 import {
   type CompanySearchDto,
   CompanySearchResponseSchema,
+  type CompanyXAccountDto,
+  CompanyXAccountResponseSchema,
   ErrorResponseSchema,
   type KeywordSuggestionsDto,
   KeywordSuggestionsResponseSchema,
@@ -19,7 +21,7 @@ import {
 } from "../helpers/cloudflare-workers.js";
 import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
 import { serveDurableObjects } from "../helpers/durable-objects.js";
-import { answerModel, modelInput } from "../helpers/engine-profile.js";
+import { answerModel, BRAND_URL, modelInput } from "../helpers/engine-profile.js";
 import { resetEngine } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
 import { completion } from "../helpers/openrouter.js";
@@ -34,6 +36,7 @@ import { costRows } from "../helpers/preview.js";
 import { sessionFor, type SessionTestUser } from "../helpers/session-client.js";
 
 const { mockGetSession, mockReportError, mockReportMessage } = vi.hoisted(() => {
+  process.env.CONTEXT_DEV_API_KEY = "context-dev-test-key";
   process.env.OPENROUTER_API_KEY = "openrouter-test-key";
   process.env.TREG_TOKEN = "treg-test-key";
 
@@ -131,6 +134,19 @@ async function search(query = "acme", asker = owner): Promise<CompanySearchDto> 
   return CompanySearchResponseSchema.parse(await res.json()).data;
 }
 
+async function sendFindXAccount(company: Record<string, string>, asker: Asker): Promise<Response> {
+  return request(asker, "GET", `companies/x-account?${new URLSearchParams(company).toString()}`);
+}
+
+async function findXAccount(
+  company: Record<string, string>,
+  asker = owner,
+): Promise<CompanyXAccountDto> {
+  const res = await sendFindXAccount(company, asker);
+  expect(res.status).toBe(httpStatus.OK);
+  return CompanyXAccountResponseSchema.parse(await res.json()).data;
+}
+
 async function suggest(asker = owner): Promise<KeywordSuggestionsDto> {
   const res = await sendSuggest(asker);
   expect(res.status).toBe(httpStatus.OK);
@@ -150,6 +166,12 @@ function foundCompanies(answer: unknown = { elements: [acme] }): Response {
 function answerSearch(query: string, answer?: unknown): Request[] {
   return answerFetch(searchUrl(query), () =>
     answer instanceof Response ? answer.clone() : foundCompanies(answer),
+  );
+}
+
+function answerBrand(brand: object | null, partial = false): Request[] {
+  return answerFetch(BRAND_URL, () =>
+    Response.json({ brand, partial }, { headers: { "X-Credits-Used": "10" } }),
   );
 }
 
@@ -636,6 +658,144 @@ describe("GET /api/organizations/{organizationId}/companies (integration)", () =
     expect(mockReportError).toHaveBeenCalledWith(expect.any(Error), {
       extra: { phase: "daily_count_release" },
     });
+  });
+});
+
+describe("GET /api/organizations/{organizationId}/companies/x-account (integration)", () => {
+  const PAGE = "https://linkedin.com/company/globex";
+  const socials = {
+    linkedin: "https://www.linkedin.com/company/Globex/",
+    x: "https://x.com/Globex",
+  };
+
+  it("looks a website up once, and answers everyone after that from the cache", async () => {
+    const vendor = answerBrand({ name: "Globex Worldwide", socials });
+    const company = { domain: "WWW.Globex.Example", name: "Globex" };
+    const found = { status: "found", xHandle: "globex" };
+
+    await expect(findXAccount(company)).resolves.toEqual(found);
+
+    await expect(vendor[0]?.json()).resolves.toMatchObject({
+      domain: "globex.example",
+      type: "by_domain",
+    });
+    await expect(costRows(productId)).resolves.toEqual([
+      expect.objectContaining({ operation: "setup:profile.x_account" }),
+    ]);
+
+    await expect(
+      findXAccount({ domain: "globex.example", name: "GLOBEX" }, await seedAnotherOwner()),
+    ).resolves.toEqual(found);
+    expect(vendor).toHaveLength(1);
+  });
+
+  it.each<[string, object | null, string | null]>([
+    ["the same page", { name: "Globex Worldwide", socials }, "globex"],
+    [
+      "the same name, without a page",
+      { name: "Globex, Inc.", socials: { x: socials.x } },
+      "globex",
+    ],
+    [
+      "another page, whatever its name",
+      { name: "Globex", socials: { ...socials, linkedin: "https://linkedin.com/company/globe" } },
+      null,
+    ],
+    ["another name, without a page", { name: "Globe", socials: { x: socials.x } }, null],
+    ["no name", { socials: { x: socials.x } }, null],
+    ["no account", { name: "Globex", socials: { linkedin: PAGE } }, null],
+    ["nothing", null, null],
+  ])("takes the account of a company found by name only with %s", async (_case, brand, xHandle) => {
+    const vendor = answerBrand(brand);
+
+    await expect(findXAccount({ linkedinUrl: PAGE, name: "Globex" })).resolves.toEqual({
+      status: "found",
+      xHandle,
+    });
+    await expect(vendor[0]?.json()).resolves.toMatchObject({ name: "Globex", type: "by_name" });
+  });
+
+  it("compares names while no page is known, and has nothing for a website without a brand", async () => {
+    answerBrand({ name: "Globex GmbH", socials });
+    await expect(findXAccount({ name: "Globex" })).resolves.toMatchObject({ xHandle: "globex" });
+    await expect(findXAccount({ name: "Globe" })).resolves.toMatchObject({ xHandle: null });
+
+    answerBrand(null);
+    await expect(
+      findXAccount({ domain: "initech.example", name: "Initech" }),
+    ).resolves.toMatchObject({ xHandle: null });
+  });
+
+  it.each(["HP", "a".repeat(31)])("asks nothing for the name %j", async (name) => {
+    const vendor = answerBrand({ name, socials });
+
+    await expect(findXAccount({ linkedinUrl: PAGE, name })).resolves.toEqual({
+      status: "found",
+      xHandle: null,
+    });
+    expect(vendor).toEqual([]);
+  });
+
+  it("remembers for a day that a company is unknown", async () => {
+    const vendor = answerFetch(BRAND_URL, () =>
+      Response.json(
+        { error_code: "NOT_FOUND", message: RAW_VENDOR_TEXT },
+        { status: httpStatus.NOT_FOUND },
+      ),
+    );
+    const start = Date.now();
+    vi.useFakeTimers({ now: start, toFake: ["Date"] });
+    const none = { status: "found", xHandle: null };
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(none);
+    const { length } = vendor;
+
+    vi.setSystemTime(start + time.ONE_DAY - time.ONE_MINUTE);
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(none);
+    expect(vendor).toHaveLength(length);
+
+    vi.setSystemTime(start + time.ONE_DAY + time.ONE_MINUTE);
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(none);
+    expect(vendor.length).toBeGreaterThan(length);
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
+  it("says that it is unavailable while the vendor is down, and asks again", async () => {
+    answerFetch(BRAND_URL, vendorDown);
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(UNAVAILABLE);
+    expect(reportedErrors()).not.toContain(RAW_VENDOR_TEXT);
+
+    answerBrand({ name: "Globex", socials });
+    await expect(findXAccount({ name: "Globex" })).resolves.toMatchObject({ xHandle: "globex" });
+  });
+
+  it("takes no missing account from an answer that the vendor did not finish", async () => {
+    answerBrand({ name: "Globex", socials: { linkedin: PAGE } }, true);
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(UNAVAILABLE);
+
+    answerBrand({ name: "Globex", socials }, true);
+    await expect(findXAccount({ name: "Globex" })).resolves.toMatchObject({ xHandle: "globex" });
+  });
+
+  it("counts with the company searches of the day", async () => {
+    const vendor = answerBrand({ name: "Globex", socials });
+    const counts = Array.from({ length: 40 }, async () =>
+      countForToday("companySearch", { ipAddress, user: organization.owner }),
+    );
+    expect(await Promise.all(counts)).not.toContain(null);
+
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(LIMIT_REACHED);
+    expect(vendor).toEqual([]);
+  });
+
+  it.each<Record<string, string>>([
+    { domain: "globex.example" },
+    { domain: "localhost", name: "Globex" },
+    { linkedinUrl: "https://linkedin.com/in/jane-doe", name: "Globex" },
+  ])("refuses %j without counting anything", async (company) => {
+    const res = await sendFindXAccount(company, owner);
+
+    expect(res.status).toBe(httpStatus.BAD_REQUEST);
+    expect(durableObjectCalls).toEqual([]);
   });
 });
 

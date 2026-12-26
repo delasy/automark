@@ -74,6 +74,7 @@ const UNAVAILABLE = { reason: "unavailable", status: "refused" };
 
 const PROFILE_DRAFT = {
   description: acmeProfile.description,
+  fromWebsite: true,
   industry: acmeProfile.industry,
   keyFeatures: acmeProfile.key_features,
   socialProof: acmeProfile.social_proof,
@@ -287,10 +288,12 @@ describe("POST /api/organizations/{organizationId}/product/profile-draft (integr
     const model = answerModel(acmeProfile);
     routeFetch(SCRAPE_URL, async () => new Response(null, { status: httpStatus.BAD_GATEWAY }));
 
-    await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
+    const fromDescription = { draft: { fromWebsite: false }, status: "written" };
+
+    await expect(draftProfile()).resolves.toMatchObject(fromDescription);
 
     await changeProduct({ url: null });
-    await expect(draftProfile()).resolves.toMatchObject({ status: "written" });
+    await expect(draftProfile()).resolves.toMatchObject(fromDescription);
     const inputs = await Promise.all(model.map(async (request) => modelInput(request.clone())));
     expect(inputs).toMatchObject([
       { description: DESCRIPTION, founder_details: null, page_text: null },

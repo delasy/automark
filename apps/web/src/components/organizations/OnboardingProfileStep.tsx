@@ -13,12 +13,9 @@ import {
   type CompanyProfileFormValues,
 } from "../../lib/company-profile-form";
 import type { OnboardingProgressState } from "../../lib/onboarding-progress";
+import { companyAccountFields, personalAccountFields } from "../../lib/social-accounts-form";
 import { Note } from "../Note";
-import {
-  companyAccountFields,
-  personalAccountFields,
-  SocialAccountFields,
-} from "./accounts/SocialAccountFields";
+import { SocialAccountFields } from "./accounts/SocialAccountFields";
 import { OnboardingStepShell } from "./OnboardingStepShell";
 import {
   CompanyDescriptionField,

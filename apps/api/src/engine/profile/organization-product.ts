@@ -5,7 +5,14 @@ import * as z from "zod";
 import { setupIssueOf } from "../preview/setup-failure.js";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
 import { profileConstants } from "./constants.js";
-import { competitorKey, liveOf, watchedCompetitor } from "./searches.js";
+import { keywordsWithoutRoom } from "./keyword-room.js";
+import {
+  competitorKey,
+  isBuyerSearch,
+  isChosenKeyword,
+  liveOf,
+  watchedCompetitor,
+} from "./searches.js";
 
 export const productIdSchema = z
   .string()
@@ -93,10 +100,19 @@ export function wholeProfileOf(product: Product) {
   return { ...companyOf(product), voice: product.voice, ...targetingOf(product) };
 }
 
-async function watchedBy({ competitors, id }: Product) {
-  const live = liveOf(await repositories.productQuery.listByProductId(id));
+export const NOT_WATCHED =
+  "When keywords_without_room is not empty, tell the founder which keywords are not searched for on which source, and that removing another keyword or watched phrase there makes room. A competitor without a linkedin_url is not watched on LinkedIn, and one without an x_handle is not watched on X: ask the founder for its page or account, and never guess it.";
+
+async function watchedBy(product: Product, before: Product) {
+  const { competitors, id } = product;
+  const subscriptions = (await repositories.productQuery.listByProductId(id)).filter(
+    ({ query }) =>
+      !isBuyerSearch(query) || !isChosenKeyword(before, query) || isChosenKeyword(product, query),
+  );
+  const live = liveOf(subscriptions);
 
   return {
+    keywords_without_room: await keywordsWithoutRoom(product, subscriptions),
     phrases: live.flatMap(({ leadCount, query: { kind, source, spec } }) =>
       spec.type === "phrase" ? [{ phrase: spec.phrase, source, kind, leads_found: leadCount }] : [],
     ),
@@ -114,7 +130,10 @@ async function watchedBy({ competitors, id }: Product) {
   };
 }
 
-export async function productAnswer(product: Product): Promise<ToolResult> {
+export async function productAnswer(
+  product: Product,
+  before: Product = product,
+): Promise<ToolResult> {
   const { id: product_id, status, url: website } = product;
   const issue = await setupIssueOf(product);
 
@@ -129,7 +148,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         product_id,
         check_again_in_seconds: profileConstants.checkAgainSeconds,
         next_step:
-          "Tell the founder that reading the website takes a minute or two, then call get_product.",
+          "Tell the founder that writing the profile takes a minute or two, then call get_product.",
       };
     case "needs_description":
       return {
@@ -147,9 +166,8 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         product_id,
         website,
         profile: wholeProfileOf(product),
-        watching: await watchedBy(product),
-        next_step:
-          "Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. The first leads come through list_leads.",
+        watching: await watchedBy(product, before),
+        next_step: `Show the founder the profile and what is watched, and ask what to correct, with update_product or update_tracking. ${NOT_WATCHED} The first leads come through list_leads.`,
       };
     case "paused":
       return {
@@ -157,7 +175,7 @@ export async function productAnswer(product: Product): Promise<ToolResult> {
         product_id,
         website,
         profile: wholeProfileOf(product),
-        watching: await watchedBy(product),
+        watching: await watchedBy(product, before),
         next_step: "Tell the founder that no new leads arrive while the product is paused.",
       };
   }

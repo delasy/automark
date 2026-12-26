@@ -54,6 +54,8 @@ import {
   organizationBillingGetRoute,
   organizationCompaniesSearchHandler,
   organizationCompaniesSearchRoute,
+  organizationCompanyXAccountHandler,
+  organizationCompanyXAccountRoute,
   organizationInvitesCreateHandler,
   organizationInvitesCreateRoute,
   organizationInvitesResendHandler,
@@ -111,6 +113,8 @@ import {
   organizationProductGetRoute,
   organizationProductKeywordSuggestionsHandler,
   organizationProductKeywordSuggestionsRoute,
+  organizationProductKeywordsWithoutRoomHandler,
+  organizationProductKeywordsWithoutRoomRoute,
   organizationProductManualHandler,
   organizationProductManualRoute,
   organizationProductProfileDraftHandler,
@@ -305,6 +309,10 @@ export const app = baseApp
   )
   .openapi(organizationOnboardingStepRoute, organizationOnboardingStepHandler)
   .openapi(organizationProductGetRoute, organizationProductGetHandler)
+  .openapi(
+    organizationProductKeywordsWithoutRoomRoute,
+    organizationProductKeywordsWithoutRoomHandler,
+  )
   .openapi(organizationProductUpdateRoute, organizationProductUpdateHandler)
   .openapi(organizationProductAnalysisRoute, organizationProductAnalysisHandler)
   .openapi(organizationProductCustomerRoute, organizationProductCustomerHandler)
@@ -316,6 +324,7 @@ export const app = baseApp
   .openapi(organizationProductTargetingDraftRoute, organizationProductTargetingDraftHandler)
   .openapi(organizationProductSetupRetryRoute, organizationProductSetupRetryHandler)
   .openapi(organizationCompaniesSearchRoute, organizationCompaniesSearchHandler)
+  .openapi(organizationCompanyXAccountRoute, organizationCompanyXAccountHandler)
   .openapi(organizationLeadsListRoute, organizationLeadsListHandler)
   .openapi(organizationLeadsCountRoute, organizationLeadsCountHandler)
   .openapi(organizationLeadsGetRoute, organizationLeadsGetHandler)
