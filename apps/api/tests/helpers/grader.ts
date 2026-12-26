@@ -1,4 +1,5 @@
 import * as z from "zod";
+import type { PersonVerdict } from "../../src/engine/grading/engagement-fit.js";
 import { routeFetch } from "./fetch-routes.js";
 import { completion, CompletionRequestSchema, COMPLETIONS_URL } from "./openrouter.js";
 
@@ -14,7 +15,7 @@ export interface GraderRequest {
   user: z.infer<typeof UserMessageSchema>;
 }
 
-export interface AnsweredGrade {
+export interface AnsweredGrade extends PersonVerdict {
   ref: number;
   intent: number;
   fit: number;
@@ -34,6 +35,12 @@ export function gradeFor(
     kind: "asking",
     whyNow: "Asks for a tool today.",
     company: "",
+    role: "match",
+    seniority: "match",
+    companyKind: "unknown",
+    companySize: "unknown",
+    place: "unknown",
+    ruledOut: "no",
     ...data,
   };
 }

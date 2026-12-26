@@ -1,8 +1,10 @@
 import { prisma, type SignalQuery, type SignalSource } from "@huglead/db";
+import assert from "node:assert/strict";
 import { enqueue } from "../../src/engine/enqueue.js";
 import { signalSources } from "../../src/engine/sources/registry.js";
 import { type SubscribeInput, subscribeProduct } from "../../src/engine/subscriptions.js";
 import { sentJobs } from "./cloudflare-workers.js";
+import { captureConsoleLines, type LoggedLine, loggedLines } from "./console-lines.js";
 import { outcomes } from "./engine-batch.js";
 import { deliverQueryJobs, seedSubscriber } from "./engine-source.js";
 
@@ -26,6 +28,14 @@ export async function poll({ id }: SignalQuery) {
 
   const [outcome] = outcomes.values();
   return outcome;
+}
+
+export async function loggedPoll(query: SignalQuery, message: string): Promise<LoggedLine[]> {
+  const lines = await captureConsoleLines(async () => {
+    assert.equal(await poll(query), "acknowledged");
+  });
+
+  return loggedLines(lines, message);
 }
 
 export async function pollTimes(count: number, query: SignalQuery) {

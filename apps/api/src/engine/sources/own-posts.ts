@@ -55,6 +55,7 @@ export async function pollOwnPosts(
       };
 
       return {
+        engagers,
         signals: toEngagingSignals(post, engagers, ownWording(post, { isPersonal, productId })),
       };
     }),
