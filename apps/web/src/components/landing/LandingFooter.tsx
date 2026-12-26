@@ -6,8 +6,6 @@ import { CookieSettingsLink } from "../consent/CookieSettingsLink";
 import { CopyrightYear } from "../CopyrightYear";
 import { HoverPrefetchLink } from "../HoverPrefetchLink";
 import { SITE_PRIMARY_LINKS, type SiteNavLink } from "../layouts/site-nav.constant";
-import { FOOTER_PHOTO } from "./landing-photos";
-import { LandingPhoto } from "./LandingPhoto";
 import { LandingReveal } from "./LandingReveal";
 import { WarmEdge } from "./WarmEdge";
 
@@ -50,22 +48,11 @@ export function LandingFooter() {
   return (
     <footer
       className={cn(
-        "relative isolate overflow-clip bg-landing-ground px-5 pt-41.5 pb-5 sm:px-6 sm:pt-60",
-        "sm:pb-8 lg:pt-84 lg:pb-12 xl:px-10",
+        "relative overflow-clip bg-black px-5 pt-16 pb-5 sm:px-6 sm:pt-20 sm:pb-8 lg:pt-28",
+        "lg:pb-12 xl:px-10",
       )}
       id="footer"
     >
-      <div
-        className={cn(
-          "absolute top-0 left-1/2 -z-1 h-121.5 w-160 -translate-x-1/2",
-          "mask-[linear-gradient(transparent,black_138px,black_274px,transparent_464px)]",
-          "sm:left-[min(0px,50%-720px)] sm:aspect-1530/768 sm:h-full sm:w-auto sm:translate-x-0",
-          "sm:mask-[linear-gradient(transparent,black_230px)] lg:h-auto lg:w-[max(1530px,100%)]",
-        )}
-      >
-        <LandingPhoto alt="" photo={FOOTER_PHOTO} />
-      </div>
-
       <LandingReveal>
         <div
           className={cn(

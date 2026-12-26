@@ -1,4 +1,4 @@
-import { cn, Text } from "@huglead/ui";
+import { Chip, cn, Text } from "@huglead/ui";
 import {
   LANDING_OFFER,
   LANDING_OUTREACH,
@@ -8,7 +8,6 @@ import {
 import { REACH_PHOTO } from "./landing-photos";
 import { LandingCableLink, LandingCables } from "./LandingCables";
 import { LandingChannelIcon } from "./LandingChannelIcon";
-import { LandingChip } from "./LandingChip";
 import { LandingTile } from "./LandingTile";
 import { LandingTyped } from "./LandingTyped";
 import { LandingValue } from "./LandingValue";
@@ -49,10 +48,6 @@ function MessageCard({ className, iconClassName, message }: Readonly<MessageCard
       <div className="flex items-center gap-2.25 max-[24rem]:gap-1.75">
         <LandingChannelIcon channel={channel} className={iconClassName} />
         <Text className="grow text-row/5.5 font-medium tracking-landing-ui">{title}</Text>
-        <LandingChip
-          className="h-6 bg-landing-soon-card px-2.25 text-dense/4.5 max-[24rem]:px-1.75"
-          kind="soon"
-        />
       </div>
       <div className="flex flex-col gap-0.5">
         {subject === undefined ? null : (
@@ -69,7 +64,15 @@ export function LandingOutreach() {
 
   return (
     <LandingValue
-      badge={<LandingChip className="h-7 px-3" kind="soon" />}
+      badge={
+        <Chip
+          className={cn(
+            "h-7 rounded-full bg-landing-soon px-3 text-label/5 tracking-normal text-landing-soon-ink",
+          )}
+        >
+          Soon
+        </Chip>
+      }
       copy={LANDING_OUTREACH}
       detailClassName="landing-tile:max-w-112 landing-tile:text-wrap"
       headlineClassName="whitespace-nowrap xl:w-123"
@@ -95,13 +98,6 @@ export function LandingOutreach() {
           </Text>
           <WarmEdge className="inset-x-4" />
         </div>
-        <LandingChip
-          className={cn(
-            "absolute top-8.5 right-7.25 landing-tile:top-7 landing-tile:right-auto",
-            "landing-tile:left-7 landing-tile:bg-white",
-          )}
-          kind="example"
-        />
 
         <LandingCableLink className={cn(linkClassName, LINKEDIN_DELAY)} first />
         <MessageCard

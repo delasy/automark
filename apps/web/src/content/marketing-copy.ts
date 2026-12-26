@@ -17,18 +17,19 @@ export const SIGNUP_CTA_LABEL = "Sign up";
 export const LOGIN_CTA_LABEL = "Log in";
 
 export const LANDING_COPY = {
-  badge: "Powered by context.dev",
   connectLabel: "Connect Huglead",
   loginLabel: "Sign in",
+  poweredByLabel: "Powered by",
+  poweredByName: "Context.dev",
   signupLabel: "Get started",
 } as const;
 
 export const LANDING_EXAMPLE = {
   company: "Brindlewick Cargo",
-  initials: "TV",
   message:
     "Hi Tamsin, I saw your post about the route spreadsheet. We make a route planner for small delivery teams. Want to see it?",
   person: "Tamsin Vellacourt",
+  portrait: "tamsin",
   post: "Our delivery routes live in a spreadsheet and it breaks every Monday. What do small teams use instead?",
   question: "What do small teams use instead?",
   source: "Found in a public LinkedIn post",
@@ -51,28 +52,6 @@ export const LANDING_SIGNALS: LandingValueCopy = {
     "Example: Huglead finds a public LinkedIn post by Tamsin Vellacourt, who asks for a replacement for her route spreadsheet",
 };
 
-export interface LandingFeedPost {
-  initials: string;
-  person: string;
-  post: string;
-  role: string;
-}
-
-export const LANDING_FEED: Record<"after" | "before", LandingFeedPost> = {
-  before: {
-    initials: "RA",
-    person: "Rhoswen Attlee",
-    post: "Two new forklifts on the floor today. Everyone came out to look.",
-    role: "Warehouse manager",
-  },
-  after: {
-    initials: "DM",
-    person: "Dacre Millbrook",
-    post: "Early start, clear roads, coffee still warm at the last stop. More days like this one, please. Thank you to everyone on the morning shift.",
-    role: "Dispatcher",
-  },
-};
-
 export const LANDING_SCORING: LandingValueCopy = {
   first: "The right ones",
   second: "rise to the top",
@@ -85,10 +64,12 @@ export const LANDING_TOP_SCORE = { fit: 92, intent: 96, total: 94 } as const;
 
 export type LandingChannel = "email" | "linkedin" | "news" | "reddit" | "x";
 
+export type LandingPortrait = "bakery" | "ines" | "osric" | "tamsin";
+
 export interface LandingRankedLead {
   channel: LandingChannel;
-  initials: string;
   name: string;
+  portrait: LandingPortrait;
   reason: string;
   score: number;
 }
@@ -100,22 +81,22 @@ export const LANDING_RANKED_LEADS: readonly [
 ] = [
   {
     channel: "reddit",
-    initials: "OP",
     name: "Osric Penhallow",
+    portrait: "osric",
     reason: "Is there a simple way to plan twelve drops a day?",
     score: 89,
   },
   {
     channel: "x",
-    initials: "IQ",
     name: "Ines Quarrington",
+    portrait: "ines",
     reason: "Our courier app doubled its price. Open to ideas.",
     score: 84,
   },
   {
     channel: "news",
-    initials: "HW",
     name: "Hollins & Wray Bakery",
+    portrait: "bakery",
     reason: "Opens a second depot and hires a dispatcher",
     score: 74,
   },
@@ -261,7 +242,8 @@ export const LANDING_CLOSING = {
   first: "Someone is asking",
   second: "for what you sell",
   detail: "Connect your assistant and find out who.",
-  photoAlt: "A cabin in the mountains at night, with a lit window and a glowing Huglead sign",
+  photoAlt:
+    "A wooden house at night, with warm light in its tall windows and a glowing Huglead sign",
 } as const;
 
 export const LANDING_FOOTER = {
