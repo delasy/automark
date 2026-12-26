@@ -15,11 +15,9 @@ export type {
   AvatarConfirmBody,
   AvatarPresignBody,
   ChangeEmailBody,
-  ChangePasswordBody,
   LoginMethodBody,
   ResetPasswordBody,
   SetPasswordBody,
-  UpdateProfileNameBody,
 } from "./account.validator.js";
 export { UpdateBillingAddressBodySchema } from "./billing.validator.js";
 export type { UpdateBillingAddressBody } from "./billing.validator.js";

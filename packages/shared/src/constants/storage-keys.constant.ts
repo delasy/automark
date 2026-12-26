@@ -11,5 +11,3 @@ export const storageKeys = {
   rateLimitKeyDelimiter: "\u001f",
   rateLimitPrefix: "rl:",
 } as const;
-
-export type StorageKeys = typeof storageKeys;

@@ -1,6 +1,4 @@
-import type { BillingInterval, OrganizationPlan } from "@huglead/storage-values";
 import {
-  BillingIntervalSchema,
   OrganizationPlanKeySchema,
   OrganizationPlanStatusSchema,
   OrganizationRoleSchema,
@@ -8,7 +6,7 @@ import {
 import type { Organization as OrganizationRow } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import * as z from "zod";
-import { collectChunked, countChunked, D1DateSchema } from "../d1-columns.js";
+import { countChunked, D1DateSchema } from "../d1-columns.js";
 import { leadsInWindow, type LeadWindow } from "./lead.repository.js";
 import { neverPaidSql, payingOrganization, paysSql } from "./live-subscriber.js";
 import { unpaidCostSinceSql } from "./provider-usage.repository.js";
@@ -58,8 +56,6 @@ const OrganizationColumnsSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
-  onboardingPlan: OrganizationPlanKeySchema.nullable(),
-  onboardingBillingInterval: BillingIntervalSchema.nullable(),
   logoKey: z.string().nullable(),
   previewUsedAt: D1DateSchema.nullable(),
   createdAt: D1DateSchema,
@@ -68,8 +64,7 @@ const OrganizationColumnsSchema = z.object({
 });
 
 const organizationColumns = Prisma.sql`
-  o."id", o."name", o."slug", o."onboardingPlan", o."onboardingBillingInterval",
-  o."logoKey", o."previewUsedAt", o."createdAt", o."updatedAt", o."deletedAt"
+  o."id", o."name", o."slug", o."logoKey", o."previewUsedAt", o."createdAt", o."updatedAt", o."deletedAt"
 `;
 
 const OrganizationMembershipAccessRowsSchema = z.array(
@@ -96,17 +91,6 @@ function toOrganizationMembershipAccess(
     },
   };
 }
-
-const organizationCapAccessSelect = {
-  id: true,
-  subscription: {
-    select: { plan: true, status: true, pendingPlan: true, pendingEffectiveAt: true },
-  },
-} satisfies Prisma.OrganizationSelect;
-
-export type OrganizationCapAccessProjection = Prisma.OrganizationGetPayload<{
-  select: typeof organizationCapAccessSelect;
-}>;
 
 export type OrganizationWithViewerAccess = Prisma.OrganizationGetPayload<{
   include: {
@@ -293,18 +277,6 @@ export class OrganizationRepository {
     return row;
   }
 
-  public async findCapAccessById(
-    id: string,
-    tx: OrganizationRepositoryParams = this.prisma,
-  ): Promise<OrganizationCapAccessProjection | null> {
-    const row = await tx.organization.findFirst({
-      where: { id, deletedAt: null },
-      select: organizationCapAccessSelect,
-    });
-
-    return row;
-  }
-
   public async findMembershipAccess(
     organizationId: string,
     userId: string,
@@ -384,18 +356,6 @@ export class OrganizationRepository {
     };
   }
 
-  public async setOnboardingPlan(
-    id: string,
-    plan: OrganizationPlan,
-    interval: BillingInterval,
-    tx: OrganizationRepositoryParams = this.prisma,
-  ): Promise<Organization> {
-    return tx.organization.update({
-      where: { id },
-      data: { onboardingPlan: plan, onboardingBillingInterval: interval },
-    });
-  }
-
   public async countActiveBySlug(
     slug: string,
     excludeOrganizationId: string | undefined,
@@ -408,24 +368,6 @@ export class OrganizationRepository {
         ...(excludeOrganizationId === undefined ? {} : { id: { not: excludeOrganizationId } }),
       },
     });
-  }
-
-  public async listActiveSlugsIn(
-    slugs: string[],
-    tx: OrganizationRepositoryParams = this.prisma,
-  ): Promise<string[]> {
-    if (slugs.length === 0) {
-      return [];
-    }
-
-    const rows = await collectChunked(slugs, async (chunk) =>
-      tx.organization.findMany({
-        where: { slug: { in: chunk }, deletedAt: null },
-        select: { slug: true },
-      }),
-    );
-
-    return rows.map((row) => row.slug);
   }
 
   public async listPayingIdsWithLeads(

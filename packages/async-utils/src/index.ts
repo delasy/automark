@@ -40,41 +40,6 @@ export function onceRefreshable<T>(
   return get;
 }
 
-export type KeyedRefreshableGetter<T> = (key: string, factory: () => Promise<T>) => Promise<T>;
-
-export function onceRefreshableByKey<T>(
-  needsRefresh: (result: T, key: string) => boolean,
-): KeyedRefreshableGetter<T> {
-  const getters = new Map<string, RefreshableGetter<T>>();
-
-  const getterFor = (key: string, factory: () => Promise<T>): RefreshableGetter<T> => {
-    const held = getters.get(key);
-
-    if (held !== undefined) {
-      return held;
-    }
-
-    const getter = onceRefreshable(factory);
-    getters.set(key, getter);
-    return getter;
-  };
-
-  return async (key, factory) => {
-    const get = getterFor(key, factory);
-    const awaited = get();
-    const result = await awaited;
-
-    if (!needsRefresh(result, key)) {
-      return result;
-    }
-
-    const latest = get();
-    const nobodyRefreshed = latest === awaited;
-
-    return nobodyRefreshed ? get(true) : latest;
-  };
-}
-
 export function markHandled<T>(promise: Promise<T>): Promise<T> {
   void Promise.allSettled([promise]);
   return promise;
@@ -118,57 +83,6 @@ export function onceWithTtl<T>(factory: () => Promise<T>, ttlMs: number): TtlRea
     }
 
     return { value: await produce(), cached: false };
-  };
-}
-
-export interface Expiring<T> {
-  value: T;
-  ttlMs: number;
-}
-
-interface HeldValue<T> {
-  value: T;
-  expiresAt: number;
-}
-
-export function onceWithStaleTtl<T>(
-  factory: (previous: T | undefined) => Promise<Expiring<T>>,
-  inBackground: (refresh: Promise<T>) => void,
-): () => Promise<T> {
-  let held: HeldValue<T> | null = null;
-  let inFlight: Promise<Expiring<T>> | null = null;
-
-  const produce = async (): Promise<T> => {
-    const running = inFlight;
-
-    if (running !== null) {
-      return (await running).value;
-    }
-
-    const pending = factory(held?.value);
-    inFlight = pending;
-
-    try {
-      const { value, ttlMs } = await pending;
-      held = { value, expiresAt: Date.now() + ttlMs };
-      return value;
-    } finally {
-      inFlight = null;
-    }
-  };
-
-  return async () => {
-    const current = held;
-
-    if (current === null) {
-      return produce();
-    }
-
-    if (current.expiresAt <= Date.now() && inFlight === null) {
-      inBackground(produce());
-    }
-
-    return current.value;
   };
 }
 

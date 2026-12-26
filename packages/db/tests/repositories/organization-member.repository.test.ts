@@ -69,7 +69,7 @@ describe("OrganizationMemberRepository.createWithinLimit on D1", () => {
     );
 
     expect(results.filter((member) => member !== null)).toHaveLength(2);
-    await expect(members().countForOrganization("t_1")).resolves.toBe(3);
+    await expect(memberIds("t_1")).resolves.toHaveLength(3);
   });
 });
 
@@ -118,8 +118,8 @@ describe("OrganizationMemberRepository on D1", () => {
     await expect(members().findByOrganizationAndUser("t_1", "u_new")).resolves.toBeNull();
 
     await members().deleteByOrganization("t_1");
-    await expect(members().countForOrganization("t_1")).resolves.toBe(0);
-    await expect(members().countForOrganization("t_2")).resolves.toBe(1);
+    await expect(memberIds("t_1")).resolves.toEqual([]);
+    await expect(memberIds("t_2")).resolves.toEqual(["u_elsewhere"]);
   });
 
   it("finds an organization's owner, by itself or through the owner's Paddle customer", async () => {
@@ -140,23 +140,5 @@ describe("OrganizationMemberRepository on D1", () => {
       role: "owner",
     });
     await expect(members().findOwnerByPaddleCustomerId("t_1", "ctm_admin")).resolves.toBeNull();
-  });
-
-  it("lists the organizations whose owner still has the trial, across bind-parameter chunks", async () => {
-    const organizationIds = Array.from({ length: 90 }, (_, index) => `t_${String(index)}`);
-    await d1.client.organization.createMany({
-      data: organizationIds.map((id) => ({ id, name: id, slug: id.replaceAll("_", "-") })),
-    });
-    await seedUser(d1.client, "u_fresh");
-    await seedUser(d1.client, "u_used", { trialUsedAt: new Date("2026-04-01T00:00:00.000Z") });
-    await seedMember(d1.client, "t_0", "u_fresh", "owner");
-    await seedMember(d1.client, "t_89", "u_fresh", "owner");
-    await seedMember(d1.client, "t_1", "u_used", "owner");
-    await seedMember(d1.client, "t_2", "u_fresh", "admin");
-
-    const eligible = await members().findTrialEligibleOrganizationIds(organizationIds);
-
-    expect([...eligible].toSorted()).toEqual(["t_0", "t_89"]);
-    await expect(members().findTrialEligibleOrganizationIds([])).resolves.toEqual(new Set());
   });
 });

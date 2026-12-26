@@ -108,8 +108,6 @@ const existingRow: OrganizationSubscription = {
   currentPeriodStart: PERIOD_START,
   currentPeriodEnd: PERIOD_END,
   billingInterval: "month",
-  pendingPlan: null,
-  pendingBillingInterval: null,
   pendingCancel: false,
   pendingEffectiveAt: null,
   lastPaddleEventAt: new Date("2026-07-02T00:00:00.000Z"),

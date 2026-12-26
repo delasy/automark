@@ -5,13 +5,10 @@ import {
   markHandled,
   once,
   onceRefreshable,
-  onceRefreshableByKey,
-  onceWithStaleTtl,
   onceWithTtl,
   settledValue,
   timeoutSignal,
   untilAborted,
-  type Expiring,
 } from "../src/index.js";
 
 async function afterRejectionCheck(): Promise<void> {
@@ -184,70 +181,6 @@ describe("onceRefreshable", () => {
   });
 });
 
-describe("onceRefreshableByKey", () => {
-  const STALE = "stale";
-
-  function counting(results: readonly string[]) {
-    let calls = 0;
-    return vi.fn(async () => {
-      const result = results[Math.min(calls, results.length - 1)] ?? STALE;
-      calls += 1;
-      return result;
-    });
-  }
-
-  it("runs a key's factory once, sharing it across concurrent and later calls on that key", async () => {
-    const pending = Promise.withResolvers<string>();
-    const factory = vi.fn(() => pending.promise);
-    const get = onceRefreshableByKey<string>(() => false);
-
-    const results = Promise.all([get("a", factory), get("a", factory), get("a", factory)]);
-    pending.resolve("value");
-
-    await expect(results).resolves.toEqual(["value", "value", "value"]);
-    await expect(get("a", factory)).resolves.toBe("value");
-    expect(factory).toHaveBeenCalledOnce();
-  });
-
-  it("runs each key's own factory, keeping the first factory a held key was given", async () => {
-    const get = onceRefreshableByKey<string>(() => false);
-
-    await expect(get("a", async () => "a-first")).resolves.toBe("a-first");
-    await expect(get("b", async () => "b-first")).resolves.toBe("b-first");
-    await expect(get("a", async () => "a-second")).resolves.toBe("a-first");
-  });
-
-  it("runs the key's factory again once needsRefresh flags its result, handing it the key", async () => {
-    const factory = counting([STALE, "fresh"]);
-    const needsRefresh = vi.fn((result: string, _key: string) => result === STALE);
-    const get = onceRefreshableByKey(needsRefresh);
-
-    await expect(get("a", factory)).resolves.toBe("fresh");
-    await expect(get("a", factory)).resolves.toBe("fresh");
-
-    expect(factory).toHaveBeenCalledTimes(2);
-    expect(needsRefresh).toHaveBeenCalledWith(STALE, "a");
-  });
-
-  it("runs one refresh for concurrent calls that all got the flagged result", async () => {
-    const factory = counting([STALE, "fresh"]);
-    const get = onceRefreshableByKey<string>((result) => result === STALE);
-
-    const results = await Promise.all([get("a", factory), get("a", factory), get("a", factory)]);
-
-    expect(results).toEqual(["fresh", "fresh", "fresh"]);
-    expect(factory).toHaveBeenCalledTimes(2);
-  });
-
-  it("refreshes at most once per call, handing back the refresh even when it is flagged too", async () => {
-    const factory = counting([STALE, STALE, "fresh"]);
-    const get = onceRefreshableByKey<string>((result) => result === STALE);
-
-    await expect(get("a", factory)).resolves.toBe(STALE);
-    expect(factory).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe("onceWithTtl", () => {
   const TTL_MS = 1_000;
 
@@ -361,115 +294,6 @@ describe("onceWithTtl", () => {
       { value: "value", cached: false },
     ]);
     expect(factory).toHaveBeenCalledTimes(1);
-  });
-});
-
-interface BackgroundRefreshes {
-  refreshes: Array<Promise<string>>;
-  inBackground: (refresh: Promise<string>) => void;
-}
-
-describe("onceWithStaleTtl", () => {
-  const TTL_MS = 1_000;
-
-  beforeEach(() => {
-    vi.useFakeTimers({ now: new Date("2026-07-29T00:00:00.000Z") });
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  function counting(ttlMs: (call: number) => number = () => TTL_MS) {
-    let calls = 0;
-
-    return vi.fn(async (_previous: string | undefined) => {
-      calls += 1;
-      return { value: `value-${calls}`, ttlMs: ttlMs(calls) };
-    });
-  }
-
-  function collector(): BackgroundRefreshes {
-    const refreshes: Array<Promise<string>> = [];
-    return { refreshes, inBackground: (refresh) => refreshes.push(refresh) };
-  }
-
-  it("produces the value on the first read and holds it for the rest of its ttl", async () => {
-    const factory = counting();
-    const { refreshes, inBackground } = collector();
-    const read = onceWithStaleTtl(factory, inBackground);
-
-    await expect(read()).resolves.toBe("value-1");
-    vi.advanceTimersByTime(TTL_MS - 1);
-
-    await expect(read()).resolves.toBe("value-1");
-    expect(factory).toHaveBeenCalledTimes(1);
-    expect(refreshes).toEqual([]);
-  });
-
-  it("answers a lapsed read with the held value and refreshes it in the background from that value", async () => {
-    const factory = counting();
-    const { refreshes, inBackground } = collector();
-    const read = onceWithStaleTtl(factory, inBackground);
-
-    await read();
-    vi.advanceTimersByTime(TTL_MS);
-
-    await expect(read()).resolves.toBe("value-1");
-    expect(refreshes).toHaveLength(1);
-    await expect(refreshes[0]).resolves.toBe("value-2");
-    expect(factory).toHaveBeenLastCalledWith("value-1");
-    await expect(read()).resolves.toBe("value-2");
-  });
-
-  it("holds each value for the ttl the factory gave it", async () => {
-    const factory = counting((call) => (call === 1 ? TTL_MS / 10 : TTL_MS));
-    const { refreshes, inBackground } = collector();
-    const read = onceWithStaleTtl(factory, inBackground);
-
-    await read();
-    vi.advanceTimersByTime(TTL_MS / 10);
-    await read();
-
-    expect(refreshes).toHaveLength(1);
-  });
-
-  it("starts one background refresh for lapsed reads made while it runs", async () => {
-    const factory = counting();
-    const { refreshes, inBackground } = collector();
-    const read = onceWithStaleTtl(factory, inBackground);
-
-    await read();
-    vi.advanceTimersByTime(TTL_MS);
-
-    await expect(Promise.all([read(), read()])).resolves.toEqual(["value-1", "value-1"]);
-    await Promise.all(refreshes);
-    expect(refreshes).toHaveLength(1);
-    expect(factory).toHaveBeenCalledTimes(2);
-  });
-
-  it("shares one in-flight factory call across concurrent first reads", async () => {
-    const { promise, resolve } = Promise.withResolvers<Expiring<string>>();
-    const factory = vi.fn(async () => promise);
-    const read = onceWithStaleTtl(factory, collector().inBackground);
-
-    const results = Promise.all([read(), read(), read()]);
-    resolve({ value: "value", ttlMs: TTL_MS });
-
-    await expect(results).resolves.toEqual(["value", "value", "value"]);
-    expect(factory).toHaveBeenCalledTimes(1);
-  });
-
-  it("never holds a first read's rejection and produces again on the next read", async () => {
-    const factory = vi
-      .fn<(previous: string | undefined) => Promise<Expiring<string>>>()
-      .mockRejectedValueOnce(new Error("boom"))
-      .mockResolvedValue({ value: "value", ttlMs: TTL_MS });
-    const read = onceWithStaleTtl(factory, collector().inBackground);
-
-    await expect(read()).rejects.toThrow("boom");
-    await expect(read()).resolves.toBe("value");
-    expect(factory).toHaveBeenCalledTimes(2);
   });
 });
 

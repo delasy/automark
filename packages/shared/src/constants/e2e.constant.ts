@@ -10,7 +10,6 @@ export const e2e = {
   TEST_USERS,
 } as const;
 
-export type E2EKey = keyof typeof e2e;
 export type E2ETestUser = (typeof e2e.TEST_USERS)[number];
 
 export function authStorageStatePath(index: number): string {

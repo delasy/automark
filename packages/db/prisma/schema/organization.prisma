@@ -1,15 +1,13 @@
 model Organization {
-  id                        String            @id @default(uuid())
-  name                      String
-  slug                      String
-  onboardingPlan            OrganizationPlan?
-  onboardingBillingInterval BillingInterval?
-  logoKey                   String?
-  previewUsedAt             DateTime?
-  createdAt                 DateTime          @default(now())
-  updatedAt                 DateTime          @updatedAt
-  deletedAt                 DateTime?
-  createdByUserId           String?           @ignore
+  id              String    @id @default(uuid())
+  name            String
+  slug            String
+  logoKey         String?
+  previewUsedAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  createdByUserId String?   @ignore
 
   billingAddress  BillingAddress?
   invites         OrganizationInvite[]

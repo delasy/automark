@@ -12,21 +12,13 @@ Bun workspaces and Turborepo tie it together. GitHub Actions runs CI on pull req
 ## Prerequisites
 
 - Docker Engine on Linux, or Docker Desktop 4.34 or later on macOS with **Settings → Resources → Network → Enable host networking** turned on. The dev container uses `network_mode: host`.
-- `git` and `jq`. `scripts/init-project.sh` also needs `perl`, which ships with git and macOS.
+- `git` and `jq`.
 
 Node, Bun, Terraform, actionlint, shellcheck and Playwright's Chromium come from the dev container, so you don't install them on the host.
 
 ## First-time setup
 
-On a fresh clone of the template, rename it to your product once, from the host:
-
-```sh
-scripts/init-project.sh my-app "My App" my-app.com
-```
-
-This rewrites the placeholder slug, brand and domain everywhere and renames matching files. The slug becomes the package scope (`@my-app/*`) and the prefix of every resource. It also gives the project its own dev port base, derived from the slug, or the one you pass with `--port-base N`. It refuses to run twice. Review the change with `git diff`, then commit it after the install below has regenerated `bun.lock`.
-
-Then create the env files, install, set up the local database and start everything:
+Create the env files, install, set up the local database and start everything:
 
 ```sh
 cp apps/api/.env.example apps/api/.env
