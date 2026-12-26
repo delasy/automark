@@ -38,6 +38,7 @@ type FollowersSpec = Extract<SignalQuery["spec"], { type: "followers" }>;
 
 interface FollowersRead {
   cursor: string | null;
+  queryId: string;
   toSignal: (follower: Follower, readAt: Date) => NewSignal;
   treg: TregCaller;
   xHandle: string;
@@ -95,28 +96,48 @@ function followSignal(
   };
 }
 
+function skippedFor({ description, protected: isProtected }: Follower): string {
+  if (isProtected) {
+    return "protected";
+  }
+
+  return hasWords(description) ? "over_limit" : "empty_bio";
+}
+
 async function pollNewFollowers({
   cursor,
+  queryId,
   toSignal,
   treg,
   xHandle,
 }: FollowersRead): Promise<FollowersPoll> {
   const followers = await readNewestFollowers(treg, xHandle);
-
-  if (followers.length === 0) {
-    return { cursor, signals: [] };
-  }
-
   const readAt = new Date();
   const remembered = RememberedIdsSchema.parse(cursor);
   const found = remembered === null ? [] : followedSince(followers, remembered);
+  const kept = found
+    .filter((follower) => !follower.protected && hasWords(follower.description))
+    .slice(0, MAX_NEW_FOLLOWERS);
+  const skipped = Map.groupBy(
+    found.filter((follower) => !kept.includes(follower)),
+    skippedFor,
+  );
+
+  console.log(
+    JSON.stringify({
+      message: "followers_read",
+      queryId,
+      listed: followers.length,
+      isFirstRead: remembered === null,
+      new: found.length,
+      kept: kept.length,
+      skipped: Object.fromEntries([...skipped].map(([why, { length }]) => [why, length])),
+    }),
+  );
 
   return {
-    cursor: JSON.stringify(followers.map(({ id }) => id)),
-    signals: found
-      .filter((follower) => !follower.protected && hasWords(follower.description))
-      .slice(0, MAX_NEW_FOLLOWERS)
-      .map((follower) => toSignal(follower, readAt)),
+    cursor: followers.length === 0 ? cursor : JSON.stringify(followers.map(({ id }) => id)),
+    signals: kept.map((follower) => toSignal(follower, readAt)),
   };
 }
 
@@ -126,6 +147,7 @@ export async function pollFollowers(
 ): Promise<FollowersPoll> {
   return pollNewFollowers({
     cursor: query.cursor,
+    queryId: query.id,
     toSignal: (follower, readAt) =>
       followSignal(follower, xHandle, {
         externalId: `follow:${xHandle}:${follower.id}:${domain}`,
@@ -151,6 +173,7 @@ export async function pollOwnFollowers(
   const found = await unlessRefused(async () =>
     pollNewFollowers({
       cursor,
+      queryId: query.id,
       toSignal: (follower, readAt) =>
         followSignal(follower, xHandle, {
           externalId: ownExternalId(`follow:${xHandle}:${follower.id}`, productId),

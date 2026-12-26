@@ -3,7 +3,7 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import type { NewSignal, PollResult } from "./adapter.js";
-import type { CompetitorPost } from "./linkedin-engager.js";
+import type { CompetitorPost, PostEngagers } from "./linkedin-engager.js";
 
 const POST_MIN_AGE_MS = 2 * time.ONE_DAY;
 const POST_MAX_AGE_MS = time.ONE_WEEK;
@@ -15,30 +15,42 @@ const PublishedAtCursorSchema = z.iso
   .nullable()
   .catch(null);
 
-interface ReadPost {
+export interface ReadPost {
+  engagers: PostEngagers;
   isLast?: boolean;
   signals: NewSignal[];
 }
 
-function duePosts<Post extends CompetitorPost>(
+type PostTurn = "due" | "reposted" | "too_new" | "too_old" | "read_before";
+
+function turnsOf<Post extends CompetitorPost>(
   posts: readonly Post[],
   cursor: string | null,
-): Post[] {
+): Map<PostTurn, Post[]> {
   const now = Date.now();
   const latest = new Date(now - POST_MIN_AGE_MS);
   const earliest = new Date(now - POST_MAX_AGE_MS);
   const lastFinished = PublishedAtCursorSchema.parse(cursor);
 
-  return posts
-    .filter(({ postedAt: { timestamp }, repostedBy }) => {
-      const isRepost = repostedBy !== undefined && repostedBy !== null;
-      const isNew = lastFinished === null || timestamp > lastFinished;
-      return !isRepost && isNew && timestamp >= earliest && timestamp <= latest;
-    })
-    .toSorted(
-      (left, right) => left.postedAt.timestamp.getTime() - right.postedAt.timestamp.getTime(),
-    )
-    .slice(0, MAX_POSTS_PER_POLL);
+  return Map.groupBy(posts, ({ postedAt: { timestamp }, repostedBy }) => {
+    if (repostedBy !== undefined && repostedBy !== null) {
+      return "reposted";
+    }
+
+    if (timestamp > latest) {
+      return "too_new";
+    }
+
+    if (timestamp < earliest) {
+      return "too_old";
+    }
+
+    return lastFinished !== null && timestamp <= lastFinished ? "read_before" : "due";
+  });
+}
+
+function oldestFirst(left: CompetitorPost, right: CompetitorPost): number {
+  return left.postedAt.timestamp.getTime() - right.postedAt.timestamp.getTime();
 }
 
 export async function readDuePosts<Post extends CompetitorPost>(
@@ -46,15 +58,17 @@ export async function readDuePosts<Post extends CompetitorPost>(
   posts: readonly Post[],
   readEngagers: (post: Post) => Promise<ReadPost | null>,
 ): Promise<Pick<PollResult, "cursor" | "signals">> {
+  const { due = [], ...skipped } = Object.fromEntries(turnsOf(posts, query.cursor));
   const signals: NewSignal[] = [];
+  const listed = { comments: 0, reactions: 0 };
   let { cursor } = query;
   let finishedPosts = 0;
 
-  for (const post of duePosts(posts, query.cursor)) {
-    let engagers: ReadPost | null;
+  for (const post of due.toSorted(oldestFirst).slice(0, MAX_POSTS_PER_POLL)) {
+    let read: ReadPost | null;
 
     try {
-      engagers = await readEngagers(post);
+      read = await readEngagers(post);
     } catch (err) {
       if (finishedPosts === 0) {
         throw err;
@@ -66,18 +80,35 @@ export async function readDuePosts<Post extends CompetitorPost>(
       break;
     }
 
-    if (engagers === null) {
+    if (read === null) {
       break;
     }
 
-    signals.push(...engagers.signals);
+    signals.push(...read.signals);
+    listed.comments += read.engagers.comments.length;
+    listed.reactions += read.engagers.reactions.length;
     cursor = post.postedAt.timestamp.toISOString();
     finishedPosts += 1;
 
-    if (engagers.isLast === true) {
+    if (read.isLast === true) {
       break;
     }
   }
+
+  console.log(
+    JSON.stringify({
+      message: "posts_read",
+      queryId: query.id,
+      found: posts.length,
+      read: finishedPosts,
+      skipped: {
+        ...Object.fromEntries(Object.entries(skipped).map(([why, { length }]) => [why, length])),
+        left_for_next_time: due.length - finishedPosts,
+      },
+      ...listed,
+      people: signals.length,
+    }),
+  );
 
   return { cursor, signals };
 }

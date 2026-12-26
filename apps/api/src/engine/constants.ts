@@ -49,6 +49,12 @@ export const engineConstants = {
   describedNeedIntent: 70,
   postAgeLoss: { freshForMs: time.ONE_WEEK, max: 15 },
   notBuyerMaxIntent: 10,
+  engagementFit: {
+    ruledOut: 5,
+    mismatch: 40,
+    role: { match: 75, near: 60, unknown: 50, other: 20 },
+    perMatch: 5,
+  },
   whyNowMaxLength: 140,
   gradeExamplesPerOutcome: 10,
   rejectionLessons: {

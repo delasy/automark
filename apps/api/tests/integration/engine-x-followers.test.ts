@@ -4,7 +4,14 @@ import fc from "fast-check";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pollFollowers } from "../../src/engine/sources/x-followers.js";
 import { env } from "../../src/env.js";
-import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
+import {
+  loggedPoll,
+  poll,
+  pollTimes,
+  RETRIED,
+  storedIds,
+  subscribeTo,
+} from "../helpers/engine-poll.js";
 import { resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 
@@ -105,7 +112,9 @@ describe("polling the new followers of a competitor on D1 (integration)", () => 
     const { nextRunAt } = await storedQuery(query);
     const requests = answerFollowers(followersDown(130, 30));
 
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "followers_read")).resolves.toMatchObject([
+      { listed: 30, isFirstRead: true, new: 0, kept: 0, skipped: {} },
+    ]);
 
     await expect(storedIds()).resolves.toEqual([]);
     await expect(storedQuery(query)).resolves.toMatchObject({ cursor: cursorOf(idsDown(130, 30)) });
@@ -236,7 +245,17 @@ describe("polling the new followers of a competitor on D1 (integration)", () => 
       follower(100),
     ]);
 
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "followers_read")).resolves.toEqual([
+      {
+        message: "followers_read",
+        queryId: query.id,
+        listed: 7,
+        isFirstRead: false,
+        new: 6,
+        kept: 1,
+        skipped: { protected: 2, empty_bio: 3 },
+      },
+    ]);
 
     await expect(storedIds()).resolves.toEqual(externalIds([102]));
     await expect(storedQuery(query)).resolves.toMatchObject({
@@ -252,7 +271,9 @@ describe("polling the new followers of a competitor on D1 (integration)", () => 
       ...followersDown(139, 40),
     ]);
 
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "followers_read")).resolves.toMatchObject([
+      { new: 41, kept: 25, skipped: { protected: 1, empty_bio: 1, over_limit: 14 } },
+    ]);
 
     await expect(storedIds()).resolves.toEqual(externalIds(idsDown(139, 25)));
   });

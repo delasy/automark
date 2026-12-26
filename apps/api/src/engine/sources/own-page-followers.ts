@@ -380,6 +380,15 @@ export async function collectOwnPageFollowers(
 
   const readAt = new Date();
 
+  console.log(
+    JSON.stringify({
+      message: "followers_read",
+      queryId,
+      bought: answer?.consumedCredits,
+      kept: followers.length,
+    }),
+  );
+
   return {
     cursor: JSON.stringify({ ...state, job: null, round: state.round + 1 }),
     signals: followers.map((follower) => toFollowerSignal(follower, spec, readAt)),

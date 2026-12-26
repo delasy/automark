@@ -99,7 +99,7 @@ function answerByLabel(): GraderRequest[] {
         signal,
         labels.get(signal.untrusted_text)?.lead === true
           ? { fit: 80, intent: 90 }
-          : { fit: 50, intent: 40 },
+          : { fit: 50, intent: 40, role: "unknown" },
       ),
     ),
   );
