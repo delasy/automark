@@ -1,7 +1,10 @@
 import { type Product, repositories } from "@huglead/db";
+import { claimPlaces } from "../../lib/claim-places.js";
 import { competitorDomain } from "../fingerprint.js";
+import { profileHash } from "../person.js";
 import { isSameCompanyName } from "../targeting/company-name.js";
 import { lookUpCompanyDomain, lookUpCompetitorPages } from "./competitors.js";
+import { profileConstants } from "./constants.js";
 
 type Competitor = Product["competitors"][number];
 type FoundCompetitor = Competitor & { domain: string };
@@ -35,10 +38,20 @@ function isSameCompany({ domain, linkedinUrl }: Competitor, found: FoundCompetit
   return domain === found.domain || (linkedinUrl !== null && linkedinUrl === found.linkedinUrl);
 }
 
+async function mayLookUp({ competitors, id }: Product): Promise<boolean> {
+  const names = profileHash(JSON.stringify(competitors.map(({ name }) => name)));
+  const limit = {
+    ...profileConstants.competitorLookups,
+    key: `engine:competitor-pages:${id}:${names}`,
+  };
+
+  return (await claimPlaces([limit], { id })) !== null;
+}
+
 export async function completeCompetitors(product: Product): Promise<Product | null> {
   const competitors = [...product.competitors];
 
-  if (!competitors.some(lacksPages)) {
+  if (!competitors.some(lacksPages) || !(await mayLookUp(product))) {
     return product;
   }
 

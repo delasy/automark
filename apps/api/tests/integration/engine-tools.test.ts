@@ -135,15 +135,17 @@ describe("get_started (integration)", () => {
     });
   });
 
-  it("asks for a description once a build has stalled", async () => {
+  it("says that setup is delayed once a build has stalled, and asks for no description", async () => {
     const organization = await paidOrganization();
     const { id } = await addProduct(organization, "acme", "building");
     const updatedAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
     await prisma.product.update({ where: { id }, data: { updatedAt } });
 
     await expect(getStarted.call(organization, {})).resolves.toMatchObject({
-      products: [{ product_id: id, status: "needs_description" }],
-      next_step: expect.stringContaining("description"),
+      products: [{ product_id: id, status: "building" }],
+      next_step: expect.stringMatching(
+        /taking longer than it should.*Do not ask for a description/u,
+      ),
     });
   });
 
@@ -170,17 +172,6 @@ describe("get_started (integration)", () => {
     await expectStep(
       /nobody else was found asking.*on Reddit in the last 30 days.*update_tracking/u,
     );
-  });
-
-  it("asks for a description when a build has stalled, as set_product then starts it again", async () => {
-    const organization = await paidOrganization();
-    const { id } = await addProduct(organization, "stalled", "building");
-    const updatedAt = new Date(Date.now() - 10 * time.ONE_MINUTE);
-    await prisma.product.update({ where: { id }, data: { updatedAt } });
-
-    await expect(getStarted.call(organization, {})).resolves.toMatchObject({
-      next_step: expect.stringMatching(/https:\/\/stalled\.example.*set_product.*same website/u),
-    });
   });
 
   it("asks for a website by the name of a product that has none", async () => {

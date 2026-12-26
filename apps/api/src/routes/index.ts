@@ -145,6 +145,10 @@ export {
   organizationProductProfileDraftRoute,
 } from "./organization-product-profile-draft.route.js";
 export {
+  organizationProductSetupRetryHandler,
+  organizationProductSetupRetryRoute,
+} from "./organization-product-setup-retry.route.js";
+export {
   organizationProductTargetingDraftHandler,
   organizationProductTargetingDraftRoute,
 } from "./organization-product-targeting-draft.route.js";

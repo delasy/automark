@@ -206,20 +206,19 @@ export class ProductRepository {
     return rows.map(toProduct);
   }
 
-  public async listPaidInOnboarding(
+  public async listPaidUnfinished(
     { limit, untouchedSince }: PaidOnboardingInput,
     tx: ProductRepositoryParams = this.prisma,
   ): Promise<Product[]> {
     const rows = await tx.product.findMany({
       where: {
         organization: payingOrganization,
-        AND: [
-          { OR: [{ onboardingStep: { not: null } }, { previewEndsAt: { not: null } }] },
+        OR: [
+          { status: "building", updatedAt: { lt: untouchedSince } },
           {
-            OR: [
-              { status: "ready" },
-              { status: "needs_description", offer: { not: "" } },
-              { status: "building", updatedAt: { lt: untouchedSince } },
+            AND: [
+              { OR: [{ onboardingStep: { not: null } }, { previewEndsAt: { not: null } }] },
+              { OR: [{ status: "ready" }, { status: "needs_description", offer: { not: "" } }] },
             ],
           },
         ],

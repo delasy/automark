@@ -67,11 +67,11 @@ export class MessageTemplateRepository {
     );
   }
 
-  public async deleteByProductId(
+  public async deleteWithoutFixedText(
     productId: string,
     tx: MessageTemplateRepositoryParams = this.prisma,
   ): Promise<void> {
-    await tx.messageTemplate.deleteMany({ where: { productId } });
+    await tx.messageTemplate.deleteMany({ where: { productId, fixedText: null } });
   }
 
   public async listByProductId(

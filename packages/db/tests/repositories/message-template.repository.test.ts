@@ -79,12 +79,16 @@ describe("MessageTemplateRepository on D1", () => {
     await expect(templates().listByProductId("p_2")).resolves.toMatchObject([{ fixedText: null }]);
   });
 
-  it("deletes the templates of one product only", async () => {
+  it("deletes the templates of one product only, and none with the founder's own text", async () => {
     await templates().createMissing([template(), OTHER]);
 
-    await templates().deleteByProductId("p_1");
+    await templates().deleteWithoutFixedText("p_1");
 
     await expect(templates().listByProductId("p_1")).resolves.toEqual([]);
+    await expect(templates().listByProductId("p_2")).resolves.toHaveLength(1);
+
+    await templates().saveFixedText("p_2", "Hi {first_name}");
+    await templates().deleteWithoutFixedText("p_2");
     await expect(templates().listByProductId("p_2")).resolves.toHaveLength(1);
   });
 

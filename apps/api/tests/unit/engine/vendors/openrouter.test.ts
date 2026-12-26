@@ -161,6 +161,54 @@ describe("completeStructured", () => {
     expect(usage).toMatchObject([{ units: 120, costMicros: 123 }]);
   });
 
+  it("asks once more with more room when the answer was cut off, and never uses half of one", async () => {
+    const answers = [choice(JSON.stringify(graded), "length"), choice(JSON.stringify(graded))];
+    const requests = answerFetch(COMPLETIONS_URL, () =>
+      Response.json({ choices: [answers.shift()], usage: billed }),
+    );
+
+    await expect(
+      completeStructured({ ...grade, maxTokensWhenCutOff: 1200 }, recordUsage),
+    ).resolves.toEqual(graded);
+
+    const sent = await Promise.all(requests.map(async (request) => request.json()));
+    expect(sent).toMatchObject([{ max_tokens: 300 }, { max_tokens: 1200 }]);
+    expect(usage).toHaveLength(2);
+  });
+
+  it.each([
+    { finishReason: "length", tries: 2 },
+    { finishReason: "error", tries: 1 },
+  ])("gives up after $tries tries that end with $finishReason", async ({ finishReason, tries }) => {
+    const requests = answerFetch(COMPLETIONS_URL, () =>
+      Response.json({ choices: [choice(JSON.stringify(graded), finishReason)], usage: billed }),
+    );
+
+    await expect(
+      completeStructured({ ...grade, maxTokensWhenCutOff: 1200 }, recordUsage),
+    ).rejects.toMatchObject({ code: "invalid_response" });
+
+    expect(requests).toHaveLength(tries);
+  });
+
+  it.each([
+    { code: "cut_off", retryable: false, status: httpStatus.PAYMENT_REQUIRED },
+    { code: "500", retryable: true, status: httpStatus.INTERNAL_SERVER_ERROR },
+  ])(
+    "answers $code when the longer ask after a cut-off answer is refused with $status",
+    async ({ code, retryable, status }) => {
+      const answers = [
+        Response.json({ choices: [choice("{", "length")], usage: billed }),
+        Response.json({ error: { code: status, message: "Refused" } }, { status }),
+      ];
+      answerFetch(COMPLETIONS_URL, () => answers.shift() ?? Response.error());
+
+      await expect(
+        completeStructured({ ...grade, maxTokensWhenCutOff: 1200 }, recordUsage),
+      ).rejects.toMatchObject({ code, retryable });
+    },
+  );
+
   it.each([
     { code: "402", metadata: null, retryAfter: null, retryable: false, waits: null },
     {

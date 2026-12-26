@@ -20,6 +20,7 @@ export const previewConstants = {
   busyTries: 4,
   paidOnboardingsPerTick: 20,
   paidBuildRestarts: { count: 3, lifetimeMs: time.ONE_DAY },
+  setupRetries: { count: 5, lifetimeMs: time.ONE_DAY },
   profileRequest: { maxTokens: 6000, reasoningEffort: "low" },
   dailyCounts: {
     companySearch: { perIpAddress: 120, perPerson: 40 },

@@ -3,7 +3,12 @@ import * as z from "zod";
 import { env } from "../../env.js";
 import type { RecordUsage } from "../usage.js";
 import { reportedStatus, usableItems } from "./vendor-answer.js";
-import { invalidResponseError, sendVendorRequest, statusError } from "./vendor-request.js";
+import {
+  invalidResponseError,
+  isRejected,
+  sendVendorRequest,
+  statusError,
+} from "./vendor-request.js";
 
 const SEARCH_URL = "https://api.socialdata.tools/twitter/search";
 const COST_MICROS_PER_TWEET = 200;
@@ -48,14 +53,15 @@ export async function searchTweets<T>(
 
   const { reservation } = answer;
   const counted = TweetCountSchema.safeParse(answer.body);
+  const reported = reportedStatus(answer);
 
-  if (answer.ok && (counted.success || reservation === undefined)) {
+  if (reservation !== undefined && isRejected(reported ?? answer.status)) {
+    await recordUsage({ ...tweetSearch, units: 0, costMicros: 0, reservation });
+  } else if (answer.ok && (counted.success || reservation === undefined)) {
     const units = Math.max(counted.data ?? 0, 1);
     const costMicros = units * COST_MICROS_PER_TWEET;
     await recordUsage({ ...tweetSearch, units, costMicros, reservation });
   }
-
-  const reported = reportedStatus(answer);
 
   if (reported === httpStatus.NOT_FOUND) {
     return { nextCursor: null, tweets: [] };

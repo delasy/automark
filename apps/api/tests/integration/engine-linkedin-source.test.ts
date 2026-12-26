@@ -316,8 +316,10 @@ describe("switching LinkedIn phrases to their backup on D1 (integration)", () =>
       sortBy: "relevance",
     });
     await expect(storedIds()).resolves.toEqual(["post:71"]);
-    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
-      extra: { source: "linkedin", provider: "treg", code },
-    });
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("Add money"),
+      "error",
+      { extra: { provider: "treg", code, status } },
+    );
   });
 });

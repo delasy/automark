@@ -29,6 +29,7 @@ export const ProductSchema = z.object({
   name: z.string(),
   website: z.url().nullable(),
   status: ProductStatusSchema,
+  isSetupDelayed: z.boolean(),
   description: z.string().nullable(),
   offer: z.string(),
   idealCustomer: z.string(),
@@ -130,6 +131,19 @@ export const KeywordSuggestionsResponseSchema = z.object({
 
 export type KeywordSuggestionsResponse = z.infer<typeof KeywordSuggestionsResponseSchema>;
 
+export const SetupRetrySchema = z.object({
+  status: z.enum(["finished", "limit_reached", "running", "started"]),
+});
+
+export type SetupRetryDto = z.infer<typeof SetupRetrySchema>;
+
+export const SetupRetryResponseSchema = z.object({
+  success: z.literal(true),
+  data: SetupRetrySchema,
+});
+
+export type SetupRetryResponse = z.infer<typeof SetupRetryResponseSchema>;
+
 const DraftRefusalSchema = z.object({
   status: z.literal("refused"),
   reason: z.enum(["limit_reached", "not_allowed", "not_ready", "not_understood", "unavailable"]),
@@ -196,12 +210,13 @@ function previewOf(product: Product): ProductDto["preview"] {
   return isPlanningPreview(product) ? "planning" : "started";
 }
 
-export function toProductDto(product: Product): ProductDto {
+export function toProductDto(product: Product, isSetupDelayed = false): ProductDto {
   return {
     id: product.id,
     name: product.name,
     website: product.url,
     status: product.status,
+    isSetupDelayed,
     description: product.description,
     offer: product.offer,
     idealCustomer: product.icp,

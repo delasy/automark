@@ -6,6 +6,7 @@ import {
   reportMessage,
   withErrorScope,
 } from "../lib/error-reporting.js";
+import { isBalanceRefusal, reportEmptyBalance, sendAgainLater } from "./balance-refusal.js";
 import { jobHandlers, type JobHandlers } from "./handlers.js";
 import { dropJob, runWithAccess } from "./job-access.js";
 import { jobIds, type JobOutcome, logJob } from "./job-log.js";
@@ -113,11 +114,21 @@ async function consumeMessage(
     }
 
     logJob(run, "failed", err);
-    reportError(err, { extra: { type, attempt: message.attempts, ...jobIds(job) } });
+    const isForBalance = isBalanceRefusal(err);
+
+    if (isForBalance) {
+      await reportFailure("engine_empty_balance", async () => reportEmptyBalance(err));
+    } else {
+      reportError(err, { extra: { type, attempt: message.attempts, ...jobIds(job) } });
+    }
 
     if (!(err instanceof VendorError) || err.retryable) {
       message.retry({ delaySeconds: retryDelaySeconds(err, message.attempts) });
       return;
+    }
+
+    if (isForBalance) {
+      await reportFailure("engine_send_again", async () => sendAgainLater(job), jobIds(job));
     }
   }
 

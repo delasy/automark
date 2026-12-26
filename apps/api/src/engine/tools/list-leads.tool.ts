@@ -10,13 +10,14 @@ import * as z from "zod";
 import { topGradeOf } from "../lead-facts.js";
 import { type MessagesInUse, messagesInUseOf } from "../lead-messages.js";
 import { leadsFound } from "../leads-found.js";
-import { isBuildStalled, needsDescription } from "../profile/build-stalled.js";
+import { setupIssueOf } from "../preview/setup-failure.js";
 import { profileConstants } from "../profile/constants.js";
 import {
-  askForDescription,
+  askWithReason,
   NO_PRODUCT,
   productIdSchema,
   productOf,
+  SETUP_DELAYED_STEP,
 } from "../profile/organization-product.js";
 import { areFirstSearchesRunning } from "../profile/searches.js";
 import { defineTool, type ToolResult } from "./define-tool.js";
@@ -87,12 +88,18 @@ async function describeSituation({
   status,
   organizationId,
 }: Situation): Promise<ToolResult> {
-  if (!found && needsDescription(product)) {
-    return { status: "no_leads", next_step: askForDescription(product) };
+  const issue = found ? null : await setupIssueOf(product);
+
+  if (issue === "delayed") {
+    return { status: "no_leads", next_step: SETUP_DELAYED_STEP };
+  }
+
+  if (!found && product.status === "needs_description") {
+    return { status: "no_leads", next_step: askWithReason(product, issue) };
   }
 
   const people = leadsFound(counts);
-  const building = product.status === "building" && !isBuildStalled(product);
+  const building = product.status === "building";
   const shortOfLeads =
     status === "ready" && people < profileConstants.leadGoal && product.status === "ready";
   const moreComing = shortOfLeads && searching;

@@ -2,21 +2,25 @@ import {
   AdjustmentsHorizontalIcon,
   ChatBubbleLeftEllipsisIcon,
   FunnelIcon,
+  GlobeAltIcon,
   LinkIcon,
   MagnifyingGlassIcon,
   PauseIcon,
 } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
-import type { LeadActivity, LeadStatus } from "@huglead/shared/dtos";
+import type { LeadActivity, LeadStatus, SetupIssue } from "@huglead/shared/dtos";
 import { Button } from "@huglead/ui";
 import type { ComponentProps } from "react";
 import { leadsHref } from "../../lib/leads-view";
+import { canManageOrganization } from "../../lib/organization-permissions";
+import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { EmptyState } from "../EmptyState";
 
 interface LeadsEmptyStateProps {
   activity: LeadActivity;
   framed: boolean;
   organizationSlug: string;
+  setupIssue: SetupIssue | null;
   status: LeadStatus | null;
 }
 
@@ -32,8 +36,7 @@ const EMPTY_COPY: Record<LeadActivity, EmptyStateCopy> = {
     title: "No leads yet",
   },
   needs_description: {
-    body: "Your website doesn't say enough about what you sell. Describe it to your assistant to start the search.",
-    connect: "Open Connect",
+    body: "We don't know enough yet about what you sell and who it's for.",
     icon: ChatBubbleLeftEllipsisIcon,
     title: "Tell Huglead more",
   },
@@ -59,10 +62,51 @@ const EMPTY_COPY: Record<LeadActivity, EmptyStateCopy> = {
   },
 };
 
+const WAITING_FOR_SETUP: EmptyStateCopy = {
+  body: "New leads show up here once setup is done.",
+  icon: AdjustmentsHorizontalIcon,
+  title: "No leads yet",
+};
+
+const UNREADABLE_WEBSITE: EmptyStateCopy = {
+  body: "It may be offline or block visitors.",
+  icon: GlobeAltIcon,
+  title: "We couldn't read your website",
+};
+
+function DescriptionNeeded({
+  framed,
+  organizationSlug,
+  setupIssue,
+}: Readonly<Pick<LeadsEmptyStateProps, "framed" | "organizationSlug" | "setupIssue">>) {
+  const { viewerRole } = useActiveOrganization();
+  const canManage = canManageOrganization(viewerRole);
+  const { body, icon, title } =
+    setupIssue === "unreadable_website" ? UNREADABLE_WEBSITE : EMPTY_COPY.needs_description;
+  const step = canManage
+    ? "Describe your product in the company profile, and the search starts."
+    : "An owner or admin can describe your product in the company profile.";
+
+  return (
+    <EmptyState
+      action={
+        canManage ? (
+          <Button href={routes.organizationProfile(organizationSlug)}>Open company profile</Button>
+        ) : undefined
+      }
+      body={`${body} ${step}`}
+      framed={framed}
+      icon={icon}
+      title={title}
+    />
+  );
+}
+
 export function LeadsEmptyState({
   activity,
   framed,
   organizationSlug,
+  setupIssue,
   status,
 }: Readonly<LeadsEmptyStateProps>) {
   if (status !== null) {
@@ -85,7 +129,17 @@ export function LeadsEmptyState({
     );
   }
 
-  const { connect, ...copy } = EMPTY_COPY[activity];
+  if (activity === "needs_description") {
+    return (
+      <DescriptionNeeded
+        framed={framed}
+        organizationSlug={organizationSlug}
+        setupIssue={setupIssue}
+      />
+    );
+  }
+
+  const { connect, ...copy } = setupIssue === "delayed" ? WAITING_FOR_SETUP : EMPTY_COPY[activity];
 
   return (
     <EmptyState

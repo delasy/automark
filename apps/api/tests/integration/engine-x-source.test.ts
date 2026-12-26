@@ -369,18 +369,27 @@ describe("switching X to its backup on D1 (integration)", () => {
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual(["999"]);
 
-    vi.setSystemTime(NOW.getTime() + time.ONE_HOUR);
     const stillEmpty = failSocialData(
       httpStatus.PAYMENT_REQUIRED,
       "alternative to orbit since_id:999",
     );
+    vi.setSystemTime(NOW.getTime() + 6 * time.ONE_HOUR - 1);
     await expect(poll(query)).resolves.toBe("acknowledged");
-    expect(stillEmpty).toHaveLength(1);
-    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
-      extra: { source: "x", provider: "socialdata", code: "insufficient_balance" },
-    });
+    expect(stillEmpty).toEqual([]);
 
-    vi.setSystemTime(NOW.getTime() + 2 * time.ONE_HOUR);
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("Add money"),
+      "error",
+      {
+        extra: {
+          code: "insufficient_balance",
+          provider: "socialdata",
+          status: httpStatus.PAYMENT_REQUIRED,
+        },
+      },
+    );
+
+    vi.setSystemTime(NOW.getTime() + 6 * time.ONE_HOUR);
     answerSocialData("alternative to orbit since_id:999", [tweet("1000")]);
     await expect(poll(query)).resolves.toBe("acknowledged");
     await expect(storedIds()).resolves.toEqual(["1000", "999"]);

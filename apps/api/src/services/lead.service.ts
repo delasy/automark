@@ -29,7 +29,7 @@ import { profileUrlOf, topGradeOf, whyNowOf } from "../engine/lead-facts.js";
 import { type MessagesInUse, messagesInUse } from "../engine/lead-messages.js";
 import { leadsFound } from "../engine/leads-found.js";
 import { recordOutcome, rejectLead, undoOutcome } from "../engine/outcomes.js";
-import { needsDescription } from "../engine/profile/build-stalled.js";
+import { setupIssueOf } from "../engine/preview/setup-failure.js";
 import { areFirstSearchesRunning } from "../engine/profile/searches.js";
 import { cleanUntrustedField, cleanUntrustedText } from "../engine/untrusted-text.js";
 import { parseWebUrl } from "../engine/web-url.js";
@@ -54,7 +54,7 @@ function activityOf(product: Product | null, searching: boolean): LeadActivity {
     return "not_described";
   }
 
-  if (needsDescription(product)) {
+  if (product.status === "needs_description") {
     return "needs_description";
   }
 
@@ -281,15 +281,17 @@ export class LeadService {
       skip: (shownPage - 1) * PAGE_SIZE,
       statuses: status === null ? foundLeadStatuses : [status],
     });
-    const [grades, companies, template] = await Promise.all([
+    const [grades, companies, template, setupIssue] = await Promise.all([
       repositories.signalGrade.listByLeadIds(leads.map(({ id }) => id)),
       companiesOf(leads),
       ownTemplateOf(product),
+      product === null ? null : setupIssueOf(product),
     ]);
     const gradesOf = Map.groupBy(grades, ({ leadId }) => leadId);
 
     return {
       activity: activityOf(product, searching),
+      setupIssue,
       counts,
       leads: leads.map((lead) =>
         toLeadSummary(lead, gradesOf.get(lead.id) ?? [], companies.get(lead.id), template),

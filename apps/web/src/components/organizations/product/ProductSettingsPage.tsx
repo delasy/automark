@@ -10,6 +10,7 @@ import { Note } from "../../Note";
 import { AppPage } from "../../shell/AppPage";
 import { ProductBuildingState } from "./ProductBuildingState";
 import { ProductMissingEmptyState } from "./ProductMissingEmptyState";
+import { SetupDelayed } from "./SetupDelayed";
 
 export interface ProductSection {
   canManage: boolean;
@@ -61,7 +62,7 @@ export function ProductSettingsPage({
   if (product.status === "building") {
     return (
       <AppPage capped title={title}>
-        <ProductBuildingState />
+        {product.isSetupDelayed ? <SetupDelayed as="page" /> : <ProductBuildingState />}
       </AppPage>
     );
   }

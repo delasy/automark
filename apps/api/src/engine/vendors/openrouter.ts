@@ -1,17 +1,19 @@
-import { httpStatus, time } from "@huglead/shared/constants";
+import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { env } from "../../env.js";
 import { JsonTextSchema } from "../../lib/json-text.js";
+import { isBalanceRefusal } from "../balance-refusal.js";
 import { engineConstants } from "../constants.js";
 import { previewConstants } from "../preview/constants.js";
 import { currentUnpaidRun } from "../preview/unpaid-run.js";
 import { profileConstants } from "../profile/constants.js";
 import type { RecordUsage } from "../usage.js";
+import { VendorError } from "../vendor-error.js";
 import {
   invalidResponseError,
+  isRejected,
   sendVendorRequest,
   statusError,
-  type VendorAnswer,
 } from "./vendor-request.js";
 
 interface TokenPrice {
@@ -27,7 +29,15 @@ const MAX_MICROS_PER_TOKEN: Readonly<Record<string, TokenPrice | undefined>> = {
   [engineConstants.graderModel]: { prompt: 0.3, completion: 1.2 },
   [profileConstants.model]: { prompt: 3, completion: 15 },
 };
-const UNFINISHED_REASONS: ReadonlySet<string | null | undefined> = new Set(["error", "length"]);
+const CUT_OFF_REASON = "length";
+const UNFINISHED_REASONS: ReadonlySet<string | null | undefined> = new Set([
+  "error",
+  CUT_OFF_REASON,
+]);
+
+const CutOffBodySchema = z.object({
+  choices: z.tuple([z.object({ finish_reason: z.literal(CUT_OFF_REASON) })], z.unknown()),
+});
 
 const UsageBodySchema = z.object({
   usage: z.object({
@@ -60,6 +70,7 @@ export interface StructuredCompletionRequest<T> {
   schema: z.ZodType<T>;
   messages: ReadonlyArray<{ role: "system" | "user"; content: string }>;
   maxTokens: number;
+  maxTokensWhenCutOff?: number;
   reasoningEffort?: ReasoningEffort;
   temperature?: number;
   sendsMaxPrice?: boolean;
@@ -84,15 +95,25 @@ function highestCostMicros(body: object, maxTokens: number, price: TokenPrice): 
   return (promptBytes + PROMPT_OVERHEAD_TOKENS) * price.prompt + maxTokens * price.completion;
 }
 
-function isRejected({ status }: VendorAnswer): boolean {
-  return (
-    status >= httpStatus.BAD_REQUEST &&
-    status < httpStatus.INTERNAL_SERVER_ERROR &&
-    status !== httpStatus.REQUEST_TIMEOUT
-  );
+class CutOffError extends VendorError {}
+
+function limitsOf({
+  maxTokens,
+  model,
+  reasoningEffort,
+}: StructuredCompletionRequest<unknown>): Pick<
+  StructuredCompletionRequest<unknown>,
+  "maxTokens" | "reasoningEffort"
+> {
+  if (currentUnpaidRun() === undefined || model !== profileConstants.model) {
+    return { maxTokens, reasoningEffort };
+  }
+
+  const { profileRequest } = previewConstants;
+  return { ...profileRequest, maxTokens: Math.min(maxTokens, profileRequest.maxTokens) };
 }
 
-export async function completeStructured<T>(
+async function askModel<T>(
   request: StructuredCompletionRequest<T>,
   recordUsage: RecordUsage,
 ): Promise<T> {
@@ -101,8 +122,7 @@ export async function completeStructured<T>(
   const isUnpaid = currentUnpaidRun() !== undefined;
   const maxPrice =
     isUnpaid || request.sendsMaxPrice === true ? MAX_MICROS_PER_TOKEN[model] : undefined;
-  const { maxTokens, reasoningEffort } =
-    isUnpaid && model === profileConstants.model ? previewConstants.profileRequest : request;
+  const { maxTokens, reasoningEffort } = limitsOf(request);
   const body = {
     model,
     messages,
@@ -135,7 +155,7 @@ export async function completeStructured<T>(
       const costMicros = Math.round((cost ?? 0) * COST_MICROS_PER_CREDIT);
       await recordUsage({ ...call, units, costMicros, reservation });
     }
-  } else if (answer.reservation !== undefined && isRejected(answer)) {
+  } else if (answer.reservation !== undefined && isRejected(answer.status)) {
     await recordUsage({ ...call, units: 0, costMicros: 0, reservation: answer.reservation });
   }
 
@@ -146,8 +166,43 @@ export async function completeStructured<T>(
   const completion = completionSchema(schema).safeParse(answer.body);
 
   if (!completion.success) {
-    throw invalidResponseError(call, answer, completion.error, true);
+    const error = invalidResponseError(call, answer, completion.error, true);
+    throw CutOffBodySchema.safeParse(answer.body).success
+      ? new CutOffError(error.message, error)
+      : error;
   }
 
   return completion.data.choices[0].message.content;
+}
+
+export async function completeStructured<T>(
+  request: StructuredCompletionRequest<T>,
+  recordUsage: RecordUsage,
+): Promise<T> {
+  const { maxTokensWhenCutOff } = request;
+
+  try {
+    return await askModel(request, recordUsage);
+  } catch (err) {
+    if (
+      maxTokensWhenCutOff === undefined ||
+      currentUnpaidRun() !== undefined ||
+      !(err instanceof CutOffError)
+    ) {
+      throw err;
+    }
+  }
+
+  try {
+    return await askModel({ ...request, maxTokens: maxTokensWhenCutOff }, recordUsage);
+  } catch (err) {
+    throw isBalanceRefusal(err)
+      ? new VendorError("The answer was cut off, and the balance is too low for a longer one", {
+          cause: err,
+          code: "cut_off",
+          provider: err.provider,
+          retryable: false,
+        })
+      : err;
+  }
 }

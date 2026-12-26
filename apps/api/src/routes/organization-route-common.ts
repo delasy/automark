@@ -104,8 +104,9 @@ export function withLoggedRefusal<T extends { reason?: string; status: string }>
   return outcome;
 }
 
-export function toViewerProductDto(product: Product): ProductDto {
-  return toProductDto({ ...product, status: shownStatus(product) });
+export function toViewerProductDto(product: Product, isSetupDelayed = false): ProductDto {
+  const status = isSetupDelayed ? product.status : shownStatus(product);
+  return toProductDto({ ...product, status }, isSetupDelayed);
 }
 
 export function toProductAnalysisDto(outcome: AnalysisOutcome): ProductAnalysisDto {
