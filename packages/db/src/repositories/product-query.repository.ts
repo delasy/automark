@@ -393,7 +393,7 @@ export class ProductQueryRepository {
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<void> {
     await tx.$executeRaw(Prisma.sql`
-      UPDATE "product_query" AS pq SET "subscribedAt" = ${now}, "updatedAt" = ${now}
+      UPDATE "product_query" AS pq SET "lastLeadAt" = ${now}, "updatedAt" = ${now}
       WHERE pq."droppedAt" IS NULL AND NOT ${canFindLeadsSql(limits)}
     `);
   }

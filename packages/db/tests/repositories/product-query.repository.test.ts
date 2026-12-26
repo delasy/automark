@@ -233,7 +233,7 @@ describe("dead searches on D1", () => {
     expect(found.toSorted()).toEqual(Object.keys(dead).toSorted());
 
     await subscriptions().restartClocks(NOW, LIMITS);
-    const restarted = await d1.client.productQuery.findMany({ where: { subscribedAt: NOW } });
+    const restarted = await d1.client.productQuery.findMany({ where: { lastLeadAt: NOW } });
     expect(restarted.map(({ productId }) => productId).toSorted()).toEqual(
       Object.keys(unfair).toSorted(),
     );
@@ -379,6 +379,17 @@ describe("searches with only rejected leads on D1", () => {
     await expect(
       subscriptions().listRejectedIds({ minRejected: 2, productId: "too_few" }),
     ).resolves.toEqual([]);
+  });
+
+  it("stay so when the clock starts again after a pause", async () => {
+    await seedFound("p_paused", [REJECTED, REJECTED], { status: "paused" });
+
+    await subscriptions().restartClocks(NOW, LIMITS);
+    await d1.client.product.update({ where: { id: "p_paused" }, data: { status: "ready" } });
+
+    await expect(
+      subscriptions().listRejectedIds({ minRejected: 2, productId: "p_paused" }),
+    ).resolves.toEqual(["p_paused"]);
   });
 
   it("are dropped only while that is still true, also when it was true before", async () => {
