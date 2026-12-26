@@ -388,7 +388,7 @@ test.describe("Paying for a new account (throwaway founder)", () => {
     await test.step("change it, save it, and find it again after Back and a reload", async () => {
       await nameField.fill("Edited product");
       await continueOnboarding(page);
-      await expect(goalsHeading(page)).toBeVisible();
+      await expect(goalsHeading(page)).toBeFocused();
       await expectSavedStep(founder.apiRequest, organization.id, "goals");
 
       await page.goBack();
