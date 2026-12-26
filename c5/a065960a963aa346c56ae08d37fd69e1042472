@@ -1,0 +1,23 @@
+apps/web/src/components/organizations/OnboardingLeadsStep.tsx
+  s_a32929a7168387::t_4396adc0eeafd4 110-161,211-218
+apps/web/src/components/organizations/OnboardingWebsiteForm.tsx
+  s_a32929a7168387::t_ce06be7e0b0bec 1-127
+apps/web/src/components/organizations/OnboardingWebsiteStep.tsx
+  s_a32929a7168387::t_8db998f2605c51 4,9,13,80,88-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c5a065960a963aa346c56ae08d37fd69e1042472",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
