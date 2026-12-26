@@ -1,0 +1,60 @@
+apps/api/src/engine/constants.ts
+  s_c8ce0f90135e56::t_b6f2bcb8a3287a 52-57
+apps/api/tests/helpers/grader.ts
+  s_c8ce0f90135e56::t_68fbee898766b3 2,18,38-43
+apps/api/src/engine/sources/x-followers.ts
+  s_c8ce0f90135e56::t_4adfe9254e5eed 41,99-106,109,118-136,139-140,150,176
+apps/api/tests/unit/engine/grading/grader.test.ts
+  s_c8ce0f90135e56::t_68fbee898766b3 19,21,36-43,123,126,137,168,177,269,272-274,279-329,342-347,394,400-401,403-420,425-426,429,431,433,499-502,507,520,535,538
+  s_c8ce0f90135e56::t_04e1c5897bcd0a 330-341
+  s_c8ce0f90135e56::t_576a4d47ee3283 5,348-352
+apps/api/src/engine/sources/due-posts.ts
+  s_c8ce0f90135e56::t_4adfe9254e5eed 6,18-19,24-26,29,35-53,61,63,67-68,71,83,87-89,93,98-111
+  s_c8ce0f90135e56::t_858e852ee108ed 112
+apps/api/src/engine/sources/linkedin.ts
+  s_c8ce0f90135e56::t_4adfe9254e5eed 7,43,84,104-106,127,130
+apps/api/tests/integration/engine-linkedin-engagers.test.ts
+  s_c8ce0f90135e56::t_b61934121caa3f 205-216,225-227,253-255
+  s_c8ce0f90135e56::t_cdbb608772df8c 6-13
+apps/api/tests/helpers/engine-poll.ts
+  s_c8ce0f90135e56::t_cdbb608772df8c 2,7,33-38
+  s_c8ce0f90135e56::t_e73d24ca45aa7d 39-40
+apps/api/src/engine/grading/grader.ts
+  s_c8ce0f90135e56::t_7124c3b2914462 12-13,64-70,76-85,98-104,130,136,146-157,159-169,252,266,268,270-274,279-280,282,288,295,297-299,301-337
+  s_c8ce0f90135e56::t_04e1c5897bcd0a 73-75
+apps/api/tests/integration/engine-rejection-lessons.test.ts
+  s_c8ce0f90135e56::t_68fbee898766b3 102
+apps/api/tests/integration/engine-own-page-followers.test.ts
+  s_c8ce0f90135e56::t_5968f980d86a5a 11,198-200
+apps/api/src/engine/sources/own-page-followers.ts
+  s_c8ce0f90135e56::t_5968f980d86a5a 384-389
+  s_c8ce0f90135e56::t_04e1c5897bcd0a 383,390-391
+apps/api/tests/unit/engine/grading/engagement-fit.test.ts
+  s_c8ce0f90135e56::t_68fbee898766b3 1-104
+apps/api/src/engine/sources/own-posts.ts
+  s_c8ce0f90135e56::t_4adfe9254e5eed 58
+apps/api/src/engine/grading/engagement-fit.ts
+  s_c8ce0f90135e56::t_8f3c67d5c8c07a 55
+  s_c8ce0f90135e56::t_b6f2bcb8a3287a 1-23,25,27-28,31-33,35-49,51,53-54,56-74
+  s_c8ce0f90135e56::t_ae624cbae54af6 24,29,50,52
+  s_c8ce0f90135e56::t_04e1c5897bcd0a 26,30,34
+apps/api/tests/integration/engine-x-followers.test.ts
+  s_c8ce0f90135e56::t_cdbb608772df8c 7-14
+  s_c8ce0f90135e56::t_b61934121caa3f 115-117,248-258,274-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ec5a8154c116e2ae52a28c5446ce7e60d0ac8cd",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
