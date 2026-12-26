@@ -185,56 +185,57 @@ test.describe("Organization settings page (authenticated)", () => {
     }
   });
 
-  test("one Save under name and slug stays disabled until either changes, and a new name alone saves and survives a reload", async ({
-    apiRequest,
-    page,
-  }) => {
-    const slug = uniqueSlug("ts-rename");
-    const organizationId = await createOrganization(apiRequest, "Rename Organization", slug);
-    const nameInput = page.getByLabel("Organization name");
-    const save = organizationSaveButton(page);
+  test(
+    "one Save under name and slug stays disabled until either changes, and a new name alone saves and survives a reload",
+    { tag: "@browsers" },
+    async ({ apiRequest, page }) => {
+      const slug = uniqueSlug("ts-rename");
+      const organizationId = await createOrganization(apiRequest, "Rename Organization", slug);
+      const nameInput = page.getByLabel("Organization name");
+      const save = organizationSaveButton(page);
 
-    try {
-      await test.step("the owner opens settings with the name and slug prefilled", async () => {
-        await page.goto(routes.organizationSettings(slug));
-        await expect(nameInput).toHaveValue("Rename Organization");
-        await expect(page.getByLabel("Slug")).toHaveValue(slug);
-        await expect(save, "name and slug should share one Save").toHaveCount(1);
-        await expect(save, "an unchanged organization should not be savable").toBeDisabled();
-      });
+      try {
+        await test.step("the owner opens settings with the name and slug prefilled", async () => {
+          await page.goto(routes.organizationSettings(slug));
+          await expect(nameInput).toHaveValue("Rename Organization");
+          await expect(page.getByLabel("Slug")).toHaveValue(slug);
+          await expect(save, "name and slug should share one Save").toHaveCount(1);
+          await expect(save, "an unchanged organization should not be savable").toBeDisabled();
+        });
 
-      await test.step("the owner types the old name back", async () => {
-        await typeInto(nameInput, "Rename Organization x");
-        await expect(save, "a changed name should be savable").toBeEnabled();
-        await typeInto(nameInput, "Rename Organization");
-        await expect(save, "the unchanged name should not be savable").toBeDisabled();
-      });
+        await test.step("the owner types the old name back", async () => {
+          await typeInto(nameInput, "Rename Organization x");
+          await expect(save, "a changed name should be savable").toBeEnabled();
+          await typeInto(nameInput, "Rename Organization");
+          await expect(save, "the unchanged name should not be savable").toBeDisabled();
+        });
 
-      await test.step("the owner saves a new name", async () => {
-        await typeInto(nameInput, "Rename Organization v2");
-        await expect(save, "a changed name should be savable").toBeEnabled();
-        await save.click();
-        await expect(save, "the saved name should leave nothing to save").toBeDisabled();
-        await expect(page, "a name change keeps the address").toHaveURL(
-          new RegExp(`/${slug}/settings$`, "u"),
-        );
-      });
+        await test.step("the owner saves a new name", async () => {
+          await typeInto(nameInput, "Rename Organization v2");
+          await expect(save, "a changed name should be savable").toBeEnabled();
+          await save.click();
+          await expect(save, "the saved name should leave nothing to save").toBeDisabled();
+          await expect(page, "a name change keeps the address").toHaveURL(
+            new RegExp(`/${slug}/settings$`, "u"),
+          );
+        });
 
-      await test.step("the owner reloads the page", async () => {
-        await page.reload();
-        await expect(nameInput, "the saved name should be prefilled").toHaveValue(
-          "Rename Organization v2",
-        );
-      });
+        await test.step("the owner reloads the page", async () => {
+          await page.reload();
+          await expect(nameInput, "the saved name should be prefilled").toHaveValue(
+            "Rename Organization v2",
+          );
+        });
 
-      expect(
-        (await organizationViaApi(apiRequest, organizationId))?.name,
-        "the api should store the name",
-      ).toBe("Rename Organization v2");
-    } finally {
-      await deleteOrganizationIfPresent(apiRequest, organizationId);
-    }
-  });
+        expect(
+          (await organizationViaApi(apiRequest, organizationId))?.name,
+          "the api should store the name",
+        ).toBe("Rename Organization v2");
+      } finally {
+        await deleteOrganizationIfPresent(apiRequest, organizationId);
+      }
+    },
+  );
 
   test("a name saved elsewhere while the page is open replaces the untouched name field, so Save stays disabled", async ({
     apiRequest,

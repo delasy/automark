@@ -64,9 +64,11 @@ The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packag
 ./dx.sh bun run lint
 ./dx.sh bun run --cwd apps/api test
 ./dx.sh bun run test:e2e
+./dx.sh bun run --cwd apps/web test:e2e:browsers
 ./dx.sh terraform -chdir=packages/iac/environments/dev init -backend=false
 ```
 
+- `test:e2e:browsers` runs the few flows tagged `@browsers` in Firefox and WebKit. CI runs Chromium only. Install the two browsers once with `./dx.sh bun run --cwd apps/web playwright install firefox webkit`.
 - The container runs as your UID with host networking, and the repo is mounted at the same path as on the host. It exists for reproducibility and resource caps. It is not a sandbox.
 - Each checkout gets its own Compose project: `huglead-main` for the main checkout and `huglead-<name>` for a worktree. The named volumes `huglead-bun-cache`, `huglead-pw-browsers` and `huglead-tf-plugin-cache` are shared between checkouts.
 - `dx.sh` exports `WEB_PORT`, `API_PORT` and `STATE_PORT`, but it execs without a shell, so a `$VAR` in your arguments expands on the host. Pass literal values instead, for example `./dx.sh agent-browser open http://localhost:26440`.
