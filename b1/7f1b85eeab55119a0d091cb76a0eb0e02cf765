@@ -1,0 +1,61 @@
+apps/api/src/engine/drafting/own-template.ts
+  s_a32929a7168387::t_e5b1697bc8a6f0 6,16-21,45-47
+apps/api/src/engine/drafting/template-messages.ts
+  s_a32929a7168387::t_a718d189cd1411 8,11,30-33,35,46-66,69,84,103-108
+apps/api/src/engine/lead-messages.ts
+  s_a32929a7168387::t_209bd6c92a6e02 102
+apps/api/src/services/message-style.service.ts
+  s_a32929a7168387::t_785219fcdba313 3,19,131,143,151,188,200-201,203
+apps/api/tests/integration/organization-message-style.test.ts
+  s_a32929a7168387::t_147e4fa4371846 9,12,108,180,217-245
+apps/api/tests/unit/engine/drafting/template-messages.test.ts
+  s_a32929a7168387::t_31bee8fde30251 62,168-191,220-225,229
+apps/web/src/components/organizations/messages/TemplateEditor.tsx
+  s_a32929a7168387::t_df55919270d804 6,10,14,16,24-25,34-35,38-39,42-43,45-49,51-53,59-84,93
+apps/web/src/components/organizations/messages/TemplateSection.tsx
+  s_a32929a7168387::t_92f3bd738c48fc 13-14,37-41,43-45,51,74,77-78
+apps/web/src/hooks/useMessagePreview.ts
+  s_a32929a7168387::t_85a28d9664832d 15,23,30,35
+apps/web/src/hooks/useMessageStyleForm.ts
+  s_a32929a7168387::t_7f5f2b1127a130 31,33,43,45-49
+apps/web/src/lib/message-style.ts
+  s_a32929a7168387::t_9a627ce7f1dd54 6-10,30-39,44-46,54-56,60-65
+apps/web/tests/unit/message-style.test.ts
+  s_a32929a7168387::t_d83fb24210f1d4 8,14,26-33,37-42,45-50,52,56-61,63,67,69-71,75,77-82
+packages/db/migrations/0010_founder_email_subject.sql
+  s_a32929a7168387::t_497cbee45a675f 1-5
+packages/db/prisma/schema/message-template.prisma
+  s_a32929a7168387::t_fbfbdc3909eab1 7
+packages/db/src/repositories/index.ts
+  s_a32929a7168387::t_86b594975574d9 89
+packages/db/src/repositories/message-template.repository.ts
+  s_a32929a7168387::t_9363cdac51a5c6 11-12,95,100
+packages/db/tests/repositories/message-template.repository.test.ts
+  s_a32929a7168387::t_57378b5aad6e2c 18-19,72,75,78-79,92
+packages/shared/src/constants/product.constant.ts
+  s_a32929a7168387::t_17188852a606a6 52
+packages/shared/src/constants/query-keys.constant.ts
+  s_a32929a7168387::t_7fb6ccfa159434 25-30
+packages/shared/src/dtos/message-style.dto.ts
+  s_a32929a7168387::t_2ed3686ce71cc6 11
+packages/shared/src/validators/message-style.validator.ts
+  s_a32929a7168387::t_9f7b5b92ff08f0 6-23,27-31,38
+packages/shared/tests/utils/message-template.util.test.ts
+  s_a32929a7168387::t_ec04f8813d3361 94,99-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b17f1b85eeab55119a0d091cb76a0eb0e02cf765",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
