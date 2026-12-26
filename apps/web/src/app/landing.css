@@ -40,7 +40,6 @@
   --color-landing-tint: #eaf3fc;
   --color-landing-soon: #dcebfa;
   --color-landing-soon-ink: #1d3f70;
-  --color-landing-mark: #ffdcc2;
   --color-landing-line: #dfe9f4;
   --color-landing-line-list: #e3ebf4;
   --color-landing-track: #d6e5f5;
@@ -98,7 +97,6 @@
   --animate-landing-type: landing-type 900ms steps(36) backwards;
   --animate-landing-cable: landing-cable 500ms var(--ease-travel) backwards;
   --animate-landing-arrive: landing-arrive 500ms var(--ease-arrival) backwards;
-  --animate-landing-mark: landing-mark 500ms var(--ease-travel) 300ms backwards;
   --animate-landing-settle: landing-settle 500ms var(--ease-arrival) backwards;
   --animate-landing-tick: landing-tick 350ms var(--ease-travel) backwards;
 
@@ -169,12 +167,6 @@
     }
   }
 
-  @keyframes landing-mark {
-    from {
-      background-size: 0 100%;
-    }
-  }
-
   @keyframes landing-settle {
     from {
       transform: translate(var(--landing-arrive-x, 0), var(--landing-arrive-y, 0));
@@ -237,13 +229,4 @@
 @utility landing-typed {
   background: linear-gradient(currentcolor, currentcolor) 0 0 / 0 100% no-repeat;
   background-clip: text;
-}
-
-@utility landing-mark {
-  padding-inline: 2px;
-  border-radius: 4px;
-  background: linear-gradient(var(--color-landing-mark), var(--color-landing-mark)) 0 0 / 100% 100%
-    no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
 }

@@ -41,22 +41,10 @@ export const LANDING_FREE_LEADS_NOTE = `See up to five real leads free, no card.
 export const LANDING_WHY_NOW_LABEL = "Why now";
 
 export const LANDING_EXAMPLE = {
-  answer: "Rachel Bennett runs operations at Brindlewick Cargo and wants to replace a spreadsheet.",
-  assistantLabel: "Your assistant",
   company: "Brindlewick Cargo",
-  message:
-    "Hi Rachel, I saw your post about the route spreadsheet. We make a route planner for small delivery teams. Want to see it?",
-  messageLabel: "Message to send",
   person: "Rachel Bennett",
-  pictureLabel:
-    "Example: Rachel Bennett asks on LinkedIn what to use instead of a route spreadsheet. Your assistant shows the post, why now is a good time to write, and a message to send",
   portrait: "rachel",
-  post: "Our delivery routes live in a spreadsheet and it breaks every Monday.",
-  prompt: "Who needs a route planner today?",
-  question: "What do small teams use instead?",
-  role: "Operations manager, Brindlewick Cargo",
-  source: "Public LinkedIn post",
-  whyNow: "Asked for a replacement and has not picked one yet.",
+  question: "What can replace our route spreadsheet?",
 } as const;
 
 export interface LandingValueCopy {

@@ -3,7 +3,6 @@ import { LANDING_COPY, LANDING_FREE_LEADS_NOTE, LANDING_HERO } from "../../conte
 import { brandHeadline } from "../../lib/brand";
 import { ConnectMenu } from "./ConnectMenu";
 import { LandingHeroBackdrop } from "./LandingHeroBackdrop";
-import { LandingHeroLead } from "./LandingHeroLead";
 import { LandingSignupButton } from "./LandingSignupButton";
 
 const CONTEXT_DEV_URL = "https://context.dev";
@@ -12,8 +11,8 @@ export function LandingHero() {
   return (
     <section
       className={cn(
-        "relative isolate z-1 flex flex-col items-center px-5 pt-22 pb-14 text-center sm:px-6",
-        "sm:pt-23 lg:pt-28 lg:pb-16",
+        "relative isolate z-1 flex flex-col items-center px-5 pt-28 pb-32 text-center sm:px-6",
+        "sm:pt-34 sm:pb-40 lg:pt-40 lg:pb-46",
       )}
     >
       <LandingHeroBackdrop />
@@ -46,11 +45,9 @@ export function LandingHero() {
         {LANDING_FREE_LEADS_NOTE}
       </Text>
 
-      <LandingHeroLead className="mt-5.5 landing-tile:mt-9" />
-
       <Link
         className={cn(
-          "mt-7 flex h-9 shrink-0 items-center gap-2 rounded-full bg-white/50 px-4 text-label/5",
+          "mt-8 flex h-9 shrink-0 items-center gap-2 rounded-full bg-white/50 px-4 text-label/5",
           "font-medium text-landing-fg-badge inset-ring inset-ring-white/55",
           "transition-colors duration-200 ease-quick hover:bg-white hover:text-accent hover:no-underline",
           "focus-visible:bg-white focus-visible:text-accent focus-visible:outline-2",
