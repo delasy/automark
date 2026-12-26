@@ -6,12 +6,14 @@ import { analyticsCtaAttributes } from "../../lib/analytics-cta";
 
 interface LandingSignupButtonProps {
   className?: string;
+  label?: string;
   location: AnalyticsCtaLocation;
   variant?: "marketing" | "marketing-night";
 }
 
 export function LandingSignupButton({
   className,
+  label = LANDING_COPY.signupLabel,
   location,
   variant = "marketing",
 }: Readonly<LandingSignupButtonProps>) {
@@ -23,7 +25,7 @@ export function LandingSignupButton({
       variant={variant}
       {...analyticsCtaAttributes({ cta: "sign_up", location })}
     >
-      {LANDING_COPY.signupLabel}
+      {label}
       <ArrowRightIcon strokeWidth={2} />
     </Button>
   );

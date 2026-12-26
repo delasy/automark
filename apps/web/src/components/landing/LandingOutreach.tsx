@@ -98,7 +98,7 @@ export function LandingOutreach() {
         <MessageCard
           className={cn(
             LINKEDIN_DELAY,
-            "landing-tile:top-10 landing-tile:[--landing-arrive-x:-1.5rem]",
+            "landing-tile:top-15.5 landing-tile:[--landing-arrive-x:-1.5rem]",
             "landing-tile:[--landing-arrive-y:0.75rem]",
           )}
           iconClassName="size-4"

@@ -53,7 +53,7 @@ export function LandingHero() {
       </Text>
 
       <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:mt-7">
-        <LandingSignupButton location="landing_hero" />
+        <LandingSignupButton label={LANDING_COPY.findLeadsLabel} location="landing_hero" />
         <ConnectMenu className="max-sm:hidden" />
       </div>
     </section>

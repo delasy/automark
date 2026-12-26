@@ -1,5 +1,6 @@
 import { Chip, cn, Text } from "@huglead/ui";
 import {
+  LANDING_COPY,
   LANDING_FIRST_LEADS,
   LANDING_FIRST_LEADS_FOUND,
   type LandingFirstLead,
@@ -44,17 +45,16 @@ function WebsiteHalf() {
 }
 
 function FoundLead({
-  lead: { channel, name, reason, role, source },
+  lead: { channel, name, reason, role },
 }: Readonly<{ lead: LandingFirstLead }>) {
   return (
     <div className="border-landing-line py-4 not-last:border-b last:pb-0">
-      <Text className="text-lead/5.75 font-medium tracking-snug">{name}</Text>
+      <Text className="flex items-center gap-1.75 text-lead/5.75 font-medium tracking-snug">
+        {name}
+        <LandingChannelIcon channel={channel} className="size-3.75" />
+      </Text>
       {role === undefined ? null : <Text className="text-sm/5 text-landing-fg-muted">{role}</Text>}
       <Text className="mt-1.5 text-base/6 text-pretty">{reason}</Text>
-      <Text className="mt-1.5 flex items-center gap-1.75 text-sm/5 text-landing-fg-muted">
-        <LandingChannelIcon channel={channel} className="size-3.75" />
-        {source}
-      </Text>
     </div>
   );
 }
@@ -81,7 +81,11 @@ export function LandingFirstLeads() {
         >
           {LANDING_FIRST_LEADS.detail}
         </Text>
-        <LandingSignupButton className="mt-6 w-full sm:mt-7 sm:w-auto" location="landing_setup" />
+        <LandingSignupButton
+          className="mt-6 w-full sm:mt-7 sm:w-auto"
+          label={LANDING_COPY.findLeadsLabel}
+          location="landing_setup"
+        />
 
         <div
           className={cn(
@@ -108,15 +112,6 @@ export function LandingFirstLeads() {
             }
           />
         </div>
-
-        <Text
-          className={cn(
-            "mt-7 max-w-125 text-lead/6.25 tracking-landing-copy text-balance",
-            "text-landing-fg-muted landing-tile:mt-8",
-          )}
-        >
-          {LANDING_FIRST_LEADS.after}
-        </Text>
       </div>
     </section>
   );

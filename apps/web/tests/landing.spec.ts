@@ -30,13 +30,13 @@ test.describe("landing page", () => {
       "href",
       "https://context.dev",
     );
-    for (const name of [
-      "Start with your website, see who to write to",
-      "One plan, no limit on leads",
-      "See who is asking for what you sell",
-    ]) {
-      const section = main.getByRole("region", { name });
-      await expect(section.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    for (const [region, button] of [
+      ["Start with your website, see who to write to", "Find my first leads"],
+      ["One plan, no limit on leads", "Get started"],
+      ["See who is asking for what you sell", "Find my first leads"],
+    ] as const) {
+      const section = main.getByRole("region", { name: region });
+      await expect(section.getByRole("link", { name: button })).toHaveAttribute(
         "href",
         routes.signup,
       );
@@ -51,7 +51,7 @@ test.describe("landing page", () => {
     await page.goto(routes.home);
 
     await expect(
-      page.getByRole("region", { name: "Soon: Your agent reaches out on LinkedIn, X and email" }),
+      page.getByRole("region", { name: "Soon: Your agent reaches out on your behalf" }),
     ).toBeVisible();
   });
 
@@ -314,7 +314,7 @@ test.describe("landing page", () => {
   test("sends the hero call to action to the signup page", async ({ page }) => {
     await page.goto(routes.home);
 
-    await page.getByRole("main").getByRole("link", { name: "Get started" }).first().click();
+    await page.getByRole("main").getByRole("link", { name: "Find my first leads" }).first().click();
 
     await expect(page).toHaveURL(routes.signup);
   });
