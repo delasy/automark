@@ -5,7 +5,7 @@ export const landingFeedbackEntry: ChangelogItem = {
   title: "A simpler landing page",
   description:
     "See at a glance where Huglead finds leads, and follow example leads from post to message.",
-  version: "1.9.0",
+  version: "0.1.9",
   date: "2026-12-25",
   body: `The [landing page](/) is simpler to read, and its first lines now show where Huglead looks for people who ask for what you sell.
 

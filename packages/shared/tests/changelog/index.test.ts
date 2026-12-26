@@ -18,7 +18,7 @@ function makeItem(overrides: Partial<ChangelogItem>): ChangelogItem {
     id: "sample-entry",
     title: "Sample entry",
     description: "Sample description.",
-    version: "1.0.0",
+    version: "0.1.0",
     date: "2026-01-01",
     body: "Sample body.",
     ...overrides,
@@ -89,11 +89,11 @@ describe("changelogItems", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("gives every entry a kebab-case id, an ISO date, and a semver version", () => {
+  it("gives every entry a kebab-case id, an ISO date, and a 0.x semver version", () => {
     for (const item of changelogItems) {
       expect(item.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
       expect(item.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(item.version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(item.version).toMatch(/^0\.\d+\.\d+$/);
     }
   });
 

@@ -5,7 +5,7 @@ export const launchCheckEntry: ChangelogItem = {
   title: "Password changes sign out other devices",
   description:
     "Change your password to sign out your other devices and disconnect every assistant you connected.",
-  version: "1.2.0",
+  version: "0.1.2",
   date: "2026-12-24",
   body: `Change your password on your [account page](/account) to sign out every other device and disconnect every assistant you connected.
 
