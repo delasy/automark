@@ -601,6 +601,13 @@ describe("building a profile on D1 (integration)", () => {
           },
         ],
       },
+      own_accounts: {
+        company_linkedin_url: null,
+        company_x_handle: null,
+        personal_linkedin_url: null,
+        personal_x_handle: null,
+        confirmed: [],
+      },
       watching: expect.any(Object),
       next_step: expect.stringContaining("update_product"),
     });
