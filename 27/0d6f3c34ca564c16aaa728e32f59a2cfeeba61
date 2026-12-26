@@ -1,0 +1,81 @@
+apps/web/src/components/CopyField.tsx
+  s_c8ce0f90135e56::t_01813c8adb380a 3-4,17,48-60
+apps/web/src/components/UnsavedChangesGuard.tsx
+  s_c8ce0f90135e56::t_6ea7cb81b3879d 9,11,23,26-27
+apps/web/src/components/account/DisplayNameForm.tsx
+  s_c8ce0f90135e56::t_b523021143c005 3,11-12,19,26,29,31
+apps/web/src/components/forms/AutosaveStatus.tsx
+  s_c8ce0f90135e56::t_1241b6e89c004f 5
+apps/web/src/components/forms/AutosaveTextField.tsx
+  s_c8ce0f90135e56::t_b4112f9cb05a0f 3-4,6,20-22,32-50
+apps/web/src/components/forms/LabeledGroup.tsx
+  s_c8ce0f90135e56::t_90c6f7bffb1d99 1,10-11,20-21,34-42
+apps/web/src/components/forms/SaveFailedToast.tsx
+  s_c8ce0f90135e56::t_9440504e2e6169 1-41
+apps/web/src/components/organizations/product/ProductSettingsForm.tsx
+  s_c8ce0f90135e56::t_86a49a71827f45 8,11-27,39,45-46,48-64
+apps/web/src/components/organizations/product/ProductSettingsPage.tsx
+  s_c8ce0f90135e56::t_3118e998e48d99 26,33,42,50,58,66,73
+apps/web/src/components/shell/AppPage.tsx
+  s_c8ce0f90135e56::t_33495aa39e92f3 15,18-24,52-57
+apps/web/src/components/shell/SidebarAccount.tsx
+  s_c8ce0f90135e56::t_48821e0617e9c8 16,51,53,106
+apps/web/src/hooks/useAutosave.ts
+  s_c8ce0f90135e56::t_23fe36169821c2 4,6-18,22-23,25,27-29,44-45,48-49,51-53,55,57,59,61,64-65,67-73
+apps/web/src/hooks/useSaveMessageStyle.ts
+  s_c8ce0f90135e56::t_74bd95ee002086 35
+apps/web/src/lib/profile-name.ts
+  s_c8ce0f90135e56::t_d3ab53d1465ab6 4
+apps/web/src/lib/unsaved-changes.ts
+  s_c8ce0f90135e56::t_085ea4f9b6f411 5-7,13-17,19-22,30-33,48-58,117-125
+packages/ui/src/components/Field.tsx
+  s_c8ce0f90135e56::t_f0fc0151ec8998 3,46-72
+packages/ui/src/components/InfoHint.tsx
+  s_c8ce0f90135e56::t_f2f09ff66f9b68 1-76
+packages/ui/src/components/RadioCards.tsx
+  s_c8ce0f90135e56::t_9f256f2a10c4dc 7,18,23,30,35,42-49,100
+packages/ui/src/index.ts
+  s_c8ce0f90135e56::t_94fd91ed769146 32-39,71-73
+apps/web/src/hooks/useUpdateProduct.ts
+  s_c8ce0f90135e56::t_3a4c726f20d2d7 44-45
+apps/web/src/lib/turns.ts
+  s_c8ce0f90135e56::t_478314f9c4a99f 1-10
+apps/web/src/components/forms/AutosaveRetry.tsx
+  s_c8ce0f90135e56::t_08a977fcbef347 1-28
+apps/web/src/hooks/useProductField.ts
+  s_c8ce0f90135e56::t_b9a8f4617f3aac 1-39
+apps/web/src/lib/autosave.ts
+  s_c8ce0f90135e56::t_f30e235ed2bea8 1-318
+apps/web/tests/landing.spec.ts
+  s_c8ce0f90135e56::t_476e16dde3d86b 336
+apps/web/tests/onboarding.spec.ts
+  s_c8ce0f90135e56::t_d288930985791b 616
+apps/web/tests/unit/autosave.test.ts
+  s_c8ce0f90135e56::t_c090042cb86a52 1-740
+apps/web/tests/unit/display-name-form.test.ts
+  s_c8ce0f90135e56::t_1e6393ff4f9f84 1-144
+apps/web/tests/unit/turns.test.ts
+  s_c8ce0f90135e56::t_f33b42ecf7884e 1-30
+apps/web/tests/unit/use-product-field.test.ts
+  s_c8ce0f90135e56::t_1898fd135b35d2 1-148
+packages/ui/src/components/LabeledField.tsx
+  s_c8ce0f90135e56::t_1e59e5fa425ec7 2,7,10,19,22,36,40-43,48-50
+packages/ui/tests/InfoHint.test.ts
+  s_c8ce0f90135e56::t_3980ebbc88da3a 1-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "270d6f3c34ca564c16aaa728e32f59a2cfeeba61",
+  "prompts": {},
+  "sessions": {
+    "s_c8ce0f90135e56": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4429ee6b-6524-4584-89da-d2d420268d58",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
