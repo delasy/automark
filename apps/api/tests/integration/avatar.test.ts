@@ -50,7 +50,7 @@ vi.mock("@aws-sdk/s3-request-presigner", () => ({
 }));
 
 const { app } = await import("../../src/app.js");
-const { prisma } = await import("@huglead/db");
+const { prisma, repositories } = await import("@huglead/db");
 const { env } = await import("../../src/env.js");
 const { storageService } = await import("../../src/services/storage.service.js");
 
@@ -240,5 +240,48 @@ describe("POST /api/users/avatar (integration)", () => {
 
     const row = await prisma.user.findUnique({ where: { id: userId } });
     expect(row?.image).toBe(publicUrl);
+  });
+
+  it("deletes the file of an avatar that another confirm stored meanwhile", async () => {
+    mockGetSession.mockResolvedValueOnce(authedSession());
+    const [first, second, third] = ["first", "second", "third"].map(
+      (name) => `avatars/${userId}/${name}.png`,
+    );
+    const headSpy = vi
+      .spyOn(storageService, "publicObjectHead")
+      .mockResolvedValueOnce({ contentLength: 1024, contentType: "image/png" });
+    const findById = repositories.user.findById.bind(repositories.user);
+    const findSpy = vi.spyOn(repositories.user, "findById").mockImplementationOnce(async (id) => {
+      const read = await findById(id);
+      await prisma.user.update({
+        where: { id },
+        data: { image: `${cdnPrefix}${String(second)}` },
+      });
+      return read;
+    });
+    const deleteSpy = vi.spyOn(storageService, "deletePublicObject").mockResolvedValue(undefined);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { image: `${cdnPrefix}${String(first)}` },
+    });
+
+    try {
+      const res = await app.request("/api/users/avatar", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          publicUrl: `${cdnPrefix}${String(third)}`,
+        } satisfies AvatarConfirmBody),
+      });
+
+      expect(res.status).toBe(httpStatus.OK);
+      const row = await prisma.user.findUnique({ where: { id: userId } });
+      expect(row?.image).toBe(`${cdnPrefix}${String(third)}`);
+      expect(deleteSpy.mock.calls).toEqual([[second]]);
+    } finally {
+      deleteSpy.mockRestore();
+      findSpy.mockRestore();
+      headSpy.mockRestore();
+    }
   });
 });

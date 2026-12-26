@@ -41,6 +41,23 @@ describe("UserRepository on D1", () => {
     });
   });
 
+  it("replaces only the image that was read", async () => {
+    await seedUser(d1.client, "u_1", { image: "https://example.com/old.png" });
+
+    await expect(users().replaceImage("u_1", null, "https://example.com/a.png")).resolves.toBe(
+      false,
+    );
+    await expect(users().replaceImage("u_1", "https://example.com/old.png", null)).resolves.toBe(
+      true,
+    );
+    await expect(users().replaceImage("u_1", null, "https://example.com/a.png")).resolves.toBe(
+      true,
+    );
+    await expect(users().findById("u_1")).resolves.toMatchObject({
+      image: "https://example.com/a.png",
+    });
+  });
+
   it(
     "leaves the same last organization as the connect or disconnect update it replaced, for any sequence of organizations",
     async () => {

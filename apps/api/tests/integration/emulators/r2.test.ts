@@ -1,4 +1,4 @@
-import { httpStatus } from "@huglead/shared/constants";
+import { avatarLimits, httpStatus, time } from "@huglead/shared/constants";
 import {
   OrganizationLogoResponseSchema,
   type AvatarMutationResponse,
@@ -222,14 +222,14 @@ describe("Deleting an organization's logo files against the aws emulator (integr
     return prisma.organization.findUniqueOrThrow({ where: { id } });
   }
 
-  it("deletes every file of the folder, up to two full pages, and none of another organization", async () => {
+  it("deletes every file of the folder, up to two full pages, none of another organization, and keeps the folder marked while upload links work", async () => {
     const { organizationId, others, unconfirmed } = await deleteOrganizationWith(200);
 
     await expect(storedOf(unconfirmed)).resolves.toEqual([]);
     await expect(storedOf(others)).resolves.toEqual(others);
     await expect(storedOrganization(organizationId)).resolves.toMatchObject({
       deletedAt: expect.any(Date),
-      logoKey: null,
+      logoKey: `logos/${organizationId}`,
     });
   });
 
@@ -242,6 +242,12 @@ describe("Deleting an organization's logo files against the aws emulator (integr
       logoKey: `logos/${organizationId}`,
     });
 
+    await prisma.organization.update({
+      where: { id: organizationId },
+      data: {
+        deletedAt: new Date(Date.now() - avatarLimits.SIGNED_PUT_TTL_SECONDS * time.ONE_SECOND),
+      },
+    });
     await deletedOrganizationService.finish(organizationId);
 
     await expect(storedOf(unconfirmed)).resolves.toEqual([]);

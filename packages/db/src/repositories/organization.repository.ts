@@ -448,6 +448,20 @@ export class OrganizationRepository {
     return tx.organization.update({ where: { id }, data });
   }
 
+  public async replaceLogo(
+    id: string,
+    from: string | null,
+    to: string | null,
+    tx: OrganizationRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await tx.organization.updateMany({
+      where: { id, logoKey: from, deletedAt: null },
+      data: { logoKey: to },
+    });
+
+    return count === 1;
+  }
+
   public async softDelete(
     id: string,
     logoFolder: string,
@@ -498,10 +512,11 @@ export class OrganizationRepository {
   public async clearDeletedLogo(
     id: string,
     logoKey: string,
+    deletedBefore: Date,
     tx: OrganizationRepositoryParams = this.prisma,
   ): Promise<void> {
     await tx.organization.updateMany({
-      where: { id, logoKey, deletedAt: { not: null } },
+      where: { id, logoKey, deletedAt: { lte: deletedBefore } },
       data: { logoKey: null },
     });
   }
