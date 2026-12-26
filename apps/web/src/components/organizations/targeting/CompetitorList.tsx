@@ -26,6 +26,7 @@ interface CompetitorListProps {
   ) => void;
   onLastRemoved: () => void;
   onRemove: (index: number) => void;
+  onTypeXAccount: (competitor: Competitor) => void;
   organizationId: string;
   product: ProductDto | null;
 }
@@ -39,6 +40,7 @@ export function CompetitorList({
   onChoosePage,
   onLastRemoved,
   onRemove,
+  onTypeXAccount,
   organizationId,
   product,
 }: Readonly<CompetitorListProps>) {
@@ -52,8 +54,9 @@ export function CompetitorList({
   return (
     <ul className="flex flex-col divide-y divide-border" ref={listRef}>
       {competitors.map((competitor, index) => {
-        const { name } = competitor;
+        const { name, xHandle } = competitor;
         const address = competitorAddress(competitor);
+        const isDescribed = address !== null || xHandle !== null;
         const addressId = `${listId}-${String(index)}`;
         const missing = missingLinks(competitor, product);
 
@@ -61,39 +64,44 @@ export function CompetitorList({
           <li className="flex min-h-14 items-center gap-3 py-2" key={index}>
             <div className="min-w-0 flex-1">
               <Text className="font-medium wrap-anywhere">{name}</Text>
-              {address === null ? null : (
-                <Text className="truncate text-dense/4.5 text-fg-muted" id={addressId}>
-                  {address}
+              {isDescribed ? (
+                <Text className="flex gap-2 text-dense/4.5 text-fg-muted" id={addressId}>
+                  {address === null ? null : <span className="truncate">{address}</span>}
+                  {xHandle === null ? null : <span className="shrink-0">@{xHandle}</span>}
                 </Text>
-              )}
-              {isReadOnly && missing.length > 0 ? (
+              ) : null}
+              {missing.length === 0 ? null : isReadOnly ? (
                 <Text className="text-dense/4.5 text-fg-muted">
                   {missing.map((link) => missingLinkText[link]).join(" ")}
                 </Text>
-              ) : null}
-              {!isReadOnly && missing.includes("linkedin") ? (
-                <CompetitorPage
-                  canSearch={canSearch}
-                  competitor={competitor}
-                  key={`linkedin-${name}`}
-                  onChoose={(company) => onChoosePage(competitor, company)}
-                  organizationId={organizationId}
-                />
-              ) : null}
-              {!isReadOnly && missing.includes("x") ? (
-                <CompetitorXAccount
-                  canSearch={canSearch}
-                  competitor={competitor}
-                  isWanted={isXAccountWanted(competitor)}
-                  key={`x-${name}`}
-                  onAdd={(xHandle) => onAddXAccount(competitor, xHandle)}
-                  organizationId={organizationId}
-                />
-              ) : null}
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {missing.includes("linkedin") ? (
+                    <CompetitorPage
+                      canSearch={canSearch}
+                      competitor={competitor}
+                      key={`linkedin-${name}`}
+                      onChoose={(company) => onChoosePage(competitor, company)}
+                      organizationId={organizationId}
+                    />
+                  ) : null}
+                  {missing.includes("x") ? (
+                    <CompetitorXAccount
+                      canSearch={canSearch}
+                      competitor={competitor}
+                      isWanted={isXAccountWanted(competitor)}
+                      key={`x-${name}`}
+                      onAdd={(handle) => onAddXAccount(competitor, handle)}
+                      onTypeIn={() => onTypeXAccount(competitor)}
+                      organizationId={organizationId}
+                    />
+                  ) : null}
+                </div>
+              )}
             </div>
             {isReadOnly ? null : (
               <ButtonIcon
-                aria-describedby={address === null ? undefined : addressId}
+                aria-describedby={isDescribed ? addressId : undefined}
                 aria-label={`Remove ${name}`}
                 className={cn(missing.length === 0 ? null : "self-start")}
                 data-remove=""

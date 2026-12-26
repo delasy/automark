@@ -49,9 +49,11 @@ const BrandSchema = z.object({
       socials: z.object({ linkedin: z.string().nullish(), x: OptionalTextSchema }).nullish(),
     })
     .nullish(),
+  partial: z.boolean().nullish(),
 });
 
-type Brand = z.infer<typeof BrandSchema>["brand"];
+type BrandAnswer = z.infer<typeof BrandSchema>;
+type Brand = BrandAnswer["brand"];
 
 export function companyPageUrl(url: string | null | undefined): string | null {
   const canonicalUrl = canonicalProfileUrl(url ?? "");
@@ -69,8 +71,8 @@ async function lookUpBrand(
   operation: string,
   lookup: BrandLookup,
   productId: string,
-): Promise<Brand> {
-  const { brand } = await contextDevClient(usageRecorder({ productId })).request({
+): Promise<BrandAnswer> {
+  return contextDevClient(usageRecorder({ productId })).request({
     operation,
     highestCredits: maxCredits.brand,
     method: "POST",
@@ -82,8 +84,6 @@ async function lookUpBrand(
     schema: BrandSchema,
     timeoutMs: LOOKUP_TIMEOUT_MS,
   });
-
-  return brand;
 }
 
 function isUnknownBrand(err: unknown): boolean {
@@ -96,7 +96,7 @@ async function lookUpCompanyPages(
   productId: string,
 ): Promise<CompanyPages | null> {
   try {
-    const brand = await lookUpBrand(operation, { type: "by_domain", domain }, productId);
+    const { brand } = await lookUpBrand(operation, { type: "by_domain", domain }, productId);
 
     return {
       linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
@@ -165,8 +165,17 @@ export async function lookUpXAccount(
     domain === null ? { type: "by_name", name } : { type: "by_domain", domain };
 
   try {
-    const brand = await lookUpBrand("profile.x_account", lookup, productId);
-    return isBrandOf(brand, company) ? xHandleOf(brand?.socials?.x) : null;
+    const { brand, partial } = await lookUpBrand("profile.x_account", lookup, productId);
+    const xHandle = isBrandOf(brand, company) ? xHandleOf(brand?.socials?.x) : null;
+
+    if (xHandle === null && partial === true) {
+      throw new VendorError("context_dev profile.x_account did not finish the brand in time", {
+        provider: "context_dev",
+        retryable: true,
+      });
+    }
+
+    return xHandle;
   } catch (err) {
     if (isUnknownBrand(err)) {
       return null;
@@ -186,7 +195,7 @@ export async function lookUpCompanyDomain(
   }
 
   try {
-    const brand = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
+    const { brand } = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
 
     return isSameName(brand?.name ?? "", name) ? publicCompetitorDomain(brand?.domain ?? "") : null;
   } catch (err) {

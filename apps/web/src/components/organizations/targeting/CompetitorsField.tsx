@@ -154,6 +154,9 @@ export function CompetitorsField({
           onChoosePage={choosePage}
           onLastRemoved={() => inputRef.current?.focus()}
           onRemove={handleRemove}
+          onTypeXAccount={({ linkedinUrl }) =>
+            setPagesAdded((pages) => pages.filter((page) => page !== linkedinUrl))
+          }
           organizationId={organizationId}
           product={product}
         />

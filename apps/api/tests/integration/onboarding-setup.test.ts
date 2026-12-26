@@ -169,9 +169,9 @@ function answerSearch(query: string, answer?: unknown): Request[] {
   );
 }
 
-function answerBrand(brand: object | null): Request[] {
+function answerBrand(brand: object | null, partial = false): Request[] {
   return answerFetch(BRAND_URL, () =>
-    Response.json({ brand, partial: false }, { headers: { "X-Credits-Used": "10" } }),
+    Response.json({ brand, partial }, { headers: { "X-Credits-Used": "10" } }),
   );
 }
 
@@ -765,6 +765,14 @@ describe("GET /api/organizations/{organizationId}/companies/x-account (integrati
     expect(reportedErrors()).not.toContain(RAW_VENDOR_TEXT);
 
     answerBrand({ name: "Globex", socials });
+    await expect(findXAccount({ name: "Globex" })).resolves.toMatchObject({ xHandle: "globex" });
+  });
+
+  it("takes no missing account from an answer that the vendor did not finish", async () => {
+    answerBrand({ name: "Globex", socials: { linkedin: PAGE } }, true);
+    await expect(findXAccount({ name: "Globex" })).resolves.toEqual(UNAVAILABLE);
+
+    answerBrand({ name: "Globex", socials }, true);
     await expect(findXAccount({ name: "Globex" })).resolves.toMatchObject({ xHandle: "globex" });
   });
 

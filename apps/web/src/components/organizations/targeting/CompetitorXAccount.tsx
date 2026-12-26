@@ -1,7 +1,7 @@
 "use client";
 
 import { xHandle } from "@huglead/shared/utils";
-import { Button, Text } from "@huglead/ui";
+import { Button, cn, Text } from "@huglead/ui";
 import { useRef, useState } from "react";
 import { useCompanyXAccount } from "../../../hooks/useCompanyXAccount";
 import { xAccountText } from "../../../lib/company-search";
@@ -13,6 +13,7 @@ interface CompetitorXAccountProps {
   competitor: Competitor;
   isWanted: boolean;
   onAdd: (xHandle: string) => void;
+  onTypeIn: () => void;
   organizationId: string;
 }
 
@@ -21,6 +22,7 @@ export function CompetitorXAccount({
   competitor,
   isWanted,
   onAdd,
+  onTypeIn,
   organizationId,
 }: Readonly<CompetitorXAccountProps>) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,9 +39,19 @@ export function CompetitorXAccount({
     rootRef.current?.focus({ preventScroll: true });
   };
 
+  const handleTypeIn = () => {
+    setStep("typing");
+    onTypeIn();
+  };
+
   return (
     <div className="flex flex-col gap-2 outline-none" ref={rootRef} tabIndex={-1}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-2 gap-y-1",
+          found === null ? null : "mt-1.5",
+        )}
+      >
         <Text className="text-dense/4.5 text-fg-muted" role="status">
           {found === null ? (
             (xAccountText(search) ?? missingLinkText.x)
@@ -71,7 +83,7 @@ export function CompetitorXAccount({
             </Button>
             <Button
               aria-label={`@${found} is not the X account of ${name}`}
-              onClick={() => setStep("typing")}
+              onClick={handleTypeIn}
               size="sm"
               variant="link"
             >
@@ -92,7 +104,7 @@ export function CompetitorXAccount({
         {found === null && !isTyping && (!canSearch || !isUnanswered) ? (
           <Button
             aria-label={`Type the X account of ${name}`}
-            onClick={() => setStep("typing")}
+            onClick={handleTypeIn}
             size="sm"
             variant="link"
           >

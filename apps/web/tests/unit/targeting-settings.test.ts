@@ -394,6 +394,7 @@ describe("competitors", () => {
     await api.store({ ...product, competitors: [{ ...LINKED, xHandle: "globex" }] });
 
     expect(pageText()).toContain("on LinkedIn, and on X where it knows their account.");
+    expect(pageText()).toContain("@globex");
   });
 });
 
@@ -585,6 +586,24 @@ describe("a competitor without an X account", () => {
       body: { competitors: [{ ...GLOBEX, xHandle: "globexhq" }] },
       name: SAVE,
     });
+  });
+
+  it("is not asked about again after the found one was declined", async () => {
+    openWith({ status: "found", xHandle: "globexhq" }, [
+      { ...GLOBEX, linkedinUrl: "https://linkedin.com/company/hooli", name: "Hooli" },
+    ]);
+    typeInto(inputNamed("Company name, website or LinkedIn page"), "Globex");
+    await settle();
+    pressKey("ArrowDown");
+    pressKey("Enter");
+    await settle();
+    click(buttonNamed("@globexhq is not the X account of Globex"));
+
+    click(buttonNamed("Remove Hooli"));
+    await settle();
+
+    expect(pageText()).not.toContain("Is @globexhq its X account?");
+    expect(buttonNamed("Find the X account of Globex")).toBeDefined();
   });
 
   it("is looked up only when asked, and takes a typed account instead of the found one", async () => {
