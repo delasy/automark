@@ -1,0 +1,39 @@
+apps/api/src/services/avatar.service.ts
+  s_a32929a7168387::t_66b127ed4b3f42 2-8,10,38-43,82-103,122-123,196-197
+apps/api/src/services/organization-logo.service.ts
+  s_a32929a7168387::t_d13b5d02c61416 2,4,10-35,50-51,55,57-58,64-65,67-69,73-74,76
+apps/api/tests/integration/avatar.test.ts
+  s_a32929a7168387::t_b54c9ab250e3c5 53,244-286
+apps/api/tests/integration/emulators/r2.test.ts
+  s_a32929a7168387::t_4baaa63a6b3876 1,225,232,245-250
+apps/api/tests/integration/organization-deletion.test.ts
+  s_a32929a7168387::t_07e566f550002d 2,186-194,221,223,227,229,231-233,237,261,277,291,300,303,308-311
+apps/api/tests/integration/organization-logo.test.ts
+  s_a32929a7168387::t_41ffce5a91e749 16,43,298-345
+apps/api/tests/unit/services/avatar.service.test.ts
+  s_a32929a7168387::t_8b0f3d52a49172 18,79,133,143,155,172,188,202,236,238,258,260,280,282,337,345-363,901-905,915,928-932,946-950
+packages/db/src/repositories/organization.repository.ts
+  s_a32929a7168387::t_721b8cb0765091 451-464,515,519
+packages/db/src/repositories/user.repository.ts
+  s_a32929a7168387::t_139f0fce711a54 37-46
+packages/db/tests/repositories/organization.repository.test.ts
+  s_a32929a7168387::t_5362e635b205f4 749-770,839,841,845-846,853
+packages/db/tests/repositories/user.repository.test.ts
+  s_a32929a7168387::t_41c6616ed9157b 44-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd0f2040e11c191a4225b70c4d5e982325484e19",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
