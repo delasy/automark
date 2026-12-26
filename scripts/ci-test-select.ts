@@ -37,6 +37,7 @@ const CI_PIPELINE_PREFIX = ".github/actions/";
 const UNIT_SKIPPED_PATHS = new Set([
   "CLAUDE.md",
   "Dockerfile.dev",
+  "docker-compose.external.yml",
   "docker-compose.yml",
   "dx.sh",
   ".gitignore",

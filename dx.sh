@@ -20,14 +20,22 @@ GIT_COMMON_DIR=$(git -C "$INVOKE_DIR" rev-parse --path-format=absolute --git-com
 MAIN_ROOT=$(CDPATH='' cd -P -- "$(dirname "$GIT_COMMON_DIR")" && pwd -P)
 
 case "$INVOKE_DIR/" in
-  "$MAIN_ROOT"/*) ;;
+  "$MAIN_ROOT"/* | "$CHECKOUT_ROOT"/*) ;;
   *) fatal "current directory $INVOKE_DIR is outside the repo mount $MAIN_ROOT" ;;
 esac
 
 # shellcheck source=scripts/port-offset.sh
 . "$CHECKOUT_ROOT/scripts/port-offset.sh"
 
-OFFSET=$(port_offset "$CHECKOUT_ROOT") || fatal "could not compute port offset for $CHECKOUT_ROOT"
+EXTERNAL=0
+ADOPT_HINT=
+if is_external_checkout "$CHECKOUT_ROOT" "$MAIN_ROOT"; then
+  EXTERNAL=1
+  ADOPT_HINT="; run ./scripts/worktree.sh adopt in it first"
+fi
+
+OFFSET=$(port_offset "$CHECKOUT_ROOT") \
+  || fatal "could not compute port offset for $CHECKOUT_ROOT$ADOPT_HINT"
 export WEB_PORT=$((DEV_PORT_BASE + OFFSET))
 export API_PORT=$((WEB_PORT + 1000)) STATE_PORT=$((WEB_PORT + 2000))
 bash "$CHECKOUT_ROOT/scripts/sync-env.sh" "$CHECKOUT_ROOT" "$OFFSET" </dev/null >&2 \
@@ -42,7 +50,14 @@ PROJECT="huglead-$CHECKOUT_NAME"
 DEV_COMPOSE_FILE="$CHECKOUT_ROOT/docker-compose.yml"
 [ -f "$DEV_COMPOSE_FILE" ] || fatal "$DEV_COMPOSE_FILE not found"
 
+COMPOSE=(docker compose -p "$PROJECT" -f "$DEV_COMPOSE_FILE")
+
 export HUGLEAD_MAIN_ROOT="$MAIN_ROOT"
+if [ "$EXTERNAL" = 1 ]; then
+  # Mount only the shared Git directory of the main checkout; the extra file mounts this checkout.
+  export HUGLEAD_MAIN_ROOT="$GIT_COMMON_DIR"
+  COMPOSE+=(-f "$CHECKOUT_ROOT/docker-compose.external.yml")
+fi
 export HUGLEAD_CHECKOUT_ROOT="$CHECKOUT_ROOT"
 HUGLEAD_UID=$(id -u)
 HUGLEAD_GID=$(id -g)
@@ -75,7 +90,7 @@ if [ "$DEV_RUNNING" != "1" ]; then
       || fatal "docker build of $HUGLEAD_DEV_IMAGE failed"
   fi
 
-  docker compose -p "$PROJECT" -f "$DEV_COMPOSE_FILE" up -d 1>&2 \
+  "${COMPOSE[@]}" up -d 1>&2 \
     || fatal "could not start the dev container (compose project $PROJECT)"
 fi
 
@@ -101,7 +116,7 @@ if [ -n "${DX_FORWARD:-}" ]; then
 fi
 
 if [ -t 0 ] && [ -t 1 ]; then
-  exec docker compose -p "$PROJECT" -f "$DEV_COMPOSE_FILE" exec "${EXEC_ARGS[@]}" dev "$@"
+  exec "${COMPOSE[@]}" exec "${EXEC_ARGS[@]}" dev "$@"
 fi
 
 export DX_EXEC_ID="$$.$RANDOM"
@@ -120,7 +135,7 @@ trap 'forward_signal INT' INT
 trap 'forward_signal TERM' TERM
 trap 'forward_signal HUP' HUP
 
-docker compose -p "$PROJECT" -f "$DEV_COMPOSE_FILE" exec "${EXEC_ARGS[@]}" dev "$@" <&0 &
+"${COMPOSE[@]}" exec "${EXEC_ARGS[@]}" dev "$@" <&0 &
 client=$!
 
 while :; do

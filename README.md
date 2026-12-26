@@ -47,7 +47,7 @@ The brand images show the logo drawn in `Logo.tsx` and `Wordmark.tsx` in `packag
 | api inspector          | 29440         |
 | state Worker inspector | 30440         |
 
-`DEV_PORT_BASE` in `scripts/port-offset.sh` sets the web port, and the other services follow at +1000 to +4000. Each worktree adds its own offset of 100 to 999 to every port. `./dx.sh printenv WEB_PORT API_PORT STATE_PORT` prints the current checkout's ports.
+`DEV_PORT_BASE` in `scripts/port-offset.sh` sets the web port, and the other services follow at +1000 to +4000. Each worktree adds its own offset of 100 to 999 to every port (1 to 99 for one outside this repo's folder). `./dx.sh printenv WEB_PORT API_PORT STATE_PORT` prints the current checkout's ports.
 
 ## Running commands: `./dx.sh`
 
@@ -78,6 +78,8 @@ scripts/worktree.sh remove my-task
 ```
 
 A worktree lives in `.worktrees/<name>` on branch `worktree-<name>`. It gets its own ports, dev container and `.wrangler/state` database, so `./dx.sh bun run dev` runs beside other checkouts. Creating one copies the `.env` files from the main checkout, installs dependencies, builds the packages, and migrates and seeds the database. `remove` refuses dirty or unmerged work unless you pass `--force`.
+
+For a linked worktree that another tool created outside this repo's folder, run `scripts/worktree.sh adopt` inside it once. It gets the same setup, with a port offset of 1 to 99 kept in its gitignored `.env.ports`. Its container mounts that worktree and the shared `.git`, not the main checkout. `list`, `remove` and `gc` don't cover it: before deleting it, remove its container with `docker rm -f huglead-ext_<name>-dev-1` (`docker ps` shows the full name).
 
 ## CI and deploys
 

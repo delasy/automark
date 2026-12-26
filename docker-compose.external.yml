@@ -1,0 +1,7 @@
+services:
+  dev:
+    environment:
+      PLAYWRIGHT_SKIP_BROWSER_GC: 1
+      TURBO_CACHE_DIR: ${HUGLEAD_CHECKOUT_ROOT:?run through ./dx.sh}/.turbo/cache
+    volumes:
+      - ${HUGLEAD_CHECKOUT_ROOT:?run through ./dx.sh}:${HUGLEAD_CHECKOUT_ROOT:?run through ./dx.sh}

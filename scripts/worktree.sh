@@ -619,6 +619,12 @@ claimed_port_offsets() {
       printf '%s=%s\n' "$offset" "$(basename "$file" .json)"
     fi
   done
+
+  while IFS= read -r file; do
+    is_external_checkout "$file" "$MAIN_ROOT" || continue
+    offset=$(external_port_offset "$file") || continue
+    printf '%s=%s\n' "$offset" "$(checkout_key_from "$file" "$MAIN_ROOT")"
+  done < <(git -C "$MAIN_ROOT" worktree list --porcelain | sed -n 's/^worktree //p')
 }
 
 port_set_busy_reason() {
@@ -757,6 +763,37 @@ on_create_exit() {
   return "$status"
 }
 
+adopt_external_worktree() {
+  local target=$1 offset rel
+  local PORT_OFFSET_MIN=$EXTERNAL_PORT_OFFSET_MIN PORT_OFFSET_SPAN=$EXTERNAL_PORT_OFFSET_SPAN
+
+  [ "$(git -C "$target" rev-parse --show-toplevel 2>/dev/null)" = "$target" ] \
+    && [ "$(git -C "$target" rev-parse --path-format=absolute --git-common-dir)" = "$GIT_COMMON_DIR" ] \
+    || fatal "'$target' is not a worktree of this repository"
+
+  for rel in "${ENV_FILES[@]}"; do
+    [ -f "$target/$rel" ] || [ -f "$MAIN_ROOT/$rel" ] \
+      || fatal "required local file is missing: $MAIN_ROOT/$rel"
+  done
+
+  if ! offset=$(port_offset "$target"); then
+    offset=$(allocate_port_offset "$target") || fatal "no free port offset for '$target'"
+    printf 'PORT_OFFSET=%s\n' "$offset" > "$target/$EXTERNAL_PORT_FILE"
+  fi
+  log "isolated web $((DEV_PORT_BASE + offset)), api $((DEV_PORT_BASE + 1000 + offset)), state Worker $((DEV_PORT_BASE + 2000 + offset))"
+
+  for rel in "${ENV_FILES[@]}"; do
+    [ -f "$target/$rel" ] || cp "$MAIN_ROOT/$rel" "$target/$rel"
+    (umask 077 && rewrite_local_ports "$target/$rel" "$offset")
+  done
+
+  log "starting the worktree dev container"
+  (cd "$target" && ./dx.sh true) >&2
+  (cd "$target" && bash scripts/setup-checkout.sh new) >&2 || fatal "setting up $target failed"
+  log "worktree at $target is ready"
+  printf '%s\n' "$target"
+}
+
 adopt_worktree() {
   local target=${1:-$PWD} parent base slug resolved registered_branch expected_branch
 
@@ -764,6 +801,11 @@ adopt_worktree() {
 
   resolved=$(CDPATH='' cd -P -- "$target" 2>/dev/null && pwd -P) \
     || fatal "adopt target '$target' does not exist"
+
+  if is_external_checkout "$resolved" "$MAIN_ROOT"; then
+    adopt_external_worktree "$resolved"
+    return
+  fi
 
   case "$resolved" in
     "$ADOPT_PARENT"/*) parent=$ADOPT_PARENT ;;
