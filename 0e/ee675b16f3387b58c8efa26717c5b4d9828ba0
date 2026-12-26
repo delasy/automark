@@ -1,0 +1,27 @@
+apps/api/src/engine/profile/organization-product.ts
+  s_a32929a7168387::t_4508fb69b55ffa 3,103-122,189,191
+apps/api/src/engine/tools/update-product.tool.ts
+  s_a32929a7168387::t_8590269debd9af 21,39-47,127-129,161-171,196,217
+apps/api/tests/integration/engine-corrections.test.ts
+  s_a32929a7168387::t_e0bafcaf233c4f 273-377
+apps/api/tests/integration/engine-product-profile.test.ts
+  s_a32929a7168387::t_9ff569994454ab 604-610
+apps/api/tests/integration/mcp-setup.test.ts
+  s_a32929a7168387::t_3c1cd7f0a62ab1 941-954
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0eee675b16f3387b58c8efa26717c5b4d9828ba0",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
