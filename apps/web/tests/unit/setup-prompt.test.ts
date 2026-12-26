@@ -9,8 +9,8 @@ describe("setupPrompt", () => {
   });
 
   it("names the organization when there is more than one to choose from", () => {
-    expect(setupPrompt("fern-and-co")).toBe(
-      "Set up fern-and-co on Huglead for me: read https://huglead.com/setup.md and follow it.",
+    expect(setupPrompt({ name: "Fern & Co", slug: "fern-and-co" })).toBe(
+      "Set up Fern & Co (fern-and-co) on Huglead for me: read https://huglead.com/setup.md and follow it.",
     );
   });
 });

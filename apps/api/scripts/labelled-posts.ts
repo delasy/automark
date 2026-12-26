@@ -332,7 +332,7 @@ Drag, drop, done. Your team gets the rota on their phone and you get your Sunday
         kind: "engaging",
         authorHeadline: "Owner of Bakery Thimblecrane | 3 shops, 28 bakers and counter staff",
         companyName: null,
-        text: "Reacted (LIKE) to a post by Shiftwren: Swapping a shift should take ten seconds, not ten messages. From today your team can offer a shift, someone else picks it up, and you approve it with one tap. Rolling out to every café and restaurant this week.",
+        text: "Reacted to a post by Shiftwren: Swapping a shift should take ten seconds, not ten messages. From today your team can offer a shift, someone else picks it up, and you approve it with one tap. Rolling out to every café and restaurant this week.",
       },
     },
     {
@@ -344,7 +344,7 @@ Drag, drop, done. Your team gets the rota on their phone and you get your Sunday
         kind: "engaging",
         authorHeadline: "Structural engineer | Bridges and tunnels",
         companyName: null,
-        text: "Reacted (PRAISE) to a post by Dutymoth: Three years ago we were two people in a borrowed kitchen. Today 4,000 restaurants plan their week with Dutymoth. Thank you to everyone who believed in us.",
+        text: "Reacted to a post by Dutymoth: Three years ago we were two people in a borrowed kitchen. Today 4,000 restaurants plan their week with Dutymoth. Thank you to everyone who believed in us.",
       },
     },
   ],

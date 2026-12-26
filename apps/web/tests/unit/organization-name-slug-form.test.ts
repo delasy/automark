@@ -19,7 +19,7 @@ const SAVE_ORGANIZATION = `PATCH ${ORGANIZATION_ID}`;
 const WEBSITE = "https://acme.example";
 const WEBSITE_FIRST = "Save your website below";
 
-function openGeneral() {
+function openOrganizationSettings() {
   const api = createProductApi(productFixture({ website: WEBSITE }), {
     "GET slug-available": async () => ({ available: true }),
     [SAVE_ORGANIZATION]: async (body) => ({ id: ORGANIZATION_ID, slug: "acme", ...Object(body) }),
@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe("OrganizationNameSlugForm", () => {
   it("keeps the old slug while the website is unsaved, and says why, until the website is settled", async () => {
-    const api = openGeneral();
+    const api = openOrganizationSettings();
     type("#organization-website", "other.example");
     type("input[name=slug]", "acme-next");
     await untilSlugIsChecked();
@@ -101,7 +101,7 @@ describe("OrganizationNameSlugForm", () => {
   });
 
   it("saves a new name while the website is unsaved, because the page stays", async () => {
-    const api = openGeneral();
+    const api = openOrganizationSettings();
     type("#organization-website", "other.example");
     type("input[name=name]", "Acme Next");
     await pause();

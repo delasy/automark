@@ -133,6 +133,12 @@ const strangersText = {
   wordBreak: "break-word",
 } as const;
 
+export const organizationLine = {
+  ...paragraph,
+  ...strangersText,
+  margin: "0 0 18px",
+};
+
 export const topLeadName = {
   ...heading,
   ...strangersText,
@@ -170,12 +176,7 @@ export const moreLeads = {
   ...paragraph,
   color: palette.foreground,
   fontWeight: 500,
-  margin: "0 0 2px",
-};
-
-export const nextStep = {
-  ...paragraph,
-  margin: "0 0 14px",
+  margin: "0 0 10px",
 };
 
 export const divider = {
@@ -189,6 +190,11 @@ export const footerText = {
   fontSize: "12px",
   lineHeight: "17px",
   margin: "2px 0 0",
+};
+
+export const turnOff = {
+  ...footerText,
+  margin: "14px 0 0",
 };
 
 export const footerLink = {

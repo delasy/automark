@@ -11,6 +11,7 @@ import { MessageBubble } from "./MessageBubble";
 interface LeadMessageProps {
   changeLead: ChangeLead;
   message: LeadMessageDto;
+  noRecipientNote: string;
   status: LeadStatus;
 }
 
@@ -27,7 +28,12 @@ function copyNote(outcome: CopyOutcome): string {
   }
 }
 
-export function LeadMessage({ changeLead, message, status }: Readonly<LeadMessageProps>) {
+export function LeadMessage({
+  changeLead,
+  message,
+  noRecipientNote,
+  status,
+}: Readonly<LeadMessageProps>) {
   const { channel, sendTo, sent, text } = message;
   const { copy, outcome, textRef } = useCopyText<HTMLDivElement>();
   const { change, statusOf } = changeLead;
@@ -38,7 +44,7 @@ export function LeadMessage({ changeLead, message, status }: Readonly<LeadMessag
       <MessageBubble message={message} textRef={textRef} />
 
       {sendTo === null && !sent ? (
-        <Text className="mt-2 text-fg-muted">We don&apos;t know who to send it to.</Text>
+        <Text className="mt-2 text-fg-muted">{noRecipientNote}</Text>
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">

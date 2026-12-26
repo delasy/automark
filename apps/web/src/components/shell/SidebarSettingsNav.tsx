@@ -28,7 +28,7 @@ interface SidebarSettingsNavProps {
 
 interface SidebarSettingsGroupProps {
   children: ReactNode;
-  label: string;
+  label: string | null;
 }
 
 const BACK_ICON = <ArrowLeftIcon className="size-4.5 shrink-0" />;
@@ -37,10 +37,10 @@ const SECTION_ICONS: Readonly<Record<SettingsSectionId, ReactNode>> = {
   accounts: <AtSymbolIcon className="size-4.5 shrink-0" />,
   billing: <CreditCardIcon className="size-4.5 shrink-0" />,
   competitors: <ScaleIcon className="size-4.5 shrink-0" />,
-  general: <Cog6ToothIcon className="size-4.5 shrink-0" />,
   goals: <FlagIcon className="size-4.5 shrink-0" />,
   members: <UsersIcon className="size-4.5 shrink-0" />,
   messages: <ChatBubbleLeftRightIcon className="size-4.5 shrink-0" />,
+  organization: <Cog6ToothIcon className="size-4.5 shrink-0" />,
   profile: <BuildingOffice2Icon className="size-4.5 shrink-0" />,
   signals: <BoltIcon className="size-4.5 shrink-0" />,
   targeting: <FunnelIcon className="size-4.5 shrink-0" />,
@@ -48,6 +48,10 @@ const SECTION_ICONS: Readonly<Record<SettingsSectionId, ReactNode>> = {
 
 function SidebarSettingsGroup({ children, label }: Readonly<SidebarSettingsGroupProps>) {
   const labelId = useId();
+
+  if (label === null) {
+    return <div className="flex flex-col gap-0.5">{children}</div>;
+  }
 
   return (
     <div aria-labelledby={labelId} className="flex flex-col gap-0.5" role="group">

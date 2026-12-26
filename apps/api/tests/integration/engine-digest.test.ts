@@ -75,8 +75,13 @@ async function onlyEmail(): Promise<Email> {
   return email;
 }
 
+async function leadsButton({ organizationId }: Subscriber): Promise<string> {
+  const { slug } = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+  return `Open your leads ${env.APP_URL}/${slug}`;
+}
+
 function leadRows({ text }: Email): string[] {
-  return text.split("\n\n").slice(1, -4);
+  return text.split("\n\n").slice(0, -4);
 }
 
 async function seedOwner(): Promise<{ id: string; email: string }> {
@@ -240,8 +245,9 @@ describe("the daily email on D1 (integration)", () => {
     await deliver([...queued, quiet.organizationId, lapsed.organizationId, deleted.organizationId]);
 
     const email = await onlyEmail();
-    expect(email).toMatchObject({ to: owner.email, subject: "5 new leads" });
+    expect(email).toMatchObject({ to: owner.email, subject: "5 new leads for orbit" });
     expect(leadRows(email)).toEqual([
+      "5 new leads for orbit",
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
       "On Reddit · Open the link https://forum.example/posts/ada",
@@ -251,7 +257,7 @@ describe("the daily email on D1 (integration)", () => {
       "@bo_invented",
       "On X · Open the link https://x.example/posts/bo",
       "And 2 more",
-      "Ask your assistant for today's leads.",
+      await leadsButton(product),
     ]);
     expect(email.html).toContain("Cy &lt;b&gt;Invented&lt;/b&gt;");
     expect(mockReportError).not.toHaveBeenCalled();
@@ -268,7 +274,10 @@ describe("the daily email on D1 (integration)", () => {
 
     expect(outcomes.get("former")).toBe("acknowledged");
     expect(mockReportMessage).not.toHaveBeenCalled();
-    await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
+    await expect(onlyEmail()).resolves.toMatchObject({
+      to: owner.email,
+      subject: "1 new lead for orbit",
+    });
   });
 
   it("names a lead by its company or its source, cuts a long name and copes without a post", async () => {
@@ -280,7 +289,7 @@ describe("the daily email on D1 (integration)", () => {
 
     await deliver([product.organizationId]);
 
-    const [longName = "", ...rows] = leadRows(await onlyEmail());
+    const [, longName = "", ...rows] = leadRows(await onlyEmail());
     expect(longName).toHaveLength(80);
     expect(longName).toMatch(/^Invented Invented .*…$/);
     expect(rows).toEqual([
@@ -289,7 +298,7 @@ describe("the daily email on D1 (integration)", () => {
       expect.stringMatching(/^On the web · Open the link https:/),
       "Someone on Reddit",
       "On Reddit · Open the link https://forum.example/posts/1",
-      "Ask your assistant for today's leads.",
+      await leadsButton(product),
     ]);
   });
 
@@ -317,7 +326,10 @@ describe("the daily email on D1 (integration)", () => {
     requests = answerFetch(RESEND_URL, () => Response.json({ id: "email-1" }));
     await deliver([product.organizationId], 2);
     await deliver([product.organizationId], 3);
-    await expect(onlyEmail()).resolves.toMatchObject({ to: owner.email, subject: "1 new lead" });
+    await expect(onlyEmail()).resolves.toMatchObject({
+      to: owner.email,
+      subject: "1 new lead for orbit",
+    });
     const key = `engine:digest:${product.organizationId}:2026-06-20`;
     expect([...refused, ...requests].map(({ headers }) => headers.get("idempotency-key"))).toEqual([
       key,

@@ -8,7 +8,7 @@ export const restyleAndLogoEntry: ChangelogItem = {
   date: "2026-12-23",
   body: `Huglead has a new look and logo on every page, on phones and in its emails.
 
-- Team home has one button that opens the steps for connecting your assistant.
+- Your organization's page has one button that opens the steps for connecting your assistant.
 - On phones, a menu button on the public pages opens pricing, connect, the changelog and log in.
 - Emails share the same design, with the new logo at the top.
 - Error messages use plain words, and most sign-up and log-in errors say what to do next.

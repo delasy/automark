@@ -8,6 +8,7 @@ import { useClearClientSession } from "./useClearClientSession";
 import type { useSession } from "./useSession";
 
 export interface SessionUser {
+  createdAt: Date;
   email: string;
   id: string;
   image: string | null;
@@ -21,7 +22,7 @@ export interface SessionViewer {
 
 type AuthSessionUser = Pick<
   NonNullable<ReturnType<typeof useSession>["data"]>["user"],
-  "email" | "id" | "image" | "name"
+  "createdAt" | "email" | "id" | "image" | "name"
 >;
 
 export const SessionViewerContext = createContext<SessionViewer | null>(null);
@@ -56,7 +57,13 @@ export function useAuthSessionViewer(
       user:
         user === null
           ? null
-          : { email: user.email, id: user.id, image: user.image ?? null, name: user.name },
+          : {
+              createdAt: user.createdAt,
+              email: user.email,
+              id: user.id,
+              image: user.image ?? null,
+              name: user.name,
+            },
     }),
     [signOutHere, user],
   );

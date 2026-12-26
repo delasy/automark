@@ -5,7 +5,7 @@ import type { OrganizationDto } from "@huglead/shared/dtos";
 import { cn } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import type { Ref } from "react";
-import { canOpenGeneral, isSettingsPath } from "../../lib/settings-sections";
+import { canOpenSettings, isSettingsPath } from "../../lib/settings-sections";
 import { SidebarAccount } from "./SidebarAccount";
 import { SidebarNav } from "./SidebarNav";
 import { SidebarOrganizationSwitcher } from "./SidebarOrganizationSwitcher";
@@ -35,7 +35,7 @@ export function AppSidebar({
   const popover = useSidebarPopover(mobileOpen, onNavigate);
   const pathname = usePathname();
   const inSettings =
-    canOpenGeneral(activeOrganization) && isSettingsPath(pathname, activeOrganization.slug);
+    canOpenSettings(activeOrganization) && isSettingsPath(pathname, activeOrganization.slug);
 
   return (
     <div

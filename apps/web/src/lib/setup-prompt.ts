@@ -1,10 +1,11 @@
 import { SETUP_GUIDE_URL } from "@huglead/shared/constants";
+import type { OrganizationDto } from "@huglead/shared/dtos";
 
-export function setupPrompt(organizationSlug: string | null = null): string {
+export function setupPrompt(organization?: Pick<OrganizationDto, "name" | "slug">): string {
   const task =
-    organizationSlug === null
+    organization === undefined
       ? "Set up Huglead for me"
-      : `Set up ${organizationSlug} on Huglead for me`;
+      : `Set up ${organization.name} (${organization.slug}) on Huglead for me`;
 
   return `${task}: read ${SETUP_GUIDE_URL} and follow it.`;
 }

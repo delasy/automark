@@ -5,7 +5,7 @@ import { Chip, Text } from "@huglead/ui";
 import { useChangeLead } from "../../hooks/useChangeLead";
 import { useKeepFocus } from "../../hooks/useKeepFocus";
 import { canReject } from "../../lib/changed-leads";
-import { signalLabel, UNKNOWN } from "../../lib/lead-labels";
+import { signalLabel } from "../../lib/lead-labels";
 import { previewLeadSubtitle } from "../../lib/lead-preview";
 import { LeadStatusChip } from "./LeadStatusChip";
 import { RejectButton } from "./RejectButton";
@@ -30,7 +30,7 @@ export function PreviewLeadRow({ lead, onChanged, organizationId }: Readonly<Pre
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Text as="span" className="text-card/5.5 font-medium wrap-anywhere">
-            {name ?? UNKNOWN}
+            {name}
           </Text>
           {subtitle === "" ? null : (
             <Text as="span" className="wrap-anywhere text-fg-muted">
@@ -43,7 +43,7 @@ export function PreviewLeadRow({ lead, onChanged, organizationId }: Readonly<Pre
             <RejectButton changeLead={changeLead} name={name} onRejected={keepFocus} />
           </div>
         ) : (
-          <LeadStatusChip status={status} />
+          <LeadStatusChip lead={lead} />
         )}
       </div>
 

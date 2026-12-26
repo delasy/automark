@@ -5,6 +5,7 @@ import type { LeadDetailsDto, LeadStatus, TemplateIssueDto } from "@huglead/shar
 import { Link, Text } from "@huglead/ui";
 import type { ChangeLead } from "../../hooks/useChangeLead";
 import { messageChannelLabels } from "../../lib/lead-labels";
+import { noRecipientNote } from "../../lib/lead-position";
 import { templateIssueLines } from "../../lib/template-labels";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { LeadMessage } from "./LeadMessage";
@@ -63,7 +64,14 @@ export function LeadMessages({ changeLead, lead }: Readonly<LeadMessagesProps>) 
   return (
     <LeadPanelSection title={messages.length === 1 ? messageChannelLabels[best.channel] : TITLE}>
       <MessageTabs messages={messages}>
-        {(message) => <LeadMessage changeLead={changeLead} message={message} status={status} />}
+        {(message) => (
+          <LeadMessage
+            changeLead={changeLead}
+            message={message}
+            noRecipientNote={noRecipientNote(lead)}
+            status={status}
+          />
+        )}
       </MessageTabs>
     </LeadPanelSection>
   );

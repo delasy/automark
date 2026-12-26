@@ -1,4 +1,5 @@
 import {
+  type Company,
   isOnboarding,
   MessageMode,
   type Product,
@@ -25,9 +26,9 @@ import {
   templateValuesOf,
 } from "../engine/drafting/template-values.js";
 import { companiesOf } from "../engine/enrichment/company.js";
+import { leadTitleOf } from "../engine/lead-facts.js";
 import { messagesInUse } from "../engine/lead-messages.js";
 import { createTemplates } from "../engine/profile/message-templates.js";
-import { cleanUntrustedField } from "../engine/untrusted-text.js";
 import { toLeadMessages } from "./lead.service.js";
 
 type MessagePreview = NonNullable<MessagePreviewDto["lead"]>;
@@ -63,9 +64,17 @@ function knownCounts(leads: readonly TemplateValues[]): MessageStyleDto["knownFo
   };
 }
 
-function toChoice({ id, person, topSignal }: UnsentLead, isReached: boolean): PreviewChoiceDto {
-  const name = person?.name ?? topSignal?.authorName ?? topSignal?.authorHandle;
-  return { id, isReached, name: cleanUntrustedField(name), source: topSignal?.source ?? null };
+function toChoice(
+  lead: UnsentLead,
+  company: Company | undefined,
+  isReached: boolean,
+): PreviewChoiceDto {
+  return {
+    id: lead.id,
+    isReached,
+    name: leadTitleOf(lead, company),
+    source: lead.topSignal?.source ?? null,
+  };
 }
 
 function shownChoices(
@@ -138,8 +147,9 @@ export class MessageStyleService {
     const companies = await companiesOf(leads);
     const template: OwnTemplate = { product, senderName, text };
     const written = leads.map((lead): WrittenLead => {
-      const { issue, messages } = templateMessagesOf(lead, companies.get(lead.id), template);
-      return { choice: toChoice(lead, messages.length > 0), issue };
+      const company = companies.get(lead.id);
+      const { issue, messages } = templateMessagesOf(lead, company, template);
+      return { choice: toChoice(lead, company, messages.length > 0), issue };
     });
     const choices = shownChoices(
       written.map(({ choice }) => choice),

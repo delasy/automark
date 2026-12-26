@@ -7,6 +7,7 @@ export function previewLeadFixture(lead: Partial<PreviewLeadDto> = {}): PreviewL
     id: "5b0f2c1e-2f0f-4a7b-8f55-0c3f1f1a7d10",
     industry: "Design Services",
     location: "Lisbon, Portugal",
+    lacksContact: false,
     lacksMessage: false,
     name: "Robin Orbit",
     rejectionCode: null,

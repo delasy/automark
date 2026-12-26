@@ -175,7 +175,9 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
         }),
         { minLength: 1, maxLength: 3 },
       ),
+      leadsUrl: LinkArb,
       more: fc.nat({ max: 40 }),
+      organizationName: StrangersTextArb,
       unsubscribeUrl: LinkArb,
     })
     .map(({ leads, more, ...urls }) => {
@@ -186,6 +188,7 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
         email: renderNewLeadsEmail({ ...params, leads }),
         benign: renderNewLeadsEmail({
           ...params,
+          organizationName: BENIGN,
           leads: leads.map((lead) => ({
             ...lead,
             name: BENIGN,
@@ -193,11 +196,19 @@ const TemplateCaseArb: fc.Arbitrary<TemplateCase> = fc.oneof(
           })),
         }),
         cdnUrl: params.cdnUrl,
-        given: [params.appUrl, params.unsubscribeUrl, ...leads.map(({ source }) => source)],
-        typed: leads.flatMap(({ name, url, whyNow }) =>
-          [name, whyNow, url].filter((value) => value !== null).map(onOneLine),
-        ),
-        subject: [String(params.count)],
+        given: [
+          params.appUrl,
+          params.leadsUrl,
+          params.unsubscribeUrl,
+          ...leads.map(({ source }) => source),
+        ],
+        typed: [
+          onOneLine(params.organizationName),
+          ...leads.flatMap(({ name, url, whyNow }) =>
+            [name, whyNow, url].filter((value) => value !== null).map(onOneLine),
+          ),
+        ],
+        subject: [String(params.count), onOneLine(params.organizationName)],
       };
     }),
 );
@@ -288,29 +299,33 @@ describe("renderNewLeadsEmail", () => {
     cdnUrl,
     count: 1,
     leads: [ada],
+    leadsUrl: "https://app.example/kilnhouse",
+    organizationName: "Kilnhouse",
     unsubscribeUrl: "https://api.example/api/email/unsubscribe/user-1?token=abc",
   };
-  const rowsOf = (email: RenderedEmail): string[] => email.text.split("\n\n").slice(1, -4);
+  const rowsOf = (email: RenderedEmail): string[] => email.text.split("\n\n").slice(0, -4);
 
   it("gives each lead its own rows, without one for a missing why-now line or link", () => {
     const one = renderNewLeadsEmail(params);
     const many = renderNewLeadsEmail({ ...params, count: 7, leads: [ada, bo, ada] });
+    const button = "Open your leads https://app.example/kilnhouse";
     const adaRows = [
       "Ada Invented",
       "Her trial of Orbit ends on Friday.",
       "On Reddit · Open the link https://forum.example/posts/1",
     ];
 
-    expect(one.subject).toBe("1 new lead");
-    expect(rowsOf(one)).toEqual([...adaRows, "Ask your assistant for today's leads."]);
-    expect(many.subject).toBe("7 new leads");
+    expect(one.subject).toBe("1 new lead for Kilnhouse");
+    expect(rowsOf(one)).toEqual(["1 new lead for Kilnhouse", ...adaRows, button]);
+    expect(many.subject).toBe("7 new leads for Kilnhouse");
     expect(rowsOf(many)).toEqual([
+      "7 new leads for Kilnhouse",
       ...adaRows,
       "Bo Invented",
       "On LinkedIn",
       ...adaRows,
       "And 4 more",
-      "Ask your assistant for today's leads.",
+      button,
     ]);
     expect(many.html).not.toMatch(/<p[^>]*><\/p>/);
   });

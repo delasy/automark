@@ -37,6 +37,16 @@ describe("previewLines", () => {
       ["active", "waiting", "waiting", "waiting"],
     ],
     [
+      "posts arrive while more searches are chosen",
+      { posts: { found: 12, read: 8 }, searches: { ...searches(5), planning: true, total: 5 } },
+      ["done", "active", "active", "waiting"],
+    ],
+    [
+      "posts arrive before the searches are listed",
+      { posts: { found: 7, read: 7 }, searches: NOT_PLANNED },
+      ["done", "active", "active", "waiting"],
+    ],
+    [
       "the first searches run",
       { posts: { found: 0, read: 0 }, searches: searches(0) },
       ["done", "active", "waiting", "waiting"],
@@ -67,6 +77,10 @@ describe("previewLines", () => {
 
   it("counts only what is known, and names the places that are searched", () => {
     const planned = previewLines({ posts: { found: 0, read: 0 }, searches: NOT_PLANNED });
+    const growing = previewLines({
+      posts: { found: 0, read: 0 },
+      searches: { ...searches(5), planning: true, total: 5 },
+    });
     const running = previewLines({ posts: { found: 40, read: 12 }, searches: searches(4) });
 
     expect(planned.map(({ detail }) => detail)).toEqual([
@@ -75,6 +89,7 @@ describe("previewLines", () => {
       undefined,
       undefined,
     ]);
+    expect(growing[1]?.detail).toBeUndefined();
     expect(planned[1]?.label).toBe("Searching for posts");
     expect(running.map(({ detail }) => detail)).toEqual([
       undefined,
@@ -88,7 +103,7 @@ describe("previewLines", () => {
 
 describe("previewLeadSubtitle", () => {
   it.each([
-    [{}, "Studio owner at Orbit Studio\u00a0\u00b7 Lisbon, Portugal"],
+    [{}, "Studio owner\u00a0\u00b7 Orbit Studio\u00a0\u00b7 Lisbon, Portugal"],
     [{ role: null }, "Orbit Studio\u00a0\u00b7 Lisbon, Portugal"],
     [{ company: null, location: null }, "Studio owner"],
     [{ company: null, role: null }, "Lisbon, Portugal"],
