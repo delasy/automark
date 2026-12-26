@@ -30,5 +30,5 @@ export async function draftProfile(product: Product): Promise<ProfileDraft | nul
   }
 
   const { description, industry, keyFeatures, socialProof } = profile;
-  return { description, industry, keyFeatures, socialProof };
+  return { description, fromWebsite: pageText !== null, industry, keyFeatures, socialProof };
 }

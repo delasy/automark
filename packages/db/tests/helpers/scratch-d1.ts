@@ -23,7 +23,6 @@ const WRANGLER_CONFIG = {
 
 export type SqlValue = string | number | null;
 export type SqlRow = Record<string, SqlValue>;
-export type TableSnapshot = Record<string, SqlRow[]>;
 
 const SqlRowSchema = z.record(z.string(), z.union([z.string(), z.number(), z.null()]));
 const TableNameSchema = z.object({ name: z.string() });
@@ -271,43 +270,6 @@ export function useScratchPrisma(): ScratchPrisma {
   };
 }
 
-export function insertRow(db: DatabaseSync, table: string, values: SqlRow): void {
-  const columns = Object.keys(values);
-  const names = columns.map((name) => `"${name}"`).join(", ");
-  const placeholders = columns.map(() => "?").join(", ");
-
-  db.prepare(`INSERT INTO "${table}" (${names}) VALUES (${placeholders})`).run(
-    ...Object.values(values),
-  );
-}
-
 export function selectRows(db: DatabaseSync, sql: string, ...params: SqlValue[]): SqlRow[] {
   return z.array(SqlRowSchema).parse(db.prepare(sql).all(...params));
-}
-
-export function snapshotTables(db: DatabaseSync): TableSnapshot {
-  const tables = z
-    .array(TableNameSchema)
-    .parse(
-      db
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite\\_%' " +
-            "ESCAPE '\\' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' ORDER BY name",
-        )
-        .all(),
-    );
-
-  return Object.fromEntries(
-    tables.map(({ name }) => [name, selectRows(db, `SELECT * FROM "${name}" ORDER BY rowid`)]),
-  );
-}
-
-export function integrityProblems(db: DatabaseSync): unknown[] {
-  return [
-    ...db.prepare("PRAGMA foreign_key_check").all(),
-    ...db
-      .prepare("PRAGMA integrity_check")
-      .all()
-      .filter((row) => JSON.stringify(row) !== JSON.stringify({ integrity_check: "ok" })),
-  ];
 }

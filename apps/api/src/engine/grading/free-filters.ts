@@ -149,8 +149,12 @@ function isCompetitorEmployee(
   competitors: FilterProfile["competitors"],
 ): boolean {
   return competitors.some(
-    ({ domain, linkedinUrl, name }) =>
+    ({ domain, linkedinUrl, name, xHandle }) =>
       isSameProfile(signal.authorProfileUrl, linkedinUrl) ||
+      isSameProfile(
+        signal.authorProfileUrl,
+        xHandle === null ? null : `https://x.com/${xHandle}`,
+      ) ||
       belongsTo(signal, { domain: competitorDomain(domain), name }),
   );
 }

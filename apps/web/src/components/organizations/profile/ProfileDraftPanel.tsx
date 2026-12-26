@@ -10,6 +10,7 @@ import { DraftNote } from "../product/DraftNote";
 import { DraftUndoNote } from "../product/DraftUndoNote";
 
 interface ProfileDraftPanelProps {
+  isFromWebsite: boolean;
   isMissing: boolean;
   isSaving: boolean;
   isWriting: boolean;
@@ -20,6 +21,7 @@ interface ProfileDraftPanelProps {
 }
 
 export function ProfileDraftPanel({
+  isFromWebsite,
   isMissing,
   isSaving,
   isWriting,
@@ -58,7 +60,7 @@ export function ProfileDraftPanel({
         icon={GlobeAltIcon}
         isSaving={isSaving}
         onUndo={onUndo}
-        text={`Written from ${host}. Nothing is saved yet: check it, then save below.`}
+        text={`${isFromWebsite ? `Written from ${host}` : `Huglead couldn't read ${host}, so it used your description`}. Nothing is saved yet: check it, then save below.`}
       />
     );
   }

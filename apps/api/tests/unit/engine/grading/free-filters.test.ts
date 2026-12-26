@@ -131,6 +131,7 @@ describe("findFilterReason", () => {
     { authorHeadline: "Building things · CTO @Orbit" },
     { authorHeadline: "Former teacher, now at ORBIT" },
     { authorProfileUrl: "https://de.linkedin.com/company/orbit" },
+    { authorProfileUrl: "https://x.com/Orbit_HQ" },
   ])("filters a competitor's employee: %j", (data) => {
     expect(reasonFor(data)).toBe("competitor_employee");
   });
@@ -147,6 +148,7 @@ describe("findFilterReason", () => {
     { authorHeadline: "Fan of @Orbit" },
     { authorHeadline: "Engineer using @Orbit" },
     { authorProfileUrl: "https://linkedin.com/company/orbital" },
+    { authorProfileUrl: "https://x.com/orbit_hq_fans" },
     { authorProfileUrl: "orbit" },
   ])("keeps someone who only looks related: %j", (data) => {
     expect(reasonFor(data)).toBeNull();

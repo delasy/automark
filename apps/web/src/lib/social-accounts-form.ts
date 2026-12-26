@@ -44,6 +44,35 @@ export const EMPTY_ACCOUNTS: SocialAccountsFormValues = {
   personalXHandle: "",
 };
 
+export interface AccountField {
+  label: string;
+  name: keyof SocialAccountsFormValues;
+  placeholder: string;
+  readsText: string;
+}
+
+const ON_X = "Replies, mentions and new followers";
+
+export const companyAccountFields: readonly AccountField[] = [
+  {
+    label: "Company LinkedIn",
+    name: "companyLinkedinUrl",
+    placeholder: "linkedin.com/company/acme",
+    readsText: "Comments and reactions on its posts, and up to 50 followers a month",
+  },
+  { label: "Company X", name: "companyXHandle", placeholder: "@acme", readsText: ON_X },
+];
+
+export const personalAccountFields: readonly AccountField[] = [
+  {
+    label: "Your LinkedIn",
+    name: "personalLinkedinUrl",
+    placeholder: "linkedin.com/in/you",
+    readsText: "Comments and reactions on your posts",
+  },
+  { label: "Your X", name: "personalXHandle", placeholder: "@you", readsText: ON_X },
+];
+
 function writtenPage(url: string | null): string {
   return (url ?? "").replace("https://", "");
 }

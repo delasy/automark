@@ -2,6 +2,7 @@
 
 import { productLimits } from "@huglead/shared/constants";
 import type { ProductDto } from "@huglead/shared/dtos";
+import type { ReactNode } from "react";
 import type { KeywordIdeas } from "../../../hooks/useKeywordIdeas";
 import type { TargetingForm } from "../../../hooks/useTargetingDraft";
 import { canSuggestKeywords, openSuggestions } from "../../../lib/keyword-ideas";
@@ -10,12 +11,18 @@ import { ChipField } from "../../forms/ChipField";
 import { KeywordSuggestions } from "./KeywordSuggestions";
 
 interface KeywordsFieldProps {
+  children?: ReactNode;
   ideas: KeywordIdeas | null;
   product: ProductDto | null;
   targeting: TargetingForm;
 }
 
-export function KeywordsField({ ideas, product, targeting }: Readonly<KeywordsFieldProps>) {
+export function KeywordsField({
+  children,
+  ideas,
+  product,
+  targeting,
+}: Readonly<KeywordsFieldProps>) {
   const { change, isReadOnly, problemOf, setTyped, typed, values } = targeting;
   const { keywords } = values;
   const suggestions = openSuggestions(product, keywords);
@@ -37,6 +44,7 @@ export function KeywordsField({ ideas, product, targeting }: Readonly<KeywordsFi
         text={typed.keywords ?? ""}
         values={keywords}
       />
+      {children}
       {!isReadOnly && !isFull && (offeredIdeas !== null || suggestions.length > 0) ? (
         <KeywordSuggestions
           askLabel={product?.keywordSuggestions.length === 0 ? "Suggest keywords" : "Suggest more"}
