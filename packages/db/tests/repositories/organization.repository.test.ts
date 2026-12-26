@@ -691,6 +691,28 @@ describe("OrganizationRepository writes on D1", () => {
   });
 });
 
+describe("OrganizationRepository.replaceLogo on D1", () => {
+  it("replaces only the logo that was read, and none of a deleted organization", async () => {
+    await seedOrganization(d1.client, "t_empty");
+    await seedOrganization(d1.client, "t_set", { logoKey: "logos/t_set/a.png" });
+    await seedOrganization(d1.client, "t_gone", { deletedAt: new Date(), logoKey: "logos/t_gone" });
+
+    await expect(organizations().replaceLogo("t_empty", null, "b")).resolves.toBe(true);
+    await expect(organizations().replaceLogo("t_empty", null, "c")).resolves.toBe(false);
+    await expect(organizations().replaceLogo("t_set", "logos/t_set/a.png", null)).resolves.toBe(
+      true,
+    );
+    await expect(organizations().replaceLogo("t_gone", "logos/t_gone", null)).resolves.toBe(false);
+
+    const rows = await d1.client.organization.findMany({ orderBy: { id: "asc" } });
+    expect(rows.map(({ id, logoKey }) => [id, logoKey])).toEqual([
+      ["t_empty", "b"],
+      ["t_gone", "logos/t_gone"],
+      ["t_set", null],
+    ]);
+  });
+});
+
 describe("OrganizationRepository unfinished deletions on D1", () => {
   const DELETED_AT = new Date("2026-10-01T00:00:00.000Z");
 
@@ -759,19 +781,21 @@ describe("OrganizationRepository unfinished deletions on D1", () => {
     ).resolves.toMatchObject({ updatedAt: DELETED_AT });
   });
 
-  it("clears the logo it was given, never a newer one or that of a live organization", async () => {
+  it("clears the logo it was given, never a newer one, that of a live organization or after a recent deletion", async () => {
     await seedDeletion("t_same", { logoKey: "logos/t_same" });
+    await seedDeletion("t_recent", { deletedAt: hoursLater(1), logoKey: "logos/t_recent" });
     await seedDeletion("t_newer", { logoKey: "logos/t_newer/late.png" });
     await seedDeletion("t_live", { deletedAt: null, logoKey: "logos/t_live" });
 
-    for (const id of ["t_same", "t_newer", "t_live"]) {
-      await organizations().clearDeletedLogo(id, `logos/${id}`);
+    for (const id of ["t_same", "t_recent", "t_newer", "t_live"]) {
+      await organizations().clearDeletedLogo(id, `logos/${id}`, DELETED_AT);
     }
 
     const rows = await d1.client.organization.findMany({ orderBy: { id: "asc" } });
     expect(rows.map(({ id, logoKey }) => [id, logoKey])).toEqual([
       ["t_live", "logos/t_live"],
       ["t_newer", "logos/t_newer/late.png"],
+      ["t_recent", "logos/t_recent"],
       ["t_same", null],
     ]);
   });

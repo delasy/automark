@@ -1,6 +1,13 @@
 import { repositories } from "@huglead/db";
-import { avatarLimits, isAvatarMediaType, time } from "@huglead/shared/constants";
+import {
+  avatarLimits,
+  errors,
+  httpStatus,
+  isAvatarMediaType,
+  time,
+} from "@huglead/shared/constants";
 import type { AvatarPresignBody } from "@huglead/shared/validators";
+import { HTTPException } from "hono/http-exception";
 import { reportError } from "../lib/error-reporting.js";
 import { discardBody } from "../lib/http-body.js";
 import { readCappedBody } from "../lib/read-capped-body.js";
@@ -27,6 +34,12 @@ export interface PresignAvatarInput {
 
 const MAX_AVATAR_REDIRECTS = 3;
 const AVATAR_FETCH_TIMEOUT_MS = time.TEN_SECONDS;
+
+const REPLACE_TRIES = 10;
+
+interface StoredImage {
+  image: string | null;
+}
 
 interface FetchedAvatar {
   body: ReadableStream<Uint8Array>;
@@ -66,6 +79,28 @@ async function followAvatarUrl(agent: PinnedAgent, rawUrl: string): Promise<Fetc
   return null;
 }
 
+async function replaceImage(
+  userId: string,
+  found: StoredImage | null,
+  newImage: string | null,
+): Promise<string | null> {
+  let user = found;
+
+  for (let attempt = 0; attempt < REPLACE_TRIES; attempt += 1) {
+    if (user === null) {
+      throw new HTTPException(httpStatus.NOT_FOUND, { message: errors.NOT_FOUND });
+    }
+
+    if (await repositories.user.replaceImage(userId, user.image, newImage)) {
+      return user.image;
+    }
+
+    user = await repositories.user.findById(userId);
+  }
+
+  throw new Error(`The image of user ${userId} kept changing`);
+}
+
 export class AvatarService {
   public readonly cdnPrefix = publicImagePrefix();
 
@@ -84,8 +119,8 @@ export class AvatarService {
       images.assertUploaded(key),
     ]);
 
-    const previousKey = user?.image ? images.keyOf(user.image) : null;
-    await repositories.user.updateImage(userId, publicUrl);
+    const replaced = await replaceImage(userId, user, publicUrl);
+    const previousKey = replaced === null ? null : images.keyOf(replaced);
 
     if (previousKey && previousKey !== key) {
       await images.bestEffortDelete(previousKey);
@@ -157,11 +192,9 @@ export class AvatarService {
   }
 
   public async remove(userId: string): Promise<void> {
-    const user = await repositories.user.findById(userId);
     const images = this.imagesOf(userId);
-    const key = user?.image ? images.keyOf(user.image) : null;
-
-    await repositories.user.updateImage(userId, null);
+    const replaced = await replaceImage(userId, await repositories.user.findById(userId), null);
+    const key = replaced === null ? null : images.keyOf(replaced);
 
     if (key) {
       await images.bestEffortDelete(key);

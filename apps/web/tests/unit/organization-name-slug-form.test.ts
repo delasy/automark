@@ -19,10 +19,13 @@ const SAVE_ORGANIZATION = `PATCH ${ORGANIZATION_ID}`;
 const WEBSITE = "https://acme.example";
 const WEBSITE_FIRST = "Save your website below";
 
-function openOrganizationSettings() {
+function openOrganizationSettings(saved: Promise<void> = Promise.resolve()) {
   const api = createProductApi(productFixture({ website: WEBSITE }), {
     "GET slug-available": async () => ({ available: true }),
-    [SAVE_ORGANIZATION]: async (body) => ({ id: ORGANIZATION_ID, slug: "acme", ...Object(body) }),
+    [SAVE_ORGANIZATION]: async (body) => {
+      await saved;
+      return { id: ORGANIZATION_ID, slug: "acme", ...Object(body) };
+    },
   });
   const forms = createElement(
     Fragment,
@@ -111,5 +114,22 @@ describe("OrganizationNameSlugForm", () => {
     expect(api.names()).toContain(SAVE_ORGANIZATION);
     expect(replace).not.toHaveBeenCalled();
     expect(found<HTMLInputElement>("#organization-website").value).toBe("other.example");
+  });
+
+  it("takes no website while the slug is being saved, which would lose it", async () => {
+    const { promise: saved, resolve: save } = Promise.withResolvers<void>();
+    openOrganizationSettings(saved);
+    const website = () => found<HTMLInputElement>("#organization-website");
+    expect(website().readOnly).toBe(false);
+    type("input[name=slug]", "acme-next");
+    await untilSlugIsChecked();
+
+    await pressSave();
+    expect(replace).not.toHaveBeenCalled();
+    expect(website().readOnly).toBe(true);
+
+    save();
+    await pause();
+    expect(website().readOnly).toBe(false);
   });
 });

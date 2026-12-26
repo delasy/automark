@@ -2,6 +2,7 @@ import { deleteOldSignals, finishRemovals } from "./engine/cleanup.js";
 import { enqueueDigests } from "./engine/digest.js";
 import { checkMonitors, dispatchDueQueries } from "./engine/dispatcher.js";
 import { sendLeadsWithoutMessage } from "./engine/leads-without-message.js";
+import { planMissingEvents } from "./engine/missing-events.js";
 import { finishPaidOnboardings } from "./engine/preview/resume-paid-work.js";
 import {
   replaceDeadSearches,
@@ -69,6 +70,10 @@ const cronJobs: Record<string, CronJob[]> = {
     {
       name: "engine-release-grades",
       run: () => releaseOverdueGrades(),
+    },
+    {
+      name: "engine-plan-missing-events",
+      run: () => planMissingEvents(),
     },
     {
       name: "engine-check-monitors",

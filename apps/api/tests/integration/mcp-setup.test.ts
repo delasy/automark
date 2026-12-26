@@ -938,6 +938,20 @@ describe("what an assistant sends in and passes along (integration)", () => {
     });
   });
 
+  it("saves an own account during the setup without reading it or asking for another confirmation", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization, TARGETED);
+    const before = await ask("get_product");
+
+    const answer = await ask("update_product", { own_accounts: { company_x_handle: "@acme" } });
+
+    expect(answer.confirmation).toBe(before.confirmation);
+    await expect(storedProduct(organization.id)).resolves.toMatchObject({
+      ownAccounts: { companyXHandle: "acme", confirmed: ["companyXHandle"] },
+    });
+    expect(sentJobs).toEqual([]);
+  });
+
   it.each([
     ["a name of invisible characters", { name: "\u200B\u202E" }],
     ["too long a list", { key_features: Array.from({ length: 200 }, (_, n) => `f${String(n)}`) }],
