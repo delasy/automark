@@ -5,8 +5,9 @@ import { enqueue } from "./enqueue.js";
 import type { EngineMessage } from "./messages.js";
 import { VendorError } from "./vendor-error.js";
 
+export const BALANCE_RETRY_MS = time.FIFTEEN_MINUTES;
+
 const REPORT_EVERY_MS = 6 * time.ONE_HOUR;
-const SEND_AGAIN_MS = time.FIFTEEN_MINUTES;
 
 const SENT_AGAIN: ReadonlySet<EngineMessage["type"]> = new Set([
   "events.plan",
@@ -44,7 +45,7 @@ export async function sendAgainLater(job: EngineMessage): Promise<void> {
 
   const claimKey = `engine:sent-again:${job.type}:${job.productId}`;
 
-  if (await claimOnce(claimKey, SEND_AGAIN_MS - time.ONE_MINUTE)) {
-    await enqueue(job, { delaySeconds: SEND_AGAIN_MS / time.ONE_SECOND });
+  if (await claimOnce(claimKey, BALANCE_RETRY_MS - time.ONE_MINUTE)) {
+    await enqueue(job, { delaySeconds: BALANCE_RETRY_MS / time.ONE_SECOND });
   }
 }

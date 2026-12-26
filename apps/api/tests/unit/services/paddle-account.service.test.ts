@@ -52,7 +52,6 @@ const baseUser: User = {
   image: null,
   lastOrganizationId: null,
   paddleCustomerId: "ctm_1",
-  trialUsedAt: null,
   createdAt: new Date("2026-04-01T00:00:00.000Z"),
   updatedAt: new Date("2026-04-01T00:00:00.000Z"),
 };

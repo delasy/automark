@@ -75,32 +75,6 @@ export class OrganizationSubscriptionRepository {
     return tx.organizationSubscription.update({ where: { id }, data });
   }
 
-  public async updateWhilePendingFilled(
-    id: string,
-    data: OrganizationSubscriptionUpdate,
-    tx: OrganizationSubscriptionRepositoryParams = this.prisma,
-  ): Promise<boolean> {
-    const { count } = await tx.organizationSubscription.updateMany({
-      where: { id, pendingEffectiveAt: { not: null } },
-      data,
-    });
-
-    return count > 0;
-  }
-
-  public async updateWhilePendingEmpty(
-    id: string,
-    data: OrganizationSubscriptionUpdate,
-    tx: OrganizationSubscriptionRepositoryParams = this.prisma,
-  ): Promise<boolean> {
-    const { count } = await tx.organizationSubscription.updateMany({
-      where: { id, pendingEffectiveAt: null },
-      data,
-    });
-
-    return count === 1;
-  }
-
   public async updateIfStatusAndEventNewer(
     id: string,
     fromStatus: OrganizationSubscription["status"],

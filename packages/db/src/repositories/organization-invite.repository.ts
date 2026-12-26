@@ -100,30 +100,6 @@ export class OrganizationInviteRepository {
     return row;
   }
 
-  public async countUnexpiredPendingForOrganization(
-    organizationId: string,
-    tx: OrganizationInviteRepositoryParams = this.prisma,
-  ): Promise<number> {
-    return tx.organizationInvite.count({
-      where: { organizationId, acceptedAt: null, expiresAt: { gt: new Date() } },
-    });
-  }
-
-  public async countOtherUnexpiredPendingForOrganization(
-    organizationId: string,
-    exceptEmail: string,
-    tx: OrganizationInviteRepositoryParams = this.prisma,
-  ): Promise<number> {
-    return tx.organizationInvite.count({
-      where: {
-        organizationId,
-        email: { not: exceptEmail },
-        acceptedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-    });
-  }
-
   public async hasUnexpiredPendingForEmail(
     email: string,
     tx: OrganizationInviteRepositoryParams = this.prisma,

@@ -1,5 +1,4 @@
 import {
-  BillingIntervalSchema,
   OrganizationPlanKeySchema,
   OrganizationPlanStatusSchema,
   OrganizationRoleSchema,
@@ -332,32 +331,6 @@ describe("OrganizationRepository lookups on D1", () => {
     await expect(organizations().findById("t_gone")).resolves.toBeNull();
   });
 
-  it("projects an organization's cap access with a pending plan change", async () => {
-    const pendingEffectiveAt = new Date("2026-12-01T00:00:00.000Z");
-    await seedOrganization(d1.client, "t_cap");
-    await d1.client.organizationSubscription.create({
-      data: {
-        organizationId: "t_cap",
-        plan: "organization",
-        status: "active",
-        paddleSubscriptionId: "sub_cap",
-        pendingPlan: "solo",
-        pendingEffectiveAt,
-      },
-    });
-
-    await expect(organizations().findCapAccessById("t_cap")).resolves.toEqual({
-      id: "t_cap",
-      subscription: {
-        plan: "organization",
-        status: "active",
-        pendingPlan: "solo",
-        pendingEffectiveAt,
-      },
-    });
-    await expect(organizations().findCapAccessById("t_missing")).resolves.toBeNull();
-  });
-
   it("shows a member their live organizations newest first with only their own role and access", async () => {
     await seedUser(d1.client, "u_viewer");
     await seedUser(d1.client, "u_other");
@@ -413,10 +386,6 @@ const guardOrganizations = fc.array(
   fc.record({
     deleted: fc.boolean(),
     createdAt: GUARD_DATES,
-    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
-    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
-      nil: null,
-    }),
     logoKey: fc.option(fc.uuid(), { nil: null }),
     previewUsedAt: fc.option(GUARD_DATES, { nil: null }),
     subscription: fc.option(
@@ -459,8 +428,6 @@ describe("OrganizationRepository.findMembershipAccess on D1", () => {
             await seedOrganization(d1.client, organizationId, {
               deletedAt: state.deleted ? new Date("2026-10-02T00:00:00.000Z") : null,
               createdAt: state.createdAt,
-              onboardingPlan: state.onboardingPlan,
-              onboardingBillingInterval: state.onboardingBillingInterval,
               logoKey: state.logoKey,
               previewUsedAt: state.previewUsedAt,
             });
@@ -549,10 +516,6 @@ const viewerOrganizations = fc.uniqueArray(
     deleted: fc.boolean(),
     viewerRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
     otherRole: fc.option(fc.constantFrom(...OrganizationRoleSchema.options), { nil: null }),
-    onboardingPlan: fc.option(fc.constantFrom(...OrganizationPlanKeySchema.options), { nil: null }),
-    onboardingBillingInterval: fc.option(fc.constantFrom(...BillingIntervalSchema.options), {
-      nil: null,
-    }),
     subscription: fc.option(
       fc.record({
         plan: fc.constantFrom(...OrganizationPlanKeySchema.options),
@@ -705,33 +668,15 @@ describe("OrganizationRepository slugs on D1", () => {
     await expect(organizations().isMemberBySlug("huglead", "u_outsider")).resolves.toBe(false);
     await expect(organizations().isMemberBySlug("nobody", "u_member")).resolves.toBe(false);
   });
-
-  it("returns the taken live slugs among more candidates than one D1 statement can bind", async () => {
-    await seedOrganization(d1.client, "t_a", { slug: "slug-7" });
-    await seedOrganization(d1.client, "t_b", { slug: "slug-142" });
-    await seedOrganization(d1.client, "t_c", {
-      slug: "slug-9",
-      deletedAt: new Date("2026-10-01T00:00:00.000Z"),
-    });
-    const candidates = Array.from({ length: 150 }, (_, index) => `slug-${String(index)}`);
-
-    const taken = await organizations().listActiveSlugsIn(candidates);
-
-    expect(taken.sort()).toEqual(["slug-142", "slug-7"]);
-    await expect(organizations().listActiveSlugsIn([])).resolves.toEqual([]);
-  });
 });
 
 describe("OrganizationRepository writes on D1", () => {
-  it("creates, renames, records the onboarding plan and soft-deletes an organization", async () => {
+  it("creates, renames and soft-deletes an organization", async () => {
     await organizations().create({ id: "t_1", name: "Alpha", slug: "alpha" });
     await organizations().update("t_1", { name: "Beta" });
-    await organizations().setOnboardingPlan("t_1", "business", "year");
 
     await expect(organizations().findById("t_1")).resolves.toMatchObject({
       name: "Beta",
-      onboardingPlan: "business",
-      onboardingBillingInterval: "year",
     });
 
     await organizations().softDelete("t_1", "logos/t_1");

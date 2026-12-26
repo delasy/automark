@@ -337,8 +337,10 @@ describe("LeadRepository.moveStatus on D1", () => {
 describe("LeadRepository.takeWithoutMessage on D1", () => {
   const now = new Date("2026-03-01T12:00:00.000Z");
   const hoursAgo = (hours: number): Date => new Date(now.getTime() - hours * 3_600_000);
-  const take = async (limit = 10): Promise<string[]> =>
-    idsOf(await leads().takeWithoutMessage({ limit, now, untouchedSince: hoursAgo(1) }));
+  const take = async (limit = 10, refusedBefore = LONG_AGO): Promise<string[]> =>
+    idsOf(
+      await leads().takeWithoutMessage({ limit, now, refusedBefore, untouchedSince: hoursAgo(1) }),
+    );
 
   beforeEach(async () => {
     await seedSubscription(d1.client, "t_1", { status: "active" });
@@ -387,6 +389,26 @@ describe("LeadRepository.takeWithoutMessage on D1", () => {
     await seedOwnLead("l_early", { ...old, statusChangedAt: hoursAgo(17) });
 
     await expect(take()).resolves.toEqual(["l_due"]);
+  });
+
+  it("takes a lead tried before the provider answered again at once, and only once", async () => {
+    await seedOwnLead("l_refused", { statusChangedAt: hoursAgo(9), updatedAt: hoursAgo(1) });
+    await seedOwnLead("l_after", { statusChangedAt: hoursAgo(9), updatedAt: hoursAgo(0.4) });
+
+    await expect(take(10, hoursAgo(0.5))).resolves.toEqual(["l_refused"]);
+    await expect(take(10, hoursAgo(0.5))).resolves.toEqual([]);
+  });
+
+  it("takes the lead tried longest ago to try one, whatever its score, and the next one after it", async () => {
+    await seedOwnLead("l_best", { topScore: 90, updatedAt: hoursAgo(1) });
+    await seedOwnLead("l_oldest", { topScore: 60, updatedAt: hoursAgo(2) });
+    await seedOwnLead("l_fresh", { updatedAt: hoursAgo(0.1) });
+    const takeOne = async () =>
+      leads().takeLongestWithoutTry({ now, untouchedSince: hoursAgo(0.25) });
+
+    await expect(takeOne()).resolves.toMatchObject({ id: "l_oldest" });
+    await expect(takeOne()).resolves.toMatchObject({ id: "l_best" });
+    await expect(takeOne()).resolves.toBeNull();
   });
 });
 

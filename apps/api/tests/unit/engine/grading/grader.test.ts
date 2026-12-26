@@ -80,6 +80,22 @@ afterEach(() => {
 });
 
 describe("gradeSignals", () => {
+  it.each([
+    { most: 2700, posts: 1 },
+    { most: 16_000, posts: 20 },
+    { most: 16_000, posts: 30 },
+  ])("asks for at most $most tokens to grade $posts posts", async ({ most, posts }) => {
+    const signals = Array.from({ length: posts }, (_, index) => ({
+      ...signal,
+      id: `signal-${String(index)}`,
+    }));
+    const requests = answerGrades();
+
+    await grade(signals);
+
+    expect(requests[0]?.settings).toMatchObject({ max_tokens: most });
+  });
+
   it("asks once for the whole batch and returns each signal's grade by its id", async () => {
     const requests = answerGrades((signals) =>
       signals.map((asked) =>
@@ -118,7 +134,7 @@ describe("gradeSignals", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]?.settings).toMatchObject({
       model: "example/small-model",
-      max_tokens: 16_000,
+      max_tokens: 3400,
       reasoning: { effort: "low" },
     });
     expect(requests[0]?.settings).not.toHaveProperty("temperature");

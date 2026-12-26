@@ -14,8 +14,6 @@ export const UpdateProfileNameBodySchema = z.object({
   ),
 });
 
-export type UpdateProfileNameBody = z.infer<typeof UpdateProfileNameBodySchema>;
-
 export const ChangeEmailBodySchema = z.object({
   newEmail: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email").max(254)),
 });
@@ -49,8 +47,6 @@ export const ChangePasswordBodySchema = z
     ...passwordConfirmationShape,
   })
   .refine(passwordsMatch, passwordMismatchError);
-
-export type ChangePasswordBody = z.infer<typeof ChangePasswordBodySchema>;
 
 export const SetPasswordBodySchema = z
   .object(passwordConfirmationShape)

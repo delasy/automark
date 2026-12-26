@@ -4,7 +4,7 @@ import { GlobeAltIcon } from "@heroicons/react/24/outline";
 import { routes } from "@huglead/shared/constants";
 import { Button } from "@huglead/ui";
 import { websiteHost } from "../../../lib/company-profile-form";
-import { profileDraftRefusalText, type ProfileDraftRefusal } from "../../../lib/profile-draft";
+import { profileDraftNote, type ProfileDraftRefusal } from "../../../lib/profile-draft";
 import { useActiveOrganization } from "../../../providers/ActiveOrganizationProvider";
 import { DraftNote } from "../product/DraftNote";
 import { DraftUndoNote } from "../product/DraftUndoNote";
@@ -13,6 +13,7 @@ interface ProfileDraftPanelProps {
   isFromWebsite: boolean;
   isMissing: boolean;
   isSaving: boolean;
+  isUnread: boolean;
   isWriting: boolean;
   onUndo: (() => void) | null;
   onWrite: () => void;
@@ -24,6 +25,7 @@ export function ProfileDraftPanel({
   isFromWebsite,
   isMissing,
   isSaving,
+  isUnread,
   isWriting,
   onUndo,
   onWrite,
@@ -65,40 +67,26 @@ export function ProfileDraftPanel({
     );
   }
 
+  const isOffer = isMissing && !isUnread;
+  const idleLabel = isUnread ? "Try again" : "Write it from my website";
+
   return (
     <DraftNote
       action={
         <Button
           aria-busy={isWriting || undefined}
           className="max-sm:w-full"
-          color={isMissing ? "primary" : "neutral"}
+          color={isOffer ? "primary" : "neutral"}
           onClick={onWrite}
           size="sm"
           softDisabled={isWriting || isSaving}
-          variant={isMissing ? "solid" : "outline"}
+          variant={isOffer ? "solid" : "outline"}
         >
-          {isWriting ? "Writing\u2026" : "Write it from my website"}
+          {isWriting ? "Writing\u2026" : idleLabel}
         </Button>
       }
       icon={GlobeAltIcon}
-      isProblem={refusal !== null}
-      text={draftText({ host, isWriting, refusal })}
+      {...profileDraftNote({ host, isUnread, isWriting, refusal })}
     />
   );
-}
-
-interface DraftTextInput {
-  host: string;
-  isWriting: boolean;
-  refusal: ProfileDraftRefusal | null;
-}
-
-function draftText({ host, isWriting, refusal }: Readonly<DraftTextInput>): string {
-  if (isWriting) {
-    return `Reading ${host} and writing your profile. This can take a minute.`;
-  }
-
-  return refusal === null
-    ? `Huglead can read ${host} and write this for you.`
-    : profileDraftRefusalText[refusal];
 }

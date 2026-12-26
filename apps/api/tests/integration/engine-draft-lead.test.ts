@@ -1,4 +1,4 @@
-import { httpStatus } from "@huglead/shared/constants";
+import { httpStatus, time } from "@huglead/shared/constants";
 import assert from "node:assert/strict";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jobDelays, respondWith, sentJobs } from "../helpers/cloudflare-workers.js";
@@ -69,6 +69,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -736,6 +737,7 @@ describe("leads left without a message on D1 (integration)", () => {
         { channel: "direct", text: DIRECT },
       ]),
     );
+    await repositories.providerHealth.recordSuccess("openrouter");
 
     await sendLeadsWithoutMessage(LATER);
 
@@ -756,6 +758,55 @@ describe("leads left without a message on D1 (integration)", () => {
       status: "ready",
       messages: { reply: written(REPLY), direct: written(DIRECT) },
     });
+  });
+
+  it("tries one draft every 15 minutes while the balance is empty, and the others once after one is answered", async () => {
+    vi.useFakeTimers({ now: LATER, toFake: ["Date"] });
+    const product = await seedProduct();
+    await seedTemplates(product);
+    const seedTriedAfter = async (seconds: number) =>
+      seedLead(product, {
+        lead: { ...stuck, updatedAt: new Date(TRIED_AT.getTime() + seconds * time.ONE_SECOND) },
+      });
+    const first = await seedTriedAfter(1);
+    const second = await seedTriedAfter(2);
+    const third = await seedTriedAfter(3);
+    serveWriter(
+      fails(httpStatus.PAYMENT_REQUIRED),
+      fails(httpStatus.PAYMENT_REQUIRED),
+      writes([
+        { channel: "reply", text: REPLY },
+        { channel: "direct", text: DIRECT },
+      ]),
+    );
+    const sentAfter = async (minutes: number) => {
+      vi.setSystemTime(Date.now() + minutes * time.ONE_MINUTE);
+      sentJobs.length = 0;
+      await sendLeadsWithoutMessage();
+      return [...sentJobs];
+    };
+
+    await expect(sentAfter(0)).resolves.toEqual([{ type: "lead.draft", leadId: first.id }]);
+    await deliverDraft(first.id);
+    await expect(sentAfter(14)).resolves.toEqual([]);
+
+    await expect(sentAfter(1)).resolves.toEqual([{ type: "lead.draft", leadId: second.id }]);
+    await deliverDraft(second.id);
+    await expect(prisma.providerUsage.count()).resolves.toBe(0);
+
+    await expect(sentAfter(15)).resolves.toEqual([{ type: "lead.draft", leadId: third.id }]);
+    await deliverDraft(third.id);
+    await expect(storedLead(third.id)).resolves.toMatchObject({ status: "ready" });
+
+    const others = await sentAfter(5);
+    expect(others).toHaveLength(2);
+    expect(others).toEqual(
+      expect.arrayContaining([
+        { type: "lead.enrich", leadId: first.id, isRepeat: true },
+        { type: "lead.enrich", leadId: second.id, isRepeat: true },
+      ]),
+    );
+    await expect(sentAfter(15)).resolves.toEqual([]);
   });
 
   it("sends and reports nothing when every lead has its message", async () => {

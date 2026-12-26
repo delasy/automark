@@ -4,11 +4,13 @@ import { hasNewerTemplate, markReady, prepareDraft, saveDraft } from "../draftin
 import { usesOwnTemplate } from "../drafting/own-template.js";
 import { writeInTurn } from "../drafting/write-in-turn.js";
 import type { WrittenMessages } from "../drafting/write-messages.js";
+import { rememberWriterBalance } from "../drafting/writer-balance.js";
 import { type DraftIds, reportWriterFailure } from "../drafting/writer-failure.js";
 import { enqueue } from "../enqueue.js";
 import type { UnfinishedJob } from "../handlers.js";
 import type { EngineMessageOf } from "../messages.js";
 import { isMissingKey } from "../missing-key.js";
+import { reportFailure } from "../report-failure.js";
 import { usageRecorder } from "../usage.js";
 
 type DraftMessage = EngineMessageOf<"lead.draft">;
@@ -55,6 +57,7 @@ export async function draftLeadJob(message: DraftMessage): Promise<UnfinishedJob
   }
 
   const ids: DraftIds = { leadId: draft.lead.id, productId: draft.product.id };
+  const askedAt = new Date();
   const written = await writeInTurn(draft, {
     recordUsage: usageRecorder({ productId: ids.productId }),
     timeoutMs: writerTimeoutMs,
@@ -64,6 +67,12 @@ export async function draftLeadJob(message: DraftMessage): Promise<UnfinishedJob
   if (written === null) {
     await waitForPlace(message);
     return "waiting";
+  }
+
+  if (draft.tasks.length > 0) {
+    await reportFailure("writer_balance", async () => rememberWriterBalance(written, askedAt), {
+      ...ids,
+    });
   }
 
   await reportProblems(written, ids);
