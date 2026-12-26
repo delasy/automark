@@ -8,6 +8,7 @@ import { signalSources } from "../../src/engine/sources/registry.js";
 import { subscribeProduct } from "../../src/engine/subscriptions.js";
 import { env } from "../../src/env.js";
 import { jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
+import { captureConsoleLines, loggedLines } from "../helpers/console-lines.js";
 import { poll } from "../helpers/engine-poll.js";
 import { deliverQueryJobs, resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { installFetchRoutes, routeFetch } from "../helpers/fetch-routes.js";
@@ -194,7 +195,9 @@ describe("the followers of an own LinkedIn page on D1 (integration)", () => {
       follower("lee-example", { companyName: "", location: null, title: null }),
       { name: "No profile" },
     );
-    await collect();
+    expect(loggedLines(await captureConsoleLines(collect), "followers_read")).toEqual([
+      { message: "followers_read", queryId: query.id, bought: 2, kept: 2 },
+    ]);
 
     await expect(prisma.signal.findMany({ orderBy: { externalId: "asc" } })).resolves.toMatchObject(
       [

@@ -3,7 +3,14 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { profileHash } from "../../src/engine/person.js";
 import { env } from "../../src/env.js";
-import { poll, pollTimes, RETRIED, storedIds, subscribeTo } from "../helpers/engine-poll.js";
+import {
+  loggedPoll,
+  poll,
+  pollTimes,
+  RETRIED,
+  storedIds,
+  subscribeTo,
+} from "../helpers/engine-poll.js";
 import { resetEngine, storedQuery } from "../helpers/engine-source.js";
 import { answerFetch, installFetchRoutes } from "../helpers/fetch-routes.js";
 import {
@@ -195,7 +202,18 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
     const [, reactions73 = []] = answerPost("73");
     const [comments72 = []] = answerPost("72");
 
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "posts_read")).resolves.toEqual([
+      {
+        message: "posts_read",
+        queryId: query.id,
+        found: 5,
+        read: 2,
+        skipped: { reposted: 1, too_new: 1, too_old: 1, left_for_next_time: 0 },
+        comments: 1,
+        reactions: 1,
+        people: 2,
+      },
+    ]);
     await expect(storedIds()).resolves.toEqual(["comment:c72", "reaction:73:ACoAAExampleSam"]);
     await expect(prisma.providerUsage.count()).resolves.toBe(3);
     await expect(storedQuery(query)).resolves.toMatchObject({
@@ -204,7 +222,9 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
 
     vi.setSystemTime(NOW.getTime() + 1);
     const later = answerPost("75");
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "posts_read")).resolves.toMatchObject([
+      { read: 1, skipped: { read_before: 1, reposted: 1, too_old: 2, left_for_next_time: 0 } },
+    ]);
     expect(later.map((requests) => requests.length)).toEqual([1, 1]);
     expect([...reactions73, ...comments72]).toHaveLength(2);
 
@@ -230,7 +250,9 @@ describe("polling a competitor's LinkedIn posts on D1 (integration)", () => {
     answerPeople("reactions", "73", outage);
     const [comments74 = []] = answerPost("74");
 
-    await expect(poll(query)).resolves.toBe("acknowledged");
+    await expect(loggedPoll(query, "posts_read")).resolves.toMatchObject([
+      { found: 4, read: 2, skipped: { left_for_next_time: 2 }, people: 2 },
+    ]);
 
     await expect(storedIds()).resolves.toEqual(["comment:c71", "reaction:71:ACoAAExampleSam"]);
     await expect(storedQuery(query)).resolves.toMatchObject({

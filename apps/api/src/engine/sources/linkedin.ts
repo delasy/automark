@@ -4,7 +4,7 @@ import { reportMessage } from "../../lib/error-reporting.js";
 import { usageRecorder } from "../usage.js";
 import { type TregClient, tregClient } from "../vendors/treg.js";
 import type { NewSignal, PollResult, SignalSourceAdapter } from "./adapter.js";
-import { readDuePosts } from "./due-posts.js";
+import { readDuePosts, type ReadPost } from "./due-posts.js";
 import { apifyEngagerReader, searchLinkedInThroughApify } from "./linkedin-apify.js";
 import {
   type CompetitorPost,
@@ -40,8 +40,7 @@ interface EngagerReaders extends Pick<TregClient, "isReplay"> {
   backup: EngagerReader;
 }
 
-interface ReadPost {
-  signals: NewSignal[];
+interface ReadEngagers extends ReadPost {
   usedBackup: boolean;
 }
 
@@ -82,7 +81,7 @@ async function pollPhrase(query: SignalQuery, phrase: string, since: Date): Prom
 async function readEngagers(
   post: CompetitorPost,
   { backup, isReplay, primary }: EngagerReaders,
-): Promise<ReadPost> {
+): Promise<ReadEngagers> {
   const { comments, likes } = post.engagement;
   let usedBackup = false;
 
@@ -102,7 +101,9 @@ async function readEngagers(
     reactions: likes === 0 ? [] : await ask(async (reader) => reader.reactions(post)),
   };
 
-  return { signals: toEngagingSignals(post, engagers, competitorWording(post)), usedBackup };
+  const signals = toEngagingSignals(post, engagers, competitorWording(post));
+
+  return { engagers, signals, usedBackup };
 }
 
 async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<LinkedInPoll> {
@@ -123,10 +124,10 @@ async function pollCompetitor(query: SignalQuery, linkedinUrl: string): Promise<
   let backupPosts = 0;
 
   return readDuePosts(query, posts, async (post) => {
-    const { signals, usedBackup } = await readEngagers(post, readers);
+    const { usedBackup, ...read } = await readEngagers(post, readers);
     backupPosts += usedBackup ? 1 : 0;
 
-    return { isLast: backupPosts === MAX_BACKUP_POSTS_PER_POLL, signals };
+    return { ...read, isLast: backupPosts === MAX_BACKUP_POSTS_PER_POLL };
   });
 }
 

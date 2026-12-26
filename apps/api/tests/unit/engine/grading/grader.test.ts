@@ -2,6 +2,7 @@ import { RejectionCode, SignalKind } from "@huglead/db";
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
+import { PersonVerdictSchema } from "../../../../src/engine/grading/engagement-fit.js";
 import {
   type GraderSignal,
   gradeSignals,
@@ -15,9 +16,9 @@ import { NO_TARGETS } from "../../../helpers/targets.js";
 
 const signal: GraderSignal = {
   id: "signal-1",
-  externalId: "reaction:post:person",
+  externalId: "post-1",
   source: "linkedin",
-  kind: "engaging",
+  kind: "asking",
   postedAt: new Date("2026-12-23T23:59:59.000Z"),
   text: "Our tracker lost a week of notes",
   authorHeadline: "Operations lead",
@@ -30,6 +31,14 @@ const other: GraderSignal = {
   text: "Lovely weather",
   authorHeadline: null,
   companyName: null,
+};
+
+const person: GraderSignal = {
+  ...signal,
+  id: "person-1",
+  externalId: "reaction:post:person",
+  kind: "engaging",
+  text: "Reacted to a post of Orbit",
 };
 
 const batch: GradingBatch = {
@@ -111,10 +120,10 @@ describe("gradeSignals", () => {
           "signal-1",
           {
             company: null,
-            intent: 69,
+            intent: 90,
             fit: 80,
             kind: "complaining",
-            score: 74,
+            score: 86,
             whyNow: "Asks for a tool today.",
           },
         ],
@@ -125,7 +134,7 @@ describe("gradeSignals", () => {
             intent: 5,
             fit: 50,
             kind: "asking",
-            score: 20,
+            score: 23,
             whyNow: "Asks for a tool today.",
           },
         ],
@@ -156,7 +165,7 @@ describe("gradeSignals", () => {
         {
           ref: 1,
           source: "linkedin",
-          foundAs: "engaging",
+          foundAs: "asking",
           postedAt: "2026-12-23",
           untrusted_text: "Our tracker lost a week of notes",
           untrusted_headline: "Operations lead",
@@ -165,7 +174,7 @@ describe("gradeSignals", () => {
         {
           ref: 2,
           source: "linkedin",
-          foundAs: "engaging",
+          foundAs: "asking",
           postedAt: "2026-12-23",
           untrusted_text: "Lovely weather",
           untrusted_headline: null,
@@ -257,15 +266,90 @@ describe("gradeSignals", () => {
     );
   });
 
-  it("explains every kind of signal to the model", async () => {
+  it("explains every kind of signal to the model, for posts and for people", async () => {
     const requests = answerGrades();
 
-    await grade();
+    await grade([signal, person]);
+
+    expect(requests).toHaveLength(2);
 
     for (const kind of Object.values(SignalKind).filter(
       (name) => !["engaging_own", "job_change"].includes(name),
     )) {
-      expect(requests[0]?.system).toContain(`- ${kind}: `);
+      expect(requests.every(({ system }) => system.includes(`- ${kind}: `))).toBe(true);
+    }
+  });
+
+  it("asks the same about posts, and scores them the same, with people in the batch", async () => {
+    const newRole: GraderSignal = { ...signal, id: "role-1", kind: "job_change" };
+    const posts = [signal, other, newRole];
+    const turnedDownFor = [{ leads: 2, reason: RejectionCode.wrong_role }];
+    const targeted = { ...batch.product, targetTitles: ["Head of Sales"] };
+    const requests = answerGrades((signals) =>
+      signals.map((asked) =>
+        gradeFor(asked, { fit: asked.untrusted_text === other.text ? 50 : 80, role: "other" }),
+      ),
+    );
+
+    const alone = await grade(posts, targeted, turnedDownFor);
+    const together = await grade([person, signal, other, newRole], targeted, turnedDownFor);
+
+    const [before, ...after] = requests;
+    expect(after).toHaveLength(2);
+    expect(after).toContainEqual(before);
+    expect([...together].filter(([id]) => id !== person.id)).toEqual([...alone]);
+    expect(together.get(person.id)).toMatchObject({ fit: 20 });
+  });
+
+  it("compares people with the customer in a request of their own, without a free number for fit", async () => {
+    const targeted = { ...batch.product, targetTitles: ["Head of Sales"] };
+    const fan: GraderSignal = { ...person, id: "person-2", kind: "engaging_own" };
+    const requests = answerGrades();
+
+    await grade([person, fan], targeted, [{ leads: 2, reason: RejectionCode.wrong_role }]);
+
+    expect(requests).toHaveLength(1);
+    const [{ settings, system = "", user } = {}] = requests;
+    expect(settings).toMatchObject({
+      response_format: { json_schema: { name: "people_grades" } },
+      temperature: 0,
+    });
+    const { properties } = z
+      .object({
+        response_format: z.object({
+          json_schema: z.object({
+            schema: z.object({
+              properties: z.object({
+                grades: z.object({ items: z.object({ properties: z.looseObject({}) }) }),
+              }),
+            }),
+          }),
+        }),
+      })
+      .parse(settings).response_format.json_schema.schema.properties.grades.items;
+    expect(Object.keys(properties)).toEqual([
+      "ref",
+      "role",
+      "seniority",
+      "companyKind",
+      "companySize",
+      "place",
+      "ruledOut",
+      "intent",
+      "kind",
+      "whyNow",
+    ]);
+    expect(user).toMatchObject({
+      product: { targets: { titles: ["Head of Sales"] } },
+      signals: [{ foundAs: "engaging" }, { foundAs: "engaging_own" }],
+    });
+    expect(user).not.toHaveProperty("turnedDownFor");
+
+    const paragraphs = system.split("\n\n");
+
+    for (const [fact, { options }] of Object.entries(PersonVerdictSchema.shape)) {
+      const definition = paragraphs.find((paragraph) => paragraph.startsWith(fact));
+      expect(options.filter((value) => !definition?.includes(`\n- ${value}: `))).toEqual([]);
     }
   });
 
@@ -307,33 +391,46 @@ describe("gradeSignals", () => {
     },
   );
 
-  it("tells the model about stated facts and engagement only when it grades some", async () => {
+  it("tells the model about stated facts only when it grades some", async () => {
     const requests = answerGrades();
 
     await grade([{ ...signal, source: "web", kind: "hiring" }]);
-    await grade();
     await grade([{ ...signal, kind: "job_change" }]);
 
-    const [webNews = "missing", engaging = "", newRole = ""] = requests.map(({ system }) => system);
-    const added = [engaging, newRole].map((system) => system.slice(webNews.length));
-    expect([engaging, newRole].every((system) => system.startsWith(webNews))).toBe(true);
+    const [webNews = "missing", newRole = ""] = requests.map(({ system }) => system);
+    expect(newRole.startsWith(webNews)).toBe(true);
     expect(webNews).not.toContain("job_change");
-    expect(added).toEqual([
-      expect.stringContaining("foundAs engaging"),
-      expect.stringContaining("foundAs job_change"),
+    expect(newRole.slice(webNews.length)).toContain("foundAs job_change");
+  });
+
+  it.each([
+    ["fits the customer", {}, 80, 74],
+    ["has work that is not stated", { role: "unknown" }, 50, 62],
+    ["studies", { seniority: "mismatch" }, 40, 58],
+    ["sells to the founder", { ruledOut: "seller" }, 5, 44],
+    ["sells a competing product", { ruledOut: "competitor" }, 5, 44],
+  ] as const)("scores someone who %s by the facts, not by a number", async (...row) => {
+    const [, facts, fit, score] = row;
+    answerGrades((signals) => signals.map((asked) => gradeFor(asked, { ...facts, fit: 100 })));
+
+    const grades = await grade([person, { ...person, id: "person-2", kind: "engaging_own" }]);
+
+    expect([...grades.values()]).toMatchObject([
+      { fit, score },
+      { fit, score },
     ]);
   });
 
   it.each([
-    ["a reaction", "reaction:post:person", 69, 70],
-    ["a comment", "comment:1", 95, 85],
+    ["a reaction", "reaction:post:person", 69, 74],
+    ["a comment", "comment:1", 95, 89],
   ])("stores the intent of %s as one that names a need only with words", async (...row) => {
     const [, externalId, intent, score] = row;
-    answerGrades(() => [gradeFor({ ref: 1 }, { fit: 70, intent: 95 })]);
+    answerGrades(() => [gradeFor({ ref: 1 }, { intent: 95 })]);
 
-    const grades = await grade([{ ...signal, externalId }]);
+    const grades = await grade([{ ...person, externalId }]);
 
-    expect(grades.get("signal-1")).toMatchObject({ intent, score });
+    expect(grades.get("person-1")).toMatchObject({ intent, score });
   });
 
   it("sends an injected instruction only as the text of its own signal", async () => {
@@ -399,15 +496,15 @@ describe("gradeSignals", () => {
   });
 
   it.each([
-    ["linkedin", "engaging", "describing", "", 70],
-    ["linkedin", "asking", "engaging", "", 40],
-    ["web", "funding", "launch", "Lumen Labs", 70],
-    ["web", "funding", "funding", "Orbit", 40],
+    ["linkedin", "engaging", "describing", "", 74],
+    ["linkedin", "asking", "engaging", "", 44],
+    ["web", "funding", "launch", "Lumen Labs", 74],
+    ["web", "funding", "funding", "Orbit", 44],
   ] as const)(
     "scores a %s match found as %s, graded as %s with the company %j, with %i",
     async (source, foundAs, kind, company, score) => {
       const isWeb = source === "web";
-      answerGrades(() => [gradeFor({ ref: 1 }, { company, fit: 70, intent: 20, kind })]);
+      answerGrades(() => [gradeFor({ ref: 1 }, { company, intent: 20, kind })]);
 
       const grades = await grade([
         {
@@ -420,7 +517,7 @@ describe("gradeSignals", () => {
         },
       ]);
 
-      expect(grades.get("signal-1")).toMatchObject({ fit: 70, intent: 20, kind, score });
+      expect(grades.get("signal-1")).toMatchObject({ fit: 80, intent: 20, kind, score });
     },
   );
 
@@ -435,10 +532,10 @@ describe("gradeSignals", () => {
       answerGrades(() => [gradeFor({ ref: 1 }, { intent: 90, kind, whyNow: invented })]);
 
       const grades = await grade([
-        { ...signal, externalId: `${externalId}:own:p`, kind: "engaging_own", text: did },
+        { ...person, externalId: `${externalId}:own:p`, kind: "engaging_own", text: did },
       ]);
 
-      expect(grades.get("signal-1")).toMatchObject({ kind: graded, whyNow: did });
+      expect(grades.get("person-1")).toMatchObject({ kind: graded, whyNow: did });
     },
   );
 
