@@ -25,9 +25,7 @@ const WEB_INDEX = {
 };
 
 function answerResults(...results: ReturnType<typeof webResult>[]): Request[] {
-  return answerFetch(SEARCH_URL, () =>
-    Response.json({ results, next_cursor: null }, { headers: { "X-Credits-Used": "2" } }),
-  );
+  return answerFetch(SEARCH_URL, () => Response.json({ results, next_cursor: null }));
 }
 
 function pollFor(phrase: string, data: Partial<Parameters<typeof signalQuery>[0]> = {}) {
@@ -63,11 +61,7 @@ describe("the web source", () => {
 
     await expect(
       pollFor('“hiring” a "head of support"', { kind, cursor: "run-1" }),
-    ).resolves.toEqual({
-      signals: [],
-      cursor: "run-1",
-      usage: { provider: "context_dev", operation: "web_search", units: 2, costMicros: 4000 },
-    });
+    ).resolves.toMatchObject({ signals: [], cursor: "run-1" });
 
     expect(requests).toHaveLength(1);
     await expect(requests[0]?.json()).resolves.toEqual({

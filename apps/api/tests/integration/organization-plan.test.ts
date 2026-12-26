@@ -512,6 +512,28 @@ describe("POST /api/organizations/:organizationId/subscription/checkout (integra
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
+  it("opens a checkout for a buyer whose stored customer and address are from another Paddle account", async () => {
+    mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
+    await repositories.user.setPaddleCustomerId(ownerId, "ctm_sandbox");
+    await repositories.paddleAddress.set(ownerId, organizationId, "add_sandbox");
+    paddleSdk.customers.get.mockRejectedValueOnce(paddleRefusal("entity_not_found"));
+    paddleSdk.addresses.update.mockRejectedValueOnce(paddleRefusal("entity_not_found"));
+    paddleSdk.addresses.create.mockResolvedValueOnce({ id: "add_live" });
+
+    const res = await app.request(
+      `/api/organizations/${organizationId}/subscription/checkout`,
+      postReq,
+    );
+
+    expect(res.status).toBe(httpStatus.OK);
+    expect(paddleSdk.transactions.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ customerId: BUYER_CUSTOMER_ID, addressId: "add_live" }),
+    );
+    await expect(
+      repositories.paddleAddress.findByUserAndOrganization(ownerId, organizationId),
+    ).resolves.toMatchObject({ paddleAddressId: "add_live" });
+  });
+
   it("returns 502 PAYMENT_PROVIDER_UNAVAILABLE when Paddle lists only the former $100 price", async () => {
     mockGetSession.mockResolvedValue(authedSession(ownerId, ownerEmail));
     paddleSdk.prices.list.mockImplementation(() => listing([formerPrice]));

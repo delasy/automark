@@ -4,7 +4,7 @@ export const initialReleaseEntry: ChangelogItem = {
   id: "initial-release",
   title: "Initial release",
   description: "Huglead is live: sign up, subscribe to one plan and connect your AI assistant.",
-  version: "1.0.0",
+  version: "0.1.0",
   date: "2026-12-22",
   body: `Huglead is live.
 

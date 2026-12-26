@@ -5,7 +5,7 @@ export const messageStyleEntry: ChangelogItem = {
   title: "Write your own message template",
   description:
     "Use your own words for every lead, and see exactly what each one gets before you save.",
-  version: "1.7.0",
+  version: "0.1.7",
   date: "2026-12-25",
   body: `Messages in your organization's settings now lets you choose between messages Huglead writes and your own template.
 

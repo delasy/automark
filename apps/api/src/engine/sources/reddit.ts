@@ -4,7 +4,7 @@ import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { engineConstants } from "../constants.js";
 import { BudgetRefusedError } from "../preview/unpaid-run.js";
-import { collectUsage, type UsageCollector } from "../usage.js";
+import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import type { NewSignal, PollResult, SignalSourceModule } from "./adapter.js";
@@ -12,6 +12,12 @@ import { contextDevPhrase } from "./context-dev-phrase.js";
 import { matchesPhrase } from "./phrase-match.js";
 
 const OPERATION = "reddit_search";
+const ALREADY_RECORDED = {
+  provider: "context_dev",
+  operation: OPERATION,
+  units: 0,
+  costMicros: 0,
+} as const;
 const MAX_POSTS = 100;
 const MAX_FIRST_READS = 3;
 
@@ -91,12 +97,11 @@ function toSignal(post: RedditPost, kind: NewSignal["kind"]): NewSignal | null {
 }
 
 async function readPosts(
-  { spec }: SignalQuery,
+  { id: queryId, spec }: SignalQuery,
   window: SearchWindow,
-  usage: UsageCollector,
 ): Promise<RedditPost[]> {
   const { phrase, unquoted } = contextDevPhrase(spec, OPERATION);
-  const { parsed } = await contextDevClient(usage.record).request({
+  const { parsed } = await contextDevClient(usageRecorder({ queryId })).request({
     operation: OPERATION,
     highestCredits: maxCredits.scrape,
     method: "POST",
@@ -123,12 +128,9 @@ async function readPosts(
   return parsed.data.posts.filter((post) => matchesPhrase(phrase, textOf(post)));
 }
 
-async function readOlderPosts(
-  query: SignalQuery,
-  usage: UsageCollector,
-): Promise<RedditPost[] | null> {
+async function readOlderPosts(query: SignalQuery): Promise<RedditPost[] | null> {
   try {
-    return await readPosts(query, "month", usage);
+    return await readPosts(query, "month");
   } catch (err) {
     if (!(err instanceof BudgetRefusedError)) {
       reportError(err, { extra: { phase: "reddit_older_posts", queryId: query.id } });
@@ -139,11 +141,10 @@ async function readOlderPosts(
 }
 
 async function poll(query: SignalQuery, since: Date): Promise<PollResult> {
-  const usage = collectUsage("context_dev", OPERATION);
   const window = searchWindow(since);
-  const recent = await readPosts(query, window === "month" ? "week" : window, usage);
+  const recent = await readPosts(query, window === "month" ? "week" : window);
   const isSparse = window === "month" && recent.length < engineConstants.enoughRecentPosts;
-  const older = isSparse ? await readOlderPosts(query, usage) : [];
+  const older = isSparse ? await readOlderPosts(query) : [];
   const posts = new Map([...recent, ...(older ?? [])].map((post) => [post.id, post]));
 
   return {
@@ -152,7 +153,7 @@ async function poll(query: SignalQuery, since: Date): Promise<PollResult> {
       .filter((signal) => signal !== null),
     cursor: null,
     isPartial: older === null && query.runCount + 1 < MAX_FIRST_READS,
-    usage: usage.total(),
+    usage: ALREADY_RECORDED,
   };
 }
 

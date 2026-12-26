@@ -5,7 +5,7 @@ export const landingFirstLightEntry: ChangelogItem = {
   title: "A new landing page and price",
   description:
     "Go from the new landing page straight to your assistant's setup steps, with one plan at $99 a month.",
-  version: "1.6.0",
+  version: "0.1.6",
   date: "2026-12-25",
   body: `Open the new [landing page](/) to see how Huglead finds people who ask for what you sell, then connect your assistant from there.
 

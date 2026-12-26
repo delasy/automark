@@ -9,7 +9,13 @@ import {
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sentJobs } from "../helpers/cloudflare-workers.js";
-import { seedLead, seedLeads, written } from "../helpers/engine-leads.js";
+import {
+  deliverDraft,
+  seedLead,
+  seedLeads,
+  seedTemplates,
+  written,
+} from "../helpers/engine-leads.js";
 import { resetEngine, type Subscriber } from "../helpers/engine-source.js";
 import {
   endPlan,
@@ -44,6 +50,7 @@ const PAGE_SIZE = 25;
 const LEAD_CALLS: readonly LeadCall[] = [
   { method: "GET", rest: "" },
   { body: { channel: "direct" }, method: "PUT", rest: "/sent" },
+  { body: { text: "My own words" }, method: "PUT", rest: "/sent" },
   { method: "DELETE", rest: "/sent" },
   { body: { reason: null }, method: "PUT", rest: "/rejection" },
   { method: "DELETE", rest: "/rejection" },
@@ -96,8 +103,18 @@ async function readLead(leadId: string) {
   return LeadResponseSchema.parse(await response.json()).data;
 }
 
+async function putSent(leadId: string, body: object, user = organization.member) {
+  return web(user, "PUT", leadsPath(organization, `/${leadId}/sent`), body);
+}
+
 async function markSent(leadId: string, channel: string, user = organization.member) {
-  return web(user, "PUT", leadsPath(organization, `/${leadId}/sent`), { channel });
+  return putSent(leadId, { channel }, user);
+}
+
+async function useTemplate(text: string) {
+  const path = `/organizations/${organization.organizationId}/messages`;
+  const response = await web(organization.admin, "PUT", path, { mode: "template", text });
+  expect(response.status).toBe(httpStatus.OK);
 }
 
 async function changeRejection(leadId: string, reason: unknown, user = organization.member) {
@@ -136,6 +153,7 @@ beforeEach(async () => {
   organization = await seedPaidOrganization();
   stranger = await seedPaidOrganization();
   product = await seedProduct(organization);
+  await seedTemplates(product);
   strangerProduct = await seedProduct(stranger);
 });
 
@@ -572,6 +590,65 @@ describe("one lead (integration)", () => {
     await expect(readLead(id)).resolves.toMatchObject({
       messages: [{ channel: "email", sendTo: null, sent: true, text: "My own words" }],
     });
+  });
+
+  it("stores the text that was shown, not the template as it is by then", async () => {
+    const { id } = await seedLead(product, { lead: { status: "ready" } });
+    await useTemplate("How do you handle late payers?");
+    const [message] = (await readLead(id)).messages;
+    await useTemplate("Late payers? Try something new.");
+
+    const lead = await answeredLead(
+      await putSent(id, { channel: message?.channel, text: message?.text }),
+    );
+
+    expect(lead.messages).toContainEqual(
+      expect.objectContaining({ sent: true, text: "How do you handle late payers?" }),
+    );
+    await expect(prisma.lead.findUnique({ where: { id } })).resolves.toMatchObject({
+      sentChannel: message?.channel,
+      sentText: "How do you handle late payers?",
+    });
+  });
+
+  it("keeps the subject of an email whose text is sent as it was written", async () => {
+    const { id } = await seedLead(product, {
+      lead: { messages: { email: written("Hi Robin", "Invoices") }, status: "ready" },
+      person: { email: "robin@orbit.example" },
+    });
+
+    const lead = await answeredLead(await putSent(id, { channel: "email", text: " Hi Robin " }));
+
+    expect(lead.messages).toMatchObject([{ sent: true, subject: "Invoices", text: "Hi Robin" }]);
+  });
+
+  it("marks a lead without a message as sent, without a channel, and takes it back", async () => {
+    const { id } = await seedLead(product, { lead: { status: "new" } });
+    await useTemplate("Hi {last_name}");
+    await expect(deliverDraft(id)).resolves.toBe("acknowledged");
+    await expect(readLead(id)).resolves.toMatchObject({ messages: [], status: "ready" });
+
+    const sent = await answeredLead(await putSent(id, {}));
+
+    expect(sent).toMatchObject({ messages: [], status: "contacted" });
+    await expect(prisma.lead.findUnique({ where: { id } })).resolves.toMatchObject({
+      sentChannel: null,
+      sentText: null,
+    });
+    await expect(answeredLead(await undo(id, "sent"))).resolves.toMatchObject({
+      messages: [],
+      status: "ready",
+    });
+  });
+
+  it.each([
+    ["empty", ""],
+    ["invisible", " \u200B "],
+    ["too long", "a".repeat(5001)],
+  ])("refuses a sent text that is %s", async (_case, text) => {
+    const { id } = await seedLead(product, { lead: { status: "ready" } });
+
+    expect((await putSent(id, { channel: "direct", text })).status).toBe(httpStatus.BAD_REQUEST);
   });
 
   it("refuses an unknown channel and a malformed id", async () => {

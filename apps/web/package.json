@@ -13,7 +13,7 @@
     "@huglead/ui": "workspace:*",
     "@paddle/paddle-js": "^1.6.5",
     "@tanstack/react-query": "^5.104.5",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "js-cookie": "^3.0.8",
     "motion": "^14.6.0",
     "next": "^16.4.6",
@@ -71,6 +71,7 @@
     "start": "next start",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:browsers": "E2E_OTHER_BROWSERS=1 playwright test --project=firefox --project=webkit",
     "type-check": "next typegen && bun check --no-script"
   }
 }

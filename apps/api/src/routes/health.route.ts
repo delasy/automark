@@ -21,6 +21,6 @@ export const healthRoute = createRoute({
 });
 
 export const healthHandler: RouteHandler<typeof healthRoute, AppEnv> = async (c) => {
-  const { database } = await healthService.check();
+  const { database } = await healthService.checkReadiness();
   return c.json(toHealthResponseDto({ database }), httpStatus.OK);
 };

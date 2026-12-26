@@ -1,3 +1,4 @@
+import { productVersion } from "@huglead/shared/changelog";
 import { httpStatus } from "@huglead/shared/constants";
 import { readJsonBodyOrNull } from "@huglead/shared/utils";
 import { McpServer, type StandardSchemaWithJSON } from "@modelcontextprotocol/server";
@@ -11,7 +12,7 @@ import { callTool } from "./call-tool.js";
 import { MCP_INSTRUCTIONS } from "./instructions.js";
 import type { McpCaller } from "./setup/setup-call.js";
 
-const SERVER_INFO = { name: "huglead", title: "Huglead", version: "1.0.0" };
+const SERVER_INFO = { name: "huglead", title: "Huglead", version: productVersion };
 const MCP_HOSTNAME = new URL(env.MCP_BASE_URL).hostname;
 
 const BATCH_REFUSAL = {

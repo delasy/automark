@@ -46,6 +46,10 @@ export const changelogItems: ChangelogItem[] = [
   landingFeedbackEntry,
 ].sort(compareChangelogItemsDesc);
 
+const [latestRelease = initialReleaseEntry] = changelogItems;
+
+export const productVersion = latestRelease.version;
+
 export const changelogCards: ChangelogCard[] = changelogItems
   .slice(0, MAX_CHANGELOG_CARDS)
   .map(({ date, description, id, title }) => ({ date, id, title, description }));

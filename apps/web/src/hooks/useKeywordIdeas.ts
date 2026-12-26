@@ -41,9 +41,11 @@ export function useKeywordIdeas(organizationId: string): KeywordIdeas {
 
       if (suggested.status === "found") {
         const { keywordSuggestions } = suggested.product;
-        queryClient.setQueryData<ProductDto | null>(queryKey, (product) =>
-          product ? { ...product, keywordSuggestions } : product,
-        );
+        queryClient.setQueryData<ProductDto | null>(queryKey, (product) => {
+          const known = new Set(product?.keywordSuggestions);
+          const isOlder = keywordSuggestions.every((suggestion) => known.has(suggestion));
+          return product && !isOlder ? { ...product, keywordSuggestions } : product;
+        });
       } else if (suggested.reason === "not_ready") {
         await queryClient.invalidateQueries({ queryKey });
       }

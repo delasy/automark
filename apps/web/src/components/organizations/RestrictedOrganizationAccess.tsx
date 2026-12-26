@@ -5,6 +5,7 @@ import { Link, Text } from "@huglead/ui";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useCanSwitchOrganizations } from "../../hooks/useOrganizations";
+import { isCappedPage } from "../../lib/capped-page";
 import { opensWithoutPlan } from "../../lib/unpaid-access";
 import { useActiveOrganization } from "../../providers/ActiveOrganizationProvider";
 import { AppPage } from "../shell/AppPage";
@@ -34,9 +35,10 @@ export function RestrictedOrganizationAccessGuard({
 
 export function RestrictedOrganizationAccessMessage() {
   const { name } = useActiveOrganization();
+  const pathname = usePathname();
 
   return (
-    <AppPage title={name}>
+    <AppPage capped={isCappedPage(pathname)} title={name}>
       <OrganizationAccessLockedMessage
         heading="Access restricted"
         reason="The subscription isn't active. Please contact the owner."

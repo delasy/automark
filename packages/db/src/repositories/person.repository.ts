@@ -130,4 +130,24 @@ export class PersonRepository {
 
     return parseRawRows("deleteByProfileUrl", IdRowSchema, deleted).length;
   }
+
+  public async deleteWithoutLead(
+    updatedBefore: Date,
+    limit: number,
+    tx: PersonRepositoryParams = this.prisma,
+  ): Promise<number> {
+    const deleted = await tx.$queryRaw(Prisma.sql`
+      DELETE FROM "person" WHERE "id" IN (
+        SELECT p."id" FROM "person" p
+        WHERE p."updatedAt" < ${updatedBefore}
+          AND NOT EXISTS (SELECT 1 FROM "lead" l WHERE l."personId" = p."id")
+          AND NOT EXISTS (SELECT 1 FROM "lead" l WHERE l."personKey" = p."profileUrl")
+        ORDER BY p."updatedAt" ASC
+        LIMIT ${limit}
+      )
+      RETURNING "id"
+    `);
+
+    return parseRawRows("deleteWithoutLead", IdRowSchema, deleted).length;
+  }
 }

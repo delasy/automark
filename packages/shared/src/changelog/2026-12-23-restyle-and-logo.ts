@@ -4,7 +4,7 @@ export const restyleAndLogoEntry: ChangelogItem = {
   id: "restyle-and-logo",
   title: "A new look and logo",
   description: "Use Huglead in a new, lighter design that also fits phones.",
-  version: "1.1.0",
+  version: "0.1.1",
   date: "2026-12-23",
   body: `Huglead has a new look and logo on every page, on phones and in its emails.
 

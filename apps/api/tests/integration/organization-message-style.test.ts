@@ -6,9 +6,10 @@ import {
   MessageStyleResponseSchema,
   type LeadDetailsDto,
 } from "@huglead/shared/dtos";
-import type { SaveMessageStyleBody } from "@huglead/shared/validators";
+import type { SaveMessageStyleBodySchema } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as z from "zod";
 import { jobDelays, sentJobs } from "../helpers/cloudflare-workers.js";
 import type { LeadSeed } from "../helpers/engine-leads.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
@@ -104,7 +105,7 @@ async function readStyle(user: SessionTestUser = organization.member) {
   return MessageStyleResponseSchema.parse(await response.json()).data;
 }
 
-async function save(body: SaveMessageStyleBody) {
+async function save(body: z.input<typeof SaveMessageStyleBodySchema>) {
   const response = await web(organization.admin, "PUT", pathOf("/messages"), body);
   expect(response.status).toBe(httpStatus.OK);
 
@@ -176,6 +177,7 @@ describe("choosing how messages are written (integration)", () => {
 
     await expect(readStyle()).resolves.toEqual({
       mode: "ai",
+      subject: null,
       text: null,
       senderName: "Roster User",
       checkedLeads: 3,
@@ -210,6 +212,54 @@ describe("choosing how messages are written (integration)", () => {
       templateIssue: { missing: ["first_name", "company"], tooLong: [] },
     });
     expect(sentJobs).toEqual([]);
+  });
+
+  it("saves an email subject with the text, shows it on the lead's email, and takes it away again", async () => {
+    const lead = await seedFromLinkedIn({ person: { email: "robin@orbit.example" } });
+    const subject = "Late payers at {company|your company}";
+    const previewed = await web(organization.admin, "POST", pathOf("/messages/preview"), {
+      leadId: lead.id,
+      subject,
+      text: PLAIN,
+    });
+    const inPreview = MessagePreviewResponseSchema.parse(await previewed.json()).data.lead;
+    const subjectsOf = async () =>
+      Object.fromEntries(
+        (await drawer(lead.id)).messages.map(({ channel, subject: shown }) => [channel, shown]),
+      );
+
+    await save({ mode: "template", subject, text: PLAIN });
+
+    await expect(readStyle()).resolves.toMatchObject({ mode: "template", subject, text: PLAIN });
+    await expect(subjectsOf()).resolves.toEqual({
+      direct: null,
+      email: "Late payers at Orbit Labs",
+      reply: null,
+    });
+    expect(inPreview?.messages).toEqual((await drawer(lead.id)).messages);
+
+    await save({ mode: "template", subject: null, text: PLAIN });
+    await expect(readStyle()).resolves.toMatchObject({ subject: null, text: PLAIN });
+    await expect(subjectsOf()).resolves.toMatchObject({ email: null });
+  });
+
+  it("keeps the subject on the lead's email once it is marked as sent", async () => {
+    const lead = await seedFromLinkedIn({
+      lead: { status: "ready" },
+      person: { email: "robin@orbit.example" },
+    });
+    await save({ mode: "template", subject: "Late payers", text: PLAIN });
+
+    const sent = await changeLead("PUT", lead.id, "/sent", { channel: "email", text: PLAIN });
+
+    expect(sent.messages).toContainEqual(
+      expect.objectContaining({
+        channel: "email",
+        sent: true,
+        subject: "Late payers",
+        text: PLAIN,
+      }),
+    );
   });
 
   it("goes on with Huglead's messages while no template is written", async () => {

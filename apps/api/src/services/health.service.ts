@@ -6,10 +6,6 @@ export interface ReadinessResult {
 }
 
 export class HealthService {
-  public async check(): Promise<{ database: boolean }> {
-    return { database: await this.checkDatabase() };
-  }
-
   public async checkReadiness(): Promise<ReadinessResult> {
     return { database: await this.checkDatabase() };
   }

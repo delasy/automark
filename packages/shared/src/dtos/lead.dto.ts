@@ -6,7 +6,9 @@ import {
   SignalSourceSchema,
 } from "@huglead/storage-values";
 import * as z from "zod";
+import { productLimits } from "../constants/product.constant.js";
 import { templateVariables } from "../constants/template-variable.constant.js";
+import { visibleTextSchema } from "../validators/visible-text.validator.js";
 
 export { foundLeadStatuses, LeadStatusSchema, RejectionCodeSchema } from "@huglead/storage-values";
 export type {
@@ -187,4 +189,11 @@ export type LeadResponse = z.infer<typeof LeadResponseSchema>;
 
 export const RejectLeadSchema = z.object({ reason: RejectionCodeSchema.nullable() });
 
-export const MarkLeadSentSchema = z.object({ channel: MessageChannelSchema });
+export const MarkLeadSentSchema = z.object({
+  channel: MessageChannelSchema.optional().describe("Where it was sent, left out when unknown"),
+  text: visibleTextSchema(productLimits.sentText.MAX_LENGTH)
+    .optional()
+    .describe("The text that was sent, left out when unknown"),
+});
+
+export type MarkLeadSentBody = z.infer<typeof MarkLeadSentSchema>;

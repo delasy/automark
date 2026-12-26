@@ -1,3 +1,4 @@
+import type { SignalQuery } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { outcomes } from "../helpers/engine-batch.js";
@@ -42,6 +43,16 @@ function answerParsed(parsed: unknown): void {
 
 function answerPosts(...posts: ReturnType<typeof redditPost>[]): void {
   answerParsed({ success: true, data: { posts } });
+}
+
+function usageOfOneRead({ id: queryId }: Pick<SignalQuery, "id">) {
+  return {
+    queryId,
+    provider: "context_dev",
+    operation: "reddit_search",
+    units: 1,
+    costMicros: 2000,
+  };
 }
 
 async function pollWhenDue(): Promise<void> {
@@ -101,40 +112,36 @@ describe("polling Reddit on D1 (integration)", () => {
       await expect(gradeJobsOf(product)).resolves.toEqual([["a"], ["b"]]);
     }
 
-    const usage = {
-      queryId: query.id,
-      provider: "context_dev",
-      operation: "reddit_search",
-    };
-    await expect(
-      prisma.providerUsage.findMany({ orderBy: { units: "desc" } }),
-    ).resolves.toMatchObject([
-      { ...usage, units: 2, costMicros: 4000 },
-      { ...usage, units: 1, costMicros: 2000 },
-    ]);
+    const usage = usageOfOneRead(query);
+    await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([usage, usage, usage]);
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
   it.each([
     { failure: "temporary", code: "WEBSITE_BLOCKED", outcome: { retryAfterSeconds: 30 } },
     { failure: "lasting", code: "INPUT_VALIDATION_ERROR", outcome: "acknowledged" },
-  ])("keeps the last run where it was after a $failure failure", async ({ code, outcome }) => {
-    const product = await seedSubscriber("subscriber");
-    const { query } = await subscribeProduct(phraseQuery(product, PHRASE), NOW);
-    answerPosts();
-    await deliverQueryJobs(signalSources);
-    const { lastRunAt } = await storedQuery(query);
+  ])(
+    "keeps the last run where it was, and what the read cost, after a $failure failure",
+    async ({ code, outcome }) => {
+      const product = await seedSubscriber("subscriber");
+      const { query } = await subscribeProduct(phraseQuery(product, PHRASE), NOW);
+      answerPosts();
+      await deliverQueryJobs(signalSources);
+      const { lastRunAt } = await storedQuery(query);
 
-    answerParsed({ success: false, data: null, error_code: code });
-    await pollWhenDue();
+      answerParsed({ success: false, data: null, error_code: code });
+      await pollWhenDue();
 
-    expect(lastRunAt).not.toBeNull();
-    await expect(storedQuery(query)).resolves.toMatchObject({ failureCount: 1, lastRunAt });
-    expect([...outcomes.values()]).toEqual(["acknowledged", outcome]);
-    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ name: "VendorError", code }),
-      expect.anything(),
-    );
-    await expect(prisma.signal.count()).resolves.toBe(0);
-  });
+      expect(lastRunAt).not.toBeNull();
+      await expect(storedQuery(query)).resolves.toMatchObject({ failureCount: 1, lastRunAt });
+      expect([...outcomes.values()]).toEqual(["acknowledged", outcome]);
+      expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ name: "VendorError", code }),
+        expect.anything(),
+      );
+      await expect(prisma.signal.count()).resolves.toBe(0);
+      const usage = usageOfOneRead(query);
+      await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([usage, usage, usage]);
+    },
+  );
 });

@@ -3,7 +3,11 @@ import { type SaveMessageStyleBody, SaveMessageStyleBodySchema } from "@huglead/
 import * as z from "zod";
 import { templateVariableLabels } from "./template-labels";
 
-export type MessageStyleFormValues = Pick<MessageStyleDto, "mode"> & { text: string };
+export type TemplateDraft = Record<"subject" | "text", string>;
+
+export type MessageStyleFormValues = Pick<MessageStyleDto, "mode"> & TemplateDraft;
+
+type SaveMessageStyleInput = z.input<typeof SaveMessageStyleBodySchema>;
 
 type TemplateReach = Pick<
   MessagePreviewDto,
@@ -23,13 +27,23 @@ function unsentLeadCount(count: number): string {
   return count === 1 ? "1 unsent lead" : `${count} unsent leads`;
 }
 
-export function toMessageStyleFormValues({ mode, text }: MessageStyleDto): MessageStyleFormValues {
-  return { mode, text: text ?? "" };
+export function toMessageStyleFormValues({
+  mode,
+  subject,
+  text,
+}: MessageStyleDto): MessageStyleFormValues {
+  return { mode, subject: subject ?? "", text: text ?? "" };
+}
+
+export function writtenSubject(subject: string): string | null {
+  return subject.trim() || null;
 }
 
 export const MessageStyleFormSchema: z.ZodType<SaveMessageStyleBody, MessageStyleFormValues> = z
   .custom<MessageStyleFormValues>()
-  .transform(({ mode, text }) => (mode === "ai" ? { mode } : { mode, text }))
+  .transform(({ mode, subject, text }): SaveMessageStyleInput =>
+    mode === "ai" ? { mode } : { mode, subject: writtenSubject(subject), text },
+  )
   .pipe(SaveMessageStyleBodySchema);
 
 export function isStyleChanged(
@@ -37,13 +51,18 @@ export function isStyleChanged(
   typed: MessageStyleFormValues,
 ): boolean {
   return (
-    typed.mode !== saved.mode || (typed.mode === "template" && typed.text.trim() !== saved.text)
+    typed.mode !== saved.mode ||
+    (typed.mode === "template" &&
+      (typed.subject.trim() !== saved.subject || typed.text.trim() !== saved.text))
   );
 }
 
-export function templateTextProblem(text: string): string | null {
-  const { error } = SaveMessageStyleBodySchema.safeParse({ mode: "template", text });
-  return error?.issues[0]?.message ?? null;
+export function templateFieldProblem(
+  field: keyof TemplateDraft,
+  draft: TemplateDraft,
+): string | null {
+  const { error } = MessageStyleFormSchema.safeParse({ mode: "template", ...draft });
+  return error?.issues.find(({ path }) => path[0] === field)?.message ?? null;
 }
 
 export function templateCoverage(
