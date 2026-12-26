@@ -1,4 +1,4 @@
-import { type Product, repositories } from "@huglead/db";
+import { isOnboarding, type Product, repositories } from "@huglead/db";
 import { productLimits, routes } from "@huglead/shared/constants";
 import * as z from "zod";
 import { env } from "../../env.js";
@@ -64,6 +64,14 @@ function refuseAnother({ name }: Product): ToolError {
   );
 }
 
+function unwrittenProfile(
+  current: Product,
+  description: string | undefined,
+): Partial<typeof UNWRITTEN_PROFILE> {
+  const isRewritten = current.status === "building" && description !== undefined;
+  return isRewritten && !isOnboarding(current) ? UNWRITTEN_PROFILE : {};
+}
+
 async function markBuilding(
   wanted: WantedProduct,
   current: Product | null,
@@ -86,7 +94,7 @@ async function markBuilding(
     return repositories.product.updateIfUnchanged(current, {
       status: "building",
       description,
-      ...(current.status === "building" && description !== undefined ? UNWRITTEN_PROFILE : {}),
+      ...unwrittenProfile(current, description),
     });
   }
 

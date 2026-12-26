@@ -859,6 +859,31 @@ describe("building a profile on D1 (integration)", () => {
     });
   });
 
+  it("keeps the profile a founder typed during onboarding when a stalled build is described again", async () => {
+    await setProduct();
+    const { id } = await storedProduct();
+    const typed = {
+      offer: "Typed offer",
+      icp: "Typed customer",
+      voice: "Typed voice",
+      painPoints: ["typed pain"],
+    };
+    await repositories.product.update(id, {
+      ...typed,
+      description: "Earlier description",
+      onboardingStep: "payment",
+    });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
+
+    await setProduct({ description: DESCRIPTION });
+
+    await expect(storedProduct()).resolves.toMatchObject({
+      ...typed,
+      description: DESCRIPTION,
+      status: "building",
+    });
+  });
+
   it("asks for the website of a product that has neither one nor a description", async () => {
     const scrapes = answerScrape(acmePage);
     const model = answerModel(acmeProfile);
