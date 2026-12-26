@@ -3,6 +3,7 @@ import { time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { engineConstants } from "../constants.js";
 import { containsPhrase, textTerms } from "../fingerprint.js";
+import { currentUnpaidRun } from "../preview/unpaid-run.js";
 import { engagementReason } from "../sources/engagement.js";
 import { filledTargets, hasTargets, type Targets } from "../targeting/targets.js";
 import { cleanUntrustedField, cleanUntrustedText, withoutLinks } from "../untrusted-text.js";
@@ -54,6 +55,8 @@ const { describedNeedIntent } = engineConstants;
 
 const EXAMPLE_TEXT_MAX_LENGTH = 500;
 const MAX_TOKENS = 16_000;
+const BASE_TOKENS = 2000;
+const TOKENS_PER_SIGNAL = 700;
 
 const GradedKindSchema = z.enum(SignalKind).exclude(["engaging_own", "job_change"]);
 
@@ -231,6 +234,12 @@ function systemMessage({ product, signals }: GradingBatch): string {
   ].join("\n\n");
 }
 
+function maxTokensFor({ signals }: GradingBatch): number {
+  return currentUnpaidRun() === undefined
+    ? Math.min(BASE_TOKENS + signals.length * TOKENS_PER_SIGNAL, MAX_TOKENS)
+    : MAX_TOKENS;
+}
+
 export async function gradeSignals(
   batch: GradingBatch,
   { model, recordUsage }: GraderOptions,
@@ -245,7 +254,8 @@ export async function gradeSignals(
         { role: "system", content: systemMessage(batch) },
         { role: "user", content: toUserMessage(batch) },
       ],
-      maxTokens: MAX_TOKENS,
+      maxTokens: maxTokensFor(batch),
+      maxTokensWhenCutOff: MAX_TOKENS,
       reasoningEffort: "low",
       timeoutMs: time.TWO_MINUTES,
     },

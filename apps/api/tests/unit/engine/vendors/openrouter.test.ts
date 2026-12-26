@@ -177,19 +177,23 @@ describe("completeStructured", () => {
   });
 
   it.each([
-    { finishReason: "length", tries: 2 },
-    { finishReason: "error", tries: 1 },
-  ])("gives up after $tries tries that end with $finishReason", async ({ finishReason, tries }) => {
-    const requests = answerFetch(COMPLETIONS_URL, () =>
-      Response.json({ choices: [choice(JSON.stringify(graded), finishReason)], usage: billed }),
-    );
+    { finishReason: "length", room: 1200, tries: 2 },
+    { finishReason: "length", room: grade.maxTokens, tries: 1 },
+    { finishReason: "error", room: 1200, tries: 1 },
+  ])(
+    "gives up after $tries tries that end with $finishReason and room for $room",
+    async ({ finishReason, room, tries }) => {
+      const requests = answerFetch(COMPLETIONS_URL, () =>
+        Response.json({ choices: [choice(JSON.stringify(graded), finishReason)], usage: billed }),
+      );
 
-    await expect(
-      completeStructured({ ...grade, maxTokensWhenCutOff: 1200 }, recordUsage),
-    ).rejects.toMatchObject({ code: "invalid_response" });
+      await expect(
+        completeStructured({ ...grade, maxTokensWhenCutOff: room }, recordUsage),
+      ).rejects.toMatchObject({ code: "invalid_response" });
 
-    expect(requests).toHaveLength(tries);
-  });
+      expect(requests).toHaveLength(tries);
+    },
+  );
 
   it.each([
     { code: "cut_off", retryable: false, status: httpStatus.PAYMENT_REQUIRED },

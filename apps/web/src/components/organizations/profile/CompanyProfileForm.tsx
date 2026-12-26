@@ -83,6 +83,7 @@ export function CompanyProfileForm({
           isFromWebsite={answer?.status === "written" && answer.draft.fromWebsite}
           isMissing={product.description === null}
           isSaving={isSaving}
+          isUnread={product.isWebsiteUnread}
           isWriting={isWriting}
           onUndo={before === null ? null : () => handleUndo(before)}
           onWrite={handleWrite}

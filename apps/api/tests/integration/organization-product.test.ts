@@ -408,6 +408,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         name: "Acme",
         website: null,
         isSetupDelayed: false,
+        isWebsiteUnread: false,
         status: "ready",
         description: "Reminds late payers",
         offer: "Chases invoices",

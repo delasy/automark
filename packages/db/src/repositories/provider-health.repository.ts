@@ -10,10 +10,6 @@ interface SuspendInput {
 
 export interface ProviderHealthDelegate {
   findUnique(args: { where: { provider: UsageProvider } }): Promise<ProviderHealth | null>;
-  updateMany(args: {
-    where: Prisma.ProviderHealthWhereInput;
-    data: Prisma.ProviderHealthUncheckedUpdateManyInput;
-  }): Promise<{ count: number }>;
   upsert(args: {
     where: { provider: UsageProvider };
     create: Prisma.ProviderHealthUncheckedCreateInput;
@@ -51,12 +47,22 @@ export class ProviderHealthRepository {
 
   public async recordSuccess(
     provider: UsageProvider,
+    askedAt: Date = new Date(),
     tx: ProviderHealthRepositoryParams = this.prisma,
   ): Promise<void> {
-    await tx.providerHealth.updateMany({
-      where: { provider, OR: [{ failureCount: { gt: 0 } }, { suspendedUntil: { not: null } }] },
-      data: { failureCount: 0, suspendedUntil: null },
-    });
+    await tx.$executeRaw(Prisma.sql`
+      INSERT INTO "provider_health" ("id", "provider", "updatedAt")
+      VALUES (${crypto.randomUUID()}, ${provider}, ${new Date()})
+      ON CONFLICT ("provider") DO UPDATE SET
+        "failureCount" = 0,
+        "suspendedUntil" = NULL,
+        "updatedAt" = excluded."updatedAt"
+      WHERE "provider_health"."updatedAt" <= ${askedAt}
+        AND (
+          "provider_health"."failureCount" > 0
+          OR "provider_health"."suspendedUntil" IS NOT NULL
+        )
+    `);
   }
 
   public async suspend(

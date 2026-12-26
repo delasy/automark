@@ -12,18 +12,21 @@ import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
 import { profileConstants } from "./constants.js";
 
 interface ReadOptions {
+  reads: number;
   scrapeMs: number;
   throwsRefusedKey: boolean;
   timeoutMs: number;
 }
 
 const BUILD_OPTIONS: ReadOptions = {
+  reads: 2,
   scrapeMs: 45 * time.ONE_SECOND,
   throwsRefusedKey: false,
   timeoutMs: time.ONE_MINUTE,
 };
 
 const READER_FAILED = "INTERNAL_ERROR";
+const NOT_READY_IN_TIME = "REQUEST_TIMEOUT";
 
 const ScrapeSchema = z.object({
   markdown: z.object({
@@ -34,7 +37,9 @@ const ScrapeSchema = z.object({
   metadata: z.object({ title: z.string().nullish(), description: z.string().nullish() }).nullish(),
 });
 
-function pageText({ markdown, metadata }: z.infer<typeof ScrapeSchema>): string | null {
+type Scrape = z.infer<typeof ScrapeSchema>;
+
+function pageText({ markdown, metadata }: Scrape): string | null {
   if (markdown.success !== true) {
     return null;
   }
@@ -55,45 +60,71 @@ function isKeyRefused(err: VendorError): boolean {
   return isMissingKey(err) || REFUSED_KEY_STATUSES.has(err.status);
 }
 
+async function scrapeOnce(
+  { id: productId, url }: Pick<Product, "id" | "url">,
+  { scrapeMs, timeoutMs }: Pick<ReadOptions, "scrapeMs" | "timeoutMs">,
+): Promise<Scrape> {
+  const scrape = await contextDevClient(usageRecorder({ productId })).request({
+    operation: "profile.scrape",
+    highestCredits: maxCredits.scrape,
+    method: "POST",
+    path: "/web/scrape",
+    body: {
+      url,
+      formats: { markdown: true },
+      markdownParams: { includeLinks: false },
+      timeoutOpts: { milliseconds: scrapeMs, behavior: "return-partial" },
+    },
+    schema: ScrapeSchema,
+    timeoutMs,
+  });
+
+  if (scrape.markdown.error_code === READER_FAILED) {
+    throw new VendorError("context_dev failed while it read the page", {
+      code: READER_FAILED,
+      provider: "context_dev",
+      retryable: true,
+    });
+  }
+
+  return scrape;
+}
+
+async function scrapePage(
+  product: Pick<Product, "id" | "url">,
+  options: ReadOptions,
+): Promise<Scrape> {
+  let scrape = await scrapeOnce(product, options);
+
+  for (
+    let reads = 1;
+    reads < options.reads && scrape.markdown.error_code === NOT_READY_IN_TIME;
+    reads += 1
+  ) {
+    scrape = await scrapeOnce(product, options);
+  }
+
+  return scrape;
+}
+
 export async function readSite(
   { description, id: productId, url }: Pick<Product, "description" | "id" | "url">,
-  { scrapeMs, throwsRefusedKey, timeoutMs }: ReadOptions = BUILD_OPTIONS,
+  options: ReadOptions = BUILD_OPTIONS,
 ): Promise<string | null> {
+  const reads = description === null ? options.reads : 1;
+
   if (url === null || !(await assertPublicUrlWithDns(url)).ok) {
     return null;
   }
 
   try {
-    const scrape = await contextDevClient(usageRecorder({ productId })).request({
-      operation: "profile.scrape",
-      highestCredits: maxCredits.scrape,
-      method: "POST",
-      path: "/web/scrape",
-      body: {
-        url,
-        formats: { markdown: true },
-        markdownParams: { includeLinks: false },
-        timeoutOpts: { milliseconds: scrapeMs, behavior: "return-partial" },
-      },
-      schema: ScrapeSchema,
-      timeoutMs,
-    });
-
-    if (scrape.markdown.error_code === READER_FAILED) {
-      throw new VendorError("context_dev failed while it read the page", {
-        code: READER_FAILED,
-        provider: "context_dev",
-        retryable: true,
-      });
-    }
-
-    return pageText(scrape);
+    return pageText(await scrapePage({ id: productId, url }, { ...options, reads }));
   } catch (err) {
     if (!(err instanceof VendorError)) {
       throw err;
     }
 
-    const mustNameRefusal = throwsRefusedKey || currentUnpaidRun() === undefined;
+    const mustNameRefusal = options.throwsRefusedKey || currentUnpaidRun() === undefined;
 
     if (description === null && (err.retryable || (mustNameRefusal && isKeyRefused(err)))) {
       throw err;
