@@ -1,0 +1,27 @@
+.claude/skills/react-doctor/SKILL.md
+  s_a32929a7168387::t_b4c1eb93b854c6 12,34-41
+.claude/skills/react-doctor/references/explain.md
+  s_a32929a7168387::t_1f6f27decb787e 24
+CONTRIBUTING.md
+  s_a32929a7168387::t_2ab2c81447aa2f 30
+README.md
+  s_a32929a7168387::t_9630f865e1b9ea 44-45
+packages/iac/environments/prod/variables.tf
+  s_a32929a7168387::t_353ca54488eaf0 198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c699ff03e429fbe4413d98ac1b6e1f877e6e223",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
