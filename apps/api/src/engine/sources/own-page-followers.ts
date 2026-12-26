@@ -23,6 +23,11 @@ const FREE_CALL_MAX_COST_USD = 0.001;
 const MANAGERS = /manager/i;
 const STAFF = /^(?:entry level|in training|senior)$/i;
 const SENIORITY_GROUPS = 3;
+const FINAL_STATUSES: ReadonlySet<string | undefined> = new Set([
+  "completed",
+  "failed",
+  "no_results",
+]);
 const REFUSED_UNSENT: ReadonlySet<number | null> = new Set([
   httpStatus.BAD_REQUEST,
   httpStatus.UNAUTHORIZED,
@@ -59,6 +64,7 @@ const JobStateSchema = JsonTextSchema.pipe(
   }),
 ).catch(NO_JOB_YET);
 
+const DepartmentsSchema = z.object({ departments: z.array(z.string().min(1)) });
 const LevelsSchema = z.object({ levels: z.array(z.string().min(1)) });
 const StartedJobSchema = z.object({ jobID: z.string().min(1) });
 const JobStatusSchema = z.object({
@@ -78,6 +84,11 @@ type JobState = z.infer<typeof JobStateSchema>;
 type JobStatus = z.infer<typeof JobStatusSchema>;
 type Follower = z.infer<typeof FollowerSchema>;
 
+interface FollowerGroup {
+  departments: string[];
+  levels: string[];
+}
+
 function freeTreg(query: PageFollowersQuery): TregClient {
   return tregClient(query, usageRecorder({ productId: query.spec.productId, queryId: query.id }));
 }
@@ -90,24 +101,55 @@ function seniorityGroup(level: string): number {
   return STAFF.test(level) ? 2 : 0;
 }
 
-async function levelsOf(query: PageFollowersQuery, round: number): Promise<string[]> {
-  const answer = await freeTreg(query).request({
-    endpoint: `${API}.filters.levels`,
+async function readFilter<T>(
+  query: PageFollowersQuery,
+  filter: "departments" | "levels",
+  schema: z.ZodType<T>,
+): Promise<T | null> {
+  return freeTreg(query).request({
+    endpoint: `${API}.filters.${filter}`,
     method: "GET",
     params: {},
     maxCostUsd: FREE_CALL_MAX_COST_USD,
     item: 1,
-    schema: LevelsSchema,
+    schema,
   });
+}
+
+async function levelsOf(query: PageFollowersQuery, round: number): Promise<string[]> {
+  const answer = await readFilter(query, "levels", LevelsSchema);
 
   return (answer?.levels ?? []).filter(
     (level) => seniorityGroup(level) === round % SENIORITY_GROUPS,
   );
 }
 
+async function departmentsOf(query: PageFollowersQuery, round: number): Promise<string[]> {
+  const cycle = Math.floor(round / SENIORITY_GROUPS);
+
+  if (cycle === 0) {
+    return [];
+  }
+
+  const answer = await readFilter(query, "departments", DepartmentsSchema);
+  const departments = answer?.departments ?? [];
+  const department = departments[(cycle - 1) % departments.length];
+
+  return department === undefined ? [] : [department];
+}
+
+async function groupOf(query: PageFollowersQuery, round: number): Promise<FollowerGroup> {
+  const [departments, levels] = await Promise.all([
+    departmentsOf(query, round),
+    levelsOf(query, round),
+  ]);
+
+  return { departments, levels };
+}
+
 async function startJob(
   query: PageFollowersQuery,
-  levels: readonly string[],
+  { departments, levels }: FollowerGroup,
 ): Promise<JobState["job"]> {
   const { id: queryId, nextRunAt, spec } = query;
   const { linkedinUrl, productId } = spec;
@@ -138,6 +180,7 @@ async function startJob(
         linkedinUrl,
         limit,
         ...(levels.length > 0 && { levels }),
+        ...(departments.length > 0 && { departments }),
         clientRequestID: reservation,
       },
       maxCostUsd: maxCostMicros / COST_MICROS_PER_USD,
@@ -178,7 +221,7 @@ export async function pollOwnPageFollowers(query: PageFollowersQuery): Promise<J
     return { cursor, signals: [] };
   }
 
-  const started = await startJob(query, await levelsOf(query, round));
+  const started = await startJob(query, await groupOf(query, round));
 
   if (started === null) {
     return { cursor, signals: [] };
@@ -279,6 +322,23 @@ async function readOrGiveUp<T>(
   }
 }
 
+async function followersOf(
+  query: PageFollowersQuery,
+  { id: jobId, startedAt }: NonNullable<JobState["job"]>,
+  status: string | undefined,
+): Promise<Follower[] | null> {
+  switch (status) {
+    case "completed":
+      return readOrGiveUp(query, Date.now() - startedAt.getTime(), async () =>
+        noneIfOptedOut(async () => readFollowers(freeTreg(query), jobId)),
+      );
+    case "no_results":
+      return [];
+    default:
+      return null;
+  }
+}
+
 export async function collectOwnPageFollowers(
   query: PageFollowersQuery,
   jobId: string,
@@ -294,7 +354,8 @@ export async function collectOwnPageFollowers(
   const treg = freeTreg(query);
   const ageMs = Date.now() - job.startedAt.getTime();
   const answer = await readOrGiveUp(query, ageMs, async () => readJob(treg, jobId));
-  const hasEnded = answer?.status === "completed" || answer?.status === "failed";
+  const status = answer?.status;
+  const hasEnded = FINAL_STATUSES.has(status);
 
   if (!hasEnded && ageMs < giveUpAfterMs) {
     return {
@@ -308,16 +369,11 @@ export async function collectOwnPageFollowers(
     await settleJob(job.reservation, answer);
   }
 
-  const followers =
-    answer?.status === "completed"
-      ? await readOrGiveUp(query, ageMs, async () =>
-          noneIfOptedOut(async () => readFollowers(treg, jobId)),
-        )
-      : null;
+  const followers = await followersOf(query, job, status);
 
   if (followers === null) {
     reportMessage("A LinkedIn follower job ended without followers", "warning", {
-      extra: { jobId, queryId, status: answer?.status ?? null },
+      extra: { jobId, queryId, status: status ?? null },
     });
     return { cursor: JSON.stringify({ ...state, job: null }), signals: [] };
   }

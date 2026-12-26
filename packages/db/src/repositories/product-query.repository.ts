@@ -82,10 +82,17 @@ interface DropRejectedInput extends RejectedSearchInput {
 }
 
 const RejectedCountRowSchema = z.object({ queryId: z.string(), rejected: z.number() });
+const ShownCountRowSchema = z.object({ leadCount: z.number(), queryId: z.string() });
 
 interface DropClaimedInput {
   claimedAt: Date;
   now: Date;
+  productId: string;
+  queryIds: readonly string[];
+}
+
+interface WantAgainInput {
+  addedAt: Date;
   productId: string;
   queryIds: readonly string[];
 }
@@ -138,6 +145,34 @@ function decidedLeadsSql(ofSearch: Prisma.Sql): Prisma.Sql {
       AND l."status" IN ('contacted', 'replied', 'meeting', 'won', 'rejected')
       AND g."productId" = l."productId" AND g."signalId" = l."topSignalId"
   `;
+}
+
+const creatingQueryIdSql = Prisma.sql`(
+  SELECT g."queryId" FROM "signal_grade" g
+  JOIN "signal" s ON s."id" = g."signalId"
+  WHERE g."leadId" = l."id"
+  ORDER BY g."gradedAt" ASC, s."postedAt" ASC
+  LIMIT 1
+)`;
+
+function ofProductSql(productId: string): Prisma.Sql {
+  return Prisma.sql`
+    l."organizationId" = (SELECT p."organizationId" FROM "product" p WHERE p."id" = ${productId})
+    AND l."productId" = ${productId}
+  `;
+}
+
+function hiddenLeadsSql(ofLeads: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    SELECT l."productId", ${creatingQueryIdSql} AS "queryId", count(*) AS "hidden"
+    FROM "lead" l
+    WHERE ${ofLeads} AND l."status" = 'hidden'
+    GROUP BY 1, 2
+  `;
+}
+
+function shownLeadsSql(hidden: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`max(0, pq."leadCount" - coalesce(${hidden}, 0))`;
 }
 
 const isTurnedDownSql = Prisma.sql`(l."status" = 'rejected' AND l."sentChannel" IS NULL AND NOT EXISTS (
@@ -217,12 +252,40 @@ export class ProductQueryRepository {
     { leadCount, now, productId, queryId }: DropInput,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<boolean> {
-    const { count } = await tx.productQuery.updateMany({
-      where: { productId, queryId, droppedAt: null, leadCount },
-      data: { droppedAt: now },
-    });
+    if (leadCount === undefined) {
+      const { count } = await tx.productQuery.updateMany({
+        where: { productId, queryId, droppedAt: null },
+        data: { droppedAt: now },
+      });
 
-    return count > 0;
+      return count > 0;
+    }
+
+    const hidden = Prisma.sql`(
+      SELECT h."hidden" FROM (${hiddenLeadsSql(ofProductSql(productId))}) h
+      WHERE h."queryId" = pq."queryId"
+    )`;
+    const dropped = await tx.$executeRaw(Prisma.sql`
+      UPDATE "product_query" AS pq SET "droppedAt" = ${now}, "updatedAt" = ${now}
+      WHERE pq."productId" = ${productId} AND pq."queryId" = ${queryId}
+        AND pq."droppedAt" IS NULL AND ${shownLeadsSql(hidden)} = ${leadCount}
+    `);
+
+    return dropped > 0;
+  }
+
+  public async wantAgain(
+    { addedAt, productId, queryIds }: WantAgainInput,
+    tx: ProductQueryRepositoryParams = this.prisma,
+  ): Promise<void> {
+    await countChunked(queryIds, async (chunk) => {
+      const { count } = await tx.productQuery.updateMany({
+        where: { productId, queryId: { in: chunk }, droppedAt: { lt: addedAt } },
+        data: { subscribedAt: addedAt },
+      });
+
+      return count;
+    });
   }
 
   public async hasStartedForReadyProduct(
@@ -246,7 +309,8 @@ export class ProductQueryRepository {
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<BuyerSearch[]> {
     const searches = await tx.$queryRaw(Prisma.sql`
-      SELECT pq."gradedCount", pq."leadCount", pq."queryId", q."source",
+      SELECT pq."gradedCount", ${shownLeadsSql(Prisma.sql`h."hidden"`)} AS "leadCount",
+        pq."queryId", q."source",
         CASE
           WHEN q."lastRunAt" IS NULL THEN 'not_run'
           WHEN EXISTS (
@@ -258,6 +322,8 @@ export class ProductQueryRepository {
         END AS "progress"
       FROM "product_query" pq
       JOIN "signal_query" q ON q."id" = pq."queryId"
+      LEFT JOIN (${hiddenLeadsSql(Prisma.sql`l."organizationId" = ${organizationId}`)}) h
+        ON h."productId" = pq."productId" AND h."queryId" = pq."queryId"
       WHERE pq."organizationId" = ${organizationId}
         AND ${payingSubscriberSql}
         AND ${ofReadyProductSql}
@@ -393,7 +459,7 @@ export class ProductQueryRepository {
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<void> {
     await tx.$executeRaw(Prisma.sql`
-      UPDATE "product_query" AS pq SET "subscribedAt" = ${now}, "updatedAt" = ${now}
+      UPDATE "product_query" AS pq SET "lastLeadAt" = ${now}, "updatedAt" = ${now}
       WHERE pq."droppedAt" IS NULL AND NOT ${canFindLeadsSql(limits)}
     `);
   }
@@ -402,13 +468,30 @@ export class ProductQueryRepository {
     productId: string,
     tx: ProductQueryRepositoryParams = this.prisma,
   ): Promise<ProductQueryWithQuery[]> {
-    const rows = await tx.productQuery.findMany({
-      where: { productId },
-      include: { query: true },
-      orderBy: { createdAt: "asc" },
-    });
+    const [rows, counts] = await Promise.all([
+      tx.productQuery.findMany({
+        where: { productId },
+        include: { query: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      tx.$queryRaw(Prisma.sql`
+        SELECT pq."queryId", ${shownLeadsSql(Prisma.sql`h."hidden"`)} AS "leadCount"
+        FROM (${hiddenLeadsSql(ofProductSql(productId))}) h
+        JOIN "product_query" pq ON pq."productId" = h."productId" AND pq."queryId" = h."queryId"
+      `),
+    ]);
+    const shown = new Map(
+      parseRawRows("listByProductId", ShownCountRowSchema, counts).map(({ leadCount, queryId }) => [
+        queryId,
+        leadCount,
+      ]),
+    );
 
-    return rows.map((row) => ({ ...row, query: toSignalQuery(row.query) }));
+    return rows.map((row) => ({
+      ...row,
+      leadCount: shown.get(row.queryId) ?? row.leadCount,
+      query: toSignalQuery(row.query),
+    }));
   }
 
   public async recordGrades(

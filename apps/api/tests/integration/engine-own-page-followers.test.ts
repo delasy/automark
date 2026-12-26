@@ -26,6 +26,7 @@ const PAGE = "https://linkedin.com/company/orbit";
 const API = "https://treg.to/call/leadsforge.linkedin.company.followers";
 const JOB = "job-1";
 const OPERATION = "own_accounts.page_followers";
+const DEPARTMENTS = ["Engineering", "Marketing"];
 const LEVELS = ["CXO", "Director", "Entry Level", "Entry Level Manager", "Senior"];
 
 let product: Product;
@@ -51,8 +52,11 @@ function emptyAnswer(): Response {
   );
 }
 
-function answerLevels(): void {
+function answerFilters(): void {
   routeFetch(`${API}.filters.levels?`, async () => Response.json({ levels: LEVELS }));
+  routeFetch(`${API}.filters.departments?`, async () =>
+    Response.json({ departments: DEPARTMENTS }),
+  );
 }
 
 function answerSearch(answer: () => Response = () => startedJob()): Request[] {
@@ -109,6 +113,11 @@ async function moveTo(days: number): Promise<void> {
   await prisma.signalQuery.update({ where: { id: query.id }, data: { nextRunAt: now } });
 }
 
+async function setRound(round: number): Promise<void> {
+  const cursor = JSON.stringify({ job: null, lastStartedAt: null, round });
+  await prisma.signalQuery.update({ where: { id: query.id }, data: { cursor } });
+}
+
 async function bought() {
   return prisma.providerUsage.findMany({
     where: { operation: OPERATION },
@@ -137,7 +146,7 @@ beforeEach(async () => {
   mockReportMessage.mockClear();
   env.TREG_TOKEN = "treg-test-token";
   installFetchRoutes();
-  answerLevels();
+  answerFilters();
   await seedPage();
 });
 
@@ -216,6 +225,56 @@ describe("the followers of an own LinkedIn page on D1 (integration)", () => {
     await moveTo(30);
     await poll(query);
     expect(searches).toHaveLength(1);
+
+    await moveTo(31);
+    await poll(query);
+    await expect(searches[1]?.json()).resolves.toMatchObject({ levels: ["Entry Level Manager"] });
+  });
+
+  it.each([
+    { round: 2, group: { levels: ["Entry Level", "Senior"] } },
+    { round: 3, group: { levels: ["CXO", "Director"], departments: ["Engineering"] } },
+    { round: 7, group: { levels: ["Entry Level Manager"], departments: ["Marketing"] } },
+    { round: 9, group: { levels: ["CXO", "Director"], departments: ["Engineering"] } },
+  ])(
+    "come from one department at a time once each seniority was asked for: round $round",
+    async ({ group, round }) => {
+      const searches = answerSearch();
+      await setRound(round);
+
+      await poll(query);
+
+      await expect(searches[0]?.json()).resolves.toEqual({
+        linkedinUrl: PAGE,
+        limit: 50,
+        clientRequestID: expect.any(String),
+        ...group,
+      });
+    },
+  );
+
+  it("come from the whole group again when no department is known", async () => {
+    routeFetch(`${API}.filters.departments?`, async () => emptyAnswer());
+    const searches = answerSearch();
+    await setRound(3);
+
+    await poll(query);
+
+    await expect(searches[0]?.json()).resolves.not.toHaveProperty("departments");
+  });
+
+  it("end at no cost and without a warning when the group is empty, and the next one follows", async () => {
+    const searches = answerSearch();
+    answerStatus("no_results", 0);
+    const results = answerResults(follower("kim-example"));
+    await poll(query);
+
+    await collect();
+
+    expect(sentJobs).toEqual([]);
+    expect(results).toHaveLength(0);
+    expect(mockReportMessage).not.toHaveBeenCalled();
+    await expect(bought()).resolves.toEqual([{ costMicros: 0, units: 0 }]);
 
     await moveTo(31);
     await poll(query);

@@ -785,6 +785,68 @@ describe("a changed targeting of a customer on D1 (integration)", () => {
     });
   });
 
+  describe("a keyword removed and added again while a source is full", () => {
+    const PLANNED = phrases("planned", trackingLimits.linkedin).map(({ phrase }) => phrase);
+    const LAST = PLANNED.slice(-1);
+
+    async function addedAgain(): Promise<Product> {
+      const start = await customer({ keywords: [] });
+
+      for (const phrase of PLANNED.slice(0, -1)) {
+        await subscribe(start, phrase, "planned", "linkedin");
+      }
+
+      const added = await saveAndApply(start, { keywords: ["my keyword"] });
+      await expect(phrasesOf(added, "keyword")).resolves.toHaveProperty("linkedin");
+      await subscribedAMinuteAgo();
+      const removed = await saveAndApply(added, { keywords: [] });
+      await subscribe(start, LAST[0] ?? "", "planned", "linkedin");
+
+      return saveAndApply(removed, { keywords: ["my keyword"] });
+    }
+
+    async function stop(product: Product, removePhrases: string[]): Promise<void> {
+      await changeTracking(product, {
+        addCompetitors: [],
+        addPhrases: [],
+        removeCompetitors: [],
+        removePhrases,
+      });
+    }
+
+    it("is named as waiting there, and starts once there is room", async () => {
+      const product = await addedAgain();
+
+      await expect(phrasesOf(product, "keyword")).resolves.toEqual({
+        reddit: ["my keyword"],
+        x: ["my keyword"],
+      });
+      await expect(withoutRoom(product)).resolves.toEqual([
+        { keyword: "my keyword", sources: ["linkedin"] },
+      ]);
+
+      await stop(product, LAST);
+      await saveAndApply(product, { exclusions: ["agencies"], targetTitles: ["Store owner"] });
+
+      await expect(phrasesOf(product, "keyword")).resolves.toEqual({
+        linkedin: ["my keyword"],
+        reddit: ["my keyword"],
+        x: ["my keyword"],
+      });
+      await expect(withoutRoom(product)).resolves.toEqual([]);
+    });
+
+    it("stays stopped there too once it is stopped through the assistant", async () => {
+      const product = await addedAgain();
+
+      await stop(product, ["my keyword", ...LAST]);
+      await saveAndApply(product, { targetTitles: ["Store owner"] });
+
+      await expect(phrasesOf(product, "keyword")).resolves.toEqual({});
+      await expect(withoutRoom(product)).resolves.toEqual([]);
+    });
+  });
+
   it("watches added competitors, stops removed ones, and watches one that comes back", async () => {
     const [rival, twin] = [competitor("Rival"), competitor("Twin", { xHandle: "Twin" })];
     const product = await watching({ competitors: [rival] });
