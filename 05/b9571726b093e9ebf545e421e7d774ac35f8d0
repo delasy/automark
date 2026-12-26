@@ -1,0 +1,29 @@
+apps/api/src/cron.ts
+  s_a32929a7168387::t_88264a717201d1 5,74-77
+apps/api/src/engine/missing-events.ts
+  s_a32929a7168387::t_f01baef5dcdddb 1-21
+apps/api/tests/integration/engine-buying-events.test.ts
+  s_a32929a7168387::t_a1f0c314757a75 10,852-880
+apps/api/tests/unit/cron.test.ts
+  s_a32929a7168387::t_ca624730016f90 18,35,56-58,131
+packages/db/src/repositories/product.repository.ts
+  s_a32929a7168387::t_2084c1b8d77459 209-222
+packages/db/tests/repositories/product.repository.test.ts
+  s_a32929a7168387::t_f8df305f4b6464 415-437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05b9571726b093e9ebf545e421e7d774ac35f8d0",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
