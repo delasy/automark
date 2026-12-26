@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ErrorMessage, Field, labelStyles } from "./Field.js";
+import { ErrorMessage, Field, labelStyles, RequiredMark } from "./Field.js";
 
 interface LabeledFieldProps {
   children: ReactNode;
@@ -7,6 +7,7 @@ interface LabeledFieldProps {
   errorId?: string;
   htmlFor: string;
   label: ReactNode;
+  required?: boolean;
   status?: ReactNode;
 }
 
@@ -16,12 +17,14 @@ export function LabeledField({
   errorId,
   htmlFor,
   label,
+  required = false,
   status,
 }: Readonly<LabeledFieldProps>) {
   const labelNode = (
-    <label className={labelStyles} htmlFor={htmlFor}>
-      {label}
-    </label>
+    <div className={labelStyles}>
+      <label htmlFor={htmlFor}>{label}</label>
+      {required ? <RequiredMark /> : null}
+    </div>
   );
 
   return (

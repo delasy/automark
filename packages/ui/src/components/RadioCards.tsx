@@ -4,7 +4,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId, type ReactNode } from "react";
 import { cn } from "../utils.js";
-import { ErrorMessage, Field, Label } from "./Field.js";
+import { ErrorMessage, Field, Label, labelStyles, RequiredMark } from "./Field.js";
 
 export interface RadioCardOption {
   description: string;
@@ -18,6 +18,7 @@ export interface RadioCardsProps {
   label: ReactNode;
   onValueChange: (value: string) => void;
   options: readonly RadioCardOption[];
+  required?: boolean;
   value: string;
 }
 
@@ -27,16 +28,21 @@ export function RadioCards({
   label,
   onValueChange,
   options,
+  required = false,
   value,
 }: Readonly<RadioCardsProps>) {
   const id = useId();
 
   return (
     <Field invalid={error !== undefined}>
-      <Label nativeLabel={false} render={<span />}>
-        {label}
-      </Label>
+      <div className={labelStyles}>
+        <Label nativeLabel={false} render={<span />}>
+          {label}
+        </Label>
+        {required ? <RequiredMark /> : null}
+      </div>
       <RadioGroup
+        aria-required={required}
         className={cn("grid gap-2.5", className)}
         onValueChange={(next: string) => onValueChange(next)}
         value={value}
