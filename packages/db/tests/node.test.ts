@@ -1,17 +1,17 @@
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { unstable_readConfig } from "wrangler";
 
-const { disconnect, dispose, envValue, getPlatformProxy, prismaD1Constructor, useD1Source } =
-  vi.hoisted(() => ({
+const { disconnect, dispose, envValue, openLocalD1, prismaD1Constructor, useD1Source } = vi.hoisted(
+  () => ({
     disconnect: vi.fn(async () => undefined),
     dispose: vi.fn(async () => undefined),
     envValue: {} as Record<string, string | undefined>,
-    getPlatformProxy: vi.fn(),
+    openLocalD1: vi.fn(),
     prismaD1Constructor: vi.fn(),
     useD1Source: vi.fn(),
-  }));
-
-vi.mock("wrangler", () => ({ getPlatformProxy }));
+  }),
+);
 
 vi.mock("@prisma/adapter-d1", () => ({
   PrismaD1: class {
@@ -24,7 +24,9 @@ vi.mock("@prisma/adapter-d1", () => ({
 vi.mock("../src/d1-client.js", () => ({ useD1Source }));
 vi.mock("../src/env.js", () => ({ env: envValue }));
 vi.mock("../src/index.js", () => ({ prisma: { $disconnect: disconnect } }));
+vi.mock("../src/local-d1.js", () => ({ openLocalD1 }));
 
+const WRANGLER_CONFIG = path.join(import.meta.dirname, "..", "wrangler.jsonc");
 const localDatabase = { name: "local-DB" };
 
 async function loadNode(): Promise<typeof import("../src/node.js")> {
@@ -49,7 +51,7 @@ beforeEach(() => {
     delete envValue[key];
   }
 
-  getPlatformProxy.mockResolvedValue({ env: { DB: localDatabase }, dispose });
+  openLocalD1.mockResolvedValue({ database: localDatabase, dispose });
 });
 
 describe("@huglead/db/node", () => {
@@ -66,23 +68,20 @@ describe("@huglead/db/node", () => {
     await registeredResolver()();
 
     expect(remoteDatabaseId).toBeNull();
-    const options = getPlatformProxy.mock.calls[0]?.[0] as {
-      configPath: string;
-      persist: { path: string };
-    };
-
-    expect(path.basename(options.configPath)).toBe("wrangler.jsonc");
-    expect(options.persist.path.endsWith(path.join(".wrangler", "state", "v3"))).toBe(true);
+    expect(openLocalD1).toHaveBeenCalledExactlyOnceWith({
+      databaseId: unstable_readConfig({ config: WRANGLER_CONFIG }).d1_databases[0]?.database_id,
+      persistPath: expect.stringMatching(/\.wrangler\/state\/v3$/u),
+    });
     expect(prismaD1Constructor).toHaveBeenCalledExactlyOnceWith(localDatabase);
   });
 
-  it("opens the local proxy once however many times the source is resolved", async () => {
+  it("opens the local database once however many times the source is resolved", async () => {
     await loadNode();
 
     await registeredResolver()();
     await registeredResolver()();
 
-    expect(getPlatformProxy).toHaveBeenCalledTimes(1);
+    expect(openLocalD1).toHaveBeenCalledTimes(1);
     expect(prismaD1Constructor).toHaveBeenCalledTimes(2);
   });
 
@@ -95,7 +94,7 @@ describe("@huglead/db/node", () => {
     await registeredResolver()();
 
     expect(remoteDatabaseId).toBe("database");
-    expect(getPlatformProxy).not.toHaveBeenCalled();
+    expect(openLocalD1).not.toHaveBeenCalled();
     expect(prismaD1Constructor).toHaveBeenCalledExactlyOnceWith({
       CLOUDFLARE_ACCOUNT_ID: "account",
       CLOUDFLARE_D1_TOKEN: "token",
@@ -103,7 +102,7 @@ describe("@huglead/db/node", () => {
     });
   });
 
-  it("disposes the proxy on disconnect and re-registers, dropping the stale adapter", async () => {
+  it("disposes the local database on disconnect and re-registers, dropping the stale adapter", async () => {
     const { disconnectDatabase } = await loadNode();
     await registeredResolver()();
 
@@ -114,7 +113,7 @@ describe("@huglead/db/node", () => {
     expect(useD1Source).toHaveBeenCalledTimes(2);
   });
 
-  it("only disconnects the client when no local proxy was ever opened", async () => {
+  it("only disconnects the client when no local database was ever opened", async () => {
     const { disconnectDatabase } = await loadNode();
 
     await disconnectDatabase();

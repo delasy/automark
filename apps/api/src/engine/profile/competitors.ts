@@ -5,6 +5,7 @@ import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { competitorDomain, textTerms } from "../fingerprint.js";
 import { canonicalProfileUrl } from "../person.js";
+import { isSameCompanyName } from "../targeting/company-name.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
 import { contextDevClient, maxCredits } from "../vendors/context-dev.js";
@@ -23,6 +24,11 @@ interface CompanyPages {
   name: string | null;
   xHandle: string | null;
 }
+
+export type CompanyIdentity = Pick<
+  Product["competitors"][number],
+  "domain" | "linkedinUrl" | "name"
+>;
 
 type BrandLookup = { type: "by_domain"; domain: string } | { type: "by_name"; name: string };
 type Competitor = Product["competitors"][number];
@@ -43,9 +49,11 @@ const BrandSchema = z.object({
       socials: z.object({ linkedin: z.string().nullish(), x: OptionalTextSchema }).nullish(),
     })
     .nullish(),
+  partial: z.boolean().nullish(),
 });
 
-type Brand = z.infer<typeof BrandSchema>["brand"];
+type BrandAnswer = z.infer<typeof BrandSchema>;
+type Brand = BrandAnswer["brand"];
 
 export function companyPageUrl(url: string | null | undefined): string | null {
   const canonicalUrl = canonicalProfileUrl(url ?? "");
@@ -63,8 +71,8 @@ async function lookUpBrand(
   operation: string,
   lookup: BrandLookup,
   productId: string,
-): Promise<Brand> {
-  const { brand } = await contextDevClient(usageRecorder({ productId })).request({
+): Promise<BrandAnswer> {
+  return contextDevClient(usageRecorder({ productId })).request({
     operation,
     highestCredits: maxCredits.brand,
     method: "POST",
@@ -76,8 +84,6 @@ async function lookUpBrand(
     schema: BrandSchema,
     timeoutMs: LOOKUP_TIMEOUT_MS,
   });
-
-  return brand;
 }
 
 function isUnknownBrand(err: unknown): boolean {
@@ -90,7 +96,7 @@ async function lookUpCompanyPages(
   productId: string,
 ): Promise<CompanyPages | null> {
   try {
-    const brand = await lookUpBrand(operation, { type: "by_domain", domain }, productId);
+    const { brand } = await lookUpBrand(operation, { type: "by_domain", domain }, productId);
 
     return {
       linkedinUrl: companyPageUrl(brand?.socials?.linkedin),
@@ -129,17 +135,67 @@ export function hasSameWords(left: string, right: string): boolean {
   return textTerms(left).join(" ") === textTerms(right).join(" ");
 }
 
+function hasBrandName(name: string): boolean {
+  return name.length >= BRAND_NAME_MIN_LENGTH && name.length <= BRAND_NAME_MAX_LENGTH;
+}
+
+function isBrandOf(brand: Brand, { domain, linkedinUrl, name }: CompanyIdentity): boolean {
+  if (domain !== null) {
+    return true;
+  }
+
+  const page = companyPageUrl(brand?.socials?.linkedin);
+
+  return page === null || linkedinUrl === null
+    ? isSameCompanyName(brand?.name ?? "", name)
+    : page === linkedinUrl;
+}
+
+export async function lookUpXAccount(
+  company: CompanyIdentity,
+  productId: string,
+): Promise<string | null> {
+  const { domain, name } = company;
+
+  if (domain === null && !hasBrandName(name)) {
+    return null;
+  }
+
+  const lookup: BrandLookup =
+    domain === null ? { type: "by_name", name } : { type: "by_domain", domain };
+
+  try {
+    const { brand, partial } = await lookUpBrand("profile.x_account", lookup, productId);
+    const xHandle = isBrandOf(brand, company) ? xHandleOf(brand?.socials?.x) : null;
+
+    if (xHandle === null && partial === true) {
+      throw new VendorError("context_dev profile.x_account did not finish the brand in time", {
+        provider: "context_dev",
+        retryable: true,
+      });
+    }
+
+    return xHandle;
+  } catch (err) {
+    if (isUnknownBrand(err)) {
+      return null;
+    }
+
+    throw err;
+  }
+}
+
 export async function lookUpCompanyDomain(
   name: string,
   productId: string,
   isSameName = hasSameWords,
 ): Promise<string | null> {
-  if (name.length < BRAND_NAME_MIN_LENGTH || name.length > BRAND_NAME_MAX_LENGTH) {
+  if (!hasBrandName(name)) {
     return null;
   }
 
   try {
-    const brand = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
+    const { brand } = await lookUpBrand("signals.company", { type: "by_name", name }, productId);
 
     return isSameName(brand?.name ?? "", name) ? publicCompetitorDomain(brand?.domain ?? "") : null;
   } catch (err) {

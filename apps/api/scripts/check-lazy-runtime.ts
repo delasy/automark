@@ -14,6 +14,8 @@ const LAZY_MODULES = [
 
 const LAZY_IN_APP_MODULES = ["src/engine/tools/define-tool.ts", "src/mcp/handler.ts"];
 
+const NEEDS_BROWSER = "@aws-sdk/xml-builder/dist-es/xml-parser.browser.js";
+
 const EAGER_IMPORT_KINDS: ReadonlySet<string> = new Set(["import-statement", "require-call"]);
 
 const MetafileSchema = z.object({
@@ -100,8 +102,14 @@ for (const module of LAZY_IN_APP_MODULES) {
   }
 }
 
+for (const file of Object.keys(bundle.inputs)) {
+  if (file.endsWith(NEEDS_BROWSER)) {
+    failures.push(`${file} needs a browser's DOMParser; the alias in wrangler.jsonc replaces it`);
+  }
+}
+
 if (failures.length > 0) {
-  throw new Error(`The api Worker's startup graph grew:\n${failures.join("\n")}`);
+  throw new Error(`The api Worker's bundle is wrong:\n${failures.join("\n")}`);
 }
 
 let eagerBytes = 0;

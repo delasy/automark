@@ -1,6 +1,11 @@
 import type { Prisma } from "@huglead/db";
 import { errors, httpStatus, productLimits } from "@huglead/shared/constants";
-import { ProductResponseSchema, type ErrorResponse, type ProductDto } from "@huglead/shared/dtos";
+import {
+  KeywordsWithoutRoomResponseSchema,
+  ProductResponseSchema,
+  type ErrorResponse,
+  type ProductDto,
+} from "@huglead/shared/dtos";
 import type { UpdateProductBody } from "@huglead/shared/validators";
 import { randomUUID } from "node:crypto";
 import type { LookupAddress } from "node:dns";
@@ -14,7 +19,7 @@ import {
   deliverBuildJobs,
   whileNextProductIsChanged,
 } from "../helpers/engine-profile.js";
-import { resetEngine } from "../helpers/engine-source.js";
+import { memorySource, resetEngine } from "../helpers/engine-source.js";
 import { installFetchRoutes } from "../helpers/fetch-routes.js";
 import {
   endPlan,
@@ -48,6 +53,7 @@ const { resumePaidWork } = await import("../../src/engine/preview/resume-paid-wo
 const { prisma, repositories } = await import("@huglead/db");
 const { setProductTool } = await import("../../src/engine/tools/set-product.tool.js");
 const { profileConstants } = await import("../../src/engine/profile/constants.js");
+const { subscribeProduct } = await import("../../src/engine/subscriptions.js");
 
 const web = sessionClient(app, mockGetSession);
 const INVISIBLE = "\u200B\u202E";
@@ -449,6 +455,57 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
 
     expect(res.status).toBe(httpStatus.OK);
     expect(await res.json()).toEqual({ success: true, data: null });
+  });
+});
+
+describe("GET /api/organizations/{organizationId}/product/keywords-without-room (integration)", () => {
+  async function readWithoutRoom(user: SessionTestUser): Promise<Response> {
+    return web(user, "GET", `${productPath(organization.organizationId)}/keywords-without-room`);
+  }
+
+  async function listed(user: SessionTestUser) {
+    return KeywordsWithoutRoomResponseSchema.parse(await (await readWithoutRoom(user)).json()).data;
+  }
+
+  it("tells a member which keywords a full source is not searched for", async () => {
+    const product = await stored(await seedProduct({ keywords: ["late invoices"] }));
+    await expect(listed(organization.member)).resolves.toEqual([]);
+
+    for (let index = 0; index < profileConstants.trackingLimits.linkedin; index += 1) {
+      const spec = { type: "phrase", phrase: `planned phrase ${String(index)}` } as const;
+      await subscribeProduct(
+        { product, source: "linkedin", kind: "asking", spec, origin: "planned" },
+        new Date(),
+        memorySource().sources,
+      );
+    }
+
+    await expect(listed(organization.member)).resolves.toEqual([
+      { keyword: "late invoices", sources: ["linkedin"] },
+    ]);
+  });
+
+  it("lists nothing without a ready product", async () => {
+    await expect(listed(organization.owner)).resolves.toEqual([]);
+
+    await seedProduct({ keywords: ["late invoices"], status: "building" });
+
+    await expect(listed(organization.owner)).resolves.toEqual([]);
+  });
+
+  it("answers no stranger, and nobody once the plan has ended", async () => {
+    await expectError(
+      await readWithoutRoom(stranger.owner),
+      httpStatus.NOT_FOUND,
+      errors.NOT_FOUND,
+    );
+    await endPlan(organization);
+
+    await expectError(
+      await readWithoutRoom(organization.owner),
+      httpStatus.PAYMENT_REQUIRED,
+      errors.ORGANIZATION_ACCESS_RESTRICTED,
+    );
   });
 });
 

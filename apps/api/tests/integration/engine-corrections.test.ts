@@ -15,6 +15,7 @@ import {
   answerBrands,
   type BrandAnswer,
   changeProducts,
+  deliverJobs,
   vendorFailure,
 } from "../helpers/engine-profile.js";
 import { resetEngine, seedOrganization, seedSubscriber } from "../helpers/engine-source.js";
@@ -208,6 +209,39 @@ describe("update_product on D1 (integration)", () => {
       offer: "Collects what studios are owed",
       icp: "Studios with 2 to 10 people",
       voice: "Calm",
+    });
+  });
+
+  it("tells which of the new keywords a full source is not searched for", async () => {
+    await watch(
+      ...Array.from({ length: 9 }, (_, index) =>
+        phraseOn("linkedin", `studio story ${String(index)}`),
+      ),
+    );
+
+    await expect(
+      updateProductTool.call(organization, { keywords: ["late invoices", "unpaid work"] }),
+    ).resolves.toMatchObject({
+      watching: { keywords_without_room: [{ keyword: "unpaid work", sources: ["linkedin"] }] },
+      next_step: expect.stringContaining("keywords_without_room"),
+    });
+  });
+
+  it("counts the searches of the keywords it replaces as room", async () => {
+    const stories = Array.from({ length: 5 }, (_, index) => `studio story ${String(index)}`);
+    const olds = Array.from({ length: 5 }, (_, index) => `old keyword ${String(index)}`);
+    await prisma.product.update({ where: { id: product.id }, data: { keywords: olds } });
+    await watch(...[...stories, ...olds].map((phrase) => phraseOn("linkedin", phrase)));
+
+    const answer = await updateProductTool.call(organization, {
+      keywords: Array.from({ length: 5 }, (_, index) => `new keyword ${String(index)}`),
+    });
+
+    expect(answer).toMatchObject({
+      watching: {
+        keywords_without_room: [],
+        phrases: stories.map((phrase) => expect.objectContaining({ phrase })),
+      },
     });
   });
 
@@ -441,6 +475,31 @@ describe("update_tracking phrases on D1 (integration)", () => {
       "x asking: second new phrase",
       "x asking: third new phrase",
     ]);
+  });
+
+  it("gives the room of a removed phrase to a waiting keyword, and never brings the phrase back", async () => {
+    await watch(
+      ...Array.from({ length: 10 }, (_, index) =>
+        phraseOn("linkedin", `studio story ${String(index)}`),
+      ),
+    );
+    await prisma.product.update({
+      where: { id: product.id },
+      data: { keywords: ["late invoices"] },
+    });
+    const removeAndDeliver = async (phrase: string) => {
+      sentJobs.length = 0;
+      await updateTracking({ remove_phrases: [phrase] });
+      await deliverJobs(sentJobs.splice(0));
+      return (await watching()).phrases.filter((line) => line.endsWith("late invoices"));
+    };
+
+    await expect(removeAndDeliver("studio story 0")).resolves.toEqual([
+      "linkedin asking: late invoices",
+      "reddit asking: late invoices",
+      "x asking: late invoices",
+    ]);
+    await expect(removeAndDeliver("late invoices")).resolves.toEqual([]);
   });
 });
 

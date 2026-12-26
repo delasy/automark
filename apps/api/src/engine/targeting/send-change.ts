@@ -1,7 +1,7 @@
 import { isOnboarding, type Product, repositories } from "@huglead/db";
 import { time } from "@huglead/shared/constants";
 import { engineConstants } from "../constants.js";
-import { enqueueTogether } from "../enqueue.js";
+import { enqueue, enqueueTogether } from "../enqueue.js";
 import { isSameSearch } from "../fingerprint.js";
 import type { EngineMessageOf } from "../messages.js";
 import { competitorKey, competitorSearches } from "../profile/searches.js";
@@ -172,6 +172,28 @@ async function sendChange(before: Product, after: Product): Promise<void> {
     await giveUpReplan(replan, owedBefore);
     throw err;
   }
+}
+
+export async function startWaitingKeywords({ id: productId, keywords }: Product): Promise<void> {
+  if (keywords.length === 0) {
+    return;
+  }
+
+  await reportFailure(
+    "engine_waiting_keywords",
+    async () =>
+      enqueue({
+        type: "targeting.apply",
+        productId,
+        changedAt: new Date().toISOString(),
+        addedCompetitors: [],
+        addedKeywords: [],
+        haveTargetsChanged: false,
+        removedCompetitors: [],
+        removedKeywords: [],
+      }),
+    { productId },
+  );
 }
 
 export async function sendTargetingChange(before: Product, after: Product): Promise<void> {

@@ -1,7 +1,7 @@
 "use client";
 
 import { productLimits } from "@huglead/shared/constants";
-import type { ProductDto } from "@huglead/shared/dtos";
+import type { CompanyMatchDto, ProductDto } from "@huglead/shared/dtos";
 import { Text } from "@huglead/ui";
 import { useId, useRef, useState } from "react";
 import { useFocusOnProblem } from "../../../hooks/useFocusOnProblem";
@@ -11,7 +11,9 @@ import {
   foundCompetitor,
   typedCompetitor,
   withCompetitor,
+  withXAccount,
   type Competitor,
+  type CompetitorAddition,
 } from "../../../lib/competitors";
 import { FieldStatus, type FieldNotice } from "../../forms/FieldStatus";
 import { LabeledGroup } from "../../forms/LabeledGroup";
@@ -19,6 +21,13 @@ import { CompanySearchField } from "./CompanySearchField";
 import { CompetitorList } from "./CompetitorList";
 
 const { MAX_ITEMS } = productLimits.competitors;
+
+const addedPart: Readonly<Record<Extract<CompetitorAddition, { problem: null }>["type"], string>> =
+  {
+    account: "the X account of ",
+    company: "",
+    page: "the LinkedIn page of ",
+  };
 
 interface CompetitorsFieldProps {
   canSearch?: boolean;
@@ -41,21 +50,54 @@ export function CompetitorsField({
   const statusId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<FieldNotice | null>(null);
+  const [pagesAdded, setPagesAdded] = useState<readonly string[]>([]);
   const isFull = competitors.length >= MAX_ITEMS;
   const isClosed = isReadOnly || (isFull && text === "");
   const groupRef = useKeepFocusWhenFull<HTMLDivElement>(isFull, isClosed);
 
   useFocusOnProblem(inputRef, problem);
 
-  const add = (competitor: Competitor | null) => {
-    const addition = withCompetitor(competitors, competitor, product);
-
+  const show = (addition: CompetitorAddition) => {
     if (addition.problem === null) {
+      const { name, type } = addition;
       change({ competitors: addition.competitors });
-      setTyped("competitors", "");
-      setNotice({ isShown: false, text: `Added ${addition.name}` });
+      setNotice({ isShown: type !== "company", text: `Added ${addedPart[type]}${name}` });
     } else {
       setNotice({ isShown: true, text: addition.problem });
+    }
+
+    return addition.problem === null;
+  };
+
+  const add = (competitor: Competitor | null, completing?: Competitor) => {
+    const isAdded = show(withCompetitor(competitors, competitor, product, completing));
+    const linkedinUrl = competitor?.linkedinUrl ?? null;
+
+    if (isAdded && linkedinUrl !== null) {
+      setPagesAdded((pages) => [...pages, linkedinUrl]);
+    }
+
+    return isAdded;
+  };
+
+  const addTyped = (competitor: Competitor | null) => {
+    if (add(competitor)) {
+      setTyped("competitors", "");
+    }
+  };
+
+  const choosePage = (
+    competitor: Competitor,
+    company: Pick<CompanyMatchDto, "linkedinUrl" | "name">,
+  ) => {
+    if (add(foundCompetitor(company), competitor)) {
+      groupRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  const addXAccount = (competitor: Competitor, xHandle: string) => {
+    if (show(withXAccount(competitors, competitor, xHandle, product))) {
+      groupRef.current?.focus({ preventScroll: true });
     }
   };
 
@@ -78,12 +120,12 @@ export function CompetitorsField({
           inputLabel="Company name, website or LinkedIn page"
           isFull={isFull}
           isInvalid={problem !== null}
-          onChoose={(company) => add(foundCompetitor(company))}
+          onChoose={(company) => addTyped(foundCompetitor(company))}
           onTextChange={(next) => {
             setNotice(null);
             setTyped("competitors", next);
           }}
-          onTyped={() => add(typedCompetitor(text))}
+          onTyped={() => addTyped(typedCompetitor(text))}
           organizationId={organizationId}
           ref={inputRef}
           text={text}
@@ -102,10 +144,21 @@ export function CompetitorsField({
       ) : null}
       {competitors.length === 0 ? null : (
         <CompetitorList
+          canSearch={canSearch}
           competitors={competitors}
           isReadOnly={isReadOnly}
+          isXAccountWanted={({ linkedinUrl }) =>
+            linkedinUrl !== null && pagesAdded.includes(linkedinUrl)
+          }
+          onAddXAccount={addXAccount}
+          onChoosePage={choosePage}
           onLastRemoved={() => inputRef.current?.focus()}
           onRemove={handleRemove}
+          onTypeXAccount={({ linkedinUrl }) =>
+            setPagesAdded((pages) => pages.filter((page) => page !== linkedinUrl))
+          }
+          organizationId={organizationId}
+          product={product}
         />
       )}
     </LabeledGroup>

@@ -28,6 +28,7 @@
       "dependencies": {
         "@aws-sdk/client-s3": "^3.1156.0",
         "@aws-sdk/s3-request-presigner": "^3.1156.0",
+        "@aws-sdk/xml-builder": "^3.972.41",
         "@hono/zod-openapi": "~1.5.3",
         "@huglead/async-utils": "workspace:*",
         "@huglead/auth": "workspace:*",
@@ -207,6 +208,7 @@
         "better-auth": "1.7.31",
         "eslint": "^10.13.0",
         "fast-check": "^4.10.2",
+        "miniflare": "5.20261110.0-beta",
         "prisma": "7.10.1",
         "tsx": "^4.23.15",
         "typescript": "npm:@typescript/typescript6@^6.0.2",

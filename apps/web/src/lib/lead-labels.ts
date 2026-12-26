@@ -12,7 +12,7 @@ interface SignalLabelInput {
   source: SignalSource;
 }
 
-const sourceNames: Record<SignalSource, string> = {
+export const sourceNames: Record<SignalSource, string> = {
   linkedin: "LinkedIn",
   reddit: "Reddit",
   web: "the web",

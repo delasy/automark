@@ -98,9 +98,19 @@ const UpdateOwnAccountsSchema = z
   })
   .partial();
 
+const CompanyWebsiteSchema = accountSchema(publicHostName, "Use a website, such as acme.com");
+
+export const CompanyXAccountQuerySchema = z.object({
+  name: visibleTextSchema(productLimits.name.MAX_LENGTH),
+  domain: CompanyWebsiteSchema.optional(),
+  linkedinUrl: ownAccountSchemas.companyLinkedinUrl.optional(),
+});
+
+export type CompanyXAccountQuery = z.infer<typeof CompanyXAccountQuerySchema>;
+
 const CompetitorSchema = z.object({
   name: visibleTextSchema(productLimits.name.MAX_LENGTH),
-  domain: accountSchema(publicHostName, "Use a website, such as acme.com").nullable(),
+  domain: CompanyWebsiteSchema.nullable(),
   linkedinUrl: ownAccountSchemas.companyLinkedinUrl.nullable(),
   xHandle: ownAccountSchemas.companyXHandle.nullable(),
 });

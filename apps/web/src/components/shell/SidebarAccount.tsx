@@ -13,6 +13,7 @@ import { ActionHint, Button, cn, MenuPanel, useDismissable } from "@huglead/ui";
 import { useCallback } from "react";
 import { useSessionViewer } from "../../hooks/useSessionUser";
 import { useTruncatedText } from "../../hooks/useTruncatedText";
+import { leaveOnceSure } from "../../lib/unsaved-changes";
 import { AccountAvatar } from "../account/AccountAvatar";
 import { SidebarNavItem } from "./SidebarNavItem";
 
@@ -47,9 +48,9 @@ export function SidebarAccount({
     useCallback(() => onOpenChange(false), [onOpenChange]),
   );
 
-  const handleLogout = useCallback(async () => {
+  const handleLogout = useCallback(() => {
     onNavigate();
-    await signOut();
+    leaveOnceSure(() => void signOut());
   }, [onNavigate, signOut]);
 
   return (

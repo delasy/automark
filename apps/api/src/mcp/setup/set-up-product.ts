@@ -64,7 +64,7 @@ async function ownOrganization({
 
 async function describeByHand(
   organizationId: string,
-  website: string | null | undefined,
+  website: string | undefined,
   description: string,
 ): Promise<ToolResult> {
   const product = await productService.startManually(organizationId, website);
@@ -169,8 +169,8 @@ export const setUpProduct = setupHandler(
       return describeSetup(call, WEBSITE_FIXED);
     }
 
-    const isStarted = product !== null && product.onboardingStep !== null;
-    const hasProfile = isStarted && product.description !== null;
+    const hasProfile =
+      product !== null && product.onboardingStep !== null && product.description !== null;
 
     if (website === undefined) {
       if (description === undefined) {
@@ -182,7 +182,7 @@ export const setUpProduct = setupHandler(
       }
 
       const { id } = await ownOrganization(call);
-      return describeByHand(id, isStarted ? undefined : null, description);
+      return describeByHand(id, undefined, description);
     }
 
     const checked = await publicWebsite(website, false);

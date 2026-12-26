@@ -1107,8 +1107,13 @@ describe("correcting the setup in chat (integration)", () => {
 
   it.each<[string, Partial<Prisma.ProductUncheckedCreateInput>, Answer, RegExp]>([
     ["Huglead still works on it", { status: "building" }, { website: "other.example" }, /working/u],
-    ["it has a profile", {}, { description: DESCRIPTION }, /already has a profile/u],
-    ["its website was read", {}, { website: "www.acme.example" }, /already has a profile/u],
+    ["it has a profile", {}, { description: DESCRIPTION }, /Nothing was changed.*has a profile/u],
+    [
+      "its website was read",
+      {},
+      { website: "www.acme.example" },
+      /Nothing was changed.*has a profile/u,
+    ],
     [
       "the other website is not found",
       {},
@@ -1145,7 +1150,7 @@ describe("correcting the setup in chat (integration)", () => {
     ).resolves.toBe(1);
   });
 
-  it("picks up a product that was described before there was a setup", async () => {
+  it("keeps the website and the description from before there was a setup", async () => {
     const organization = await ownOrganization();
     await seedProduct(organization, {
       url: "https://acme.example",
@@ -1159,8 +1164,24 @@ describe("correcting the setup in chat (integration)", () => {
     });
     await expect(ask("set_product", { description: DESCRIPTION })).resolves.toMatchObject({
       status: "profile_incomplete",
+      website: "https://acme.example",
       company: { description: "Reminds late payers" },
-      next_step: expect.stringContaining("already has a profile"),
+      next_step: expect.stringContaining("Nothing was changed"),
+    });
+  });
+
+  it("keeps the website from before there was a setup when it had no description", async () => {
+    const organization = await ownOrganization();
+    await seedProduct(organization, {
+      url: "https://acme.example",
+      description: null,
+      status: "needs_description",
+    });
+
+    await expect(ask("set_product", { description: DESCRIPTION })).resolves.toMatchObject({
+      status: "profile_incomplete",
+      website: "https://acme.example",
+      company: { description: DESCRIPTION },
     });
   });
 

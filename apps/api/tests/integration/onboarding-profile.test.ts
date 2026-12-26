@@ -1150,10 +1150,13 @@ describe("POST /api/organizations/{organizationId}/product/manual (integration)"
   });
 
   it("starts from what another request stored at the same moment", async () => {
-    await seedProduct({ offer: "", icp: "", status: "building" });
-    whileNextProductIsChanged(async () => startByHand());
+    const id = await seedProduct({ description: null, offer: "", icp: "", status: "building" });
+    const description = "Sends reminders to late payers";
+    whileNextProductIsChanged(async () =>
+      prisma.product.update({ where: { id }, data: { description } }),
+    );
 
-    await expect(startByHand()).resolves.toMatchObject({ offer: "", status: "ready" });
+    await expect(startByHand()).resolves.toMatchObject({ description, status: "ready" });
   });
 
   it("stops a running analysis, whose late answer changes nothing", async () => {
