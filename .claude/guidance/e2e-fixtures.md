@@ -8,6 +8,7 @@ Multi-user Playwright fixtures for web e2e specs, signed in through Better Auth.
 - `apps/web/tests/auth.setup.ts`: signs up and signs in the pool users the run drives, sending an `Origin` header to pass Better Auth's CSRF check.
 - `packages/shared/src/constants/e2e.constant.ts`: `e2e.TEST_USERS` and the other e2e constants (user records from `@huglead/db/constants`), plus `authStorageStatePath(idx)`.
 - `apps/web/playwright.config.ts`: the worker count and the web-server stack it boots (state Worker, api with `E2E=true`, then `next start`). Read it for current numbers.
+- `test:e2e:browsers` in `apps/web/package.json`: runs the tests tagged `@browsers` in Firefox and WebKit, never in CI. Keep the tag to a few flows; one can't grant clipboard permissions (Chromium only) or sign in through the page (WebKit drops the local `Domain=localhost` session cookie).
 - The web ESLint config allows Playwright's `({}, use)` pattern in `tests/**`; never add `eslint-disable`.
 
 ## Spec patterns

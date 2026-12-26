@@ -603,7 +603,7 @@ describe("a competitor without an X account", () => {
     await settle();
 
     expect(pageText()).not.toContain("Is @globexhq its X account?");
-    expect(buttonNamed("Find the X account of Globex")).toBeDefined();
+    expect(inputNamed("X account of Globex")).toBeDefined();
   });
 
   it("is looked up only when asked, and takes a typed account instead of the found one", async () => {

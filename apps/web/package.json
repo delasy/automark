@@ -71,6 +71,7 @@
     "start": "next start",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:browsers": "E2E_OTHER_BROWSERS=1 playwright test --project=firefox --project=webkit",
     "type-check": "next typegen && bun check --no-script"
   }
 }

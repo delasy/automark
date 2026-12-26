@@ -82,6 +82,20 @@ describe("useKeywordIdeas", () => {
     });
   });
 
+  it("keeps a newer, longer list when an older answer arrives after it", async () => {
+    const api = openIdeas();
+    const newer = { ...PRODUCT, keywordSuggestions: ["shop sign", "menu design", "window art"] };
+    await ask();
+    await api.store(newer);
+    await api.answer({
+      added: 1,
+      product: { ...PRODUCT, keywordSuggestions: ["shop sign", "menu design"] },
+      status: "found",
+    });
+
+    expect(product).toEqual(newer);
+  });
+
   it.each([
     [{ added: 0, product: PRODUCT, status: "found" }, "none"],
     [{ reason: "limit_reached", status: "refused" }, "limit_reached"],

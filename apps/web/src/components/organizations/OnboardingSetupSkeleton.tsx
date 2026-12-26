@@ -5,7 +5,7 @@ import {
   stepColumnClassName,
   stepPageClassName,
   stepTileClassName,
-} from "./OnboardingStepShell";
+} from "./onboarding-step.constant";
 
 const BAR = cn("skeleton block rounded-chip");
 const LABEL_WIDTHS = [cn("w-24"), cn("w-16")] as const;

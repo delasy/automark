@@ -185,6 +185,17 @@ export function competitorAddress({ domain, linkedinUrl, name }: Competitor): st
   return address === name.toLowerCase() ? null : address;
 }
 
+export function competitorKeys(competitors: readonly Competitor[]): string[] {
+  const repeats = new Map<string, number>();
+
+  return competitors.map(({ domain, name }) => {
+    const company = `${domain ?? ""} ${name}`;
+    const repeat = repeats.get(company) ?? 0;
+    repeats.set(company, repeat + 1);
+    return `${company} ${String(repeat)}`;
+  });
+}
+
 export function companyPageQuery({ domain, name }: Competitor): string {
   if (companyAddress(name) === null || domain === null) {
     return name;

@@ -429,6 +429,39 @@ describe("the competitors step", () => {
     expect(inputNamed(SEARCH_LABEL).value).toBe("");
   });
 
+  it("keeps what is typed in a row, and the focus, when the row above it goes", async () => {
+    const competitors = ["Initech", "Hooli"].map((name) => ({ ...GLOBEX, domain: null, name }));
+    openStep(OnboardingCompetitorsStep, { ...WRITTEN, competitors });
+    click(buttonNamed("Find the X account of Hooli"));
+    await settle();
+    click(buttonNamed("Type the X account of Hooli"));
+    typeInto(inputNamed("X account of Hooli"), "@hoo");
+
+    click(buttonNamed("Remove Initech"));
+
+    expect(inputNamed("X account of Hooli").value).toBe("@hoo");
+    expect(document.activeElement).toBe(buttonNamed("Remove Hooli"));
+  });
+
+  it("keeps what is typed in a row when its LinkedIn page is added", async () => {
+    openStep(OnboardingCompetitorsStep, {
+      ...WRITTEN,
+      competitors: [{ ...GLOBEX, domain: null }],
+    });
+    for (const link of ["LinkedIn page", "X account"]) {
+      click(buttonNamed(`Find the ${link} of Globex`));
+      await searchSettles();
+    }
+    click(buttonNamed("Type the X account of Globex"));
+    typeInto(inputNamed("X account of Globex"), "@glo");
+    typeInto(inputNamed("LinkedIn page of Globex"), "linkedin.com/company/globex");
+
+    click(buttonNamed("Add the LinkedIn page of Globex"));
+
+    expect(document.querySelector("input[aria-label='LinkedIn page of Globex']")).toBeNull();
+    expect(inputNamed("X account of Globex").value).toBe("@glo");
+  });
+
   it.each([
     ["a personal page", "linkedin.com/in/jane-doe", "Use the company's own website"],
     ["a profile on X", "x.com/rival", "Use the company's own website"],
