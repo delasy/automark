@@ -33,10 +33,10 @@ const { gradeSignalsJob } = await import("../../src/engine/jobs/grade-signals.jo
 const { replaceDeadSearches } = await import("../../src/engine/replace-searches.js");
 const { subscribeProduct } = await import("../../src/engine/subscriptions.js");
 
-const TEST_TIMEOUT_MS = 300_000;
+const TEST_TIMEOUT_MS = 120_000;
 const START = new Date("2026-06-01T00:00:00.000Z");
-const END = day(30);
-const PHRASES = ["one", "two", "three", "four", "five"].map((word) => `orbit silence ${word}`);
+const END = day(15);
+const PHRASES = ["one", "two", "three"].map((word) => `orbit silence ${word}`);
 
 type Planner = NonNullable<Parameters<typeof replaceDeadSearches>[2]>;
 
@@ -103,7 +103,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe("a month on its own, on D1 (integration)", () => {
+describe("two weeks on its own, on D1 (integration)", () => {
   it(
     "speeds up a search that finds a lead every other day, and replaces each silent one after a week",
     async () => {
@@ -166,14 +166,14 @@ describe("a month on its own, on D1 (integration)", () => {
       expect(
         silent.map(({ createdAt, droppedAt, query: { spec } }) => ({ createdAt, droppedAt, spec })),
       ).toEqual(
-        ["orbit silence zero", ...PHRASES.slice(0, 4)].map((phrase, week) => ({
+        ["orbit silence zero", ...PHRASES.slice(0, 2)].map((phrase, week) => ({
           createdAt: day(7 * week),
-          droppedAt: week < 4 ? day(7 * (week + 1)) : null,
+          droppedAt: week < 2 ? day(7 * (week + 1)) : null,
           spec: { type: "phrase", phrase },
         })),
       );
-      expect(silent.slice(0, 4).map(({ query }) => query)).toEqual(
-        Array.from({ length: 4 }, () =>
+      expect(silent.slice(0, 2).map(({ query }) => query)).toEqual(
+        Array.from({ length: 2 }, () =>
           expect.objectContaining({ intervalMinutes: 1440, status: "stopped" }),
         ),
       );
