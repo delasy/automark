@@ -553,6 +553,26 @@ describe("a job the budget stops, on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
+  it("is dropped without a report when the run ended after the job started", async () => {
+    const { productId } = await openPreview();
+    const endAndSpend = async () => async () => {
+      await prisma.product.update({
+        where: { id: productId },
+        data: { previewEndsAt: new Date() },
+      });
+      await reserveCost({ maxCostMicros: 1, operation: "posts", provider: "treg" });
+    };
+
+    await consumeEngineBatch(
+      batchOf(delivery("ended", { type: "signals.grade", productId, signalIds: ["s_1"] })),
+      { "signals.grade": endAndSpend },
+    );
+
+    expect(outcomes.get("ended")).toBe("acknowledged");
+    expect(mockReportMessage).not.toHaveBeenCalled();
+    expect(mockReportError).not.toHaveBeenCalled();
+  });
+
   it("reports a call without a known cost as an error", async () => {
     const { productId } = await openPreview();
 

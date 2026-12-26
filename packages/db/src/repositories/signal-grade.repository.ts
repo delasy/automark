@@ -49,6 +49,13 @@ interface ListUnlinkedInput {
   signalIds: readonly string[];
 }
 
+interface ListWithoutLeadInput {
+  gradedAfter: Date;
+  gradedBefore: Date;
+  limit: number;
+  minScore: number;
+}
+
 interface ListUnqueuedInput {
   limit: number;
   productId?: string;
@@ -59,6 +66,12 @@ interface CountGradesInput {
   minScore: number;
   productId: string;
 }
+
+const pendingGrade = {
+  id: true,
+  productId: true,
+  signalId: true,
+} satisfies Prisma.SignalGradeSelect;
 
 const GradeCountsSchema = z.object({
   found: z.number(),
@@ -149,7 +162,7 @@ export class SignalGradeRepository {
   ): Promise<PendingGrade[]> {
     return tx.signalGrade.findMany({
       where: { queryId, productId, queuedAt: null, gradedAt: null },
-      select: { id: true, productId: true, signalId: true },
+      select: pendingGrade,
       orderBy: [{ productId: "asc" }, { createdAt: "asc" }, { id: "asc" }],
       take: limit,
     });
@@ -248,6 +261,22 @@ export class SignalGradeRepository {
     );
 
     return grades.filter(hasScore);
+  }
+
+  public async listWithoutLead(
+    { gradedAfter, gradedBefore, limit, minScore }: ListWithoutLeadInput,
+    tx: SignalGradeRepositoryParams = this.prisma,
+  ): Promise<PendingGrade[]> {
+    return tx.signalGrade.findMany({
+      where: {
+        gradedAt: { gte: gradedAfter, lte: gradedBefore },
+        leadId: null,
+        score: { gte: minScore },
+      },
+      select: pendingGrade,
+      orderBy: [{ gradedAt: "asc" }, { id: "asc" }],
+      take: limit,
+    });
   }
 
   public async countByProductId(

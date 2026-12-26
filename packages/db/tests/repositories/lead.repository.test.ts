@@ -151,6 +151,16 @@ describe("LeadRepository.upsertForPerson on D1", () => {
 
     expect(lead).toMatchObject({ ...worked, id: "l_1", topScore: 76 });
   });
+
+  it("moves a hidden lead to a better signal and keeps it hidden", async () => {
+    const hidden = { personKey: ADA, status: "hidden", statusChangedAt: LONG_AGO } as const;
+    await seedOwnLead("l_1", { ...hidden, topScore: 75, topSignalId: "s_1" });
+
+    await leads().upsertForPerson({ ...FOUND, topScore: 90, topSignalId: "s_2" });
+    const { lead } = await leads().upsertForPerson({ ...FOUND, topScore: 89 });
+
+    expect(lead).toMatchObject({ ...hidden, id: "l_1", topScore: 90, topSignalId: "s_2" });
+  });
 });
 
 describe("LeadRepository messages on D1", () => {

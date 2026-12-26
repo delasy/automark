@@ -1,6 +1,11 @@
 import { productLimits } from "@huglead/shared/constants";
 import type { CompanyMatchDto, ProductDto } from "@huglead/shared/dtos";
-import { cleanUntrustedText, companyAddress, hostWithoutWww } from "@huglead/shared/utils";
+import {
+  cleanUntrustedText,
+  companyAddress,
+  hostWithoutWww,
+  isOnDomain,
+} from "@huglead/shared/utils";
 import type { CompanyXAccountQuery } from "@huglead/shared/validators";
 import { companyNameKey } from "./legal-forms";
 import { limitNotice } from "./typed-values";
@@ -102,9 +107,7 @@ function withLink(
 function isOwnCompany({ domain, linkedinUrl }: Competitor, own: OwnCompany | null): boolean {
   const website = own?.website ?? null;
   const isOwnWebsite =
-    website !== null &&
-    domain !== null &&
-    `.${domain}`.endsWith(`.${hostWithoutWww(new URL(website))}`);
+    website !== null && domain !== null && isOnDomain(domain, hostWithoutWww(new URL(website)));
 
   return isOwnWebsite || isSame(linkedinUrl, own?.ownAccounts.companyLinkedinUrl ?? null);
 }

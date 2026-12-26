@@ -2,6 +2,7 @@ import type { UsageProvider } from "@huglead/storage-values";
 import type { ProviderUsage } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { hasOpenPreviewSql, neverPaidSql, paysSql } from "./live-subscriber.js";
+import { IdRowSchema, parseRawRows } from "./row-page.js";
 
 export type ProviderUsageCreate = Omit<
   Prisma.ProviderUsageUncheckedCreateInput,
@@ -39,6 +40,8 @@ interface UnpaidRunInput {
   since: Date;
   unansweredSince?: Date;
 }
+
+type OpenRunInput = Pick<CostReservation, "kind" | "now" | "productId">;
 
 export interface UnpaidRunCost {
   reservedMicros: number;
@@ -81,6 +84,14 @@ function isOpenSql(kind: UnpaidRunKind, now: Date): Prisma.Sql {
   }
 }
 
+function openRunSql({ kind, now, productId }: OpenRunInput): Prisma.Sql {
+  return Prisma.sql`
+    FROM "product" p
+    JOIN "organization" o ON o."id" = p."organizationId" AND o."deletedAt" IS NULL
+    WHERE p."id" = ${productId} AND (${paysSql} OR ${isOpenSql(kind, now)})
+  `;
+}
+
 export interface OrganizationCostReservation {
   capMicros: number;
   id: string;
@@ -108,6 +119,7 @@ export interface ProviderUsageDelegate {
 export interface ProviderUsageRepositoryParams {
   providerUsage: ProviderUsageDelegate;
   $executeRaw(query: Prisma.Sql): Promise<number>;
+  $queryRaw<T = unknown>(query: Prisma.Sql): Promise<T>;
 }
 
 export class ProviderUsageRepository {
@@ -169,15 +181,20 @@ export class ProviderUsageRepository {
       )
       SELECT ${id}, ${provider}, ${`${operationPrefix(kind)}${operation}`}, 0, ${maxCostMicros},
         ${queryId ?? null}, p."id", ${now}
-      FROM "product" p
-      JOIN "organization" o ON o."id" = p."organizationId" AND o."deletedAt" IS NULL
-      WHERE p."id" = ${productId}
-        AND (${paysSql} OR ${isOpenSql(kind, now)})
+      ${openRunSql({ kind, now, productId })}
         AND ${costSinceSql(run.since, ofRun)} + ${maxCostMicros} <= ${run.capMicros}
         AND ${unpaidCostSinceSql(day.since)} + ${maxCostMicros} <= ${day.capMicros}
     `);
 
     return reserved > 0 ? id : null;
+  }
+
+  public async isUnpaidRunOpen(
+    run: OpenRunInput,
+    tx: ProviderUsageRepositoryParams = this.prisma,
+  ): Promise<boolean> {
+    const open = await tx.$queryRaw(Prisma.sql`SELECT p."id" ${openRunSql(run)}`);
+    return parseRawRows("isUnpaidRunOpen", IdRowSchema, open).length > 0;
   }
 
   public async settleCost(
