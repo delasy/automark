@@ -178,9 +178,6 @@ describe("grading signals on D1 (integration)", () => {
         newSignal("own", { companyDomain: "novadesk.example" }),
         newSignal("rival", { authorHeadline: "Sales at Orbit" }),
         newSignal("excluded", { text: "Need help with my homework" }),
-        newSignal("job", {
-          text: `[Hiring] Note taker\n\nLocation: Porto\nType: part-time\nPay: 14 an hour\n\n${"You write down what is said. ".repeat(40)}`,
-        }),
         newSignal("vendor", { text: "Try our notes app, use code NOTES" }),
       ],
       NOW,
@@ -204,25 +201,20 @@ describe("grading signals on D1 (integration)", () => {
     });
     expect(grades.get("weak")).toMatchObject({ intent: 20, fit: 50, score: 32, whyNow: null });
     expect(
-      ["aging", "own", "rival", "excluded", "job", "vendor"].map((id) => grades.get(id)),
+      ["aging", "own", "rival", "excluded", "vendor"].map((id) => grades.get(id)),
     ).toMatchObject(
-      [
-        "too_old",
-        "own_company",
-        "competitor_employee",
-        "excluded_word",
-        "job_ad",
-        "vendor_promotion",
-      ].map((filterReason) => ({
-        filterReason,
-        gradedAt: expect.any(Date),
-        intent: null,
-        score: null,
-      })),
+      ["too_old", "own_company", "competitor_employee", "excluded_word", "vendor_promotion"].map(
+        (filterReason) => ({
+          filterReason,
+          gradedAt: expect.any(Date),
+          intent: null,
+          score: null,
+        }),
+      ),
     );
     expect(requests).toHaveLength(1);
     expect(requests.flatMap(askedTexts).toSorted()).toEqual(["strong", "weak"]);
-    await expect(gradedCount()).resolves.toBe(8);
+    await expect(gradedCount()).resolves.toBe(7);
     await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([
       {
         provider: "openrouter",

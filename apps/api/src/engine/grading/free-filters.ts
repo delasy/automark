@@ -69,38 +69,6 @@ const PROMOTION_PHRASES = [
 
 const JOB_AD_KINDS: ReadonlySet<SignalKind> = new Set<SignalKind>(BUYER_KINDS);
 const JOB_AD_SOURCES: ReadonlySet<SignalSource> = new Set<SignalSource>(BUYER_SOURCES);
-const JOB_HEADLINE =
-  /^[^\p{L}\p{N}]*(?:\[(?:hiring|for hire)\\?\]|(?:(?:we(?:['’]?re| are) )?hiring|remote job) *[-:|]|#hiring +\p{L})/iu;
-const QUESTION = /\?(?!\w)/;
-const BUYER_WORDS =
-  / (?:i|im|ive|ill|my|me|mine|myself|we need|we want|ads?|advice|alternatives?|anyone|anything|applicants?|ats|by hand|crms?|recommend\S*|something|spreadsheets?|suggest\S*|templates?|tips|trackers?) /;
-const TOOL_REQUEST =
-  / (?:(?:better|find|looking for|other|what|which(?! is))(?: \S+){0,4} (?:platforms?|programs?|solutions?|systems?)|(?:a|an|any|better|find|for|needed|new|no|other|our|what|which)(?: \S+){0,4} (?:apps?|software|tools?|way)) /;
-const JOB_LINES: ReadonlySet<string> = new Set([
-  "about the role",
-  "apply now",
-  "compensation",
-  "employment type",
-  "experience",
-  "how to apply",
-  "job type",
-  "key requirements",
-  "key responsibilities",
-  "location",
-  "pay",
-  "qualifications",
-  "responsibilities",
-  "role overview",
-  "salary",
-  "the role",
-  "type",
-  "what were looking for",
-  "what youll do",
-  "who can apply",
-  "work mode",
-]);
-const MIN_JOB_LINES = 3;
-const MIN_JOB_AD_LENGTH = 1000;
 
 function isWithinDomain(value: string | null, domain: string | null): boolean {
   const host = competitorDomain(value);
@@ -186,37 +154,8 @@ function isVendorPromotion(signal: FilterableSignal): boolean {
   return matches > 1 || (matches === 1 && LINK.test(text));
 }
 
-function countJobLines(text: string): number {
-  const labels = text.split("\n").map((line) => {
-    const [label = ""] = line.split(":", 1);
-    return textTerms(label).join(" ");
-  });
-
-  return new Set(labels.filter((label) => JOB_LINES.has(label))).size;
-}
-
-function mayWantTool(text: string): boolean {
-  const words = ` ${textTerms(text).join(" ")} `;
-  return QUESTION.test(text) || BUYER_WORDS.test(words) || TOOL_REQUEST.test(words);
-}
-
-function readsAsJobAd(rawText: string): boolean {
-  const text = rawText.normalize("NFKC");
-
-  return (
-    text.length >= MIN_JOB_AD_LENGTH &&
-    JOB_HEADLINE.test(text) &&
-    countJobLines(text) >= MIN_JOB_LINES &&
-    !mayWantTool(text)
-  );
-}
-
-function isJobAd({ kind, source, text }: FilterableSignal, gradedKind: SignalKind | null): boolean {
-  return (
-    JOB_AD_SOURCES.has(source) &&
-    JOB_AD_KINDS.has(kind) &&
-    (gradedKind === SignalKind.hiring || readsAsJobAd(text))
-  );
+function isJobAd({ kind, source }: FilterableSignal, gradedKind: SignalKind | null): boolean {
+  return JOB_AD_SOURCES.has(source) && JOB_AD_KINDS.has(kind) && gradedKind === SignalKind.hiring;
 }
 
 export function findFilterReason(
