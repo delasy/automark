@@ -58,7 +58,7 @@ Release: yes | no — <one-line reason>
 1. `docs/{name}/01-<slug>.md` — <what it delivers>
 ```
 
-- `Release: yes` when users see the change; `no` for a bug fix, refactor, infra, tooling or anything internal.
+- `Release: yes` when `.claude/guidance/shared-rule.md` says to release the change, even a purely visual one in the app; `no` for a landing page change, bug fix, refactor, infra, tooling or anything internal.
 - `## Screens` only for a feature that adds or changes UI, one block per screen, held to `.claude/guidance/ui-craft.md`.
 - A bug replaces the prose with **Symptom**, **Repro** (numbered steps), **Expected**, **Actual**, **Evidence** (verbatim from the input) and **Root cause** (suspected `file:line` and mechanism), keeps `Acceptance` (the fixed behavior plus a regression line), and has no Screens or Parts.
 - Ground every name in the code. No implementation plan or file-by-file instructions.

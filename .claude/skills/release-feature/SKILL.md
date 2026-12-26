@@ -23,7 +23,7 @@ Input: `docs/{name}.md` and the branch's change (`git diff origin/main...HEAD` p
    - `title`: the capability's name, at most 6 words.
    - `description`: one plain sentence, at most 20 words, what the user can now do first. No markdown, no newline.
    - `body`: 50 to 120 words in blank-line-separated blocks: one opening sentence of at most 30 words (what the user can now do, and where), at most 5 bullets of one sentence each, and optionally one closing line for a limit or a step the user must take.
-   - One theme. No headers, nested lists, quoted UI or error strings, before-and-after narration, edge cases, fixes or migrations the user need not act on. Links only to routes `packages/shared/tests/changelog/index.test.ts` accepts.
+   - One theme. Leave out any part of the change `.claude/guidance/shared-rule.md` says not to release. No headers, nested lists, quoted UI or error strings, before-and-after narration, edge cases, fixes or migrations the user need not act on. Links only to routes `packages/shared/tests/changelog/index.test.ts` accepts.
 4. **Verify.** `./dx.sh bun run turbo run type-check lint --filter=@huglead/shared`, then `./dx.sh bun run --cwd packages/shared vitest run tests/changelog`. Fix every failure.
 
 Reply `OK: <version> — <title>` then `<entry path> (<body words> words)`, or `FAIL: <step>: <reason>`.
