@@ -21,7 +21,7 @@ RUN ARCH=$(dpkg --print-architecture) \
     && rm -f /tmp/terraform.zip \
     && terraform version
 
-RUN npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium \
+RUN npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium firefox webkit \
     && rm -rf /root/.npm /var/lib/apt/lists/*
 
 RUN npm install -g --no-fund --no-audit "agent-browser@${AGENT_BROWSER_VERSION}" \

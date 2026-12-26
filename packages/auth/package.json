@@ -16,11 +16,11 @@
     "dist"
   ],
   "dependencies": {
-    "@better-auth/cimd": "1.7.31",
-    "@better-auth/mcp": "1.7.31",
-    "@better-auth/oauth-provider": "1.7.31",
+    "@better-auth/cimd": "1.7.32",
+    "@better-auth/mcp": "1.7.32",
+    "@better-auth/oauth-provider": "1.7.32",
     "@huglead/shared": "workspace:*",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "zod": "^4.6.7"
   },
   "devDependencies": {

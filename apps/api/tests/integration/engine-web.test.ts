@@ -123,4 +123,18 @@ describe("searching the web without a public address for webhooks, on D1 (integr
     const usage = { queryId: query.id, operation: "web_search", units: 1, costMicros: 2000 };
     await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([usage, usage]);
   });
+
+  it("counts what a search cost when its answer cannot be used", async () => {
+    const { query } = await subscribeTo("Orbit raises seed", "funding");
+    answerFetch(SEARCH_URL, () =>
+      Response.json({ results: null }, { headers: { "X-Credits-Used": "1" } }),
+    );
+
+    await deliverQueryJobs(signalSources);
+
+    await expect(storedQuery(query)).resolves.toMatchObject({ failureCount: 1, lastRunAt: null });
+    await expect(prisma.providerUsage.findMany()).resolves.toMatchObject([
+      { queryId: query.id, operation: "web_search", units: 1, costMicros: 2000 },
+    ]);
+  });
 });

@@ -22,7 +22,9 @@ interface TrackedProduct {
   product: Product;
 }
 
-async function findTracked(productId: string): Promise<TrackedProduct | null> {
+type PlanMessage = EngineMessageOf<"events.plan">;
+
+async function findTracked({ events, productId }: PlanMessage): Promise<TrackedProduct | null> {
   const product = await repositories.product.findById(productId);
 
   if (product?.status !== "ready") {
@@ -30,7 +32,8 @@ async function findTracked(productId: string): Promise<TrackedProduct | null> {
   }
 
   const live = liveOf(await repositories.productQuery.listByProductId(productId));
-  return { live, missing: missingEvents(product, live), product };
+  const missing = missingEvents(product, live).filter((event) => events?.includes(event) ?? true);
+  return { live, missing, product };
 }
 
 async function planOrReportMissingKey({
@@ -49,8 +52,12 @@ async function planOrReportMissingKey({
   }
 }
 
-async function planAgainIfOutdated(planned: Product, queryIds: readonly string[]): Promise<void> {
-  const { id: productId } = planned;
+async function planAgainIfOutdated(
+  planned: Product,
+  queryIds: readonly string[],
+  message: PlanMessage,
+): Promise<void> {
+  const { productId } = message;
   const product = await repositories.product.findById(productId);
 
   if (product === null || haveSameTargets(product, planned)) {
@@ -61,11 +68,12 @@ async function planAgainIfOutdated(planned: Product, queryIds: readonly string[]
     await repositories.productQuery.drop({ now: new Date(), productId, queryId });
   }
 
-  await enqueue({ type: "events.plan", productId }, { delaySeconds: CLAIMED_DELAY_SECONDS });
+  await enqueue(message, { delaySeconds: CLAIMED_DELAY_SECONDS });
 }
 
-async function matchSearches(productId: string, sources: SignalSources): Promise<void> {
-  const tracked = await findTracked(productId);
+async function matchSearches(message: PlanMessage, sources: SignalSources): Promise<void> {
+  const { productId } = message;
+  const tracked = await findTracked(message);
 
   if (tracked === null) {
     return;
@@ -82,7 +90,7 @@ async function matchSearches(productId: string, sources: SignalSources): Promise
   }
 
   const planned = await planOrReportMissingKey(tracked);
-  const current = await findTracked(productId);
+  const current = await findTracked(message);
 
   if (current === null) {
     return;
@@ -103,16 +111,14 @@ async function matchSearches(productId: string, sources: SignalSources): Promise
     }
   }
 
-  await planAgainIfOutdated(tracked.product, added);
+  await planAgainIfOutdated(tracked.product, added, message);
 }
 
 export async function planEventsJob(
-  message: EngineMessageOf<"events.plan">,
+  message: PlanMessage,
   sources: SignalSources = signalSources,
 ): Promise<void> {
-  const { productId } = message;
-
-  await runClaimed(`engine:plan-events:${productId}`, message, async () =>
-    matchSearches(productId, sources),
+  await runClaimed(`engine:plan-events:${message.productId}`, message, async () =>
+    matchSearches(message, sources),
   );
 }

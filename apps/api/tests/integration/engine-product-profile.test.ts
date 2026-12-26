@@ -601,6 +601,13 @@ describe("building a profile on D1 (integration)", () => {
           },
         ],
       },
+      own_accounts: {
+        company_linkedin_url: null,
+        company_x_handle: null,
+        personal_linkedin_url: null,
+        personal_x_handle: null,
+        confirmed: [],
+      },
       watching: expect.any(Object),
       next_step: expect.stringContaining("update_product"),
     });
@@ -856,6 +863,31 @@ describe("building a profile on D1 (integration)", () => {
       voice: acmeProfile.voice,
       painPoints: acmeProfile.pain_points,
       exclusions: ["agencies"],
+    });
+  });
+
+  it("keeps the profile a founder typed during onboarding when a stalled build is described again", async () => {
+    await setProduct();
+    const { id } = await storedProduct();
+    const typed = {
+      offer: "Typed offer",
+      icp: "Typed customer",
+      voice: "Typed voice",
+      painPoints: ["typed pain"],
+    };
+    await repositories.product.update(id, {
+      ...typed,
+      description: "Earlier description",
+      onboardingStep: "payment",
+    });
+    await changeProducts(organization, { updatedAt: minutesAgo(10) });
+
+    await setProduct({ description: DESCRIPTION });
+
+    await expect(storedProduct()).resolves.toMatchObject({
+      ...typed,
+      description: DESCRIPTION,
+      status: "building",
     });
   });
 

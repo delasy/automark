@@ -15,7 +15,7 @@ model Lead {
   sentText        String?
   rejectionReason String?
   rejectionCode   String?
-  targetMismatch  String?
+  targetMismatch  String?         @ignore
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 

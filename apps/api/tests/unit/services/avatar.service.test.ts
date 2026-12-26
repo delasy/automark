@@ -15,6 +15,7 @@ const { mockRepositories, mockReportError, mockRandomUUID, mockEnv, mockAgent, m
     mockRepositories: {
       user: {
         findById: vi.fn(),
+        replaceImage: vi.fn(),
         updateImage: vi.fn(),
       },
     },
@@ -75,6 +76,7 @@ beforeEach(() => {
   mockRandomUUID.mockReturnValue("uuid-1");
   mockLookup.mockResolvedValue([PUBLIC_ADDRESS]);
   mockAgent.release.mockResolvedValue(undefined);
+  mockRepositories.user.replaceImage.mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -128,7 +130,7 @@ describe("AvatarService.confirm", () => {
     ).rejects.toBeInstanceOf(AvatarUrlNotOwnedError);
 
     expect(storage.publicObjectHead).not.toHaveBeenCalled();
-    expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
   });
 
   it("rejects with AvatarUrlNotOwnedError when the key belongs to a different user", async () => {
@@ -138,7 +140,7 @@ describe("AvatarService.confirm", () => {
       new AvatarService(storage).confirm("u_1", "https://cdn.test/avatars/u_2/uuid-1.png"),
     ).rejects.toBeInstanceOf(AvatarUrlNotOwnedError);
 
-    expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
   });
 
   it("rejects with AvatarObjectMissingError when the object does not exist in storage", async () => {
@@ -150,7 +152,7 @@ describe("AvatarService.confirm", () => {
     ).rejects.toBeInstanceOf(AvatarObjectMissingError);
 
     expect(storage.publicObjectHead).toHaveBeenCalledWith("avatars/u_1/uuid-1.png");
-    expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
   });
 
   it("rejects with AvatarObjectTooLargeError and deletes the object when it exceeds the size cap", async () => {
@@ -167,7 +169,7 @@ describe("AvatarService.confirm", () => {
     ).rejects.toBeInstanceOf(AvatarObjectTooLargeError);
 
     expect(storage.deletePublicObject).toHaveBeenCalledWith("avatars/u_1/uuid-1.png");
-    expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
   });
 
   it.each(["text/html", "image/svg+xml", "application/octet-stream"])(
@@ -183,7 +185,7 @@ describe("AvatarService.confirm", () => {
       ).rejects.toBeInstanceOf(AvatarObjectMediaTypeError);
 
       expect(storage.deletePublicObject).toHaveBeenCalledWith("avatars/u_1/uuid-1.png");
-      expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+      expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
     },
   );
 
@@ -197,7 +199,7 @@ describe("AvatarService.confirm", () => {
       new AvatarService(storage).confirm("u_1", "https://cdn.test/avatars/u_1/uuid-1.png"),
     ).rejects.toBeInstanceOf(AvatarObjectMediaTypeError);
 
-    expect(mockRepositories.user.updateImage).not.toHaveBeenCalled();
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
   });
 
   it("persists the image when the stored content type carries a charset parameter", async () => {
@@ -231,8 +233,9 @@ describe("AvatarService.confirm", () => {
     );
 
     expect(result).toBe("https://cdn.test/avatars/u_1/uuid-1.png");
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith(
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
       "u_1",
+      null,
       "https://cdn.test/avatars/u_1/uuid-1.png",
     );
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
@@ -252,8 +255,9 @@ describe("AvatarService.confirm", () => {
     );
 
     expect(result).toBe("https://cdn.test/avatars/u_1/uuid-1.png");
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith(
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
       "u_1",
+      null,
       "https://cdn.test/avatars/u_1/uuid-1.png",
     );
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
@@ -273,8 +277,9 @@ describe("AvatarService.confirm", () => {
     );
 
     expect(result).toBe("https://cdn.test/avatars/u_1/uuid-1.png");
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith(
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
       "u_1",
+      null,
       "https://cdn.test/avatars/u_1/uuid-1.png",
     );
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
@@ -329,7 +334,7 @@ describe("AvatarService.confirm", () => {
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
   });
 
-  it("treats a missing user row as no prior avatar", async () => {
+  it("stores nothing for a user who is gone", async () => {
     const storage = makeStorage();
     storage.publicObjectHead.mockResolvedValueOnce({
       contentLength: 1024,
@@ -337,12 +342,26 @@ describe("AvatarService.confirm", () => {
     });
     mockRepositories.user.findById.mockResolvedValueOnce(null);
 
-    await new AvatarService(storage).confirm("u_1", "https://cdn.test/avatars/u_1/uuid-1.png");
+    await expect(
+      new AvatarService(storage).confirm("u_1", "https://cdn.test/avatars/u_1/uuid-1.png"),
+    ).rejects.toMatchObject({ status: httpStatus.NOT_FOUND });
 
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith(
-      "u_1",
-      "https://cdn.test/avatars/u_1/uuid-1.png",
-    );
+    expect(mockRepositories.user.replaceImage).not.toHaveBeenCalled();
+  });
+
+  it("fails, and deletes nothing, when the image keeps changing", async () => {
+    const storage = makeStorage();
+    storage.publicObjectHead.mockResolvedValueOnce({
+      contentLength: 1024,
+      contentType: "image/png",
+    });
+    mockRepositories.user.findById.mockResolvedValue({ id: "u_1", image: null });
+    mockRepositories.user.replaceImage.mockResolvedValue(false);
+
+    await expect(
+      new AvatarService(storage).confirm("u_1", "https://cdn.test/avatars/u_1/uuid-1.png"),
+    ).rejects.toThrow("kept changing");
+
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
   });
 
@@ -879,7 +898,11 @@ describe("AvatarService.remove", () => {
 
     await new AvatarService(storage).remove("u_1");
 
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith("u_1", null);
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
+      "u_1",
+      "https://cdn.test/avatars/u_1/old.png",
+      null,
+    );
     expect(storage.deletePublicObject).toHaveBeenCalledWith("avatars/u_1/old.png");
   });
 
@@ -889,7 +912,7 @@ describe("AvatarService.remove", () => {
 
     await new AvatarService(storage).remove("u_1");
 
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith("u_1", null);
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith("u_1", null, null);
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
   });
 
@@ -902,7 +925,11 @@ describe("AvatarService.remove", () => {
 
     await new AvatarService(storage).remove("u_1");
 
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith("u_1", null);
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
+      "u_1",
+      "https://external.test/legacy.png",
+      null,
+    );
     expect(storage.deletePublicObject).not.toHaveBeenCalled();
   });
 
@@ -916,7 +943,11 @@ describe("AvatarService.remove", () => {
 
     await new AvatarService(storage).remove("u_1");
 
-    expect(mockRepositories.user.updateImage).toHaveBeenCalledWith("u_1", null);
+    expect(mockRepositories.user.replaceImage).toHaveBeenCalledWith(
+      "u_1",
+      "https://cdn.test/avatars/u_1/old.png",
+      null,
+    );
     expect(mockReportError).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({

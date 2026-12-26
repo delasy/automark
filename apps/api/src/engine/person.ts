@@ -1,5 +1,5 @@
 import { type HandleAuthor, repositories, type Signal, SignalSource } from "@huglead/db";
-import { hostWithoutWww } from "@huglead/shared/utils";
+import { hostWithoutWww, isOnDomain } from "@huglead/shared/utils";
 import { createHash } from "node:crypto";
 import { parseWebUrl } from "./web-url.js";
 
@@ -48,7 +48,7 @@ export interface PersonRecords {
 
 function profileHost(url: URL): string {
   const host = hostWithoutWww(url);
-  return host.endsWith(`.${LINKEDIN_HOST}`) ? LINKEDIN_HOST : (HOST_ALIASES.get(host) ?? host);
+  return isOnDomain(host, LINKEDIN_HOST) ? LINKEDIN_HOST : (HOST_ALIASES.get(host) ?? host);
 }
 
 export function decodedUrl(url: string): string {

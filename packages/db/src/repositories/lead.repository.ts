@@ -267,7 +267,7 @@ export class LeadRepository {
     if (!created) {
       const outscored = { productId, personKey, topScore: { lt: topScore } };
       await tx.lead.updateMany({
-        where: { ...outscored, status: "new" },
+        where: { ...outscored, status: { in: ["new", "hidden"] } },
         data: { topScore, topSignalId },
       });
       await tx.lead.updateMany({ where: outscored, data: { topScore } });

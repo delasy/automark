@@ -5,7 +5,7 @@ export const moveMcpSubdomainEntry: ChangelogItem = {
   title: "A new URL for your assistant",
   description:
     "Connect your assistant at mcp.huglead.com/mcp, and replace any connection that uses the old URL.",
-  version: "1.8.0",
+  version: "0.1.8",
   date: "2026-12-25",
   body: `Your assistant now connects to Huglead at \`https://mcp.huglead.com/mcp\`, and you can copy that URL from the [connect page](/connect).
 

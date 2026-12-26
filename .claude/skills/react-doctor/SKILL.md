@@ -9,7 +9,7 @@ Scans React code for security, performance, correctness and architecture issues 
 
 ## After React changes
 
-`./dx.sh bun run react-doctor --verbose --scope changed`, and check the score did not regress; fix regressions before committing.
+`./dx.sh bun run react-doctor --verbose --scope changed --include-untracked`, and check the score did not regress; fix regressions before committing.
 
 ## General cleanup
 
@@ -31,10 +31,11 @@ When the user wants to understand, disable or tune a rule rather than fix code, 
 
 ## Flags
 
-| Flag              | Purpose                                                 |
-| ----------------- | ------------------------------------------------------- |
-| `--verbose`       | Affected files and line numbers per rule                |
-| `--scope changed` | Only issues introduced against the base branch          |
-| `--scope lines`   | Only issues on changed lines                            |
-| `--score`         | Only the numeric score                                  |
-| `--json`          | Machine-readable output (`--json-out <path>` writes it) |
+| Flag                  | Purpose                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| `--verbose`           | Affected files and line numbers per rule                          |
+| `--scope changed`     | Only issues introduced against the base branch                    |
+| `--scope lines`       | Only issues on changed lines                                      |
+| `--include-untracked` | Also scan ordinary untracked files, with any `--scope` but `full` |
+| `--score`             | Only the numeric score                                            |
+| `--json`              | Machine-readable output (`--json-out <path>` writes it)           |

@@ -19,7 +19,15 @@ export interface MonitorService {
   requests: string[];
 }
 
+interface WebhookFailure {
+  consecutive_failures: number;
+  last_failed_at: string;
+  last_message: string;
+  last_status: "failed" | "rejected" | "skipped_unsafe_url";
+}
+
 interface ListedMonitorOptions {
+  failure?: WebhookFailure | null;
   origin?: string | null;
   status?: string;
 }
@@ -99,10 +107,14 @@ export function serveMonitor(service: MonitorService, id: string): void {
 export function listedMonitor(
   id: string,
   tag: string,
-  { origin = "https://api.huglead.com", status = "active" }: ListedMonitorOptions = {},
+  {
+    failure = null,
+    origin = "https://api.huglead.com",
+    status = "active",
+  }: ListedMonitorOptions = {},
 ) {
   const webhook = origin === null ? null : { url: `${origin}/api/webhooks/invented` };
-  return { id, status, tags: [tag], webhook };
+  return { id, status, tags: [tag], webhook, webhook_failure: failure };
 }
 
 type MonitorPage = ReturnType<typeof listedMonitor>[] | Response;

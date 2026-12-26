@@ -412,3 +412,26 @@ describe("ProductRepository.listPaidUnfinished on D1", () => {
     ]);
   });
 });
+
+describe("ProductRepository.listPayingWithChosenEvents on D1", () => {
+  it("lists the ready products of paying organizations whose founder chose the events, even none", async () => {
+    const chosen = { status: "ready", trackedEvents: ["job_change"] } as const;
+    const cases = {
+      p_chosen: { data: chosen, subscription: "active" },
+      p_chose_none: { data: { ...chosen, trackedEvents: [] }, subscription: "trialing" },
+      p_undecided: { data: { status: "ready" }, subscription: "active" },
+      p_paused: { data: { ...chosen, status: "paused" }, subscription: "active" },
+      p_lapsed: { data: chosen, subscription: "canceled" },
+    } as const;
+
+    for (const [id, { data, subscription }] of Object.entries(cases)) {
+      const organizationId = `t_${id}`;
+      await seedOrganization(d1.client, organizationId);
+      await seedSubscription(d1.client, organizationId, { status: subscription });
+      await seedProduct(d1.client, id, organizationId, data);
+    }
+
+    const listed = await products().listPayingWithChosenEvents();
+    expect(listed.map(({ id }) => id).toSorted()).toEqual(["p_chose_none", "p_chosen"]);
+  });
+});

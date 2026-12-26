@@ -180,9 +180,6 @@ jobs:
           NEXT_PUBLIC_R2_BUCKETS: ${{ vars.NEXT_PUBLIC_R2_BUCKETS }}
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
 
-      - name: Keep browser source maps out of the deployed web assets
-        run: find apps/web/.open-next/assets -name '*.map' -type f -delete
-
       - name: Populate the web worker's incremental cache
         run: bun run --cwd apps/web opennextjs-cloudflare populateCache remote
         env:

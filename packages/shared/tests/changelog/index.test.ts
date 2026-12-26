@@ -1,9 +1,12 @@
 import fc from "fast-check";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import * as z from "zod";
 import {
   changelogCards,
   changelogItems,
   compareChangelogItemsDesc,
+  productVersion,
   type ChangelogItem,
 } from "../../src/changelog/index.js";
 
@@ -18,7 +21,7 @@ function makeItem(overrides: Partial<ChangelogItem>): ChangelogItem {
     id: "sample-entry",
     title: "Sample entry",
     description: "Sample description.",
-    version: "1.0.0",
+    version: "0.1.0",
     date: "2026-01-01",
     body: "Sample body.",
     ...overrides,
@@ -89,11 +92,11 @@ describe("changelogItems", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("gives every entry a kebab-case id, an ISO date, and a semver version", () => {
+  it("gives every entry a kebab-case id, an ISO date, and a 0.x semver version", () => {
     for (const item of changelogItems) {
       expect(item.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
       expect(item.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(item.version).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(item.version).toMatch(/^0\.\d+\.\d+$/);
     }
   });
 
@@ -123,6 +126,16 @@ describe("changelogItems", () => {
         expect(href.startsWith("//")).toBe(false);
       }
     }
+  });
+});
+
+describe("productVersion", () => {
+  it("is the version in the root package.json", () => {
+    const manifest: unknown = JSON.parse(
+      readFileSync(new URL("../../../../package.json", import.meta.url), "utf8"),
+    );
+
+    expect(z.object({ version: z.string() }).parse(manifest).version).toBe(productVersion);
   });
 });
 

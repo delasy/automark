@@ -1,7 +1,7 @@
 "use client";
 
 import { queryKeys } from "@huglead/shared/constants";
-import type { LeadDetailsDto, MessageChannel, RejectionCode } from "@huglead/shared/dtos";
+import type { LeadDetailsDto, MarkLeadSentBody, RejectionCode } from "@huglead/shared/dtos";
 import type { ButtonStatus } from "@huglead/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrapJson } from "../lib/api-response";
@@ -16,7 +16,7 @@ export interface LeadRef {
 export type LeadChange =
   | { reason: RejectionCode | null; type: "reject" }
   | { type: "undo_rejection" }
-  | { channel: MessageChannel; type: "mark_sent" }
+  | { message: MarkLeadSentBody; type: "mark_sent" }
   | { type: "undo_sent" };
 
 const FAILURES: Record<LeadChange["type"], string> = {
@@ -36,7 +36,7 @@ export function useChangeLead({ leadId, onChanged, organizationId }: LeadRef) {
   const request = async (change: LeadChange) => {
     switch (change.type) {
       case "mark_sent":
-        return lead.sent.$put({ json: { channel: change.channel }, param });
+        return lead.sent.$put({ json: change.message, param });
       case "undo_sent":
         return lead.sent.$delete({ param });
       case "reject":

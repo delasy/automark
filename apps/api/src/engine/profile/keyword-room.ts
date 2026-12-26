@@ -19,14 +19,26 @@ export interface KeywordWithoutRoom {
 const NOTHING_ADDED: AddedKeywords = { addedAt: new Date(0), keywords: [] };
 
 async function mayReturn(
-  { droppedAt, productId, query, queryId }: ProductQueryWithQuery,
+  { droppedAt, productId, query, queryId, subscribedAt }: ProductQueryWithQuery,
   { addedAt, keywords }: AddedKeywords,
 ): Promise<boolean> {
+  if (droppedAt === null) {
+    return false;
+  }
+
+  const isWantedAgain = subscribedAt > droppedAt;
+
   return (
-    droppedAt !== null &&
-    isChosenKeyword({ keywords }, query) &&
-    (droppedAt < addedAt || !(await wasDroppedForRejections({ droppedAt, productId, queryId })))
+    isWantedAgain ||
+    (isChosenKeyword({ keywords }, query) &&
+      (droppedAt < addedAt || !(await wasDroppedForRejections({ droppedAt, productId, queryId }))))
   );
+}
+
+function lastDropped(
+  searches: readonly ProductQueryWithQuery[],
+): ProductQueryWithQuery | undefined {
+  return searches.toSorted((left, right) => Number(right.droppedAt) - Number(left.droppedAt))[0];
 }
 
 export async function keywordWishes(
@@ -40,9 +52,11 @@ export async function keywordWishes(
 
   return (keyword, source) => {
     const searches = known.filter(({ query }) => isChosenKeyword({ keywords: [keyword] }, query));
+    const last = lastDropped(searches);
     const isStopped =
-      searches.length > 0 &&
-      searches.every((search) => search.droppedAt !== null && settled.includes(search));
+      last !== undefined &&
+      settled.includes(last) &&
+      searches.every(({ droppedAt }) => droppedAt !== null);
 
     return (
       !isStopped &&

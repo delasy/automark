@@ -5,9 +5,10 @@ import { fillTemplate } from "@huglead/shared/utils";
 import { type LeadChannel, leadChannels } from "./channels.js";
 import { disclosureFor } from "./own-disclosure.js";
 import type { OwnTemplate } from "./own-template.js";
-import { type TemplateLead, templateValuesOf } from "./template-values.js";
+import { type TemplateLead, type TemplateValues, templateValuesOf } from "./template-values.js";
 
 export interface TemplateMessage extends Pick<LeadChannel, "channel" | "sendTo"> {
+  subject: string | null;
   text: string;
 }
 
@@ -26,15 +27,13 @@ function inOrder(channels: readonly LeadChannel[]): LeadChannel[] {
   );
 }
 
-export function templateMessagesOf(
-  lead: TemplateLead,
-  company: Pick<Company, "name"> | undefined,
-  { product, senderName, text: template }: OwnTemplate,
-): TemplateMessages {
-  const values = templateValuesOf(lead, company, senderName);
+function filledWith(
+  template: string,
+  values: TemplateValues,
+): { missing: TemplateVariable[]; text: string } {
   const missing = new Set<TemplateVariable>();
-  const filled = fillTemplate(template, (variable) => {
-    const value = values[variable];
+  const text = fillTemplate(template, (variable, fallback) => {
+    const value = values[variable] ?? fallback;
 
     if (value === null) {
       missing.add(variable);
@@ -44,22 +43,45 @@ export function templateMessagesOf(
     return value;
   });
 
-  if (missing.size > 0) {
+  return { missing: [...missing], text };
+}
+
+function knownSubject(subject: string | null, values: TemplateValues): string | null {
+  if (subject === null) {
+    return null;
+  }
+
+  const { missing, text } = filledWith(subject, values);
+  return missing.length === 0 ? text : null;
+}
+
+export function templateMessagesOf(
+  lead: TemplateLead,
+  company: Pick<Company, "name"> | undefined,
+  { product, senderName, subject, text: template }: OwnTemplate,
+): TemplateMessages {
+  const values = templateValuesOf(lead, company, senderName);
+  const { missing, text: filled } = filledWith(template, values);
+
+  if (missing.length > 0) {
     return {
       isDisclosureAdded: false,
-      issue: { missing: [...missing], tooLong: [] },
+      issue: { missing, tooLong: [] },
       messages: [],
     };
   }
 
   const disclosure = disclosureFor(
-    fillTemplate(template, () => VALUE_PLACE),
+    fillTemplate(template, (variable, fallback) =>
+      values[variable] === null && fallback !== null ? fallback : VALUE_PLACE,
+    ),
     product,
   );
   const written = inOrder(leadChannels(lead)).map(({ channel, maxLength, sendTo }) => ({
     channel,
     maxLength,
     sendTo,
+    subject: channel === "email" ? knownSubject(subject, values) : null,
     text: channel === "reply" && disclosure !== null ? `${filled}\n\n${disclosure}` : filled,
   }));
   const tooLong = written.filter(({ maxLength, text }) => text.length > maxLength);
@@ -78,6 +100,11 @@ export function templateMessagesOf(
               maxLength,
             })),
           },
-    messages: messages.map(({ channel, sendTo, text }) => ({ channel, sendTo, text })),
+    messages: messages.map(({ channel, sendTo, subject: shown, text }) => ({
+      channel,
+      sendTo,
+      subject: shown,
+      text,
+    })),
   };
 }

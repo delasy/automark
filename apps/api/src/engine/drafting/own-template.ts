@@ -3,6 +3,7 @@ import { MessageMode, type MessageTemplate, type Product, repositories } from "@
 export interface OwnTemplate {
   product: Pick<Product, "name" | "url">;
   senderName: string | null;
+  subject: string | null;
   text: string;
 }
 
@@ -10,6 +11,12 @@ export function savedTemplateText(
   templates: ReadonlyArray<Pick<MessageTemplate, "fixedText">>,
 ): string | null {
   return templates.find(({ fixedText }) => fixedText !== null)?.fixedText ?? null;
+}
+
+export function savedTemplateSubject(
+  templates: ReadonlyArray<Pick<MessageTemplate, "fixedSubject">>,
+): string | null {
+  return templates.find(({ fixedSubject }) => fixedSubject !== null)?.fixedSubject ?? null;
 }
 
 export function usesOwnTemplate(
@@ -35,5 +42,7 @@ export async function ownTemplateOf(product: Product | null): Promise<OwnTemplat
   ]);
   const text = savedTemplateText(templates);
 
-  return text === null ? null : { product, senderName, text };
+  return text === null
+    ? null
+    : { product, senderName, subject: savedTemplateSubject(templates), text };
 }

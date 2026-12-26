@@ -29,8 +29,6 @@ export type {
 } from "./billing.dto.js";
 export { ErrorResponseSchema, toErrorResponseDto } from "./error-response.dto.js";
 export type { ErrorResponse } from "./error-response.dto.js";
-export { HealthResponseSchema, toHealthResponseDto } from "./health-response.dto.js";
-export type { HealthResponse } from "./health-response.dto.js";
 export {
   LeadActivitySchema,
   LeadCountResponseSchema,
@@ -60,6 +58,7 @@ export type {
   LeadSignalDto,
   LeadStatus,
   LeadSummaryDto,
+  MarkLeadSentBody,
   MessageChannel,
   PreviewLeadDto,
   RejectionCode,

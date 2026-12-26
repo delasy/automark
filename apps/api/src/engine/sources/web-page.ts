@@ -1,4 +1,5 @@
 import type { SignalKind } from "@huglead/db";
+import { isOnDomain } from "@huglead/shared/utils";
 import * as z from "zod";
 import { parseWebUrl } from "../web-url.js";
 import type { NewSignal } from "./adapter.js";
@@ -15,7 +16,7 @@ export const EXCLUDED_DOMAINS = ["reddit.com", "x.com", "twitter.com", "linkedin
 export const VendorDateSchema = z.string().pipe(z.coerce.date());
 
 function isExcluded({ hostname }: URL): boolean {
-  return EXCLUDED_DOMAINS.some((domain) => `.${hostname}`.endsWith(`.${domain}`));
+  return EXCLUDED_DOMAINS.some((domain) => isOnDomain(hostname, domain));
 }
 
 export function toSignal(

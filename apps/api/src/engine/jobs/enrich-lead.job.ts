@@ -230,7 +230,7 @@ async function lookUpEmployer(leadId: string): Promise<CompanyLookup> {
   try {
     return await lookUpCompany(lead);
   } catch (err) {
-    if (err instanceof BudgetRefusedError && err.reason === "over_limit") {
+    if (err instanceof BudgetRefusedError && ["ended", "over_limit"].includes(err.reason)) {
       await reportBudgetRefusal(err);
       return "settled";
     }

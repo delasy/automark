@@ -15,6 +15,8 @@ const EDIT = {
   text: "Edited direct",
 } as const;
 
+const OWN = { fixedSubject: "A question", fixedText: "Hi there" };
+
 const OTHER: MessageTemplateCreate = {
   channel: "direct",
   instructions: "",
@@ -67,14 +69,14 @@ describe("MessageTemplateRepository on D1", () => {
   });
 
   it("saves the founder's text for every channel of one product, without a new version", async () => {
-    await expect(templates().saveFixedText("p_1", "Hi there")).resolves.toBe(false);
+    await expect(templates().saveFixedText("p_1", OWN)).resolves.toBe(false);
     await templates().createMissing([template(), template({ channel: "email" }), OTHER]);
 
-    await expect(templates().saveFixedText("p_1", "Hi there")).resolves.toBe(true);
+    await expect(templates().saveFixedText("p_1", OWN)).resolves.toBe(true);
 
     await expect(templates().listByProductId("p_1")).resolves.toMatchObject([
-      { channel: "direct", fixedText: "Hi there", version: 1 },
-      { channel: "email", fixedText: "Hi there", version: 1 },
+      { channel: "direct", ...OWN, version: 1 },
+      { channel: "email", ...OWN, version: 1 },
     ]);
     await expect(templates().listByProductId("p_2")).resolves.toMatchObject([{ fixedText: null }]);
   });
@@ -87,7 +89,7 @@ describe("MessageTemplateRepository on D1", () => {
     await expect(templates().listByProductId("p_1")).resolves.toEqual([]);
     await expect(templates().listByProductId("p_2")).resolves.toHaveLength(1);
 
-    await templates().saveFixedText("p_2", "Hi {first_name}");
+    await templates().saveFixedText("p_2", OWN);
     await templates().deleteWithoutFixedText("p_2");
     await expect(templates().listByProductId("p_2")).resolves.toHaveLength(1);
   });

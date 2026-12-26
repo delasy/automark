@@ -100,10 +100,22 @@ async function sendUnqueuedGrades({ now, productId, queryId }: UnqueuedGrades): 
   } while (grades.length === UNQUEUED_PAGE_SIZE);
 }
 
+async function sendGradesWithoutLead(now: Date, gradedBefore: Date): Promise<void> {
+  const grades = await repositories.signalGrade.listWithoutLead({
+    gradedAfter: new Date(now.getTime() - engineConstants.leadRetriedForMs),
+    gradedBefore,
+    limit: UNQUEUED_PAGE_SIZE,
+    minScore: engineConstants.leadScoreThreshold,
+  });
+
+  await enqueueAll(toGradeJobs(grades).map(({ message }) => message));
+}
+
 export async function releaseOverdueGrades(now: Date = new Date()): Promise<void> {
-  await repositories.signalGrade.releaseOverdue(
-    new Date(now.getTime() - engineConstants.gradeOverdueAfterMs),
-  );
+  const overdueSince = new Date(now.getTime() - engineConstants.gradeOverdueAfterMs);
+
+  await repositories.signalGrade.releaseOverdue(overdueSince);
+  await sendGradesWithoutLead(now, overdueSince);
 }
 
 export async function storeSignals(

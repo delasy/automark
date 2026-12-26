@@ -263,13 +263,17 @@ export class PaddleProvider {
     customerId: string,
     addressId: string,
     input: PaddleAddressInput,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const client = this.requireClient();
 
     try {
       const address = await client.addresses.update(customerId, addressId, toAddressBody(input));
       return address.id;
     } catch (err) {
+      if (isNotFoundApiError(err)) {
+        return null;
+      }
+
       throw toProviderError(err);
     }
   }

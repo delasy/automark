@@ -84,7 +84,7 @@ describe("worker module load", () => {
   it("leaves the app, the cron and the job consumer to the first event that uses them", async () => {
     expect(loadedAtModuleLoad).toEqual([]);
 
-    await handlers.fetch(new Request("https://api.test/api/health"), fakeBindings, CTX);
+    await handlers.fetch(new Request("https://api.test/api/ready"), fakeBindings, CTX);
     await handlers.scheduled({ cron: "*/5 * * * *" } as ScheduledController);
     await handlers.queue(BATCH);
 

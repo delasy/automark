@@ -3,7 +3,7 @@ import { enqueue } from "../enqueue.js";
 import { isSameSearch } from "../fingerprint.js";
 import type { EngineMessageOf } from "../messages.js";
 import { addKeywordSearches } from "../profile/keyword-searches.js";
-import { competitorKey, competitorSearches, liveOf } from "../profile/searches.js";
+import { competitorKey, competitorSearches, isChosenKeyword, liveOf } from "../profile/searches.js";
 import { signalSources, type SignalSources } from "../sources/registry.js";
 import { subscribeProduct } from "../subscriptions.js";
 import { dropOutdated } from "../targeting/drop-outdated.js";
@@ -27,10 +27,16 @@ async function subscribeAdded(
     await subscribeProduct({ ...search, product }, new Date(), sources);
   }
 
-  await addKeywordSearches(product, subscriptions, {
-    addedAgain: { addedAt: new Date(message.changedAt), keywords: message.addedKeywords },
-    sources,
+  const addedAgain = { addedAt: new Date(message.changedAt), keywords: message.addedKeywords };
+
+  await repositories.productQuery.wantAgain({
+    addedAt: addedAgain.addedAt,
+    productId: product.id,
+    queryIds: subscriptions
+      .filter(({ droppedAt, query }) => droppedAt !== null && isChosenKeyword(addedAgain, query))
+      .map(({ queryId }) => queryId),
   });
+  await addKeywordSearches(product, subscriptions, { addedAgain, sources });
 }
 
 async function dropTakenBack(product: Product, message: TargetingMessage): Promise<void> {
