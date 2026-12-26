@@ -68,8 +68,6 @@
     "cf:preview": "opennextjs-cloudflare preview -- --port ${WEB_PORT:-26440}",
     "dev": "next dev -p ${WEB_PORT:-26440}",
     "lint": "bun lint --no-script",
-    "posthog:sourcemaps:inject": "bunx hog@1.3.2 error-tracking inject .open-next/assets/_next/static",
-    "posthog:sourcemaps:upload": "bunx hog@1.3.2 error-tracking upload .open-next/assets/_next/static",
     "start": "next start",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
