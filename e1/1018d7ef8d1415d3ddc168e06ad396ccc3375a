@@ -1,0 +1,23 @@
+apps/api/src/engine/messages.ts
+  s_a32929a7168387::t_d64c7d09834efb 8
+apps/web/src/hooks/useOnboardingFlow.ts
+  s_a32929a7168387::t_ba70acb0694b06 61
+apps/web/tests/onboarding.spec.ts
+  s_a32929a7168387::t_6f836f0893f9ac 368,948,952
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e11018d7ef8d1415d3ddc168e06ad396ccc3375a",
+  "prompts": {},
+  "sessions": {
+    "s_a32929a7168387": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "675d1824-27a5-478b-892b-eaef42f3db9a",
+        "model": "unknown"
+      },
+      "human_author": "Aaron Delasy <aaron@delasy.com>"
+    }
+  }
+}
