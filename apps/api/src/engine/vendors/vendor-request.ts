@@ -149,6 +149,14 @@ export async function sendVendorRequest(request: VendorRequest): Promise<VendorA
   }
 }
 
+export function isRejected(status: number): boolean {
+  return (
+    status >= httpStatus.BAD_REQUEST &&
+    status < httpStatus.INTERNAL_SERVER_ERROR &&
+    status !== httpStatus.REQUEST_TIMEOUT
+  );
+}
+
 export function numericHeader(headers: Headers, name: string): number | null {
   const parsed = NumericHeaderSchema.safeParse(headers.get(name));
   return parsed.success ? parsed.data : null;

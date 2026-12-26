@@ -3,6 +3,8 @@ import { httpStatus, time } from "@huglead/shared/constants";
 import * as z from "zod";
 import { reportError } from "../../lib/error-reporting.js";
 import { assertPublicUrlWithDns } from "../../lib/web/ssrf.js";
+import { isMissingKey } from "../missing-key.js";
+import { currentUnpaidRun } from "../preview/unpaid-run.js";
 import { cleanUntrustedText } from "../untrusted-text.js";
 import { usageRecorder } from "../usage.js";
 import { VendorError } from "../vendor-error.js";
@@ -21,8 +23,14 @@ const BUILD_OPTIONS: ReadOptions = {
   timeoutMs: time.ONE_MINUTE,
 };
 
+const READER_FAILED = "INTERNAL_ERROR";
+
 const ScrapeSchema = z.object({
-  markdown: z.object({ success: z.boolean().nullable(), data: z.string().nullish() }),
+  markdown: z.object({
+    success: z.boolean().nullable(),
+    data: z.string().nullish(),
+    error_code: z.string().nullish().catch(null),
+  }),
   metadata: z.object({ title: z.string().nullish(), description: z.string().nullish() }).nullish(),
 });
 
@@ -37,8 +45,14 @@ function pageText({ markdown, metadata }: z.infer<typeof ScrapeSchema>): string 
   return cleanUntrustedText(text, profileConstants.pageTextMaxLength) || null;
 }
 
-function isKeyRefused({ status }: VendorError): boolean {
-  return status === httpStatus.UNAUTHORIZED || status === httpStatus.PAYMENT_REQUIRED;
+const REFUSED_KEY_STATUSES: ReadonlySet<number | null> = new Set([
+  httpStatus.UNAUTHORIZED,
+  httpStatus.PAYMENT_REQUIRED,
+  httpStatus.FORBIDDEN,
+]);
+
+function isKeyRefused(err: VendorError): boolean {
+  return isMissingKey(err) || REFUSED_KEY_STATUSES.has(err.status);
 }
 
 export async function readSite(
@@ -65,13 +79,23 @@ export async function readSite(
       timeoutMs,
     });
 
+    if (scrape.markdown.error_code === READER_FAILED) {
+      throw new VendorError("context_dev failed while it read the page", {
+        code: READER_FAILED,
+        provider: "context_dev",
+        retryable: true,
+      });
+    }
+
     return pageText(scrape);
   } catch (err) {
     if (!(err instanceof VendorError)) {
       throw err;
     }
 
-    if (description === null && (err.retryable || (throwsRefusedKey && isKeyRefused(err)))) {
+    const mustNameRefusal = throwsRefusedKey || currentUnpaidRun() === undefined;
+
+    if (description === null && (err.retryable || (mustNameRefusal && isKeyRefused(err)))) {
       throw err;
     }
 

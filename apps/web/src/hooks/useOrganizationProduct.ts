@@ -7,6 +7,7 @@ import { unwrapJson } from "../lib/api-response";
 import { useApiClient } from "../providers/ApiClientProvider";
 
 const BUILD_POLL_MS = 2 * time.ONE_SECOND;
+const DELAYED_POLL_MS = 15 * time.ONE_SECOND;
 const FOLLOW_POLL_MS = 5 * time.ONE_SECOND;
 
 interface UseOrganizationProductOptions {
@@ -35,8 +36,13 @@ export function useOrganizationProduct(
 
       return body.data;
     },
-    refetchInterval: ({ state }) =>
-      state.data?.status === "building" ? BUILD_POLL_MS : idlePollMs,
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.status !== "building") {
+        return idlePollMs;
+      }
+
+      return data.isSetupDelayed ? DELAYED_POLL_MS : BUILD_POLL_MS;
+    },
     refetchOnWindowFocus: followsChanges ? "always" : false,
   });
 }

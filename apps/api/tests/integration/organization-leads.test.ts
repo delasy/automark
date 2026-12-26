@@ -179,6 +179,7 @@ describe("listing an organization's leads (integration)", () => {
 
     await expect(readList()).resolves.toEqual({
       activity: "watching",
+      setupIssue: null,
       counts: { ...NO_LEADS, new: 1, ready: 1 },
       page: 1,
       pageSize: PAGE_SIZE,

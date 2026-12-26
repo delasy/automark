@@ -1,8 +1,9 @@
 import { type Product, repositories } from "@huglead/db";
 import { defaultTrackedEvents } from "@huglead/shared/constants";
+import type { SetupIssue } from "@huglead/shared/dtos";
 import * as z from "zod";
+import { setupIssueOf } from "../preview/setup-failure.js";
 import { ToolError, type ToolResult } from "../tools/define-tool.js";
-import { isBuildStalled } from "./build-stalled.js";
 import { profileConstants } from "./constants.js";
 import { keywordsWithoutRoom } from "./keyword-room.js";
 import {
@@ -25,10 +26,25 @@ export const NO_PRODUCT = {
   next_step: "Ask the founder for the website of their product, then call set_product with it.",
 } as const;
 
-export function askForDescription({ name, url }: Product): string {
+const COULD_NOT_READ =
+  "Huglead could not read the website: it may be offline or block visitors. Say so to the founder.";
+const KNOWS_TOO_LITTLE = "Huglead does not know enough about the product yet.";
+
+export const SETUP_DELAYED_STEP =
+  "Tell the founder that setup is taking longer than it should, that the problem is on Huglead's side and not with their details, and that it goes on by itself. Do not ask for a description. Check again in an hour.";
+
+function askForDescription({ name, url }: Product): string {
   return url === null
     ? `Ask the founder for the website of the product "${name}", then call set_product with it. If there is none, ask what the product does, who it is for and what people use today, then call set_product with only that description.`
     : `Ask the founder what ${url} sells and to whom, then call set_product with the same website and that description.`;
+}
+
+function whyDescribe(issue: SetupIssue | null): string {
+  return issue === "unreadable_website" ? COULD_NOT_READ : KNOWS_TOO_LITTLE;
+}
+
+export function askWithReason(product: Product, issue: SetupIssue | null): string {
+  return `${whyDescribe(issue)} ${askForDescription(product)}`;
 }
 
 export function companyOf(product: Product) {
@@ -119,16 +135,10 @@ export async function productAnswer(
   before: Product = product,
 ): Promise<ToolResult> {
   const { id: product_id, status, url: website } = product;
+  const issue = await setupIssueOf(product);
 
-  if (isBuildStalled(product)) {
-    return {
-      status: "delayed",
-      product_id,
-      next_step:
-        website === null
-          ? `This is taking too long. ${askForDescription(product)}`
-          : "This is taking too long. Ask the founder for a short description of the product, then call set_product again with the same website and that description.",
-    };
+  if (issue === "delayed") {
+    return { status: issue, product_id, next_step: SETUP_DELAYED_STEP };
   }
 
   switch (status) {
@@ -147,8 +157,8 @@ export async function productAnswer(
         website,
         next_step:
           website === null
-            ? `Huglead does not know enough about the product yet. ${askForDescription(product)}`
-            : "Huglead does not know enough about the product yet. Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.",
+            ? askWithReason(product, issue)
+            : `${whyDescribe(issue)} Ask the founder for two or three sentences: what the product does, who it is for and what people use today. Then call set_product with the same website and that text as the description.`,
       };
     case "ready":
       return {

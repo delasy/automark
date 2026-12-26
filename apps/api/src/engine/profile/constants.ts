@@ -2,7 +2,10 @@ import { productLimits, time } from "@huglead/shared/constants";
 
 export const profileConstants = {
   model: "anthropic/claude-sonnet-5.6",
-  modelMaxTokens: 16_000,
+  competitorLookups: { count: 3, lifetimeMs: time.ONE_DAY },
+  maxTokensWhenCutOff: 16_000,
+  planMaxTokens: 4000,
+  writeMaxTokens: 6000,
   modelTimeoutMs: time.TWO_MINUTES,
   draftScrapeMs: time.FIFTEEN_SECONDS,
   draftReadMs: 20 * time.ONE_SECOND,

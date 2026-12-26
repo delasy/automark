@@ -374,7 +374,7 @@ describe("ProductRepository.saveOnboardingStep on D1", () => {
   });
 });
 
-describe("ProductRepository.listPaidInOnboarding on D1", () => {
+describe("ProductRepository.listPaidUnfinished on D1", () => {
   it("lists what a paying organization still has to finish, the longest waiting first", async () => {
     const at = (minute: number) => new Date(Date.UTC(2026, 5, 2, 12, minute));
     await seedOrganization(d1.client, "t_unpaid");
@@ -388,6 +388,7 @@ describe("ProductRepository.listPaidInOnboarding on D1", () => {
       p_paused: { ...onboarding, status: "paused" },
       p_building: { ...onboarding, updatedAt: at(9) },
       p_finished: { status: "ready" },
+      p_silent: { status: "building", updatedAt: at(4) },
     } as const;
 
     for (const [id, data] of Object.entries(paid)) {
@@ -399,13 +400,14 @@ describe("ProductRepository.listPaidInOnboarding on D1", () => {
     await seedProduct(d1.client, "p_unpaid", "t_unpaid", { ...onboarding, status: "ready" });
 
     const list = async (limit: number) =>
-      products().listPaidInOnboarding({ limit, untouchedSince: at(5) });
+      products().listPaidUnfinished({ limit, untouchedSince: at(5) });
 
     expect((await list(2)).map(({ id }) => id)).toEqual(["p_stalled", "p_previewed"]);
     expect((await list(10)).map(({ id }) => id).toSorted()).toEqual([
       "p_analysed",
       "p_described",
       "p_previewed",
+      "p_silent",
       "p_stalled",
     ]);
   });

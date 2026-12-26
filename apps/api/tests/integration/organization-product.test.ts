@@ -407,6 +407,7 @@ describe("GET /api/organizations/{organizationId}/product (integration)", () => 
         id,
         name: "Acme",
         website: null,
+        isSetupDelayed: false,
         status: "ready",
         description: "Reminds late payers",
         offer: "Chases invoices",
@@ -955,7 +956,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       ...DESCRIBE,
       status: "building",
     });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expectRefusedUpdate(DESCRIBE, httpStatus.CONFLICT, errors.PRODUCT_BUILDING);
 
     await expect(deliverBuildJobs()).resolves.toEqual(["acknowledged"]);
@@ -994,7 +997,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
       data: { status: "active" },
     });
     await resumePaidWork(organization.organizationId);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expect(stored(id)).resolves.toMatchObject({ status: "building" });
   });
 
@@ -1008,17 +1013,20 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     await expect(stored(id)).resolves.toEqual({ ...before, updatedAt: expect.any(Date) });
 
     expect((await update(DESCRIBE)).status).toBe(httpStatus.OK);
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
   });
 
   it("is not blocked by a stalled build, which a description starts again", async () => {
     const stalledAt = new Date(Date.now() - profileConstants.buildStalledAfterMs);
     const id = await seedProduct({ status: "building", updatedAt: stalledAt });
-    await expect(productOf(await read())).resolves.toMatchObject({ status: "needs_description" });
+    const delayed = { isSetupDelayed: true, status: "building" };
+    await expect(productOf(await read())).resolves.toMatchObject(delayed);
 
     const kept = await update({ voice: "Calm" });
     expect(kept.status).toBe(httpStatus.OK);
-    await expect(productOf(kept)).resolves.toMatchObject({ status: "needs_description" });
+    await expect(productOf(kept)).resolves.toMatchObject(delayed);
     await expect(stored(id)).resolves.toMatchObject({
       status: "building",
       updatedAt: stalledAt,
@@ -1030,7 +1038,9 @@ describe("PATCH /api/organizations/{organizationId}/product (integration)", () =
     expect(described.status).toBe(httpStatus.OK);
     await expect(productOf(described)).resolves.toMatchObject({ status: "building" });
     await expect(productOf(await read())).resolves.toMatchObject({ status: "building" });
-    expect(sentJobs).toEqual([{ type: "profile.build", productId: id }]);
+    expect(sentJobs).toEqual([
+      { type: "profile.build", productId: id, startedAt: expect.any(String) },
+    ]);
     await expect(stored(id)).resolves.toMatchObject({
       ...DESCRIBE,
       icp: "",

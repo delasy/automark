@@ -5,6 +5,7 @@ const EMPTY_PRODUCT: ProductDto = {
   name: "",
   website: null,
   status: "needs_description",
+  isSetupDelayed: false,
   description: null,
   offer: "",
   idealCustomer: "",

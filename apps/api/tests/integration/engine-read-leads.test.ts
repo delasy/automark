@@ -440,10 +440,10 @@ describe("list_leads on D1 (integration)", () => {
     await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toEqual(stillReading);
 
     await prisma.product.update({ where: { id: setUp.id }, data: { updatedAt: minutesAgo(10) } });
-    await expect(listLeads(setUp)).resolves.toMatchObject(asksWhatItSells);
-    await expect(listLeads(setUp, { product_id: setUp.id })).resolves.toMatchObject(
-      asksWhatItSells,
-    );
+    await expect(listLeads(setUp)).resolves.toMatchObject({
+      status: "no_leads",
+      next_step: expect.stringMatching(/taking longer than it should/u),
+    });
 
     await prisma.product.update({
       where: { id: setUp.id },

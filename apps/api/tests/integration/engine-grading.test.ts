@@ -358,8 +358,9 @@ describe("grading signals on D1 (integration)", () => {
     await deliverSignals([newSignal("a"), newSignal("own", { companyName: "Nova Desk" })]);
 
     expect([...outcomes.values()]).toEqual(["acknowledged"]);
-    expect(mockReportError).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ name: "VendorError", status: httpStatus.PAYMENT_REQUIRED }),
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("Add money"),
+      "error",
       expect.anything(),
     );
     await expect(gradedCount()).resolves.toBe(1);
@@ -645,8 +646,9 @@ describe("turning grades into leads on D1 (integration)", () => {
 
     const [lead] = await storedLeads();
     expect(sentJobs).toEqual([{ type: "lead.enrich", leadId: lead?.id }]);
-    expect(mockReportError).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: httpStatus.PAYMENT_REQUIRED }),
+    expect(mockReportMessage).toHaveBeenLastCalledWith(
+      expect.stringContaining("Add money"),
+      "error",
       expect.anything(),
     );
   });

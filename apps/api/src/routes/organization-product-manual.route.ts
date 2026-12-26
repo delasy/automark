@@ -1,7 +1,7 @@
 import type { RouteHandler } from "@hono/zod-openapi";
 import { createRoute } from "@hono/zod-openapi";
 import { httpStatus, time } from "@huglead/shared/constants";
-import { ErrorResponseSchema, ProductResponseSchema } from "@huglead/shared/dtos";
+import { ErrorResponseSchema, ProductResponseSchema, toProductDto } from "@huglead/shared/dtos";
 import { StartManualProfileBodySchema } from "@huglead/shared/validators";
 import type { AppEnv } from "../lib/factory.js";
 import { userLimiter } from "../middlewares/limiter.middleware.js";
@@ -11,7 +11,6 @@ import {
   OrganizationIdParamsSchema,
   organizationNotFoundResponse,
   organizationOwnerOnlyResponse,
-  toViewerProductDto,
 } from "./organization-route-common.js";
 
 export const organizationProductManualRoute = createRoute({
@@ -52,5 +51,5 @@ export const organizationProductManualHandler: RouteHandler<
 
   const product = await productService.startManually(organizationId, c.req.valid("json").website);
 
-  return c.json({ success: true, data: toViewerProductDto(product) }, httpStatus.OK);
+  return c.json({ success: true, data: toProductDto(product) }, httpStatus.OK);
 };

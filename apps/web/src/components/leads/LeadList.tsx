@@ -11,6 +11,7 @@ import {
   readLeadsView,
   type LeadsView,
 } from "../../lib/leads-view";
+import { SetupDelayed } from "../organizations/product/SetupDelayed";
 import { LEAD_PANEL_CLASS } from "./lead-list-styles";
 import { LeadListPager } from "./LeadListPager";
 import { LeadListPanel } from "./LeadListPanel";
@@ -65,7 +66,8 @@ export function LeadList({
   updating,
   view,
 }: Readonly<LeadListProps>) {
-  const { activity, counts } = list;
+  const { activity, counts, setupIssue } = list;
+  const isSetupDelayed = setupIssue === "delayed";
   const { status } = view;
   const filters = leadStatusFilters(list, status);
   const hasFilters = filters.length > 0;
@@ -74,63 +76,67 @@ export function LeadList({
       activity={activity}
       framed={!hasFilters}
       organizationSlug={organizationSlug}
+      setupIssue={setupIssue}
       status={status}
     />
   );
 
   if (!hasFilters && leads.length === 0) {
-    return emptyState;
+    return isSetupDelayed ? <SetupDelayed as="page" /> : emptyState;
   }
 
   return (
-    <Tabs
-      className={LEAD_PANEL_CLASS}
-      onValueChange={(value: string) =>
-        onShowStatus(readLeadsView(new URLSearchParams({ status: value })).status)
-      }
-      value={status ?? ALL}
-    >
-      <TabsList aria-label="Status" className="px-4 md:px-5">
-        <LeadFilterTab active={status === null} count={countFoundLeads(list)} value={ALL}>
-          All
-        </LeadFilterTab>
-        {filters.map((filter) => (
-          <LeadFilterTab
-            active={filter === status}
-            count={counts[filter]}
-            key={filter}
-            value={filter}
-          >
-            {leadStatusLabels[filter]}
+    <>
+      {isSetupDelayed ? <SetupDelayed as="note" /> : null}
+      <Tabs
+        className={LEAD_PANEL_CLASS}
+        onValueChange={(value: string) =>
+          onShowStatus(readLeadsView(new URLSearchParams({ status: value })).status)
+        }
+        value={status ?? ALL}
+      >
+        <TabsList aria-label="Status" className="px-4 md:px-5">
+          <LeadFilterTab active={status === null} count={countFoundLeads(list)} value={ALL}>
+            All
           </LeadFilterTab>
-        ))}
-      </TabsList>
-      <TabsPanel value={status ?? ALL}>
-        {leads.length === 0 ? (
-          emptyState
-        ) : (
-          <>
-            {status === "hidden" ? (
-              <Text className="px-4 py-3 text-fg-soft md:px-5">
-                These leads work at your company or don&apos;t match your targeting.
-              </Text>
-            ) : null}
-            <LeadListPanel dimmed={updating}>
-              {leads.map((lead) => (
-                <LeadRow
-                  href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
-                  key={lead.id}
-                  lead={lead}
-                  onChanged={onChanged}
-                  onOpen={onOpenLead}
-                  organizationId={organizationId}
-                />
-              ))}
-            </LeadListPanel>
-            <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
-          </>
-        )}
-      </TabsPanel>
-    </Tabs>
+          {filters.map((filter) => (
+            <LeadFilterTab
+              active={filter === status}
+              count={counts[filter]}
+              key={filter}
+              value={filter}
+            >
+              {leadStatusLabels[filter]}
+            </LeadFilterTab>
+          ))}
+        </TabsList>
+        <TabsPanel value={status ?? ALL}>
+          {leads.length === 0 ? (
+            emptyState
+          ) : (
+            <>
+              {status === "hidden" ? (
+                <Text className="px-4 py-3 text-fg-soft md:px-5">
+                  These leads work at your company or don&apos;t match your targeting.
+                </Text>
+              ) : null}
+              <LeadListPanel dimmed={updating}>
+                {leads.map((lead) => (
+                  <LeadRow
+                    href={leadsHref(organizationSlug, { ...view, leadId: lead.id })}
+                    key={lead.id}
+                    lead={lead}
+                    onChanged={onChanged}
+                    onOpen={onOpenLead}
+                    organizationId={organizationId}
+                  />
+                ))}
+              </LeadListPanel>
+              <LeadListPager list={list} organizationSlug={organizationSlug} status={status} />
+            </>
+          )}
+        </TabsPanel>
+      </Tabs>
+    </>
   );
 }

@@ -28,6 +28,10 @@ export const LeadActivitySchema = z.enum([
 
 export type LeadActivity = z.infer<typeof LeadActivitySchema>;
 
+const SetupIssueSchema = z.enum(["delayed", "unreadable_website"]);
+
+export type SetupIssue = z.infer<typeof SetupIssueSchema>;
+
 const LeadHeadSchema = z.object({
   id: z.uuid(),
   status: LeadStatusSchema,
@@ -99,6 +103,7 @@ export type LeadPreviewStartResponse = z.infer<typeof LeadPreviewStartResponseSc
 
 const LeadListSchema = z.object({
   activity: LeadActivitySchema,
+  setupIssue: SetupIssueSchema.nullable(),
   counts: z.record(LeadStatusSchema, z.int().nonnegative()),
   leads: z.array(LeadSummarySchema),
   page: z.int().positive(),

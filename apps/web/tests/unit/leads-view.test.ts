@@ -61,6 +61,7 @@ describe("isFindingLeads", () => {
   ])("is $expected while $activity with $preparing being prepared", (state) => {
     const list = {
       activity: state.activity,
+      setupIssue: null,
       counts: { ...NO_LEADS, new: state.preparing },
       leads: [],
       page: 1,

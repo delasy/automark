@@ -226,6 +226,49 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
     },
   );
 
+  it.each([
+    () => Response.json({}, { status: httpStatus.PAYMENT_REQUIRED }),
+    () => Response.json({ status: httpStatus.PAYMENT_REQUIRED }),
+  ])("is nothing for a refused search on X", async (answer) => {
+    const run = await openPreview();
+    answerAll(answer);
+
+    await inUnpaidRun(run, async () => {
+      await expect(calls.socialdata()).rejects.toMatchObject({ code: "insufficient_balance" });
+    });
+
+    await expect(costRows(run.productId)).resolves.toEqual([
+      { costMicros: 0, operation: "preview:twitter.search", units: 0 },
+    ]);
+  });
+
+  it("asks a cut off answer no second time", async () => {
+    const run = await openPreview();
+    answerAll(() =>
+      Response.json({ choices: [{ finish_reason: "length", message: { content: "{}" } }] }),
+    );
+
+    await inUnpaidRun(run, async () => {
+      await expect(
+        completeStructured(
+          {
+            operation: "profile.plan",
+            model: profileConstants.model,
+            name: "answer",
+            schema: ANY,
+            messages: [{ role: "user", content: "a" }],
+            maxTokens: profileConstants.planMaxTokens,
+            maxTokensWhenCutOff: profileConstants.maxTokensWhenCutOff,
+          },
+          recordUsage,
+        ),
+      ).rejects.toMatchObject({ code: "invalid_response" });
+    });
+
+    const sent = await Promise.all(requests.map(async (request) => request.json()));
+    expect(sent).toMatchObject([{ max_tokens: profileConstants.planMaxTokens }]);
+  });
+
   it("leaves room for two more tries of the largest model request after one that failed", async () => {
     const run = await openPreview();
     answerAll(() => Response.json({}, { status: httpStatus.BAD_GATEWAY }));
@@ -240,7 +283,7 @@ describe("what an unpaid run spends, on D1 (integration)", () => {
               name: "answer",
               schema: ANY,
               messages: [{ role: "user", content: "a".repeat(20_000) }],
-              maxTokens: profileConstants.modelMaxTokens,
+              maxTokens: profileConstants.maxTokensWhenCutOff,
             },
             recordUsage,
           ),
