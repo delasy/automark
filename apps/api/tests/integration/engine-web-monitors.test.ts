@@ -392,6 +392,46 @@ describe("checking web monitors once a day on D1 (integration)", () => {
     expect(mockReportError).not.toHaveBeenCalled();
   });
 
+  it("warns once about the monitors whose results did not reach this deployment", async () => {
+    const failure = {
+      consecutive_failures: 2,
+      last_failed_at: NOW.toISOString(),
+      last_message: "Webhook endpoint returned HTTP 401.",
+      last_status: "rejected",
+    } as const;
+    const unanswered = {
+      ...failure,
+      consecutive_failures: 5,
+      last_message: "Webhook endpoint did not respond.",
+      last_status: "failed",
+    } as const;
+    serveEach("mon_refused", "mon_unanswered", "mon_working", "mon_gone");
+    await watch("q_refused", "mon_refused");
+    await watch("q_unanswered", "mon_unanswered");
+    await watch("q_working", "mon_working");
+    serveMonitorPages([
+      listedMonitor("mon_refused", "query-q_refused", { failure }),
+      listedMonitor("mon_unanswered", "query-q_unanswered", { failure: unanswered }),
+      listedMonitor("mon_working", "query-q_working"),
+      listedMonitor("mon_gone", "query-q_gone", { failure }),
+      listedMonitor("mon_elsewhere", "query-q_working", {
+        failure,
+        origin: "https://api.huglead.com.example",
+      }),
+    ]);
+
+    await checkMonitors();
+
+    expect(mockReportMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), "warning", {
+      extra: {
+        failing: 2,
+        mostInARow: 5,
+        provider: "context_dev",
+        reasons: ["failed", "rejected 401"],
+      },
+    });
+  });
+
   it("deletes this deployment's monitors without an active query, and duplicates, on every page", async () => {
     const kept = ["mon_saved", "mon_unsaved", "mon_untagged", "mon_elsewhere", "mon_no_webhook"];
     const { left } = serveEach(...kept, "mon_gone", "mon_stopped", "mon_duplicate");
